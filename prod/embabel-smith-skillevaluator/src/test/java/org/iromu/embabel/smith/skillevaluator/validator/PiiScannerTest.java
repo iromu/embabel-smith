@@ -64,8 +64,6 @@ class PiiScannerTest {
 	 */
 	private static final String ADDRESS = "contact@acme-mail.com";
 
-	// ------------------------------------------------------------- fixtures
-
 	/** A skill directory whose SKILL.md body is {@code body}. */
 	private Path skill(String name, String body) throws IOException {
 		Path dir = tmp.resolve(name);
@@ -125,8 +123,6 @@ class PiiScannerTest {
 		return findings.stream().anyMatch(f -> f.toLowerCase().contains("home directory"));
 	}
 
-	// ------------------------------------------------------------- validator shape
-
 	@Test
 	void nameAndDescriptionComeFromTier1Commands() {
 		PiiScanner scanner = new PiiScanner();
@@ -155,8 +151,6 @@ class PiiScannerTest {
 			assertTrue(patterns.containsKey(category), "missing PII category " + category);
 		}
 	}
-
-	// ---------------------------------------------------------------- grouping
 
 	/** {@code test_repeated_value_reports_one_finding_with_occurrence_list}. */
 	@Test
@@ -255,8 +249,6 @@ class PiiScannerTest {
 		return new PiiScanner.Candidate(file, line, "line content", "high", "Non-placeholder email address",
 				"suggestion", "emails", "high", value);
 	}
-
-	// ------------------------------------------------------------ home paths
 
 	/**
 	 * {@code test_author_home_directory_flagged}: the author's own home leaks identity.
@@ -387,8 +379,6 @@ class PiiScannerTest {
 		assertFalse(findings(result, "personal_paths").isEmpty(), "percent-encoded dot-dot is traversal");
 	}
 
-	// ---------------------------------------------------------------- emails
-
 	/** {@code test_detects_non_placeholder_email}. */
 	@Test
 	void nonPlaceholderEmailIsDetected() throws IOException {
@@ -427,8 +417,6 @@ class PiiScannerTest {
 		List<Object> values = findings(result, "emails").stream().map(f -> meta(f, "matched_value")).toList();
 		assertEquals(List.of("body@acme-mail.com"), values);
 	}
-
-	// ------------------------------------------------------------ ownership
 
 	/** {@code test_ownership_requires_explicit_policy_and_remains_visible}. */
 	@ParameterizedTest
@@ -594,8 +582,6 @@ class PiiScannerTest {
 		assertEquals(Set.of("ownership_emails=" + ADDRESS, "emails=" + ADDRESS, "emails=other@acme-mail.com"), pairs);
 	}
 
-	// ------------------------------------------------------ numeric safeguards
-
 	/** An SSN is reported with the value shown in full (it is not a credential). */
 	@Test
 	void ssnIsDetectedAndNotRedacted() throws IOException {
@@ -753,8 +739,6 @@ class PiiScannerTest {
 				findings(result, "phone_numbers").stream().map(f -> meta(f, "matched_value")).toList());
 	}
 
-	// ------------------------------------------------------------- scan scope
-
 	/** {@code test_pii_skips_evals_directory}: agent transcripts are not user PII. */
 	@Test
 	void evalsDirectoryIsSkipped() throws IOException {
@@ -768,8 +752,6 @@ class PiiScannerTest {
 
 		assertTrue(result.isPassed(), "PII under evals/ must be ignored: " + result.getFindings());
 	}
-
-	// ---------------------------------------------------------------- helpers
 
 	private static List<String> concat(ValidationResult result) {
 		List<String> all = new ArrayList<>(result.getErrors());

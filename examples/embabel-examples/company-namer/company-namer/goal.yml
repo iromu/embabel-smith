@@ -1,0 +1,6 @@
+---
+stepType: goal
+name: companyNamesSuggested
+description: "Suggest company names with matching domain-name checks"
+outputTypeName: CompanyNameIdeas
+export: true

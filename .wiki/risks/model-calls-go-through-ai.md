@@ -10,8 +10,9 @@ source_paths:
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/eval/AiPromptRewriter.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/config/StudioConfiguration.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/remote/RemoteActionBridge.java"
-  - "docs/05-architecture.md"
-updated_at: "2026-11-26"
+  - "docs/architecture/modules.md"
+  - "docs/architecture/model-layer.md"
+updated_at: "2026-12-03"
 ---
 
 # Production model calls go through `Ai`, never the open endpoint
@@ -19,7 +20,7 @@ updated_at: "2026-11-26"
 **Every model call in `prod/` goes through Embabel's `Ai` service** (`com.embabel.agent.api.common.Ai`).
 No production class opens its own HTTP connection to a model endpoint. The invariant's settled wording —
 why it exists, what the guard covers, that it is deliberately `prod`-only, and the two behaviour changes
-the migration carried — is `docs/05-architecture.md` §The model layer. This page records the enforcement
+the migration carried — is `docs/architecture/model-layer.md`. This page records the enforcement
 mechanics and the places where the rule is easy to misread.
 
 ## Why it is load-bearing
@@ -41,13 +42,18 @@ offenders = files.filter(p -> p.toString().endsWith(".java"))
                  .filter(this::importsHttpClient)   // contains "import java.net.http."
 ```
 
-Each walks its own module's `src/main/java` (`Path.of("src","main","java")`) and carries no `@Tag`, so
-`make test` catches a violation with no endpoint needed. `prod/embabel-smith-runtime` is the only
-`prod/` module that imports `java.net.http` in production sources at all, and it has **no** guard: its
+Each is the same walk in its own module's package — the two files differ only in the `package` line — so
+each module pins its own copy, and each walks that module's `src/main/java` (`Path.of("src","main","java")`)
+with no `@Tag`, so `make test` catches a violation with no endpoint needed. A module that carries no copy
+is asserting nothing: `prod/embabel-smith-runtime` is the only `prod/` module that imports `java.net.http`
+in production sources at all, and it has **no** guard: its
 `remote/RemoteActionBridge.java` legitimately calls a remote-action sidecar's catalog and execute
-endpoints — a different endpoint, not a model call. `a2a-starter`, `specsource` and `skillevaluator`
-likewise carry no guard because they hold no model call. **Do not add a guard to `a2a-starter`**: it is
-a transport, and a guard there would imply it has a model call to route.
+endpoints — a different endpoint, not a model call. `specsource`, `skillevaluator` and the `tools` addons
+likewise carry no guard because they hold no model call. The A2A surface now lives inside
+`prod/embabel-smith-runtime` (the old `a2a-starter` module is gone), and its request handler
+(`a2a/RunBackedA2ARequestHandler`) is a transport into `AgentSpecRunService` rather than a model caller
+of its own — so the runtime's existing no-guard posture already covers it, and **do not add a guard to
+the A2A handler**: it is a transport, and a guard there would imply it has a model call to route.
 
 The call sites that migrated (`LlmPromptRewriter`, `FlowPromptCaller`, `LlmFlowPromptCaller` are all
 absent from the tree):
@@ -63,7 +69,7 @@ generate and extract, and `promptRewriter(Ai)` for the eval refiner and the self
 `BuildCommand` lost its `baseUrl`/`apiKey`/`model` constructor arguments along with the env lookups that
 fed them.
 
-The two behaviour changes are stated in `docs/05-architecture.md`; the locks are here: the system prompt
+The two behaviour changes are stated in `docs/architecture/model-layer.md`; the locks are here: the system prompt
 now goes through `PromptRunner.withSystemPrompt` and is skipped when blank, verified by
 `AiSpecPromptCallerTest` (`verify(runner).withSystemPrompt(...)`, and `never()` for a blank one); and no
 `prod` test asserts wire-level message text any more — `LiveBuildIntegrationTest` asserts the

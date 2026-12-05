@@ -13,17 +13,9 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The result carries the flow that produced it and the report prints it, which is the
- * last clause {@code builder-executes-its-own-packs} leaves open: a run has to be
- * attributable from what it printed rather than from how it was launched, and with four
- * flows that is not a detail.
- *
- * <p>
- * The stamp itself is the CLI's ({@code cli/BuildCommand} puts the flow on the result it
- * got back, since {@code BuildOptions} deliberately has no flow field), so the third case
- * here is the honest absence: a result nobody stamped prints no flow line rather than
- * guessing {@code java}. The CLI end of the same claim — that a {@code smith build} run
- * prints it — is {@code cli/BuildCommandTest}.
+ * A build report has to name the flow that produced it, so a run is attributable from
+ * what it printed rather than from how it was launched. The stamp lives on the CLI, not
+ * {@code BuildOptions}, so an unstamped result prints nothing rather than guessing.
  *
  * @author Ivan Rodriguez
  */
@@ -53,10 +45,6 @@ class BuildResultFlowTest {
 		assertThat(BuildResult.built("pack", 1.0, null, null, null).report()).doesNotContain("flow:");
 	}
 
-	/**
-	 * The stamp is a copy, not a mutation: the same result handed to two drivers cannot
-	 * disagree about what it says.
-	 */
 	@Test
 	void stampingOneResultLeavesAnotherAlone() {
 		BuildResult plain = BuildResult.built("pack", 1.0, null, null, null);

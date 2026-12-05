@@ -19,8 +19,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * The single-shot generation technique: one model call emits the whole spec as JSON. It
  * renders the {@code process_to_flow} prompt against the model and parses the answer into
  * the shared agent-spec format, so the result is exactly what the runtime ingests and the
- * studio's editor renders. POC 24 measured this as the stronger technique for the
- * single-pack path, so it is the build's default.
+ * studio's editor renders.
  *
  * <p>
  * The model call is behind the {@link SpecPromptCaller} seam; parsing and normalisation

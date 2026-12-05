@@ -16,7 +16,7 @@ source_paths:
   - "examples/blueprints"
   - "prod/embabel-smith-builder/src/main/resources/prompts/process_to_flow.jinja"
   - "prod/embabel-smith-builder/src/main/resources/specs/builder-spec-one-shot/steps/draftAgentSpec.yml"
-updated_at: "2026-11-24"
+updated_at: "2026-12-04"
 ---
 
 # Generation approaches (POC 24)
@@ -31,9 +31,9 @@ Two ways to turn a business-process blueprint into a multi-agent GOAP flow. Whic
 
 Both are driven by `GenerationComparisonApp` over the blueprints in `examples/blueprints/`, in two
 modes — `flat` (one agent) and `multi` (a decomposed team) — and the report lands in
-`results/comparison.md`. The directory now holds five corpora (Aurora, Sentinel, TradingAgents,
-agentic-software-factory, deer-flow); the committed run covers the first three, which are the
-`cmp.blueprints` default (`GenerationComparisonApp.java:65`).
+`results/comparison.md`. The directory now holds six corpora (Aurora, Sentinel, TradingAgents,
+agentic-software-factory, deer-flow, `user-guide-validator`); the committed run covers the first three,
+which are the `cmp.blueprints` default (`GenerationComparisonApp.java:65`).
 
 ## What each side actually does
 

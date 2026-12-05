@@ -1,0 +1,11 @@
+name: Cook
+description: "The cook chosen to prepare the meal"
+ownProperties:
+  - name: name
+    type: string
+    description: "The cook's name"
+  - name: age
+    type: integer
+    description: "The cook's age"
+parents: []
+creationPermitted: true

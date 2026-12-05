@@ -20,21 +20,10 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The studio exposes no A2A surface by default.
- *
- * <p>
- * This is the whole-repo invariant the A2A change has to keep. This module now depends on
- * {@code embabel-smith-a2a-starter} on purpose — it is the repo's servlet host, so it is
- * the module the surface is turned on in — and what keeps it shut is not the classpath
- * but two conditions: the starter's beans are conditional on {@code smith.a2a.enabled},
- * and the starter's {@code EnvironmentPostProcessor} keeps the Embabel library's own
- * {@code AgentA2AAutoConfiguration} out of the process even here. Without that
- * suppression the library's unconditional, Autonomy-backed card handler would register
- * {@code GET /a2a/.well-known/agent.json} and {@code POST /a2a} in this app on a module
- * whose contract is a UI utility — a surface that runs goals with no trust-tier gate and
- * no trace record, which is exactly what the starter exists to replace.
- * {@link A2aEndpointWhenEnabledTest} is the other half of the same claim: set the flag
- * and the mappings do appear.
+ * The studio exposes no A2A surface by default: the opt-in flag and the runtime's
+ * exclusion of the library's own auto-configuration are in
+ * {@code docs/architecture/runtime.md} (A2A surface). {@link A2aEndpointWhenEnabledTest}
+ * is the other half of the claim.
  *
  * <p>
  * <b>Why the assertion is on the mappings and not on a 404.</b> It cannot be a 404:
@@ -47,8 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>
  * The web-application-type property is stated explicitly because without it the test
- * context comes up non-web in this module and there are no request mappings to inspect;
- * the application sets the same value as a system property for the same class of problem.
+ * context comes up non-web in this module and there are no request mappings to inspect.
  *
  * @author Ivan Rodriguez
  */

@@ -1,0 +1,9 @@
+---
+name: Story
+description: "A story, as text"
+ownProperties:
+  - name: text
+    type: string
+    description: "The text of the story"
+parents: []
+creationPermitted: true

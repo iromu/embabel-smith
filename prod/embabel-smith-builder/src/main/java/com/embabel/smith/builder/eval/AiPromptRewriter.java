@@ -13,9 +13,9 @@ import com.embabel.smith.builder.core.PromptData;
 /**
  * The production {@link PromptRewriter}: asks the model, through Embabel's {@link Ai} —
  * the same model layer the builder generates with — to revise an action prompt so it
- * satisfies the failing eval criteria (POC 9, the SkillAxe pattern). The model comes from
- * platform configuration, so a deployment can move rewriting to another model or role
- * without a code change. Endpoint-gated — the call hits the model.
+ * satisfies the failing eval criteria. The model comes from platform configuration, so a
+ * deployment can move rewriting to another model or role without a code change.
+ * Endpoint-gated — the call hits the model.
  *
  * @author Ivan Rodriguez
  */

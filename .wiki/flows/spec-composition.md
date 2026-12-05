@@ -53,5 +53,5 @@ packs (`builder.pack-dirs`).
 ## What it proves
 
 That specs compose by their typed pre/postconditions alone. The offline wiring is pinned by
-`CompositionWiringTest`; the live run (goal achieved in ~14 s) is in `docs/04-poc-run-results.md`
+`CompositionWiringTest`; the live run (goal achieved in ~14 s) is in `docs/research/04-poc-run-results.md`
 §5. See [[what-the-pocs-prove]].

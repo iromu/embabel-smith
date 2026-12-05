@@ -14,15 +14,18 @@ source_paths:
   - ".github/workflows/native-image.yml"
   - "prod/embabel-smith-builder/src/main/resources/META-INF/native-image/com.embabel.smith/builder-native-hints/reachability-metadata.json"
   - "prod/embabel-smith-builder/src/main/resources/META-INF/native-image/com.embabel.smith/builder-traced-hints/reachability-metadata.json"
-  - "docs/08-builder.md"
-  - "docs/12-backlog.md"
-updated_at: "2026-11-26"
+  - "prod/embabel-smith-runtime/pom.xml"
+  - "prod/embabel-smith-runtime/src/main/resources/META-INF/native-image/com.embabel.smith/runtime-native-hints/reachability-metadata.json"
+  - "prod/embabel-smith-runtime/src/main/resources/META-INF/native-image/com.embabel.smith/runtime-traced-hints/reachability-metadata.json"
+  - "docs/architecture/builder.md"
+  - "docs/evidence/backlog.md"
+updated_at: "2026-12-04"
 ---
 
 # The native `smith` binary
 
 `make native` compiles the builder CLI into one executable file, `prod/embabel-smith-builder/target/smith`,
-that starts without a JVM and needs no runtime on the machine (`docs/08-builder.md#As a native binary`
+that starts without a JVM and needs no runtime on the machine (`docs/architecture/builder.md` §Native binary binary
 is the run book). Same CLI, same flags — only how it starts changes. This is unrelated to GraalJS, which runs a
 skill's JavaScript inside a live agent ([[skill-scripts-graaljs]]); same vendor, different mechanism.
 
@@ -31,8 +34,17 @@ skill's JavaScript inside a live agent ([[skill-scripts-graaljs]]); same vendor,
 The root profile is `pluginManagement` only: it turns on GraalVM's reachability-hint metadata repository
 and adds `--no-fallback` and `-H:+ReportExceptionStackTraces` (`pom.xml:82-104`), and pins
 `native-maven-plugin` to **0.11.5** because the 1.1.x line writes a hint schema the JDK-25 image tooling
-cannot read (`pom.xml:47-50`). A module gets a binary only once it declares the plugins itself, and only
-the builder does (the `native` profile in `prod/embabel-smith-builder/pom.xml`): `spring-boot:process-aot`, then a
+cannot read (`pom.xml:47-50`). A module gets a binary only once it declares the plugins itself. The
+builder was the only one that did, and now the runtime does too: its `native` profile
+(`prod/embabel-smith-runtime/pom.xml:209`) carries the same three executions, with `native-maven-plugin`
+at `:277` and `mainClass com.embabel.smith.runtime.SmithRuntimeApplication` at `:280`, so building that
+module under `-Pnative` yields `prod/embabel-smith-runtime/target/smith-runtime`. That module also ships
+an executable jar beside the plain one — `repackage` with classifier `exec` (`:193`), which writes
+`embabel-smith-runtime-<version>-exec.jar` and leaves the main artifact untouched; the classifier is
+load-bearing because the studio compiles against this module, and a repackaged jar keeps its classes
+under `BOOT-INF/classes` where an ordinary classpath cannot see them. Neither binary comes out of
+`make native`, which stays the builder's (`Makefile:72-73`). On the builder side the declared executions
+are: `spring-boot:process-aot`, then a
 `maven-resources-plugin` `fold-aot-output` execution at `prepare-package` that copies
 `target/spring-aot/main/{classes,resources}` into `target/classes` — the one directory `native-image`
 already has on its classpath. The pom comment records why the fold exists rather than a direct output
@@ -51,8 +63,8 @@ tests is deliberate — `process-aot` rewrites the module's classes and the suit
 
 ## Two hint directories, one of them generated
 
-Static analysis cannot see everything the CLI reaches, so `src/main/resources/META-INF/native-image/`
-carries two directories. `builder-native-hints/` is hand-written and 76 lines: the Kotlin-reflected
+Static analysis cannot see everything the CLI reaches, so the builder's
+`src/main/resources/META-INF/native-image/` carries two directories. `builder-native-hints/` is hand-written and 76 lines: the Kotlin-reflected
 `LlmDataBindingProperties`, globs for the provider model catalogs (`models/**/*.yml`), the bundled
 prompts (`prompts/*.jinja`) and the builder's own packs (`specs/*/*.yml`, `specs/**/*.yml`) that Embabel
 opens by name, and several entries the file's own comment keeps for
@@ -72,13 +84,32 @@ those two fields still registers `smith skill-run` and then rejects its own argu
 reads as a mistyped flag rather than as the missing registration it is. `builder-traced-hints/` is **generated and
 committed** — 12 754 lines, 1 413 reflection entries and 490 resource globs — produced by
 `scripts/native-hints.sh`, which runs four CLI invocations and then the whole offline Surefire suite
-under the tracing agent. The suite is what leaks: of the file's 1 413 reflection entries, 92 name a `*Test` type and 88 of those
-carry verbatim test-method names (`DualCandidateBuildTest.aCycleTheReorderSettlesIsRepairedStoredAndPublished`).
+under the tracing agent. The suite is what leaks: of the file's 1 413 reflection entries, 92 name a
+`*Test` type, 88 of those carry a method list, and 47 name test methods verbatim
+(`DualCandidateBuildTest.aCycleTheReorderSettlesIsRepairedStoredAndPublished`). The agents-pack rename
+edited this file **in place** rather than re-running the tracer — six class names across 7 rewritten
+lines, 5 `type` entries and 2 resource globs, none added or removed — so every other entry still dates
+from the 2026-11-23 trace below.
 Both directories are load-bearing — drop the hand-written one and the catalogs and prompts stop resolving,
 drop the traced one and the third-party, Jinjava and provider-SDK reflection goes with it. The pair grows
 "by failure rather than by guesswork": a `MissingReflectionRegistrationError` names the entry to add. The
 script also wants a dependency classpath dump at `/tmp/smith-cp.txt` (`CP_FILE` overrides) that nothing in
 the repo writes — `examples/smith-cli.sh:53` caches its own dump under a different name.
+
+Those two are the builder's. Repo-wide there are four, because the runtime binary declares its own pair
+under `prod/embabel-smith-runtime/src/main/resources/META-INF/native-image/com.embabel.smith/`:
+`runtime-native-hints/`, 543 hand-written lines, and `runtime-traced-hints/`, 13 995 generated ones. The
+hand-written file carries the same method — an entry per gap the image itself reported — and much of it is
+carried over from the builder on a control measurement rather than a local one, because the two binaries
+run the identical Embabel: the provider-catalogue globs (unregistered, the binary logs an empty model list
+and the context dies before picocli ever runs, so `--help` exits 1 with a stack trace and every other check
+is poisoned), `LlmDataBindingProperties`, the `api.annotation` types the platform's structure validators
+read as class literals — unregistered those segfault inside the annotation parser rather than printing a
+`MissingReflectionRegistrationError`, so there was no advice to follow — and, distinctive to this binary,
+`PromptInjectionGuardRail`: `application.yml` names it by string and the registry instantiates it
+reflectively once per boot, a call site no static analysis can see. Deleting the guardrail line from that
+file would ship a runtime with no input guardrail and call it a configuration choice, so the entry is the
+honest fix.
 
 One path is untraced by construction: none of the four invocations passes `--flow pack`
 (`scripts/native-hints.sh:42-51`), and the one test that really deploys a pack is `@Tag("live")`, so the
@@ -115,13 +146,23 @@ first pack flow. The smoke runs the binary with no
 arguments and requires a `Usage: smith` banner and exit code ≤ 2 (picocli exits 2 by design; 1/137/139
 would mean a crash). The artifact is two paths — `prod/embabel-smith-builder/target/smith` and
 `prod/embabel-smith-builder/target/specs` — uploaded with their common ancestor stripped so an unpacked
-download has the folder beside the binary, and kept 7 days. A green run does **not** cover any other
-module, any live model call, any non-Linux platform, or the test suite — the workflow header says so at
-`:11-19`. See [[build-tooling]] for what the other workflow verifies.
+download has the folder beside the binary, and kept 7 days. Upload is builder-only (`native-image.yml:200-202`) — the
+runtime image is built and booted in its own step and never archived.
+
+That step is why a green run is no longer a builder-only claim. `native-image.yml:127-192` packages
+`:embabel-smith-runtime -am` under the same GraalVM, boots `target/smith-runtime` on a free port, and
+probes three things: `GET /api/v1/platform-info` (the readiness gate — if the compiled binary never bound
+a port, the build did not decide to serve, and no later env var reopens that choice), the agent card at
+`/a2a/.well-known/agent.json` including a `skills` list, and a real `POST /a2a` `message/send` whose goal
+comes from the card. The POST is the point of the leg: a `GET` never touches inbound Jackson record
+construction, and a missing accessor answers 500 there and nowhere else. The tier blocks before a model,
+so this leg needs no endpoint or key. What a green run still does **not** cover is any live model call,
+any non-Linux platform, or the test suite — the trigger filters and these two smokes are all the check
+is. See [[build-tooling]] for what the other workflow verifies.
 
 ## The skill path, measured on both binaries
 
-`docs/12-backlog.md` §Builder — skill scripts, the bullet that opens "The switch-ON native image cannot load
+`docs/evidence/backlog.md` §Builder — skill scripts, the bullet that opens "The switch-ON native image cannot load
 a skill folder", runs one `--target skill` command line through two images built from the same
 tree. The image whose build baked the switch in dies uncaught in `main` at the eval stage:
 `kotlin.reflect.jvm.internal.KotlinReflectionInternalError: Unresolved class: class
@@ -140,8 +181,8 @@ That silence was the gap, and the hand-written half of it is now closed:
 The committed traced file still greps no hit for `com.embabel.agent.skills.*`, and that silence is not
 evidence that nothing was missing: the traced hints came from `ab28a90` (2026-11-23 03:46), and `2b16c27`
 (13:08 the same day) is the commit that made the path reachable, so the tracer never saw a call site to
-record (the same bullet of `docs/12-backlog.md` §Builder — skill scripts, and the same
-reasoning at `docs/08-builder.md`). An entry being present is not
+record (the same bullet of `docs/evidence/backlog.md` §Builder — skill scripts, and the same
+reasoning at `docs/architecture/builder.md`). An entry being present is not
 the same claim as an entry working, so the claim here is a run: `target/smith skill-run --skill-dir
 <published-folder> <request>` on an image built from this tree prints `skills loaded: <name>`, answers the
 request, exits **0**, and logs **0** occurrences of `Unresolved class`. Two of the three entries were only
@@ -163,17 +204,20 @@ Why no runtime switch rescues an image built without the property is an AOT rule
 one: `process-aot` evaluates the engine's `@ConditionalOnProperty`, so an image built without the property
 in the Maven environment cannot have the bean added afterwards by any runtime switch — `MAVEN_OPTS=-D…`
 does not reach `process-aot`, while `SPRING_APPLICATION_JSON` in the build environment does
-(`docs/12-backlog.md` §Builder — skill scripts, same bullet). A boot started with the property set therefore proves nothing about which
+(`docs/evidence/backlog.md` §Builder — skill scripts, same bullet). A boot started with the property set therefore proves nothing about which
 beans the image holds; the build already decided that. Nor does a green boot prove anything about script
 execution in either direction, because the engine builds its Truffle `Context` lazily inside `execute` —
-nothing runs at startup that could fail (`docs/12-backlog.md` §Builder — skill scripts, same bullet).
+nothing runs at startup that could fail (`docs/evidence/backlog.md` §Builder — skill scripts, same bullet).
 
 What a green native run proves is therefore still only what the section above says it proves. Script
 execution *inside* an image has never been observed on either binary: the switch-baked one died before the
 tool loop and the control never had an engine to run. The task list that tracked that open item went
-with the planning trees, so what survives at HEAD is the finding itself in `docs/12-backlog.md` §Builder
-— skill scripts, which records that the registration landed, plus the one unchecked
-`builder-skill-script-host` box left in §Pending right now — 4.2, a wiki-and-Pages chore. What settles
+with the planning trees, so what survives at HEAD is the finding itself in `docs/evidence/backlog.md` §Builder
+— skill scripts, which records that the registration landed, plus the boxes
+[`docs/evidence/backlog.md`](../../docs/evidence/backlog.md) §Pending right now still carries. Two of the
+four bear on this page: `builder-as-agent-harness` 1.5, a verification chore that `make native` builds and
+the binary boots with the script engine on the classpath, and `builder-skill-script-host` 4.2, a
+wiki-and-Pages chore. What settles
 the question is therefore still a run rather than a checkbox: a booted image loading a folder, not a
 successful build. The native half is a hint with a reason attached, not a
 redistribution of what the binary can do.

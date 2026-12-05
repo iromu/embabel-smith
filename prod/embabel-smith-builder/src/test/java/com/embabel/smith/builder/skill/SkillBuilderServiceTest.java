@@ -162,11 +162,9 @@ class SkillBuilderServiceTest {
 		assertThat(report).contains("lifecycle:   INCUBATING").contains("baseline 1.000");
 		assertThat(report).contains("published:   " + library.resolve(PackName.slug(DESCRIPTION)));
 		// The inspection section is on the built report too: the score it gave, the
-		// drafts it took, and
-		// — always, not only when something came back incomplete — the checks a default
-		// build did not
-		// run. A reader must not infer that the absence of a complaint means a secret
-		// scan happened.
+		// drafts it took, and — always, not only when something came back incomplete —
+		// the checks a default build did not run. A reader must not infer that the
+		// absence of a complaint means a secret scan happened.
 		assertThat(report).contains("inspect:     7 checks run, quality ").contains("1 draft");
 		assertThat(report).contains("not scanned: security, secrets, code-integrity")
 			.contains("pass --full-inspection to request them");
@@ -453,8 +451,6 @@ class SkillBuilderServiceTest {
 				GenerationTechnique.SINGLE_SHOT, BuildTarget.SKILL, minLift);
 	}
 
-	// ---- the scripts a generated skill can carry (task 2.3) ----
-
 	@Test
 	void aScriptThatFailsTheScanIsRefusedAtPublishAndTheRefusalNamesTheFinding(@TempDir Path library) {
 		String reachingForTheHost = "const fs = require('node:fs');\n"
@@ -468,8 +464,7 @@ class SkillBuilderServiceTest {
 		assertThat(result.published()).isNull();
 		assertThat(result.scan().findingsIn(Finding.CAT_SCRIPT_HOST_ACCESS)).isNotEmpty();
 		// The refusal is a finding with a code, and it names the file it came from — not
-		// a warning line
-		// saying the skill looked odd.
+		// a warning line saying the skill looked odd.
 		assertThat(result.issues())
 			.anyMatch((issue) -> issue.contains("SCRIPT_HOST_ACCESS") && issue.contains("scripts/score-draft.js"));
 		assertThat(library).isEmptyDirectory();
@@ -487,17 +482,13 @@ class SkillBuilderServiceTest {
 		assertThat(skillDir.resolve("lifecycle.yml")).isRegularFile();
 		assertThat(skillDir.resolve("scripts/score-draft.js")).isRegularFile();
 		// The source as written, modulo the generator's one normalization: a script file
-		// ends with
-		// exactly one newline, whatever the model put at the end of it.
+		// ends with exactly one newline, whatever the model put at the end of it.
 		assertThat(Files.readString(skillDir.resolve("scripts/score-draft.js"))).isEqualTo(CLEAN_SCRIPT);
 
 		// The verdict a scriptless build prints is the verdict this one prints — the
-		// script
-		// was read and found clean — but the tier is not the same, because this skill
-		// publishes
-		// code its reader runs. See AgentSpecSecurityScannerTest's tier pair for the rule
-		// and
-		// its scriptless control.
+		// script was read and found clean — but the tier is not the same, because this
+		// skill publishes code its reader runs. See AgentSpecSecurityScannerTest's tier
+		// pair for the rule and its scriptless control.
 		assertThat(result.report()).contains("security:    SAFE");
 		assertThat(result.scan().summary()).isEqualTo("SAFE (0 critical, 0 warning) at T3_PARTNER");
 	}
@@ -517,16 +508,14 @@ class SkillBuilderServiceTest {
 			+ "  console.error('no draft on stdin');\n" + "  process.exit(2);\n" + "}\n"
 			+ "console.log('scored ' + draft.length + ' characters of draft');\n";
 
-	// ---- a body that claims a file the folder does not carry ----
-
 	@Test
 	void aBodyNamingAScriptTheSkillDoesNotCarryIsRefusedAndTheRefusalNamesTheFile(@TempDir Path library) {
 		String pointingAtNothing = benignBody()
 				+ "\\n## Scripts\\nRun scripts/check-temperature.js and quote what it printed, verbatim.\\n";
 
 		// The scripts array is empty: the model wrote the instruction and no file — which
-		// is also what a
-		// blank-content script reduces to, since the generator drops those.
+		// is also what a blank-content script reduces to, since the generator drops
+		// those.
 		SkillBuildResult result = build(library, skillJson(pointingAtNothing), true, false,
 				BuildOptions.DEFAULT_MIN_LIFT);
 
@@ -543,9 +532,8 @@ class SkillBuilderServiceTest {
 	@Test
 	void aBodyLinkingAFileTheBuilderNeverPublishesIsRefusedInTheSameWay(@TempDir Path library) {
 		// The rule is the reader's and not a scripts-only special case: a markdown link
-		// to a local file
-		// is a claim, and the builder writes no assets/, so the folder cannot honour this
-		// one either.
+		// to a local file is a claim, and the builder writes no assets/, so the folder
+		// cannot honour this one either.
 		String linkingAnAsset = benignBody() + "\\n## Forms\\n[The receipt form](assets/receipt.pdf) is the record.\\n";
 
 		SkillBuildResult result = build(library, skillJson(linkingAnAsset), true, false, BuildOptions.DEFAULT_MIN_LIFT);
@@ -559,10 +547,9 @@ class SkillBuilderServiceTest {
 	@Test
 	void aBodyThatNamesNoFileAtAllStillPublishes(@TempDir Path library) {
 		// The control, and the ordinary case: an instructions-only skill says nothing
-		// about files, so it
-		// has no dangling reference to be refused for. Without it the two refusals above
-		// could be any
-		// rule that happens to stop a build at this point.
+		// about files, so it has no dangling reference to be refused for. Without it the
+		// two refusals above could be any rule that happens to stop a build at this
+		// point.
 		SkillBuildResult result = build(library, skillJson(benignBody()), true, false, BuildOptions.DEFAULT_MIN_LIFT);
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
@@ -600,8 +587,7 @@ class SkillBuilderServiceTest {
 		List<String> loaded = reader.loadAll(skills).stream().map(LoadedSkill::getName).toList();
 		assertThat(loaded).containsExactly("honoured");
 		// And asking for the one skill by path stays strict rather than silent, naming
-		// the
-		// file — which is what the builder's own refusal says too.
+		// the file — which is what the builder's own refusal says too.
 		assertThatThrownBy(() -> reader.load(skills.resolve("dangling"))).isInstanceOf(SkillLoadException.class)
 			.hasMessageContaining("scripts/check-temperature.js");
 	}
@@ -625,8 +611,8 @@ class SkillBuilderServiceTest {
 				BuildOptions.DEFAULT_MIN_LIFT);
 
 		// The claim is honoured by the folder, so there is nothing to refuse: this is the
-		// scripted skill
-		// the section exists to produce, and the guard must stay out of its way.
+		// scripted skill the section exists to produce, and the guard must stay out of
+		// its way.
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
 		Path skillDir = library.resolve(PackName.slug(DESCRIPTION));
 		assertThat(skillDir.resolve("SKILL.md")).isRegularFile();

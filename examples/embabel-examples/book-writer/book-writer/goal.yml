@@ -1,0 +1,6 @@
+---
+stepType: goal
+name: publishBook
+description: "Book has been written and published about the requested topic"
+outputTypeName: Book
+export: true

@@ -11,7 +11,6 @@ import type { SpecInfo, Edge } from '../canvas/model'
 
 export type { SpecInfo, Edge }
 
-// ---- Compose (POC 14) ------------------------------------------------------
 export interface CanvasRequest {
   nodes: string[]
   edges: Edge[]
@@ -39,7 +38,6 @@ export interface ComposeResponse {
   issues: string[]
 }
 
-// ---- Retrieve (POC 12/18) --------------------------------------------------
 export interface RetrieveRequest {
   query: string
   k: number
@@ -56,7 +54,6 @@ export interface RetrieveResponse {
   results: RetrieveResult[]
 }
 
-// ---- Security (POC 21) -----------------------------------------------------
 export interface SecurityRequest {
   specName: string
 }
@@ -75,7 +72,6 @@ export interface SecurityResponse {
   findings: SecurityFinding[]
 }
 
-// ---- Trust (POC 10) --------------------------------------------------------
 export interface TrustRequest {
   specName: string
   tier: string
@@ -89,7 +85,6 @@ export interface TrustResponse {
   declaredToolGroups: string[]
 }
 
-// ---- Scale (POC 12/17/19/20) -----------------------------------------------
 export interface ScalePoint {
   librarySize: number
   precisionAt1: number
@@ -103,7 +98,6 @@ export interface ScaleResponse {
   curve: ScalePoint[]
 }
 
-// ---- Run (POC 1, endpoint-gated) --------------------------------------------
 export interface RunRequest {
   specName: string
   input: string
@@ -113,7 +107,6 @@ export interface RunResponse {
   output: string | null
 }
 
-// ---- Author (POC 2, endpoint-gated) ----------------------------------------
 export interface ActionInfo {
   name: string
   inputTypes: string[]
@@ -138,7 +131,6 @@ export interface CompileResponse {
   draft: AuthorDraft | null
 }
 
-// ---- Eval (POC 9, endpoint-gated) ------------------------------------------
 export interface EvalTask {
   input: string
   acceptanceCriteria: string
@@ -160,7 +152,6 @@ export interface EvalResponse {
   failingInputs: string[]
 }
 
-// ---- Lifecycle (POC 18, endpoint-gated) ------------------------------------
 export interface CurateRequest {
   specName: string
   tasks?: EvalTask[]
@@ -177,7 +168,6 @@ export interface CurateResponse {
   surfaced: boolean
 }
 
-// ---- Remote (POC 13/16) ----------------------------------------------------
 export interface RemoteRequest {
   input: string
 }

@@ -1,9 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-// Embabel Smith Studio — Quasar palette. Indigo primary; a slate dark theme
-// (the app runs in Quasar dark mode via the `body--dark` class on <body>).
-// Imported before Quasar's own variables (which are all `!default`), so these win.
+// Embabel Smith Studio — Quasar palette. This is the one place a brand color is written.
+// Quasar exposes every value here as a CSS custom property on :root (--q-primary, --q-dark,
+// --q-dark-page, ...), so assets/theme.css reads them back instead of repeating them; nothing
+// else in the app should hardcode one. Imported before Quasar's own variables (all `!default`),
+// so these win.
+
+// Action colors.
 $primary   : #4F46E5
 $secondary : #0EA5E9
 $accent    : #8B5CF6
@@ -12,5 +16,10 @@ $negative  : #EF4444
 $info      : #6366F1
 $warning   : #F59E0B
 
-$dark      : #0f172a
+// The two dark surfaces, and they are not the same color:
+//   $dark-page — the page background, what <body> paints (Quasar's dark.sass uses it directly).
+//   $dark      — the raised surface every popup and container gets via the `q-dark` class that
+//                QCard, QTable, QMenu, QSelect, QChip, QDrawer and the dialog plugin append when
+//                dark mode is on. It has to sit above $dark-page or a card is invisible on the page.
 $dark-page : #0f172a
+$dark      : #1e293b

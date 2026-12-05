@@ -25,12 +25,13 @@ import org.springframework.context.annotation.Primary;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Endpoint-gating (change 06, task 2.6): the studio boots with no model endpoint
- * configured, and a model-backed action returns the structured
- * {@code MODEL_NOT_CONFIGURED} error rather than crashing. The {@code @Primary} empty
- * endpoint makes the assertion deterministic regardless of the ambient environment; the
- * coherent dummy platform config (matching model + default LLM) lets the Embabel platform
- * boot even when the real endpoint env is absent or set to something else.
+ * The studio boots with no model endpoint configured and a model-backed action returns
+ * the structured {@code MODEL_NOT_CONFIGURED} rather than crashing
+ * ({@code docs/architecture/studio.md}, Degradation without a model). The
+ * {@code @Primary} empty endpoint makes the assertion deterministic regardless of the
+ * ambient environment; the coherent dummy platform config (matching model + default LLM)
+ * lets the Embabel platform boot even when the real endpoint env is absent or set to
+ * something else.
  */
 @SpringBootTest(properties = { "OPENAI_CUSTOM_BASE_URL=http://127.0.0.1:9/v1", "OPENAI_CUSTOM_API_KEY=sk-studio-test",
 		"OPENAI_CUSTOM_MODELS=studio-test-model", "embabel.models.default-llm=studio-test-model", })

@@ -20,7 +20,7 @@ import com.embabel.smith.builder.publish.Publisher;
  *
  * <p>
  * Pushing defaults to off, so an unattended loop cannot write to shared state — the
- * invariant stated in {@code docs/05-architecture.md} is that publishing commits and
+ * invariant stated in {@code docs/architecture/modules.md} is that publishing commits and
  * never pushes. A {@code git:} improve source with pushing off cannot be published:
  * {@code GitPublisher} commits inside a temporary clone that {@code close()} deletes, so
  * the commit would vanish. That publish is refused with a message naming the setting that

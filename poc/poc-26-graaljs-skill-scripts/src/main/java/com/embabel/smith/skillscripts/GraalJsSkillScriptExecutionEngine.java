@@ -226,8 +226,7 @@ public final class GraalJsSkillScriptExecutionEngine implements SkillScriptExecu
 			else {
 				long took = elapsed(started);
 				// The statement limit surfaces as a cancelled execution too, so it has to
-				// be
-				// tested before the watchdog's own cancellation.
+				// be tested before the watchdog's own cancellation.
 				if (ex.isResourceExhausted()) {
 					return ScriptExecutionResults.failure(
 							"Script exceeded the statement limit of " + this.statementLimit + ": " + ex.getMessage(),

@@ -15,14 +15,14 @@ source_paths:
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/remote/RemoteActionBridge.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/remote/RemoteBridges.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/RemoteController.java"
-  - "docs/07-runtime.md"
-  - "docs/04-poc-run-results.md"
+  - "docs/architecture/runtime.md"
+  - "docs/guide/rerun-a-poc.md"
 updated_at: "2026-11-26"
 ---
 
 # Runtime adapter: CLI + remote/MCP + remote-action invocation (POC 7, POC 13, POC 16)
 
-POC 7 is the **runtime adapter** claim (doc 03 §2.3): an agent spec is **not** locked to LLM-only
+POC 7 is the **runtime adapter** claim (`docs/research/03-embabel-spec-agent-builder-design.md` §2.3): an agent spec is **not** locked to LLM-only
 actions. A spec whose action declares `toolGroups: [shell]` gets the real `shell` tool injected by
 the platform, so the spec can drive the host and run an actual CLI command — no orchestration
 code. This is the **local-CLI bridge** of the "normal agent harness". POC 13 covers the **remote/MCP
@@ -31,11 +31,13 @@ network. POC 16 covers the **remote-action bridge**: a GOAP plan plans over, and
 HTTP, an action running in a separate sidecar process. All three bridges are now exercised (see
 [[what-the-pocs-prove]]).
 
-**Where to launch them:** `docs/04-poc-run-results.md` §8 holds the per-POC commands (POC 7 with
+**Where to launch them:** `docs/guide/rerun-a-poc.md` holds the per-POC commands (POC 7 with
 `BUILDER_PACK_DIR=…/agent-specs/shell-runner`, POC 13 with `SERVER_PORT=` plus `BUILDER_MCP_URL=`, POC 16
 with `spring-boot:run`), and it opens by saying what the README no longer does — every `mvn -pl poc/…`
 needs `-Ppoc`, because the POC reactor sits behind that profile and Maven can only select a module that
-is in the reactor. §5 remains the run *evidence* for these three.
+is in the reactor. The run *evidence* for these three is `docs/research/04-poc-run-results.md` §7.2
+(Runtime bridges, C11 / C16), with the per-POC entries under §Run evidence. POC 16's sidecar listens on
+18090, the port the A2A surface serves, so running both at once means moving one.
 
 ## The `shell` tool group
 
@@ -64,7 +66,7 @@ group (`Registered tool groups: [math, shell]`), the action calls `runCommand({"
 `ToolGroupDescription` (so the platform injects `ShellCommandTool` for the `toolGroups: [shell]`
 action). It loads and validates the pack, registers the types, assembles the flat step directory,
 deploys, and runs a GOAP plan. The full run (goal achieved in ~4.5 s) is in
-`docs/04-poc-run-results.md` §5. See [[runtime-run]] for the base path and [[trust-tiers]] for how
+`docs/research/04-poc-run-results.md` §Run evidence evidence. See [[runtime-run]] for the base path and [[trust-tiers]] for how
 the same `shell` group is gated behind a trust tier.
 
 ## The remote/MCP half (POC 13)
@@ -92,7 +94,7 @@ Two things that only surface in the live run:
 
 Endpoint-gated (the server-side action calls the model). Run with a free port (8080 may be taken by
 another local service) and the client pointed at the same port — see `poc/poc-13-remote-mcp/README.md`
-and `docs/04-poc-run-results.md` §5. This is the "consume" side of [[exported-goal-as-spec]] across
+and `docs/research/04-poc-run-results.md` §Run evidence evidence. This is the "consume" side of [[exported-goal-as-spec]] across
 processes.
 
 ## The remote-action half (POC 16)
@@ -119,7 +121,7 @@ match the `runAgentFrom` key) and its output `it` (to match the goal's output co
 chain `UserInput → remoteDigest → BackgroundMessage`. The whole plan is deterministic and **LLM-free**
 (the endpoint is only for platform boot). Live: the plan `remoteDigest` ran in `PT0.127S` and the
 sidecar produced the result. Four offline `RemoteActionSidecarTest` tests pin the three-endpoint
-contract. See `poc/poc-16-remote-action/README.md` and `docs/04-poc-run-results.md` §5.
+contract. See `poc/poc-16-remote-action/README.md` and `docs/research/04-poc-run-results.md` §Run evidence evidence.
 
 **In the product.** The POC's client is not what shipped. `runtime/remote/RemoteActionBridge` in
 [[smith-runtime]] is the product's client for the same three-endpoint contract — plain
@@ -127,4 +129,4 @@ contract. See `poc/poc-16-remote-action/README.md` and `docs/04-poc-run-results.
 It lists what a sidecar advertises and runs the action a person names; it does not plan over it.
 `embabel-agent-remote` is not a dependency of any `prod/` module, and the pack format has no step
 kind that can name a remote action, so the `RestAction` chaining described above stays POC-only
-(`docs/07-runtime.md` §"Remote action bridges").
+(`docs/architecture/trust-and-lifecycle.md` §"Remote action bridges").

@@ -55,4 +55,4 @@ validate → run) runs end-to-end on this runtime (POC 3 builds the pack; `./run
 two). The one honest limit: the plan is deterministic (non-LLM), but the action bodies are LLM
 calls, so the goal output varies run-to-run.
 
-See `docs/04-poc-run-results.md` for the full run evidence.
+See `../../docs/research/04-poc-run-results.md` for the full run evidence.

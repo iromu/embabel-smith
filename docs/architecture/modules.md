@@ -1,0 +1,249 @@
+# Modules
+
+The module map and the structural rules every module follows. Per-module contracts:
+[`runtime.md`](runtime.md), [`builder.md`](builder.md), [`studio.md`](studio.md),
+[`spec-sources.md`](spec-sources.md), [`trust-and-lifecycle.md`](trust-and-lifecycle.md).
+Commands: [`../guide/quickstart.md`](../guide/quickstart.md).
+
+## Module map
+
+The root POM (`pom.xml`) aggregates two trees by default and a third behind the `poc` profile.
+
+| Tree | Contents |
+| --- | --- |
+| `smith-common` | The agent-spec format: data model (`common.model`), YAML I/O (`common.io`), validation (`common.validation`), the endpoint gate (`common.config`), sample packs (`common.samples`). Framework-free and fully offline-testable. |
+| `poc/` | 26 numbered proof-of-concept modules. Frozen evidence; outside the default reactor — they build with `-Ppoc`. |
+| `prod/` | `embabel-smith-specsource`, `embabel-smith-runtime`, `embabel-smith-builder`, `embabel-smith-skillevaluator`, `embabel-smith-studio`, and the `embabel-smith-tools` addon tree (`embabel-smith-tools-coding`). |
+
+- `specsource` is the only piece shared by more than one product module: the runtime reads it, the builder
+  publishes into it and runs the improvement loop against it, the studio browses sources and drives that loop
+  from it. It holds no Embabel agent code, so it stays offline-testable.
+- The A2A surface has no module of its own. `prod/embabel-smith-a2a-starter` was deleted when its request
+  handler, configuration, card skills and environment post-processor moved into the runtime — the module that
+  already owned the services they call. Enabling A2A is not a third host to count: the surface is code inside
+  the runtime, so a studio that sets `smith.a2a.enabled` is still a studio and still resolves neither role.
+  Wiring a new host means declaring `embabel-agent-starter-a2a` and setting the flag, and nothing else. What
+  it serves: [`runtime.md`](runtime.md) §A2A surface.
+- The opt-in is `SmithA2aAutoConfiguration`, listed in the runtime's
+  `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`, and conditional on
+  `smith.a2a.enabled` with no `matchIfMissing` — so a module that merely depends on the runtime opens no
+  endpoint and no port. The servlet mode and the `18090` default those beans need arrive from
+  `SmithA2aEnvironmentPostProcessor`, registered in the runtime's `META-INF/spring.factories` under
+  `org.springframework.boot.EnvironmentPostProcessor`, as one property source added with `addLast` — the
+  lowest precedence, so the host's own config files, `SERVER_PORT` and `SPRING_APPLICATION_JSON` all outrank
+  it, and with the flag absent the source contributes nothing.
+  Pinned by `SmithA2aEnvironmentPostProcessorTest`.
+- The engine each product module listens on is named in its own pom: the runtime declares
+  `spring-boot-starter-web` outright rather than inheriting one, and the studio declares its own because it
+  is the UI. Both also declare `embabel-agent-starter-a2a`, which is why two modules gain a servlet engine
+  from that dependency. The studio's `main` still sets the web type as a system property, because a
+  transitive jar ships a classpath `application.properties` saying `none`.
+- `embabel-smith-skillevaluator` is the **Tier 1 skill validator**: a static pipeline (`Tier1Runner`) over a
+  skill or a folder of skills, with one `ValidationResult` per validator — schema, license, hygiene, version,
+  quality score, script lint, Python syntax, code risk, and the security family (secrets, PII, Unicode
+  smuggling). It is a port of a Python `tier1` validator: no model call, and it depends only on SnakeYAML and
+  Jackson. Its consumer is the builder's `skill` target — `skill/SkillInspector` is the only production class
+  outside the module that imports `org.iromu.embabel.smith.skillevaluator`; the root POM's
+  `dependencyManagement` names it and the builder depends on it. Which checks block:
+  [`builder.md`](builder.md) §`skill`.
+
+### The coding tool addon
+
+The runtime depends on `embabel-smith-tools-coding` at **provided** scope, so the runtime's own boot answers
+the `file` role while the studio's boot resolves neither: a provided edge stops at the module that declares
+it, and the studio depends on the runtime.
+
+- Provided rather than optional because the runtime ships as a repackaged jar and `spring-boot-maven-plugin`
+  leaves optional dependencies out of its `BOOT-INF/lib`, which would leave the one product that wants the
+  addon without it.
+- `CodingToolGroupsAbsentTest` (studio) and `CodingToolGroupsOnThisBootTest` (runtime) boot that host with its
+  existing property set and assert, from opposite sides of the same edge: what the resolver answers for
+  `file`; whether the addon's auto-configuration class is on the classpath; that a role nothing registers is
+  answered with a blank group and a non-blank failure message rather than a group; and that upstream's `math`
+  still resolves — the live-resolver control that stops an absence from passing because the resolver was never
+  populated.
+- Adding the addon to the studio's pom at `test` scope turns three of that test's four assertions red — the
+  classpath check, the registered-role list, and the blank-group-and-explanation answer, which then yields a
+  real `file` group whose provider is `embabel-smith` — while the `math` control stays green.
+- The two product poms carry no `bannedDependencies` entry for the addon: that pair is the pin, and a ban
+  would harden against a change the pair cannot see.
+- The addon's switches and refusals: `prod/embabel-smith-tools/embabel-smith-tools-coding/README.md`.
+
+## Extract, do not depend
+
+Product modules copy-and-generalize POC logic rather than depending on `poc-*` artifacts. A POC module is a
+Spring Boot *launcher* — fat with web starters and demo mains whose configuration would leak into the product
+— and POCs are frozen evidence whose fate must not entangle the product.
+
+- `maven-enforcer-plugin` runs a `bannedDependencies` rule on `prod/pom.xml`: execution
+  `ban-poc-dependencies`, banning `org.iromu.embabel-smith:poc-*`.
+- The rule matches the group literally, so a `groupId` rename voids the ban silently and the build stays green.
+  Re-check the exclude against `pom.xml`'s `<groupId>` after any rename and prove it with a temporary POC
+  dependency.
+- With the POCs outside the default reactor, this ban is the only thing between a product module and a stale
+  `poc-*` jar resolved from the local repo.
+
+## POCs are frozen evidence
+
+- Product work never edits anything under `poc/`. A POC's job was to de-risk exactly one claim, in its own
+  module; folding new behavior into one changes its identity and makes it unclear which claim it still
+  evidences.
+- The profile exists because the POCs are evidence, not shipped code: they are slow to build (POC 17's ONNX
+  bundle, POC 20's encoder) and their model-dependent tests are endpoint-gated, so a default build of the
+  product pays for neither.
+- `-pl poc/…` therefore needs `-Ppoc` — Maven can only select a module that is in the reactor. `POC=1` on a
+  `make` target adds it; a `MODULE` under `poc/` implies it.
+- The model-layer guard is prod-only for the same reason: the POCs keep raw callers, being the legitimate
+  comparison arms POC 24 and POC 25 measured against — [`model-layer.md`](model-layer.md).
+
+### Where a shared type goes
+
+When two product modules need one type, it moves down to `smith-common` rather than becoming an edge between
+them. `TraceRecord` and `TraceStore` live in `smith-common` (`common/trace/`): importing the record from the
+runtime would have made the builder depend on the runtime, the two would have stopped being siblings, and the
+runtime's fate would have become the builder's. The same rule settles the lifecycle state — a second reader
+of it is the trigger for moving those types down, not for adding an edge between the modules that read it.
+
+## Test gating taxonomy
+
+Every module separates what runs offline from what needs an external resource. A gated test fails with a clear
+configuration error, never an opaque model error.
+
+| Gate | Needs | Offline behaviour |
+| --- | --- | --- |
+| offline | nothing | always runs |
+| endpoint-gated (`Live*`) | an OpenAI-compatible endpoint via `OPENAI_CUSTOM_*` | skipped |
+| local-model-gated | a one-time model download (POC 17's ONNX bundle, POC 20's encoder) | logic mocked, build green |
+| docker-gated | a container the app manages (POC 19's llama.cpp server) | endpoint stubbed, build green |
+
+- Extraction keeps the discipline: logic pulled from a POC into `prod/` keeps the POC's offline
+  unit-testability, and anything touching the model stays endpoint-gated.
+- **No model endpoint is ever hardcoded.** Base URL, key and model list come from the environment (Embabel's
+  `openai.custom`). A committed config would leak credentials and stop the project running elsewhere.
+- Where an external service would otherwise be mocked at the HTTP level, the code injects a transport seam
+  (`EmbeddingTransport`, injectable gate probes) or runs a real `com.sun.net.httpserver.HttpServer`
+  in-process, so the round-trip is exercised offline.
+- Git behaviour is tested against local bare repos (`git init --bare`): clone, fetch, ref-pinning and
+  unknown-ref errors, with no network.
+
+## The live group is opt-in
+
+Every test needing a real model endpoint carries `@Tag("live")`. The root `pom.xml`'s Surefire
+`pluginManagement` block excludes the group through `test.excludedGroups`, which defaults to `live`, and
+every module inherits it — a new module cannot forget the policy. A plain `mvn test` runs no live test whether
+or not an endpoint is configured, which is what makes the default reactor green on a machine with no model.
+
+- Each live test keeps `@EnabledIfEnvironmentVariable(named = "OPENAI_CUSTOM_BASE_URL")` *beside* the tag: the
+  tag answers "should this run by default", the env condition answers "can it run here". An opted-in run with
+  no endpoint is a wall of skips, not failures. Removing the env condition turns skips into failures; removing
+  the tag makes `make test` depend on a model agreeing.
+- Enumerate the live tests against the tree, not against a list in a page:
+  `grep -rn '@Tag("live")' prod/*/src/test | grep -v '\*'`. The `grep -v` is load-bearing — two builder tests
+  (`tools/ExposedToolGroupsTest`, `tools/ValidationToolGroupTest`) carry the tag's *name* in a comment
+  explaining why they deliberately do not carry the tag, so a plain `grep -rln` counts two tests that never
+  run live. The builder's example suites are not in it: removed on 2026-11-17, and building against a live
+  model is now hand-started scripts under `examples/` that the live target does not run
+  ([`builder.md`](builder.md) §Live verification).
+- `make test-live` is the only supported opt-in. By hand it needs **both** `-Dtest.excludedGroups=` and
+  `-Dgroups=live`: the exclusion is applied together with the group selection, so `-Dgroups=live` alone
+  selects nothing, and forgetting to clear the exclusion is silent — the run goes green having executed zero
+  live tests. Commands: [`../guide/rerun-a-poc.md`](../guide/rerun-a-poc.md).
+
+## Cross-cutting invariants
+
+- **Validate before write.** A generated spec is never written unless the deterministic `AgentSpecValidator`
+  passes it. The throwaway-platform deploy comes later, as the eval: the write gate is static, so an invalid
+  spec is blocked before anything lands on disk. This is the guardrail that makes "generate with no code"
+  safe.
+- **The static security scan gates publication.** A `CRITICAL` finding blocks the publish; `WARN` findings
+  force review without blocking. The scale is `INFO` / `WARN` / `CRITICAL` — there is no `HIGH`.
+- **Trust tiers are recorded in the trace**, so a policy block is never mistaken for a bad spec —
+  [`trust-and-lifecycle.md`](trust-and-lifecycle.md).
+- **Publishing commits; it never pushes.** Pushing is a shared-state action needing credentials and intent,
+  so it takes an explicit `--push`; name collisions need `--overwrite` —
+  [`spec-sources.md`](spec-sources.md) §Publishing.
+- **Every run emits a trace record.** The improvement loop has no other evidence source.
+
+## Local state
+
+| Path | Owner | Notes |
+| --- | --- | --- |
+| `~/.smith/spec-sources/<uri-hash>` | `GitSpecSource` | one subdirectory per source, so two repositories cannot collide; re-resolve is `fetch` + `checkout`; a cache with no `.git` is replaced by a fresh clone — [`spec-sources.md`](spec-sources.md) |
+| `~/.smith/traces/runs.jsonl` | `JsonlTraceStore` | default trace file; `--trace-dir` overrides the directory |
+| `~/.smith/studio/` | `StorageSettingsService` | holds `storage.json` at mode `0600` — [`studio.md`](studio.md) §Storage |
+
+## Ports
+
+Port 8080 is held by an unrelated local service, so the POCs and the studio take explicit ports.
+
+| Port | What |
+| --- | --- |
+| 18080 | POC 13's MCP server |
+| 18081 | POC 19's llama.cpp container |
+| 18090 | the A2A surface — the port `SmithA2aEnvironmentPostProcessor` contributes as that surface's default, the port `make run-a2a` passes as `SERVER_PORT` when it boots the runtime, and the port `docker/docker-compose.yml` publishes for the runtime service |
+| `SERVER_PORT` | anything else |
+
+POC 16's sidecar also defaults to 18090, so running that launcher and the A2A endpoint at the same time needs
+one of the two moved.
+
+## Build proof surface
+
+- Checkstyle runs in Maven's `validate` phase, so a style violation fails `make build` and `make test`, not
+  only the lint target. The reactor stops at the first failing module, so one violation early in the build
+  hides every module behind it — read the *first* error, not the last.
+- The pre-commit hook installed by `make setup` runs `make lint`; a clone without it commits unchecked.
+- `make lint` runs the project's SpringChecks across the reactor; `make checkstyle-module MODULE=…` runs the
+  same checks against one module. Entry points: [`../guide/quickstart.md`](../guide/quickstart.md).
+- `make module` appends `-DskipTests`, so `make module … GOAL=test` compiles without running anything —
+  running a POC module's tests needs `make test-module MODULE=poc/poc-1-no-code-runtime` instead.
+- `.github/workflows/offline-verification.yml` runs `make build`, `make test` and `make lint` on every pull
+  request and every push to the default branch — the same three commands, no endpoint and no secrets, so a
+  failure there reproduces locally. Style violations and broken test-compiles in any module of the default
+  reactor therefore fail on the change itself rather than depending on someone's local hooks.
+- Its scope is the default reactor and no wider: not `poc/`, and the live group excluded — so the
+  live-only paths listed under Evidence stay unproven by CI exactly as they are by a local run. The
+  exclusion is the pom's `test.excludedGroups`, not the workflow — `make test` sources
+  `~/.config/env/llm.env` **when that file exists** and exports the endpoint vars, and a CI runner simply has
+  no such file. Since 2026-11-17 that export no longer decides whether live tests run; it is there so a
+  module's own endpoint-aware *wiring* configures the same way it does in production.
+
+## Evidence
+
+- Module map, the provided edge in both directions, and the coding addon's absence from the studio —
+  `CodingToolGroupsAbsentTest`, `CodingToolGroupsOnThisBootTest`; the addon's absence from the reactor —
+  `ban-poc-dependencies` in `prod/pom.xml`.
+- Skillevaluator as a framework-free, model-free port — the module's own tests; its blocking/advisory split —
+  `builder/skill/SkillInspector` and [`builder.md`](builder.md) §`skill`.
+- Gating taxonomy, in-process `HttpServer` round-trips, git behaviour against bare repos — the per-module
+  offline suites.
+- No hardcoded endpoint — `ModelEndpointConfig` reads `openai.custom` from the environment;
+  [`model-layer.md`](model-layer.md).
+- Live-group exclusion and the env condition beside it — the root `pom.xml`'s Surefire `test.excludedGroups`
+  (default `live`) plus each live test's `@EnabledIfEnvironmentVariable`.
+- `bannedDependencies` matched the group literally and was voided silently by a `groupId` rename for a whole
+  rename cycle, unnoticed because the rule is visible only when violated — **unpinned**; the re-check after a
+  rename is a manual step.
+- What a green `make test` does not prove — every item below is **live-only**, executed only by the `@Tag("live")`
+  tests, and everywhere else it runs against a substituted generator, caller, platform or publisher:
+  - the builder's pipeline on real model output through to a **published** pack — offline build tests cover
+    validation, scoring, recommendation, the security gate and the publish mechanics, never a pack the model
+    produced. `LiveBuildIntegrationTest`, `LiveExampleBuildTest`,
+    `eval/DeployedBuilderPackCallsValidatePackTest`, one method of `eval/ToolGroupBindingTest`. This is also
+    where the `embabel` technique's known upstream limit is evidenced, at its generation seam —
+    [`builder.md`](builder.md).
+  - the runtime's **successful** run — source resolved, packs ingested, a goal planned and achieved, its trace
+    record written. The offline runtime tests say so in their own javadoc: they cover the failure paths, and
+    "the success path is covered by the endpoint-gated integration test". `LiveRunIntegrationTest`.
+  - the studio's three production REST surfaces (run a goal, build a pack, one loop iteration) with the real
+    model-backed cores wired — offline, the controller tests substitute those cores.
+    `improve/RestIntegrationTest`, `improve/LiveLoopIntegrationTest`, `storage/PacksKeyMigrationPostgresTest`.
+  - the improvement loop's full iteration — real refine, real re-eval, publishing an improved pack — rather
+    than the queue and gate mechanics the offline `ImprovementLoopTest` drives with fakes.
+  - the A2A endpoint answering a real task: a `message/send` that runs the goal and returns a completed task
+    carrying the output as an artifact, and the streaming form closing with a terminal `completed` status
+    update. Offline, `RunBackedA2ARequestHandlerTest` stubs the run service, so it proves the handler drives
+    the runner correctly — never that a goal actually runs behind it. `a2a/SmithA2aLiveTest`.
+  - `LiveExampleBuildTest` builds one hand-written 1.5 KB blueprint through both targets and asserts the shape
+    the document dictates — the goal's output type is the deliverable it names, the stages are there, the
+    skill carries a gradeable suite. It is asserted, not recorded, which is what the `examples/` scripts
+    cannot be.

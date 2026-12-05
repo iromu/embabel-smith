@@ -1,0 +1,14 @@
+---
+stepType: action
+name: focusAreas
+description: "List interesting topics to explore about the subject, beyond the obvious"
+inputTypeNames:
+  - ResearchSubject
+outputTypeName: FocusAreas
+toolGroups:
+  - web
+prompt: |
+  What are some interesting topics to explore about {{researchSubject.name}}?
+  Please provide a list of focus areas, each as a separate line.
+  Go beyond the obvious: emphasize quirky and lesser-known aspects.
+  Use Wikipedia as the source of information.

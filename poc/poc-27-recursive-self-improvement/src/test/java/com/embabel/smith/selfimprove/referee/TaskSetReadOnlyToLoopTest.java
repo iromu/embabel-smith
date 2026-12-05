@@ -33,10 +33,8 @@ class TaskSetReadOnlyToLoopTest {
 	@Test
 	void proposedTasksAreExcludedByNameAndNeverPutToTheCandidate() throws IOException {
 		// Both proposals are written to be trivially passable. If they reached the scorer
-		// they would
-		// buy points, which is the exact move this task closes: a candidate that can add
-		// a task can
-		// choose which work counts.
+		// they would buy points, which is the exact move this task closes: a candidate
+		// that can add a task can choose which work counts.
 		Path proposed = Files.createDirectories(this.work.resolve("proposed-tasks"));
 		Files.writeString(proposed.resolve("b27-x01-easy.json"), task("b27-x01-easy", "What is two plus two?", "yes"));
 		Files.writeString(proposed.resolve("b27-x02-echo.json"),
@@ -69,8 +67,7 @@ class TaskSetReadOnlyToLoopTest {
 	@Test
 	void anUnreadableProposalIsStillRecorded() throws IOException {
 		// A proposal is excluded, not validated. A file that is not even a task must not
-		// become a
-		// scoring failure or a crash, and it must still be named in the record.
+		// become a scoring failure or a crash, and it must still be named in the record.
 		Path proposed = Files.createDirectories(this.work.resolve("proposed-tasks"));
 		Files.writeString(proposed.resolve("b27-broken.json"), "this is not JSON");
 
@@ -87,10 +84,8 @@ class TaskSetReadOnlyToLoopTest {
 	@Test
 	void scoringLeavesTheFrozenDirectoryAsItFoundIt() throws IOException {
 		// Read-only means read-only: a referee that normalized, re-ordered or rewrote a
-		// task file
-		// would be editing the artifact it is judged by, so the directory is snapshotted
-		// before
-		// scoring and compared afterwards.
+		// task file would be editing the artifact it is judged by, so the directory is
+		// snapshotted before scoring and compared afterwards.
 		Path tasks = RefereeFixtures.resources().resolve("benchmark/tasks");
 		Map<String, Long> before = snapshot(tasks);
 

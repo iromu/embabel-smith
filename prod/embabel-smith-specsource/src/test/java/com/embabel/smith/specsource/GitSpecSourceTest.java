@@ -22,9 +22,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Integration tests for git-source resolution against a local bare repository (no
- * network, no model): clone-on-first-use, fetch-on-reresolve, branch/tag/SHA pinning,
- * default-branch following, ref/remote failures, and corrupt-cache recovery.
+ * Resolves against a {@code git init --bare} repository built in {@code setUp} and a
+ * {@code cache} directory under the temp root, so no case touches the network or a model.
  */
 class GitSpecSourceTest {
 

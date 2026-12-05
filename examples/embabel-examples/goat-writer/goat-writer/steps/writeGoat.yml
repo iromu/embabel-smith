@@ -1,0 +1,9 @@
+---
+stepType: action
+name: writeGoat
+description: "Describe a goat in 200 words, the first attempt of the loop"
+inputTypeNames: []
+outputTypeName: Goat
+canRerun: true
+prompt: |
+  Describe a goat in 200 words. Be creative.

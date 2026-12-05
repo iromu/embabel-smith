@@ -26,16 +26,14 @@ import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * One bound database (change: smith-studio-postgres-storage): a Hikari connection pool, a
- * programmatically built {@code EntityManagerFactory}, the repository proxies, and a
- * transaction template. Nothing here is a Spring-managed bean — the
- * {@link StorageContext} builds a binding, verifies connectivity, atomically swaps it in,
- * and destroys the previous one on rebind.
- *
+ * One bound database: a Hikari connection pool, a programmatically built
+ * {@code EntityManagerFactory}, the repository proxies, and a transaction template.
+ * Nothing here is a Spring-managed bean — {@link StorageContext} builds a binding,
+ * verifies connectivity, atomically swaps it in, and destroys the previous one on rebind.
  * <p>
  * Because the repositories are created outside a Spring context, their
- * {@code @Transactional} methods carry no interceptor; every operation is therefore run
- * inside {@link #tx()}.
+ * {@code @Transactional} methods carry no interceptor; every operation must run inside
+ * {@link #tx()}.
  *
  * @author Ivan Rodriguez
  */
@@ -65,9 +63,8 @@ public final class StorageBinding {
 
 	/**
 	 * Builds and verifies a binding for the endpoint. A test query and the packs key
-	 * migration run before anything is returned; if the endpoint is unreachable (or the
-	 * schema cannot be created) the partially built resources are torn down and an
-	 * exception is thrown so the caller keeps its previous binding.
+	 * migration run before anything is returned; if the endpoint is unreachable, the
+	 * partially built resources are torn down and the caller keeps its previous binding.
 	 * @param settings the database endpoint to bind.
 	 * @return the verified binding.
 	 */
@@ -107,10 +104,8 @@ public final class StorageBinding {
 		txManager.setEntityManagerFactory(emf);
 		txManager.afterPropertiesSet();
 		TransactionTemplate tx = new TransactionTemplate(txManager);
-		// A shared EntityManager proxy: each repository call joins the transaction
-		// started by the
-		// transaction template (bound to the same EntityManagerFactory) or opens a short
-		// session.
+		// A shared EntityManager proxy: each repository call joins the transaction the
+		// transaction template started, or opens a short session.
 		EntityManager sharedEm = SharedEntityManagerCreator.createSharedEntityManager(emf);
 		JpaRepositoryFactory factory = new JpaRepositoryFactory(sharedEm);
 		return new StorageBinding(ds, emfBean, tx, factory.getRepository(PackRepository.class),
@@ -129,11 +124,9 @@ public final class StorageBinding {
 	}
 
 	/**
-	 * Puts an existing packs table onto the current key before Hibernate sees it (change:
-	 * publish-keeps-versions). It has to happen here rather than after the factory is
-	 * built: {@code hbm2ddl.auto = update} would add the missing key column as NOT NULL
-	 * to a table that still has rows, which is exactly the case the migration exists to
-	 * handle.
+	 * Puts an existing packs table onto the current key before Hibernate sees it. It has
+	 * to happen here: {@code hbm2ddl.auto = update} would add the missing key column as
+	 * NOT NULL to a table that still has rows.
 	 * @param ds the pool of the database being bound.
 	 */
 	private static void migratePacksKey(HikariDataSource ds) {

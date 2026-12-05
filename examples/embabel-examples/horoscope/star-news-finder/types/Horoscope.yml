@@ -1,0 +1,8 @@
+name: Horoscope
+description: "A person's horoscope summary"
+ownProperties:
+  - name: summary
+    type: string
+    description: "Today's horoscope text for the person's sign"
+parents: []
+creationPermitted: true

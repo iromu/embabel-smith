@@ -113,7 +113,14 @@ Guardrails (three orthogonal mechanisms, all verified in the 1.5.4 sources jar):
     NOT YAML-declarable.
   * Plan-level: SpEL pre/post on actions, goal preconditions, Budget /
     EarlyTerminationPolicy in ProcessOptions. Declarable.
-  * Access: `@SecureAgentTool` SpEL authority checks. Not YAML-declarable.
+  * Access: **[corrected]** the 2026-10-30 edition listed `@SecureAgentTool` SpEL authority checks as
+    though they gated a local action. The annotation does exist in the 1.5.x line, but in
+    `embabel-agent-mcp/embabel-agent-mcp-security` (with its
+    `embabel-agent-mcpserver-security-autoconfigure`), where it states the contract for an action
+    *exposed as a remote MCP tool* and a Spring AOP aspect enforces it at invocation. It is not in
+    `embabel-agent-api` and the mcpserver starter does not depend on it, so it is absent from this
+    repo's classpath, and nothing of it is reachable from a step spec. What gates a tool here is
+    plan-level SpEL plus the tool-group allowlist (`docs/03` §1).
   * `PromptCondition` (`com.embabel.agent.experimental.primitive`,
     PromptCondition.kt:39-68) is the one LLM-evaluated condition: it costs
     `1.0` by construction ("as expensive as it can get") and takes a
@@ -854,9 +861,11 @@ Gaps that need Java, or a host, or a 2.0 feature:
 * No declarative HITL in YAML specs. `WaitFor.formSubmission` is annotation-side.
 * No declarative deterministic code actions on the JVM. `whenExpr` policy actions exist **in the
   realm spec**; the nearest JVM equivalent is a remote action server (experimental).
-* `StuckHandler`, custom `Condition`s, `opaque`, per-action `@SecureAgentTool`: unreachable from
-  YAML — `StepSpecAgentScopeBuilder` passes no conditions and `AgentPlatform.deploy(scope)` drops
-  the rest (§2.2).
+* `StuckHandler`, custom `Condition`s, `opaque`: unreachable from YAML — `StepSpecAgentScopeBuilder`
+  passes no conditions and `AgentPlatform.deploy(scope)` drops the rest (§2.2). **[corrected]** This
+  list also named `@SecureAgentTool`, which exists upstream but only for actions exposed as remote
+  MCP tools, in a module this repo does not depend on — so the gap here is reachability from a spec,
+  not the mechanism's existence.
 * `Export.remote` and `Export.name` are not settable from YAML, so "publish this goal as an MCP
   tool" needs launcher code.
 * `DynamicType` agents lose the type safety that is Embabel's core pitch: outputs are raw `Map`s,
@@ -933,8 +942,8 @@ Risks:
 * Local Maven repository state for `embabel-agent-spec` — 1.5.3 jar present, 1.5.4 directory
   contains only `.lastUpdated` markers, 1.5.4-SNAPSHOT builds current to 2026-11-13.
 * `github.com/embabel/vaadin-components`, `agent-gen`, `project-creator`, `me.embabel.com`.
-* This project: `../agent-spec-format.md` (the `smith-common` format),
-  `poc/poc-1-no-code-runtime` (working DynamicType injection), `docs/04-poc-run-results.md`
+* This project: `../architecture/spec-format.md` (the `smith-common` format),
+  `poc/poc-1-no-code-runtime` (working DynamicType injection), `04-poc-run-results.md`
   (the end-to-end proof upstream does not have).
 
 ## SECTION 7 — IMPLEMENTATION RECOMMENDATIONS & CODE SAMPLES

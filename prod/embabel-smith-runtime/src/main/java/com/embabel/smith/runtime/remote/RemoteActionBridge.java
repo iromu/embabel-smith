@@ -19,18 +19,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /**
- * The product's client for a remote-action sidecar, speaking the three-endpoint contract
- * POC 16 documented: {@code GET /api/v1/actions} for the catalog,
- * {@code GET /api/v1/types} for the types it needs, {@code POST /api/v1/actions/execute}
- * to run one action. It is plain {@link HttpClient}, so no remote library enters the
- * product; the planner-side {@code embabel-agent-remote} wiring stays a separate change.
- *
+ * The product's client for a remote-action sidecar, speaking the three-endpoint contract:
+ * {@code GET /api/v1/actions} for the catalog, {@code GET /api/v1/types} for the types it
+ * needs, {@code POST /api/v1/actions/execute} to run one action. It is plain
+ * {@link HttpClient}, so no remote library enters the product.
  * <p>
- * Two rules shape every method here. Reachability is read from the <em>response</em> — a
- * 2xx whose body is not a JSON array is unreachable, so a process that answers with
- * something else is never reported as working. And a sidecar that does not answer is a
- * returned value, never a thrown exception, because an absent process is a state a pane
- * has to display.
+ * Reachability is read from the response, and a sidecar that does not answer is a
+ * returned value rather than a thrown exception. See
+ * docs/architecture/trust-and-lifecycle.md §Remote action bridges.
  *
  * @author Ivan Rodriguez
  */
@@ -165,10 +161,8 @@ public class RemoteActionBridge {
 	}
 
 	// The JDK's ConnectException carries no message on this JVM, so the exception's own
-	// name is the
-	// reason kept — it is what distinguishes a host that refused the socket from one that
-	// answered
-	// with something that was not a catalog.
+	// name is the reason kept — it is what distinguishes a host that refused the socket
+	// from one that answered with something that was not a catalog.
 	private static String failure(Exception ex) {
 		String message = ex.getMessage();
 		return (message == null || message.isBlank()) ? ex.getClass().getSimpleName()

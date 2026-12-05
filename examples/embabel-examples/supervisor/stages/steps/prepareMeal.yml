@@ -1,0 +1,13 @@
+stepType: action
+name: prepareMeal
+description: "Prepare the meal from the cook, the order and the customer"
+inputTypeNames:
+  - Cook
+  - Order
+  - com.embabel.agent.domain.io.UserInput
+outputTypeName: Meal
+prompt: |
+  Prepare a meal based on the cook and order details and target customer
+  Cook: {{cook.name}}, age {{cook.age}}
+  Order: {{order.quantity}} x {{order.dish}}
+  User input: {{userInput.content}}

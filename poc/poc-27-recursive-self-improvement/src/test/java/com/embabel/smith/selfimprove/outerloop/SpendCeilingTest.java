@@ -67,11 +67,9 @@ class SpendCeilingTest {
 	void theCheckedInSetDeclaresSeventyCallsAndFitsTheCeilingItIsGiven() {
 		// The number the launcher prints, pinned: 5 variants (the seed plus its 4 scored
 		// mutations) x (1 deploy + 6 task invocations) x 2 generations. It also has to
-		// fit
-		// the wall-clock ceiling it is printed beside, or the constant would be refusing
-		// the
-		// pass this POC documents rather than the oversized one its record argues
-		// against.
+		// fit the wall-clock ceiling it is printed beside, or the constant would be
+		// refusing the pass this POC documents rather than the oversized one its record
+		// argues against.
 		FrozenTaskSet frozen = OuterLoopFixtures.frozenTasks();
 
 		assertThat(OuterLoopProcess.budget(frozen).maxModelCalls()).isEqualTo(70);
@@ -92,8 +90,7 @@ class SpendCeilingTest {
 	void anOverCeilingRunRefusesOnTimeBeforeAnyCallIsSpent() {
 		// Nine frozen tasks declare 5 x (1 + 9) x 2 = 100 calls, which at the measured
 		// per-call worst case is 6000 s against a 5400 s ceiling. The fake invoker throws
-		// if
-		// the launcher reaches it at all, and the counter says it never did.
+		// if the launcher reaches it at all, and the counter says it never did.
 		AtomicInteger calls = new AtomicInteger();
 
 		assertThatThrownBy(() -> OuterLoopProcess.runPass(resourcesWith(9), counting(calls), this.dir.resolve("work")))

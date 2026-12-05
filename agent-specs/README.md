@@ -1,0 +1,73 @@
+# agent-specs
+
+The pack catalog. Every directory here is an agent spec or a skill folder — YAML and Markdown, nothing
+compiled, nothing generated at build time — and it is what a `folder:` spec source points at: the builder
+reads it, the runtime deploys it with zero compilation, and the studio lists it. The format itself, and
+its nine invariants, are in [`docs/architecture/spec-format.md`](../docs/architecture/spec-format.md); the run commands
+are in [`docs/architecture/runtime.md`](../docs/architecture/runtime.md).
+
+## Two shapes, and one thing that is not a pack
+
+Most of these are a single pack: `manifest.yml`, `goal.yml`, `steps/`, `types/` at its own top level.
+Two are a **folder of definitions** — `coding-agent/` and `skill-first-agent/` hold no manifest of their
+own; each of their children is a pack, which is what lets a planner chain one definition into the next
+inside one source. And `throwaway/` is not a pack at all: it is a skill folder, with a script and a
+reference file, which is the shape you drop into a running source to hand it a capability it has never
+seen.
+
+The shape costs something when you name a source. A folder source lists the root's *immediate*
+subdirectories and keeps the ones holding a `manifest.yml`; deeper nesting is not scanned, and nothing
+warns about what that skips. So `--source folder:agent-specs` gets the six flat packs and passes
+`coding-agent/` and `skill-first-agent/` by without a word — name the folder of definitions itself
+(`folder:agent-specs/coding-agent`) to get those. Pointing *at* a pack rather than at the folder that
+contains it resolves zero packs, and the error is the generic
+`spec source '…' contains no agent specs`.
+
+## The packs, and what each one is for
+
+Each exists to exercise one feature, so what a step declares is the interesting part, not its prompt.
+Every goal below is exported, and every pack asks for `defaultPlanner: GOAP`.
+
+- [`explainer`](explainer/) — `explainerComplete`. Two steps, `UserInput → TopicBrief →
+  BackgroundMessage`, and the pack the rest of `docs/` uses as its example.
+- [`compose-extract`](compose-extract/) (`topicExtracted`) and
+  [`compose-explain`](compose-explain/) (`explainerDone`) — one step each, and neither is a chain on its
+  own. Loaded together they are `UserInput → TopicBrief → BackgroundMessage`, which is several packs
+  becoming one plan.
+- [`arithmetic`](arithmetic/) — `arithmeticAnswered`. One step declaring `toolGroups: [math]` and no
+  references at all: the cheapest look at the trust tier there is, because `math` is upstream's own group
+  and the default tier does not name it.
+- [`reference-heavy`](reference-heavy/) — `domainAnswer`. Declares `references: [domain-guide]`, which its
+  `references.yml` resolves as a *directory* over `references/`, so the reference channel appears with no
+  skill folder involved.
+- [`shell-runner`](shell-runner/) — `cliDone`. Declares `toolGroups: [shell]`, a role no deployment
+  registers by default, so it is the pack that shows a run naming a role that was not there rather than
+  quietly offering nothing.
+- [`coding-agent`](coding-agent/) — `codebaseMapped`, `codeChangeApplied`, `buildVerified`. Three
+  definitions in one folder, with a `skills/` folder shared by the folder and a second skill local to one
+  definition — which is where the local-wins-on-a-name-clash rule is visible at all.
+- [`skill-first-agent`](skill-first-agent/) — seven definitions, `runBriefEstablished` through
+  `taskReported` plus `decisionEscalated`, that follow a skill the pack has never seen. Their progression
+  is carried by named types, because the format has no loop or branch construct, and no prompt in the
+  folder names a subject matter. The `first` in the name is an ordering inside one run, not a method: the
+  run reads the skill before it decides anything, and what it does is derived from that skill's folder
+  rather than authored in this one.
+- [`throwaway`](throwaway/) — not a pack: one skill, its script, and the reference file that script reads.
+
+## Two ways a run here refuses before it starts
+
+Both are properties of the *source* rather than of the goal you named, which is what makes them surprising
+once and documented twice:
+
+- **The trust tier is checked source-wide, once before execution.** A single pack declaring a role the tier
+  forbids aborts a run of a goal that would never have touched it. Here that is `math` in `arithmetic` and
+  `shell` in `shell-runner` — and `shell` in `coding-agent/verify` and `skill-first-agent/act` once you name
+  those folders — so a default-tier run over this catalog is refused before it plans. `--trust-tier high` is
+  the documented way through, and the two commands that show both sides are in `docs/architecture/runtime.md`.
+- **Planning is source-wide too.** The planner sees every step the source deployed, so a broad source can
+  route an unrelated pack's step into a run that was asked for something else. Run one pack when that is the
+  run you mean.
+
+No `lifecycle.yml` ships in this directory, so nothing here is retired and every pack is deployable as it
+stands; a lifecycle file is something a builder publish writes into a *published* copy, not into these
+sources.

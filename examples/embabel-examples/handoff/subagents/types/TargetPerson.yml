@@ -1,0 +1,11 @@
+name: TargetPerson
+description: "The person the facts are about"
+ownProperties:
+  - name: name
+    type: string
+    description: "The person's name"
+  - name: sign
+    type: string
+    description: "The person's star sign"
+parents: []
+creationPermitted: true

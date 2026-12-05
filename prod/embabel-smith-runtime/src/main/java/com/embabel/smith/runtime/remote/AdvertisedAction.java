@@ -8,10 +8,8 @@ package com.embabel.smith.runtime.remote;
 import java.util.List;
 
 /**
- * One action a sidecar advertised in its own catalog, named as the sidecar named it. The
- * product never invents an action, so this is a transcription of what
- * {@code GET /api/v1/actions} returned for one entry — including the declared input type
- * names, which decide whether the text-input pane can run it.
+ * One action a sidecar advertised in its own catalog, transcribed from what
+ * {@code GET /api/v1/actions} returned — the product never invents an action.
  *
  * @param name the action name exactly as the sidecar published it
  * @param description the sidecar's own description, or empty when it published none
@@ -25,9 +23,9 @@ public record AdvertisedAction(String name, String description, List<String> inp
 	public static final String USER_INPUT = "com.embabel.agent.domain.io.UserInput";
 
 	/**
-	 * Whether this action takes exactly one {@code UserInput}, which is the only shape
-	 * the pane's single text field can feed. An action declaring anything else is still
-	 * listed, with its declared types, but is not runnable from here.
+	 * Whether this action takes exactly one {@code UserInput}, the only shape the pane's
+	 * single text field can feed. An action declaring anything else is still listed, with
+	 * its declared types, but is not runnable from here.
 	 * @return true when the action declares one {@code UserInput} input and nothing else
 	 */
 	public boolean singleUserInput() {

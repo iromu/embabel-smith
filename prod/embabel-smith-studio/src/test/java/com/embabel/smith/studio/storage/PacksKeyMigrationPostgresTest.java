@@ -108,8 +108,7 @@ class PacksKeyMigrationPostgresTest {
 		// The database is the last path segment, after the authority: matching the first
 		// slash in a jdbc:postgresql://host:5433/db URL yields the host, which would make
 		// this guard refuse every run. A URL with no path yields the authority, which
-		// does
-		// not read as scratch and is refused — the safe direction for a mistake.
+		// does not read as scratch and is refused — the safe direction for a mistake.
 		String tail = jdbcUrl.substring(jdbcUrl.lastIndexOf('/') + 1);
 		int parameters = tail.indexOf('?');
 		String database = (parameters >= 0) ? tail.substring(0, parameters) : tail;

@@ -66,7 +66,7 @@ findings.
 
 POC 10 (runtime trust tiers + guardrail) and POC 21 (install-time static scan) are the two halves
 of the same security hypothesis. This results section is **shared across their READMEs**
-(identical in each); the consolidated read is in `docs/04-poc-run-results.md` §7.3.
+(identical in each); the consolidated read is in `../../docs/research/04-poc-run-results.md` §7.3.
 
 **Runtime tier policy (POC 10):**
 
@@ -100,4 +100,4 @@ covers its tool groups, so the install-time verdict and the runtime policy agree
 bundled `scripts/` file is beyond a static YAML scan. See the shared results above for the runtime
 half (POC 10).
 
-See `docs/04-poc-run-results.md`.
+See `../../docs/research/04-poc-run-results.md`.

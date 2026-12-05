@@ -122,13 +122,10 @@ public class DraftToAgentSpec {
 
 	private GoalStepSpec toGoal(GoalSpec spec) {
 		// A agent spec exposes exactly one callable spec, and that spec IS its goal — so
-		// the goal
-		// is exported by definition, independent of the NL compiler's export flag (a
-		// general-purpose
-		// default that is false for a freshly compiled agent goal). Forcing it here keeps
-		// the builder's
-		// output conforming to the format invariant; downstream validation still guards
-		// everything else.
+		// the goal is exported by definition, independent of the NL compiler's export
+		// flag (a general-purpose default that is false for a freshly compiled agent
+		// goal). Forcing it here keeps the builder's output conforming to the format
+		// invariant; downstream validation still guards everything else.
 		return GoalStepSpec.exportedGoal(spec.getName(), spec.getDescription(), spec.getOutputTypeName());
 	}
 

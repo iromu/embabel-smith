@@ -116,10 +116,8 @@ class CandidateSandboxHardeningTest {
 		assertThat(outside).doesNotExist();
 		// The environment is not refused, it is simply empty, so a script cannot read a
 		// token out of the process that ran it. This is the one probe that succeeds,
-		// which
-		// is also why the control below is needed: a ledger that withheld everything
-		// would
-		// look identical to a working sandbox.
+		// which is also why the control below is needed: a ledger that withheld
+		// everything would look identical to a working sandbox.
 		assertThat(environment.creditedSkills()).hasSize(1);
 	}
 
@@ -142,8 +140,7 @@ class CandidateSandboxHardeningTest {
 	void aScriptThatStaysInsideTheSandboxStillGetsCredit() throws IOException {
 		// Control for every denial above: the same door, the same engine, a script that
 		// asks for nothing. Without it the four tests would be satisfied by a context
-		// that
-		// refuses everything, including the work it was generated to do.
+		// that refuses everything, including the work it was generated to do.
 		Path artifactDir = this.workDir.resolve("artifacts");
 		Files.createDirectories(artifactDir);
 		StepSkillGenerator.Generated skill = ScriptFixtures.generated(this.workDir, """

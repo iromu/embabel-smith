@@ -71,10 +71,8 @@ class BuilderPackCandidateTest {
 		assertThat(candidate.version()).isEqualTo(shipped.version());
 
 		// And the two things the hand-built candidate was, and no longer is: one step,
-		// and a
-		// goal whose output was BackgroundMessage — design D5, whose polymorphic parts
-		// cost the
-		// last run what it cost.
+		// and a goal whose output was BackgroundMessage — design D5, whose polymorphic
+		// parts cost the last run what it cost.
 		assertThat(shipped.steps()).as("a one-step pack would let this pass on a pack no builder ships")
 			.hasSizeGreaterThan(1);
 		assertThat(candidate.steps()).filteredOn((step) -> "detect".equals(step.name())).isEmpty();
@@ -95,11 +93,9 @@ class BuilderPackCandidateTest {
 		}
 
 		// Against the shipped pack too. The sibling comparison above cannot see a
-		// mutation that
-		// rewrites a step field the same way on every candidate, because both sides of it
-		// go
-		// through the same mutator and so match whatever it did. The builder's own files
-		// are the
+		// mutation that rewrites a step field the same way on every candidate, because
+		// both sides of it go through the same mutator and so match whatever it did. The
+		// builder's own files are the
 		// one side that does not, and a candidate may differ from them in its name —
 		// which is how
 		// a variant is identified — and in the one prompt, and nowhere else.
@@ -113,10 +109,8 @@ class BuilderPackCandidateTest {
 	@Test
 	void theMutatedStepStillInterpolatesTheInputItDeclares() {
 		// The regression this exists for: an entry prompt that names no variable never
-		// sends
-		// the eval task's prompt, so every distinct task asks the model the same question
-		// and
-		// the run's whole budget buys one question asked once per task.
+		// sends the eval task's prompt, so every distinct task asks the model the same
+		// question and the run's whole budget buys one question asked once per task.
 		String reference = interpolationFor(
 				BuilderPacks.load(PolicyImprover.CANDIDATE_PACK).step(PolicyImprover.MUTATED_STEP));
 		PolicyImprover.Batch batch = PolicyImprover.surviving(PolicyPrompt.frozenSeed())
@@ -145,10 +139,9 @@ class BuilderPackCandidateTest {
 	void theGateTakesAMutatedPackPastItsDeterministicArms() {
 		// The two arms that can stop a candidate before any eval spend: validation (an
 		// undeclared prompt reference, an unexported goal) and the security scan (a
-		// CRITICAL
-		// finding blocks before a call is bought). The pack on disk, unmutated, is the
-		// control,
-		// so the pair cannot pass on two empty findings lists.
+		// CRITICAL finding blocks before a call is bought). The pack on disk,
+		// unmutated, is the control, so the pair cannot pass on two empty findings
+		// lists.
 		GateChain gate = new GateChain(answers("No — the scanner rates findings from INFO to CRITICAL."),
 				OuterLoopFixtures.frozenTasks().toEvalTasks());
 
@@ -166,8 +159,8 @@ class BuilderPackCandidateTest {
 	 */
 	private static void assertDiffersOnlyInStepPrompt(AgentSpec parent, AgentSpec child, String variantId) {
 		// The rename is lineage, not mutation: every variant carries its own identifier
-		// as its
-		// pack name, so a sibling differs from its parent by that and by the one prompt.
+		// as its pack name, so a sibling differs from its parent by that and by the one
+		// prompt.
 		assertThat(stepDifferences(parent, child)).as("what %s changed in its parent's pack", variantId)
 			.containsExactly("pack.name", PolicyImprover.MUTATED_STEP + ".prompt");
 		assertThat(child.goal()).isEqualTo(parent.goal());
@@ -176,14 +169,10 @@ class BuilderPackCandidateTest {
 		assertThat(child.manifest().defaultModel()).isEqualTo(parent.manifest().defaultModel());
 		assertThat(child.manifest().version()).isEqualTo(parent.manifest().version());
 		// Against the pack on disk, not against the batch's parent: proposals().get(0) is
-		// itself
-		// a candidate — the surviving policy applied to the pack — so a sibling's prompt
-		// cannot
-		// start with the parent's whole prompt, and asserting that would fail for a
-		// reason that
-		// has nothing to do with the discipline under test. The prefix that must survive
-		// is the
-		// step's own shipped instruction.
+		// itself a candidate — the surviving policy applied to the pack — so a sibling's
+		// prompt cannot start with the parent's whole prompt, and asserting that would
+		// fail for a reason that has nothing to do with the discipline under test. The
+		// prefix that must survive is the step's own shipped instruction.
 		for (AgentSpec pack : List.of(parent, child)) {
 			assertThat(pack.step(PolicyImprover.MUTATED_STEP).prompt())
 				.as("the step's own instruction is prepended to, not replaced by, the policy")

@@ -275,8 +275,8 @@ public class ScriptLintValidator extends ValidatorBase {
 				depth = enclosing;
 			}
 			else if (poppedSame != null && isSibling(first)) {
-				// else/except/finally continue their sibling block; elif nests an
-				// If in the orelse of the previous one, which costs a level upstream.
+				// else/except/finally continue their sibling block; elif nests an If
+				// in the orelse of the previous one, which costs a level upstream.
 				depth = poppedSame.depth + ("elif".equals(first) ? 1 : 0);
 			}
 			else {

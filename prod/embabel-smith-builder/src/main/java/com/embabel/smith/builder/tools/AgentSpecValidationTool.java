@@ -39,8 +39,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * {@code BuilderAgent.validateDraft}. Validating the un-normalized text instead tells the
  * model to hand-edit findings the java path patches by itself — a goal the draft left
  * unexported, a prompt variable spelled {@code user_input} for an input declared
- * {@code UserInput} — which is how one measured {@code --flow pack} run spent 19 calls on
- * an input that never got an answer. So the findings come from the normalized spec, and
+ * {@code UserInput}. So the findings come from the normalized spec, and
  * {@link ValidationReport#patchedByBuild()} carries the findings the draft had and the
  * build removes: named rather than silently dropped, so the model learns the build fixes
  * them and is not handed homework it does not have.
@@ -61,15 +60,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * offered to no model.
  *
  * <p>
- * A {@code ToolGroup} bean <em>can</em> be authored in Java, which an earlier version of
- * this paragraph denied. {@code ToolGroupMetadata}'s factories are Kotlin companions
- * whose JVM names contain a hyphen ({@code invoke-bYD-3ao}) and its {@code getVersion}
- * accessor is mangled the same way, so {@code javac} cannot <em>name</em> them — but
- * names are not the only handle reflection has, and {@link ValidationToolGroup} finds the
- * companion's five-argument factory by <em>signature</em> through {@code getMethods()}
- * before handing the result to {@code ToolGroup.Companion.ofTools}. POC 7's
- * {@code ShellToolGroupFactory} is this repository's counterexample to the denial, and it
- * resolved at runtime.
+ * A {@code ToolGroup} bean <em>can</em> be authored in Java. {@code ToolGroupMetadata}'s
+ * factories are Kotlin companions whose JVM names contain a hyphen
+ * ({@code invoke-bYD-3ao}) and its {@code getVersion} accessor is mangled the same way,
+ * so {@code javac} cannot <em>name</em> them — but names are not the only handle
+ * reflection has, and {@link ValidationToolGroup} finds the companion's five-argument
+ * factory by <em>signature</em> through {@code getMethods()} before handing the result to
+ * {@code ToolGroup.Companion.ofTools}.
  *
  * @author Ivan Rodriguez
  */
@@ -105,9 +102,8 @@ public class AgentSpecValidationTool {
 		}
 		catch (IOException | RuntimeException ex) {
 			// The finding the directory-taking entry point reports for the same
-			// situation, worded the same way, so a malformed answer reads alike
-			// whichever way it arrived. Nothing of it reaches a normalizer, so nothing is
-			// patched.
+			// situation, worded the same way, so a malformed answer reads alike whichever
+			// way it arrived. Nothing of it reaches a normalizer, so nothing is patched.
 			return new ValidationReport(
 					List.of(ValidationIssue.of("PARSE_ERROR", "Failed to parse agent spec: " + ex.getMessage())),
 					List.of());

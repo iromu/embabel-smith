@@ -61,8 +61,7 @@ class LifecycleSidecarTest {
 	@Test
 	void aSidecarThatIsNotReadableIsNoStateAndStaysRunnable() throws IOException {
 		// Not a mapping at all, so parsing it fails: an unreadable record must not be
-		// read
-		// as a retirement.
+		// read as a retirement.
 		write("just a word, not a lifecycle document\n", "corrupt-pack");
 
 		assertThat(LifecycleSidecar.declaredState(this.tmp.resolve("corrupt-pack"))).isEmpty();

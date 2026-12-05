@@ -83,8 +83,7 @@ class InnerLoopConvergenceTest {
 			assertThat(record.get("model_calls").isNumber()).isTrue();
 			JsonNode tuning = record.get("tuning");
 			// Two numbers on the split it was fitted against, and two more on the split
-			// it
-			// was judged on. No key anywhere holds a blend of them.
+			// it was judged on. No key anywhere holds a blend of them.
 			assertThat(tuning.get("precision").isNumber()).isTrue();
 			assertThat(tuning.get("recall").isNumber()).isTrue();
 			assertThat(record.get("heldout").get("precision").isNumber()).isTrue();
@@ -109,10 +108,8 @@ class InnerLoopConvergenceTest {
 		InnerLoop.Run run = run(variants, 4, new ModelCallMeter());
 
 		// The seed is the product's own rule, so on this corpus it scores 1.0 and 1.0 and
-		// every
-		// mutation can only trade one for the other. Selection is lexicographic, so a tie
-		// keeps
-		// the seed, and the archive still holds every variant that lost.
+		// every mutation can only trade one for the other. Selection is lexicographic, so
+		// a tie keeps the seed, and the archive still holds every variant that lost.
 		assertThat(run.bestVariantId()).isEqualTo(variants.get(0).variantId());
 		GenerationRecord seed = run.records().get(0);
 		assertThat(seed.tuning().precision()).isEqualTo(1.0);

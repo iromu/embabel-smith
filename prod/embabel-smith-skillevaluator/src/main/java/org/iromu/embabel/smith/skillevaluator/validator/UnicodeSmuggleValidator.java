@@ -39,21 +39,15 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
  */
 public class UnicodeSmuggleValidator extends ValidatorBase {
 
-	/**
-	 * MIME types that are textual even when not under text/* (Python
-	 * {@code _TEXTUAL_MIME_TYPES}).
-	 */
+	/** MIME types that are textual even when not under text/*. */
 	private static final Set<String> TEXTUAL_MIME_TYPES = Set.of("application/json", "application/ld+json",
 			"application/x-ndjson", "application/xml", "application/javascript", "application/x-javascript",
 			"application/x-sh", "application/x-yaml", "application/yaml", "application/toml", "image/svg+xml");
 
-	/**
-	 * Extension → MIME mappings reproducing Python {@code mimetypes.guess_type} for the
-	 * extensions {@link Constants#UNICODE_SCAN_EXTENSIONS} walks (plus a few common
-	 * ones). The quirky entries ({@code .mdc}, {@code .ts}) are deliberate: Python's
-	 * guess_type classifies {@code .mdc} as a non-text MIME (so such files are skipped as
-	 * "binary") and {@code .ts} as text.
-	 */
+	// Extension → MIME mappings reproducing Python mimetypes.guess_type for the
+	// extensions Constants.UNICODE_SCAN_EXTENSIONS walks (plus a few common ones). The
+	// quirky entries (.mdc, .ts) are deliberate: Python's guess_type classifies .mdc as a
+	// non-text MIME (so such files are skipped as "binary") and .ts as text.
 	private static final Map<String, String> MIME_BY_EXTENSION = Map.ofEntries(Map.entry("md", "text/markdown"),
 			Map.entry("mdc", "application/vnd.marlin.drm.mdcf"), Map.entry("py", "text/x-python"),
 			Map.entry("sh", "application/x-sh"), Map.entry("yaml", "application/yaml"),

@@ -84,11 +84,6 @@ function mountPane(component: Component) {
   )
 }
 
-/**
- * Pick an option in a q-select (the panes use selects for source/spec). The select is located by
- * its unique label prop; its v-model is set by emitting update:modelValue, then flushed so the
- * pane's ref updates.
- */
 async function selectOption(wrapper: ReturnType<typeof mountPane>, label: string, value: string) {
   const select = wrapper.findAllComponents({ name: 'QSelect' }).find((s) => s.props('label') === label)
   if (!select) throw new Error(`no q-select with label="${label}"`)
@@ -96,7 +91,6 @@ async function selectOption(wrapper: ReturnType<typeof mountPane>, label: string
   await flushPromises()
 }
 
-/** Seed the shared source/spec picker state used by the studio panes. */
 function seedSources() {
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listPacks.mockResolvedValue([
@@ -215,6 +209,20 @@ describe('SecurityPane', () => {
 })
 
 describe('RetrievePane', () => {
+  it('lists the source packs before any task is entered', async () => {
+    seedSources()
+    const wrapper = mountPane(RetrievePane)
+    await flushPromises()
+
+    const table = wrapper.find('[data-test="retrieve-table"]')
+    expect(table.exists()).toBe(true)
+    expect(table.text()).toContain('alpha')
+    // Nothing has been ranked yet, so the header says listing and the score column claims nothing.
+    expect(wrapper.find('[data-test="retrieve-scorer"]').text()).toContain('pack(s) in this source')
+    expect(table.text()).toContain('—')
+    expect(retrieve).not.toHaveBeenCalled()
+  })
+
   it('ranks the curated hits, naming the scorer and each pack lifecycle state', async () => {
     seedSources()
     retrieve.mockResolvedValue({
@@ -248,8 +256,6 @@ describe('RetrievePane', () => {
     const table = wrapper.find('[data-test="retrieve-table"]')
     expect(table.text()).toContain('alpha')
     expect(table.text()).toContain('bravo')
-    // The de-ranked pack is shown with the state that halved it, so the user can see why
-    // it sank rather than guessing.
     expect(table.text()).toContain('DEGRADED')
     expect(wrapper.find('[data-test="retrieve-scorer"]').text()).toContain('lexical')
   })
@@ -383,7 +389,6 @@ describe('RemotePane (sidecar bridges)', () => {
     const reason = wrapper.find('[data-test="bridge-reason"]')
     expect(reason.text()).toContain('ConnectException')
     expect(reason.text()).toContain('http://127.0.0.1:19999/api/v1/actions')
-    // The pane reports a process it did not start; it must not offer to start one.
     const labels = wrapper.findAllComponents({ name: 'QBtn' }).map((btn) => String(btn.props('label')).toLowerCase())
     expect(labels.some((label) => label.includes('start'))).toBe(false)
   })

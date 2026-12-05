@@ -1,0 +1,12 @@
+---
+name: SupportInput
+description: "What the customer asked, with the id of the customer asking it"
+ownProperties:
+  - name: customerId
+    type: integer
+    description: "Customer ID"
+  - name: query
+    type: string
+    description: "Query from the customer"
+parents: []
+creationPermitted: true

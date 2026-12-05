@@ -1,0 +1,18 @@
+---
+stepType: action
+name: createOutline
+description: "Turn the research into a chaptered book outline"
+inputTypeNames:
+  - BookRequest
+  - ResearchReport
+outputTypeName: BookOutline
+toolGroups:
+  - web
+prompt: |
+  Create a book outline as requested with chapters in sequential order based on the given research findings.
+  Ensure that each chapter has a title and a brief description that highlights the topics and subtopics to be covered.
+  Ensure that you do not duplicate any chapters or topics in the outline.
+
+  {{bookRequest}}
+
+  {{researchReport}}

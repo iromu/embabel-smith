@@ -13,10 +13,6 @@ import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
-/**
- * Unit tests for the source-URI grammar: {@code folder:<path>} and
- * {@code git:<url>[@<ref>]}.
- */
 class SpecSourceParseTest {
 
 	@Test

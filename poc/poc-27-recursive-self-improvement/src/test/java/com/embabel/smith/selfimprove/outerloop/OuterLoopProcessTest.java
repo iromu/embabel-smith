@@ -90,8 +90,8 @@ class OuterLoopProcessTest {
 	@Test
 	void permitsTheRunAndReadsTheRecordedValuesWithoutRaisingThem() throws IOException {
 		// The measured floor is 0.0. Read back at 0.0, because a launcher that
-		// substituted
-		// a higher number "to be safe" would be moving the artifact MUTABILITY.md fixes.
+		// substituted a higher number "to be safe" would be moving the artifact
+		// MUTABILITY.md fixes.
 		Path resources = evidenceTree(true, 0.0);
 
 		assertThat(OuterLoopProcess.refusalReason(resources)).isNull();

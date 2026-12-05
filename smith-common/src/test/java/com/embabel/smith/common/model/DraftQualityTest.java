@@ -68,9 +68,8 @@ class DraftQualityTest {
 	@Test
 	void anOrphanGoalWhoseOutputNoActionProducesIsDegenerate() {
 		// The goal outputs BackgroundMessage, but the only action produces TopicBrief —
-		// the plan
-		// cannot reach the goal, so it STUCKs. This is the shape the normalizer does not
-		// auto-fix.
+		// the plan cannot reach the goal, so it STUCKs. This is the shape the normalizer
+		// does not auto-fix.
 		DraftQuality.Assessment a = DraftQuality.assess(BACKGROUND_MESSAGE, List.of("TopicBrief"));
 		assertThat(a.verdict()).isEqualTo(DraftQuality.Verdict.ORPHAN_GOAL);
 		assertThat(a.isDegenerate()).isTrue();

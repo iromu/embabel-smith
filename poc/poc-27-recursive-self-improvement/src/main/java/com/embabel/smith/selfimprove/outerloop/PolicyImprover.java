@@ -184,14 +184,11 @@ public final class PolicyImprover {
 	private static Candidate candidate(String variantId, PolicyPrompt prompt) {
 		// The candidate is the builder's pack rather than a pack assembled here: read it,
 		// name it for the variant, rewrite one step's prompt. The step is the pack's
-		// entry
-		// step because that is the one which interpolates the operator's request — a
-		// candidate whose entry prompt named no input variable asks every distinct task
-		// the
-		// same question, and that was the whole of this loop's original invalid run.
+		// entry step because that is the one which interpolates the operator's request —
+		// a candidate whose entry prompt named no input variable asks every distinct task
+		// the same question, and that was the whole of this loop's original invalid run.
 		// Appending to the step's own prompt keeps the interpolation it already carried,
-		// and
-		// the field-for-field pass-through in BuilderPacks keeps everything else.
+		// and the field-for-field pass-through in BuilderPacks keeps everything else.
 		AgentSpec parent = BuilderPacks.renamed(BuilderPacks.load(CANDIDATE_PACK), variantId);
 		ActionStepSpec entry = parent.step(MUTATED_STEP);
 		if (entry == null) {

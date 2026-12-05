@@ -1,16 +1,6 @@
-# Development database for the studio (change: smith-studio-postgres-storage).
-#
-# `docker compose up -d` brings up a Postgres with a named data volume and fixed
-# development credentials, reachable at the documented local endpoint. The studio's
-# Storage pane (and the gitignored application-local.yaml) point at it with:
-#
-#   url:      jdbc:postgresql://localhost:5433/smith_studio
-#   user:     smith
-#   password: smith
-#
-# Host port 5433 (container port stays 5432) so it coexists with a Postgres already
-# running on the conventional 5432. Data persists across `docker compose down` / `up`
-# via the named volume; `docker compose down -v` removes it.
+# Development database for the studio: database, user and password all embabel_smith, as below, reached at
+# jdbc:postgresql://localhost:5433/embabel_smith. Host port 5433 (container 5432) so it coexists with a
+# Postgres on the conventional 5432. `docker compose down -v` deletes the volume's data.
 services:
   postgres:
     image: postgres:16

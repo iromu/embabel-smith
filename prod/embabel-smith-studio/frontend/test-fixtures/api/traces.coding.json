@@ -1,0 +1,104 @@
+[
+  {
+    "runId": "r-2026-12-04-0917",
+    "timestamp": "2026-12-04T09:17:04Z",
+    "sourceUri": "folder:/srv/embabel/agent-specs",
+    "sourceRef": "coding",
+    "resolvedAt": "2026-12-04T09:16:58Z",
+    "pack": "coding",
+    "goal": "change",
+    "input": "Add a --dry-run flag to the compose CLI and keep the tests green.",
+    "planner": "GOAP",
+    "trustTier": "standard",
+    "model": "Qwen-instruct",
+    "steps": [
+      {
+        "name": "locate",
+        "status": "completed",
+        "durationMs": 2140,
+        "outputExcerpt": "3 paths: cli/ComposeCommand.kt, cli/Options.kt, test/ComposeCommandTest.kt"
+      },
+      {
+        "name": "patch",
+        "status": "completed",
+        "durationMs": 5320,
+        "outputExcerpt": "Added the flag and threaded it to the executor; 2 files touched."
+      },
+      {
+        "name": "check",
+        "status": "completed",
+        "durationMs": 11800,
+        "outputExcerpt": "./mvnw -q test: 41 tests, 0 failures"
+      }
+    ],
+    "success": true,
+    "error": null,
+    "outputExcerpt": "ChangeSet: 2 files, check green"
+  },
+  {
+    "runId": "r-2026-12-04-0852",
+    "timestamp": "2026-12-04T08:52:19Z",
+    "sourceUri": "folder:/srv/embabel/agent-specs",
+    "sourceRef": "coding",
+    "resolvedAt": "2026-12-04T08:52:11Z",
+    "pack": "coding",
+    "goal": "change",
+    "input": "Rename ComposePane to BuilderPane across the studio frontend.",
+    "planner": "GOAP",
+    "trustTier": "standard",
+    "model": "Qwen-instruct",
+    "steps": [
+      {
+        "name": "locate",
+        "status": "completed",
+        "durationMs": 1960,
+        "outputExcerpt": "6 files reference the component"
+      },
+      {
+        "name": "patch",
+        "status": "failed",
+        "durationMs": 4410,
+        "outputExcerpt": "Refused: the shell imports the old name and the check would not compile"
+      }
+    ],
+    "success": false,
+    "error": "goal not reached: verify stopped after 2 steps",
+    "outputExcerpt": null
+  },
+  {
+    "runId": "r-2026-12-03-1735",
+    "timestamp": "2026-12-03T17:35:41Z",
+    "sourceUri": "folder:/srv/embabel/agent-specs",
+    "sourceRef": "coding",
+    "resolvedAt": "2026-12-03T17:35:30Z",
+    "pack": "coding",
+    "goal": "change",
+    "input": "The compose command broke after the last refactor — find the failing path and fix it.",
+    "planner": "Hybrid",
+    "trustTier": "restricted",
+    "model": "Qwen-instruct",
+    "steps": [
+      {
+        "name": "locate",
+        "status": "completed",
+        "durationMs": 2310,
+        "outputExcerpt": "Failing path runs through ComposePane.onDrop"
+      },
+      {
+        "name": "patch",
+        "status": "completed",
+        "durationMs": 6050,
+        "outputExcerpt": "Guarded the empty payload; 1 file touched"
+      },
+      {
+        "name": "check",
+        "status": "completed",
+        "durationMs": 9870,
+        "outputExcerpt": "./mvnw -q test: 41 tests, 0 failures"
+      }
+    ],
+    "success": true,
+    "error": null,
+    "outputExcerpt": "ChangeSet: 1 file, check green"
+  }
+]

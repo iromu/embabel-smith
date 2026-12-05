@@ -100,8 +100,8 @@ class NoiseFloorGateTest {
 	@Test
 	void theSameMoveClearsATighterFloorAndIsGatedAndHeld() {
 		// Control: identical run, identical scores, floor tightened below one task. Only
-		// the
-		// floor changed, so what this test separates is the floor and nothing else.
+		// the floor changed, so what this test separates is the floor and nothing
+		// else.
 		OuterRun run = runWithFloor(0.05);
 		VariantRecord oneTaskBetter = variant(run, 2, MutationOperator.KEYWORD_INSTEAD_OF_PREFIX);
 
@@ -120,8 +120,7 @@ class NoiseFloorGateTest {
 		Map<String, String[]> gen1Passing = Map.of("SEED", THREE, "KEYWORD_INSTEAD_OF_PREFIX", TWO, "DROP_EXCLUSION",
 				ONE, "DROP_TRIGGER", ONE, "ADD_LATENCY_TRIGGER", ONE);
 		// Generation 2's unchanged policy repeats its parent exactly; one mutation is
-		// worth
-		// exactly one task more.
+		// worth exactly one task more.
 		Map<String, String[]> gen2Passing = Map.of("SEED", THREE, "KEYWORD_INSTEAD_OF_PREFIX", ALL, "DROP_EXCLUSION",
 				ONE, "DROP_TRIGGER", ONE, "ADD_LATENCY_TRIGGER", ONE);
 		Map<String, Map<String, String>> rows = new LinkedHashMap<>(

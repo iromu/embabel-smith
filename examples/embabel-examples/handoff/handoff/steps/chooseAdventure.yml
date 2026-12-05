@@ -1,0 +1,9 @@
+stepType: action
+name: chooseAdventure
+description: "Decide what to do from the user's choice, handing off to another agent as a tool upstream"
+inputTypeNames:
+  - Choice
+outputTypeName: AdventureLog
+prompt: |
+  Based on the user's input, decide what to do. You might do something related to a horoscope or some fact checking.
+  What they said: {{choice.choice}}

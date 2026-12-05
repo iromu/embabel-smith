@@ -1,0 +1,12 @@
+stepType: action
+name: findInterestingFacts
+description: "Find five facts about the person, gathered through subagents upstream"
+inputTypeNames:
+  - TargetPerson
+outputTypeName: InterestingFacts
+prompt: |
+  The person has a strong interest in astrology and goats.
+  Find 5 facts that will interest them, and return them as a list.
+  Each fact should be a limerick.
+
+  Person: {{targetPerson.name}} with star sign {{targetPerson.sign}}

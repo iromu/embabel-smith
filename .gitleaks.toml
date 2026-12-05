@@ -1,7 +1,5 @@
 # Gitleaks config for embabel-smith.
-#
-# useDefault keeps every built-in rule in force — this file carves out exactly
-# one path, below, and changes nothing else.
+# useDefault keeps every built-in rule in force — this file carves out exactly one path, below.
 
 [extend]
 useDefault = true

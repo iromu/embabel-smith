@@ -66,10 +66,9 @@ class PolicyGenerationTest {
 			}
 			PolicyRun run = InnerLoopFixtures.run(variant.script(), tuning, this.workDir);
 			// A breach of either limit surfaces as a Failure whose message names the
-			// limit
-			// (POC 26 pins both wordings), so RAN is the proof that the script stayed
-			// inside
-			// them. The engine here is the default one, with the documented defaults.
+			// limit (POC 26 pins both wordings), so RAN is the proof that the script
+			// stayed inside them. The engine here is the default one, with the
+			// documented defaults.
 			assertThat(run.ran()).as(variant.variantId() + ": " + run.diagnostic()).isTrue();
 			assertThat(run.durationMillis()).isLessThan(GraalJsSkillScriptExecutionEngine.DEFAULT_TIMEOUT_MILLIS);
 		}
@@ -80,10 +79,8 @@ class PolicyGenerationTest {
 		DetectionPolicy compiled = PolicyCompiler.compile(PolicyPrompt.frozenSeed());
 
 		// The compiled policy excludes by the product's own strings, matched as prefixes.
-		// If
-		// someone edits the seed prompt to paraphrase one of these, the policy stops
-		// agreeing
-		// with Detector for a reason no mutation operator accounts for.
+		// If someone edits the seed prompt to paraphrase one of these, the policy stops
+		// agreeing with Detector for a reason no mutation operator accounts for.
 		assertThat(compiled.source()).contains("startsWith(" + quote(Detector.TIER_BLOCK_PREFIX) + ")")
 			.contains("startsWith(" + quote(Detector.LIFECYCLE_BLOCK_PREFIX) + ")");
 		assertThat(compiled.source()).contains("reasons.push(\"failed_step\")")

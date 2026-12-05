@@ -5,23 +5,23 @@ status: "active"
 language: "default"
 source_paths:
   - "smith-common/src/main/java/com/embabel/smith/common/config/ModelEndpointConfig.java"
-  - "docs/05-architecture.md"
+  - "docs/architecture/modules.md"
+  - "docs/architecture/model-layer.md"
   - "prod/embabel-smith-studio/README.md"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/StatusController.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/config/StudioConfiguration.java"
-  - "docs/04-poc-run-results.md"
-  - "docs/08-builder.md"
+  - "docs/architecture/builder.md"
   - "poc/poc-1-no-code-runtime/src/main/resources/application.yml"
   - "poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/NoCodeRuntime.java"
-updated_at: "2026-11-26"
+updated_at: "2026-12-03"
 ---
 
 # Model endpoint and endpoint-gating
 
 No model endpoint is hardcoded anywhere. A run is pointed at a model at run time through environment
 variables, and which backend it talks to is **detected** from the environment rather than configured.
-The settled wording of the detection order lives in `docs/05-architecture.md` §The model layer; this page
-records what that means for code edited here.
+The settled wording of the detection order, the gate, and what enforces the model layer lives in
+`docs/architecture/model-layer.md`; this page records what that means for code edited here.
 
 ## Detection order
 
@@ -31,7 +31,9 @@ LLM. First match wins — any one of the three `OPENAI_CUSTOM_*` set selects the
 else `OPENAI_API_KEY` selects the bundled OpenAI catalog, else `ANTHROPIC_API_KEY` selects Anthropic's,
 else the provider is `NONE` and a model-backed call is refused before it reaches a client. `provider()`
 reports which won, so a machine holding more than one key uses the first of them.
-`EMBABEL_MODELS_DEFAULT_LLM` names the model whichever way the provider was chosen.
+`EMBABEL_MODELS_DEFAULT_LLM` names the model whichever way the provider was chosen: it is the configured
+default the platform's `default-llm` role resolves to, so a role — never a position in a list — decides
+which model answers.
 
 ```bash
 export OPENAI_CUSTOM_BASE_URL=http://localhost:4000
@@ -82,10 +84,10 @@ what POC 24 and POC 25 are measuring. Deliberate — the guard tests are `prod/`
 ## The measured ceiling
 
 Whether an endpoint exists is configuration; what it can service is measured, and the numbers are on the
-record in `docs/08-builder.md`. Builder live runs die on Embabel's 60-second interaction ceiling, not on
+record in `docs/architecture/builder.md`. Builder live runs die on Embabel's 60-second interaction ceiling, not on
 a builder setting: the recorded runs end on `LLM call for interaction action:surveyBlueprint timed out
 after 60,000ms`, and the two runs given a ninety-minute budget each stopped itself at about 53 minutes —
-inside its own cap, so `docs/08-builder.md` states that **no value of `SMITH_PARITY_TIMEOUT` is the
+inside its own cap, so `docs/architecture/builder.md` states that **no value of `SMITH_PARITY_TIMEOUT` is the
 binding constraint** (that variable is the parity script's own wall-clock cap, 2700 s by default in
 `examples/parity-agentic.sh`). Throughput behind it is measured, not assumed: roughly **2.96 tokens/s**
 on a contended probe, against 8.5–30.7 tokens/s at quieter hours — so a spec-sized answer needs several
@@ -97,14 +99,16 @@ it on tool round-trips has less left for its own drafting call.
 
 This is the project's central split:
 
-- **Offline** (always runs in CI via `mvn -q verify`): format round-trip, validation, the builder's
-  validate/write steps, the eval scoring/composite, the spec-format surface, planner resolution, type
-  mapping, step-spec assembly. Pure Java, testable without a model.
+- **Offline** (always runs in CI, through `make build` and `make test` — see [[build-tooling]]):
+  format round-trip, validation, the builder's validate/write steps, the eval scoring/composite, the
+  spec-format surface, planner resolution, type mapping, step-spec assembly. Pure Java, testable
+  without a model.
 - **Endpoint-gated** (requires a live endpoint): anything that actually calls the LLM — the builder's
   `compileFromDescription`, the runtime's goal run, the NL-compile, the eval invocation, the full
   build→run loop.
 
 In `prod/` the marker is the JUnit `live` tag — excluded by the build's default `test.excludedGroups`,
 selected only by `make test-live` — and in the POCs it is the launcher's endpoint check. Which of them were
-actually run is recorded in `docs/04-poc-run-results.md`. See [[what-is-embabel-smith]] and
+actually run is recorded in `docs/research/04-poc-run-results.md`, and `docs/guide/rerun-a-poc.md` carries the
+commands that reproduce them. See [[what-is-embabel-smith]] and
 [[getting-started]].

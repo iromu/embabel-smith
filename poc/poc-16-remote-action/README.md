@@ -72,7 +72,7 @@ platform, no model.
 
 POCs 7, 13, and 16 prove the three runtime bridges doc 03 §2.3 names — the "normal agent
 harness". This results section is **shared across their READMEs** (identical in each); the
-consolidated read is in `docs/04-poc-run-results.md` §7.2.
+consolidated read is in `../../docs/research/04-poc-run-results.md` §7.2.
 
 | bridge | POC | live evidence | LLM calls in the plan |
 | --- | --- | --- | --- |
@@ -92,4 +92,4 @@ achieved, **no LLM call** — the endpoint is only for platform boot). This clos
 doc 03 §2.3's runtime bridges (shell → POC 7, MCP → POC 13, remote action → POC 16); see the
 shared results above.
 
-See `docs/04-poc-run-results.md`.
+See `../../docs/research/04-poc-run-results.md`.

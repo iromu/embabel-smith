@@ -17,12 +17,16 @@ source_paths:
   - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/cli/SkillRunCommandTest.java"
   - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/SmithBuilderScriptEngineWiringTest.java"
   - "prod/embabel-smith-builder/pom.xml"
+  - "prod/embabel-smith-studio/pom.xml"
   - "pom.xml"
-  - "prod/embabel-smith-a2a-starter/src/main/java/com/embabel/smith/a2a/SpecSourceSkills.java"
-  - "docs/13-skill-script-javascript.md"
-  - "docs/08-builder.md"
-  - "docs/12-backlog.md"
-  - "docs/04-poc-run-results.md"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/a2a/SpecSourceSkills.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/ScriptEngineConfig.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/PackSkills.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/RecordingScriptExecutionEngine.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/ScriptCallLog.java"
+  - "docs/architecture/skill-scripts.md"
+  - "docs/architecture/builder.md"
+  - "docs/evidence/backlog.md"
   - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
   - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/render_card.js"
   - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/validate_submission.js"
@@ -35,7 +39,7 @@ source_paths:
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/com/embabel/smith/skillscripts/ScriptExecutionResults.java"
   - "poc/poc-26-graaljs-skill-scripts/src/main/resources/skills/invoice-totalling/SKILL.md"
   - "poc/poc-26-graaljs-skill-scripts/pom.xml"
-updated_at: "2026-11-26"
+updated_at: "2026-12-04"
 ---
 
 # Skill scripts in the JVM (GraalJS — POC 26, now in the builder)
@@ -86,8 +90,9 @@ capped output. Defaults (`:83-99`): `DEFAULT_TIMEOUT_MILLIS` 5 000 ms, `DEFAULT_
 Scripts get a **CLI-shaped surface** rather than raw host access — `args`, `stdin`,
 `process.argv`/`exit`, `readFile`, and `writeFile` routed to staged artifacts — via a prologue and a
 few `@HostAccess.Export` methods; a `ScriptExit` exception carries `exit` and a capped stream bounds
-output. The prod engine carries the same prologue
-  (`skill/script/GraalJsSkillScriptExecutionEngine.java:100-125`).
+output. The prod engine carries the same prologue (`GraalJsSkillScriptExecutionEngine.PROLOGUE`). What
+that surface looks like from inside a script — global by global, budget by budget — is
+[[skill-script-javascript]]'s, and this page does not restate it.
 
 ## The gate, and who installs it in the product
 
@@ -100,6 +105,28 @@ engine claims its language (`LoadedSkill.getScriptTools` filters on `supportedLa
 engine **adds tools** to a build: a script becomes callable that was inert text a run ago. That is somebody's
 explicit decision, not a side effect of a dependency landing on the classpath.
 
+**A served run has its own switch, and it does not name this engine.** The runtime selects a script
+engine with `smith.tools.scripts.engine` (`core/PackSkills.SCRIPT_ENGINE_PROPERTY`), read by
+`core/ScriptEngineConfig` inside one `@Bean` method rather than through `@ConditionalOnProperty` — a
+native image would freeze a condition at whatever the build saw, which would end the switch. Unset is
+`none`, the other values are `process`, `docker` and `podman` — the three engines
+`embabel-agent-skills` ships — and a value that is none of the four is refused at start-up rather than
+read as `none`, because the isolation is the reason a container choice was made. So the in-JVM GraalJS
+engine runs JavaScript inside a *build* (and inside `cli/SkillRunCommand`); a served run's `.js` executes
+under a spawned `node` when the switch reads `process`, and nowhere when it reads nothing
+([[skill-script-javascript]], [[smith-runtime]]).
+
+All three executable choices are confined, and to a single root: `smith.tools.coding.root`, the property
+the file tools take their root from, read as a key rather than a bound field (`ScriptEngineConfig.java:129`,
+resolved at `:341-344`, handed to each engine at `:261-268`), so a script reaches no further than the files
+a run can already open. Every served script call is also written down: the boot hands out the engine it
+chose wrapped in `RecordingScriptExecutionEngine` (`:224-226`), which appends a
+`ScriptCallLog.Call(skill, callable, engine, status, elapsedMs)` per call (`core/ScriptCallLog.java:105`,
+written from `:54`). The no-op engine is the one value left unwrapped — it claims no language, so there is
+no call to record. What one call may hand back is bounded by `smith.tools.scripts.output-cap` (`:140`),
+whose default of 16 000 characters is unchanged; zero or less leaves output uncapped, which is Embabel's
+own behaviour and is said rather than implied.
+
 Two callers in `prod/` main install it, on two different folders. The build-internal one:
 `skill/SkillScriptHost.java:90-91` writes the skill *under
 build* out as an Agent Skill folder under a temporary directory and hands back a `Skills` built with
@@ -108,7 +135,7 @@ build* out as an Agent Skill folder under a temporary directory and hands back a
 that reference to the **with-skill arm only**, which is why the two arms are still one prompt substitution
 each with the switch off — the default — and why the lift numbers taken with it off still mean what they
 measured. The scratch folder is registered for removal at JVM exit rather than deleted when the call ends
-(`skill/SkillScriptHost.java:45-54,89`), deliberately: `LoadedSkill.listResources` reads `scripts/` from disk
+(`SkillScriptHost`'s `deleteOnExit` calls), deliberately: `LoadedSkill.listResources` reads `scripts/` from disk
 per call — the host's own javadoc flags that as an inference from behaviour, not a line read from source — so
 an earlier cut that deleted the folder at run end left the skill activating and its body reading back while
 offering no script tool at all.
@@ -116,15 +143,15 @@ offering no script tool at all.
 **A published folder now has a host.** `skill/PublishedSkillHost` takes a directory as `publish` wrote it,
 loads it through Embabel's own `Skills.withLocalSkills(root)`, and attaches the engine only when one was
 handed in (`skill/PublishedSkillHost#skills`); `cli/SkillRunCommand --skill-dir` is the route that hands the
-resulting tools to a model call. `prod/embabel-smith-a2a-starter/…/SpecSourceSkills` still publishes
-`io.a2a.spec.AgentSkill` card entries, which describe a capability rather than load one — `docs/08-builder.md`
+resulting tools to a model call. `a2a/SpecSourceSkills` (now in `prod/embabel-smith-runtime`) still publishes
+`io.a2a.spec.AgentSkill` card entries, which describe a capability rather than load one — `docs/architecture/builder.md`
 says that of it in prose, and keeps the three neighbours of that rule with it: the engine is published as a
 bean only under `smith.builder.skill-scripts.enabled`, **off by default**; a script's reach is stated by the
 scanner and the sandbox rather than by a trust tier; and a folder the loader refuses is *named* by
 `PublishedSkillHost#loading()` rather than left in the reader's log. Two routes were once on the table for
 this seam and the reader's half was taken as this CLI route rather than an A2A one; the planning folder that
 recorded that choice (its design decision 8) was purged into `docs/` on 2026-11-25, so
-`docs/12-backlog.md` §Builder — skill scripts is now where that fork and what still remains open (the
+`docs/evidence/backlog.md` §Builder — skill scripts is now where that fork and what still remains open (the
 readers, not the mechanism) are stated, and §Builder — skill target keeps the two constraints the host
 inherits (the unsanitized tool name, the loader's silent refusal). The host adds no rule of its own and
 reads no trust tier — the two
@@ -140,8 +167,12 @@ shipped artifact with — `scripts/native.sh` on sdkman 25-graalce, `.github/wor
 `GRAAL_VERSION` 25.0.2 — are both on the 25.0.x line, whose `OptimizedTruffleRuntime` exposes the
 `getLoopNodeFactory()` that `SubstrateTruffleRuntime` asks for (`prod/embabel-smith-builder/pom.xml:25-33`).
 The root property stays put because `poc/` is frozen evidence and POC 26 measured its ES2026 claims against
-the 25.4.4.1.1 pair, so the divergence is scoped to the module that ships as a binary. Bump it only together
-with the distribution: the pairing, not the number, is what matters.
+the 25.4.4.1.1 pair, so the divergence is scoped to the modules that ship as binaries — and that is now
+two. `prod/embabel-smith-studio/pom.xml:31` restates the same `25.0.2`: the studio runs no JavaScript of its
+own, but the engine arrives there transitively through the builder, and a builder property does not travel —
+the root's `dependencyManagement` would otherwise set 25.4.4.1.1 for those coordinates. Restating it lands
+both images on one Truffle line. Bump it only together with the distribution: the pairing, not the number,
+is what matters.
 
 ## Measured, and where it falls short
 
@@ -188,13 +219,13 @@ One switch-on build *has* been run end to end, and its number is a warning rathe
 switch on, the reader's loader refused the folder the host had written, all 27 calls the with-skill arm made
 came back `Skill not found`, and the run printed `skill lift: -0.125 (with 0.688 vs baseline 0.813)` — two
 lost checks out of sixteen, from the refusals rather than from anything the skill said
-(`docs/08-builder.md`, `docs/12-backlog.md` §Builder — skill scripts). A switch-on lift is comparable to a
+(`docs/architecture/builder.md`, `docs/evidence/backlog.md` §Builder — skill scripts). A switch-on lift is comparable to a
 switch-off one only when the folder actually loaded, and the log says that out loud — `Skill not found` on
 every call plus one early `Skipping unloadable skill` WARN.
 
 What remains unmeasured is the model's half of a real run. No live build has yet emitted a script into a
 published folder: the one switch-on build was blocked before `publish`, and
-`find examples/out -type d -name scripts` names nothing at HEAD (`docs/12-backlog.md` §Builder — skill
+`find examples/out -type d -name scripts` names nothing at HEAD (`docs/evidence/backlog.md` §Builder — skill
 scripts). Two live logs from this machine — `/tmp/sentinel-skill-off-baseline.log` (ASCII) and
 `/tmp/skill-jvm-run.log` (read as binary, so `grep -a` for both) — show `…_activate` and `…_listResources`
 executing, `listResources` returning `No scripts found` for the skill, and no script-shaped tool name in any
@@ -245,7 +276,7 @@ conformance, comparison) — the `-Ppoc` is not optional, because the POC reacto
 Maven can only select a module already in the reactor. The launcher is
 `mvn -pl poc/poc-26-graaljs-skill-scripts spring-boot:run` (its sections 1–5 print before Spring starts and
 need no endpoint; section 6, the model calling the script through the tool loop, is
-**endpoint-gated** ([[model-endpoint]])) — `docs/04-poc-run-results.md` §8 is the run book. The product half
+**endpoint-gated** ([[model-endpoint]])) — `docs/guide/rerun-a-poc.md` is the run book. The product half
 runs with the builder module's own tests
 (`mvn -pl prod/embabel-smith-builder test`). Related: [[skill-generation]] and [[skill-output-target]] —
 the skills whose scripts this engine executes, and the target that writes the folder it reads — plus

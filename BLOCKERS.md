@@ -1,27 +1,26 @@
 # Blockers
 
-Things that are actually blocking, re-verified against this tree on 2026-11-22. Each names the check
-that shows it, so a reader can re-run it instead of trusting this page. History and reasoning live in
-[`docs/12-backlog.md`](docs/12-backlog.md) and in memory, not here.
+Things that are actually blocking, re-verified against this tree on 2026-11-22 (§1 again on 2026-12-03).
+Each names the check that shows it, so a reader can re-run it instead of trusting this page. History and
+reasoning live in [`docs/evidence/backlog.md`](docs/evidence/backlog.md) and in memory, not here.
 
-## 1. The wiki is corrected locally; the published site is not
+## 1. The published site lags this branch until the wiki lands on `main`
 
 Blocks the publish half of `builder-executes-its-own-packs` 5.3 and `poc27-improves-builder-agentspecs`
-9.3. Locally the wiki is clean — 46 pages, 0 broken links, 0 dead `source_paths` — but the site at
-https://iromu.github.io/embabel-smith/ still says the improvement loop lives in the studio while the
-repo says it lives in the builder.
+9.3. The deploy path itself works: the Pages pipeline's last run (`45845406928`, 2026-11-26,
+`workflow_dispatch`) is green, and the served `smith-builder` page already says the improvement engine
+lives in `builder/improve`. So the site no longer contradicts the repo about that.
 
-This needs a human, and it is no longer a branch problem. The wiki text **is** on `main` now, the
-workflow fired on that push (run `45057831350`, 2026-11-22), the `build` job passed, and the `deploy` job
-failed with *"Branch "main" is not allowed to deploy to github-pages due to environment protection
-rules."* So the site is stale because a Pages environment-approval rule refuses the deploy, not because
-nobody pushed. What is needed is that rule changed — a repository or organisation setting, which no
-commit can reach. `workflow_dispatch` is the other button, and if the same environment gate guards it,
-it fails the same way. The last deploy that actually served was the 2026-11-16 one from `poc/builder`.
+What stands between the site and this branch is a merge, not a setting. The 2026-11-22 note on this page
+blamed an environment-approval rule that refused `main` deploys; that was the Pages `source.branch` still
+naming a deleted branch, corrected on 2026-11-26, and the failure mode it described is gone. Nothing else
+needs a human: `HEAD` here is not an ancestor of `origin/main`, so nothing this branch changes is
+published, and a push to `main` deploys it on its own.
 
-Check: `gh run list --workflow wiki-pages.yml -L 3` for the failure and its annotation,
-`git show origin/main:.wiki/features/smith-builder.md | grep -n 'The pack flow'` to see the text is on
-`main`, and `git ls-remote --symref origin HEAD` for the default branch.
+Check: `gh run list --workflow wiki-pages.yml -L 3` for the green run and its trigger,
+`curl -s https://iromu.github.io/embabel-smith/features/smith-builder.html | grep -c 'builder/improve'`
+for what the site serves now, and `git merge-base --is-ancestor HEAD origin/main`, which fails while this
+branch is unpublished.
 
 ## 2. A2A protocol 1.0 waits on an upstream release
 
@@ -32,9 +31,10 @@ The reused library speaks 0.3: the served card reports `protocolVersion: 0.3.0`,
 rejected. Not work this repo can do.
 
 Check: `grep -rl '<artifactId>embabel-agent-starter-a2a</artifactId>' prod/*/pom.xml` returns
-`prod/embabel-smith-a2a-starter/pom.xml` alone, and
-`prod/embabel-smith-a2a-starter/README.md` carries the `Non-goal: protocol 1.0` line against the
-discovery-path deviation.
+`prod/embabel-smith-runtime/pom.xml`, which hosts the surface, and
+`prod/embabel-smith-studio/pom.xml`, which serves it only under `smith.a2a.enabled`;
+`grep -n 'protocol 1.0 is a non-goal' docs/architecture/runtime.md` finds the non-goal stated
+against the discovery-path deviation, where the deleted starter's table now lives.
 
 ## 3. `/scale` is a decision, not a task
 
@@ -73,11 +73,11 @@ prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/SkillIn
 
 ## Cleared while this page was being written (2026-11-22)
 
-- **`docs/08-builder.md` is no longer held.** It carried 19 uncommitted lines — the `### As a native
+- **`docs/architecture/builder.md` is no longer held.** It carried 19 uncommitted lines — the `### As a native
   binary` section — from the session doing the native-image work, which is what kept
   `builder-executes-its-own-packs` 5.2 and `poc27-improves-builder-agentspecs` 9.2's third clause open.
   That work landed as `a4200e2` and reached this branch through the merge of `origin/poc/iteration-2`, so
-  `grep -c 'As a native binary' docs/08-builder.md` prints 1. The two tasks are ordinary work now, not
+  `grep -c 'As a native binary' docs/architecture/builder.md` prints 1. The two tasks are ordinary work now, not
   blocked: 9.2's third clause (add the builder packs to that page) is open to whoever takes it, and 5.2's
   own note already says there is no new default to write.
 - **The native reflection entry for `ToolGroupMetadata$Companion` exists** — `builder-native-hints`

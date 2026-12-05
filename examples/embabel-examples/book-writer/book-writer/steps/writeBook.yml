@@ -1,0 +1,27 @@
+---
+stepType: action
+name: writeBook
+description: "Write the book's chapters from the outline and the research, one entry of the outline at a time"
+inputTypeNames:
+  - BookRequest
+  - BookOutline
+  - ResearchReport
+outputTypeName: Book
+toolGroups:
+  - web
+prompt: |
+  Write a well-structured chapter for the book based on the provided chapter title, goal, and outline.
+  The chapter should be written in markdown format.
+  Do this for every chapter of the book outline below, in sequential order, so that the book is complete.
+
+  Before writing a chapter, research the topic of that chapter for the given book outline, considering
+  that chapter's outline entry.
+  Ensure that you focus on high-quality, reliable sources,
+  and create a set of key points and important information
+  that can be used to write the chapter.
+
+  {{bookRequest}}
+
+  {{bookOutline}}
+
+  {{researchReport}}

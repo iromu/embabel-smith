@@ -19,10 +19,12 @@ source_paths:
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/store/ProcessStore.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/StorageSettingsController.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/StoreController.java"
+  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/PackUploadController.java"
+  - "prod/embabel-smith-studio/src/main/resources/application.yml"
   - "prod/embabel-smith-studio/frontend/src/panes/StoragePane.vue"
   - "Makefile"
   - "docker/docker-compose-infra.yml"
-updated_at: "2026-11-25"
+updated_at: "2026-12-04"
 ---
 
 # The smith studio's durable storage
@@ -63,7 +65,7 @@ rebind.
 would map to Postgres' non-portable `oid` large-object type): `packs` (**`(name, version)` primary
 key**, so every version of a pack is its own row; denormalized goal/steps/saved_at, content = the
 `AgentSpec` as JSON; a bare name read back means that pack's highest version, compared in Java rather
-than in a query — see [[smith-studio]] and `docs/06-spec-sources.md`), `discovery_history`, and
+than in a query — see [[smith-studio]] and `docs/architecture/spec-sources.md`), `discovery_history`, and
 `traces` (the scalar fields of a run trace; per-step records as a JSON array in `steps_json`).
 
 `hbm2ddl.auto=update` adds tables and columns but never re-keys a primary key, so a studio deployed
@@ -85,7 +87,8 @@ database they configure.
 
 ## The pack store API
 
-`StoreController` is the whole durable-pack surface, and all six routes go through `ProcessStore`:
+The durable-pack surface is **seven routes over two controllers**, and all of them go through
+`ProcessStore`. `rest/StoreController.java` holds six:
 
 - `POST /api/store/packs` — save an assembled pack; `GET /api/store/packs` — list what is stored
   (name + goal + step summary); `GET /api/store/packs/{name}` — load one back as JSON.
@@ -95,10 +98,24 @@ database they configure.
   the database.
 - `GET /api/store/discoveries` — the discovery history.
 
+The seventh, `POST /api/store/packs/upload`, is in its own controller, `rest/PackUploadController.java:95`,
+because it takes a different shape of input: a folder picked in the browser arrives as **one multipart part
+per file, each named by its path inside the folder**, which the path-taking import route cannot carry. Its
+request is `files` plus an optional `prefix`, it refuses more than `MAX_FILES = 400` (`:72`), and it rejects
+a body that is not multipart at all (`:145`) rather than trying to parse one. The client side is
+`api/client.ts:232` (`uploadPackFiles`), and the form it posts comes from `workspace/upload.ts:31`
+(`buildUploadForm`).
+
+Save and import both refuse a pack whose **goal output is unreachable**: `StoreController.java:84` and
+`:156` call `FlowValidator.goalOutputIssue` (`generate/FlowValidator.java:68`), and
+`PackUploadController.java:240` applies the same check to each agent as its parts arrive. It is the rule the
+Compose canvas enforces while you draw ([[studio-compose-editor]]), so an unreachable goal never becomes a
+stored row wherever it arrives.
+
 Saved packs live in the database; the filesystem is only an exchange format. Download and import
 surface clear errors (unknown pack; not a valid agent-spec directory) and store nothing on failure.
 The Process workspace ([[studio-process-workspace]]) exposes a per-pack **Download** button and an
-**import** field.
+**import** field, and the shell's header carries the same four file actions for the pack on screen.
 
 ## Pluggable trace backends
 
@@ -115,19 +132,18 @@ record shape changing.
 `docker/docker-compose-infra.yml` (repo-level, the only compose file the studio uses) brings up a
 `postgres:16` with a named volume (`studio-pgdata`) and fixed dev credentials —
 `embabel_smith`/`embabel_smith`, database `embabel_smith`, host port **5433** → container 5432, with
-a `pg_isready` healthcheck. It is the documented endpoint the Storage pane points at (5433 so it
-coexists with a Postgres already on the conventional 5432). *The compose file's own header comment
-still names the old `smith`/`smith_studio` credentials — read the `environment:` block, not the
-comment.*
+a `pg_isready` healthcheck. It is the documented endpoint the Storage pane's example shows (5433 so it
+coexists with a Postgres already on the conventional 5432), and the compose file's header comment states
+the same three names as its `environment:` block.
 
 A gitignored `application-local.yaml` at `prod/embabel-smith-studio/src/main/resources/` supplies the
 dev settings: it sets `smith.studio.storage.url` to that endpoint and turns on
 `spring.docker.compose`, so a plain dev run auto-starts the container and binds to it. It is reached
 via `spring.profiles.default: local` in `application.yml`, which applies **only when no profile is
-set** — an explicit profile skips it, so a packaged run never spawns the container. `make run-a2a`
-uses that rule on purpose: it sets `SPRING_PROFILES_ACTIVE=a2a`, a profile with no config file, so the
-A2A run gets no container (and no compose path that is repo-root relative and so unresolvable from the
-module-directory run) on a surface that needs no database ([[a2a-endpoint]]). Note that the
+set** — an explicit profile skips it, so a packaged run never spawns the container; the studio's own
+dev run is the case this rule governs. `make run-a2a` boots the **runtime** instead, which serves
+against a spec source, needs no database, and sets no profile — its `SMITH_AGENT_SOURCE` and
+`SMITH_TRUST_TIER` come from the environment ([[a2a-endpoint]]). Note that the
 file is gitignored by a bare `application-local.yaml` pattern (it would be ignored anywhere), and a
 stray copy still lands in `target/classes` on a build. What to put in it is now committed beside it as
 `application-local.sample.yaml` — compose `enabled` and `required` pointing at
@@ -135,6 +151,14 @@ stray copy still lands in `target/classes` on a build. What to put in it is now 
 fresh clone can `cp` it instead of writing the file from memory. The test-classpath `application.yml`
 keeps docker-compose off and points `smith.studio.storage.url` at in-memory H2, so the
 `@SpringBootTest` classes pass with no docker.
+
+The module's own `src/main/resources/application.yml` carries two settings the store path leans on.
+`spring.servlet.multipart` is raised to **2MB per file / 50MB per request**, because the import toolbar
+uploads whole agent-spec folders — dozens of YAML files — and Boot's single-attachment defaults run out
+first; the caps are sized for spec YAML, not media, and they bite before the upload controller's own
+400-part limit. And `smith.studio.skills-dir` (`application.yml:52`, env `SMITH_STUDIO_SKILLS_DIR`) has no
+default anywhere, so an unset value means the studio publishes skills nowhere and `GET /api/skills` lists
+nothing rather than failing ([[smith-studio-web]]).
 
 ## A web-server gotcha worth knowing
 

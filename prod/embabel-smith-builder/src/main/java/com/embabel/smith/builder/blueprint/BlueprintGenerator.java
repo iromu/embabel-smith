@@ -18,28 +18,25 @@ import java.util.Optional;
 
 /**
  * The repository-to-blueprint step: a codebase in, the business-process document set out.
- * It is the job {@code prompts/business_process_discovery.jinja} was written for, and the
- * one step that runs <em>before</em> a build rather than inside one — its output is a
+ * The one step that runs <em>before</em> a build rather than inside one — its output is a
  * blueprint directory of the shape {@code examples/blueprints/<Name>/} has, which is what
  * {@code smith build --docs} consumes.
  *
  * <p>
- * The order is load, extract, split, write, and each stage can fail loudly on its own: a
- * corpus that fits no context window is bounded by {@link CodebaseCorpus}; an answer
- * whose headings name none of the deliverables is kept whole in
- * {@code DISCOVERY_ANSWER.md} rather than invented into one unlabelled document; an
- * answer that carries four of the seven writes those four and reports the three it did
- * not. A blueprint is a claim about a repository, so the parts of it that are missing
- * have to be as visible as the parts that are present.
+ * Each stage of load, extract, split, write can fail loudly on its own: a corpus that
+ * fits no context window is bounded by {@link CodebaseCorpus}; an answer whose headings
+ * name none of the deliverables is kept whole in {@code DISCOVERY_ANSWER.md} rather than
+ * invented into one unlabelled document; a partial answer writes what it carries and
+ * reports the rest. A blueprint is a claim about a repository, so its missing parts have
+ * to be as visible as its present ones.
  *
  * @author Ivan Rodriguez
  */
 public class BlueprintGenerator {
 
-	/**
-	 * Where an answer that named no deliverable is written, so the call that produced it
-	 * is not lost — the JVM does not log a plain-text completion.
-	 */
+	// Where an answer that named no deliverable is written, so the call that produced it
+	// isn't lost — the JVM
+	// does not log a plain-text completion.
 	static final String RAW_ANSWER = "DISCOVERY_ANSWER.md";
 
 	private final ProcessExtractor extractor;
@@ -81,11 +78,6 @@ public class BlueprintGenerator {
 		}
 	}
 
-	/**
-	 * The directory the codebase has to be brought into, or null when it is already one.
-	 * @param source the codebase the run names
-	 * @return a fresh temp directory holding the codebase, for this run to delete
-	 */
 	private static Path materialise(CodebaseSource source) {
 		if (source.fromGit()) {
 			return BusinessProcessDiscovery.cloneRepo(source.url().trim());
@@ -93,13 +85,7 @@ public class BlueprintGenerator {
 		return source.fromArchive() ? ZipArchive.extract(Path.of(source.archive().trim())) : null;
 	}
 
-	/**
-	 * Narrows a repository root to the subdirectory the run asked for, refusing one that
-	 * escapes the clone.
-	 * @param source the codebase the run names
-	 * @param root the directory holding the codebase
-	 * @return the directory to read, {@code root} itself when no subdirectory was named
-	 */
+	// Refuses one that escapes the clone.
 	private static Path narrow(CodebaseSource source, Path root) {
 		if (source.subdir() == null || source.subdir().isBlank()) {
 			return root;
@@ -116,14 +102,10 @@ public class BlueprintGenerator {
 		return narrowed;
 	}
 
-	/**
-	 * Refuses to run over a directory that already holds documents. A blueprint is an
-	 * authored artifact — the examples' blueprints are hand-written business
-	 * documentation — so replacing one has to be the deliberate act {@code --overwrite}
-	 * states rather than the default of a rerun.
-	 * @param out the directory the blueprint would be written to
-	 * @param overwrite whether replacing what is there was asked for
-	 */
+	// A blueprint is an authored artifact — the examples' blueprints are hand-written
+	// business documentation —
+	// so replacing one has to be the deliberate act --overwrite states rather than the
+	// default of a rerun.
 	private static void refuseOverwrite(Path out, boolean overwrite) {
 		if (overwrite || !Files.isDirectory(out)) {
 			return;
@@ -139,13 +121,10 @@ public class BlueprintGenerator {
 		}
 	}
 
-	/**
-	 * Removes the documents a previous run of this command wrote, and only those. A rerun
-	 * that produces fewer of them than the last one would otherwise leave the earlier
-	 * documents in the directory beside a report saying they are missing, which is a
-	 * blueprint that contradicts itself.
-	 * @param out the directory about to be written
-	 */
+	// Only the documents this command writes. A rerun producing fewer than the last one
+	// would otherwise leave
+	// the earlier documents beside a report saying they are missing — a blueprint that
+	// contradicts itself.
 	private static void clearPreviousRun(Path out) {
 		List<String> previous = new ArrayList<>(BlueprintSplitter.DELIVERABLES);
 		previous.add("README.md");
@@ -160,21 +139,11 @@ public class BlueprintGenerator {
 		}
 	}
 
-	/**
-	 * Writes the deliverables plus the index that says where they came from, returning
-	 * each file with the size it was written at. An overwrite clears the previous run's
-	 * documents here rather than at the start of {@code generate}: the model call is the
-	 * step most likely to fail, and a run that fails has to leave the blueprint it was
-	 * given rather than an empty directory.
-	 * @param out the directory to write to
-	 * @param documents the deliverables the answer carried
-	 * @param source the codebase the blueprint comes from
-	 * @param corpus the corpus the model was shown, for the index's provenance line
-	 * @param missing the deliverables the answer did not carry
-	 * @param overwrite whether the documents this command wrote earlier may be removed
-	 * first
-	 * @return the files written, keyed by name with the characters written as value
-	 */
+	// An overwrite clears the previous run's documents here rather than at the start of
+	// generate: the model
+	// call is the step most likely to fail, and a run that fails has to leave the
+	// blueprint it was given
+	// rather than an empty directory.
 	private Map<String, Integer> write(Path out, Map<String, String> documents, CodebaseSource source,
 			CodebaseCorpus.Corpus corpus, List<String> missing, boolean overwrite) {
 		Map<String, String> files = new LinkedHashMap<>(documents);
@@ -196,15 +165,6 @@ public class BlueprintGenerator {
 		return written;
 	}
 
-	/**
-	 * The index document: what the model was shown, which documents exist, and which it
-	 * never produced.
-	 * @param source the codebase the blueprint comes from
-	 * @param corpus the corpus the model was shown
-	 * @param documents the deliverables that were written
-	 * @param missing the deliverables that were not
-	 * @return the README text
-	 */
 	private static String readme(CodebaseSource source, CodebaseCorpus.Corpus corpus, Map<String, String> documents,
 			List<String> missing) {
 		StringBuilder readme = new StringBuilder().append("# ")
@@ -263,16 +223,6 @@ public class BlueprintGenerator {
 	 */
 	public record CodebaseSource(String url, String path, String archive, String subdir) {
 
-		/**
-		 * Checks that exactly one of the three locations was named.
-		 * @param url the repository URL to clone, or null
-		 * @param path the local directory to read, or null
-		 * @param archive the local archive to read, or null
-		 * @param subdir a directory inside the source to build the blueprint from, or
-		 * null for the whole of it
-		 * @throws IllegalArgumentException if other than exactly one of {@code url},
-		 * {@code path} and {@code archive} is given
-		 */
 		public CodebaseSource {
 			int named = (given(url) ? 1 : 0) + (given(path) ? 1 : 0) + (given(archive) ? 1 : 0);
 			if (named != 1) {

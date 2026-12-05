@@ -1,0 +1,12 @@
+[
+  {
+    "name": "repo-map",
+    "description": "Where the code lives — locate the files before editing them",
+    "scripts": 2
+  },
+  {
+    "name": "patch-notes",
+    "description": "How to edit a file without breaking its neighbours",
+    "scripts": 1
+  }
+]

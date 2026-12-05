@@ -1,11 +1,6 @@
 name: Deploy static site to Pages
 
-# Builds the .wiki/ knowledge base into a static site with the reusable
-# iromu/wiki-site-action, then deploys it to GitHub Pages using the official
-# custom-workflow approach (actions/upload-pages-artifact + actions/deploy-pages).
-# The repo's Pages publishing source must be set to "GitHub Actions".
-# Served at https://iromu.github.io/embabel-smith/ . Runs on pushes to the
-# default branch that touch the wiki or this workflow, and on manual dispatch.
+# The repo's Pages publishing source must be set to "GitHub Actions", not a branch.
 on:
   push:
     branches: [main]

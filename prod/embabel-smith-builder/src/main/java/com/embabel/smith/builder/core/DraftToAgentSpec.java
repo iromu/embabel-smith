@@ -91,7 +91,7 @@ public class DraftToAgentSpec {
 
 	private ActionStepSpec withOutput(ActionStepSpec s, String output) {
 		return new ActionStepSpec(s.stepType(), s.name(), s.description(), s.inputTypeNames(), output, s.prompt(),
-				s.pre(), s.post(), s.cost(), s.value(), s.canRerun(), s.nullable(), s.toolGroups());
+				s.pre(), s.post(), s.cost(), s.value(), s.canRerun(), s.nullable(), s.toolGroups(), s.references());
 	}
 
 	/**
@@ -117,18 +117,15 @@ public class DraftToAgentSpec {
 		return new ActionStepSpec(ActionStepSpec.STEP_TYPE, spec.getName(), spec.getDescription(),
 				new ArrayList<>(spec.getInputTypeNames()), spec.getOutputTypeName(), spec.getPrompt(), spec.getPre(),
 				spec.getPost(), spec.getCost(), spec.getValue(), spec.getCanRerun(), spec.getNullable(),
-				spec.getToolGroups());
+				spec.getToolGroups(), spec.getReferences());
 	}
 
 	private GoalStepSpec toGoal(GoalSpec spec) {
 		// A agent spec exposes exactly one callable spec, and that spec IS its goal — so
-		// the goal
-		// is exported by definition, independent of the NL compiler's export flag (a
-		// general-purpose
-		// default that is false for a freshly compiled agent goal). Forcing it here keeps
-		// the builder's
-		// output conforming to the format invariant; downstream validation still guards
-		// everything else.
+		// the goal is exported by definition, independent of the NL compiler's export
+		// flag (a general-purpose default that is false for a freshly compiled agent
+		// goal). Forcing it here keeps the builder's output conforming to the format
+		// invariant; downstream validation still guards everything else.
 		return GoalStepSpec.exportedGoal(spec.getName(), spec.getDescription(), spec.getOutputTypeName());
 	}
 

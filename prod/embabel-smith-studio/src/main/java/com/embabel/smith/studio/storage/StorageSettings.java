@@ -6,16 +6,9 @@
 package com.embabel.smith.studio.storage;
 
 /**
- * The studio's storage settings (change: smith-studio-postgres-storage): the packs
- * database and the trace backend. Persisted as a local JSON document (it cannot live in
- * the database it configures) and editable at runtime from the Storage pane.
- *
- * <p>
- * {@code packDb} is the database holding saved packs and the discovery history.
- * {@code trace} selects the trace backend: the JSONL file (default, {@code url} unused),
- * the packs' database ({@code postgres-same}, {@code url} unused), or an independent
- * database ({@code
- * postgres-separate}, with its own {@code url}/{@code user}/{@code password}).
+ * The studio's storage settings: the packs database and the trace backend. Persisted as a
+ * local JSON document — it cannot live in the database it configures — and editable at
+ * runtime from the Storage pane.
  *
  * @param packDb the packs database endpoint.
  * @param trace the trace backend selection.
@@ -46,7 +39,10 @@ public record StorageSettings(DbSettings packDb, TraceSettings trace) {
 	 */
 	public record DbSettings(String url, String user, String password) {
 
-		/** True when the endpoint is fully specified enough to connect. */
+		/**
+		 * True when a JDBC URL is set, which is all the endpoint needs to attempt a
+		 * connect.
+		 */
 		public boolean isConfigured() {
 			return this.url != null && !this.url.isBlank();
 		}

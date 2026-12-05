@@ -64,10 +64,8 @@ public class RawChatCaller implements ChatCaller {
 			body.put("temperature", 0.2);
 			if (jsonMode) {
 				// Constrained decoding: the backend returns syntactically valid JSON, so
-				// the
-				// decomposer, generator, eval-drafter and grader never choke on a stray
-				// quote or
-				// an unterminated array.
+				// the decomposer, generator, eval-drafter and grader never choke on a
+				// stray quote or an unterminated array.
 				body.putObject("response_format").put("type", "json_object");
 			}
 			ArrayNode messages = body.putArray("messages");

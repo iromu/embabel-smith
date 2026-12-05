@@ -6,10 +6,13 @@ language: "default"
 source_paths:
   - "prod/embabel-smith-studio/frontend/src/panes/ComposePane.vue"
   - "prod/embabel-smith-studio/frontend/src/compose/model.ts"
+  - "prod/embabel-smith-studio/frontend/src/composables/useComposeCanvas.ts"
+  - "prod/embabel-smith-studio/frontend/src/composables/useDropLoad.ts"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/ComposeController.java"
+  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/generate/FlowValidator.java"
   - "prod/embabel-smith-studio/frontend/src/__tests__/compose.model.test.ts"
   - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/rest/ComposeControllerTest.java"
-updated_at: "2026-11-22"
+updated_at: "2026-12-04"
 ---
 
 # The Compose pane
@@ -29,11 +32,16 @@ with no model endpoint configured.
 ## The canvas
 
 `panes/ComposePane.vue` renders a `VueFlow` graph with type-carrying handles. A connection is
-accepted only when the output type of one node is the input type the next one needs — the gate is
-`isValidConnection` (`ComposePane.vue:43,375-377`), so the editor cannot express a chain GOAP could not
-plan.
+accepted only when the output type of one node is the input type the next one needs. That gate is not in
+the `.vue` file: `composables/useComposeCanvas.ts` owns it — `onValidConnection` (`:63`) rejects the
+mismatched drag and `onConnect` (`:67`) admits the accepted one, both exported at `:93,94` — so the
+process workspace's canvas applies the same rule rather than restating it. The pane keeps the markup and
+the wiring of those callbacks, not the logic. The same split carries the canvas chrome and drop handling:
+`useCanvasMaximise` / `useCanvasSurface` live alongside the gate, and drag-and-drop loading is
+`composables/useDropLoad.ts:27`, used at `ComposePane.vue:626`. So the editor cannot express a chain GOAP
+could not plan.
 
-The rules live outside the `.vue` file, in `frontend/src/compose/model.ts`, so they are testable
+The type rules live outside the `.vue` file, in `frontend/src/compose/model.ts`, so they are testable
 without a browser:
 
 - `INITIAL_TYPES = ['UserInput']` (`:38`) — the types available before any step runs.
@@ -48,7 +56,10 @@ The controller repeats the shape check server-side (`:75-97`) — never trust th
 is rejected unless it names a **source**, carries an **exported goal**, has **at least one step**, and
 the goal's output type is **produced by some step**. That last rule is the interesting one: a flow
 that can never reach its goal is not exportable, which is the same reachability question the GOAP
-planner would otherwise discover at run time.
+planner would otherwise discover at run time. It is one shared function —
+`generate/FlowValidator.goalOutputIssue` (`FlowValidator.java:68`) — and the store calls it too when
+saving, importing, or uploading a pack ([[smith-studio-storage]]), so an unreachable goal is refused
+wherever it arrives, not only on this canvas.
 
 A pack that passes is stamped `INCUBATING` with a **0.0** eval baseline
 (`LifecycleStamper.stamp(pack, 0.0)`, `:51`) — it is a new spec that has never been evaluated, so the

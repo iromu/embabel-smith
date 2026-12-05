@@ -25,37 +25,29 @@ import com.embabel.agent.skills.support.LoadedSkill;
  * as a reference for a call that is answering somebody.
  *
  * <p>
- * <b>What makes this a host and not a description.</b> It points
- * {@link Skills#withLocalSkills(String)} at the published directory and returns what the
- * framework's loader read from it. Nothing here parses {@code SKILL.md}, re-derives a
- * skill from a spec, or lists a script's tools by hand:
- * {@code LoadedSkill.getScriptTools} already filters {@code scripts/} by the installed
- * engine's {@code supportedLanguages()}, and re-deriving that join is how a reader ends
- * up with a tool list its own loader disagrees with. A surface that only names a skill —
- * an agent card built from a spec source, say — offers no script tool and is not a host.
+ * Nothing here parses {@code SKILL.md}, re-derives a skill from a spec, or lists a
+ * script's tools by hand: {@code LoadedSkill.getScriptTools} already filters
+ * {@code scripts/} by the installed engine's {@code supportedLanguages()}, and
+ * re-deriving that join is how a reader ends up with a tool list its own loader disagrees
+ * with. A surface that only names a skill offers no script tool and is not a host.
  *
  * <p>
- * <b>The engine is asked for, not required.</b> It arrives through the same bean provider
- * the CLI already uses, so an ordinary run passes {@code null} and gets a working host:
- * the skill activates, its body reads back, its resources list, and only the script tool
- * is missing. That is Embabel's own default ({@code NoOpExecutionEngine} claims no
- * language), which means the off state here is the framework's off state rather than a
- * second switch this class invented.
+ * The engine arrives through the same bean provider the CLI uses, so an ordinary run
+ * passes {@code null} and still gets a working host — the skill activates, its body reads
+ * back, its resources list, and only the script tool is missing. That is Embabel's own
+ * default ({@code NoOpExecutionEngine} claims no language), so the off state is the
+ * framework's rather than a second switch this class invented. This class adds no rule
+ * about what a script may do either: {@code AgentSpecSecurityScanner.scanSkill} refused
+ * to publish the dangerous ones and the engine denies host access while running the rest.
+ * Nor does it consult a trust tier — a tier admits a source by the tool-group roles its
+ * packs declare, and a script declares none.
  *
  * <p>
- * <b>It adds no rule about what a script may do.</b> Two components decide a published
- * script's reach and this is not a third: {@code AgentSpecSecurityScanner.scanSkill}
- * refused to publish the dangerous ones, and the engine denies host access while running
- * the rest. Nor does it consult a trust tier — a tier admits a source by the tool-group
- * roles its packs declare, and a script declares none, so a tier check here would be
- * reading a list that never contains its subject.
- *
- * <p>
- * <b>A folder the loader refuses is reported, not swallowed.</b>
- * {@code DefaultDirectorySkillDefinitionLoader.loadAll} skips a folder it cannot load and
- * logs the reason where nobody downstream can see it, which is the one failure shape that
- * makes a missing skill look like an absent one. {@link #loading()} names the folders
- * that loaded and the ones that did not, with the loader's own reason for each.
+ * A folder the loader refuses is reported, not swallowed:
+ * {@code DefaultDirectorySkillDefinitionLoader.loadAll} skips it and logs the reason
+ * where nobody downstream can see it, which is the one failure shape that makes a missing
+ * skill look like an absent one. {@link #loading()} names both sets with the loader's own
+ * reason.
  *
  * @author Ivan Rodriguez
  */
@@ -134,13 +126,9 @@ public final class PublishedSkillHost {
 		return new Loading(loaded, List.copyOf(dropped));
 	}
 
-	/**
-	 * The folders a reader would consider: the immediate children of the root that carry
-	 * the file Embabel's loader looks for. Not a recursive walk — that would report
-	 * directories the loader never looks at as though it had declined them.
-	 * @return the candidate skill folders, sorted by path so two runs report the same
-	 * order
-	 */
+	// Not a recursive walk: that would report directories the loader never looks at as
+	// though it had declined
+	// them. Sorted so two runs report the same order.
 	private List<Path> skillFolders() {
 		try (Stream<Path> children = Files.list(this.root)) {
 			return children.filter(Files::isDirectory)
@@ -155,13 +143,9 @@ public final class PublishedSkillHost {
 		}
 	}
 
-	/**
-	 * The loader's own verdict on a folder it refused, obtained by asking it to load that
-	 * one folder: it throws where {@code loadAll} skips, so the message is the
-	 * framework's and not a guess rebuilt here.
-	 * @param folder the folder that did not make it into the pack
-	 * @return why it did not, or a sentence saying the loader gave no reason
-	 */
+	// Obtained by asking the loader to load that one folder: it throws where loadAll
+	// skips, so the message is
+	// the framework's and not a guess rebuilt here.
 	private String reason(Path folder) {
 		try {
 			new DefaultDirectorySkillDefinitionLoader().load(folder);

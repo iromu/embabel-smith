@@ -8,10 +8,9 @@ package com.embabel.smith.runtime.remote;
 import java.util.List;
 
 /**
- * What one probe of one bridge established: whether it answered, the URL that was probed,
- * the failure when it did not, and the actions it advertised when it did. An absent
- * sidecar is a value here rather than an exception, which is what lets a pane render "not
- * running" as a state instead of a failed request.
+ * What one probe of one bridge established. An absent sidecar is a value here rather than
+ * an exception, so a pane renders "not running" as a state rather than a failed request.
+ * See docs/architecture/trust-and-lifecycle.md §Remote action bridges.
  *
  * @param name the configured bridge name
  * @param baseUrl the configured base URL, for display beside the bridge name

@@ -34,10 +34,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Falsifier for the claim in {@code docs/08-builder.md} (§Who issues the generation call)
- * that a pack step's {@code toolGroups} declaration <em>reaches execution</em>. The
- * claim's stated evidence is that {@code StepSpecAgentScopeBuilder} and
- * {@code support.PromptedActionSpecAction} reference tool groups inside
+ * Falsifier for the claim in {@code docs/architecture/builder.md} (§Who issues the
+ * generation call) that a pack step's {@code toolGroups} declaration <em>reaches
+ * execution</em>. The claim's stated evidence is that {@code StepSpecAgentScopeBuilder}
+ * and {@code support.PromptedActionSpecAction} reference tool groups inside
  * {@code embabel-agent-spec-1.5.4-20261112.000934-68.jar} — a reference, not a behaviour
  * — and the risk it records asks for "a test that a step declaring a group can use it and
  * a step declaring none cannot".
@@ -109,9 +109,8 @@ class ToolGroupBindingTest {
 	private static List<Action> actionsDeployedBy(AgentSpec pack) {
 		AgentPlatform platform = mock(AgentPlatform.class);
 		// The factory widens the platform with the pack's types; a double that
-		// contributes no types of
-		// its own returns its argument, which is the dictionary the real path would have
-		// compiled with.
+		// contributes no types of its own returns its argument, which is the dictionary
+		// the real path would have compiled with.
 		when(platform.plus(any(DataDictionary.class))).thenAnswer((invocation) -> invocation.getArgument(0));
 		List<Action> deployed = new ArrayList<>();
 		when(platform.deploy(any(AgentScope.class))).thenAnswer((invocation) -> {
@@ -167,8 +166,7 @@ class ToolGroupBindingTest {
 		List<Action> misspelled = actionsDeployedBy(packDeclaring(MISSPELLED_GROUP));
 
 		// Same action, same count, same name each time: the declaration is one attribute
-		// of the
-		// compiled action and changes nothing else about it.
+		// of the compiled action and changes nothing else about it.
 		assertThat(declared).hasSameSizeAs(undeclared).hasSameSizeAs(misspelled);
 		assertThat(declared.stream().map(Action::getName).toList())
 			.isEqualTo(misspelled.stream().map(Action::getName).toList());

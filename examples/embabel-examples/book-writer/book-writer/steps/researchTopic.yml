@@ -1,0 +1,15 @@
+---
+stepType: action
+name: researchTopic
+description: "Research the requested topic for the material the outline will be built from"
+inputTypeNames:
+  - BookRequest
+outputTypeName: ResearchReport
+toolGroups:
+  - web
+prompt: |
+  Research the topic to gather the most important information that will
+  be useful in creating a book outline. Ensure you focus on high-quality, reliable sources,
+  and create a set of key points and important information that can be used to create a book outline.
+
+  {{bookRequest}}

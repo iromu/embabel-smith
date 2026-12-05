@@ -5,16 +5,21 @@ status: "active"
 language: "default"
 source_paths:
   - "smith-common/src/main/java/com/embabel/smith/common/model/AgentSpec.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/model/ProcessSpec.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/model/ProcessSpecManifest.java"
+  - "smith-common/src/main/java/com/embabel/smith/common/model/AgentsPack.java"
+  - "smith-common/src/main/java/com/embabel/smith/common/model/AgentsPackManifest.java"
   - "smith-common/src/main/java/com/embabel/smith/common/io/AgentSpecReader.java"
   - "smith-common/src/main/java/com/embabel/smith/common/io/AgentSpecWriter.java"
   - "smith-common/src/main/java/com/embabel/smith/common/io/SpecFolders.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/io/ProcessSpecReader.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/io/ProcessSpecWriter.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/validation/ProcessValidator.java"
+  - "smith-common/src/main/java/com/embabel/smith/common/io/AgentsPackReader.java"
+  - "smith-common/src/main/java/com/embabel/smith/common/io/AgentsPackWriter.java"
+  - "smith-common/src/main/java/com/embabel/smith/common/validation/AgentsPackValidator.java"
+  - "smith-common/src/main/java/com/embabel/smith/common/validation/AgentSpecValidator.java"
+  - "smith-common/src/main/java/com/embabel/smith/common/validation/ValidationIssue.java"
+  - "smith-common/src/main/java/com/embabel/smith/common/validation/ValidationResult.java"
+  - "smith-common/src/main/java/com/embabel/smith/common/model/ActionStepSpec.java"
+  - "smith-common/src/main/java/com/embabel/smith/common/model/GoalStepSpec.java"
   - "smith-common/src/main/java/com/embabel/smith/common/samples/SampleAgentSpecs.java"
-updated_at: "2026-11-25"
+updated_at: "2026-12-04"
 ---
 
 # The smith-common data model
@@ -35,10 +40,15 @@ All are Java `record`s annotated for Jackson YAML (de)serialization:
   `step(name)`, `type(name)`.
 - **`AgentSpecManifest`** — `name`, `version`, optional `defaultPlanner`, `defaultModel`.
 - **`GoalStepSpec`** — `stepType` (always `"goal"`), `name`, `description`, `outputTypeName`,
-  `export`. `isExported()` is `true` only when `export` is `Boolean.TRUE`.
+  `export`. `isExported()` is `true` only when `export` is `Boolean.TRUE`, and it is `@JsonIgnore` — a
+  derived getter, so the YAML carries `export` alone and the getter never appears as a second field in a
+  written pack.
 - **`ActionStepSpec`** — `stepType` (always `"action"`), `name`, `description`,
   `inputTypeNames`, `outputTypeName`, `prompt`, plus nullable `pre`, `post`, `cost`, `value`,
-  `canRerun`, `nullable`, `toolGroups`.
+  `canRerun`, `nullable`, `toolGroups` and `references` — the fourteenth component, naming the
+  references (the skills the pack carries) whose files this step may open. A thirteen-argument
+  constructor is retained for call sites with nothing to reference, delegating with an empty list, so
+  the added name did not touch every construction site in the repo.
 - **`DynamicTypeDef`** — `name`, `description`, `ownProperties`, `parents`, `creationPermitted`.
   `isCreationPermitted()` defaults to `true`; `hasProperty(name)` checks `ownProperties`.
 - **`PropertyDef`** — a named, typed own-property: `name`, `type`, `description`.
@@ -67,27 +77,43 @@ code never sees null collections.
   running program — in that order, so a run that can list its own classpath never consults either.
   `AgentSpecReader.readResource(String)` is the reader's use of it.
 
-## The process aggregate (`ProcessSpec`)
+## The agents-pack aggregate (`AgentsPack`)
 
 Added for the builder's second candidate, and still format-only — the composition semantics live in
 the runtime ([[spec-composer]]), the build-time use in [[two-candidate-build]].
 
-- **`ProcessSpec`** — `manifest` + `agents` (a `List<AgentSpec>` **in run order**). Accessors:
+- **`AgentsPack`** — `manifest` + `agents` (a `List<AgentSpec>` **in run order**). Accessors:
   `process()`, `version()`, `totalSteps()`, `finalOutputType()`, and `withAgents(reordered)` for the
-  cycle repair's reordered copy. `ProcessSpec.single(name, agent)` wraps one pack.
-- **`ProcessSpecManifest`** — `process`, `version`, and the agents' **pack names in run order**. The
+  cycle repair's reordered copy. `AgentsPack.single(name, agent)` wraps one pack.
+- **`AgentsPackManifest`** — `process`, `version`, and the agents' **pack names in run order**. The
   ordered names are the point: packs live one per directory and a directory listing is alphabetical,
   so the order that wires the agents together has to be recorded, not inferred.
-- **`ProcessSpecWriter.write(process, dir)`** — writes `process.yml` (the manifest) plus one
+- **`AgentsPackWriter.write(process, dir)`** — writes `process.yml` (the manifest) plus one
   agent-spec directory per agent, via the shared `AgentSpecWriter`. That layout is what makes a
-  published process directly ingestible: a source scanning for packs finds every agent of it.
-- **`ProcessSpecReader.read(dir)`** — reads `process.yml` and every immediate subdirectory holding a
+  published agents-pack directly ingestible: a source scanning for packs finds every agent of it.
+- **`AgentsPackReader.read(dir)`** — reads `process.yml` and every immediate subdirectory holding a
   `manifest.yml`, returning the agents in the manifest's run order rather than the listing's.
-- **`ProcessValidator`** — the cross-agent check no single-pack validator can make (exported goal,
+- **`AgentsPackValidator`** — the cross-agent check no single-pack validator can make (exported goal,
   goal produced by the agent's own steps, connected from `UserInput` to the final goal, every step
   input fed, unique goal names, no cycle), matching type names by **short name**. Its
-  `ProcessValidationResult` also carries `sharedTypes`, `connected` and the `cycle` the repair has to
+  `AgentsPackValidationResult` also carries `sharedTypes`, `connected` and the `cycle` the repair has to
   break.
+
+## Validation severity and the reference checks
+
+`AgentSpecValidator` is the single-pack validator, and its issues now carry a `Severity` — `ERROR` or
+`ADVISORY` (`validation/ValidationIssue.java:26`) — with `ValidationIssue.advisory(code, message,
+location)` as the factory for the soft kind and `isError()` as the discriminator. `ValidationResult`
+follows: an advisory is reported without failing the pack, so a check that names a smell rather than a
+break no longer blocks a build.
+
+Four of its check families exist because a pack now carries files beyond YAML, all over `references.yml`
+and `skills/SKILL.md`: `checkSkillFolders` (`AgentSpecValidator.java:283`) on the skills the pack ships,
+`checkPackReferences` (`:400`) on the `references:` a step names — including that each names a kind the
+runtime can actually construct from a path, which is `skills`, `directory`, `document` or `brief` (`:94`)
+— `checkReferencesFilePreserved` (`:550`) that a rewrite did not drop the file, and `checkStepFileKeys`
+(`:579`) on the step files' own keys. These are the checks a runtime that silently served nothing would
+never surface, which is why they sit on the format side.
 
 ## Canonical samples (`SampleAgentSpecs`)
 

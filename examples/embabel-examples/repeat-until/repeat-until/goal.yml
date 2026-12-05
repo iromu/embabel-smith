@@ -1,0 +1,6 @@
+---
+stepType: goal
+name: rewriteUntilSatisfied
+description: "We have a story"
+outputTypeName: Story
+export: true

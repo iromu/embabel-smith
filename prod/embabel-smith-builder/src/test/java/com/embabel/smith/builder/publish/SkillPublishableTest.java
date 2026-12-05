@@ -136,21 +136,17 @@ class SkillPublishableTest {
 
 		// The published tree, byte for byte, as the publish path wrote it before a skill
 		// could carry scripts. The two literals below were captured from this same
-		// publish
-		// path at the commit before task 2.2 (the dump is recorded in the change notes),
-		// so
-		// the assertion is against what a build used to write and not against a re-run of
-		// the
-		// code that writes it.
+		// publish path at the commit before task 2.2 (the dump is recorded in the change
+		// notes), so the assertion is against what a build used to write and not against
+		// a re-run of the code that writes it.
 		PublishedTree published = read(library.resolve(NAME));
 		assertThat(published.names()).containsExactlyInAnyOrder("SKILL.md", "evals.json", "lifecycle.yml");
 		assertThat(published.contents().get("SKILL.md")).isEqualTo(SKILL_MD_BEFORE_SCRIPTS);
 		assertThat(published.contents().get("evals.json")).isEqualTo(EVALS_JSON_BEFORE_SCRIPTS);
 
 		// The sidecar is the same writer with the same three fields, and the fourth is
-		// the
-		// clock — so everything the writer decides is pinned, and only the timestamp is
-		// not.
+		// the clock — so everything the writer decides is pinned, and only the
+		// timestamp is not.
 		List<String> lifecycle = published.contents().get("lifecycle.yml").lines().toList();
 		assertThat(lifecycle).startsWith("---",
 				"contentHash: \"cafebabe000000000000000000000000000000000000000000000000000000\"",
@@ -170,9 +166,9 @@ class SkillPublishableTest {
 		assertThat(published.names()).containsExactlyInAnyOrder("SKILL.md", "evals.json", "lifecycle.yml", "scripts/",
 				"scripts/check-temperature.js");
 		// The script is written verbatim, and the three files it now shares the folder
-		// with
-		// are byte-identical to the ones published without it: scripts are files in the
-		// folder, not a field of SKILL.md, so nothing about the existing three changes.
+		// with are byte-identical to the ones published without it: scripts are files
+		// in the folder, not a field of SKILL.md, so nothing about the existing three
+		// changes.
 		assertThat(published.contents().get("scripts/check-temperature.js")).isEqualTo(CHECK_SCRIPT);
 		assertThat(published.contents().get("SKILL.md")).isEqualTo(SKILL_MD_BEFORE_SCRIPTS);
 		assertThat(published.contents().get("evals.json")).isEqualTo(EVALS_JSON_BEFORE_SCRIPTS);
@@ -199,8 +195,8 @@ class SkillPublishableTest {
 		String lifecycle = Files.readString(skillDir.resolve("lifecycle.yml"));
 		assertThat(lifecycle).contains("state: \"INCUBATING\"").contains("baselinePassRate: 0.75");
 		// The baseline is keyed on the script as well: a skill whose script changed is
-		// not
-		// the skill that pass rate was measured on, and the drift signal must say so.
+		// not the skill that pass rate was measured on, and the drift signal must say
+		// so.
 		assertThat(lifecycle).contains("contentHash: \"" + SkillContentHash.of(withScript, EVALS) + "\"");
 		assertThat(SkillContentHash.of(withScript, EVALS)).isNotEqualTo(SkillContentHash.of(SKILL, EVALS));
 	}

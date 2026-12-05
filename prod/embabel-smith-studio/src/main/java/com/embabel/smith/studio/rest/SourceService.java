@@ -69,12 +69,9 @@ public class SourceService {
 		for (ResolvedSpec pack : resolved.packs()) {
 			LifecycleMetadata sidecar = readSidecar(pack.root());
 			// The sidecar records the pack's semantic content hash (SpecContentHash) —
-			// the same
-			// scheme the builder stamps and the loop compares — so both the displayed
-			// hash and the
-			// drift flag are assessed on that, not on ResolvedSpec's raw file-bytes hash,
-			// which
-			// never matches the sidecar.
+			// the same scheme the builder stamps and the loop compares — so both the
+			// displayed hash and the drift flag are assessed on that, not on
+			// ResolvedSpec's raw file-bytes hash, which never matches the sidecar.
 			String hash = contentHashOf(pack.root());
 			boolean drift = sidecar != null && sidecar.contentHash() != null && hash != null
 					&& !hash.equals(sidecar.contentHash());

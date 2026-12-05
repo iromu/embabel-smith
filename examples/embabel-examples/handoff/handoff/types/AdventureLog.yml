@@ -1,0 +1,8 @@
+name: AdventureLog
+description: "The log of the adventure that was played out"
+ownProperties:
+  - name: log
+    type: string
+    description: "The adventure log"
+parents: []
+creationPermitted: true

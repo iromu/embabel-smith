@@ -24,7 +24,7 @@ import com.embabel.smith.builder.core.AgentSpecGenerators;
 import com.embabel.smith.builder.core.AiSpecPromptCaller;
 import com.embabel.smith.builder.core.BuilderAgent;
 import com.embabel.smith.builder.core.GenerationTechnique;
-import com.embabel.smith.builder.core.SingleShotProcessSpecGenerator;
+import com.embabel.smith.builder.core.SingleShotAgentsPackGenerator;
 import com.embabel.smith.builder.core.SpecPromptCaller;
 import com.embabel.smith.builder.eval.AgentSpecInvokerFactory;
 import com.embabel.smith.builder.eval.AiPromptRewriter;
@@ -59,6 +59,7 @@ import com.embabel.smith.studio.rest.SimulateController;
 import com.embabel.smith.studio.rest.Sources;
 import com.embabel.smith.studio.rest.dto.GenerateResponse;
 import com.embabel.smith.studio.rest.dto.SimulateResponse;
+import com.embabel.smith.studio.storage.CostSettingsService;
 import com.embabel.smith.studio.storage.StorageContext;
 import com.embabel.smith.studio.storage.StorageSettingsService;
 import com.embabel.smith.studio.store.ProcessStore;
@@ -70,11 +71,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
- * Wires the production cores as beans for the studio (change 06): the model endpoint
- * (env-driven), the trace store, the run service (change 03), the builder service (change
- * 04), and the self-improvement loop (change 05) with its publisher, improve source, and
- * control state. The loop is always constructed in <em>hold</em> mode; auto-publish is
- * toggled at runtime by the {@link com.embabel.smith.studio.loop.LoopService}.
+ * Wires the production cores as beans for the studio. The loop is always constructed in
+ * <em>hold</em> mode; auto-publish is toggled at runtime by the
+ * {@link com.embabel.smith.studio.loop.LoopService}.
  *
  * @author Ivan Rodriguez
  */
@@ -82,19 +81,12 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 public class StudioConfiguration {
 
-	/**
-	 * The studio setting that names the improve source the loop publishes to. It is
-	 * refused rather than defaulted when empty, so an unconfigured loop never writes
-	 * improvements to a directory the operating system is free to discard.
-	 */
 	private static final String IMPROVE_SOURCE_SETTING = "smith.studio.improve-source";
 
 	/**
-	 * The endpoint the studio reports and gates model-backed actions on: whichever of the
-	 * three providers the environment actually configures. The default LLM is read from
-	 * its env var rather than the resolved {@code embabel.models.default-llm}, so the
-	 * studio's inert placeholder for a no-endpoint boot does not read as an
-	 * operator-chosen model.
+	 * The detected model endpoint. The default LLM is read from its env var rather than
+	 * the resolved {@code embabel.models.default-llm}, so the inert placeholder for a
+	 * no-endpoint boot does not read as an operator-chosen model.
 	 * @param customBaseUrl the resolved {@code OPENAI_CUSTOM_BASE_URL}.
 	 * @param customApiKey the resolved {@code OPENAI_CUSTOM_API_KEY}.
 	 * @param customModels the resolved {@code OPENAI_CUSTOM_MODELS}.
@@ -125,7 +117,7 @@ public class StudioConfiguration {
 	}
 
 	/**
-	 * The local settings document for storage (change: smith-studio-postgres-storage).
+	 * The local settings document for storage.
 	 * @param storageDir the configured storage directory, or empty for the default.
 	 * @return the local storage settings document.
 	 */
@@ -135,8 +127,18 @@ public class StudioConfiguration {
 	}
 
 	/**
-	 * The hot-swappable storage binding and the selected trace backend (change:
-	 * smith-studio-postgres-storage).
+	 * The local settings document for the per-model step prices the Cost pane edits.
+	 * Shares the storage settings' directory: read before any database is reachable.
+	 * @param costDir the configured settings directory, or empty for the default.
+	 * @return the local cost settings document.
+	 */
+	@Bean
+	public CostSettingsService costSettingsService(@Value("${smith.studio.cost-dir:}") String costDir) {
+		return new CostSettingsService(storageRoot(costDir));
+	}
+
+	/**
+	 * The hot-swappable storage binding and the selected trace backend.
 	 * @param settingsService the local storage settings document.
 	 * @param jsonlTraceStore the JSONL file trace store.
 	 * @param url the configured database URL, or empty for local.
@@ -162,14 +164,13 @@ public class StudioConfiguration {
 		Path scratch = Files.createTempDirectory("smith-studio-builder-scratch-");
 		BuilderAgent agent = new BuilderAgent(AgentSpecGenerators.production(ai, platform), scratch.toString());
 		AgentSpecInvokerFactory invokers = new AgentSpecInvokerFactory(platform);
-		return new BuilderService(agent, invokers, invokers, new SingleShotProcessSpecGenerator(ai), promptRewriter,
+		return new BuilderService(agent, invokers, invokers, new SingleShotAgentsPackGenerator(ai), promptRewriter,
 				defaultEvalTasks());
 	}
 
 	/**
-	 * The model caller the workspace's generation and extraction share: Embabel's
-	 * {@link Ai} with the budget a full-spec answer needs, so neither truncates. The
-	 * model itself is whatever the platform configuration selects.
+	 * The model caller generation and extraction share, with the budget a full-spec
+	 * answer needs so neither truncates.
 	 * @param ai the Embabel AI service both calls go through.
 	 * @return the shared model caller.
 	 */
@@ -190,7 +191,7 @@ public class StudioConfiguration {
 	}
 
 	/**
-	 * The Run pane's model-dependent run, backed by the change-03 run service.
+	 * The Run pane's model-dependent run.
 	 * @param runService the run service to back the Run pane with.
 	 * @return the model-dependent run for the Run pane.
 	 */
@@ -200,7 +201,7 @@ public class StudioConfiguration {
 	}
 
 	/**
-	 * The Author pane's model-dependent build, backed by the change-04 builder service.
+	 * The Author pane's model-dependent build.
 	 * @param builderService the builder service to back the Author pane with.
 	 * @return the model-dependent build for the Author pane.
 	 */
@@ -220,10 +221,8 @@ public class StudioConfiguration {
 	}
 
 	/**
-	 * The workspace's model-dependent generation: a blueprint and a technique to a
-	 * generated pack plus flow issues. Both techniques are the builder's engine — the
-	 * studio owns no generator — and any value other than {@code embabel} means the
-	 * single-shot default.
+	 * The workspace's model-dependent generation. Both techniques are the builder's
+	 * engine — the studio owns no generator.
 	 * @param ai the Embabel AI service both techniques call through.
 	 * @param platform the platform, which provides the shared type dictionary.
 	 * @return the model-dependent generation for the workspace.
@@ -234,9 +233,9 @@ public class StudioConfiguration {
 	}
 
 	/**
-	 * The dispatch over the builder's generators: the technique picks the generator, and
-	 * any value other than {@code embabel} means the single-shot default. A generator
-	 * failure is reported as a structured failure, not an exception.
+	 * The dispatch over the builder's generators: any value other than {@code embabel}
+	 * means the single-shot default. A generator failure is a structured failure, not an
+	 * exception.
 	 * @param generators the builder's generators, keyed by technique.
 	 * @return the model-dependent generation for the workspace.
 	 */
@@ -254,8 +253,7 @@ public class StudioConfiguration {
 	}
 
 	/**
-	 * The durable store for generated packs and discovery history, backed by the storage
-	 * database.
+	 * The durable store for generated packs and discovery history.
 	 * @param storageContext the storage binding to back the store with.
 	 * @return the durable process store.
 	 */
@@ -265,8 +263,8 @@ public class StudioConfiguration {
 	}
 
 	/**
-	 * The model-based process extraction: the builder's discovery prompt plus the model
-	 * caller the workspace shares with generation.
+	 * The model-based process extraction: the builder's discovery prompt through the
+	 * shared model caller.
 	 * @param specPromptCaller the model caller to run the discovery prompt through.
 	 * @return the model-based process extraction.
 	 */
@@ -298,8 +296,7 @@ public class StudioConfiguration {
 		return (pack, input, model) -> {
 			try {
 				// A folder source scans immediate subdirectories for packs, so the pack
-				// must live in
-				// its own named subdirectory, not at the folder root.
+				// must live in its own named subdirectory, not at the folder root.
 				Path tmp = Files.createTempDirectory("smith-simulate-");
 				String name = (pack.name() == null || pack.name().isBlank()) ? "pack" : pack.name();
 				writer.write(pack, tmp.resolve(name));
@@ -323,8 +320,7 @@ public class StudioConfiguration {
 	}
 
 	/**
-	 * The Eval pane's model-dependent evaluation: a bounded eval → refine loop over the
-	 * tasks.
+	 * The Eval pane's model-dependent evaluation: a bounded eval → refine loop.
 	 * @param platform the agent platform the eval runs on.
 	 * @param promptRewriter the model call the refiner revises prompts with.
 	 * @return the model-dependent evaluation for the Eval pane.
@@ -339,16 +335,13 @@ public class StudioConfiguration {
 
 	/**
 	 * The source the improvement loop watches and refines: the configured improve source,
-	 * else the first configured source, else — when neither is set — the builder's own
-	 * pack <em>sources</em> under {@code src/main/resources/specs}, so an unconfigured
-	 * studio improves the packs that actually ship rather than improving nothing.
+	 * else the first configured source, else the builder's own pack sources.
 	 * @param improveSource the configured improve source URI, or empty for the default.
 	 * @param sources the comma-separated configured sources.
 	 * @param cacheDir the configured source cache directory.
 	 * @return the improve source.
 	 * @throws IllegalStateException when nothing is configured and this process has no
-	 * checkout to point at — an installed binary. {@link BuilderPackSurface} refuses
-	 * rather than handing the loop the built copy, which the next build would overwrite.
+	 * checkout to point at.
 	 */
 	@Bean
 	public SpecSource improveSource(@Value("${smith.studio.improve-source:}") String improveSource,
@@ -359,13 +352,10 @@ public class StudioConfiguration {
 			uri = firstSource(sources);
 		}
 		if (uri == null || uri.isBlank()) {
-			// The seam is BuilderPackSurface, not smith-common's SpecFolders, and the
-			// difference is deliberate: SpecFolders answers where a run finds packs, so
-			// it honours the SMITH_SPECS_DIR / smith.specs.dir read-only fallback. The
-			// loop rewrites the pack it is holding, so its surface must be a writable
-			// source tree — the directory the builder's own builds copy from. Do not
-			// "fix" that inconsistency here: a fallback a binary can serve is exactly
-			// the copy the next build silently reverts.
+			// Not smith-common's SpecFolders: that honours the read-only SMITH_SPECS_DIR
+			// /
+			// smith.specs.dir fallback, and the loop rewrites the pack it holds, so its
+			// surface must be a writable source tree. Do not "fix" the difference.
 			return BuilderPackSurface.specSource();
 		}
 		return Sources.parse(uri, cacheRoot(cacheDir));
@@ -373,17 +363,9 @@ public class StudioConfiguration {
 
 	/**
 	 * The publisher the improvement loop writes an approved candidate to: the configured
-	 * improve source. With no source configured there is no durable destination, so the
-	 * publisher refuses the publish and names the setting to change — the same way
-	 * {@link LoopPublishPolicy} refuses a git source with pushing off — and the candidate
-	 * stays pending.
-	 * <p>
-	 * The asymmetry with {@link #improveSource} is the point: reading the builder's packs
-	 * from a checkout needs no decision, but naming a place an approved candidate is
-	 * written does — and the destination is not the loop's surface. Defaulting it to that
-	 * surface would make an unattended loop overwrite the working checkout's pack
-	 * sources, which is why the refuse stays and this bean never consults the source it
-	 * is wired beside.
+	 * improve source, refusing the publish when none is set. It deliberately ignores the
+	 * {@link #improveSource} bean — defaulting the destination to the loop's read source
+	 * would let an unattended loop overwrite the working checkout's pack sources.
 	 * @param improveSource the improve source the loop watches; not consulted here, the
 	 * URI decides the destination.
 	 * @param improveSourceUri the configured improve source URI, or empty.
@@ -398,8 +380,7 @@ public class StudioConfiguration {
 			@Value("${smith.studio.source-cache-dir:}") String cacheDir) {
 		String uri = improveSourceUri(improveSourceUri, sources);
 		if (uri == null || uri.isBlank()) {
-			// Nothing is published, and nothing is written: the destination is a
-			// decision, not a default.
+			// The destination is a decision, not a default.
 			return (unit, overwrite, push) -> {
 				throw new LoopPushDisabledException("Candidate for '" + unit.name()
 						+ "' was not published: no improve source is configured, so the loop has no durable "
@@ -417,18 +398,15 @@ public class StudioConfiguration {
 			@Value("${smith.studio.loop.auto-publish:false}") boolean autoPublish) {
 		InvokerFactory invokerFactory = new AgentSpecInvokerFactory(platform);
 		// Always hold: auto-publish is applied at the LoopService layer so the toggle is
-		// live. The
-		// loop reads traces through the selected backend (JSONL file or database).
+		// live.
 		return new ImprovementLoop(improveSource, storageContext.traceStore(), promptRewriter, invokerFactory,
 				defaultEvalTasks(), loopPublisher, loopPublishPolicy, false);
 	}
 
 	/**
-	 * The loop's publish policy: whether an approved candidate is pushed to the improve
-	 * source's remote, and whether a publish may be attempted at all. Not runtime-
-	 * toggleable — pushing is the credential-and-intent decision. The policy also records
-	 * each published candidate in the durable store, which is where the version the
-	 * destination folder replaced survives.
+	 * The loop's publish policy. It also records each published candidate in the store,
+	 * which is where the version the destination folder replaced survives. Push is
+	 * deliberately not runtime-toggleable.
 	 * @param push the configured value of {@code smith.studio.loop.push}.
 	 * @param improveSourceUri the configured improve source URI, or empty for the
 	 * default.
@@ -464,7 +442,7 @@ public class StudioConfiguration {
 
 	/**
 	 * The URI the loop publishes to: the explicit improve source, else the first
-	 * configured source — the same resolution the {@code loopPublisher} bean uses.
+	 * configured source.
 	 * @param improveSourceUri the configured improve source URI, or empty.
 	 * @param sources the comma-separated configured sources.
 	 * @return the improve-source URI, possibly null or blank when none is configured.

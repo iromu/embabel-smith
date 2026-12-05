@@ -1,0 +1,8 @@
+stepType: action
+name: readReport
+description: "Read the report; makes no brief, which is the point of this pack"
+inputTypeNames:
+  - com.embabel.agent.domain.io.UserInput
+outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
+prompt: |
+  Read the report aloud. Request: {{userInput.content}}

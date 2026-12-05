@@ -6,9 +6,8 @@
 package com.embabel.smith.builder.eval;
 
 /**
- * Rewrites an action step's prompt in response to eval failures (extracted from POC 9's
- * refiner). The production implementation asks the model for a revised prompt; offline
- * tests inject a fake.
+ * Rewrites an action step's prompt in response to eval failures. The production
+ * implementation asks the model for a revised prompt; offline tests inject a fake.
  *
  * @author Ivan Rodriguez
  */

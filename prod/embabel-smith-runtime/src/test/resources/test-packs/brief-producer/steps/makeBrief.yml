@@ -1,0 +1,9 @@
+stepType: action
+name: makeBrief
+description: "Produce the brief the report step reads"
+inputTypeNames:
+  - com.embabel.agent.domain.io.UserInput
+outputTypeName: BriefThing
+prompt: |
+  Write a brief from the request below.
+  Request: {{userInput.content}}

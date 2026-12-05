@@ -5,20 +5,16 @@
 
 package com.embabel.smith.builder.lifecycle;
 
+import java.util.List;
+
 import com.embabel.smith.common.model.ActionStepSpec;
 import com.embabel.smith.common.model.AgentSpec;
 import com.embabel.smith.common.model.DynamicTypeDef;
 
 /**
- * A deterministic content hash of a agent spec's load-bearing surface: the goal (name +
- * output type), each action step (name, inputs, output, tool groups, prompt), and each
- * dynamic type.
- *
- * <p>
- * Any change to what the spec <em>is</em> — its prompt, its referenced types, its tool
- * groups — changes the hash. That is the <em>content drift</em> signal: the "silent
- * breakage" doc 02 §5 caveat 4 warns about, where a spec quietly diverges from the
- * version its baseline eval was recorded against. Extracted from POC 18.
+ * Deterministic content hash of an agent spec's load-bearing surface: the goal, each
+ * action step, and each dynamic type. The step prompt is canonicalised last, as free
+ * text, so nothing appended beside it can be mistaken for it.
  *
  * @author Ivan Rodriguez
  */
@@ -42,10 +38,15 @@ public final class SpecContentHash {
 				.append("|out:")
 				.append(step.outputTypeName())
 				.append("|tools:")
-				.append(step.toolGroups())
-				.append("|prompt:")
-				.append(step.prompt())
-				.append('\n');
+				.append(step.toolGroups());
+			// Ahead of the prompt, and only when there is a declaration to
+			// write: a step with nothing to declare keeps the bytes — and so the
+			// hash — its sidecar already records.
+			List<String> references = step.references();
+			if (!references.isEmpty()) {
+				canonical.append("|refs:").append(references);
+			}
+			canonical.append("|prompt:").append(step.prompt()).append('\n');
 		}
 		for (DynamicTypeDef type : pack.types()) {
 			canonical.append("type:").append(type.name()).append("|props:").append(type.ownProperties()).append('\n');

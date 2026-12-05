@@ -6,7 +6,7 @@
   <q-page>
     <div class="pane-stack">
       <PageHeader
-        icon="cycle"
+        icon="autorenew"
         title="Lifecycle"
         description="Each pack's lifecycle state, baseline pass-rate, and content-hash drift status."
       />

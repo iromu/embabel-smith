@@ -1,0 +1,655 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/* ══ workspace shell ═══════════════════════════════════════════════════════
+   Ported from the prototype sheet that used to load as a second stylesheet. The rules keep their
+   original spelling and order, because the app renders this markup and a reworded selector is a
+   visual change waiting to happen. Two conventions survive from the prototype:
+     - the frame rules are prefixed `.frame`, matching the region naming this sheet already uses
+       (shell/rail/panel/surface); the app root element carries that class. The prefix is
+       load-bearing here and is not a leftover to rename in this wave.
+     - the rest is unscoped global CSS (.shell*, .rail*, .panel*, .entry*, .hist*, .surface*,
+       .node*, .insp*, .gen*, plus the shared bare names). That is how the prototype wrote them;
+       where a pane's scoped block also styles one of these names, the pane wins on attribute
+       specificity, exactly as it did while the prototype sheet was still loading.
+   Quasar's button chrome (.q-btn*) deliberately stays in global.css — see the head of this file. */
+
+/* Quasar reads its palette as CSS custom properties, so the prototype retunes the framework
+   (menus, selects, tooltips, cards) from here instead of shipping a second sass file. */
+.frame {
+  --q-primary: var(--p-accent);
+  --q-secondary: #3f557d;
+  --q-accent: var(--p-accent);
+  --q-positive: var(--p-go);
+  --q-negative: var(--p-hot);
+  --q-warning: var(--p-warn);
+  --q-info: var(--p-accent);
+  --q-dark: var(--p-surface);
+  --q-dark-page: var(--p-bg);
+  --q-text-dark: var(--p-ink);
+  --q-black: #05070c;
+
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--p-ink);
+  background: var(--p-bg);
+  font-feature-settings: "cv02", "cv03", "ss01";
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.frame * { box-sizing: border-box; }
+.frame button { font: inherit; }
+.frame ::selection { background: var(--p-accent-soft); }
+
+/* motion, once */
+.frame .fade-enter-active, .frame .fade-leave-active { transition: opacity var(--dur) var(--ease); }
+.frame .fade-enter-from, .frame .fade-leave-to { opacity: 0; }
+.frame .pop-enter-active { animation: pop 220ms var(--ease); }
+@keyframes pop { from { opacity: 0; transform: translateY(6px) scale(0.985); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .frame *, .frame *::before, .frame *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+
+/* ── scrollbars ────────────────────────────────────────────────────────── */
+.frame ::-webkit-scrollbar { width: 10px; height: 10px; }
+.frame ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.09); border-radius: 10px; border: 3px solid transparent;
+  background-clip: content-box;
+}
+.frame ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.16); background-clip: content-box; }
+.frame ::-webkit-scrollbar-track { background: transparent; }
+
+/* ── Quasar retuning ───────────────────────────────────────────────────── */
+.frame .q-field--filled .q-field__control { background: rgba(0, 0, 0, 0.32); border-radius: var(--r-sm); }
+.frame .q-field--filled .q-field__control::before { box-shadow: inset 0 0 0 1px var(--p-line-2); }
+.frame .q-field--filled.q-field--highlighted .q-field__control::before { box-shadow: inset 0 0 0 1px var(--p-accent); }
+.frame .q-field--focused .q-field__label { color: var(--p-accent); }
+.frame .q-field__label { color: var(--p-ink-3); font-size: 12px; }
+.frame .q-field--dense .q-field__marginal { min-height: 20px; }
+.frame .q-field__native, .frame .q-field__input { color: var(--p-ink); font-weight: 450; }
+.frame .q-field__append, .frame .q-field__prepend { color: var(--p-ink-3); }
+.frame .q-field--readonly .q-field__native { color: var(--p-ink-2); }
+
+.frame .q-menu {
+  background: var(--p-surface-2); border: 1px solid var(--p-line-2); border-radius: var(--r-md);
+  box-shadow: var(--e-pop); color: var(--p-ink);
+}
+/* Quasar's dark popup paints its own near-black background; retune it to the prototype surface. */
+.frame .q--dark .q-menu, .body--dark .frame .q-menu { background: var(--p-surface-2); }
+.frame .q-field--filled.q-field--dark .q-field__control::before { box-shadow: inset 0 0 0 1px var(--p-line-2); }
+.frame .q-field--dark.q-field--focused .q-field__control::before { box-shadow: inset 0 0 0 1px var(--p-accent); }
+.frame .q-item__label--caption { color: var(--p-ink-4); }
+.frame .q-item--active { color: var(--p-ink); }
+.frame .q-separator { background: var(--p-line); }
+.frame .q-chip { font-weight: 550; }
+.frame .q-tooltip {
+  background: #05070c; border: 1px solid var(--p-line-2); border-radius: var(--r-sm);
+  font-size: 11.5px; padding: 6px 9px; box-shadow: var(--e-3);
+}
+.frame .q-notification { border: 1px solid var(--p-line-2); border-radius: var(--r-md); box-shadow: var(--e-pop); }
+.frame .q-slider__track-container { background: rgba(255, 255, 255, 0.09); }
+.frame .q-slider__thumb { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6)); }
+.frame .q-spinner { color: var(--p-accent); }
+.frame .q-splitter__separator { background: transparent; }
+.frame .q-splitter__separator > div { background: var(--p-line); width: 1px !important; height: 100%; margin: 0; }
+/* Quasar's panels are flex items with `flex-shrink: 0` and no minimum, so a long prompt pushes the
+   preview off-screen instead of respecting the split. Both sides take their share and can shrink. */
+.frame .q-splitter__before { overflow-y: auto; min-width: 0; flex: 0 0 auto !important; width: var(--split, 31%); }
+.frame .q-splitter__after { min-width: 0; flex: 1 1 auto !important; width: auto; }
+
+.frame .seg {
+  display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px;
+  background: rgba(0, 0, 0, 0.35); border: 1px solid var(--p-line);
+}
+.frame .seg__b {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 7px;
+  color: var(--p-ink-3); font-weight: 550; font-size: 12.5px; transition: all var(--dur) var(--ease);
+}
+.frame .seg__b:hover { color: var(--p-ink-2); background: rgba(255, 255, 255, 0.04); }
+.frame .seg__b[data-on="1"] {
+  background: var(--p-surface-3); color: var(--p-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.frame .seg__b i { font-size: 15px; }
+
+/* ── shell chrome ──────────────────────────────────────────────────────── */
+.shell { height: 100%; position: relative; }
+.shell__head {
+  height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px;
+  background: linear-gradient(180deg, #101725, #0c1220);
+  border-bottom: 1px solid var(--p-line);
+  position: relative; z-index: 30;
+}
+.brand { display: flex; align-items: center; gap: 9px; padding-right: 4px; }
+.brand__mark {
+  width: 19px; height: 19px; border-radius: 6px;
+  background: conic-gradient(from 200deg, #6aa9ff, #b493ff, #5fe3a1, #ffb066, #6aa9ff);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 2px 8px rgba(91, 140, 255, 0.35);
+}
+.brand__name { font-weight: 640; letter-spacing: -0.1px; font-size: 13.5px; }
+.brand__sub { color: var(--p-ink-4); font-size: 12px; }
+
+.crumb { display: flex; align-items: center; gap: 7px; color: var(--p-ink-3); font-size: 12.5px; }
+.crumb__sep { color: var(--p-ink-4); }
+.crumb__here {
+  color: var(--p-ink); font-weight: 500; padding: 3px 8px; border-radius: 6px; min-width: 96px; text-align: left;
+  background: rgba(0, 0, 0, 0.28); border: 1px solid var(--p-line); transition: all var(--dur) var(--ease);
+}
+.crumb__here:hover { background: rgba(255, 255, 255, 0.06); border-color: var(--p-line-2); }
+
+.head__spacer { flex: 1; }
+.hbtn {
+  height: 28px; min-width: 28px; padding: 0 8px; border-radius: 8px; display: inline-flex; align-items: center; gap: 7px;
+  color: var(--p-ink-2); border: 1px solid transparent; transition: all var(--dur) var(--ease);
+}
+.hbtn:hover { background: rgba(255, 255, 255, 0.06); color: var(--p-ink); border-color: var(--p-line); }
+.hbtn i { font-size: 16px; }
+.hbtn--on { background: rgba(255, 255, 255, 0.07); border-color: var(--p-line-2); color: var(--p-ink); }
+
+/* The file cluster (import / open / save / export), kept together behind a rule so it reads as one
+   affordance beside run and help rather than four loose header buttons. */
+.filetools { display: inline-flex; align-items: center; flex: none; gap: 2px; padding-right: 7px; border-right: 1px solid var(--p-line); margin-right: 3px; }
+.filetools__slot { display: inline-flex; }
+/* A disabled button takes the pointer and never fires hover, so the tooltip that names the reason sits
+   on the slot around it — which only gets the hover if the button stops catching it. */
+.filetools__slot[data-off="1"] .q-btn { pointer-events: none; }
+.filetools__input { display: none; }
+
+.count {
+  min-width: 17px; padding: 0 4px; height: 16px; border-radius: 8px; display: inline-grid; place-items: center;
+  background: rgba(255, 255, 255, 0.1); font-family: var(--mono); font-size: 10.5px; font-variant-numeric: tabular-nums;
+}
+.count--go { background: var(--p-go-soft); color: var(--p-go); }
+
+/* icon rail + drawer */
+.rail {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 54px; z-index: 25;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0;
+  background: linear-gradient(180deg, #0d1422, #0a1017);
+  border-right: 1px solid var(--p-line);
+}
+.rail__b {
+  position: relative; width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center;
+  color: var(--p-ink-4); transition: all var(--dur) var(--ease);
+}
+.rail__b:hover { color: var(--p-ink-2); background: rgba(255, 255, 255, 0.05); }
+.rail__b i { font-size: 19px; }
+.rail__b[data-on="1"] { color: var(--p-ink); background: var(--p-surface-3); box-shadow: var(--e-1); }
+.rail__b[data-on="1"]::before {
+  content: ""; position: absolute; left: -9px; top: 8px; bottom: 8px; width: 2.5px; border-radius: 2px;
+  background: var(--p-accent); box-shadow: 0 0 10px var(--p-accent);
+}
+/* A pane's own rail-foot button (ProcessWorkspace's publish trigger) is not inside this rail, so it
+   inherits none of `.rail__b`. Same look, plus the reset a bare <button> needs so it does not paint
+   its own chrome. */
+.studio-rail__b {
+  width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center;
+  background: transparent; border: 0; color: var(--p-ink-4); transition: all var(--dur) var(--ease);
+}
+.studio-rail__b:hover { color: var(--p-ink-2); background: rgba(255, 255, 255, 0.05); }
+.studio-rail__b i { font-size: 19px; }
+.rail__sep { width: 22px; height: 1px; background: var(--p-line); margin: 6px 0; }
+.rail__foot { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
+
+.panel {
+  position: absolute; top: 0; bottom: 0; left: 54px; width: 304px; z-index: 24;
+  display: flex; flex-direction: column;
+  background: rgba(15, 22, 35, 0.86); backdrop-filter: blur(16px) saturate(1.1);
+  border-right: 1px solid var(--p-line);
+  animation: slidein 200ms var(--ease);
+}
+@keyframes slidein { from { opacity: 0; transform: translateX(-10px); } }
+.panel__h { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px; }
+.panel__h b { flex: 1; font-size: 12.5px; font-weight: 600; }
+.panel__b { flex: 1; overflow-y: auto; padding: 4px 10px 16px; }
+.panel__f { padding: 10px; border-top: 1px solid var(--p-line); }
+
+.ib {
+  width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; color: var(--p-ink-3);
+  transition: all var(--dur) var(--ease);
+}
+.ib:hover { background: rgba(255, 255, 255, 0.07); color: var(--p-ink); }
+.ib i { font-size: 16px; }
+
+.grp { margin: 10px 0 4px; }
+.grp__h { font-size: 10.5px; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase; color: var(--p-ink-4); margin-bottom: 5px; }
+
+.entry {
+  display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 9px; cursor: grab;
+  border: 1px solid transparent; transition: all 120ms var(--ease);
+}
+.entry:hover { background: var(--p-surface-2); border-color: var(--p-line); }
+.entry:active { cursor: grabbing; }
+.entry__sw { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex: 0 0 auto; box-shadow: var(--e-1); }
+.entry__sw i { font-size: 13px; color: #05070c; }
+.entry__t { flex: 1; min-width: 0; }
+.entry__t b { display: block; font-weight: 500; font-size: 12.5px; }
+.entry__t span { display: block; font-size: 11px; color: var(--p-ink-4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry__go { opacity: 0; color: var(--p-ink-3); font-size: 15px; transition: opacity var(--dur); }
+.entry:hover .entry__go { opacity: 1; }
+
+.hist {
+  display: grid; grid-template-columns: 46px 1fr; gap: 10px; align-items: center; padding: 7px;
+  border-radius: 10px; border: 1px solid transparent; cursor: pointer;
+}
+.hist:hover { background: var(--p-surface-2); border-color: var(--p-line); }
+.hist__i { width: 46px; height: 46px; border-radius: 8px; box-shadow: var(--e-1); position: relative; overflow: hidden; }
+.hist__m { min-width: 0; }
+.hist__m p { margin: 0 0 2px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist__m span { font-family: var(--mono); font-size: 10.5px; color: var(--p-ink-4); font-variant-numeric: tabular-nums; }
+
+/* status bar — global state is stated once, here */
+.shell__foot {
+  height: 26px; display: flex; align-items: center; gap: 14px; padding: 0 11px;
+  background: #070b12; border-top: 1px solid var(--p-line); color: var(--p-ink-3);
+  font-size: 11.5px; position: relative; z-index: 30;
+}
+.shell__foot .fmono { font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; }
+.shell__foot .fright { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.shell__foot .fhere { color: var(--p-ink-2); font-weight: 550; }
+.ledot { width: 6px; height: 6px; border-radius: 50%; background: var(--p-ink-4); display: inline-block; margin-right: 6px; }
+.ledot--go { background: var(--p-go); box-shadow: 0 0 8px var(--p-go); }
+.ledot--run { background: var(--p-accent); box-shadow: 0 0 8px var(--p-accent); animation: breathe 1.1s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: 0.35; } }
+
+/* ── canvas ────────────────────────────────────────────────────────────── */
+/* the surface card: everything workspace-owned floats inside this box, so maximise takes it all */
+.surface { position: absolute; inset: 0; }
+.surface--max { position: fixed; inset: 0; z-index: 1200; border-radius: 0; }
+.stage { position: relative; flex: 1 1 auto; min-height: 0; }
+.stage__view { position: absolute; inset: 0; }
+.canvas-wrap { position: absolute; inset: 0; }
+.vue-flow { background: transparent; }
+.canvas-bg {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(91, 140, 255, 0.07), transparent 60%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.055) 1px, transparent 1.4px);
+  background-size: 100% 100%, 28px 28px;
+}
+.canvas-bg[data-grain="1"] {
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(91, 140, 255, 0.07), transparent 60%),
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 140px 140px, 140px 140px;
+}
+.vue-flow__renderer { cursor: grab; }
+.vue-flow__renderer:active { cursor: grabbing; }
+.vue-flow__node { cursor: default; }
+.vue-flow__node.selected .node { border-color: var(--p-accent); box-shadow: 0 0 0 1px var(--p-accent), var(--e-3); }
+.vue-flow__edge-path { stroke-width: 2; stroke-linecap: round; opacity: 0.9; transition: stroke-width 120ms var(--ease); }
+.vue-flow__edge:hover .vue-flow__edge-path { stroke-width: 3.2; opacity: 1; }
+.vue-flow__edge.animated .vue-flow__edge-path { stroke-dasharray: 7 9; animation: edgeflow 0.55s linear infinite; }
+@keyframes edgeflow { to { stroke-dashoffset: -16; } }
+.vue-flow__handle {
+  width: 11px; height: 11px; min-width: 11px; min-height: 11px; border-radius: 50%;
+  background: var(--port, var(--t-any)); border: 2px solid #070b12;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+  transition: transform 120ms var(--ease), box-shadow 120ms var(--ease);
+}
+.vue-flow__handle:hover { transform: scale(1.35); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3), 0 0 12px var(--port, var(--t-any)); }
+.vue-flow__handle-left { left: -6px; }
+.vue-flow__handle-right { right: -6px; }
+.vue-flow__handle.connectionindicator { cursor: crosshair; }
+
+/* node card. The width is fixed, not content-driven: Vue Flow measures the node's DOM box for hit
+   testing and its own default is `width: max-content`, which lets one long prompt stretch a card to
+   half the canvas while its measured box disagrees with what is painted. */
+.node {
+  width: 250px; border-radius: var(--r-md); background: linear-gradient(180deg, var(--p-surface-2), var(--p-surface));
+  border: 1px solid var(--p-line-2); box-shadow: var(--e-2); overflow: visible;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform 120ms var(--ease);
+}
+.vue-flow__node-smith { width: 250px; }
+.node > .clip {
+  border-radius: var(--r-md); overflow: hidden; background: inherit;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.node:hover { border-color: var(--p-line-3); }
+.node__top { height: 2px; background: var(--cat, var(--t-any)); opacity: 0.9; }
+.node__head {
+  display: flex; align-items: center; gap: 7px; padding: 7px 10px; cursor: grab;
+  border-bottom: 1px solid var(--p-line);
+}
+.node__head b { font-weight: 550; font-size: 12.5px; letter-spacing: -0.1px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node__head i { font-size: 14px; color: var(--cat, var(--t-any)); }
+.node__body { padding: 8px 10px 9px; display: grid; gap: 7px; }
+.node__row { position: relative; display: grid; gap: 3px; min-height: 15px; }
+.node__row > label { font-size: 10.5px; color: var(--p-ink-4); letter-spacing: 0.2px; display: block; line-height: 1.1; }
+.node__out { display: flex; justify-content: flex-end; align-items: center; gap: 7px; font-size: 10.5px; color: var(--p-ink-3); min-height: 15px; }
+.node__prog { height: 2px; background: rgba(0, 0, 0, 0.5); }
+.node__prog i { display: block; height: 100%; background: linear-gradient(90deg, var(--p-accent), var(--p-go)); transition: width 140ms linear; }
+.node[data-state="running"] { border-color: var(--p-go); box-shadow: 0 0 0 1px rgba(47, 208, 138, 0.5), 0 0 30px -6px rgba(47, 208, 138, 0.5), var(--e-2); }
+.node[data-state="queued"] { border-color: var(--p-line-3); }
+.node[data-state="done"] .node__top { background: var(--p-go); }
+.node__badge {
+  position: absolute; top: -9px; right: 8px; padding: 1px 6px; border-radius: 999px;
+  background: var(--p-surface-4); border: 1px solid var(--p-line-2); font-family: var(--mono); font-size: 9.5px;
+}
+.node__badge--q { background: #2a2410; border-color: rgba(245, 165, 36, 0.4); color: var(--p-warn); }
+
+/* floating surfaces over the canvas: they never move it. Anchored inside the surface's own card, so
+   a maximised canvas carries its controls with it — the same rule the studio's panes already follow. */
+
+.float {
+  position: absolute; z-index: 20; border-radius: var(--r-lg);
+  background: rgba(16, 23, 36, 0.82); backdrop-filter: blur(18px) saturate(1.15);
+  border: 1px solid var(--p-line-2); box-shadow: var(--e-pop);
+}
+.float--bar { left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 7px 8px; }
+.float--legend { left: 12px; bottom: 14px; padding: 7px 10px; display: flex; gap: 12px; align-items: center; }
+.float--mini { right: 12px; bottom: 14px; padding: 6px; z-index: 18; }
+.float--status { left: 50%; top: 12px; transform: translateX(-50%); padding: 8px 11px; display: flex; align-items: center; gap: 10px; }
+/* the surface's corner tools: quiet until touched, so they never compete with the graph. Declared
+   above .float--mini/.float--legend below so a tool and a map in the same corner resolves here. */
+.float--tools { right: 10px; top: 10px; padding: 3px; display: flex; gap: 2px; opacity: 0.45; transition: opacity var(--dur) var(--ease); z-index: 22; }
+.float--tools:hover, .float--tools:focus-within { opacity: 1; }
+
+.divider { width: 1px; height: 20px; background: var(--p-line); margin: 0 3px; }
+.cbtn {
+  height: 28px; padding: 0 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 7px;
+  color: var(--p-ink-2); font-weight: 550; font-size: 12.5px; border: 1px solid transparent;
+  transition: all var(--dur) var(--ease);
+}
+.cbtn:hover { background: rgba(255, 255, 255, 0.07); color: var(--p-ink); border-color: var(--p-line); }
+.cbtn i { font-size: 16px; }
+.cbtn--go {
+  background: linear-gradient(180deg, #37dd92, #17b878); color: #04240f; font-weight: 650;
+  border-color: rgba(0, 0, 0, 0.25); padding-inline: 15px; box-shadow: 0 6px 18px -6px rgba(47, 208, 138, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.cbtn--go:hover { filter: brightness(1.05); color: #04240f; }
+.cbtn--go[disabled] { filter: saturate(0.35) brightness(0.85); cursor: progress; box-shadow: none; }
+.cbtn--sq { padding: 0 7px; }
+.zoomctl { display: flex; align-items: center; gap: 1px; }
+.zoomctl b { font-family: var(--mono); font-size: 11.5px; color: var(--p-ink-2); min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.legend__i { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--p-ink-3); }
+.legend__i i { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+
+/* the surface's hint line, bottom centre above the bar */
+.surface__hint {
+  position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%); z-index: 19;
+  padding: 4px 10px; border-radius: 999px; color: var(--p-ink-4); font-size: 11.5px; white-space: nowrap;
+  background: rgba(7, 11, 18, 0.55); border: 1px solid var(--p-line); backdrop-filter: blur(8px);
+}
+kbd { font-family: var(--mono); font-size: 10px; background: rgba(255, 255, 255, 0.07); border: 1px solid var(--p-line-2); border-radius: 4px; padding: 0 4px; }
+
+/* the minimap's own plate and its viewport rectangle — the svg itself, not the .float card that
+   carries it, so both live here rather than with .float--mini above. */
+.mini { display: block; border-radius: 6px; background: rgba(0, 0, 0, 0.35); cursor: pointer; }
+.mini rect.doc { fill: rgba(91, 140, 255, 0.14); stroke: var(--p-accent); stroke-width: 1; }
+
+.runstat__t { font-size: 11.5px; }
+.runstat__t b { display: block; font-size: 12px; font-weight: 600; }
+.runstat__t span { font-family: var(--mono); font-size: 10.5px; color: var(--p-ink-3); font-variant-numeric: tabular-nums; }
+
+/* the inspector is a surface over the graph, so it has to sit above the canvas's own stacking
+
+   context — but it starts below the corner tools so maximise stays reachable with a form open */
+.insp {
+  position: absolute; right: 12px; top: 50px; width: 304px; max-height: calc(100% - 116px); z-index: 21;
+  display: flex; flex-direction: column; border-radius: var(--r-lg);
+  background: rgba(16, 23, 36, 0.9); backdrop-filter: blur(20px) saturate(1.2);
+  border: 1px solid var(--p-line-2); box-shadow: var(--e-pop);
+  animation: inslide 180ms var(--ease);
+}
+@keyframes inslide { from { opacity: 0; transform: translateX(12px); } }
+.insp__h { display: flex; align-items: center; gap: 8px; padding: 10px 11px; border-bottom: 1px solid var(--p-line); }
+.insp__h b { flex: 1; font-size: 12.5px; font-weight: 600; }
+.insp__b { padding: 11px 12px 13px; overflow-y: auto; display: grid; gap: 12px; }
+.insp__sec > .eyebrow { margin-bottom: 7px; display: block; }
+
+/* ── simplified app view ───────────────────────────────────────────────── */
+.gen { position: absolute; inset: 0; }
+.gen__left { padding: 16px 18px 24px; overflow-y: auto; background: #0c1220; }
+/* the preview and the outputs strip are one centred column inside the right pane; without the
+   column the thumbnails sit at the pane's left edge under a preview floating in the middle */
+.gen__right {
+  position: relative; overflow: hidden; display: flex; align-items: center; height: 100%;
+  background: radial-gradient(110% 80% at 72% 0%, #162033, #090d15 62%);
+}
+.gen__col { width: min(100%, 760px); height: 100%; margin: 0 auto; display: flex; flex-direction: column; min-height: 0; }
+.gen__h { display: flex; align-items: baseline; gap: 9px; margin: 2px 0 14px; }
+.gen__h h2 { margin: 0; font-size: 15.5px; font-weight: 640; letter-spacing: -0.2px; }
+.gen__h span { font-size: 11.5px; color: var(--p-ink-4); }
+.blk { margin-bottom: 16px; }
+.blk > .eyebrow { display: flex; align-items: center; margin-bottom: 7px; }
+.blk > .eyebrow em { margin-left: auto; font-style: normal; font-family: var(--mono); font-size: 10.5px; color: var(--p-ink-4); text-transform: none; letter-spacing: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chipx {
+  padding: 3px 9px; border-radius: 999px; border: 1px solid var(--p-line); background: rgba(255, 255, 255, 0.03);
+  color: var(--p-ink-3); font-size: 11.5px; transition: all var(--dur) var(--ease);
+}
+.chipx:hover { color: var(--p-ink); border-color: var(--p-line-2); background: rgba(255, 255, 255, 0.07); }
+.chipx[data-on="1"] { color: var(--p-ink); border-color: rgba(91, 140, 255, 0.55); background: var(--p-accent-soft); }
+
+.card {
+  border-radius: var(--r-md); background: rgba(255, 255, 255, 0.025); border: 1px solid var(--p-line);
+  padding: 9px 11px; box-shadow: var(--e-1);
+}
+.card + .card { margin-top: 8px; }
+.card__r { display: flex; align-items: center; gap: 10px; }
+.card__l { flex: 1; min-width: 0; }
+.card__l b { display: block; font-weight: 500; font-size: 12.5px; }
+.card__l span { font-size: 11px; color: var(--p-ink-4); }
+.card__x { font-family: var(--mono); font-size: 12px; color: var(--p-ink-2); font-variant-numeric: tabular-nums; }
+
+/* A thumbnail in the outputs strip keeps its own width: letting it grow into the row instead
+   would leave one thumbnail stranded in 1100px of empty space */
+.shot { flex: 0 0 auto; padding: 0 20px 18px; }
+/* the strip scrolls rather than growing a second scrollbar under a long session */
+.shot__h { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+.shot__h .eyebrow { flex: 1; }
+.shot__h span { font-family: var(--mono); font-size: 10.5px; color: var(--p-ink-4); }
+
+/* ── agent-spec nodes ──────────────────────────────────────────────────── */
+/* The kind's colour arrives as an inline `--cat` on the node, so nothing below names a kind: one
+   rule serves agent, step, skill, type and goal alike, and the five hues stay in :root. */
+.node__glyph {
+  width: 18px; height: 18px; border-radius: 5px; flex: 0 0 auto; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--cat, var(--t-any)) 18%, transparent);
+}
+.node__glyph i { font-size: 13px; color: var(--cat, var(--t-any)); }
+/* the kind word is the tile's other half — read it as a caption, so it stays quiet next to a title */
+.node__kind {
+  font-size: 9.5px; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase;
+  color: var(--cat, var(--t-any)); opacity: 0.75;
+}
+.node__desc {
+  font-size: 11.5px; line-height: 1.35; color: var(--p-ink-3); min-width: 0;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+
+/* tool groups and skill references are the two things worth glancing at without selecting a node,
+   so they get a tint — accent for what a step can call, amber for what will not resolve */
+.node__chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.nchip {
+  font-family: var(--mono); font-size: 10px; line-height: 1.5; padding: 0 6px; border-radius: 999px;
+  border: 1px solid var(--p-line); color: var(--p-ink-3); max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.nchip--warn {
+  color: var(--p-warn); border-color: color-mix(in srgb, var(--p-warn) 38%, transparent);
+  background: color-mix(in srgb, var(--p-warn) 11%, transparent);
+}
+.node__warn {
+  display: flex; align-items: flex-start; gap: 5px; font-size: 11px; line-height: 1.4; color: var(--p-warn);
+  border-left: 2px solid color-mix(in srgb, var(--p-warn) 65%, transparent); padding-left: 7px;
+}
+.node__warn i { font-size: 13px; flex: 0 0 auto; opacity: 0.85; }
+
+/* planned-but-unstarted is the one state a shape has to carry, since a dashed edge already says the
+   same thing and the node must agree with it */
+.node[data-state="planned"] {
+  border: 1px dashed var(--p-line-3);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-accent) 8%, var(--p-surface-2)), color-mix(in srgb, var(--p-accent) 4%, var(--p-surface)));
+}
+
+/* key/value inside a node body: the same pair the inspector's .kv states, one notch smaller, with
+   the leader being the leftover gap itself rather than a rule painted under the text */
+.meta-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.meta-row > :first-child {
+  display: flex; align-items: baseline; gap: 6px; flex: 1; min-width: 0;
+  font-size: 10.5px; color: var(--p-ink-4);
+}
+.meta-row > :first-child::after {
+  content: ""; flex: 1; min-width: 8px; border-bottom: 1px dotted var(--p-line); transform: translateY(-2px);
+}
+.meta-row > :last-child {
+  font-family: var(--mono); font-size: 11.5px; font-weight: 500; color: var(--p-ink);
+  font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere;
+}
+
+/* an unresolved reference is a diagnosis, not a fault: amber, one sentence wide, never a dialog */
+.insp__warn {
+  font-size: 11.5px; line-height: 1.5; color: color-mix(in srgb, var(--p-warn) 80%, var(--p-ink));
+  background: color-mix(in srgb, var(--p-warn) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--p-warn) 22%, transparent);
+  border-left: 2px solid color-mix(in srgb, var(--p-warn) 75%, transparent);
+  border-radius: var(--r-sm); padding: 8px 10px;
+}
+.insp__warn i { font-size: 14px; margin-right: 4px; vertical-align: -2px; }
+.insp__warn b { color: var(--p-warn); font-weight: 600; }
+
+/* the removable list: a chip you can delete reads as a chip with a handle on it, so the × is dim
+   until touched and the add affordance is the only dashed thing in the row */
+.chipset { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.chipset__c {
+  display: inline-flex; align-items: center; gap: 3px; padding: 1px 4px 1px 7px; border-radius: 999px;
+  border: 1px solid var(--p-line); background: rgba(255, 255, 255, 0.03);
+  font-family: var(--mono); font-size: 10.5px; color: var(--p-ink-2);
+  transition: all var(--dur) var(--ease);
+}
+.chipset__c:hover { border-color: var(--p-line-2); color: var(--p-ink); }
+.chipset__c button, .chipset__c i {
+  display: grid; place-items: center; color: var(--p-ink-4); font-size: 12px; line-height: 1;
+  transition: color var(--dur) var(--ease);
+}
+.chipset__c button:hover, .chipset__c button:hover i, .chipset__c i:hover { color: var(--p-hot); }
+.chipset__add {
+  display: inline-flex; align-items: center; gap: 4px; height: 19px; padding: 0 8px; border-radius: 999px;
+  border: 1px dashed var(--p-line-3); color: var(--p-ink-4); font-size: 10.5px;
+  transition: all var(--dur) var(--ease);
+}
+.chipset__add:hover { border-color: color-mix(in srgb, var(--p-accent) 60%, transparent); color: var(--p-ink-2); background: rgba(91, 140, 255, 0.07); }
+.chipset__add i { font-size: 13px; }
+
+/* the inspector's meta list is .kv with the rows ruled, so a long field block scans as a table */
+.insp__list { display: grid; }
+.insp__list > * {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 4px 0;
+  border-bottom: 1px solid var(--p-line); font-size: 11.5px;
+}
+.insp__list > *:last-child { border-bottom: 0; }
+.insp__list > * > :first-child { color: var(--p-ink-3); min-width: 0; }
+.insp__list > * > :last-child {
+  font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--p-ink);
+  font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere;
+}
+
+/* ── simplified agent view ─────────────────────────────────────────────── */
+.runbar { display: flex; align-items: center; gap: 11px; padding: 10px 0; border-bottom: 1px solid var(--p-line); min-width: 0; }
+.runbar__m {
+  margin-left: auto; display: flex; align-items: center; gap: 14px; white-space: nowrap;
+  font-family: var(--mono); font-size: 11px; color: var(--p-ink-3); font-variant-numeric: tabular-nums;
+}
+.runbar__m b { color: var(--p-ink); font-weight: 500; }
+
+/* the meter's right edge *is* the budget, so the tick marks the edge rather than a position in it */
+.meter { position: relative; flex: 1 1 90px; min-width: 90px; height: 4px; border-radius: 999px; background: var(--p-line-2); }
+.meter__bar { display: block; height: 100%; border-radius: 999px; background: var(--p-accent); transition: width 140ms linear; }
+.meter::after { content: ""; position: absolute; top: -2px; bottom: -2px; right: 0; width: 1px; background: var(--p-line-3); }
+.meter--warn .meter__bar { background: var(--p-warn); }
+.meter--over .meter__bar { background: var(--p-hot); }
+.meter--over::after { background: color-mix(in srgb, var(--p-hot) 70%, transparent); }
+
+/* the transcript is the run read aloud: one line each, glyph first, timing last, detail in between */
+.transcript { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; min-height: 0; font-size: 12px; }
+.tline {
+  display: grid; grid-template-columns: 14px auto minmax(0, 1fr) auto; align-items: baseline; column-gap: 8px;
+  padding: 1px 0 1px 7px; border-left: 2px solid transparent; animation: tlinein 200ms var(--ease);
+}
+@keyframes tlinein { from { opacity: 0; transform: translateY(3px); } }
+.tline__g { width: 14px; text-align: center; font-size: 13px; color: var(--p-ink-3); }
+.tline__t { font-family: var(--mono); min-width: 0; overflow-wrap: anywhere; }
+.tline__d { grid-column: 3; font-family: var(--mono); font-size: 11.5px; color: var(--p-ink-4); overflow-wrap: anywhere; }
+.tline__ms { grid-column: 4; text-align: right; font-family: var(--mono); font-size: 10.5px; color: var(--p-ink-4); font-variant-numeric: tabular-nums; }
+.tline--plan { border-left-color: color-mix(in srgb, var(--p-accent) 55%, transparent); }
+.tline--plan .tline__g { color: var(--p-accent); }
+.tline--model { border-left-color: color-mix(in srgb, var(--k-agent) 45%, transparent); }
+.tline--model .tline__g { color: var(--k-agent); }
+.tline--tool { border-left-color: color-mix(in srgb, var(--t-clip) 35%, transparent); }
+.tline--tool .tline__g { color: color-mix(in srgb, var(--t-clip) 60%, var(--p-ink-3)); }
+.tline--type { border-left-color: color-mix(in srgb, var(--k-type) 45%, transparent); }
+.tline--type .tline__g { color: var(--k-type); }
+.tline--verdict { border-left-color: color-mix(in srgb, var(--p-go) 55%, transparent); }
+.tline--verdict .tline__g { color: var(--p-go); }
+.tline--verdict[data-fail="1"] { border-left-color: color-mix(in srgb, var(--p-hot) 55%, transparent); }
+.tline--verdict[data-fail="1"] .tline__g { color: var(--p-hot); }
+.tline--note { border-left-color: var(--p-line); font-style: italic; }
+.tline--note .tline__g { color: var(--p-ink-4); }
+
+.arts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 9px; }
+.art {
+  min-width: 0; padding: 9px 10px; border-radius: var(--r-md); border: 1px solid var(--p-line);
+  background: rgba(255, 255, 255, 0.025); box-shadow: var(--e-1);
+}
+.art__h { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+.art__h b { flex: 1; min-width: 0; font-weight: 550; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.art__k {
+  flex: 0 0 auto; padding: 0 6px; border-radius: 999px; font-family: var(--mono); font-size: 10px;
+  color: color-mix(in srgb, var(--k-type) 82%, var(--p-ink));
+  background: color-mix(in srgb, var(--k-type) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--k-type) 30%, transparent);
+}
+.art__l { display: grid; font-family: var(--mono); font-size: 11.5px; color: var(--p-ink-2); }
+.art__l > * { padding: 3px 0; border-bottom: 1px solid var(--p-line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.art__l > *:last-child { border-bottom: 0; }
+
+.runs { display: grid; }
+.runrow {
+  display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  min-height: 44px; padding: 0 10px; border-radius: var(--r-md); border: 1px solid transparent;
+  cursor: pointer; transition: all var(--dur) var(--ease);
+}
+.runrow > * { min-width: 0; }
+.runrow:hover { background: var(--p-surface-2); }
+.runrow__v { width: 8px; height: 8px; border-radius: 50%; background: var(--p-go); box-shadow: 0 0 8px color-mix(in srgb, var(--p-go) 65%, transparent); }
+.runrow--fail .runrow__v, .runrow__v--fail, .runrow[data-verdict="fail"] .runrow__v {
+  background: var(--p-hot); box-shadow: 0 0 8px color-mix(in srgb, var(--p-hot) 65%, transparent);
+}
+.runrow__m {
+  font-family: var(--mono); font-size: 10.5px; color: var(--p-ink-4); font-variant-numeric: tabular-nums;
+  white-space: nowrap; text-align: right;
+}
+.runrow--on, .runrow[data-on="1"] {
+  background: color-mix(in srgb, var(--p-accent) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-accent) 50%, transparent);
+}
+
+/* the tier is a choice of three, so the buttons are equal and only the chosen one is lit —
+   `data-on` is accepted too because that is how the rest of the prototype marks a selection */
+.tier { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.tier__b {
+  display: grid; gap: 2px; justify-items: center; padding: 7px 6px; border-radius: var(--r-sm);
+  border: 1px solid var(--p-line); background: rgba(255, 255, 255, 0.025);
+  color: var(--p-ink-3); font-size: 12px; font-weight: 550; transition: all var(--dur) var(--ease);
+}
+.tier__b > span { font-family: var(--mono); font-size: 10.5px; font-weight: 400; color: var(--p-ink-4); text-align: center; }
+.tier__b:hover { color: var(--p-ink-2); border-color: var(--p-line-2); background: rgba(255, 255, 255, 0.05); }
+.tier__b--on, .tier__b[data-on="1"] {
+  color: var(--p-ink); border-color: color-mix(in srgb, var(--p-accent) 55%, transparent);
+  background: var(--p-accent-soft);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 18px -9px var(--p-accent);
+}
+.tier__b--on > span, .tier__b[data-on="1"] > span { color: color-mix(in srgb, var(--p-accent) 65%, var(--p-ink-3)); }

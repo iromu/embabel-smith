@@ -1,0 +1,15 @@
+---
+name: ResearchReport
+description: "Research report, containing a topic, content and links"
+ownProperties:
+  - name: topic
+    type: string
+    description: "Topic the report is about"
+  - name: content
+    type: string
+    description: "The text of the research report"
+  - name: links
+    type: string
+    description: "The internet resources the report cites, each with a url and a summary"
+parents: []
+creationPermitted: true

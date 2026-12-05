@@ -2,11 +2,13 @@
 .qwen
 .pi
 .idea
+__pycache__/
 target
 built-specs
 .poc-runs
 node
 node_modules
+.vite
 poc/poc-17-gliner-retrieval/models/
 poc/poc-19-small-llm-selector/models/
 poc/poc-20-semantic-embedding/models/
@@ -21,3 +23,8 @@ graphify-out
 *.zip
 /examples/tmp/agentic-software-factory-main
 /examples/tmp/deer-flow-main
+
+# What scripts/ui-shots.mjs writes by default — compared locally, never shipped
+/docs/studio-ui/
+*.zip
+*.tar.gz

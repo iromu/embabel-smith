@@ -269,8 +269,8 @@ const LICENSE_IDENTIFIER_PATTERNS = [
   ],
 ];
 
-// The two references this skill's own folder supplies, as
-// [section label, path inside the skill folder, name in the not-found line].
+// The two references this skill's own folder supplies, as [section label,
+// path inside the skill folder, name in the not-found line].
 const HELPER_APPENDICES = [
   ["STYLE GUIDE EXCERPT", "references/style-guide.md", "style-guide.md", "Style guide: "],
   ["JINJA TEMPLATE EXCERPT", "references/skill-card.md.j2", "skill-card.md.j2", "Card template: "],
@@ -594,9 +594,9 @@ function firstH1(absPath) {
 // ─── Pattern scans ────────────────────────────────────────────────────────
 
 /**
- * Every match of a pattern, in order of occurrence, as findall returns them.
- * A capturing group (not a non-capturing, lookahead or lookbehind group) is
- * what findall would hand back; a group-free pattern returns the whole match.
+ * Every match of a pattern, in order of occurrence, as findall returns them. A
+ * capturing group (not a non-capturing, lookahead or lookbehind group) is what
+ * findall would hand back; a group-free pattern returns the whole match.
  * String.match on a /g pattern yields whole matches only, so this goes through
  * matchAll, the call that can see a group at all.
  */

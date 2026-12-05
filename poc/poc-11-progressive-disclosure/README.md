@@ -41,4 +41,4 @@ grows 3,469 → 320,863 chars — the eager/progressive ratio climbs 13.2× → 
 demand, not eagerly, is what keeps context cost flat as on-disk knowledge grows unbounded — the
 context-cost model of doc 03 §4.2, measured.
 
-See `docs/04-poc-run-results.md`.
+See `../../docs/research/04-poc-run-results.md`.

@@ -15,10 +15,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 /**
- * Tests the loop schedule gating (change 06): a fresh start runs no iterations; starting
- * the schedule makes each tick run an iteration; stopping halts them. The interval itself
- * is the {@code @Scheduled(fixedDelayString)} wiring (see {@code StudioConfiguration});
- * the behaviour under test here is the {@link LoopSchedulerState} gate.
+ * Pins the {@link LoopSchedulerState} gate. The period is not under test here: it is
+ * {@code @Scheduled(fixedDelayString)} wiring in {@code StudioConfiguration}. See
+ * docs/architecture/self-improvement-loop.md §Scheduling and idempotency.
  */
 @ExtendWith(MockitoExtension.class)
 class LoopSchedulerTest {

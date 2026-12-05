@@ -90,9 +90,8 @@ class RefinementLoopTest {
 	@Test
 	void aRefinedPackKeepsTheVersionItWasGiven() {
 		// This refine is a prompt rewrite, not a release: it hands back the artifact it
-		// was
-		// given, version included. Bumping belongs to the studio's improvement loop, the
-		// only refinery that publishes (change: publish-keeps-versions, decision 2).
+		// was given, version included. Bumping belongs to the studio's improvement loop,
+		// the only refinery that publishes (change: publish-keeps-versions, decision 2).
 		RefinementLoop loop = new RefinementLoop(markerInvoker(), markerRemover(),
 				List.of(new EvalTask("t", "in", "correct")), 1.0, 3);
 

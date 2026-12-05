@@ -56,4 +56,4 @@ outputs, which for a well-behaved spec is none. What remains unmeasured is stabi
 spec, whose outputs vary more (its score would read as a distribution, not a point). The
 failing-task → revised-prompt path is the stretch goal POC 9 turns into the full refinement loop.
 
-See `docs/04-poc-run-results.md`.
+See `../../docs/research/04-poc-run-results.md`.

@@ -1,7 +1,7 @@
 # Embabel Smith
 
 <p align="center">
-  <img src="assets/readme-pipeline.svg" width="100%" alt="A natural-language description goes into the builder, which generates, validates and writes an agent spec; the no-code runtime ingests that spec and runs a GOAP plan to its goal." />
+  <img src="docs/assets/readme-pipeline.svg" width="100%" alt="A natural-language description goes into the builder, which generates, validates and writes an agent spec; the no-code runtime ingests that spec and runs a GOAP plan to its goal." />
 </p>
 
 **Embabel Smith makes agents into data.** A builder agent turns a sentence — *an agent that explains a
@@ -44,7 +44,7 @@ flowchart LR
         direction TB
         A1["Agent spec"]
         A2["Skill folder"]
-        A3["N-pack process"]
+        A3["agents-pack"]
     end
 
     subgraph RUN["The no-code runtime"]
@@ -98,7 +98,7 @@ Three invariants carry most of the design:
   broken pack never reaches disk.
 - **Zero compilation at runtime.** The runtime deploys step definitions as data and lets the planner
   chain them; adding a capability means adding a folder.
-- **One format, three kinds of pack.** An agent spec, a skill folder, and an N-pack process are
+- **One format, three kinds of pack.** An agent spec, a skill folder, and an agents-pack are
   published by the same route into a `folder:` or `git:` **spec source**, which is what the runtime and
   the UI then read.
 
@@ -136,20 +136,55 @@ prompt: |
 
 The planner links actions through their types rather than their names:
 `UserInput → TopicBrief → … → BackgroundMessage`. No two steps call each other; the chain is decided at
-run time. [`docs/agent-spec-format.md`](docs/agent-spec-format.md) is the format and its six invariants.
+run time. [`docs/architecture/spec-format.md`](docs/architecture/spec-format.md) is the format and its nine invariants.
+
+
+## The example packs
+
+[`agent-specs/`](agent-specs/) is the catalog the builder, the runtime and the studio all read, and it is
+ordinary data — nothing here is compiled or generated at build time. Each pack exists to exercise one
+feature, so the interesting part is usually what a step declares rather than what it says.
+
+- [`explainer`](agent-specs/explainer) — the two steps above, `UserInput → TopicBrief →
+  BackgroundMessage`, and the pack every page in `docs/` runs as its example.
+- [`compose-extract`](agent-specs/compose-extract) and
+  [`compose-explain`](agent-specs/compose-explain) — one step each, and neither is the chain on its own:
+  loaded together they are `UserInput → TopicBrief → BackgroundMessage`, which is what several packs
+  becoming one plan looks like from the outside.
+- [`arithmetic`](agent-specs/arithmetic) — a single step declaring `toolGroups: [math]` and no references,
+  which makes it the cheapest look at the trust tier: `math` is upstream's own group, so the run either
+  resolves it or names the tier that refused it.
+- [`reference-heavy`](agent-specs/reference-heavy) — declares one `references:` name that its
+  `references.yml` resolves to a directory rather than a skill folder, so it shows the reference channel
+  with no skill involved.
+- [`shell-runner`](agent-specs/shell-runner) — declares `toolGroups: [shell]`, a group no deployment
+  registers by default, so it is the pack that shows a run saying a role was not there instead of quietly
+  offering nothing.
+- [`coding-agent`](agent-specs/coding-agent) — three definitions in one folder that a planner can chain,
+  with a `skills/` folder shared by the folder and a second skill local to one definition, which is where
+  the local-wins-on-a-name-clash rule is visible.
+- [`skill-first-agent`](agent-specs/skill-first-agent) — seven definitions that follow a skill the pack has
+  never seen, carrying their progression through named types because the format has no loop or branch
+  construct. No prompt in it names a subject matter.
+- [`throwaway`](agent-specs/throwaway) — not a pack: a skill folder, scripts and reference files included,
+  which is what dropping an unfamiliar capability into a running source looks like.
+
+[`docs/architecture/runtime.md`](docs/architecture/runtime.md) holds the commands that run them, including the two tier paths
+through `arithmetic`.
 
 
 ## What ships, and what is evidence
 
 <p align="center">
-  <img src="assets/readme-repository.svg" width="100%" alt="The shipped product: smith-common plus six modules under prod/, against 27 frozen POC modules under poc/ that no product module depends on." />
+  <img src="docs/assets/readme-repository.svg" width="100%" alt="The shipped product: smith-common plus six modules under prod/, against 27 frozen POC modules under poc/ that no product module depends on." />
 </p>
 
 `prod/` holds the product — the format in `smith-common`, spec sources and publishing in
 `embabel-smith-specsource`, generation in `embabel-smith-builder` (with
 `embabel-smith-skillevaluator` as its static inspection gate), execution in `embabel-smith-runtime`, and
-two surfaces: the browser UI in `embabel-smith-studio` and the A2A protocol in
-`embabel-smith-a2a-starter`, which stays shut until a host enables it. The 27 modules under `poc/` are
+two surfaces: the browser UI in `embabel-smith-studio` and the A2A protocol served by
+`embabel-smith-runtime` itself, which stays shut in any other host until that host enables it.
+The 27 modules under `poc/` are
 frozen evidence: they sit behind the `poc` Maven profile, and a build-enforcer rule stops any product
 module from depending on one.
 
@@ -171,13 +206,15 @@ export OPENAI_CUSTOM_BASE_URL=http://localhost:4000 OPENAI_CUSTOM_API_KEY=sk-...
 ```
 
 That is description → built spec → goal output. The same capabilities are available as
-`smith build`, `smith blueprint`, `smith skill-run` and `smith run`, and in the studio UI.
-`make help` lists the entry points.
+`smith build`, `smith blueprint` and `smith skill-run`, and in the studio UI. Running a goal over a
+spec source is the one thing that is not a command: the runtime has no `run` subcommand, so a run is
+either a `message/send` to its A2A surface or a call into `AgentSpecRunService` from a process that
+embeds it. `make help` lists the entry points.
 
 ## Reading
 
 - [`docs/index.md`](docs/index.md) — the durable reference: how the system works now, the design
   history behind it, and the measured POC results.
-- [`.wiki/index.md`](.wiki/index.md) — the orientation map, 46 cross-linked pages, also published at
+- [`.wiki/index.md`](.wiki/index.md) — the orientation map of cross-linked pages, also published at
   <https://iromu.github.io/embabel-smith/>.
 - [`AGENTS.md`](AGENTS.md) — the working conventions for AI agents editing this repository.

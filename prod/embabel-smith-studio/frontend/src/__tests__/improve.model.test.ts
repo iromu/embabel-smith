@@ -15,6 +15,7 @@ function trace(runId: string): TraceInfo {
     input: null,
     planner: null,
     trustTier: null,
+    model: null,
     steps: [],
     success: false,
     error: 'boom',

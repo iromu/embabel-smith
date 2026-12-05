@@ -3,13 +3,13 @@
 A self-description, written by hand from `docs/05-architecture.md`, `docs/08-builder.md` and
 `docs/10-self-improvement.md`. It describes the process the builder actually runs, in the order it
 runs it, with the names the code uses. It is build input for POC 27: a model is asked to turn it
-into a multi-agent process, so each stage states what it consumes, what it emits, and what stops it.
+into an agents-pack, so each stage states what it consumes, what it emits, and what stops it.
 
 ## Deliverable
 
 The deliverable is a **published, deployable capability pack**: a versioned folder an Embabel host
 ingests and runs, whose exported goal produces the output type the description names. There are
-exactly two published targets, `agent-spec` and `skill`; a multi-agent process is generated and
+exactly two published targets, `agent-spec` and `skill`; an agents-pack is generated and
 scored on every `agent-spec` build but is published only when it is the recommended candidate. The
 pack ships with a `lifecycle.yml` sidecar carrying its content hash, its baseline pass-rate and its
 lifecycle state. A build that does not reach publish produces no deliverable — a blocked or
@@ -62,13 +62,13 @@ only the emitted prompts are model-generated.
      bound without the failing step ever being touched. Below the gate after the bound, the build
      reports and stops and nothing is published. The pass-rate that clears the gate becomes the
      pack's recorded **baseline**.
-   - **process candidate** — every `agent-spec` build also generates and scores a multi-agent
-     process. `common/validation/ProcessValidator` checks hand-offs: input-producer coverage, goal
-     uniqueness, cycles. `core/ProcessRepair` attempts a bounded *reorder* repair, never a branch
+   - **agents-pack candidate** — every `agent-spec` build also generates and scores an agents-pack.
+     `common/validation/AgentsPackValidator` checks hand-offs: input-producer coverage, goal
+     uniqueness, cycles. `core/AgentsPackRepair` attempts a bounded *reorder* repair, never a branch
      restructuring; a cycle that survives repair blocks that candidate, named in the report, while
-     the build continues on the single-agent spec. An unsound process is never stored, because a
-     stored process is one someone could ingest. `core/CandidateRecommender` prefers the valid
-     candidate with the higher score; a tie or an invalid process recommends the single-agent spec,
+     the build continues on the single-agent spec. An unsound agents-pack is never stored, because a
+     stored one is one someone could ingest. `core/CandidateRecommender` prefers the valid candidate
+     with the higher score; a tie or an invalid agents-pack recommends the single-agent spec,
      which is the one published.
 5. **inspect** (the `skill` target only, and it runs *before* the eval is paid for) — after
    `skill/SkillMdValidator` has enforced the frontmatter (name 1–64 lowercase alphanumeric-or-hyphen,

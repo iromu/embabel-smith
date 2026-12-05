@@ -1,0 +1,9 @@
+---
+name: Categorization
+description: "The categorization of the user input, which selects the research approach"
+ownProperties:
+  - name: category
+    type: string
+    description: "The category assigned to the input: QUESTION or DISCUSSION"
+parents: []
+creationPermitted: true

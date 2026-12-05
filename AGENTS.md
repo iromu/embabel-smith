@@ -19,6 +19,17 @@ Guidance for AI agents working on this project.
 Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes,
 simplify.
 
+### Comments Say Only the Non-obvious Why
+
+**One short line, in every file type — Java, YAML, XML, workflows, Dockerfiles, shell.**
+
+- Names, keys and values carry the meaning; never restate what the line beside the comment already says.
+- Keep: a hidden constraint, an invariant, a workaround for a specific bug, a knob that turns out to be inert.
+- Drop: narration, history, measured numbers and timings, log or error text, "verified on <date>",
+  tutorials about a tool, and background that already has a `docs/` page.
+- A paragraph inside a config file is documentation in the wrong place. It belongs in `docs/`, where it
+  has one register and one owner; the config keeps the one line that stops someone making the mistake.
+
 ## Subagent Delegation
 
 * Always delegate to specialized subagents rather than doing everything yourself. This is the primary productivity
@@ -44,19 +55,3 @@ Rules:
 - ALWAYS read `graphify-out/GRAPH_REPORT.md` before reading source files, running searches, or answering codebase questions.
 - Use CLI commands like `graphify query`, `graphify path`, or `graphify explain` for cross-module relationship questions.
 - Update the graph with `graphify update .` after modifying code.
-
-
-## Documentation status
-
-Durable rules worth knowing before editing: `poc/` is frozen evidence and product work
-never touches it; no model call under `prod/` may bypass Embabel's `Ai` layer; a
-generated spec is validated before it is written; publishing commits and never pushes
-by default. Details and the why are in `docs/05-architecture.md`.
-
-`make setup` installs the pre-commit hooks, including `make lint`. Checkstyle runs in
-Maven's `validate` phase, so a style violation fails `make build` and `make test` —
-and the reactor stops at the first failing module, hiding everything behind it.
-
-A vocabulary change is a documentation change: the wiki cross-links 46 pages — 47 markdown files under
-`.wiki/`, the index itself being the one file no link names — and is
-published to GitHub Pages, so it needs a wiki lint and a re-publish afterwards.

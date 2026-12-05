@@ -6,19 +6,21 @@ language: "default"
 source_paths:
   - "prod/pom.xml"
   - "pom.xml"
+  - "smith-common/src/main/java/com/embabel/smith/common/model/AgentsPack.java"
   - "prod/embabel-smith-specsource/README.md"
   - "prod/embabel-smith-runtime/README.md"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/RuntimeCore.java"
   - "prod/embabel-smith-builder/README.md"
   - "prod/embabel-smith-studio/README.md"
-  - "docs/05-architecture.md"
-  - "docs/06-spec-sources.md"
-  - "docs/07-runtime.md"
-  - "docs/08-builder.md"
-  - "docs/09-studio.md"
-  - "docs/10-self-improvement.md"
-  - "docs/12-backlog.md"
-updated_at: "2026-11-26"
+  - "docs/architecture/modules.md"
+  - "docs/architecture/spec-sources.md"
+  - "docs/architecture/runtime.md"
+  - "docs/architecture/builder.md"
+  - "docs/architecture/studio.md"
+  - "docs/architecture/self-improvement-loop.md"
+  - "docs/architecture/model-layer.md"
+  - "docs/evidence/backlog.md"
+updated_at: "2026-12-03"
 ---
 
 # The product phase
@@ -52,16 +54,16 @@ The temporary dependency was removed afterwards; the reactor is green again.
 
 `prod/pom.xml` now lists six children. The last two arrived after the numbered phase, which is why
 the original account of "four modules" no longer matches the tree. The durable module map is
-[`docs/05-architecture.md`](../../docs/05-architecture.md) — `README.md` no longer carries one.
+[`docs/architecture/modules.md`](../../docs/architecture/modules.md) — `README.md` no longer carries one.
 
 | Module | What it is | Status |
 | --- | --- | --- |
 | `prod/embabel-smith-specsource` | Spec sources: `folder:` / `git:` URIs, pack discovery, ref pinning, cache, content hash. Shared by runtime (reads) and builder (publishes). | done (change 02) |
-| `prod/embabel-smith-runtime` | The runtime product: `smith run` CLI — ingest packs from a source, run an exported goal, enforce trust tiers, refuse a pack the lifecycle retired at ingest (`RuntimeCore.java:113` — it is not deployed, and a source left empty by that refusal fails), record a JSONL trace. | done (change 03) |
-| `prod/embabel-smith-builder` | The builder product: `smith build` CLI — NL description → two candidates (single pack / multi-agent process), or a `SKILL.md` with `--target skill` → eval → security gate → lifecycle stamp → publish the winner. `smith build` also takes `--flow` with four values — `java` (the shipped default), `pack`, `agentic` and `harness` — that differ only in who issues the generation call, three of them the builder's own packs under `src/main/resources/specs/` [`prod/embabel-smith-builder/README.md`](../../prod/embabel-smith-builder/README.md), [[smith-builder]]). | done (change 04, extended by the two builder changes) |
+| `prod/embabel-smith-runtime` | The runtime product: a long-lived **web service** (no command) — ingest packs from a source, run an exported goal, enforce trust tiers, refuse a pack the lifecycle retired at ingest (`RuntimeCore` skips a pack whose `LifecycleSidecar` says retired, and a source left empty by that refusal fails), record a JSONL trace. It serves the runs it performs over A2A (`POST /a2a`) and the platform's introspection endpoints ([[a2a-endpoint]]); the A2A classes live in this module. | done (change 03) |
+| `prod/embabel-smith-builder` | The builder product: `smith build` CLI — NL description → two candidates (a single-agent pack / an agents-pack), or a `SKILL.md` with `--target skill` → eval → security gate → lifecycle stamp → publish the winner. `smith build` also takes `--flow` with four values — `java` (the shipped default), `pack`, `agentic` and `harness` — that differ only in who issues the generation call, three of them the builder's own packs under `src/main/resources/specs/` [`prod/embabel-smith-builder/README.md`](../../prod/embabel-smith-builder/README.md), [[smith-builder]]). | done (change 04, extended by the two builder changes) |
 | `prod/embabel-smith-studio` | The self-improving studio: the self-improvement loop (change 05) exposed as a web product — REST surface + Vue UI + loop scheduling (change 06). | done (change 06) |
-| `prod/embabel-smith-a2a-starter` | The A2A surface as a starter library — five operations over protocol 0.3, with beans conditional on `smith.a2a.enabled` and off by default, so depending on it opens no port. `prod/embabel-smith-studio` is its servlet host when a run sets that flag; the plain CLI cannot host it, because the starter depends on the runtime. An A2A run is the same run `smith run` makes. | added later ([[a2a-endpoint]]) |
 | `prod/embabel-smith-skillevaluator` | The Tier 1 skill validator: a static, zero-model check pipeline the builder's `inspect` gate is the only production consumer of. | added later ([[skill-output-target]]) |
+| `prod/embabel-smith-tools` | Tool addons, itself an aggregator of one submodule per capability family (`embabel-smith-tools-coding`). The runtime depends on the addon at **provided** scope, so the runtime's own boot answers the `file` tool-group role while the studio's resolves neither — pinned from both sides by `CodingToolGroupsOnThisBootTest` and `CodingToolGroupsAbsentTest`. | added later |
 
 See [[spec-sources]], [[smith-runtime]], [[smith-builder]], and [[smith-studio]] for each module's
 behaviour.
@@ -73,19 +75,19 @@ created were consolidated into `docs/` on 2026-11-15, so the paths below no long
 statement of each is the linked documentation page:
 
 1. **01-product-module-foundation** — the `prod/` aggregator + the four skeleton modules + the
-   enforcer ban. POCs frozen. **Archived 2026-11-08**; now [`docs/05-architecture.md`](../../docs/05-architecture.md).
+   enforcer ban. POCs frozen. **Archived 2026-11-08**; now [`docs/architecture/modules.md`](../../docs/architecture/modules.md).
 2. **02-spec-sources-git-folder** — the `specsource` module (folder + git sources, content hash).
-   **Archived 2026-11-08**; now [`docs/06-spec-sources.md`](../../docs/06-spec-sources.md) ([[spec-sources]]).
+   **Archived 2026-11-08**; now [`docs/architecture/spec-sources.md`](../../docs/architecture/spec-sources.md) ([[spec-sources]]).
 3. **03-smith-runtime-product** — the runtime: multi-pack ingest, per-run planner, trust tiers,
-   JSONL trace. **Archived 2026-11-09**; now [`docs/07-runtime.md`](../../docs/07-runtime.md) ([[smith-runtime]]).
+   JSONL trace. **Archived 2026-11-09**; now [`docs/architecture/runtime.md`](../../docs/architecture/runtime.md) ([[smith-runtime]]).
 4. **04-smith-builder-product** — the builder: the full build pipeline and publish to a source.
-   **Archived 2026-11-09**; now [`docs/08-builder.md`](../../docs/08-builder.md) ([[smith-builder]]).
+   **Archived 2026-11-09**; now [`docs/architecture/builder.md`](../../docs/architecture/builder.md) ([[smith-builder]]).
 5. **05-smith-self-improvement-loop** — the self-improvement loop (the `incubating →
    active` promotion and re-eval cycle that owns the lifecycle transitions). **Archived
-   2026-11-09**; now [`docs/10-self-improvement.md`](../../docs/10-self-improvement.md) ([[smith-studio]]).
+   2026-11-09**; now [`docs/architecture/self-improvement-loop.md`](../../docs/architecture/self-improvement-loop.md) ([[smith-studio]]).
 6. **06-smith-studio-product** — the studio's REST surface and web UI (thin controllers over the
    production cores, a Vue 3 + Quasar front end, and loop scheduling). **Archived 2026-11-09**; now
-   [`docs/09-studio.md`](../../docs/09-studio.md). See [[smith-studio-web]].
+   [`docs/architecture/studio.md`](../../docs/architecture/studio.md). See [[smith-studio-web]].
 
 All six changes (01–06) are implemented, committed, and archived. The product phase is **not**
 finished, though — the work continued past the numbered set under its own change names (see below).
@@ -104,7 +106,17 @@ paths.
 | `2026-11-14-builder-generation-engine` | 2026-11-14 | Moved generation out of the studio into the builder as the `AgentSpecGenerator` / `GenerationTechnique` seam, and added the `--technique` CLI option ([[smith-builder]], [[generation-approaches]]). |
 | `2026-11-14-smith-studio-process-workspace` | 2026-11-14 | The Author-a-process home workspace and the Compose pane ([[studio-process-workspace]], [[studio-compose-editor]]). |
 | `2026-11-14-builder-skill-target` | 2026-11-14 | `--target skill`: a second build output that emits a `SKILL.md` folder gated on with/without-skill lift → the skill build-gate contract ([[skill-output-target]]). |
-| `2026-11-15-builder-process-target` | 2026-11-15 | The **two-candidate build** — one description, a single-agent spec and a multi-agent process, both scored, one recommended ([[two-candidate-build]]). |
+| `2026-11-15-builder-process-target` | 2026-11-15 | The **two-candidate build** — one description, a single-agent spec and an agents-pack (multi-agent), both scored, one recommended ([[two-candidate-build]]). |
+
+The second candidate is an **agents-pack**: a manifest naming an ordered set of member directories,
+each of them an unchanged agent spec the runtime ingests on its own. The name arrived on 2026-11-26,
+when the docs' "N-pack process" jargon retired and the classes followed it
+(`smith-common`'s `model/AgentsPack` + `model/AgentsPackManifest`, `io/AgentsPackReader` /
+`AgentsPackWriter`, `validation/AgentsPackValidator`, and the builder's `AgentsPackGenerator`,
+`AgentsPackRepair`, `AgentsPackInvokerFactory`, `AgentsPackPublishable`). The wire did not move with
+it: the file is still `process.yml`, its keys are still `process` / `version` / `agents`, and the
+`@LlmTool` is still `validateProcess` on the `process` tool group — so a pack published before the
+rename reads unchanged. `ProcessStore` and POC 24's `gencmp.ProcessSpec` kept their names on purpose.
 
 The pack flows also moved where the improvement loop's mutable boundary sits. Of the builder's eight
 `.jinja` prompts, five serve generation — `process_to_flow`, `process_to_flow_multi`,
@@ -126,9 +138,11 @@ copying the referee's own wording into a step prompt.
 
 **`prod-model-layer` is finished and settled.** It unified the production modules' model layer on
 Embabel's `Ai`, deleting the hand-rolled OpenAI-compatible callers the POC-era code carried into
-`prod/`. The rule is now stated in [`docs/05-architecture.md`](../../docs/05-architecture.md)
+`prod/`. The rule is now stated in
+[`docs/architecture/model-layer.md`](../../docs/architecture/model-layer.md)
 ("Every model call under `prod/` goes through Embabel's `Ai` layer"), enforced by two
-`NoDirectModelRequestTest` guards in the builder and the studio. See [[model-calls-go-through-ai]].
+`NoDirectModelRequestTest` guards — one in the builder, one in the studio, each module pinning its own
+copy. See [[model-calls-go-through-ai]].
 
 ## What the contract looks like now
 
@@ -137,8 +151,9 @@ specs under `openspec/specs/` as it promotes each change's delta into them, so a
 the trees had refilled to 140 files — 25 capability specs and 20 archived folders, nothing active — and
 `docs/` absorbed and deleted them a second time on 2026-11-25. At HEAD `openspec/` holds only
 `config.yaml` and two `.gitkeep` placeholders; the check for whether another purge is owed is
-`find openspec/changes openspec/specs -type f | wc -l`, where 3 is clean.
-[`docs/12-backlog.md`](../../docs/12-backlog.md) §Re-creating a planning change owns that account,
+`find openspec -type f | wc -l`, where 3 is clean — the config plus the two placeholders. Counting only
+`openspec/changes` and `openspec/specs` prints 2, because `config.yaml` sits above both trees.
+[`docs/evidence/backlog.md`](../../docs/evidence/backlog.md) §Re-creating a planning change owns that account,
 including why the workflow survives the deletion: `make setup` still installs the OpenSpec CLI, so
 starting a change is still valid and the capability specs it would edit are these `docs/` pages.
 
@@ -146,7 +161,7 @@ So the capability names this page used to enumerate are lineage, not paths: they
 requirements of changes that shipped, carried now by the `docs/` pages they were folded into, where they
 overlap the reference prose rather than replacing it. `docs/` remains the durable reference and the code
 outranks both where they disagree. Nothing remains open — the four boxes that were still unchecked when
-the trees went are recorded in [`docs/12-backlog.md`](../../docs/12-backlog.md) §Pending right now, and
+the trees went are recorded in [`docs/evidence/backlog.md`](../../docs/evidence/backlog.md) §Pending right now, and
 none of them is code.
 
 ## How it maps to the POCs

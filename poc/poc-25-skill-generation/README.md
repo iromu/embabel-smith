@@ -20,7 +20,7 @@ no-skill baseline, graded against expectations), per skill, over the example blu
 
 This is a new direction for the "portable unit": POC 24 asked which *generator* produces the
 better **Embabel AgentSpec**; POC 25 asks whether the unit can instead be an **Agent Skill**
-(the Anthropic format — `SKILL.md` + optional `scripts/`/`references/`/`assets/`), and whether
+(the Anthropic format — `SKILL.md` + optional `scripts/`/`references/`/`../../docs/assets`), and whether
 loading the *right* skill into a general agent measurably improves the agent's understanding of
 that slice of the process. The extraction step — deciding **how many** skills the process needs
 and **what each owns** — is the POC's central claim.

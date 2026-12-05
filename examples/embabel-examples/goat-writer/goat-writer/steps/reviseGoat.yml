@@ -1,0 +1,12 @@
+---
+stepType: action
+name: reviseGoat
+description: "Describe a goat in 200 words, taking the evaluator's feedback into account"
+inputTypeNames:
+  - TextFeedback
+outputTypeName: Goat
+canRerun: true
+prompt: |
+  Describe a goat in 200 words. Be creative.
+
+  Feedback: {{textFeedback.feedback}}

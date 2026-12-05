@@ -1,0 +1,11 @@
+name: NewsTopic
+description: "A research topic extracted from user input"
+ownProperties:
+  - name: topic
+    type: string
+    description: "The topic to research"
+  - name: focusArea
+    type: string
+    description: "Optional focus area within the topic"
+parents: []
+creationPermitted: true

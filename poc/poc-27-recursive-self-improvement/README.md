@@ -23,7 +23,8 @@ corpus and the archive sit on the side of a boundary the improver cannot edit.
 The failure mode this is designed against is already in this repository's record: a builder-built pack
 is stamped with a baseline equal to its own build-time score, pinned at the score gate's maximum, so
 the strict comparison can never pass and the loop jams until a fallback proves the fix instead
-([`docs/10-self-improvement.md`](../../docs/10-self-improvement.md)). That is self-grading generalised:
+([`docs/architecture/self-improvement-loop.md`](../../docs/architecture/self-improvement-loop.md)).
+That is self-grading generalised:
 any improver that scores itself optimises its scorer, not its work.
 
 ## How it works
@@ -396,7 +397,7 @@ the substring-vs-human divergence is a gate defect to report, not a POC caveat.
 ## Shared results
 
 POC 27's run results are recorded in
-[`docs/04-poc-run-results.md`](../../docs/04-poc-run-results.md) **§7.5**, alongside POC 23 (§7.1) and
+[`../../docs/research/04-poc-run-results.md`](../../docs/research/04-poc-run-results.md) **§7.5**, alongside POC 23 (§7.1) and
 POC 26 (§7.4); POCs 22, 24 and 25 remain covered only in their own READMEs. The module table row in the
 root [`README.md`](../../README.md) points here, and this README's **Conclusion** carries the verdict.
 

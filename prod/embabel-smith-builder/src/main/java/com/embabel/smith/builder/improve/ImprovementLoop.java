@@ -35,40 +35,10 @@ import com.embabel.smith.specsource.ResolvedSpecSource;
 import com.embabel.smith.specsource.SpecSource;
 
 /**
- * The self-improvement loop (change 05): one pass over the spec source that watches the
- * traces (change 03), detects specs that are failing or drifting, refines them (change
- * 04's builder core), gates the candidates (validate → scan → re-eval → beat the
- * baseline), and publishes the approved ones back to the source with a lifecycle
- * transition.
- *
- * <p>
- * Per-spec, the loop:
- * <ol>
- * <li><b>Detect</b> — failed runs (minus trust-tier blocks), content drift, and a live
- * re-eval below the baseline (regression);</li>
- * <li><b>Refine</b> — rewrite the prompts of the failing steps, using the failure traces
- * as evidence;</li>
- * <li><b>Gate</b> — D5 validation, security scan, re-eval, strict baseline
- * comparison;</li>
- * <li><b>Approve</b> — hold the gated candidate in the {@link ApprovalQueue} (default) or
- * auto-publish it;</li>
- * <li><b>Publish</b> — write the candidate to the source and transition the
- * lifecycle;</li>
- * <li><b>Watermark</b> — record the last processed trace so a re-run over unchanged
- * traces publishes nothing.</li>
- * </ol>
- *
- * <p>
- * <b>The surface.</b> The packs named by the {@link SpecSource} are the files this loop
- * reads, deploys and publishes. When its subject is the builder's own packs, that source
- * has to be {@link BuilderPackSurface} — the pack sources under
- * {@code src/main/resources/specs} — and not {@code core/BuilderPackPaths}, whose answer
- * is the build artefact the class loader serves and which the next build recopies from
- * the source tree.
- *
- * <p>
- * The loop logic is plain Java: no web, no scheduling (change 06 wires it to a scheduler
- * and REST endpoints). Model calls (refine, re-eval) are endpoint-gated.
+ * One pass over a spec source: detect the specs that are failing or drifting, refine the
+ * failing steps' prompts from their traces, gate the candidate, and publish the approved
+ * ones back to the source with a lifecycle transition. Rationale:
+ * docs/architecture/self-improvement-loop.md.
  *
  * @author Ivan Rodriguez
  */
@@ -153,9 +123,9 @@ public final class ImprovementLoop {
 	}
 
 	/**
-	 * Runs one pass over the spec source. Returns the gated candidates produced this pass
-	 * (held in the queue when {@code autoPublish} is off; empty when auto-published).
-	 * @return the gated candidates produced this pass.
+	 * Runs one pass over the spec source.
+	 * @return the gated candidates produced this pass: held in the queue when
+	 * {@code autoPublish} is off, empty when they were auto-published.
 	 */
 	public List<PendingCandidate> runOnce() {
 		return runOnce(null);
@@ -186,15 +156,13 @@ public final class ImprovementLoop {
 			}
 			LifecycleMetadata sidecar = readSidecar(pack.root(), current);
 			if (sidecar.state() == LifecycleState.RETIRED) {
-				// Retired packs are excluded from automatic refinement (design state
-				// machine); a
-				// human revives them via an explicit rebuild (change 06).
+				// Retired packs are excluded from automatic refinement; a human revives
+				// one with an explicit rebuild.
 				advanceWatermark(spec, latest);
 				continue;
 			}
 			// At most one active improvement per spec — checked before any (re-)eval
-			// spend, so an
-			// in-flight spec is skipped without spending eval budget.
+			// spend, so an in-flight spec is skipped without spending eval budget.
 			if (!this.inFlight.begin(spec)) {
 				advanceWatermark(spec, latest);
 				continue;
@@ -214,19 +182,16 @@ public final class ImprovementLoop {
 				Refiner.Refinement refinement = this.refiner.refine(current, detection.failureTraces(), model);
 				if (refinement.changed()) {
 					// Thread the triggering failures into the gate so, when the strict
-					// re-eval
-					// cannot beat the (ceiling) baseline, the gate proves the actual
-					// improvement by
-					// re-running the candidate on those inputs.
+					// re-eval cannot beat the (ceiling) baseline, the gate proves the
+					// actual improvement by re-running the candidate on those inputs.
 					GateResult gate = this.gateChain.gate(refinement.candidate(), sidecar.baselinePassRate(),
 							failedInputs(detection.failureTraces()), model);
 					if (gate.gated()) {
 						PendingCandidate candidate = toCandidate(spec, refinement, gate, sidecar, detection);
 						// A publish that could not persist (a git source with pushing
-						// off) is
-						// not attempted: the candidate is held so the improvement
-						// survives for a
-						// decision once the operator enables smith.studio.loop.push.
+						// off) is not attempted: the candidate is held so the improvement
+						// survives for a decision once the operator enables
+						// smith.studio.loop.push.
 						boolean publishNow = this.autoPublish && this.publishPolicy.canPublish();
 						boolean held = this.queue.enqueue(candidate, publishNow, this::publishCandidate);
 						if (held) {
@@ -316,11 +281,6 @@ public final class ImprovementLoop {
 		return spec + "-" + this.idCounter.incrementAndGet();
 	}
 
-	/**
-	 * The most recent trace for the spec, or {@code null} when the pack cannot be read.
-	 * @param root the pack's root directory
-	 * @return the pack's current content, or {@code null} when it cannot be read.
-	 */
 	private AgentSpec readPack(Path root) {
 		try {
 			return this.packReader.read(root);

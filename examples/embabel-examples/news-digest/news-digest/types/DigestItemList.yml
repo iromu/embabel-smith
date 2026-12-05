@@ -1,0 +1,8 @@
+name: DigestItemList
+description: "A list of news digest items"
+ownProperties:
+  - name: items
+    type: string
+    description: "The list of news items. Flattened from List<DigestItem>"
+parents: []
+creationPermitted: true

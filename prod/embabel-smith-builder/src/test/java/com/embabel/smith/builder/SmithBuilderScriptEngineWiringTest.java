@@ -63,8 +63,7 @@ class SmithBuilderScriptEngineWiringTest {
 		State off = stateOf(library, null);
 
 		// Nothing constructed, not an inert engine: the provider answered null because
-		// the
-		// conditional never registered a definition.
+		// the conditional never registered a definition.
 		assertThat(off.engine).as("no execution engine was constructed by that path").isNull();
 		assertThat(off.tools).as("the published script is text, not a tool")
 			.doesNotContain(SCRIPT_TOOL)
@@ -80,8 +79,8 @@ class SmithBuilderScriptEngineWiringTest {
 		assertThat(on.engine).as("the switch installed the engine the wiring asked for").isNotNull();
 		// "Exactly one appears, and no other tool appears because of the switch" — the
 		// difference between the two lists is the whole claim, so a switch that also
-		// widened
-		// the surface some other way would fail here rather than read as success.
+		// widened the surface some other way would fail here rather than read as
+		// success.
 		assertThat(off.tools).as("the switch adds tools, it does not swap them").allMatch(on.tools::contains);
 		assertThat(difference(on.tools, off.tools)).containsExactly(SCRIPT_TOOL);
 	}

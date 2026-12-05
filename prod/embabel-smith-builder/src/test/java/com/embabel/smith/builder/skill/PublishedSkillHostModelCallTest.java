@@ -77,8 +77,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(properties = { "OPENAI_CUSTOM_API_KEY=stub-key", "OPENAI_CUSTOM_MODELS=stub-model",
 		"embabel.models.default-llm=stub-model",
 		// One attempt, so a canned answer the client rejects is a test failure and not
-		// ten
-		// attempts with exponential backoff.
+		// ten attempts with exponential backoff.
 		"embabel.agent.platform.models.openai.custom.max-attempts=1",
 		"embabel.agent.platform.models.openai.custom.backoff-millis=1",
 		"embabel.agent.platform.action-qos.default.max-attempts=1" })

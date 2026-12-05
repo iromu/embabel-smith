@@ -20,7 +20,6 @@
 # The result is an input, not an output: once it lands, ./generate-spec.sh <name> and
 # ./generate-skill.sh <name> can read it like any other blueprint.
 #
-# ---------------------------------------------------------------------------
 # ONE CALL, AND THE BIGGEST ONE THE BUILDER MAKES. The corpus is capped at ~200K
 # characters, and the answer is seven documents rather than one spec, so this is both the
 # longest prompt and the longest completion the builder sends. Expect a few minutes against
@@ -32,7 +31,6 @@
 # both state how many files were left out, because a blueprint of a slice of a repository is
 # a different claim from a blueprint of the whole thing. For a monorepo, --subdir is usually
 # the better answer than letting the cap decide.
-# ---------------------------------------------------------------------------
 #
 # It refuses to write over a blueprint that already exists, because the ones under
 # examples/blueprints/ are hand-written business documentation. --force overrides that, and

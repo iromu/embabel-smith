@@ -53,8 +53,7 @@ public final class GlinerRetrievalApp {
 
 		ShadowingRunner runner = new ShadowingRunner();
 		// Load the classifier once with the full label set; each select() call overrides
-		// with the
-		// target's candidate-set labels.
+		// with the target's candidate-set labels.
 		List<ClassificationLabel> loadTimeLabels = GlinerSelector.labelsFor(ScaleSpecLibrary.full());
 
 		Map<String, SpecSelector> methods = new LinkedHashMap<>();

@@ -1,0 +1,9 @@
+---
+name: CompanyNameIdeas
+description: "The company-name suggestions produced for a brief"
+ownProperties:
+  - name: ideas
+    type: string
+    description: "The suggestions, each carrying a company name, a fully qualified .com domain name for it, and a concise rationale"
+parents: []
+creationPermitted: true

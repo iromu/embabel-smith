@@ -1,0 +1,18 @@
+---
+name: Customer
+description: "A bank customer: who they are and what is on their account"
+ownProperties:
+  - name: id
+    type: integer
+    description: "The customer's id"
+  - name: name
+    type: string
+    description: "The customer's name, used to address them in the reply"
+  - name: balance
+    type: number
+    description: "The settled balance, in dollars"
+  - name: pendingAmount
+    type: number
+    description: "The pending amount, in dollars, which the source adds to the balance only when asked to include pending"
+parents: []
+creationPermitted: true

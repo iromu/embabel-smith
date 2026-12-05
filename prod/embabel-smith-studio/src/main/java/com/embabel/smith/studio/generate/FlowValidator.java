@@ -36,12 +36,9 @@ public final class FlowValidator {
 		if (pack.steps().isEmpty()) {
 			issues.add("The flow needs at least one action step.");
 		}
-		String goalOutput = (pack.goal() == null) ? null : pack.goal().outputTypeName();
-		boolean goalProduced = pack.steps()
-			.stream()
-			.anyMatch((s) -> goalOutput != null && goalOutput.equals(s.outputTypeName()));
-		if (!goalProduced) {
-			issues.add("No step produces the goal's output type '" + goalOutput + "'; the goal is unreachable.");
+		String goalProblem = goalOutputIssue(pack);
+		if (goalProblem != null) {
+			issues.add(goalProblem);
 		}
 		Set<String> produced = new HashSet<>();
 		for (ActionStepSpec s : pack.steps()) {
@@ -57,6 +54,32 @@ public final class FlowValidator {
 			}
 		}
 		return issues;
+	}
+
+	/**
+	 * The goal half of the flow check, for callers guarding only reachability: the goal
+	 * must name the type a run returns, and some step must produce it. A goal naming no
+	 * output type asks for nothing, so no step is required to satisfy it and the pack has
+	 * no terminus to plan towards or draw.
+	 * @param pack the pack to check.
+	 * @return the problem, or {@code null} when the goal's output type is named and
+	 * produced.
+	 */
+	public static String goalOutputIssue(AgentSpec pack) {
+		if (pack.goal() == null) {
+			// A pack with no goal at all belongs to the exported-goal check above, not to
+			// this one.
+			return null;
+		}
+		String goalOutput = pack.goal().outputTypeName();
+		if (goalOutput == null || goalOutput.isBlank()) {
+			return "The goal needs an output type (the type the run returns).";
+		}
+		boolean produced = pack.steps().stream().anyMatch((s) -> goalOutput.equals(s.outputTypeName()));
+		if (!produced) {
+			return "No step produces the goal's output type '" + goalOutput + "'; the goal is unreachable.";
+		}
+		return null;
 	}
 
 }

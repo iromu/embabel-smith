@@ -1,0 +1,5 @@
+stepType: goal
+name: factCheckingDone
+description: "Content was fact checked"
+outputTypeName: FactChecks
+export: true

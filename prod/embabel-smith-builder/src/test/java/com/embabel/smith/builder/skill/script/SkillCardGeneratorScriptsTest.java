@@ -27,32 +27,22 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The shipped {@code skill-card-generator} skill's three JavaScript scripts run by this
- * module's own {@link GraalJsSkillScriptExecutionEngine} rather than by Node: the asset
- * discovery report, the rendered governance card and the pre-submission gate all execute
- * against the sandbox's globals — {@code stdin}, {@code console}, {@code process.exit},
- * {@code readFile}, {@code writeFile} — with no {@code require}, no filesystem and no
- * environment.
+ * The shipped {@code skill-card-generator} scripts run by this module's own
+ * {@link GraalJsSkillScriptExecutionEngine} rather than by Node, against the sandbox's
+ * globals — {@code stdin}, {@code console}, {@code process.exit}, {@code readFile},
+ * {@code writeFile} — with no {@code require}, no filesystem and no environment. Offline:
+ * no model, no endpoint, no network.
  *
  * <p>
- * <b>The folder.</b> The skill is copied whole out of this module's classpath resources
- * into a temp pack root, so the scripts run beside the {@code references/} they ship
- * with. That matters rather than being tidiness: {@code discover_assets.js} appends the
- * style guide and the card layout by reading them from its own folder, so a folder
- * carrying only {@code scripts/} would print not-found lines and prove something other
- * than what is claimed here.
+ * The skill is copied whole out of the classpath into the pack root, not just its
+ * {@code scripts/}: {@code discover_assets.js} appends the style guide and card layout by
+ * reading them from its own folder, so a partial copy prints not-found lines and proves
+ * something other than what is claimed here.
  *
  * <p>
- * <b>What each case pins.</b> Every expected string was read out of the script it came
- * from. The exit codes are the scripts' documented contract (0, 1, 2, 3), the stderr
- * strings are the marker classes and validation reasons they emit, and the artifact is
- * the card the renderer wrote rather than the card it echoed. The last case asserts no
- * run timed out, which is the assertion that these scripts fit the statement and
- * wall-clock budgets and never reached for a host construct.
- *
- * <p>
- * <b>Offline.</b> No model, no endpoint, no network: this is the engine and the shipped
- * scripts, in this JVM.
+ * Every expected string was read out of the script it came from. Exit codes are the
+ * scripts' documented contract (0, 1, 2, 3) and the artifact asserted is the card the
+ * renderer wrote, not what it echoed.
  *
  * @author Ivan Rodriguez
  */
@@ -62,7 +52,7 @@ class SkillCardGeneratorScriptsTest {
 
 	private static final String RESOURCE_ROOT = "skills/" + SKILL_NAME;
 
-	/** A card with every marker resolved, which is what the submission gate accepts. */
+	// Every marker resolved, which is what the submission gate accepts.
 	private static final String CLEAN_CARD = """
 			## Description: <br>
 			Reads an invoice and reports its line items. <br>
@@ -77,9 +67,7 @@ class SkillCardGeneratorScriptsTest {
 			- [Source](https://github.com/acme/invoices) <br>
 			""";
 
-	/**
-	 * A card whose inferred owner field was never confirmed, so it must not be submitted.
-	 */
+	// Its inferred owner was never confirmed, so it must not be submitted.
 	private static final String MARKED_CARD = """
 			## Owner
 			<span style="color:#d73a49">NVIDIA</span> <!-- VERIFY: inferred --> <br>
@@ -87,15 +75,11 @@ class SkillCardGeneratorScriptsTest {
 
 	private final GraalJsSkillScriptExecutionEngine engine = new GraalJsSkillScriptExecutionEngine();
 
-	/**
-	 * The door an agent actually comes through: this folder loads through the directory
-	 * loader, so the model is offered one tool per script. It is a different claim from
-	 * the runs below — a folder the loader refuses, for a frontmatter block it cannot
-	 * parse or a file the body names that the folder does not carry, still executes its
-	 * scripts when handed to the engine directly while offering an agent nothing but the
-	 * generic skill tools. So the scripts would all be green and unreachable.
-	 * @param packRoot where to unpack the shipped skill for this case
-	 */
+	// The door an agent actually comes through, and a different claim from the runs
+	// below: a folder the
+	// directory loader refuses still executes its scripts when handed to the engine
+	// directly, so the
+	// scripts would all be green and offer an agent nothing.
 	@Test
 	void offersOneToolPerScriptToAnAgent(@TempDir Path packRoot) {
 		copySkillFolder(packRoot);
@@ -205,14 +189,11 @@ class SkillCardGeneratorScriptsTest {
 			.doesNotContain("not found");
 	}
 
-	/**
-	 * The report's file list is the original's list in the original's order. The Python
-	 * sorted {@code Path} objects, which compare component by component, so a directory
-	 * whose name is a prefix of its sibling's comes first: {@code a/notes.md} before
-	 * {@code a-b/notes.md}. Sorting the same paths as strings reverses that, because "/"
-	 * sorts below "-" and ".", and nothing else in the report reveals the difference.
-	 * @param packRoot where to unpack the shipped skill for this case
-	 */
+	// The Python sorted Path objects compare component by component, so a directory whose
+	// name is a prefix
+	// of its sibling's comes first. Sorting the same paths as strings reverses that,
+	// because "/" sorts
+	// below "-" and ".", and nothing else in the report reveals the difference.
 	@Test
 	void listsSiblingsInTheOrderTheOriginalSortsThem(@TempDir Path packRoot) throws IOException {
 		copySkillFolder(packRoot);
@@ -286,37 +267,26 @@ class SkillCardGeneratorScriptsTest {
 				inputFiles);
 	}
 
-	/**
-	 * The run's outcome, once it is established that the engine completed the script
-	 * instead of refusing it: a script that reaches for a denied host construct, and one
-	 * killed by a limit, both arrive as a {@code Failure}, and an exit code — including a
-	 * deliberate non-zero one — arrives on a {@code Success}.
-	 * @param result the result to narrow
-	 * @return the completed run
-	 */
+	// An exit code, including a deliberate non-zero one, arrives on a Success; a denied
+	// host construct or a
+	// killed run arrives as a Failure. So narrowing here is what makes the exit-code
+	// assertions mean
+	// "the script chose this" rather than "the engine refused it".
 	private static ScriptExecutionResult.Success succeeded(ScriptExecutionResult result) {
 		assertThat(result).as("the engine ran the script rather than denying it")
 			.isInstanceOf(ScriptExecutionResult.Success.class);
 		return (ScriptExecutionResult.Success) result;
 	}
 
-	/**
-	 * Whether a run reports that a limit killed it. The flag is carried by
-	 * {@code Failure} alone — a {@code Success} cannot have been cancelled — so the
-	 * {@link #succeeded} assertion is the bulk of this and the check below is the half
-	 * that names the budget rather than the outcome.
-	 * @param result the result to ask
-	 * @return true when the run was stopped by the statement or wall-clock limit
-	 */
+	// The flag is carried by Failure alone, so succeeded() is the bulk of this check and
+	// this names the
+	// budget rather than the outcome.
 	private static boolean timedOut(ScriptExecutionResult result) {
 		return (result instanceof ScriptExecutionResult.Failure failure) && failure.getTimedOut();
 	}
 
-	/**
-	 * The context fields the renderer's schema requires, one top-level JSON member per
-	 * line so a field can be left out without duplicating the object.
-	 * @return the members, in schema order
-	 */
+	// One top-level JSON member per line so contextOf can drop a field without
+	// duplicating the object.
 	private static List<String> contextMembers() {
 		return List.of("\"skill_name\": \"invoice-reader\"", "\"skill_kind\": \"document-processing\"",
 				"\"description_sentence\": \"Reads an invoice and reports its line items.\"",
@@ -329,12 +299,9 @@ class SkillCardGeneratorScriptsTest {
 				"\"skill_version\": \"1.0.0\"");
 	}
 
-	/**
-	 * A context JSON on stdin, optionally missing named top-level fields so a validation
-	 * failure can be provoked without a second copy of the whole context.
-	 * @param omitted top-level keys to leave out
-	 * @return the context to pipe in
-	 */
+	// Omits named top-level fields so a validation failure can be provoked without a
+	// second copy of the
+	// whole context.
 	private static String contextOf(String... omitted) {
 		List<String> members = new ArrayList<>(contextMembers());
 		members.removeIf((member) -> Arrays.stream(omitted).anyMatch((key) -> member.startsWith("\"" + key + "\"")));
@@ -350,13 +317,9 @@ class SkillCardGeneratorScriptsTest {
 		}
 	}
 
-	/**
-	 * Copy the skill out of this module's classpath resources into a pack root, scripts,
-	 * {@code SKILL.md} and {@code references/} included, the way an installed skill sits
-	 * on disk. A partial copy would change what the discovery report prints, because the
-	 * script reads its own references through the sandbox.
-	 * @param packRoot the directory to create the skill folder inside
-	 */
+	// references/ included, the way an installed skill sits on disk — the discovery
+	// script reads them through
+	// the sandbox, so a partial copy changes what its report prints.
 	private static void copySkillFolder(Path packRoot) {
 		Path source = skillFolderOnClasspath();
 		Path target = packRoot.resolve(SKILL_NAME);

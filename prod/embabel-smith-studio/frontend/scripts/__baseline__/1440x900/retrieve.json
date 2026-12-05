@@ -1,0 +1,108 @@
+{
+  "viewport": "1440x900",
+  "route": "/retrieve",
+  "selectors": [
+    {
+      "name": "header",
+      "sel": ".shell__head"
+    },
+    {
+      "name": "statusBar",
+      "sel": ".shell__foot"
+    },
+    {
+      "name": "brand",
+      "sel": ".brand"
+    },
+    {
+      "name": "viewSwitch",
+      "sel": ".seg"
+    },
+    {
+      "name": "fileTools",
+      "sel": ".filetools"
+    },
+    {
+      "name": "runQueueButton",
+      "sel": "button[aria-label=\"Run queue\"]"
+    },
+    {
+      "name": "paneSurface",
+      "sel": ".psurface"
+    },
+    {
+      "name": "paneSurfaceHead",
+      "sel": ".psurface__h"
+    },
+    {
+      "name": "paneSurfaceBody",
+      "sel": ".psurface__b"
+    },
+    {
+      "name": "paneStack",
+      "sel": ".pane-stack"
+    }
+  ],
+  "boxes": {
+    "header": [
+      0,
+      0,
+      1440,
+      46
+    ],
+    "statusBar": [
+      0,
+      874,
+      1440,
+      26
+    ],
+    "brand": [
+      12,
+      13,
+      114,
+      20
+    ],
+    "viewSwitch": [
+      691,
+      3,
+      210,
+      38
+    ],
+    "fileTools": [
+      1152,
+      3,
+      174,
+      40
+    ],
+    "runQueueButton": [
+      1339,
+      3,
+      41,
+      40
+    ],
+    "paneSurface": [
+      66,
+      60,
+      1360,
+      800
+    ],
+    "paneSurfaceHead": [
+      67,
+      61,
+      1358,
+      43
+    ],
+    "paneSurfaceBody": [
+      67,
+      104,
+      1358,
+      755
+    ],
+    "paneStack": [
+      91,
+      124,
+      1300,
+      267
+    ]
+  }
+}

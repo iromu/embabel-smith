@@ -49,4 +49,4 @@ disk. The validate-before-write invariant held in every run: an invalid draft is
 written. The residual weakness is the LLM's action-body quality (claim C9), which POC 9's
 eval-guided refinement loop repairs.
 
-See `docs/04-poc-run-results.md` and `.wiki/risks/validate-before-write.md`.
+See `../../docs/research/04-poc-run-results.md` and `.wiki/risks/validate-before-write.md`.

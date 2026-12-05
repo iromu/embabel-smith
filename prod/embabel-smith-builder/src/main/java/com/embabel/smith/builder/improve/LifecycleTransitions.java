@@ -13,8 +13,7 @@ import com.embabel.smith.builder.lifecycle.SpecContentHash;
 import com.embabel.smith.common.model.AgentSpec;
 
 /**
- * The lifecycle state machine (POC 18, carried into the product): how a spec's state
- * moves as it is improved and regresses.
+ * The lifecycle state machine: how a spec's state moves as it is improved and regresses.
  *
  * <pre>
  *   first proven improvement          regression (re-eval &lt; baseline)

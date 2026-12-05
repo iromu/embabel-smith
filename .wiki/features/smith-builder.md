@@ -40,11 +40,11 @@ source_paths:
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/tools/PackLibraryToolGroup.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/tools/SecurityScanToolGroup.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/tools/TraceToolGroup.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/tools/ProcessValidationToolGroup.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/tools/ProcessValidationTool.java"
+  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/tools/AgentsPackValidationToolGroup.java"
+  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/tools/AgentsPackValidationTool.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/tools/ToolArguments.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/tools/ToolOutput.java"
-  - "docs/12-backlog.md"
+  - "docs/evidence/backlog.md"
   - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/tools/ExposedToolGroupsTest.java"
   - "prod/embabel-smith-builder/src/main/resources/specs/builder-agentic-blueprint/steps/draftAgentSpecFromBlueprint.yml"
   - "prod/embabel-smith-builder/src/main/resources/specs/builder-spec-one-shot/types/AgentSpecJson.yml"
@@ -74,11 +74,13 @@ source_paths:
   - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/tools/ValidationToolNormalizationTest.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/store/ProcessStore.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/SkillBuildResult.java"
-  - "docs/08-builder.md"
-  - "docs/06-spec-sources.md"
-  - "docs/10-self-improvement.md"
+  - "docs/architecture/builder.md"
+  - "docs/architecture/spec-sources.md"
+  - "docs/architecture/self-improvement-loop.md"
+  - "docs/guide/build-a-pack.md"
+  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/DraftToAgentSpec.java"
   - "prod/embabel-smith-builder/README.md"
-updated_at: "2026-11-26"
+updated_at: "2026-12-03"
 ---
 
 # The smith builder product (`smith build`)
@@ -105,6 +107,9 @@ smith build ("<description>" | --docs <dir>) --out <source-uri>
             [--full-inspection] [--overwrite] [--push]
 ```
 
+The option surface, not a recipe: the commands to run, what each leaves behind and what each costs are
+in [`docs/guide/build-a-pack.md`](../../docs/guide/build-a-pack.md).
+
 - `<description>` **or** `--docs <dir>` — an exclusive `ArgGroup` of multiplicity 1: exactly one of
   the natural-language description of the artifact, or a directory of business-process documents
   whose assembled corpus becomes the description. Naming neither, and naming both, is a usage error.
@@ -115,19 +120,21 @@ smith build ("<description>" | --docs <dir>) --out <source-uri>
 - `--out` (required) — source URI to publish to: `folder:<path>` or `git:<url>[@ref]`
   ([[spec-sources]]).
 - `--target` — `agent-spec` (default, an executable pack) or `skill` (a `SKILL.md` folder).
-  `core/BuildTarget.parse` is **strict**, so an unknown name is a usage error. The skill target is a
+  `core/BuildTarget.parse` is **strict**, so an unknown name is a usage error, and the enum declares
+  exactly those two — `--target process` is a usage error, not a third artifact; the multi-agent output
+  is a *candidate*, not a target ([[two-candidate-build]]). The skill target is a
   separate service; see [[skill-output-target]].
 - `--technique` — `single-shot` (default) or `embabel`; see the seam below.
 - `--flow` — `java` (default), `pack`, `agentic` or `harness`: **who issues the generation call**, not how the
   description becomes a spec. `cli/BuildFlow.parse` is strict, so an unknown name is a usage error (exit 2),
   and a pack flow (`pack`, `agentic` or `harness`) combined with `--technique embabel` is refused with exit
   **1** from `call()` — before the service is built and before any model call — because there is no pack for
-  the Embabel NL compiler and `docs/08-builder.md` §Who issues the generation call states that nothing falls
+  the Embabel NL compiler and `docs/architecture/builder.md` §Who issues the generation call: `--flow` issues the generation call states that nothing falls
   back. The flow is also the one thing the
   CLI adds to the result it prints: `BuildCommand` stamps it with `BuildResult.withFlow` and `report()`
   prints a `flow:` line, so a run is attributable from its output and not only from what was typed. That
   attribution is **agent-spec only**: the stamp happens on the `buildAgentSpec` branch
-  (`BuildCommand.java:365`), `skill/SkillBuildResult` (`:37`) has no flow field, and the skill branch
+  (`BuildCommand.java:364`), `skill/SkillBuildResult` (`:36`) has no flow field, and the skill branch
   (`cli/BuildCommand.java#buildSkill`) never consults `generators()`, so `--flow harness --target skill` parses, runs no pack and
   prints no `flow:` line — a skill run is attributable from its output on any flow exactly as on none.
   See the pack flow, the agentic flow and the harness flow below.
@@ -160,7 +167,7 @@ published skill folder and answers the request with it attached, which makes it 
 where a published skill's script tool can be offered at all (§Skill scripts). It prints what loaded and
 names each folder the loader refused with the reason, exits **1** with no model call when nothing loaded,
 and takes no flag for the engine — that is the same JVM property the build reads, resolved once for both
-subcommands at `SmithBuilderApplication.java:64`.
+subcommands at `SmithBuilderApplication.java:63`.
 
 ## The generation seam
 
@@ -170,6 +177,20 @@ model **only** through an injected `AgentSpecGenerator` (`builder/core/AgentSpec
 
 - `SINGLE_SHOT` → `SingleShotAgentSpecGenerator` — one model call emits the whole spec as JSON.
 - `EMBABEL` → `EmbabelAgentSpecGenerator` — Embabel's production NL compiler.
+
+Both return the builder's own `CompiledDraft` (pack name + `AgentSpec` + issues), so no Embabel type
+crosses the seam and the two techniques feed the downstream gates one shape; the issue channel survives
+the seam, which is where an ambiguous description blocks at `build` with the draft retained.
+
+`embabel` cannot publish a multi-step pack, and the reason is upstream rather than here. The NL compiler
+reports a type as *intermediate* only when no step outputs it, and `core/DraftToAgentSpec.java:39` fills
+the pack's `types/` from `getIntermediateTypes()` alone, so for a normal multi-step agent every step and
+goal `outputTypeName` reaches `AgentSpecValidator` undeclared and the build blocks with one
+`DANGLING_TYPE_REF` per reference — a three-step draft logs `3 actions, 0 intermediate types` and then
+yields seven dangling references. Synthesizing a `DynamicTypeDef` per undeclared output would let the
+build publish, but `types/` would carry bare names with no properties — a weaker pack, not a correct one
+— so the technique stays verified at the generation seam only, deferred rather than declined, and
+`docs/evidence/backlog.md` §Builder — generation carries it as open.
 
 `AgentSpecGenerators.production(ai, dataDictionary)` returns the `Map<GenerationTechnique,
 AgentSpecGenerator>` both the CLI and the studio wire up, so the studio owns no generator of its own
@@ -190,19 +211,19 @@ warning.
 generation call. `cli/BuildCommand.generators()` is the only branch — `pack` returns a one-entry map whose
 `SINGLE_SHOT` generator is `eval/PackDrivenAgentSpecGenerator`, so the `EMBABEL` entry disappears and no
 Java generator is left in the build for a failed pack flow to fall back to. There is deliberately no
-`smith.builder.flow` property and no `BuildOptions` field — `docs/08-builder.md` §Who issues the generation
+`smith.builder.flow` property and no `BuildOptions` field — `docs/architecture/builder.md` §Who issues the generation call: `--flow` issues the generation
 call states that nothing sits behind the flag, and it is kept by the two flows that came after: the flag is
 per-invocation, and what makes a run attributable is that `BuildCommand` stamps the
 flow onto the `BuildResult` it got back (`withFlow`) and `report()` prints a `flow:` line under its
 header — so a parity or cost run can be read from what it printed rather than from how it was launched (the
 skill target stamps nothing, so this holds for an `agent-spec` build only — see `--flow` above).
-That line is now stated as fact in `docs/08-builder.md` §Who issues the generation call rather than in a
+That line is now stated as fact in `docs/architecture/builder.md` §Who issues the generation call: `--flow` issues the generation call rather than in a
 planning tree: it landed with the harness flow, and `BuildResultFlowTest` plus the report cases in
 `cli/BuildCommandTest` hold it. A build driven from outside the CLI — the studio's `/api/build` — stamps nothing and prints no
 flow line rather than guessing `java`.
 
 The multi-agent candidate is untouched — the flag governs the shipped single-spec generation only, and
-`cli/BuildCommand.newService` wires `SingleShotProcessSpecGenerator` unconditionally
+`cli/BuildCommand.newService` wires `SingleShotAgentsPackGenerator` unconditionally
 (`BuildCommand.java:172`), so under `pack` the process candidate is still generated Java-side and still
 spends Java-issued model calls.
 
@@ -221,7 +242,7 @@ spends Java-issued model calls.
   separation from the referee is by directory rather than by being off the classpath, so the directory a
   build starts in decides nothing. The failure this address used to carry — `--flow pack` exiting 1 from the
   repository root, before any model call, on a pack path resolved against the working directory — has no
-  route left, and the move that closed it is the one recorded in `docs/12-backlog.md`.
+  route left, and the move that closed it is the one recorded in `docs/evidence/backlog.md`.
 
 - **Failure is a failure.** Every exit from `PackDrivenAgentSpecGenerator` that is not a draft is an
   `IllegalStateException` naming the pack flow and the reason (the pack would not load, the goal produced
@@ -274,7 +295,7 @@ the default and `--flow pack`'s semantics are untouched.
   are registered and await a step that names them. The six are the whole of the module's contribution: six
   `ToolGroup` `@Bean` methods sit in `src/main/java/com/embabel/smith/builder/tools/` — `documentTools`
   (`BlueprintToolGroup.java:77`), `libraryTools` (`PackLibraryToolGroup.java:75`), `processChecks`
-  (`ProcessValidationToolGroup.java:51`), `securityScanTools` (`SecurityScanToolGroup.java:63`),
+  (`AgentsPackValidationToolGroup.java:51`), `securityScanTools` (`SecurityScanToolGroup.java:63`),
   `traceTools` (`TraceToolGroup.java:69`) and `validateToolGroup` (`ValidationToolGroup.java:82`) — and
   each is named for what it publishes rather than after its own class, because Spring's default bean name
   for the configuration class already occupies that slot (`ToolGroups.java:59-65`).
@@ -300,7 +321,7 @@ the default and `--flow pack`'s semantics are untouched.
 - **The dedupe carries much of the call count, and that is measured.** One agentic `TradingAgents` build
   logged 386 tool calls of which 273 reported being identical to an earlier call in the run and answered
   from it (`read_doc` 217, `list_docs` 49, `assemble_corpus` 7), and its reproduction five hours later 299
-  of 440 (239 / 47 / 13) — `docs/12-backlog.md`. The mechanism working is the good reading; the other is
+  of 440 (239 / 47 / 13) — `docs/evidence/backlog.md`. The mechanism working is the good reading; the other is
   that a step spends most of its loop asking again for what it already holds, so **a parity run's call count
   overstates how much the step learned**, and a cost comparison that reads only that column is comparing
   repeats.
@@ -322,7 +343,7 @@ the default and `--flow pack`'s semantics are untouched.
   `eval/AgentSpecInvokerFactory`, whose `ToolGroupBindingTest` still pins that a typo deploys verbatim on
   the eval and improvement path.
 - **Unproven where it is about the model** — and now for a stated reason rather than for want of a run.
-  `docs/08-builder.md` records what the agentic arm measured on 2026-11-23 in one phrase: **not reachable on
+  `docs/architecture/builder.md` records what the agentic arm measured on 2026-11-23 in one phrase: **not reachable on
   this endpoint**. Six attempts ran against `http://spark.local:4000/v1` / `Qwen-instruct` and not one
   printed a verdict line. The complete clean arm (`run started 2026-11-23T13:03:42Z` at HEAD `a45c549`,
   2700 s per build) came back `exit 124` on all three inputs — `answered=1 spent=94 offered=43` for
@@ -331,7 +352,7 @@ the default and `--flow pack`'s semantics are untouched.
   twice, five hours apart (15:59:21→16:52:26 and 21:45:35→22:38:39), each printing `exit 1, answered=0
   spent=116 steps-offered-tools=50` with 386 and 440 tool calls under the corrected pattern; neither was cut
   off, and both stopped themselves at about 53 minutes on `action:surveyBlueprint timed out after 60,000ms`
-  out of `core/BuilderAgent` (`BuilderAgent.java:121`, via `BuilderService.build` at
+  out of `core/BuilderAgent` (`BuilderAgent.java:120`, via `BuilderService.build` at
   `BuilderService.java:134`). So no value of `SMITH_PARITY_TIMEOUT` is the binding constraint — the 60 s
   interaction clock is — and on the earlier `parcel-claims` pair the survey answered in about 40 s before
   the drafting call timed out 41 times to the 2700 s cutoff, 124 to 179 tool calls across the two passes.
@@ -339,7 +360,7 @@ the default and `--flow pack`'s semantics are untouched.
   rather than no: the bar counts published specs, no `BUILD OK:` or `BUILD BLOCKED at` line printed on any
   of the six, so the 2-of-3 bar was missed by producing nothing to count rather than by producing worse
   specs. `--flow java` stays the default for the reason this page already gives — the java arm's recorded
-  2-of-3 against these zero verdicts — and `docs/08-builder.md` says outright that it is *not* because a
+  2-of-3 against these zero verdicts — and `docs/architecture/builder.md` says outright that it is *not* because a
   divergence was observed. A registry assertion is still not evidence about model behaviour.
 - **What the parity columns cannot mean.** `examples/parity-agentic.sh` counts `answered` as
   `grep -c 'received LLM response'` (`:207`), and the platform prints that line for an *action*'s response
@@ -363,7 +384,7 @@ platform is a real `RegistryToolGroupResolver` over `tools/ToolGroups.ofTools`, 
 would be null, so the refusal fails for the right reason. `cli/BuildCommandTest` that `--flow agentic` wires
 the agentic pack alone and that `--flow agentic --technique embabel` refuses without building. Then the
 per-group trio for each new role (`BlueprintToolGroupTest`, `PackLibraryToolGroupTest`,
-`SecurityScanToolGroupTest`, `TraceToolGroupTest`, `ProcessValidationToolGroupTest`), each with a
+`SecurityScanToolGroupTest`, `TraceToolGroupTest`, `AgentsPackValidationToolGroupTest`), each with a
 body-semantics case, a booted `availableToolGroups()` case, and an identical-repeat case, and
 `tools/ExposedToolGroupsTest` for the set. `tools/PackStepFiles` is what lets a coupling test read a step's
 `toolGroups:` block as a list rather than grep the word anywhere — these prompts discuss documents and
@@ -390,10 +411,10 @@ planner's, not the reader's.
   That is the whole distinction the flow's name is about: a tool surface plus a loop that chooses its next
   reading.
 - **What did not move is the corpus handover.** `cli/BuildCommand.resolveDescription()` still assembles the
-  corpus for a `--docs` build under this flow, because `newService` wires `SingleShotProcessSpecGenerator`
+  corpus for a `--docs` build under this flow, because `newService` wires `SingleShotAgentsPackGenerator`
   unconditionally and the multi-agent candidate consumes the assembled text. So the pack's prompts tell the
   steps to work the roots through the tools and treat the inline text as a capped first reading; cutting the
-  handover is, in `docs/12-backlog.md`'s words, "a change to the dual-candidate path with its own
+  handover is, in `docs/evidence/backlog.md`'s words, "a change to the dual-candidate path with its own
   measurement, not a side effect of the pack".
 - **Roots stay the driver's, unchanged.** `tools/ToolSurface` still holds what the command line opened, so a
   step naming a path outside them is refused — with an inside-the-roots read as the control case, because an
@@ -412,13 +433,13 @@ planner's, not the reader's.
   `harness` for this route), keeping the java arm's 2-of-3 bar and the answered / spent / offered / called
   columns — §The agentic flow states what those four can and cannot mean — and the harness arm pays a third
   step's tool loop on top, so it is budgeted *above* the agentic arm rather than beside it. What the runs
-  said: the agentic arm's six attempts are recorded in `docs/08-builder.md` as **not reachable on this
+  said: the agentic arm's six attempts are recorded in `docs/architecture/builder.md` as **not reachable on this
   endpoint**, zero published against the bar and no verdict line on any of them, which makes the missed bar
   *not measured* rather than a measured negative; on `parcel-claims` it ran twice on code-identical HEADs,
   each pass answering its survey in about 40 s and then failing 41 draft calls until the 2700 s cutoff. Two
   harness arms are on record, both on `parcel-claims`, and neither printed a verdict line either, so the
   harness zero is the same kind of zero: an orphaned one at 24 loops, 50 calls, 48 timeouts, and a complete
-  one that reached the 2700 s cap (`docs/08-builder.md`: `exit 124`, `answered=2 spent=92 offered=43`) at 43
+  one that reached the 2700 s cap (`docs/architecture/builder.md`: `exit 124`, `answered=2 spent=92 offered=43`) at 43
   loops, 89 calls, 92 timeouts — `surveyDocumentRoots` answered in 30.409 s, `planWhatToReadNext` in
   59.332 s, which is 0.668 s inside the interaction timeout, then 40 timeouts on
   `draftAgentSpecFromRoots`. Against the agentic arm on the same input and code-identical classes, the
@@ -477,12 +498,15 @@ the stage in the report. Nothing is published when a gate fails.
    re-validate ([[two-candidate-build]]).
 3. **Eval → bounded refine** (`RefinementLoop`) on the pack; below the gate the terminal action's
    prompt is rewritten and the loop repeats, up to `--max-refine`. A rewrite that fails validation is
-   discarded ([[eval-guided-refinement]]).
-4. **Score the process** (`ProcessInvokerFactory`): every pack deployed into one scope, the process's
+   discarded ([[eval-guided-refinement]]). The rewrite is narrow by construction — `terminalAction(pack)`
+   picks the one step whose output the goal consumes (`eval/RefinementLoop.java:106-107`) and returns the
+   original pack when the rewritten prompt will not validate — so a defect sitting on a mid-pipeline step
+   is never touched, and a pack can spend all three rounds and still carry the failing step unchanged.
+4. **Score the process** (`AgentsPackInvokerFactory`): every pack deployed into one scope, the process's
    entry goal run against the same eval tasks.
 5. **Recommend** between the candidates — and *then* apply the score gate, to the **recommended**
    candidate only: what must not ship below the gate is what the build ships.
-6. **Store both** candidates (`BuilderAgent.writeProcess` refuses an invalid process), then the
+6. **Store both** candidates (`BuilderAgent.writeAgentsPack` refuses an invalid process), then the
    **security gate** (`AgentSpecSecurityScanner`) over the packs about to be published — a process
    contributes all of its packs. A critical finding blocks at `security` ([[spec-security-scanning]]).
 7. **Lifecycle** (`LifecycleStamper`) on the recommended candidate: content hash, baseline eval
@@ -490,20 +514,27 @@ the stage in the report. Nothing is published when a gate fails.
    timestamp, as a `lifecycle.yml` sidecar ([[spec-lifecycle]]).
 8. **Publish** only the recommended candidate.
 
+`BuilderService.build` carries a numbered comment per step, so the order is readable from the method
+body (`BuilderService.java:132-199`). The same eight stages appear in
+`docs/architecture/builder.md` §Pipeline under the stage names `BuilderPipelineStages` pins — generate,
+validate, write, evaluate, inspect, security scan, lifecycle stamp, publish — which a POC 27 test
+asserts against that page, so the two lists cannot drift apart in order. The `inspect` stage there is
+the skill target's gate ([[skill-output-target]]), not a step of this path.
+
 ## The publish seam
 
 `publish/Publishable` is the content-agnostic unit a publisher takes — `name()`, `baselinePassRate()`,
-`writeTo(dir)` — implemented by `AgentSpecPublishable`, `ProcessPublishable` and `SkillPublishable`.
+`writeTo(dir)` — implemented by `AgentSpecPublishable`, `AgentsPackPublishable` and `SkillPublishable`.
 `Publisher.publish(Publishable, overwrite, push)` is the single abstract method (the old 4-arg
 `AgentSpec` form is now a `default`), so every artifact shares the collision and no-push semantics
 instead of carrying its own publisher.
 
-- **`folder:<path>`** — written to `<path>/<name>/` (for a process: `process.yml` plus one directory
+- **`folder:<path>`** — written to `<path>/<name>/` (for an agents-pack: `process.yml` plus one directory
   per pack) with `lifecycle.yml`. A same-named artifact is a collision unless `--overwrite` — and the
   directory is named from `Publishable.name()` alone, so a publish that passes the flag replaces it in
   place. That collision rule is folder-only and understates the system rule: publishing a name the store
   already holds **adds a version** rather than replacing what is there
-  (`docs/06-spec-sources.md`), a bare pack name reads back as its highest version
+  (`docs/architecture/spec-sources.md`), a bare pack name reads back as its highest version
   (`studio/store/ProcessStore`), and the improvement loop's candidate is published one patch above the pack
   it improved while the version it replaced stays stored and addressable
   (`improve/Refiner.nextVersion`, `improve/LoopPublishPolicy.publish`; `publish/PackVersion` is the version
@@ -547,11 +578,11 @@ folder, not a re-derived copy of it — installs the engine only when the launch
 one, and names the folders the loader refused instead of leaving that to the loader's log
 (`skill/PublishedSkillHost.java:111-112`, `loading()`); `cli/SkillRunCommand` (`smith skill-run --skill-dir
 <dir> <request>`) is the only route that attaches it to a model call. So the reader seam
-`docs/08-builder.md` names is closed on that one
+`docs/architecture/builder.md` names is closed on that one
 route and open off it: the A2A card still publishes `io.a2a.spec.AgentSkill` entries that describe a
-capability rather than load a folder, a `smith run` is offered nothing a published skill's folder holds, and
+capability rather than load a folder, a served run is offered nothing a published skill's folder holds, and
 on an ordinary build with the switch off a published script is still a file nothing executes
-(`docs/08-builder.md:449-461`). The native binary builds
+(`docs/architecture/builder.md:449-461`). The native binary builds
 and boots with the engine on its classpath, but the classpath is not the switch: `@ConditionalOnProperty`
 is decided during `process-aot`, so no runtime property turns the bean on inside the image, and the one
 live skill build attempted with the switch baked in at build time died at the eval stage in
@@ -572,15 +603,15 @@ POC that measured the engine before it was ported.
 
 ## Validators as tools
 
-`tools/AgentSpecValidationTool` and `tools/ProcessValidationTool` expose the two format validators as
+`tools/AgentSpecValidationTool` and `tools/AgentsPackValidationTool` expose the two format validators as
 `@LlmTool` methods, so a drafting step can read the findings against its own draft and re-draft instead of
 waiting for the numbered repair stages `BuilderService` runs. They add nothing: the pack tool hands back
 `AgentSpecValidator`'s own `ValidationResult` — same findings, same codes, same offending file — and the
-process tool passes through `ProcessValidator`'s findings, shared-type count, connectivity flag and any
+process tool passes through `AgentsPackValidator`'s findings, shared-type count, connectivity flag and any
 cycle. No threshold, verdict or publish decision lives in either class; blocking stays where it was, in
 `GateChain` and `AgentSpecSecurityScanner`. Only the pack validator reaches a pack today: the `validate`
-group carries exactly that one tool, and `ProcessValidationTool` is now carried by the registered
-`process` group (`tools/ProcessValidationToolGroup`) — a role no shipped step declares yet, so it is
+group carries exactly that one tool, and `AgentsPackValidationTool` is now carried by the registered
+`process` group (`tools/AgentsPackValidationToolGroup`) — a role no shipped step declares yet, so it is
 registered and awaiting a step rather than inert (`tools/ExposedToolGroupsTest` records which of the
 six builder roles a shipped step actually names). The pack tool's report also gained a second half:
 `validatePack` returns `ValidationReport(issues, patchedByBuild)` — still the validator's own findings,
@@ -644,7 +675,7 @@ flow — `builder-single-spec`, `builder-process-composition`, `builder-skill-fr
 `builder-spec-one-shot`, `builder-agentic-blueprint` and `builder-harness` — as classpath resources
 addressed by `core/BuilderPackPaths` (`ROOT` = `specs`) over `smith-common`'s `SpecFolders.classpath`. A
 pack step's prompt is still the surface an improvement loop rewrites, which is the point of keeping them as
-data rather than code; what the move changed is the placement, not the mutability (`docs/08-builder.md`).
+data rather than code; what the move changed is the placement, not the mutability (`docs/architecture/builder.md`).
 Each pack-driving generator names its pack through a
 `builderPack()` method (`eval/PackDrivenAgentSpecGenerator.java#builderPack`,
 `eval/AgenticAgentSpecGenerator.java#builderPack`, `eval/HarnessAgentSpecGenerator.java#builderPack`), one
@@ -673,7 +704,7 @@ edit nothing reads — and `BuiltPacksMatchTheSourceTest` compares the folder th
 with the folder the loop edits, which is what stops a step renamed in the source tree from going on being
 deployed out of `target/classes/specs`. And POC 27's `outerloop/BuilderPacks` names the directory the packs
 moved to, so that loop reads them from disk rather than ending at its own "cannot locate the builder's
-packs" line. Three are the surface whose flip `docs/12-backlog.md` still tracks as open (on its publish half), committed
+packs" line. Three are the surface whose flip `docs/evidence/backlog.md` still tracks as open (on its publish half), committed
 and pinned so the flip is a wiring change rather than an authoring task. The other three are
 loaded when a pack flow runs — `eval/PackDrivenAgentSpecGenerator#builderPack` deploys
 `builder-spec-one-shot` for `--flow pack`, `eval/AgenticAgentSpecGenerator#builderPack` deploys
@@ -693,9 +724,9 @@ working directory (`outerloop/BuilderPacks.java#packsRoot`) — appending its ge
 `outerloop/BuilderPacks.withStepPrompt` — the same field-for-field pass-through this module's private
 `improve/Refiner.withPrompt` encodes, restated rather than called — and deploys the result through
 `eval/AgentSpecInvokerFactory`, so
-the packs are an improvement object now ([[what-the-pocs-prove]], `docs/04-poc-run-results.md` §7.5),
+the packs are an improvement object now ([[what-the-pocs-prove]], `docs/research/04-poc-run-results.md` §7.5),
 while the shipped build stays on the Java generators. The blanket form of that last claim — that no
-candidate changes what `smith build` does — is retracted in `docs/10-self-improvement.md`: two packs
+candidate changes what `smith build` does — is retracted in `docs/architecture/self-improvement-loop.md`: two packs
 declare `toolGroups: [validate]` in their step YAML, so a pack edit can move what a step can reach, and
 reach is no longer wholly a property of code a candidate cannot touch. What does stay fixed is the flow the
 shipped build runs, and the candidate's own reach: `improve/Refiner.withPrompt` copies the `toolGroups`
@@ -732,7 +763,7 @@ improvement loop improves a pack's *collaboration structure*: the operator rewri
 `pre`/`post` and the agent order through untouched.
 
 Three hygiene rules these packs live under were promoted into
-`docs/08-builder.md`, and they are enforced in three different places — which is
+`docs/architecture/builder.md`, and they are enforced in three different places — which is
 the part worth remembering, because one of them is not enforceable where you would look for it. A step that
 declares an input its prompt never interpolates is rejected by the format validator itself,
 `PROMPT_IGNORES_DECLARED_INPUT` (`smith-common/.../validation/AgentSpecValidator.java:280`) — the mirror of
@@ -763,8 +794,8 @@ own comment: the polymorphic `parts` of the background type is what cost POC 27 
 
 Offline tests cover the `BuilderAgent` compile/validate/write, the `RefinementLoop`, the
 `AgentSpecSecurityScanner` verdicts, the `LifecycleStamper`, the publishers (collision, no-push), the
-dual-candidate path (`DualCandidateBuildTest`, `CandidateRecommenderTest`, `ProcessRepairTest`,
-`SingleShotProcessSpecGeneratorTest`) and the model layer on mocks (`AiPromptRewriterTest`,
+dual-candidate path (`DualCandidateBuildTest`, `CandidateRecommenderTest`, `AgentsPackRepairTest`,
+`SingleShotAgentsPackGeneratorTest`) and the model layer on mocks (`AiPromptRewriterTest`,
 `AiSpecPromptCallerTest` — the latter proves the system prompt goes out separately and that a blank
 one is omitted) plus the `NoDirectModelRequestTest` guard. The live build (which calls the model) is
 endpoint-gated; `LiveBuildIntegrationTest` asserts the caller-visible outcome, not wire-level error

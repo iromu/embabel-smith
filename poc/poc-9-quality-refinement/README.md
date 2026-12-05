@@ -46,4 +46,4 @@ tagline spec scores **0%** on two tasks, the LLM rewrite adds "the tagline must 
 include the brand name", and the re-score is **100%**. This is the SkillAxe loop (doc 03 §5)
 working, and the same loop powers the POC 15 eval/refinement pane.
 
-See `docs/04-poc-run-results.md`.
+See `../../docs/research/04-poc-run-results.md`.

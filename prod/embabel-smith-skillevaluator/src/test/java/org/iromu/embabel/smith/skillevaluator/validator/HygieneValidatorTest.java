@@ -49,9 +49,7 @@ class HygieneValidatorTest {
 		Files.writeString(skill.resolve("SKILL.md"), "---\nname: skill\ndescription: test\n---\n");
 	}
 
-	// ------------------------------------------------------------------
 	// Test discovery (static only, never executes)
-	// ------------------------------------------------------------------
 
 	@ParameterizedTest
 	@MethodSource("payloadPaths")
@@ -153,9 +151,7 @@ class HygieneValidatorTest {
 		assertEquals(1, result.getSummary().getFilesScanned());
 	}
 
-	// ------------------------------------------------------------------
 	// Dead links
-	// ------------------------------------------------------------------
 
 	@Test
 	void detectsDeadLinks() throws IOException {
@@ -307,9 +303,7 @@ class HygieneValidatorTest {
 		assertEquals(List.of(), result.getErrors());
 	}
 
-	// ------------------------------------------------------------------
 	// Dependency audit
-	// ------------------------------------------------------------------
 
 	@Test
 	void detectsUnpinnedDependencies() throws IOException {

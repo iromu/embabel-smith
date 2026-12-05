@@ -39,9 +39,7 @@ class QualityScoreValidatorTest {
 	@TempDir
 	Path tmp;
 
-	// ------------------------------------------------------------------
 	// helpers
-	// ------------------------------------------------------------------
 
 	private Path skillDir(String name) throws IOException {
 		Path skill = tmp.resolve(name);
@@ -179,9 +177,7 @@ class QualityScoreValidatorTest {
 		return (List<Map<String, Object>>) result.getMetadata().get("quality_scores_all");
 	}
 
-	// ------------------------------------------------------------------
 	// score_to_grade
-	// ------------------------------------------------------------------
 
 	@ParameterizedTest
 	@CsvSource({ "95.0,A", "90.0,A", "89.9,B", "85.0,B", "80.0,B", "79.9,C", "70.0,C", "69.9,D", "60.0,D", "59.9,F",
@@ -190,9 +186,7 @@ class QualityScoreValidatorTest {
 		assertEquals(grade, QualityScoreValidator.scoreToGrade(score));
 	}
 
-	// ------------------------------------------------------------------
 	// Python float formatting helpers
-	// ------------------------------------------------------------------
 
 	@ParameterizedTest
 	@CsvSource({ "2.675,2.67", "0.125,0.12", "0.135,0.14", "1.005,1.0", "2.345,2.35", "98.25,98.25", "98.245,98.25",
@@ -237,9 +231,7 @@ class QualityScoreValidatorTest {
 		assertEquals("D", scores.grade());
 	}
 
-	// ------------------------------------------------------------------
 	// skill type detection
-	// ------------------------------------------------------------------
 
 	@Test
 	void detectsGuideOnly() throws IOException {
@@ -284,9 +276,7 @@ class QualityScoreValidatorTest {
 		assertEquals("hybrid", QualityScoreValidator.detectSkillType(skill));
 	}
 
-	// ------------------------------------------------------------------
 	// end-to-end scores (golden values from the upstream Python validator)
-	// ------------------------------------------------------------------
 
 	@Test
 	void highQualitySkillScoresWell() throws IOException {
@@ -404,9 +394,7 @@ class QualityScoreValidatorTest {
 		assertEquals("guide-only", detail.getMetadata().get("skill_type"));
 	}
 
-	// ------------------------------------------------------------------
 	// findings shape
-	// ------------------------------------------------------------------
 
 	@Test
 	void findingsCarryDimensionAndDeductionMetadata() throws IOException {
@@ -435,9 +423,7 @@ class QualityScoreValidatorTest {
 		assertTrue(severities.contains(Severity.LOW), "info-level deduction maps to LOW");
 	}
 
-	// ------------------------------------------------------------------
 	// expected headings come from the packaged config
-	// ------------------------------------------------------------------
 
 	@Test
 	void packagedHeaderDeductionsAndMessages() throws IOException {
@@ -482,8 +468,7 @@ class QualityScoreValidatorTest {
 		Map<String, Object> reliability = dimension(result, "reliability");
 		// The error-handling term lived in the troubleshooting section, so that deduction
 		// (10 points) goes with the three headings (5 points each). Reliability checks
-		// the
-		// mention before it walks the configured headings.
+		// the mention before it walks the configured headings.
 		assertEquals(75.0, num(reliability.get("score")), 1e-9);
 		assertEquals(4, num(reliability.get("issues_count")));
 		assertEquals(
@@ -492,9 +477,7 @@ class QualityScoreValidatorTest {
 				issues(result, "reliability").stream().map(i -> String.valueOf(i.get("message"))).toList());
 	}
 
-	// ------------------------------------------------------------------
 	// SKILL_SPEC fields
-	// ------------------------------------------------------------------
 
 	@Test
 	void missingMetadataAuthorIsAQualityWarning() throws IOException {
@@ -532,9 +515,7 @@ class QualityScoreValidatorTest {
 		assertTrue(messages(skill).contains("SKILL_SPEC recommended field missing: 'version'"));
 	}
 
-	// ------------------------------------------------------------------
 	// XML tags in frontmatter
-	// ------------------------------------------------------------------
 
 	private Path xmlSkill(String name, String description) throws IOException {
 		Path skill = skillDir(name);
@@ -627,9 +608,7 @@ class QualityScoreValidatorTest {
 			.contains("Name contains reserved word (anthropic, claude)"));
 	}
 
-	// ------------------------------------------------------------------
 	// README locality
-	// ------------------------------------------------------------------
 
 	@Test
 	void unreferencedReadmeIsAllowed() throws IOException {
@@ -725,9 +704,7 @@ class QualityScoreValidatorTest {
 		assertEquals(1, localResult.getGateFailures().size());
 	}
 
-	// ------------------------------------------------------------------
 	// argument-hint placeholders
-	// ------------------------------------------------------------------
 
 	static List<String> placeholderHints() {
 		return List.of("<file> [--strict]", "<bug_id>", "<CID>", "<payload-dir>", "<path>", "<user_id>",
@@ -890,9 +867,7 @@ class QualityScoreValidatorTest {
 				messages(skill).toString());
 	}
 
-	// ------------------------------------------------------------------
 	// efficiency: token estimates and repetition
-	// ------------------------------------------------------------------
 
 	@Test
 	void largeSkillIsAdvisoryButStillDeducts() throws IOException {
@@ -943,8 +918,8 @@ class QualityScoreValidatorTest {
 			Files.write(skill.resolve("SKILL.md"), content.getBytes(StandardCharsets.UTF_8));
 			Map<String, Object> found = metrics(validate(skill));
 			// Group 1 is the YAML between the delimiters with the newline that precedes
-			// the
-			// closing delimiter consumed by the match; group 2 is everything after it.
+			// the closing delimiter consumed by the match; group 2 is everything after
+			// it.
 			String yaml = frontmatter.replace("\n", newline);
 			String capturedFrontmatter = yaml.substring(0, yaml.length() - newline.length());
 			String capturedBody = body.replace("\n", newline);
@@ -1000,9 +975,7 @@ class QualityScoreValidatorTest {
 		assertTrue(found.contains("Instructions not in list format"), found.toString());
 	}
 
-	// ------------------------------------------------------------------
 	// reliability: error handling terms and script/lib markers
-	// ------------------------------------------------------------------
 
 	@ParameterizedTest
 	@ValueSource(strings = { "error", "errors", "exception", "invalid", "failure", "validate", "validation" })
@@ -1049,16 +1022,12 @@ class QualityScoreValidatorTest {
 				messages(result).toString());
 	}
 
-	// ------------------------------------------------------------------
 	// correctness: script-based and guide-only specifics
-	// ------------------------------------------------------------------
 
 	// Upstream's "scripts/ exists but contains no ..." and "No scripts/ or tools/
-	// directory
-	// found" deductions are unreachable: skill-type detection only reports script-based
-	// when at
-	// least one executable file sits in scripts/ or tools/. They are ported verbatim
-	// anyway.
+	// directory found" deductions are unreachable: skill-type detection only reports
+	// script-based when at least one executable file sits in scripts/ or tools/. They
+	// are ported verbatim anyway.
 
 	@Test
 	void nodeOnlySkillIsNotAskedForRunScript() throws IOException {
@@ -1136,9 +1105,7 @@ class QualityScoreValidatorTest {
 					.get("deduction"));
 	}
 
-	// ------------------------------------------------------------------
 	// references/ heuristics
-	// ------------------------------------------------------------------
 
 	@Test
 	void nonDescriptiveReferenceFilenameIsFlagged() throws IOException {
@@ -1174,9 +1141,7 @@ class QualityScoreValidatorTest {
 				messages(result).toString());
 	}
 
-	// ------------------------------------------------------------------
 	// discoverability wording heuristics
-	// ------------------------------------------------------------------
 
 	@Test
 	void personPhrasesDoNotMatchInsideWords() throws IOException {
@@ -1220,9 +1185,7 @@ class QualityScoreValidatorTest {
 		assertTrue(messages(skill).contains("Skill name very short: 'abc'"), messages(skill).toString());
 	}
 
-	// ------------------------------------------------------------------
 	// metadata contract
-	// ------------------------------------------------------------------
 
 	@Test
 	void resultRecordsThePackagedQualityConfig() throws IOException {
@@ -1272,9 +1235,7 @@ class QualityScoreValidatorTest {
 		assertEquals("warning", issue.get("severity"));
 	}
 
-	// ------------------------------------------------------------------
 	// validator identity
-	// ------------------------------------------------------------------
 
 	@Test
 	void validatorNameAndDescriptionMatchUpstream() {
@@ -1294,9 +1255,7 @@ class QualityScoreValidatorTest {
 		assertTrue(result.getGateFailures().get(0).contains("below the required 70/100"));
 	}
 
-	// ------------------------------------------------------------------
 	// vendored fixture
-	// ------------------------------------------------------------------
 
 	@Test
 	void vendoredTextAnalyzerFixturePassesTheGate() throws IOException {
@@ -1322,9 +1281,7 @@ class QualityScoreValidatorTest {
 		return Path.of("src/test/resources/fixtures", name).toAbsolutePath();
 	}
 
-	// ------------------------------------------------------------------
 	// helper primitives
-	// ------------------------------------------------------------------
 
 	@ParameterizedTest
 	@CsvSource({ "An Error occurred.,error,true", "This is errorless.,error,false", "myerror,error,false",

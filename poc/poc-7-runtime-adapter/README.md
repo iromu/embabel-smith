@@ -44,7 +44,7 @@ BUILDER_INPUT="Run the command: uname -s, and report the result" \
 
 POCs 7, 13, and 16 prove the three runtime bridges doc 03 §2.3 names — the "normal agent
 harness". This results section is **shared across their READMEs** (identical in each); the
-consolidated read is in `docs/04-poc-run-results.md` §7.2.
+consolidated read is in `../../docs/research/04-poc-run-results.md` §7.2.
 
 | bridge | POC | live evidence | LLM calls in the plan |
 | --- | --- | --- | --- |
@@ -66,4 +66,4 @@ registered via reflection on the mangled companion — integration friction a fi
 Java-friendly tool-group API would remove. See the shared results above for the other two bridges
 (POC 13, POC 16).
 
-See `docs/04-poc-run-results.md`.
+See `../../docs/research/04-poc-run-results.md`.

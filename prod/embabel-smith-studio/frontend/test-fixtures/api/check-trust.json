@@ -1,0 +1,8 @@
+{
+  "error": null,
+  "specName": "coding",
+  "tier": "standard",
+  "allowed": false,
+  "disallowedGroups": ["network"],
+  "declaredToolGroups": ["file", "math", "network"]
+}

@@ -94,9 +94,8 @@ class CodebaseCorpusTest {
 	@Test
 	void documentsCannotCrowdTheSourceOutOfTheCorpus() throws IOException {
 		// Sized so the documents fill their share almost exactly: that is the case where
-		// a
-		// source budget computed wrongly leaves the source out entirely, which is what a
-		// real repository with a large docs/ tree does.
+		// a source budget computed wrongly leaves the source out entirely, which is what
+		// a real repository with a large docs/ tree does.
 		for (int doc = 0; doc < 12; doc++) {
 			write("docs/guide" + doc + ".md", "d".repeat(19_900));
 		}

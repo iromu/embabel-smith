@@ -1,0 +1,14 @@
+stepType: action
+name: keyTrends
+description: "Extracts the five most significant market trends from the gathered intelligence"
+inputTypeNames:
+  - AnalysisSubject
+  - RawIntelligence
+outputTypeName: KeyTrendList
+prompt: |
+  Based on the following market intelligence, extract the 5 most significant
+  market trends affecting {{analysisSubject.subject}} in {{analysisSubject.region}}.
+  Return each as a concise single sentence inside the items list.
+
+  Intelligence:
+  {{rawIntelligence.content}}

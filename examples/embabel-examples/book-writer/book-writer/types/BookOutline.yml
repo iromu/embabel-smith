@@ -1,0 +1,12 @@
+---
+name: BookOutline
+description: "The book's title and its chapters in sequential order"
+ownProperties:
+  - name: title
+    type: string
+    description: "Title of the book"
+  - name: chapterOutlines
+    type: string
+    description: "The chapters in order, each a ChapterOutline carrying a title and a brief description of the topics and subtopics to be covered"
+parents: []
+creationPermitted: true

@@ -80,4 +80,4 @@ Retrieval is clean while specs are distinct (100% at every scale). Near-duplicat
 collapses text-similarity, and no text-similarity index cures it. Meaning-based methods all beat
 text-similarity, but the near-duplicates are near-identical in meaning too — so curation
 ([[spec-lifecycle]], applied in the POC 15 retrieval pane) is the real fix. See
-[[what-the-pocs-prove]] and `docs/04-poc-run-results.md` §7.1.
+[[what-the-pocs-prove]] and `docs/research/04-poc-run-results.md` §7.1.

@@ -236,8 +236,6 @@ public class CodeRiskValidator extends ValidatorBase {
 		return counts;
 	}
 
-	// ------------------------------------------------------------------ bandit
-
 	ValidationResult runBandit(Path skillPath) {
 		ValidationResult result = new ValidationResult();
 
@@ -431,8 +429,6 @@ public class CodeRiskValidator extends ValidatorBase {
 			default -> Severity.MEDIUM;
 		};
 	}
-
-	// ----------------------------------------------------------------- semgrep
 
 	ValidationResult runSemgrep(Path skillPath) {
 		ValidationResult result = new ValidationResult();
@@ -697,8 +693,6 @@ public class CodeRiskValidator extends ValidatorBase {
 		return refs.isEmpty() ? "" : " (" + String.join("; ", refs) + ")";
 	}
 
-	// ------------------------------------------------------- semgrep helpers
-
 	/**
 	 * Return the Semgrep error type name; JSON reports use a string or
 	 * {@code ["Name", ...]}.
@@ -826,8 +820,6 @@ public class CodeRiskValidator extends ValidatorBase {
 		return false;
 	}
 
-	// --------------------------------------------------- semgrep rules config
-
 	/**
 	 * Resolve the packaged Semgrep rules file: env override, then the classpath resource
 	 * (used in place when it is a {@code file:} resource, else copied to a temp file),
@@ -874,8 +866,6 @@ public class CodeRiskValidator extends ValidatorBase {
 		}
 	}
 
-	// -------------------------------------------------------- install hints
-
 	static String banditInstallHint() {
 		return "Bundled with SkillEvaluator — reinstall with: "
 				+ "uv tool install --reinstall \"skillevaluator @ git+https://github.com/NVIDIA/SkillEvaluator.git\"";
@@ -884,8 +874,6 @@ public class CodeRiskValidator extends ValidatorBase {
 	static String semgrepInstallHint() {
 		return "Optional; install separately with: brew install semgrep (macOS) or uv tool install semgrep";
 	}
-
-	// ------------------------------------------------------------ json/jvm helpers
 
 	/**
 	 * Port of {@code parse_json_output}: parsed JSON or null when it cannot be parsed.
@@ -1120,8 +1108,6 @@ public class CodeRiskValidator extends ValidatorBase {
 		}
 
 	}
-
-	// ----------------------------------------------------------- CLI tool impl
 
 	/**
 	 * Default {@link ScannerTool}: resolves the executable like Python's

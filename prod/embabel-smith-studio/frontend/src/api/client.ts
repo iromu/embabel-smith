@@ -4,9 +4,8 @@
  */
 
 /**
- * The single `fetch` site for the studio (change 06). Every pane goes through this module, so the
- * request shaping and response parsing live in one place that the tests can mock `fetch` against
- * once. Each exported method is one backend endpoint, typed by the DTOs in {@link ./types}.
+ * The single `fetch` site for the studio: every pane goes through here, so tests mock `fetch` once.
+ * Each exported method is one backend endpoint, typed by the DTOs in {@link ./types}.
  */
 
 import { ref } from 'vue'
@@ -21,6 +20,9 @@ import type {
   CandidateInfo,
   ComposeRequest,
   ComposeResponse,
+  CostSettings,
+  CostSettingsSaveRequest,
+  CostSettingsSaveResponse,
   DiscoveryRecord,
   DiscoverRequest,
   DiscoverResponse,
@@ -50,6 +52,7 @@ import type {
   SecurityResponse,
   SimulateRequest,
   SimulateResponse,
+  SkillInfo,
   SourceInfo,
   StatusInfo,
   StoredPackInfo,
@@ -60,6 +63,7 @@ import type {
   TraceInfo,
   TrustRequest,
   TrustResponse,
+  UploadPackResponse,
 } from './types'
 
 /** A non-2xx response is a hard failure; the pane surfaces the thrown message. */
@@ -107,7 +111,6 @@ async function download(path: string): Promise<Blob> {
   return res.blob()
 }
 
-// ---- Model-run timer -------------------------------------------------------
 /**
  * Shared state for the live timer that runs while a model-launching call is in flight. It lives
  * here because this module is the single `fetch` site: wrapping the model calls in one place means
@@ -169,14 +172,12 @@ async function withModelTimer<T>(label: string, call: () => Promise<T>): Promise
   }
 }
 
-// ---- Global status ---------------------------------------------------------
 /** Whether a model endpoint is resolvable, and which default model it would use. */
 export const getStatus = (): Promise<StatusInfo> => get<StatusInfo>('/api/status')
 
 /** The models the platform can run, for the panes' model selector. */
 export const listModels = (): Promise<ModelCatalog> => get<ModelCatalog>('/api/models')
 
-// ---- Sources / packs / goals (offline) -------------------------------------
 export const listSources = (): Promise<SourceInfo[]> => get<SourceInfo[]>('/api/sources')
 export const listPacks = (source: string): Promise<PackInfo[]> =>
   get<PackInfo[]>(`/api/packs?source=${encodeURIComponent(source)}`)
@@ -184,15 +185,12 @@ export const listPacks = (source: string): Promise<PackInfo[]> =>
 export const listGoals = (source: string): Promise<string[]> =>
   get<string[]>(`/api/goals?source=${encodeURIComponent(source)}`)
 
-// ---- Run (endpoint-gated) ---------------------------------------------------
 export const run = (req: RunRequest): Promise<RunResponse> =>
   withModelTimer('Run', () => post<RunResponse>('/api/run', req))
 
-// ---- Build (endpoint-gated) -------------------------------------------------
 export const build = (req: BuildRequest): Promise<BuildResponse> =>
   withModelTimer('Build', () => post<BuildResponse>('/api/build', req))
 
-// ---- Compose (offline) ------------------------------------------------------
 export const compose = (req: ComposeRequest): Promise<ComposeResponse> =>
   post<ComposeResponse>('/api/compose', req)
 
@@ -206,7 +204,6 @@ export const discover = (req: DiscoverRequest): Promise<DiscoverResponse> =>
 export const extract = (req: ExtractRequest): Promise<ExtractResponse> =>
   withModelTimer('Extract', () => post<ExtractResponse>('/api/extract', req))
 
-// ---- Durable store (offline) -----------------------------------------------
 export const listStoredPacks = (): Promise<StoredPackInfo[]> =>
   get<StoredPackInfo[]>('/api/store/packs')
 export const loadStoredPack = (name: string): Promise<StoredPackResponse> =>
@@ -221,30 +218,46 @@ export const downloadPackZip = (name: string): Promise<Blob> =>
 /** Import a valid agent-spec directory from the server filesystem into the database. */
 export const importPack = (req: ImportPackRequest): Promise<ImportPackResponse> =>
   post<ImportPackResponse>('/api/store/packs/import', req)
+/**
+ * Upload a folder picked on the local computer into the database. Each `files` part carries the file's
+ * path relative to the picked folder as its filename, and `prefix` names the leading segment to strip,
+ * so the backend can group the files into packs. No `Content-Type` is set: the boundary belongs to the
+ * browser. A non-2xx throws like every other call here, and the caller that reports it is the loader.
+ */
+export const uploadPackFiles = (form: FormData): Promise<UploadPackResponse> =>
+  request<UploadPackResponse>('/api/store/packs/upload', { method: 'POST', body: form })
 
-// ---- Storage settings -------------------------------------------------------
+/** The skills published on disk, as the builder's own loader reads that directory. */
+export const listSkills = (): Promise<SkillInfo[]> => get<SkillInfo[]>('/api/skills')
+
 export const getStorageSettings = (): Promise<StorageSettings> =>
   get<StorageSettings>('/api/storage-settings')
 /** Validates the endpoint and rebinds on success; the previous binding is kept on failure. */
 export const saveStorageSettings = (req: StorageSettingsSaveRequest): Promise<StorageSettingsSaveResponse> =>
   put<StorageSettingsSaveResponse>('/api/storage-settings', req)
 
-// ---- Eval (endpoint-gated) --------------------------------------------------
+/**
+ * The price per step-call, in US dollars, keyed by model. An empty map is the answer of a studio
+ * where nothing has been configured yet, and the views treat it as "no money to show" rather than
+ * as every model being free.
+ */
+export const getCostSettings = (): Promise<CostSettings> => get<CostSettings>('/api/cost-settings')
+/** Replaces the whole map; a model missing from `prices` is unpriced, not free. */
+export const saveCostSettings = (req: CostSettingsSaveRequest): Promise<CostSettingsSaveResponse> =>
+  put<CostSettingsSaveResponse>('/api/cost-settings', req)
+
 export const evaluate = (req: EvalRequest): Promise<EvalResponse> =>
   withModelTimer('Evaluate', () => post<EvalResponse>('/api/eval', req))
 
-// ---- Security / Trust (offline) ---------------------------------------------
 export const scan = (req: SecurityRequest): Promise<SecurityResponse> =>
   post<SecurityResponse>('/api/security', req)
 export const checkTrust = (req: TrustRequest): Promise<TrustResponse> =>
   post<TrustResponse>('/api/trust', req)
 
-// ---- Retrieve (offline) ----------------------------------------------------
 /** Rank a source's packs against a task. No model call, so no timer wrapper. */
 export const retrieve = (req: RetrieveRequest): Promise<RetrieveResponse> =>
   post<RetrieveResponse>('/api/retrieve', req)
 
-// ---- Remote bridges --------------------------------------------------------
 /**
  * Probe every configured bridge. A sidecar that is not running comes back as an unreachable entry
  * in a successful response, so the pane renders it as a state rather than a failed request.
@@ -254,11 +267,9 @@ export const listBridges = (): Promise<BridgesResponse> => get<BridgesResponse>(
 export const executeRemote = (req: RemoteExecuteRequest): Promise<RemoteExecuteResponse> =>
   post<RemoteExecuteResponse>('/api/remote/execute', req)
 
-// ---- Traces (offline) -------------------------------------------------------
 export const traces = (spec: string, limit = 100): Promise<TraceInfo[]> =>
   get<TraceInfo[]>(`/api/traces?spec=${encodeURIComponent(spec)}&limit=${limit}`)
 
-// ---- Improvement loop -------------------------------------------------------
 export const listCandidates = (): Promise<CandidateInfo[]> =>
   get<CandidateInfo[]>('/api/improve/candidates')
 export const approveCandidate = (id: string): Promise<ApproveResponse> =>

@@ -13,7 +13,7 @@ import com.embabel.smith.builder.core.AiSpecPromptCaller;
 import com.embabel.smith.builder.core.BuildTarget;
 import com.embabel.smith.builder.core.BuilderAgent;
 import com.embabel.smith.builder.core.GenerationTechnique;
-import com.embabel.smith.builder.core.SingleShotProcessSpecGenerator;
+import com.embabel.smith.builder.core.SingleShotAgentsPackGenerator;
 import com.embabel.smith.builder.eval.AgentSpecInvokerFactory;
 import com.embabel.smith.builder.eval.AiPromptRewriter;
 import com.embabel.smith.builder.eval.EvalTask;
@@ -135,8 +135,7 @@ class LiveExampleBuildTest {
 		// maxRefine 0: this asserts the published shape, not the lift gate, and each
 		// refinement round is paid for in model calls. minLift 0.0 is the product default
 		// — any lift that beats the baseline publishes — so the gate is left as the
-		// product
-		// runs it rather than loosened for the test.
+		// product runs it rather than loosened for the test.
 		BuildOptions options = new BuildOptions(0, BuildOptions.DEFAULT_SCORE_GATE, false, false,
 				GenerationTechnique.SINGLE_SHOT, BuildTarget.SKILL, 0.0);
 		// The wiring BuildCommand.newSkillService() builds with, so the live run
@@ -175,7 +174,7 @@ class LiveExampleBuildTest {
 		// The wiring the CLI builds with, so the live run exercises the dual-candidate
 		// pipeline rather than a configuration no product path uses.
 		AgentSpecInvokerFactory invokers = new AgentSpecInvokerFactory(this.platform);
-		return new BuilderService(agent, invokers, invokers, new SingleShotProcessSpecGenerator(this.ai),
+		return new BuilderService(agent, invokers, invokers, new SingleShotAgentsPackGenerator(this.ai),
 				new AiPromptRewriter(this.ai),
 				List.of(new EvalTask("runs-and-produces-output", "Describe your use case.", "")));
 	}

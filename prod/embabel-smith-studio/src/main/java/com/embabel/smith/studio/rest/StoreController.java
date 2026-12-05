@@ -18,6 +18,7 @@ import java.util.zip.ZipOutputStream;
 import com.embabel.smith.common.io.AgentSpecReader;
 import com.embabel.smith.common.io.AgentSpecWriter;
 import com.embabel.smith.common.model.AgentSpec;
+import com.embabel.smith.studio.generate.FlowValidator;
 import com.embabel.smith.studio.rest.dto.DiscoveryRecordDto;
 import com.embabel.smith.studio.rest.dto.ImportPackRequest;
 import com.embabel.smith.studio.rest.dto.ImportPackResponse;
@@ -79,6 +80,10 @@ public class StoreController {
 		AgentSpec pack = request.pack();
 		if (pack == null || pack.name() == null || pack.name().isBlank()) {
 			return SavePackResponse.failed("No pack to save.");
+		}
+		String goalProblem = FlowValidator.goalOutputIssue(pack);
+		if (goalProblem != null) {
+			return SavePackResponse.failed(goalProblem);
 		}
 		try {
 			return SavePackResponse.of(this.store.savePack(pack).name());
@@ -147,6 +152,10 @@ public class StoreController {
 		}
 		if (pack.name() == null || pack.name().isBlank()) {
 			return ImportPackResponse.failed("The agent-spec directory has no pack name.");
+		}
+		String goalProblem = FlowValidator.goalOutputIssue(pack);
+		if (goalProblem != null) {
+			return ImportPackResponse.failed(goalProblem);
 		}
 		try {
 			return ImportPackResponse.of(this.store.savePack(pack).name());

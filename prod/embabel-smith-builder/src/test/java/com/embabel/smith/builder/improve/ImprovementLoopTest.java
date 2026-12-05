@@ -407,8 +407,7 @@ class ImprovementLoopTest {
 		boolean[] refined = { false };
 		List<Publishable> published = new ArrayList<>();
 		// The failing invoker scores 0.0 on the "pass" task (below the 0.9 baseline), so
-		// the
-		// degraded pack retires; the recording rewriter proves the refiner is never
+		// the degraded pack retires; the recording rewriter proves the refiner is never
 		// reached.
 		ImprovementLoop loop = new ImprovementLoop(source, store, (current, feedback) -> {
 			refined[0] = true;

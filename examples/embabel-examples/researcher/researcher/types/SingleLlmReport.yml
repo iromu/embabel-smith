@@ -1,0 +1,12 @@
+---
+name: SingleLlmReport
+description: "A research report produced by one named model"
+ownProperties:
+  - name: report
+    type: string
+    description: "The research report produced by the model"
+  - name: model
+    type: string
+    description: "The model that produced the report"
+parents: []
+creationPermitted: true

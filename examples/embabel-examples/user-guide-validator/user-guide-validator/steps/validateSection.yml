@@ -1,0 +1,28 @@
+---
+stepType: action
+name: validateSection
+description: "Judge the top-ranked guide section PASS or FAIL and report the verdict"
+inputTypeNames:
+  - UserGuideQuery
+  - GuideSections
+outputTypeName: ValidationReport
+prompt: |
+  You are a technical reviewer for the Embabel Agent Framework documentation.
+
+  Validate this User Guide section on the topic "{{userGuideQuery.topic}}".
+  The ranked sections are below; validate the first, most relevant one, at its own page under
+  https://docs.embabel.com/# followed by its anchor fragment.
+
+      {{guideSections.sections}}
+
+  Decide PASS or FAIL:
+  - PASS: the section exists and contains no outright factual errors or broken code.
+    Incomplete coverage, missing detail, or stylistic weaknesses are NOT grounds for FAIL.
+  - FAIL: the section contains demonstrably wrong facts, non-existent API names,
+    or broken code examples that would actively mislead a developer.
+
+  Return a ValidationReport with:
+  - sectionTitle : the section title above
+  - passed       : true for PASS, false for FAIL
+  - summary      : one or two sentences giving the verdict only.
+                   Do NOT suggest improvements. Do NOT list issues.

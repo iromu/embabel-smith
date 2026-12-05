@@ -55,10 +55,9 @@ class SkillGeneratorTest {
 	@Test
 	void aDescriptionWithYamlMetacharactersStillLoadsFromTheRenderedFrontmatter() {
 		// The description is model text written into YAML frontmatter, so a colon, a hash
-		// or a
-		// newline — all ordinary prose for a model — must not yield a published SKILL.md
-		// that no
-		// loader can read. The validator sees the field; this checks the artifact.
+		// or a newline — all ordinary prose for a model — must not yield a published
+		// SKILL.md that no loader can read. The validator sees the field; this checks the
+		// artifact.
 		String tricky = "Handle chilled receipts: reject a breach (#1),\nthen escalate to quality.";
 		String canned = "{\"description\": \"Handle chilled receipts: reject a breach (#1),\\nthen escalate to quality.\","
 				+ " \"body\": \"## Workflow\\n1. Read the temperature record.\\n\"}";
@@ -92,8 +91,7 @@ class SkillGeneratorTest {
 	void theNameIsFixedByTheDescriptionAndTheModelSeesBoth() {
 		List<String> users = new ArrayList<>();
 		// The model tries to name the skill itself; the caller-supplied name wins,
-		// because it
-		// is the name the folder and the collision gate are keyed on.
+		// because it is the name the folder and the collision gate are keyed on.
 		SpecPromptCaller caller = (system, user) -> {
 			users.add(user);
 			return "{\"name\": \"hijacked-name\", \"description\": \"d\", \"body\": \"b\"}";
@@ -145,8 +143,7 @@ class SkillGeneratorTest {
 		new SkillGenerator(caller, "sys").generate("cold-store-goods-receipt", DESCRIPTION, List.of());
 
 		// The redraft entry point is additive: with no findings to fix, the request is
-		// the
-		// one the two-argument generate has always sent.
+		// the one the two-argument generate has always sent.
 		assertThat(users.get(0)).doesNotContain("<findings>").contains("<document>\n" + DESCRIPTION + "\n</document>");
 	}
 
@@ -165,9 +162,8 @@ class SkillGeneratorTest {
 		new SkillGenerator(caller, "sys").generate("cold-store-goods-receipt", DESCRIPTION, findings);
 
 		// A pathological draft can report findings without limit; the prompt bound is
-		// what
-		// stops that from becoming an unbounded request. The count is quoted so the model
-		// is not told the quoted list was the whole verdict.
+		// what stops that from becoming an unbounded request. The count is quoted so the
+		// model is not told the quoted list was the whole verdict.
 		String block = users.get(0);
 		block = block.substring(block.indexOf("<findings>"), block.indexOf("</findings>"));
 		assertThat(block.lines().filter((line) -> line.startsWith("[SCHEMA-HIGH]")).count())
@@ -188,8 +184,7 @@ class SkillGeneratorTest {
 			assertThat(script.content()).isEqualTo("console.log(Number(stdin) > 4);\n");
 		});
 		// The scripts are files in the folder, not part of SKILL.md — which is what lets
-		// a
-		// script-carrying skill keep the frontmatter the validator already accepts.
+		// a script-carrying skill keep the frontmatter the validator already accepts.
 		assertThat(skill.toSkillMd()).doesNotContain("scripts");
 	}
 
@@ -204,8 +199,7 @@ class SkillGeneratorTest {
 	void aModelThatDropsTheScriptsFolderPrefixStillWritesIntoIt() {
 		// The folder is the format's, not the model's to choose: the name is reduced to a
 		// file and addressed under scripts/, so neither "totals.js" nor "../totals.js"
-		// can
-		// put a file anywhere else in the published folder.
+		// can put a file anywhere else in the published folder.
 		String declaredElsewhere = "{\"description\": \"d\", \"body\": \"b\", \"scripts\": ["
 				+ "{\"path\": \"../outside/totals.js\", \"content\": \"console.log(1);\"}]}";
 
@@ -218,8 +212,7 @@ class SkillGeneratorTest {
 	@Test
 	void aScriptThatIsNotJavaScriptStopsTheBuildRatherThanVanishing() {
 		// Dropping it quietly would publish a body that tells the agent to run a file
-		// that
-		// was never written, and the engine could not run it either way.
+		// that was never written, and the engine could not run it either way.
 		String notJs = "{\"description\": \"d\", \"body\": \"b\", \"scripts\": ["
 				+ "{\"path\": \"scripts/notes.md\", \"content\": \"do the thing\"}]}";
 
@@ -231,10 +224,9 @@ class SkillGeneratorTest {
 	@Test
 	void aScriptCarryingNoSourceIsNotPublishedAsTheStringNull() {
 		// A model can omit the content member or set it to null, and a JSON null's own
-		// text is
-		// the four characters "null" — which would publish as a runnable file that runs
-		// to a syntax error. Both spellings of "no source" are the blank case the
-		// generator already skips, not a script.
+		// text is the four characters "null" — which would publish as a runnable file
+		// that runs to a syntax error. Both spellings of "no source" are the blank case
+		// the generator already skips, not a script.
 		String explicitNull = "{\"description\": \"d\", \"body\": \"b\", \"scripts\": ["
 				+ "{\"path\": \"scripts/totals.js\", \"content\": null}]}";
 		String absentContent = "{\"description\": \"d\", \"body\": \"b\", \"scripts\": ["

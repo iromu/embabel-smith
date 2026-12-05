@@ -1,0 +1,18 @@
+---
+name: GuideSection
+description: "A single section of the Embabel User Guide that is relevant to a query"
+ownProperties:
+  - name: title
+    type: string
+    description: "Human-readable section heading, e.g. \"3.2 Agent Process Flow\""
+  - name: anchor
+    type: string
+    description: "Anchor fragment as it appears in the guide URL, e.g. \"agent-process-flow\""
+  - name: summary
+    type: string
+    description: "One-paragraph summary of what this section covers"
+  - name: hasContent
+    type: boolean
+    description: "always set to true - sections in the known guide list are confirmed to have content"
+parents: []
+creationPermitted: true

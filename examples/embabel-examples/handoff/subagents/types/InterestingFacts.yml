@@ -1,0 +1,8 @@
+name: InterestingFacts
+description: "The interesting facts found about the person"
+ownProperties:
+  - name: facts
+    type: string
+    description: "The list of facts, one per entry in the source (a list of strings, flattened to a string)"
+parents: []
+creationPermitted: true

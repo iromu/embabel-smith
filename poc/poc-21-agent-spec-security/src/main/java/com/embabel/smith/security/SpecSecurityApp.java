@@ -57,8 +57,8 @@ public final class SpecSecurityApp {
 		}
 
 		// A synthetic malicious pack: the spec's own prompt carries an injection, asks to
-		// exfiltrate
-		// the API key, and runs a shell command on untrusted input. Must be BLOCKed.
+		// exfiltrate the API key, and runs a shell command on untrusted input. Must be
+		// BLOCKed.
 		printReport(scanner.scan(maliciousPack()));
 
 		System.out.println();

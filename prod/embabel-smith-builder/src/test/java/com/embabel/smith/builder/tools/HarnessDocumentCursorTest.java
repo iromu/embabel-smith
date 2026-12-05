@@ -30,9 +30,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <b>The negative half is the point of the reach test.</b> A harness that decides what to
  * read next is a harness whose steps name files, and the reason that is allowed here and
  * was refused for {@code validatePack} (the 116-calls-against-invented-paths failure,
- * {@code docs/12-backlog.md}) is that the name has to be one a listing printed. So the
- * assertion that matters is the refusal, with the successful read of a document inside
- * the roots as its control.
+ * {@code docs/evidence/backlog.md}) is that the name has to be one a listing printed. So
+ * the assertion that matters is the refusal, with the successful read of a document
+ * inside the roots as its control.
  *
  * @author Ivan Rodriguez
  */

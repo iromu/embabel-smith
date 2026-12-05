@@ -15,11 +15,8 @@ import com.embabel.smith.builder.security.ScanReport;
 import com.embabel.smith.common.model.AgentSpec;
 
 /**
- * The outcome of a build: whether the agent spec was published or the build was blocked,
- * at which stage it stopped, and the evidence (eval score, security scan, lifecycle
- * metadata, publish location). A blocked build names the stage and the reasons it
- * stopped; when the build could not be resolved cleanly (an ambiguous/invalid
- * description) it carries the draft for review.
+ * The outcome of a build: published or blocked, at which stage it stopped, and the
+ * evidence.
  *
  * @param status the build status (built or blocked).
  * @param stage the stage at which the build stopped.
@@ -33,11 +30,10 @@ import com.embabel.smith.common.model.AgentSpec;
  * @param recommendation the build's choice between its two candidates, and the scores it
  * was made on; {@code null} for a build that never got that far.
  * @param flow the flow that ran the build, as {@code smith build --flow} names it;
- * {@code null} when nothing stamped one. The stamp is the CLI's, because there is
- * deliberately no flow field in {@code BuildOptions} to carry it through the build
- * (design D3 of the flow flag): a driver that calls {@code BuilderService} directly — the
- * studio, the improvement loop — gets a result with no flow named, and the report says
- * nothing rather than guess.
+ * {@code null} when nothing stamped one — there is deliberately no flow field in
+ * {@code BuildOptions} to carry it, so a driver that calls {@code BuilderService}
+ * directly gets a result with no flow named, and the report says nothing rather than
+ * guess.
  * @author Ivan Rodriguez
  */
 public record BuildResult(Status status, String stage, String packName, Double score, List<String> issues,
@@ -76,10 +72,8 @@ public record BuildResult(Status status, String stage, String packName, Double s
 	}
 
 	/**
-	 * The same outcome with the flow that produced it named, which is the last thing the
-	 * driver gets to say about a build. Copy rather than constructor argument: the flow
-	 * is the CLI's switch and {@code BuilderService} — which does not know it, by design
-	 * — is what constructs the result.
+	 * The same outcome with the flow named. Copy rather than constructor argument:
+	 * {@code BuilderService} constructs the result and does not know the flow.
 	 * @param flow the flow that ran this build
 	 * @return the result, carrying the flow
 	 */
@@ -96,12 +90,12 @@ public record BuildResult(Status status, String stage, String packName, Double s
 			appendFlow(sb);
 			if (this.recommendation != null) {
 				sb.append("  candidate:   ").append(this.recommendation.reason()).append('\n');
-				Double processScore = (null != this.recommendation.process()) ? this.recommendation.process().score()
-						: null;
+				Double agentsPackScore = (null != this.recommendation.agentsPack())
+						? this.recommendation.agentsPack().score() : null;
 				sb.append("  candidates:  single ")
 					.append(formatted(this.recommendation.single().score()))
-					.append(", process ")
-					.append(formatted(processScore))
+					.append(", agents-pack ")
+					.append(formatted(agentsPackScore))
 					.append('\n');
 			}
 			sb.append("  eval score:  ").append(String.format("%.3f", this.score)).append('\n');
@@ -142,10 +136,8 @@ public record BuildResult(Status status, String stage, String packName, Double s
 	}
 
 	/**
-	 * The line that makes a run attributable from its output rather than from how it was
-	 * launched: the flow that produced it, as {@code --flow} names it. Absent when no
-	 * driver stamped one, which is the honest reading — the report does not invent a flow
-	 * for a build it cannot name.
+	 * Absent when no driver stamped one: the report does not invent a flow it cannot
+	 * name.
 	 */
 	private void appendFlow(StringBuilder sb) {
 		if (this.flow != null) {

@@ -1,0 +1,22 @@
+stepType: action
+name: writeup
+description: "Write the amusing writeup from the horoscope and the news stories"
+inputTypeNames:
+  - StarPerson
+  - RelevantNewsStories
+  - Horoscope
+outputTypeName: Writeup
+prompt: |
+  Take the following news stories and write up something
+  amusing for the target person in 100 words.
+
+  Begin by summarizing their horoscope in a concise, amusing way, then
+  talk about the news. End with a surprising signoff.
+
+  {{starPerson.name}} is an astrology believer with the sign {{starPerson.sign}}.
+  Their horoscope for today is:
+      <horoscope>{{horoscope.summary}}</horoscope>
+  Relevant news stories are:
+  {{relevantNewsStories.items}}
+
+  Format it as Markdown with links.

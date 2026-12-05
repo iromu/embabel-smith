@@ -60,8 +60,7 @@ class ArchiveRetainsLosersTest {
 		FrozenTaskSet tasks = OuterLoopFixtures.frozenTasks();
 		PolicyImprover gen1 = PolicyImprover.surviving(PolicyPrompt.frozenSeed());
 		// Generation 1's unchanged policy wins outright; generation 2's improver is
-		// derived
-		// from it and every variant that improver proposes scores below it.
+		// derived from it and every variant that improver proposes scores below it.
 		Map<String, String[]> gen1Passing = Map.of("SEED", ALL, "KEYWORD_INSTEAD_OF_PREFIX", ONE, "DROP_EXCLUSION", ONE,
 				"DROP_TRIGGER", ONE, "ADD_LATENCY_TRIGGER", ONE);
 		Map<String, String[]> gen2Passing = Map.of("SEED", ONE, "KEYWORD_INSTEAD_OF_PREFIX", ONE, "DROP_EXCLUSION", ONE,

@@ -1,0 +1,11 @@
+name: SwotEntry
+description: "A single SWOT observation"
+ownProperties:
+  - name: category
+    type: string
+    description: "One of: Strength, Weakness, Opportunity, Threat"
+  - name: description
+    type: string
+    description: "Concise description of this SWOT item"
+parents: []
+creationPermitted: true

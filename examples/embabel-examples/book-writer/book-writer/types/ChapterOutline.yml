@@ -1,0 +1,12 @@
+---
+name: ChapterOutline
+description: "One entry of a book outline: a chapter title and what it covers"
+ownProperties:
+  - name: title
+    type: string
+    description: "Title of the chapter"
+  - name: content
+    type: string
+    description: "Brief description highlighting the topics and subtopics the chapter covers"
+parents: []
+creationPermitted: true

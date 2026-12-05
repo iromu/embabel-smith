@@ -1,0 +1,8 @@
+name: RawIntelligence
+description: "The raw intelligence summary gathered by the web search. Stands in for the String the source returns and passes between actions"
+ownProperties:
+  - name: content
+    type: string
+    description: "Detailed raw intelligence summary of at least 400 words"
+parents: []
+creationPermitted: true

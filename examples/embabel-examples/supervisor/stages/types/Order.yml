@@ -1,0 +1,11 @@
+name: Order
+description: "The food order taken from the request"
+ownProperties:
+  - name: dish
+    type: string
+    description: "The dish ordered"
+  - name: quantity
+    type: integer
+    description: "How many of the dish were ordered"
+parents: []
+creationPermitted: true

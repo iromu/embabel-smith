@@ -1,0 +1,8 @@
+name: Choice
+description: "The adventure the user chose"
+ownProperties:
+  - name: choice
+    type: string
+    description: "The user's choice"
+parents: []
+creationPermitted: true

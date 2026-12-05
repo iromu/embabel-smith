@@ -130,14 +130,11 @@ class EvalRunnerScriptArmTest {
 		LlmReference withSkill = model.references().get(0);
 		assertThat(withSkill).as("the with-skill arm carries the skill as a reference").isNotNull();
 		// The folder behind it really loaded: the skill activates and its body comes
-		// back,
-		// so the missing-or-present tool below is a decision and not an unloaded pack.
-		// Both
-		// are read after the run finished, which is also the assertion that the host's
-		// scratch folder outlived the call: Embabel lists a skill's scripts from disk
-		// when
-		// it builds a request, so a host that deleted its folder at the end of the run
-		// would report this list empty while the skill still activated.
+		// back, so the missing-or-present tool below is a decision and not an unloaded
+		// pack. Both are read after the run finished, which is also the assertion that
+		// the host's scratch folder outlived the call: Embabel lists a skill's scripts
+		// from disk when it builds a request, so a host that deleted its folder at the
+		// end of the run would report this list empty while the skill still activated.
 		assertThat(activate(withSkill)).contains("Read the carrier temperature record");
 		assertThat(toolNames(withSkill)).contains(SCRIPT_TOOL);
 	}
@@ -150,8 +147,7 @@ class EvalRunnerScriptArmTest {
 
 		// The containment half of the switch, on the builder's own path rather than a
 		// reader's: the host is installed and the reference is attached either way, so
-		// the
-		// script stays text purely because Embabel filters a skill's scripts by the
+		// the script stays text purely because Embabel filters a skill's scripts by the
 		// engine's supportedLanguages(). The skill still loaded and still activated, so
 		// this is not a folder that failed to read.
 		assertThat(model.references().get(0)).isNotNull();
@@ -257,8 +253,8 @@ class EvalRunnerScriptArmTest {
 
 		private List<LlmReference> references() {
 			// An ArrayList on purpose: an arm that attached nothing is recorded as a
-			// null,
-			// and List.copyOf refuses to hold the very absence these tests are about.
+			// null, and List.copyOf refuses to hold the very absence these tests are
+			// about.
 			return new ArrayList<>(this.references);
 		}
 

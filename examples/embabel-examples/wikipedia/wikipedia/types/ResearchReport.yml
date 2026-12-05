@@ -1,0 +1,12 @@
+---
+name: ResearchReport
+description: "The summary of what Wikipedia says about the subject within the focus area"
+ownProperties:
+  - name: subject
+    type: string
+    description: "The subject researched"
+  - name: summary
+    type: string
+    description: "The summary of the research, in the requested number of words"
+parents: []
+creationPermitted: true

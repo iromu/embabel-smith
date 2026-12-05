@@ -1,0 +1,6 @@
+---
+stepType: goal
+name: goatDescriptionWritten
+description: "Write a description of a goat"
+outputTypeName: Goat
+export: true

@@ -52,8 +52,6 @@ class SecurityValidatorTest {
 	@TempDir
 	Path tmp;
 
-	// ------------------------------------------------------------- fixtures
-
 	/** A skill directory the folder walker will find. */
 	private Path skill(String name) throws IOException {
 		Path dir = tmp.resolve(name);
@@ -130,8 +128,6 @@ class SecurityValidatorTest {
 		return haystack.stream().anyMatch(item -> item.contains(needle));
 	}
 
-	// ------------------------------------------------------------ identity
-
 	@Test
 	void nameAndDescriptionMatchUpstream() throws IOException {
 		SecurityValidator validator = new SecurityValidator(new FakeEngine(new ValidationResult()));
@@ -158,8 +154,6 @@ class SecurityValidatorTest {
 	void defaultEngineIsTheSkillspectorCli() {
 		assertTrue(new SecurityValidator().getScanner() instanceof SkillspectorSecurityScanner);
 	}
-
-	// ------------------------------------------------------- single-skill pass
 
 	/**
 	 * {@code validate()} is the {@code security} command: the scanner stage, nothing
@@ -231,8 +225,6 @@ class SecurityValidatorTest {
 		// A scanner that never ran has no version to report.
 		assertTrue(result.getScanners().isEmpty());
 	}
-
-	// ------------------------------------------------------------ folder scan
 
 	/** Every skill under a folder is scanned and reported under its own name. */
 	@Test

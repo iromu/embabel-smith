@@ -73,8 +73,7 @@ class DistinctAnswerGuardTest {
 		Path resources = evidenceTree();
 
 		// The same launcher, the same guard, the same two first tasks: nothing to refuse,
-		// so
-		// the pass goes on and scores the variants it declared.
+		// so the pass goes on and scores the variants it declared.
 		assertThatCode(() -> OuterLoopProcess.runPass(resources, varying(calls), this.dir.resolve("work")))
 			.doesNotThrowAnyException();
 		assertThat(calls.get()).as("the run went on past the two answers the guard looks at").isGreaterThan(2);

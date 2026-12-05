@@ -1,0 +1,14 @@
+stepType: action
+name: competitorInsights
+description: "Identifies the top four competitors or comparable entities from the gathered intelligence"
+inputTypeNames:
+  - AnalysisSubject
+  - RawIntelligence
+outputTypeName: CompetitorInsightList
+prompt: |
+  Based on the following market intelligence, identify the top 4 competitors
+  or comparable entities for {{analysisSubject.subject}} in {{analysisSubject.region}}.
+  For each, provide a notable recent development or strategic positioning insight.
+
+  Intelligence:
+  {{rawIntelligence.content}}

@@ -67,4 +67,4 @@ repeatable and offline-pinned; the live re-eval scores behaviour, so its verdict
 model's in-domain adherence. This lifecycle is now applied end-to-end in the POC 15 retrieval
 pane (retired dropped, degraded de-ranked).
 
-See `docs/04-poc-run-results.md`.
+See `../../docs/research/04-poc-run-results.md`.

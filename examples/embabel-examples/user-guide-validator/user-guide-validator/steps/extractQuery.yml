@@ -1,0 +1,17 @@
+---
+stepType: action
+name: extractQuery
+description: "Distil free-form input into the topic to validate, and whether only existence is being asked about"
+inputTypeNames:
+  - com.embabel.agent.domain.io.UserInput
+outputTypeName: UserGuideQuery
+prompt: |
+  Analyse the user's input about the Embabel User Guide and extract two fields:
+
+  1. topic     : a concise topic string (a few words to a short phrase)
+  2. checkOnly : set to TRUE if the user is asking whether a section EXISTS
+                 (e.g. "is there a section on X?", "does the guide cover X?",
+                 "is X present in the guide?", "check if X is there")
+                 Set to FALSE if they want the content validated or explained.
+
+  User input: {{userInput.content}}

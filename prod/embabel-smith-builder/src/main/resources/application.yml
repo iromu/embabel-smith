@@ -1,8 +1,4 @@
-# The model endpoint is fully env-driven (same convention as the POCs) — nothing is hardcoded here.
-# All three providers are on the classpath and the provider a run talks to is detected from the
-# environment (see ModelEndpointConfig). No provider boots on a blank key or a null host, so every
-# provider the environment does not configure is fed an inert but well-formed endpoint: the app
-# boots whatever is set, and only the endpoint the operator configured is reachable.
+# Providers the environment leaves unconfigured are fed an inert but well-formed endpoint, so the app always boots.
 embabel:
   agent:
     platform:

@@ -65,14 +65,10 @@ public final class Constants {
 	public static final List<String> EXECUTABLE_SCRIPT_PATTERNS = List.of("*.py", "*.sh", "*.mjs", "*.cjs", "*.js");
 
 	// Field length constraints
-	/**
-	 * Minimum length of the frontmatter {@code name} accepted by the schema validators.
-	 */
+	/** Minimum length of the frontmatter name accepted by the schema validators. */
 	public static final int NAME_MIN_LENGTH = 1;
 
-	/**
-	 * Maximum length of the frontmatter {@code name} accepted by the schema validators.
-	 */
+	/** Maximum length of the frontmatter name accepted by the schema validators. */
 	public static final int NAME_MAX_LENGTH = 64;
 
 	/** Minimum title length from the Python port; unused by the Java validators. */
@@ -82,14 +78,12 @@ public final class Constants {
 	public static final int TITLE_MAX_LENGTH = 256;
 
 	/**
-	 * Minimum length of the frontmatter {@code description} accepted by the schema
-	 * validators.
+	 * Minimum length of the frontmatter description accepted by the schema validators.
 	 */
 	public static final int DESCRIPTION_MIN_LENGTH = 1;
 
 	/**
-	 * Maximum length of the frontmatter {@code description} enforced by the schema
-	 * validators.
+	 * Maximum length of the frontmatter description enforced by the schema validators.
 	 */
 	public static final int DESCRIPTION_MAX_LENGTH = 1024;
 

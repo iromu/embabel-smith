@@ -1,0 +1,5 @@
+stepType: goal
+name: produceDigest
+description: "Produce a curated news digest for the requested topic"
+outputTypeName: NewsDigest
+export: true

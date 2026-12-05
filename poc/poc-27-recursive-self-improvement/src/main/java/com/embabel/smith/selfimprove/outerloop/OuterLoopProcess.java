@@ -143,8 +143,7 @@ public final class OuterLoopProcess {
 		ModelCallMeter meter = new ModelCallMeter();
 		HeldForApproval held = new HeldForApproval();
 		// The distinctness guard sits above the meter, so the call that trips it was
-		// still
-		// spent and the run's counter shows it.
+		// still spent and the run's counter shows it.
 		Referee referee = Referee.start(resources, null,
 				new DistinctAnswerGuard(new MeteredInvokerFactory(invokers, meter)));
 		referee.assertOuterLoopMayStart();
@@ -322,10 +321,8 @@ public final class OuterLoopProcess {
 			.bannerMode(Banner.Mode.OFF)
 			.run();
 		// A pass the loop stopped itself — on the wall-clock ceiling, or on a candidate
-		// that
-		// answered two different prompts alike — is a refusal like any other, recorded on
-		// the
-		// same line rather than as a stack trace.
+		// that answered two different prompts alike — is a refusal like any other,
+		// recorded on the same line rather than as a stack trace.
 		String stopped = null;
 		try {
 			runPass(resources, new AgentSpecInvokerFactory(context.getBean(AgentPlatform.class)), workDir);

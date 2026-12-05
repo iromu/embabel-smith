@@ -53,8 +53,6 @@ class UnicodeSmuggleValidatorTest {
 		return result.getFindings().stream().filter(f -> f.getSeverity() == severity).toList();
 	}
 
-	// ------------------------------------------------------------------
-
 	@Test
 	void cleanFilePasses() throws IOException {
 		Path skill = makeSkill("readme.md", "# Hello World\nNormal text.\n");

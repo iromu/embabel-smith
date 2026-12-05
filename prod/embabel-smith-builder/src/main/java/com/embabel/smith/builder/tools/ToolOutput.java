@@ -15,10 +15,8 @@ package com.embabel.smith.builder.tools;
  * {@code Tool.Result.text} directly. That is harmless while the only tool reports a
  * handful of validation findings, and not harmless the moment a tool can read a corpus —
  * a {@code blueprint} tool with no cap is a context blowout with a nice name, and the
- * tool loop runs up to 20 iterations inside one step. POC 26's script engine is this
- * repository's model of doing it right ({@code DEFAULT_MAX_OUTPUT_CHARS} plus a
- * {@code CappedOutputStream} that refuses the rest), and the corpus reader already sets
- * the wording precedent: {@code blueprint/BlueprintLoader} appends
+ * tool loop runs up to 20 iterations inside one step. The corpus reader already sets the
+ * wording precedent: {@code blueprint/BlueprintLoader} appends
  * {@code [corpus truncated at 200000 characters; …]} rather than quietly returning less.
  *
  * <p>

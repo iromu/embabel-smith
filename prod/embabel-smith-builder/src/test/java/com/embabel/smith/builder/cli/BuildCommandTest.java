@@ -463,10 +463,8 @@ class BuildCommandTest {
 		AtomicReference<BuildOptions> skillSeen = new AtomicReference<>();
 
 		// --max-refine keeps its own meaning and its own default of 3 on a spec build
-		// that
-		// also happens to be given the new knobs: the two bounds are unrelated, and the
-		// new
-		// field changed neither.
+		// that also happens to be given the new knobs: the two bounds are unrelated,
+		// and the new field changed neither.
 		int exit = new CommandLine(new RecordingBuildCommand(specSeen, skillSeen)).execute("a description", "--out",
 				"folder:" + out, "--max-inspect", "5", "--full-inspection");
 

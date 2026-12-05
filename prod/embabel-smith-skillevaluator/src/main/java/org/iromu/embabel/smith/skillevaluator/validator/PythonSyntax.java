@@ -12,23 +12,13 @@ import java.util.regex.Pattern;
 /**
  * Line/regex model of a Python source file — the deterministic stand-in for the
  * {@code ast} tree that upstream {@code validators/script_lint.py} walks.
+ *
  * <p>
- * The Java port may not embed a Python parser and may not shell out, so the three
- * AST-derived lint rules ({@code flat_script}, {@code deep_nesting},
- * {@code magic_numbers}) are re-implemented over the token-light representation built
- * here: per-line code text with comments and string literals removed, plus the
- * indentation and bracket state needed to reason about blocks.
- * <p>
- * It also carries the syntax-error verdict that lets {@code _lint_script} skip
- * unparseable files silently. That verdict is a heuristic, not a grammar: a file is
- * reported as a syntax error when it starts with a UTF-8 byte-order mark (which
- * {@code ast.parse} rejects as {@code invalid non-printable character U+FEFF}), a string
- * literal is left unterminated, a triple-quoted block never closes, or brackets are
- * unbalanced at EOF. Code that tokenizes cleanly but is grammatically invalid (a
- * misindented block, a {@code try} without an {@code except}) is linted rather than
- * skipped.
- * <p>
- * Only used by {@link ScriptLintValidator}; not a general Python front end.
+ * Re-implements three AST-derived lint rules (flat_script, deep_nesting, magic_numbers)
+ * over per-line code text with comments and strings removed, plus indentation and bracket
+ * state. Carries a syntax-error verdict (BOM, unterminated string, unclosed triple-quote,
+ * unbalanced brackets) so {@code _lint_script} can skip unparseable files silently;
+ * grammatically invalid but tokenizable code is linted rather than skipped.
  *
  * @author Ivan Rodriguez
  */
@@ -36,21 +26,13 @@ final class PythonSyntax {
 
 	private static final Pattern FIRST_WORD = Pattern.compile("^([A-Za-z_][A-Za-z0-9_]*)");
 
-	/**
-	 * Leading word of a code line, or empty when the line starts with punctuation.
-	 * @param code the comment- and string-stripped line text
-	 * @return the leading identifier, or the empty string
-	 */
+	// Leading word of a code line, or empty when the line starts with punctuation.
 	static String firstWord(String code) {
 		var matcher = FIRST_WORD.matcher(code);
 		return matcher.find() ? matcher.group(1) : "";
 	}
 
-	/**
-	 * Word after the first — distinguishes {@code async def} from {@code async for}.
-	 * @param code the comment- and string-stripped line text
-	 * @return the second identifier, or the empty string when there is none
-	 */
+	// Word after the first — distinguishes async def from async for.
 	static String secondWord(String code) {
 		String rest = code.substring(firstWord(code).length()).stripLeading();
 		var matcher = FIRST_WORD.matcher(rest);
@@ -60,11 +42,7 @@ final class PythonSyntax {
 	private PythonSyntax() {
 	}
 
-	/**
-	 * Model a Python source file.
-	 * @param content raw file text, newlines intact
-	 * @return the per-line model carrying the file's syntax-error verdict
-	 */
+	// Model a Python source file.
 	static Model model(String content) {
 		List<CodeLine> lines = new ArrayList<>();
 		String openString = null;
@@ -144,11 +122,7 @@ final class PythonSyntax {
 		return normalized.split("\n", -1);
 	}
 
-	/**
-	 * Column of the first non-whitespace character, with tabs advanced to multiples of 8.
-	 * @param line the physical line
-	 * @return the expanded-tab column at which code starts
-	 */
+	// Column of the first non-whitespace character, with tabs advanced to multiples of 8.
 	private static int indentOf(String line) {
 		int column = 0;
 		for (int i = 0; i < line.length(); i++) {
@@ -166,12 +140,7 @@ final class PythonSyntax {
 		return column;
 	}
 
-	/**
-	 * Index of an unescaped {@code delimiter} in {@code line}, or -1.
-	 * @param line the text to search
-	 * @param delimiter the quote sequence to locate
-	 * @return the start index of an unescaped {@code delimiter}, or {@code -1}
-	 */
+	// Index of an unescaped delimiter in line, or -1.
 	private static int findClose(String line, String delimiter) {
 		return findCloseFrom(line, delimiter, 0);
 	}
@@ -193,14 +162,9 @@ final class PythonSyntax {
 		return count;
 	}
 
-	/**
-	 * Strip comments and string literals from one physical line, tracking bracket depth
-	 * and the ways a logical line can spill onto the next one. String bodies collapse to
-	 * a placeholder so their contents cannot register as code.
-	 * @param line the physical line
-	 * @param bracketDepthIn the depth carried in from the preceding lines
-	 * @return the stripped code with the updated bracket and continuation state
-	 */
+	// Strip comments and string literals from one physical line, tracking bracket depth
+	// and continuation. String bodies collapse to a placeholder so their contents cannot
+	// register as code.
 	private static Scan scanLine(String line, int bracketDepthIn) {
 		Scan scan = new Scan();
 		scan.bracketDepth = bracketDepthIn;
@@ -285,19 +249,14 @@ final class PythonSyntax {
 	/** One physical line after comments and string literals were removed. */
 	static final class CodeLine {
 
-		/** Indentation in expanded-tab columns. */
 		final int indent;
 
-		/** Line text with comments and strings stripped. */
 		final String code;
 
-		/** One-based line number in the original file. */
 		final int lineNumber;
 
-		/**
-		 * True when the line continues a logical line (open bracket, backslash or
-		 * string).
-		 */
+		// True when the line continues a logical line (open bracket, backslash or
+		// string).
 		final boolean continuation;
 
 		CodeLine(int indent, String code, int lineNumber, boolean continuation) {

@@ -36,49 +36,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Task 3.3: the deterministic gates are the same sequence whichever flow issued the
- * generation call. Both flows are driven over one fixture — the same answer text is what
- * the Java generator's caller returns and what the pack's goal returns — and the recorded
- * gate sequence is compared, which is what has to match. The answer is not the point:
- * nothing here asserts that the two flows produce the same draft from a real model, only
- * that from the same text the build does the same things in the same order and stops at
- * the same gate.
- *
- * <p>
- * <b>Which gates are recorded and which are inferred.</b> {@code BuilderService} owns the
- * whole sequence, and its security scanner and lifecycle stamper are private finals it
- * constructs itself (its publisher comes from a private static factory), so neither can
- * be injected with a recorder. The three stages that run through the injectable seams —
- * generate, validate, write — are recorded by a {@code BuilderAgent} subclass that
- * delegates to the real implementation, and the eval deploy by the {@code InvokerFactory}
- * the refinement loop drives. Security scan, lifecycle stamp and publish are shown by the
- * fields a {@link BuildResult} only carries once those gates ran, and by the same
- * {@code stage()} on both flows when a later gate stops the build. That is why every case
- * below asserts the pair of results as well as the pair of lists: the lists alone would
- * not see a gate that cannot be injected.
- *
- * <p>
- * <b>Why the pack flow's own deploy is not in the list.</b> In production
- * {@code BuildCommand} hands one {@code AgentSpecInvokerFactory} to both the generator
- * and the service, so a pack flow deploys through the same object twice for different
- * reasons. Here the two are separate objects so the list holds gates only; the pack's
- * generation deploy is the generate stage, already recorded at the agent seam. Splitting
- * the object cannot reorder anything, because {@code BuilderService} — not the factory —
- * decides when each gate runs.
- *
- * <p>
- * A new class rather than a case in {@code core/BuildCoreTest} or
- * {@code DualCandidateBuildTest} because it drives {@code BuilderService} itself from the
- * {@code eval} generator, and both of those existing classes wire their own single
- * generator through their own helpers.
- *
- * <p>
- * <b>The harness arm is a fourth flow through the same pipeline.</b> It is here rather
- * than in a file of its own because the claim is the same one and the wiring above is
- * what makes it checkable: the harness flow's generation seam is a pack deploy like the
- * pack flow's, and the stages after it are the same Java stages. Where it differs it says
- * so in the assertions — a flow that runs the validator inside the generate stage changes
- * the recorded list and not the outcome.
+ * The deterministic gates are the same sequence whichever flow issued the generation
+ * call. Each case compares the recorded gate list <em>and</em> the pair of results: the
+ * security scan, lifecycle stamp and publish are built inside {@code BuilderService}, so
+ * they leave no entry in the list a recorder could see.
  *
  * @author Ivan Rodriguez
  */
@@ -86,17 +47,14 @@ class FlowGateParityTest {
 
 	private static final List<EvalTask> TASKS = List.of(new EvalTask("runs", "in", "output"));
 
-	/** An eval answer that satisfies the task above. */
 	private static final String PASS = "output: fine";
 
-	/** An eval answer that does not. */
 	private static final String FAIL = "nothing the eval accepts";
 
 	/**
-	 * The drafted pack, as the answer both flows are given. Valid by the same shape
-	 * {@code DualCandidateBuildTest} builds in memory: a goal over a built-in type with
-	 * one action producing it, so the write step's re-validation passes and the build
-	 * reaches the gates.
+	 * The answer both flows are given, valid by the shape {@code DualCandidateBuildTest}
+	 * builds in memory, so the write step's re-validation passes and the build reaches
+	 * the later gates.
 	 */
 	private static final String DRAFTED = """
 			{
@@ -115,20 +73,14 @@ class FlowGateParityTest {
 			}""";
 
 	/**
-	 * The same pack with its goal asking for a type nothing declares or produces, so
-	 * validation is the gate that stops it.
+	 * The same pack naming a type nothing produces, so validation is the gate that stops
+	 * it.
 	 */
 	private static final String DANGLING = DRAFTED.replace("BackgroundMessage", "NonExistentType");
 
 	@TempDir
 	Path tmp;
 
-	/**
-	 * The claim itself: on a build that gets all the way through, both flows record
-	 * generate, validate, write, eval, in that order, and both then pass through the
-	 * security scan, the lifecycle stamp and the publish — the last three shown by the
-	 * evidence only a build that ran them carries.
-	 */
 	@Test
 	void bothFlowsRunTheSameGatesInTheSameOrderOnABuildThatFinishes() {
 		Run java = buildBy(BuildFlow.JAVA, scratch("java"), library("java"), DRAFTED, PASS);
@@ -150,10 +102,6 @@ class FlowGateParityTest {
 		assertThat(Path.of(java.result.published().location()).resolve("lifecycle.yml")).isRegularFile();
 	}
 
-	/**
-	 * A draft that fails validation stops both flows at the same gate, before either the
-	 * eval or the publish, and neither writes anything to its library.
-	 */
 	@Test
 	void bothFlowsStopAtTheSameGateWhenTheDraftIsInvalid() {
 		Run java = buildBy(BuildFlow.JAVA, scratch("java"), library("java"), DANGLING, PASS);
@@ -170,9 +118,8 @@ class FlowGateParityTest {
 	}
 
 	/**
-	 * Below the score gate both flows stop at eval with the same round count: the
-	 * refinement loop is the same loop whoever issued the generation call, so the
-	 * repeated eval entries in the list are equal too rather than merely both present.
+	 * The refinement loop is the same loop whoever issued the generation call, so the
+	 * repeated eval entries are equal rather than merely both present.
 	 */
 	@Test
 	void bothFlowsStopAtTheSameGateBelowTheScoreGate() {
@@ -188,11 +135,7 @@ class FlowGateParityTest {
 		assertThat(library("pack")).doesNotExist();
 	}
 
-	/**
-	 * The publish collision, which is the last gate and the one furthest from the flow
-	 * flag: a second build of the same pack name is refused by both flows at the publish
-	 * stage, having run every earlier gate identically.
-	 */
+	/** The publish collision is the last gate, the one furthest from the flow flag. */
 	@Test
 	void bothFlowsStopAtTheSameGateOnAPublishCollision() {
 		buildBy(BuildFlow.JAVA, scratch("java"), library("java"), DRAFTED, PASS);
@@ -213,20 +156,10 @@ class FlowGateParityTest {
 	// --- wiring -------------------------------------------------------------
 
 	/**
-	 * Task 3.5, one flow later: the harness flow cannot publish where the Java flow would
-	 * be blocked. On a draft that gets all the way through, the two flows record the same
-	 * gates in the same order and both publish; on a draft whose goal names a type
-	 * nothing produces, both stop at the <em>build</em> stage and neither writes
-	 * anything.
-	 * <p>
-	 * The one difference is in the gate list rather than the outcome, and it is the flow:
-	 * the harness driver runs the validator itself, so a dangling type is already a
-	 * finding the draft carries when it leaves the generate stage, and
-	 * {@code BuilderService} stops there rather than at the separate validate gate. Same
-	 * stage named, same refusal, one fewer recorded gate — the check moved into
-	 * generation, which is what a forced check means. The issues are compared by what
-	 * they name rather than by wording for the same reason: one list is the validator's,
-	 * the other the driver's restatement of it.
+	 * The harness driver runs the validator itself, so a dangling type is a finding the
+	 * draft already carries when it leaves generate: same refusal, one fewer recorded
+	 * gate. The issues are compared by what they name, not by wording — one list is the
+	 * validator's, the other the driver's restatement of it.
 	 */
 	@Test
 	void theHarnessFlowIsBlockedWhereTheJavaFlowIsBlocked() {
@@ -252,10 +185,6 @@ class FlowGateParityTest {
 			.isNotEmpty()
 			.anyMatch((issue) -> issue.contains("NonExistentType"));
 		assertThat(javaBlocked.result.issues()).anyMatch((issue) -> issue.contains("NonExistentType"));
-		// The claim above, as a fact rather than as prose: the Java flow's validation is
-		// a
-		// gate of its own, the harness flow's ran inside generate, and the build stops at
-		// the stage both of them name.
 		assertThat(javaBlocked.gates).containsExactly("generate", "validate");
 		assertThat(harnessBlocked.gates).as("the separate validate gate never ran — the check came with the draft")
 			.containsExactly("generate");
@@ -263,11 +192,6 @@ class FlowGateParityTest {
 			.doesNotExist();
 	}
 
-	/**
-	 * The two gates further down the pipeline, on the harness flow: below the score gate
-	 * and against an existing pack of the same name, it stops where the Java flow stops,
-	 * having run the earlier gates in the same order.
-	 */
 	@Test
 	void theHarnessFlowStopsAtTheLaterGatesWhereTheJavaFlowStops() {
 		Run java = buildBy(BuildFlow.JAVA, scratch("java"), library("java"), DRAFTED, FAIL);
@@ -294,14 +218,13 @@ class FlowGateParityTest {
 
 	// --- wiring -------------------------------------------------------------
 
-	/** What one flow's build did: the gates it recorded, and what it reported. */
 	private record Run(List<String> gates, BuildResult result) {
 
 	}
 
 	/**
-	 * One build, driven by one flow, with the model replaced at whichever seam that flow
-	 * uses and the eval replaced always.
+	 * One build driven by one flow, with the model replaced at whichever seam that flow
+	 * uses.
 	 * @param flow the flow to drive
 	 * @param scratch where the build writes its candidate
 	 * @param library the folder it publishes to
@@ -322,10 +245,8 @@ class FlowGateParityTest {
 		}
 		else if (flow == BuildFlow.HARNESS) {
 			// The four roles builder-harness's three steps declare, offered by a registry
-			// of
-			// the production recipe: the deploy-time role check is the only part of this
-			// flow
-			// that reads a platform, and it reads the roles, not the tools.
+			// of the production recipe: the deploy-time role check is the only part of
+			// this flow that reads a platform, and it reads the roles, not the tools.
 			generator = new HarnessAgentSpecGenerator(packInvokers, platformOffering(HARNESS_ROLES));
 		}
 		else {
@@ -351,9 +272,10 @@ class FlowGateParityTest {
 	private static final List<String> HARNESS_ROLES = List.of("blueprint", "library", "validate", "security");
 
 	private static AgentPlatform platformOffering(List<String> roles) {
-		// A real registry rather than a mock of availableToolGroups(): the groups are the
-		// production recipe with no tools in them, which is all the harness deploy's role
-		// check reads. Nothing here calls a model.
+		// A real registry rather than a mock: the harness deploy's role check reads the
+		// group
+		// names only, so the production recipe needs no tools behind it. Nothing calls a
+		// model.
 		var resolver = new RegistryToolGroupResolver("flow-gate-parity",
 				roles.stream().map((role) -> ToolGroups.ofTools(role, "The " + role + " group", List.of())).toList());
 		AgentPlatform platform = mock(AgentPlatform.class);
@@ -365,7 +287,6 @@ class FlowGateParityTest {
 		return this.tmp.resolve(name).resolve("library");
 	}
 
-	/** The gate log one build wrote. */
 	private static final class Recorder {
 
 		private final List<String> gates = new ArrayList<>();
@@ -377,9 +298,9 @@ class FlowGateParityTest {
 	}
 
 	/**
-	 * The real {@code BuilderAgent} with its three stages noted as they run. Every call
-	 * goes to {@code super}, so the validation, the write and the write's re-validation
-	 * are the shipped ones; only the logging is added.
+	 * The real {@code BuilderAgent} with its stages noted as they run — every call goes
+	 * to {@code super}, so the validation, the write and the write's re-validation are
+	 * shipped.
 	 */
 	private static final class RecordingBuilderAgent extends BuilderAgent {
 

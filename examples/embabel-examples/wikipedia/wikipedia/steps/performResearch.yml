@@ -1,0 +1,15 @@
+---
+stepType: action
+name: performResearch
+description: "Research the subject on Wikipedia within the chosen focus area and summarize it"
+inputTypeNames:
+  - ResearchSubject
+  - FocusArea
+outputTypeName: ResearchReport
+toolGroups:
+  - web
+prompt: |
+  Research the following subject on Wikipedia, with the given focus area, and summarize it
+  in 200 words:
+  Subject: {{researchSubject.name}}
+  Focus Area: {{focusArea.topic}}

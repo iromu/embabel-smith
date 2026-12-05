@@ -94,8 +94,7 @@ class SkillScriptEngineBeanTest {
 		@Test
 		void installingTheEngineAddsNoToolGroupToTheSurface() {
 			// Byte-identical to the default boot: the engine is not a ToolGroup, so what
-			// a
-			// step can declare does not move when the engine arrives.
+			// a step can declare does not move when the engine arrives.
 			assertThat(roles()).containsExactlyInAnyOrderElementsOf(ORDINARY_TOOL_LIST);
 		}
 

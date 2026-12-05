@@ -40,8 +40,8 @@ class ScalingMeasurementTest {
 	@Test
 	void indexEmbeddingsAreAmortisedAcrossSizes() {
 		// The shared memoising scorer means the total distinct embeddings across the
-		// whole sweep is
-		// bounded by (largest size + queries), not the sum of every size.
+		// whole sweep is bounded by (largest size + queries), not the sum of every
+		// size.
 		List<SpecEntry> library = LargeScaleLibrary.generate(60);
 		List<ScaleSpecLibrary.QueryTarget> queries = LargeScaleLibrary.benchmark();
 		RemoteEmbedder embedder = StubEmbedding.embedder(StubEmbedding::hashVec);

@@ -1,0 +1,9 @@
+---
+name: ResearchSubject
+description: "The subject the user wants researched"
+ownProperties:
+  - name: name
+    type: string
+    description: "Name of the subject to research"
+parents: []
+creationPermitted: true

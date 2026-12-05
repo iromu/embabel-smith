@@ -63,9 +63,8 @@ class SkillScriptToolSurfaceTest {
 		assertThat(withEngine).as("the script tool an installed engine adds")
 			.anyMatch((name) -> name.contains("compute_totals"));
 		// The control: with Embabel's default engine the script is loaded but not
-		// offered,
-		// which is the whole reason installing an engine is a decision rather than a
-		// default.
+		// offered, which is the whole reason installing an engine is a decision
+		// rather than a default.
 		assertThat(withoutEngine).as("no script tool without an engine installed")
 			.noneMatch((name) -> name.contains("compute_totals"));
 		// And the pack is loaded in both, so the difference above is the engine and not a

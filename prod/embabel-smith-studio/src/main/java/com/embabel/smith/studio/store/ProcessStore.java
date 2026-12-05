@@ -22,16 +22,11 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * The durable store for generated agent specs and discovery history (change:
- * smith-studio-postgres-storage). Every operation delegates to the current
- * {@link StorageBinding}; the public API is unchanged from the former file-based store. A
- * saved pack is one row keyed by {@code (name, version)} whose {@code content} is the
- * {@link AgentSpec} serialized as JSON, so each version of a pack is kept (change:
- * publish-keeps-versions). A bare name means the pack's highest version — decision 3 of
- * that change — and the comparison implementing that rule is here, in
- * {@code compareVersions(String, String)}, not in a query. When no database is bound,
- * mutating operations and loads report "storage not configured" while the listing
- * operations return an empty list, so the studio boots and stays usable with no storage.
+ * The durable store for generated agent specs and discovery history. A saved pack is one
+ * row keyed by {@code (name, version)} whose {@code content} is the {@link AgentSpec}
+ * serialized as JSON, so each version of a pack is kept, and a bare name means the pack's
+ * highest version. When no database is bound, mutating operations and loads report
+ * "storage not configured" while the listings return an empty list.
  *
  * @author Ivan Rodriguez
  */
@@ -46,13 +41,10 @@ public class ProcessStore {
 		this.storage = storage;
 	}
 
-	// ---- Packs --------------------------------------------------------------
-
 	/**
 	 * Saves the pack at the version its artifact declares, as the row for that
-	 * {@code (name, version)}: republishing the same version updates it, a new version
-	 * adds a row. A pack declaring no version is stored at
-	 * {@link PackEntity#DEFAULT_VERSION}.
+	 * {@code (name, version)}: republishing a version updates it, a new version adds a
+	 * row. A pack declaring no version is stored at {@link PackEntity#DEFAULT_VERSION}.
 	 * @param pack the agent spec to save.
 	 * @return the saved pack's listing record.
 	 */
@@ -73,10 +65,8 @@ public class ProcessStore {
 	}
 
 	/**
-	 * Saves the pack when a database is bound, and records nothing when none is. This is
-	 * the entry point for a caller that must not fail because storage was never
-	 * configured — the improvement loop's publish, which has already written its artifact
-	 * by the time it gets here, and the studio that stays usable with no storage.
+	 * Saves the pack when a database is bound, and records nothing when none is — the
+	 * entry point for a caller that must not fail because storage was never configured.
 	 * @param pack the agent spec to save.
 	 * @return the saved pack's listing record, or {@code null} when no database is bound.
 	 */
@@ -89,9 +79,8 @@ public class ProcessStore {
 
 	/**
 	 * The saved packs, most recently saved first. A name held at several versions is
-	 * listed once, by its highest version, so the listing agrees with what
-	 * {@link #loadPack(String)} returns for that name (decision 3 of
-	 * publish-keeps-versions).
+	 * listed once, by its highest version, so the listing agrees with
+	 * {@link #loadPack(String)}.
 	 * @return the saved packs.
 	 */
 	public List<PackRecord> listPacks() {
@@ -124,8 +113,6 @@ public class ProcessStore {
 		}
 		return fromJson(highestPerName(rows).get(0).getContent());
 	}
-
-	// ---- Discovery history --------------------------------------------------
 
 	/**
 	 * Records a discovery in the database.
@@ -191,9 +178,8 @@ public class ProcessStore {
 	}
 
 	/**
-	 * Narrows stored rows to one per pack name, keeping the highest version of each — the
-	 * rule behind decision 3 of publish-keeps-versions. Both name-keyed readers go
-	 * through here so the rule is not reinvented per reader.
+	 * Narrows stored rows to one per pack name, keeping the highest version of each. Both
+	 * name-keyed readers go through here so the rule is not reinvented per reader.
 	 * @param rows the rows to narrow.
 	 * @return the highest-version row of each name, in first-seen order.
 	 */
@@ -213,9 +199,7 @@ public class ProcessStore {
 	 * Compares two stored versions segment by segment, numerically where a segment parses
 	 * as an integer. This is the one place the "a name means its highest version" rule
 	 * lives, and it has to be Java rather than an {@code ORDER BY version DESC}:
-	 * lexicographic order puts {@code 1.9} above {@code 1.10}, and a derived ordering
-	 * query is unavailable on this classpath (see
-	 * {@link com.embabel.smith.studio.storage.repository.PackRepository}).
+	 * lexicographic order puts {@code 1.9} above {@code 1.10}.
 	 * @param one the version to place.
 	 * @param other the version to place it against.
 	 * @return a negative, zero or positive value as {@code one} is lower, equal or higher

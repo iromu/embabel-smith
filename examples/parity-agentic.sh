@@ -9,7 +9,7 @@
 #
 # WHAT IT MEASURES, AND THE BAR
 #
-# `docs/08-builder.md` §"Who issues the generation call" measured the pack flow against
+# `docs/architecture/builder.md` §"Who issues the generation call" measured the pack flow against
 # the java flow on three inputs and took the do-not-flip branch. The built counts there are this
 # run's bar:
 #
@@ -35,7 +35,6 @@
 # harness arm builds no more than the agentic arm did, the extra deciding step bought nothing and the
 # cost it adds is a regression.
 #
-# ---------------------------------------------------------------------------
 # WHAT IT PRINTS. Per input, one line: the verdict (BUILT, or BLOCKED at <stage>,
 # or the exit code when neither report line exists), answered LLM calls, calls
 # spent without an answer, how many steps started a tool loop that named at
@@ -64,7 +63,6 @@
 # is the arm you ran, so an agentic run and a harness run sit side by side and nothing overwrites the
 # other's evidence.
 #
-# ---------------------------------------------------------------------------
 # WHAT IT COSTS. Read this before running it.
 #
 # One build is not one model call, and the agentic flow costs MORE per build than java, not less:
@@ -91,7 +89,6 @@
 # up to 10 times), not a hung builder — the prior record re-ran two inputs at 2700 s after a
 # 1800 s cap cut them off with 62 spent calls each, which is why SMITH_PARITY_TIMEOUT defaults
 # to 2700 here.
-# ---------------------------------------------------------------------------
 #
 # It does NOT run the java arm. The java numbers above were measured on this same harness and the
 # fixes since then do not touch the java path's generation — but `AgentSpecInvokerFactory` is
@@ -215,11 +212,11 @@ for slug in "${inputs[@]}"; do
   tool_calls=$(grep -cE 'calling tool [A-Za-z_][A-Za-z0-9_]*\(' "$out_dir/build.log" 2>/dev/null || true)
   offered=$(grep -cE 'starting tool loop \[[^]]' "$out_dir/build.log" 2>/dev/null || true)
   verdict="exit $exit_code"
-  # Anchored on the agent-spec report's first word: BuildResult.report() prints "BUILD OK:" and
-  # "BUILD BLOCKED at". The skill target's SkillBuildResult.report() (skill/SkillBuildResult.java:74,98)
-  # prints "SKILL BUILD OK:" and "SKILL BUILD BLOCKED at", which neither ^BUILD pattern matches — so
-  # widening this script to --target skill means adding both strings here first, or every skill run
-  # counts as neither BUILT nor BLOCKED and the built count, which is the bar, quietly reads 0.
+  # Anchored on the agent-spec report's first word: BuildResult.report() prints "BUILD OK:" and "BUILD
+  # BLOCKED at". The skill target's SkillBuildResult.report() (skill/SkillBuildResult.java:74,98) prints
+  # "SKILL BUILD OK:" and "SKILL BUILD BLOCKED at", which neither ^BUILD pattern matches — so widening
+  # this script to --target skill means adding both strings here first, or every skill run counts as
+  # neither BUILT nor BLOCKED and the built count, which is the bar, quietly reads 0.
   if grep -q '^BUILD OK' "$out_dir/report.md" 2>/dev/null; then
     verdict="BUILT"
   elif grep -q '^BUILD BLOCKED' "$out_dir/report.md" 2>/dev/null; then

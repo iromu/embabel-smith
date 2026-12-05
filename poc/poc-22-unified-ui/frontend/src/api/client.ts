@@ -50,44 +50,34 @@ function post<T>(path: string, body: unknown): Promise<T> {
   })
 }
 
-// ---- Compose (POC 14) ------------------------------------------------------
 export const listSpecs = (): Promise<SpecInfo[]> => get<SpecInfo[]>('/api/specs')
 export const validateCanvas = (req: CanvasRequest): Promise<CanvasResponse> =>
   post<CanvasResponse>('/api/canvas', req)
 export const compose = (req: ComposeRequest): Promise<ComposeResponse> =>
   post<ComposeResponse>('/api/compose', req)
 
-// ---- Retrieve (POC 12/18) --------------------------------------------------
 export const retrieve = (req: RetrieveRequest): Promise<RetrieveResponse> =>
   post<RetrieveResponse>('/api/retrieve', req)
 
-// ---- Security (POC 21) -----------------------------------------------------
 export const scan = (req: SecurityRequest): Promise<SecurityResponse> =>
   post<SecurityResponse>('/api/security', req)
 
-// ---- Trust (POC 10) --------------------------------------------------------
 export const checkTrust = (req: TrustRequest): Promise<TrustResponse> =>
   post<TrustResponse>('/api/trust', req)
 
-// ---- Scale (POC 12/17/19/20) -----------------------------------------------
 export const scale = (): Promise<ScaleResponse> => get<ScaleResponse>('/api/scale')
 
-// ---- Run (POC 1, endpoint-gated) --------------------------------------------
 export const run = (req: RunRequest): Promise<RunResponse> => post<RunResponse>('/api/run', req)
 
-// ---- Author (POC 2, endpoint-gated) ----------------------------------------
 export const compile = (req: CompileRequest): Promise<CompileResponse> =>
   post<CompileResponse>('/api/compile', req)
 
-// ---- Eval (POC 9, endpoint-gated) ------------------------------------------
 export const evaluate = (req: EvalRequest): Promise<EvalResponse> =>
   post<EvalResponse>('/api/eval', req)
 
-// ---- Lifecycle (POC 18, endpoint-gated) ------------------------------------
 export const curate = (req: CurateRequest): Promise<CurateResponse> =>
   post<CurateResponse>('/api/curate', req)
 
-// ---- Remote (POC 13/16) ----------------------------------------------------
 export const invokeRemote = (req: RemoteRequest): Promise<RemoteResponse> =>
   post<RemoteResponse>('/api/remote', req)
 

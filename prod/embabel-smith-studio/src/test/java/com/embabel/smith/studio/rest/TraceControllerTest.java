@@ -6,6 +6,7 @@
 package com.embabel.smith.studio.rest;
 
 import com.embabel.smith.runtime.trace.JsonlTraceStore;
+import com.embabel.smith.common.config.ModelEndpointConfig;
 import com.embabel.smith.common.trace.TraceRecord;
 import com.embabel.smith.studio.rest.dto.TraceInfo;
 import com.embabel.smith.studio.storage.StorageContext;
@@ -78,11 +79,46 @@ class TraceControllerTest {
 
 	/**
 	 * A controller whose trace backend is the given JSONL store (an unbound storage
-	 * context).
+	 * context) and whose endpoint resolves {@code gpt-test} as its default model.
 	 */
 	private static TraceController controller(JsonlTraceStore store, Path tmp) {
+		return controller(store, tmp,
+				ModelEndpointConfig.detect("http://endpoint.test/v1", "sk-test", "gpt-test", "", "", "gpt-test"));
+	}
+
+	private static TraceController controller(JsonlTraceStore store, Path tmp, ModelEndpointConfig endpoint) {
 		StorageContext ctx = new StorageContext(new StorageSettingsService(tmp), store, null, null, null);
-		return new TraceController(ctx);
+		return new TraceController(ctx, endpoint);
+	}
+
+	@Test
+	void attributesTheDefaultModelOfAConfiguredEndpoint(@TempDir Path tmp) {
+		JsonlTraceStore store = new JsonlTraceStore(tmp.resolve("runs.jsonl"));
+		store.append(trace("r1", "summarizer", true));
+
+		TraceController controller = controller(store, tmp);
+		assertThat(controller.traces("summarizer", 100).get(0).model()).isEqualTo("gpt-test");
+	}
+
+	@Test
+	void reportsNoModelWhenNoEndpointIsConfigured(@TempDir Path tmp) {
+		JsonlTraceStore store = new JsonlTraceStore(tmp.resolve("runs.jsonl"));
+		store.append(trace("r1", "summarizer", true));
+
+		TraceController controller = controller(store, tmp, ModelEndpointConfig.detect("", "", "", "", "", "gpt-test"));
+		assertThat(controller.traces("summarizer", 100).get(0).model()).isNull();
+	}
+
+	@Test
+	void reportsNoModelWhenTheConfiguredEndpointNamesNone(@TempDir Path tmp) {
+		JsonlTraceStore store = new JsonlTraceStore(tmp.resolve("runs.jsonl"));
+		store.append(trace("r1", "summarizer", true));
+
+		// An OpenAI-compatible endpoint is configured without EMBABEL_MODELS_DEFAULT_LLM,
+		// so no model name can be attributed to the run.
+		TraceController controller = controller(store, tmp,
+				ModelEndpointConfig.detect("http://endpoint.test/v1", "sk-test", "gpt-test", "", "", " "));
+		assertThat(controller.traces("summarizer", 100).get(0).model()).isNull();
 	}
 
 	private static TraceRecord trace(String runId, String spec, boolean success) {

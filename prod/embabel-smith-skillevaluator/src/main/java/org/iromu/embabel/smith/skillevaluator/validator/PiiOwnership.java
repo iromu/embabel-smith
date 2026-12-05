@@ -34,8 +34,9 @@ import org.yaml.snakeyaml.nodes.Tag;
 /**
  * Port of {@code validators/pii_ownership.py}: locate the contact address a skill
  * explicitly declares as its owner, without granting it an exemption.
+ *
  * <p>
- * Ownership is a *check*, not a suppression: the address found here is reported as
+ * Ownership is a check, not a suppression: the address found here is reported as
  * {@code ownership_emails} (still blocking) instead of {@code emails}, so a repository
  * can decide by policy what to do with declared contacts while an ordinary address
  * sitting next to it on the same line stays independently blocking. Only literal,
@@ -43,29 +44,6 @@ import org.yaml.snakeyaml.nodes.Tag;
  * keys, block scalars and prose keep the ordinary email policy. Spans (not whole lines or
  * whole values) are returned so adjacent fields on one flow-mapping line stay
  * independent.
- * <h2>Documented deviations</h2>
- * <ul>
- * <li><b>snakeyaml instead of PyYAML.</b> {@code yaml.parse}/{@code yaml.compose} become
- * snakeyaml's event parser and {@link Yaml#compose}. Node marks carry the same 0-based
- * line/column/index triple, and the scalar style and tag tests map one-to-one
- * ({@code "|"/">"} become
- * {@link org.yaml.snakeyaml.nodes.ScalarStyle#LITERAL}/{@link org.yaml.snakeyaml.nodes.ScalarStyle#FOLDED}).</li>
- * <li><b>{@code load_bounded_yaml}.</b> Upstream's bounded loader (size, depth, alias and
- * recursion caps from {@code utils/structured_data.py}) is stood in for by a plain
- * {@code SafeConstructor} load plus the same 64 KiB frontmatter cap the caller already
- * applies. Both exist to refuse hostile input before it is walked; a document the bounded
- * loader rejects for exceeding a cap snakeyaml will generally still parse, which only
- * means the address is treated as a declared owner where upstream would have kept
- * ordinary email policy — the more conservative direction. The part of that loader which
- * changes an answer here — rejecting a mapping that repeats one of its own keys, so an
- * ambiguous {@code metadata.pic} claims no ownership — is ported explicitly in
- * {@link #hasDuplicateMappingKey}.</li>
- * <li><b>{@code re.ASCII}.</b> Upstream compiles the contact pattern with
- * {@code re.ASCII}, so {@code \s} is ASCII whitespace only; the port spells that class
- * out literally instead of relying on a flag Java does not have. Columns are counted in
- * UTF-16 units here and code points in Python, which only differs for contacts containing
- * astral characters.</li>
- * </ul>
  *
  * @author Ivan Rodriguez
  */

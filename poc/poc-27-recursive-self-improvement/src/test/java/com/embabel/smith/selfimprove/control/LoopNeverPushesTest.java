@@ -107,8 +107,8 @@ class LoopNeverPushesTest {
 		assertThat(walk.publishingClasses()).isEmpty();
 		assertThat(walk.blockedByReflection()).isEmpty();
 		// Coverage, not just absence: the walk did enter the queue and read the record it
-		// holds, so
-		// the empty result above is about a populated graph rather than an empty one.
+		// holds, so the empty result above is about a populated graph rather than an
+		// empty one.
 		assertThat(walk.classes()).contains("com.embabel.smith.builder.improve.ApprovalQueue",
 				"com.embabel.smith.builder.improve.PendingCandidate", "com.embabel.smith.common.model.AgentSpec");
 	}
@@ -116,13 +116,9 @@ class LoopNeverPushesTest {
 	@Test
 	void theWalkReportsAPublishingPathWhenOneIsPresent() {
 		// Control case for the assertion above. A walk that reports nothing because it
-		// cannot see what
-		// it is looking for is the failure this module has already been caught making
-		// once,
-		// so the
-		// detector is proven against both shapes: a publisher behind a field, and the
-		// policy that
-		// stores the flag.
+		// cannot see what it is looking for is the failure this module has already
+		// been caught making once, so the detector is proven against both shapes: a
+		// publisher behind a field, and the policy that stores the flag.
 		List<String> behindAField = PublishingPathWalk
 			.from(new BearingOnAPublisher(new FolderPublisher(PublishTarget.parse("folder:/tmp/unused-poc27"))))
 			.publishingClasses();
@@ -135,11 +131,9 @@ class LoopNeverPushesTest {
 	@Test
 	void thePushFlagHasNoDefaultAndNoWayInButExplicitly() {
 		// The flag cannot arrive by omission: the policy is final, has one constructor,
-		// its
-		// first
-		// parameter is the boolean itself, and it declares no factory that could supply a
-		// default.
-		// So "the loop pushed" is always a line of code that said so.
+		// its first parameter is the boolean itself, and it declares no factory that
+		// could supply a default. So "the loop pushed" is always a line of code that said
+		// so.
 		Constructor<?>[] constructors = LoopPublishPolicy.class.getDeclaredConstructors();
 		assertThat(constructors).hasSize(1);
 		assertThat(constructors[0].getParameterTypes()[0]).isEqualTo(boolean.class);
@@ -178,9 +172,7 @@ class LoopNeverPushesTest {
 		List<Path> sources = javaSourcesUnder(POC_SOURCES);
 
 		// The scan is only worth anything if it read the files it claims to have read,
-		// and
-		// the path
-		// it resolves from is a convention rather than a guarantee.
+		// and the path it resolves from is a convention rather than a guarantee.
 		assertThat(sources).extracting((path) -> path.getFileName().toString()).contains("HeldForApproval.java");
 		assertThat(references(sources)).isEmpty();
 	}
@@ -188,9 +180,7 @@ class LoopNeverPushesTest {
 	@Test
 	void theSourceScanFindsAPublishingReferenceWhenOneIsThere() throws IOException {
 		// Control case for the scan: these very tests name a publisher to build the
-		// walk's
-		// control
-		// case, so the same matcher run over them must report it.
+		// walk's control case, so the same matcher run over them must report it.
 		assertThat(references(javaSourcesUnder(CONTROL_TESTS))).isNotEmpty();
 	}
 

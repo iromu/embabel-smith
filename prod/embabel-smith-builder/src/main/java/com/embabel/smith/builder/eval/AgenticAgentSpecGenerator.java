@@ -31,55 +31,29 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * The agentic flow's generator: the builder's own {@code specs/builder-agentic-blueprint}
  * pack issues the drafting call, and the deterministic checks run <em>host-side</em>
  * between model calls rather than only inside one. The pack is a classpath resource of
- * this module, addressed through {@link BuilderPackPaths} rather than against the
- * directory a build happened to start in, so the same pack loads from a test, from a
- * launched application and from a jar. The pack's step can already call
- * {@code validatePack}; what this class adds is that a draft cannot come back from the
- * pack unchecked, because the driver itself runs the validator and the scanner over it
- * and, when either reports something, re-invokes the same pack with the findings appended
- * to the same request.
+ * this module, addressed through {@link BuilderPackPaths}, so the same pack loads from a
+ * test, a launched application and a jar.
  *
  * <p>
- * <b>Why the forcing is in Java.</b> A step that is told to validate its own draft may
- * not do it: the measured {@code --flow pack} run against the TradingAgents input offered
- * {@code validatePack} and declined it, and the eval then found sixteen dangling type
- * references (the same measurement in {@code docs/08-builder.md}, §Who issues the
- * generation call). A prompt sentence is an invitation; a Java call between two model
- * calls is a guarantee. So the tool stays — it lets a step self-correct on the call it is
- * already making, which is cheaper than a whole re-invocation — and this class is the
- * backstop for the step that did not.
+ * The forcing is in Java because a prompt sentence is an invitation and a Java call
+ * between two model calls is a guarantee (see {@code docs/architecture/builder.md}, §Who
+ * issues the generation call). The tool stays offered — a step can still self-correct on
+ * the call it is already making, which is cheaper than a re-invocation — and this class
+ * is the backstop for the step that did not. On each round the findings go back verbatim,
+ * appended to the request the step already had, with {@link ToolSurface#startRun()}'s
+ * memo left intact so a re-asked document returns what it returned before. After
+ * {@link #MAX_FORCING_ROUNDS} the last draft is returned with its findings recorded as
+ * the draft's issues, so the later gates see exactly what the Java flow's gates see.
+ * There is no path back to the Java generator (design D4): the flow that was asked for is
+ * the flow that ran.
  *
  * <p>
- * <b>What is re-sent.</b> The findings, verbatim, under a heading that says where they
- * came from, appended to the request the step already received. Nothing is hidden from
- * the second call and nothing new is invented for it: the same pack, the same goal, the
- * same documents open. The tool memo in {@link ToolSurface#startRun()} is deliberately
- * not cleared between the two — a second call that re-asks for a document it already read
- * gets the answer it already got, which is the dedupe this surface is required to have.
- *
- * <p>
- * <b>Bounded, and then it stops.</b> {@link #MAX_FORCING_ROUNDS} re-invocations, after
- * which the last draft is returned with the findings it still carries recorded as the
- * draft's issues. The later gates then see exactly what the Java flow's gates see, which
- * is the parity the pack flow was measured on. There is no path back to the Java
- * generator (design D4): the flow that was asked for is the flow that ran.
- *
- * <p>
- * <b>An unresolvable declaration is refused before the model.</b>
- * {@link #refuse(AgentSpec)} checks each group the pack's steps declare against the
- * groups this platform can actually resolve, and refuses the deploy if one names nothing.
- * That check lives here and not in {@code AgentSpecInvokerFactory} because the factory is
- * also the eval and improvement paths, whose specs are machine-generated and declare
- * nothing; {@code eval/ToolGroupBindingTest} is the evidence that a misspelled group
- * otherwise deploys verbatim and resolves to nothing at prompt time. Refusing at the
- * deploy that exists to reach tools is the narrow place the check belongs.
- *
- * <p>
- * <b>The harness flow drives this same loop.</b> {@code HarnessAgentSpecGenerator} is
- * this class with a different pack directory and its own name in the refusals: the
- * forcing, the ceiling and the role check stay one implementation rather than two that
- * can drift apart. What differs between the two flows is the pack — and so who decides
- * what is read next — not the driver.
+ * {@link #refuse(AgentSpec)} checks each group the pack's steps declare against what this
+ * platform can resolve, and lives here rather than in {@code AgentSpecInvokerFactory}
+ * because that factory also serves the eval and improvement paths, whose
+ * machine-generated specs declare nothing. {@code HarnessAgentSpecGenerator} drives this
+ * same loop with a different pack directory, so the forcing, ceiling and role check stay
+ * one implementation.
  *
  * @author Ivan Rodriguez
  */
@@ -99,9 +73,9 @@ public class AgenticAgentSpecGenerator implements AgentSpecGenerator {
 	}
 
 	/**
-	 * How many times a draft with findings sends the request again. Two is enough for the
-	 * measured failure (a dangling type reference is one edit), and a loop that kept
-	 * re-asking until a model volunteered an answer would be a cost with no ceiling.
+	 * How many times a draft with findings sends the request again. Two is enough for a
+	 * dangling type reference, which is one edit; a loop that kept re-asking until a
+	 * model volunteered an answer would be a cost with no ceiling.
 	 */
 	static final int MAX_FORCING_ROUNDS = 2;
 

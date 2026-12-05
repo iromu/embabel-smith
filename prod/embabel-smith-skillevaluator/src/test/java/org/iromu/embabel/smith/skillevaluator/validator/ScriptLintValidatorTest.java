@@ -42,8 +42,6 @@ class ScriptLintValidatorTest {
 	@TempDir
 	Path tmp;
 
-	// ------------------------------------------------------------ fixtures and helpers
-
 	/** Python conftest {@code skill_with_scripts}: SKILL.md plus an empty scripts/. */
 	private Path skillWithScripts() throws IOException {
 		Path skill = tmp.resolve("scripted-skill");
@@ -94,16 +92,12 @@ class ScriptLintValidatorTest {
 		return ScriptLintValidator.nestingDepth(PythonSyntax.model(source));
 	}
 
-	// ------------------------------------------------------------------ identity
-
 	@Test
 	void validatorNameAndDescription() {
 		ScriptLintValidator validator = new ScriptLintValidator();
 		assertEquals("Script Lint (Advisory)", validator.getName());
 		assertEquals("AST-based code quality checks for skill scripts", validator.getDescription());
 	}
-
-	// -------------------------------------------------------------- discovery shape
 
 	@Test
 	void noScriptsDirectory() throws IOException {
@@ -326,8 +320,6 @@ class ScriptLintValidatorTest {
 		return path.startsWith(prefix) ? path.substring(prefix.length()) : path;
 	}
 
-	// ------------------------------------------------------------------ folder mode
-
 	@Test
 	void folderWithoutSkillsSucceeds() throws IOException {
 		Path root = tmp.resolve("folder");
@@ -379,8 +371,6 @@ class ScriptLintValidatorTest {
 		assertTrue(result.getFindings().isEmpty());
 		assertTrue(anyContains(successMessages(result), "All 1 script(s) passed lint checks"));
 	}
-
-	// ------------------------------------------------------------------ flat_script
 
 	/**
 	 * The upstream "clean script" fixture: shebang, argparse, a function, no magic
@@ -536,8 +526,6 @@ class ScriptLintValidatorTest {
 
 		assertTrue(result.getFindings().isEmpty(), checkNames(result).toString());
 	}
-
-	// ------------------------------------------------------------------ deep_nesting
 
 	/** Ports test_deep_nesting_finding, including the depth reported in the message. */
 	@Test
@@ -843,8 +831,6 @@ class ScriptLintValidatorTest {
 		assertEquals(6, nestingDepth(source));
 	}
 
-	// ------------------------------------------------------------------ magic_numbers
-
 	/** Ports test_magic_numbers_finding. */
 	@Test
 	void magicNumbersFinding() throws IOException {
@@ -1052,8 +1038,6 @@ class ScriptLintValidatorTest {
 		assertFalse(checkNames(result).contains("magic_numbers"), checkNames(result).toString());
 	}
 
-	// ---------------------------------------------------------- shebang and validation
-
 	/** Ports test_missing_shebang_finding. */
 	@Test
 	void missingShebangFinding() throws IOException {
@@ -1141,8 +1125,6 @@ class ScriptLintValidatorTest {
 		assertFalse(checkNames(result).contains("no_input_validation"));
 	}
 
-	// ------------------------------------------------------------------ syntax errors
-
 	/** Ports test_syntax_error_skipped: an unparseable file yields no finding at all. */
 	@Test
 	void syntaxErrorIsSkippedSilently() throws IOException {
@@ -1180,8 +1162,6 @@ class ScriptLintValidatorTest {
 
 		assertEquals(List.of("flat_script", "missing_shebang", "no_input_validation"), checkNames(result));
 	}
-
-	// ------------------------------------------------------------------ line endings
 
 	@Test
 	void crlfScriptIsLintedLikeAnyOther() throws IOException {

@@ -1,5 +1,5 @@
 ---
-title: "The smith runtime product (smith run)"
+title: "The smith runtime product"
 type: "feature"
 status: "active"
 language: "default"
@@ -8,10 +8,22 @@ source_paths:
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/RuntimeCore.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/LifecycleSidecar.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/LifecycleBlockedException.java"
-  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/cli/RunCommand.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/SmithRuntimeApplication.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/trace/TraceRecorder.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/trace/JsonlTraceStore.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/StepSpecAssembler.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/PackSkills.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/ScriptEngineConfig.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/RecordingScriptExecutionEngine.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/ScriptCallLog.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/ServedRunConfiguration.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/RunBounds.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/RunOutcome.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/RePlanEvents.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/RePlanEventConfiguration.java"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/guardrails/PromptInjectionGuardRail.java"
+  - "prod/embabel-smith-runtime/pom.xml"
+  - "prod/embabel-smith-runtime/src/test/java/com/embabel/smith/runtime/core/ResolvedToolGroupsTest.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/remote/RemoteActionBridge.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/remote/RemoteBridges.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/remote/RemoteBridge.java"
@@ -23,56 +35,104 @@ source_paths:
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/RemoteController.java"
   - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/NoA2aEndpointTest.java"
   - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/A2aEndpointWhenEnabledTest.java"
-  - "docs/07-runtime.md"
-  - "docs/05-architecture.md"
+  - "docs/architecture/runtime.md"
+  - "docs/architecture/modules.md"
+  - "docs/architecture/trust-and-lifecycle.md"
   - "prod/embabel-smith-runtime/src/main/resources/application.yml"
   - "smith-common/src/main/java/com/embabel/smith/common/trace/TraceRecord.java"
   - "prod/embabel-smith-runtime/README.md"
-updated_at: "2026-11-26"
+updated_at: "2026-12-04"
 ---
 
-# The smith runtime product (`smith run`)
+# The smith runtime product
 
-`prod/embabel-smith-runtime` is the product's runtime: it ingests agent specs from a source
-(`folder:` or `git:` URI, see [[spec-sources]]), runs an exported goal over them, enforces trust
-tiers and the lifecycle state, and records every run as a JSONL trace. It extracts POC 1's no-code
-ingest + run and
+`prod/embabel-smith-runtime` is the product's runtime: a **long-lived web service** (not a command)
+that ingests agent specs from a source (`folder:` or `git:` URI, see [[spec-sources]]), runs an
+exported goal over them, enforces trust tiers and the lifecycle state, and records every run as a
+JSONL trace. It extracts POC 1's no-code ingest + run and
 generalizes it to **multi-pack** (POC 6), adding POC 10's trust tiers and a per-run trace.
 Everything executed is *data* (the pack YAML): ingestion deploys the packs' step specs onto the
 Embabel `AgentPlatform`, planning uses a non-model planner (default GOAP), and only the action
 bodies invoke the model ([[runtime-run]], [[no-code-ingestion]]).
 
-## The CLI
+## How you run it
 
-```
-smith run --source <uri> [--goal <name>] [--input <text>] [--planner <name>]
-          [--trust-tier <tier>] [--trace-dir <dir>]
-```
+`SmithRuntimeApplication.main` boots a servlet host and stays up — it reads **no arguments**. It does,
+however, **state** two things before the context reads any config: `spring.main.web-application-type` as
+`servlet` and `smith.a2a.enabled` (default `true`, `SMITH_A2A_ENABLED` overrides) as system properties
+(`SmithRuntimeApplication.java:65` and `:66`). That is why `application.yml` carries no
+`web-application-type` at all — its line 34 is a comment saying the launcher states it — because Spring
+Boot's AOT pass decides the web type at build time, and a key only a config file carried would read there
+as a host with no opinion. What a caller used to pass as flags it now expresses as a request against the
+served surface, or as a call into `AgentSpecRunService` from a process that embeds this module. The two
+ways to make a run are:
 
-- `--source` (required) — `folder:<path>` or `git:<url>[@ref]`.
-- `--goal` — the goal to run; defaults to the single goal the source exports.
-- `--input` — text bound to the goal's `UserInput`.
-- `--planner` — planner override; defaults to GOAP.
-- `--trust-tier` — `standard` (default) or `high`; a run is refused when a pack declares tool
-  groups the tier does not allow ([[trust-tiers]]).
-- `--trace-dir` — the JSONL trace directory; defaults to `~/.smith/traces` (file `runs.jsonl`).
+- **Over the served surface** — `POST /a2a` with a JSON-RPC `message/send` (the A2A endpoint, see
+  [[a2a-endpoint]]), plus the platform's own introspection endpoints (`GET /api/v1/platform-info` and
+  its `/agents /goals /actions /conditions /models /tool-groups`, and the process-status and SSE
+  routes behind the platform's `embabel.agent.platform.rest.process-*-enabled` switches).
+- **In-process** — call `AgentSpecRunService` directly from anything that embeds this module (the
+  studio's `rest/RunController` does exactly that).
 
-Exit codes: **0** on success (goal output to stdout), **1** on run failure (error to stderr), **2**
-on usage errors. The model endpoint is env-driven, as in the POCs ([[model-endpoint]]), and **the
+There is no `smith run` command anywhere. The runtime's `cli/` package (`SmithCommand`, `RunCommand`)
+was retired, not relocated, because one artifact cannot both run-and-exit and serve-and-stay-up:
+Spring Boot's AOT pass decides the web application type when the native image is built, so a binary
+that serves cannot also be a one-shot command. Everything the old flags carried is now environmental:
+`SERVER_PORT`, `SMITH_AGENT_SOURCE` (`folder:<path>` or `git:<url>[@ref]`), `SMITH_TRUST_TIER`
+(`STANDARD` default, or `HIGH`), `SMITH_TRACE_DIR` (default `~/.smith/traces`, file `runs.jsonl`), and
+the model env vars — nothing baked. The trust tier gates a run: it is refused when a pack declares
+tool groups the configured tier does not allow ([[trust-tiers]]). What resolves at all, before any tier is
+consulted, is narrower than the addon list: the edge to `embabel-smith-tools-coding` is declared
+`provided` (`prod/embabel-smith-runtime/pom.xml:47`), and the measured answer for an untouched boot is that
+`file` and `math` resolve and nothing else does — `shell` included, because the addon registers its
+process-spawning group only when an operator asks for it. `core/ResolvedToolGroupsTest` (`:45-50`) pins
+that per-role answer as behaviour rather than as a list of properties.
+
+The model endpoint is env-driven, as in the POCs ([[model-endpoint]]), and **the
 runtime applies no endpoint gate**: `application.yml` feeds all three providers an inert but
 well-formed default (`…:sk-smith-no-endpoint`, `…:http://127.0.0.1:9/v1`) so the app boots with
-nothing set, and an unconfigured endpoint surfaces as a *failed run* — exit 1 carrying the run's
-error — rather than as a named configuration error listing missing variables. The structured
+nothing set, and an unconfigured endpoint surfaces as a *failed run* rather than as a named
+configuration error listing missing variables. The structured
 `MODEL_NOT_CONFIGURED` refusal is a studio-layer concern (`smith-common`'s `ModelEndpointConfig`,
-consulted by the studio's controllers). `docs/07-runtime.md` §"The model endpoint" is the authority
-for that; `prod/embabel-smith-runtime/README.md` still carries the older wording. `docs/05-architecture.md`
+consulted by the studio's controllers). `docs/architecture/runtime.md` §"The model endpoint" is the authority
+for that. `docs/architecture/modules.md`
 states the detection order for the env-driven apps: any `OPENAI_CUSTOM_*` variable set selects the
 OpenAI-compatible endpoint, else `OPENAI_API_KEY` the bundled OpenAI catalog, else `ANTHROPIC_API_KEY`
 Anthropic's, else no provider is configured at all.
 
+## What the config file decides
+
+`src/main/resources/application.yml` is the deployment's answer sheet, and four of its blocks do more
+than record a preference.
+
+- **Guardrails** (`embabel.agent.platform.guardrails`): `user-input` names
+  `runtime/guardrails/PromptInjectionGuardRail` (`application.yml:23`), `assistant-message` is
+  deliberately empty — nothing checks the model's output (`:25`) — and `fail-on-error: true` (`:27`) so an
+  unloadable class fails the boot instead of being logged and skipped. The registry is component-scanned,
+  so naming a class there is the whole install: **delete those three lines and the boot has no guardrail
+  at all**, not a default set.
+- **Tool loop** (`:16` and `:18`): `max-iterations: 20` and `tool-not-found.max-retries: 3`. The file's
+  own comment at `:14` records that `max-iterations` is unread on the platform's 1.5.4 classpath, so the
+  retries knob at `:18` is the live one.
+- **Shutdown**: `server.shutdown: graceful` (`:31`) with `spring.lifecycle.timeout-per-shutdown-phase:
+  30s` (`:38`, Boot's own default written down). A served `message/send` blocks until the run ends, so a
+  stop drains in-flight work rather than abandoning it; `docker/docker-compose.yml`'s `stop_grace_period`
+  is set against that number.
+- **Run budget** (`:50-52`): `smith.runs.budget.cost: 2.0`, `.actions: 50`, `.tokens: 1000000` —
+  `Budget.DEFAULT`'s own values, so a host that never boots this launcher runs under the same numbers.
+  What makes them bind is `core/RunBounds` (§Budgets that stop a run).
+
+The platform introspection endpoints named above are a **declared dependency**, not a side effect:
+`embabel-agent-starter-webmvc` (`prod/embabel-smith-runtime/pom.xml:113`) plus `spring-boot-starter-web`
+bring them, and nothing in `src/main` writes a controller, so a dropped declaration is invisible to a
+compile and shows up only as a 404. `web/PlatformEndpointsTest` closes that: it reads the introspection
+paths by their answers, and the process status/kill/SSE trio by the registered handler mappings — a 404
+from `/api/v1/process/x` carries the same body an unmapped path does, so a status code cannot prove the
+controller is on the host.
+
 ## Ingest + run
 
-`AgentSpecRunService` (a plain class — the CLI, the studio and the A2A endpoint all embed it) owns
+`AgentSpecRunService` (a plain class — the served A2A surface and the studio both embed it) owns
 the flow: parse + resolve the source, ingest, run, record. `RuntimeCore.ingest(source)` reads every
 pack, builds a
 shared `DataDictionary` from the built-in I/O types plus every pack's intermediate types
@@ -82,6 +142,16 @@ error. `run(...)` checks the trust tier before execution, resolves the planner, 
 One platform behaviour worth knowing: action errors (e.g. a model-call failure) are **rethrown** to
 the caller rather than recorded on the process, so `run()` converts them into a failed `RunOutcome`.
 
+The service's API grew with the config it now reads. Alongside the older forms it takes constructors
+accepting a `SkillScriptExecutionEngine`, a `Budget` and a `RunPosture.Configured` — the engine the host
+chose for skill scripts, the run's bounds, and the guardrail classes this boot named. `RunResult` (nested
+in `AgentSpecRunService`) carries a fifth component, `notes`: the lines ingest has to state — a refused
+skill folder, a reference that did not resolve — which a caller otherwise never sees because they belong to
+neither the output nor the error. `core/RunOutcome` carries
+`plannerChoice` — the planner that ran and the setting that won. Each run also prints a posture block to
+stderr prefixed `[smith]` before it executes, so the knobs in force are on the console and not only in the
+trace file someone has to open later.
+
 Every run attempt emits a trace — including ones that fail *before* resolution or ingestion (bad
 source URI, ingestion error, ambiguous goal selection): the record carries the source URI with
 `pack` null. And a trace-write failure never changes the run's result — tracing observes, never
@@ -90,7 +160,7 @@ intervenes (the record is simply dropped).
 ## The lifecycle gate
 
 A pack whose `lifecycle.yml` says `retired` is **not ingested at all**: `RuntimeCore.ingest` skips it
-before deployment (`core/RuntimeCore.java:113`), because a retired pack left on the platform keeps its
+before deployment (the `LifecycleSidecar.retired` test in `core/RuntimeCore.ingest`), because a retired pack left on the platform keeps its
 actions plannable from a live pack's goal. A pack with no `lifecycle.yml` has no recorded state, which
 stays runnable; a source whose packs are *all* retired reports an empty source.
 
@@ -105,14 +175,13 @@ override. The block follows the trust-tier convention, and `AgentSpecRunService`
 together (`GoalNotFoundException`, `LifecycleBlockedException`, `TrustTierBlockedException`) as run
 failures rather than crashes.
 
-The lifecycle vocabulary is **duplicated rather than shared**, and `docs/07-runtime.md` §"Lifecycle
-state" is the authority. The builder owns it — `builder/lifecycle/LifecycleState` is the four-valued
+The lifecycle vocabulary is **duplicated rather than shared**, and `docs/architecture/trust-and-lifecycle.md` §"Lifecycle state" is the authority. The builder owns it — `builder/lifecycle/LifecycleState` is the four-valued
 enum and `LifecycleStamper` writes it — while the runtime reads `state` **as a string** and compares it
 only against its own local `RETIRED` constant, so the reader never depends on the writer; the loop's
 `builder/improve/Detector` likewise matches `LifecycleBlockedException`'s message prefix
 (`Detector.LIFECYCLE_BLOCK_PREFIX`) rather than importing the class. The settled plan is to move those
 types down into `smith-common` *when a second reader appears*, not to add a builder→runtime edge
-meanwhile (`docs/05-architecture.md`). The contract between the modules is therefore one state string
+meanwhile (`docs/architecture/modules.md`). The contract between the modules is therefore one state string
 and one message prefix — renaming either is a change in both places.
 
 ## Per-run model pinning
@@ -123,8 +192,9 @@ argument: the LLM every action step runs on. `RuntimeCore.ingest(source, model)`
 step as it copies that step into the flat staged step directory. The pin is a property of the *run*,
 not of the pack: the source pack on disk keeps exactly what it had, and a step that already declared
 an `llm` block keeps its other keys with only `model` replaced. A blank model leaves every step on the
-model its own YAML names, which is what both other doors do — `RunCommand` has no `--model` flag and
-the A2A handler calls the five-argument overload. The studio is the caller that pins:
+model its own YAML names, which is what the served surface does — the A2A handler calls the
+five-argument overload, so a served run pins no model and each step keeps its own. The studio is the
+caller that pins:
 `rest/RunController` passes `request.model()`. The builder keeps its own copy of the assembler
 (`builder/eval/StepSpecAssembler.java`) with the same model argument.
 
@@ -157,8 +227,7 @@ studio's `NoDirectModelRequestTest` fails the build when a studio production sou
 sidecar and never accepts an address from a request: a request names a configured bridge, and a name
 configuration does not define is refused before anything is contacted.
 
-**Planning over a remote action is not a product capability** (`docs/07-runtime.md` §"Remote action
-bridges"). The bridge can report that a sidecar offers an action, and it can run that action because a
+**Planning over a remote action is not a product capability** (`docs/architecture/trust-and-lifecycle.md` §"Remote action bridges"). The bridge can report that a sidecar offers an action, and it can run that action because a
 person named it; it cannot put a remote action into a GOAP plan. The pack format has no step kind that
 can name a remote action, so there is nothing for a planner to select; `embabel-agent-remote`, which
 supplies `RestAction`, is not a dependency of any `prod/` module and must not become one before that
@@ -179,10 +248,31 @@ fatal.
 The store is an SPI, and the seam does **not** live here: `TraceRecord` (a record) and `TraceStore`
 (an interface) are framework-free types in `smith-common/common/trace/`, which is why the improvement
 loop could move from the studio into the builder without the builder depending on the runtime
-(`docs/05-architecture.md`). This module contributes the default implementation,
+(`docs/architecture/modules.md`). This module contributes the default implementation,
 `trace/JsonlTraceStore`, at `~/.smith/traces/runs.jsonl`; the studio contributes
-`storage/JpaTraceStore` implementing the same interface. (`docs/07-runtime.md` §"The trace store is an
-SPI" still says the seam lives in the runtime; the imports say otherwise.)
+`storage/JpaTraceStore` implementing the same
+interface, and the builder's improvement loop reads through it in its own tests with
+`improve/InMemoryTraceStore`.
+
+Which store a **served** run lands in is decided by `core/ServedRunConfiguration`, imported by the launcher
+(`@Import`) rather than component-scanned: it declares this process's `TraceStore` from `smith.trace-dir`
+(`core/ServedRunConfiguration.java:66`) and the `AgentSpecRunService` a served request drives (`:86`),
+handing that run service the script engine, the budget and the guardrail posture it read from the boot's
+own environment. The A2A wiring carries an equivalent store bean behind `@ConditionalOnMissingBean`, so
+with this one present `smith.trace-dir` outranks `smith.a2a.trace-dir` for this process — a run the binary
+serves lands where the binary's environment points, which is the same file the studio's run list reads.
+
+## Budgets that stop a run
+
+A budget that is only reported is decorative, and on the platform's 1.5.4 classpath nothing reads a
+`Budget` to decide whether a run continues. `core/RunBounds.terminationPolicy` (`core/RunBounds.java:109`)
+is the enforcement half: when the budget in force differs from `Budget.DEFAULT` it returns
+`EarlyTerminationPolicy.firstOf(maxActions, maxTokens, hardBudgetLimit)` (`:117-119`), composed with the
+platform's own stuck policy rather than replacing it. `RuntimeCore.boundClause` then appends which bound
+fired to the failure message, so a run ended by a ceiling reads as that rather than as a planning failure.
+An untouched boot gets `Budget.DEFAULT` by identity and installs **no** policy (`:110-112`) — adding the
+platform's own default numbers as bounds would start stopping runs that were never promised a ceiling, so
+only an operator who moved a knob gets one.
 
 ## The trace seam
 
@@ -195,27 +285,63 @@ The overall outcome comes from `getStatus()` / `getFailureInfo()` / `lastResult(
 when its key is not `TRUE`. See the module README's "Trace seam" section for the full spike
 findings.
 
-## A third door: the A2A endpoint
+Two platform events have no line in that record: a re-plan request, raised by a tool an action called, and
+an LLM retry, raised by the LLM-operations layer's own attempt counter. `core/RePlanEvents` is an
+`AgenticEventListener` that keeps both as in-memory lines, declared as a bean by
+`core/RePlanEventConfiguration`, which the launcher `@Import`s — the platform composes every
+`AgenticEventListener` bean in the context, so a host bean is reached by every process it runs. Nothing
+here is persisted: `TraceRecordJson` is one strict record per run and rejects an extra field, so these stay
+printed lines rather than trace columns. A re-plan line says a request was made, not that a new plan came
+of it, and whether the step can run again at all is the step's own `canRerun`, not this event.
 
-The starter library `prod/embabel-smith-a2a-starter` supplies the beans and
-`prod/embabel-smith-studio` hosts them (`make run-a2a` sets `SMITH_A2A_ENABLED=true`, the env form of
-`smith.a2a.enabled`), driving the same
+## Skill scripts in a run
+
+A pack's skill may carry `scripts/`, and whether a run can execute one is one boot-level switch:
+`smith.tools.scripts.engine` (`core/PackSkills.SCRIPT_ENGINE_PROPERTY`), read by
+`core/ScriptEngineConfig` into the platform's own engine. Unset means `none`, which is Embabel's default
+behaviour — the scripts are listed as text and offered as no tool — and the run says so and names the
+switch rather than leaving the absence to be mistaken for a tier refusal. The other three values are
+`process`, `docker` and `podman`, mapped to the three engines `embabel-agent-skills` ships; nothing reads
+a class name from configuration, and a fifth value is refused at start-up rather than read as `none`.
+Note that `process` spawns the host's `node`, so a served run's JavaScript executes outside the JVM
+unless the builder's in-JVM GraalJS engine is the one installed — that one is the builder's bean, behind
+`smith.builder.skill-scripts.enabled`, and the runtime does not select it
+([[skill-scripts-graaljs]], [[skill-script-javascript]]). The switch is read from the `Environment`
+inside one `@Bean` method rather than gated with `@ConditionalOnProperty`, precisely because a native
+image would freeze a condition at whatever the build saw. Output a script prints is capped by
+`smith.tools.scripts.output-cap` (default 16000 characters), applied by `core/RecordingScriptExecutionEngine`
+— the wrapper that also hands `core/ScriptCallLog` its one line per script call; the platform itself caps
+nothing. Scripts run under a root read as a key rather than as a bound field: `smith.tools.coding.root`
+(`core/ScriptEngineConfig.java:129`), the same property the file tools take their root from. It is read as a
+key because the edge to the coding addon is `provided`, so a host running the runtime without the addon
+still boots and still has one root — its own working directory, which is the rule the addon applies to a
+blank value too.
+
+## The A2A surface
+
+This module serves the A2A surface itself: the `com.embabel.smith.a2a` package lives here, the pom
+declares `embabel-agent-starter-a2a`, and `SmithRuntimeApplication.main` boots a servlet host that
+answers `/a2a` (on by default — see [[a2a-endpoint]]). It drives the same
 `AgentSpecRunService` over the A2A protocol, so an A2A run is the same run: same tier gate, same planner
-selection, one record in the same JSONL trace — which is also what its `tasks/get` reads. This module
-hosts nothing, and not by choice: `smith run` boots non-web, closes the context and exits, and the
-module cannot carry the starter even if it wanted to — the starter's main sources import
-`AgentSpecRunService`, `core.TrustTier`, `core.TrustTierPolicy` and `trace.JsonlTraceStore` from here,
-so a runtime→starter dependency is a reactor cycle. The contract is stated as an explicit opt-in
-(`docs/07-runtime.md`): no process exposes an endpoint unless the surface is enabled in
-that process, and the CLI cannot expose one at all because it never depends on the starter. The surface
-is an unauthenticated local development endpoint on port 18090, serving five operations. See
-[[a2a-endpoint]].
+selection, one record in the same JSONL trace — which is also what its `tasks/get` reads. The studio
+declares the same library on its own pom and hosts these classes through its runtime dependency, but
+serves the surface only when a run sets `smith.a2a.enabled` (guarded both ways by `NoA2aEndpointTest`
+and `A2aEndpointWhenEnabledTest`); there is no separate starter any more —
+the surface's classes moved into the runtime, the process that serves runs, so the old
+runtime→starter reactor-cycle constraint no longer applies. The surface
+is an unauthenticated local development endpoint on port 18090, serving five operations over protocol
+0.3. See [[a2a-endpoint]].
 
 ## Tests
 
 `RuntimeCoreTest`, `PlannerResolverTest`, `AgentSpecTypeMapperTest`, `StepSpecAssemblerTest`,
-`TrustTierPolicyTest`, `RunCommandTest`, `AgentSpecRunServiceTest` (pre-resolution / pre-ingestion
+`TrustTierPolicyTest`, `AgentSpecRunServiceTest` (pre-resolution / pre-ingestion
 failures still emit a trace; a trace-write failure leaves the outcome unchanged), and the trace
 tests (`JsonlTraceStoreTest`, `TraceRecordJsonTest`, `TraceRecorderTest`) — offline, using test
 packs under `src/test/resources/test-packs/`. `LiveRunIntegrationTest` is the endpoint-gated live
-run.
+run. The script surface is covered by `core/PackSkillsScriptToolTest` (no script tool with the switch
+unset), `core/ScriptEngineConfigTest` (the boot states of `smith.tools.scripts.engine`, and a value that
+is none of the four), `core/ScriptExecutionTest` and `core/ScriptOutputCapTest`. The A2A surface is
+covered over HTTP by `a2a/A2aEndpointOverHttpTest`, `a2a/A2aAgentCardTest` (the card's `protocolVersion`
+and the discovery path it is served at), `a2a/A2aDeviationRecordTest` and
+`a2a/A2aSurfaceDisabledByDefaultTest`.

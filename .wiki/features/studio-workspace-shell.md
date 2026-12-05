@@ -1,0 +1,133 @@
+---
+title: "The studio's workspace shell: one frame, canvas first"
+type: "feature"
+status: "active"
+language: "default"
+source_paths:
+  - "prod/embabel-smith-studio/frontend/src/App.vue"
+  - "prod/embabel-smith-studio/frontend/src/main.ts"
+  - "prod/embabel-smith-studio/frontend/src/router.ts"
+  - "prod/embabel-smith-studio/frontend/src/components/FlowCanvas.vue"
+  - "prod/embabel-smith-studio/frontend/src/components/FlowNodeCard.vue"
+  - "prod/embabel-smith-studio/frontend/src/components/FlowInspector.vue"
+  - "prod/embabel-smith-studio/frontend/src/components/SimplifiedPanel.vue"
+  - "prod/embabel-smith-studio/frontend/src/components/PaneSurface.vue"
+  - "prod/embabel-smith-studio/frontend/src/components/RunQueuePopover.vue"
+  - "prod/embabel-smith-studio/frontend/src/components/ShortcutsMenu.vue"
+  - "prod/embabel-smith-studio/frontend/src/components/WorkspaceShell.vue"
+  - "prod/embabel-smith-studio/frontend/src/components/FileToolbar.vue"
+  - "prod/embabel-smith-studio/frontend/src/composables/useWorkspace.ts"
+  - "prod/embabel-smith-studio/frontend/src/composables/useStudioData.ts"
+  - "prod/embabel-smith-studio/frontend/src/composables/usePackFiles.ts"
+  - "prod/embabel-smith-studio/frontend/src/workspace/model.ts"
+  - "prod/embabel-smith-studio/frontend/src/workspace/graph.ts"
+  - "prod/embabel-smith-studio/frontend/src/workspace/keys.ts"
+  - "prod/embabel-smith-studio/frontend/src/workspace/upload.ts"
+  - "prod/embabel-smith-studio/frontend/src/assets/tokens.css"
+  - "prod/embabel-smith-studio/frontend/src/assets/global.css"
+  - "prod/embabel-smith-studio/frontend/src/assets/shell.css"
+  - "prod/embabel-smith-studio/frontend/scripts/layout-contract.mjs"
+updated_at: "2026-12-04"
+---
+
+# The studio's workspace shell: one frame, canvas first
+
+**Status note:** this is what the module ships. `App.vue` is the frame, `components/WorkspaceShell.vue`
+is a pass-through, and the standalone prototype this design was modeled on is gone — `frontend/proto.html`
+and `frontend/proto/` were deleted in `19f68c2`, on the ruling that the prototype had to be integrated,
+not duplicated. The only `proto` name left is the test that pins the graph it became
+(`src/__tests__/proto.graph.component.test.ts`). See [[smith-studio-web]] for the REST surface behind the
+same screen.
+
+## What changed
+
+`src/App.vue` **is** the workspace shell — `App.vue:81` mounts `<FileToolbar />` into it. It is not a
+sidebar app with a routed page inside it: the frame is fixed to the window and carries a header (pack /
+agent crumbs, a Canvas ↔ Simplified segmented switch, the file cluster below, run-queue count, shortcuts),
+a status bar, an icon rail that opens one floating panel, and the canvas itself.
+`components/WorkspaceShell.vue` survives only as a pass-through (`display: contents`) so pane markup that
+wrapped its surface in it renders unchanged. There is no `components/GlobalSettings.vue`: what was a
+settings drawer hanging off a nav drawer became header and status-bar controls, because a drawer you have
+to open to find out whether a model endpoint is configured tells you nothing until you open it.
+
+**The header's file cluster.** Import, open from the database, save and export sit in
+`components/FileToolbar.vue` (import `:17`, open-from-DB `:21-38`, save `:41`, export `:48`). The work is
+in `composables/usePackFiles.ts` (`openStoredPack:62`, `saveLoadedPack:78`, `exportLoadedPack:101`,
+`importFromFolder:139`), and `workspace/upload.ts:31` (`buildUploadForm`) assembles the multipart body the
+upload route expects. The convention the cluster holds to: an action returns what to say rather than
+saying it, and the toolbar renders a result rather than computing one.
+
+Two behaviours are deliberate, and both came out of the parity work against the prototype:
+
+- **A metric appears only when the API supplies it.** The prototype's simulated run manufactured token
+  and cost figures, so its panels always printed them; the app shows a figure only when the backend
+  response carries one (`SimplifiedPanel.vue`'s `metric()` prints nothing for an absent or NaN value).
+  A `0 tok` / `$0.000` readout claims a measured free run, which is a worse lie than a blank.
+- **R runs.** The prototype listed R in its shortcuts menu and bound nothing — its key handler covered
+  Esc, F, P and +/− only. The app binds R in `App.vue` to the same `start()` the Run buttons call,
+  guarded by `workspace/keys.ts`, by modifier keys a browser already owns, and by a run already in flight.
+  The shortcut menu advertises it, so inert would be a broken promise.
+
+## How a screen is built
+
+Two views over **one** state object. `composables/useWorkspace.ts` holds module-level `reactive` state
+plus the `nodes`/`edges` refs; the canvas view and the simplified view are two projections of it, so a
+control moved in either moves the other. Module-level rather than per-call because the views share one
+workspace across route changes, the way `useModelCatalog` shares a catalog.
+
+`composables/useStudioData.ts` is the other half: every backend fetch, each behind an exported loader so
+importing the module does no I/O. Pure vocabulary (kinds, port kinds, glyphs, the planner and model-role
+lists) is in `workspace/model.ts` with no Vue and no fetch, so both the reactive half and the pack-to-graph
+mapping can build on it without pulling a store into a unit test. `workspace/graph.ts` maps the backend's
+stored-pack DTO onto nodes and edges; `workspace/keys.ts` is the one shared keyboard guard — a letter
+typed into a field is text, not a shortcut.
+
+New components: `FlowCanvas.vue` (Vue Flow plus the floating chrome), `FlowNodeCard.vue` (a node drawn
+as a card), `FlowInspector.vue`, `SimplifiedPanel.vue`, `RunQueuePopover.vue`, `ShortcutsMenu.vue`,
+`FileToolbar.vue`, and `PaneSurface.vue` below.
+
+## Deep links still work
+
+`router.ts` keeps all fifteen routes, and `meta.canvas` marks exactly two of them — `/` and `/process`.
+A matched route that is **not** marked canvas is a pane, and `PaneSurface.vue` floats that pane over the
+canvas inside the same shell: the header and status bar stay the shell's, the pane scrolls in its own
+body, and Escape or the close button returns to the canvas. On the canvas routes the surface element is
+absent from the DOM entirely, so `/` is the canvas with nothing layered over it. Panes are still rooted in
+`<q-page>`, which needs a `QLayout`/`QPageContainer` above it to render anything, so the surface supplies
+that pair in `container` mode — layout inside the box rather than coupled to the window.
+
+## CSS order is load-bearing
+
+Three files, and the order cannot be shuffled. `assets/tokens.css` (design tokens plus the classes the
+canvas and simplified view render) is **@imported by** `global.css`, which means the rules hoist *above*
+`global.css`'s own rules — so anything that must outrank a global retune does not belong there. That is
+`assets/shell.css`, which `main.ts` imports last: shell, canvas and inspector chrome plus the Quasar
+retunes. Two conventions the sheet took over from the prototype, and now carries itself: the frame rules
+are prefixed with the root class `App.vue` carries — `.frame`, named for what it is, since the sheet names
+its regions `shell`/`rail`/`panel`/`surface` — and the rest is unscoped global CSS, because a canvas pane
+adopts the token sheet without the shell.
+
+Dark mode has one switch: `main.ts` boots Quasar with `config.dark = true`. Toggling the `body--dark`
+class by hand leaves `$q.dark.isActive` false, so every Quasar component keeps its compiled light colors
+while the page background goes dark. `index.html`'s body class only prevents a flash before mount.
+
+## Live data, honestly accounted
+
+What the dev box actually serves shapes the UI:
+
+| Endpoint | Supplies | State on a dev box |
+| --- | --- | --- |
+| `GET /api/store/packs` | the pack picker, and the graph the canvas draws via `/api/store/packs/{name}` | real |
+| `POST /api/simulate` | runs of the pack on screen — step statuses, durations, excerpts | real |
+| `POST /api/run` | a goal over a configured `folder:`/`git:` source | real when a source is configured |
+| `GET /api/sources` | the source URI `/api/run` needs | empty until one is configured |
+| `GET /api/skills` | published skills, see [[studio-process-workspace]] | empty unless `SMITH_STUDIO_SKILLS_DIR` is set |
+| `POST /api/trust` | checks one named tier; it enumerates none | the canvas keeps its own tier list |
+
+Nothing fabricates numbers. No DTO carries token or cost counts, so the UI omits them rather than
+inventing them — the cast at the mapping boundary exists only to let omitted fields through the type
+checker. A loader that fails records the reason in one shared `liveError` ref, so the UI shows an honest
+empty state instead of a stale fixture. Running requires either a stored pack or a configured source with
+an exported goal; with neither, the run says so.
+
+Related: [[smith-studio-web]], [[studio-process-workspace]], [[studio-compose-editor]].

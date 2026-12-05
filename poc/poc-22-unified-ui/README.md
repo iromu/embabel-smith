@@ -166,4 +166,4 @@ evidence is pending (the POC is still being built). The product surface this POC
 documented in `docs/09-studio.md`, which also records the three panes the product left as
 POC-only stubs.
 
-See `docs/04-poc-run-results.md`.
+See `../../docs/research/04-poc-run-results.md`.

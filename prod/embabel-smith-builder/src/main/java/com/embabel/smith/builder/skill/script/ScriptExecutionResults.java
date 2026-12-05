@@ -30,12 +30,11 @@ import kotlin.time.DurationUnit;
  * object — hence the two encodings here.
  *
  * <p>
- * The same approach the repo already uses where Kotlin mangles a name Java cannot write
- * (POC 7's {@code ToolGroupMetadata} factory lookup), and for the same reason: it is one
- * reflective site with a clear failure, rather than a Kotlin source file in a Java
- * module. The static initializer fails fast, with the exception in its message, if an
- * Embabel bump changes either signature — which is the only way this coupling can be paid
- * for.
+ * The same approach the repo already uses where Kotlin mangles a name Java cannot write,
+ * and for the same reason: it is one reflective site with a clear failure, rather than a
+ * Kotlin source file in a Java module. The static initializer fails fast, with the
+ * exception in its message, if an Embabel bump changes either signature — which is the
+ * only way this coupling can be paid for.
  *
  * @author Ivan Rodriguez
  */

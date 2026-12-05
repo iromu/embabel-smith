@@ -87,8 +87,7 @@ class PacksKeyMigrationTest {
 		bind(url).shutdown();
 
 		// Binding again runs the detector over the new shape: it must not rebuild, fail,
-		// or
-		// drop the rows it already backfilled.
+		// or drop the rows it already backfilled.
 		StorageContext context = bind(url);
 		try {
 			assertThat(primaryKeyColumns(url)).containsExactly("name", "version");

@@ -31,10 +31,10 @@ import org.springframework.context.annotation.Configuration;
  * that reads "this would be T3" has been handed a permission it cannot earn:
  * {@code TrustTierPolicy} filters the <em>declared strings</em> on a spec, so the
  * recommendation is not evidence that anything was granted (design D7, and the open item
- * in {@code docs/12-backlog.md}). What the step gets is the same list the publish-time
- * scanner produces — category, severity, message, evidence — so it can stop writing the
- * thing that would be flagged. Deciding what a finding costs stays with the gate that
- * already decides it.
+ * in {@code docs/evidence/backlog.md}). What the step gets is the same list the
+ * publish-time scanner produces — category, severity, message, evidence — so it can stop
+ * writing the thing that would be flagged. Deciding what a finding costs stays with the
+ * gate that already decides it.
  *
  * @author Ivan Rodriguez
  */

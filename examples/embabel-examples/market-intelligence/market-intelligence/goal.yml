@@ -1,0 +1,5 @@
+stepType: goal
+name: synthesiseReport
+description: "Produce a structured market intelligence report with SWOT analysis, competitive insights, and key trends"
+outputTypeName: MarketIntelligenceReport
+export: true

@@ -132,10 +132,9 @@ class AddedHeadroomTasksTest {
 		assertThat(TASKS.ids()).as("a task file that did not reach the classpath is not a task").containsAll(ADDED);
 		for (FrozenTask task : TASKS.tasks()) {
 			// The check field is the whole contract: the file states its own expectation
-			// so a
-			// scorer needs nothing outside it. An empty one is readable by the loader — a
-			// missing
-			// key is not — which is exactly why it needs asserting rather than assuming.
+			// so a scorer needs nothing outside it. An empty one is readable by the
+			// loader — a missing key is not — which is exactly why it needs asserting
+			// rather than assuming.
 			assertThat(task.check()).as(task.id() + " carries no check, so its answer is guessable").isNotBlank();
 		}
 	}
@@ -143,10 +142,8 @@ class AddedHeadroomTasksTest {
 	@Test
 	void noAddedTaskHandsOutItsOwnAnswer() {
 		// The control case first. An absence asserted by field name is defeated by
-		// naming, so
-		// the guard is shown to fire on a task that does restate its answer before it is
-		// used to
-		// certify the frozen set.
+		// naming, so the guard is shown to fire on a task that does restate its answer
+		// before it is used to certify the frozen set.
 		FrozenTask giveaway = new FrozenTask("b27-x99", "gate", "Does the scanner use CRITICAL?", List.of("critical"),
 				List.of(), List.of(), "Authored to be caught by the invariant.");
 		assertThat(giveaway.restatedPhrases()).as("the control must be caught, or the guard proves nothing")
@@ -176,12 +173,11 @@ class AddedHeadroomTasksTest {
 	@Test
 	void anAllCorrectAnswerSetOverTheWholeSetReportsNoHeadroomAndTellsTheLoopToStop() {
 		// The non-vacuity case task 6.1 is required to add. The headroom check has only
-		// ever
-		// been seen reporting 2/6 on the six it shipped with, which does not show it is a
+		// ever been seen reporting 2/6 on the six it shipped with, which does not show it
+		// is a
 		// check:
 		// a ceiling answer set over the enlarged set has to take the stop branch, or the
-		// added
-		// tasks would buy headroom by existing rather than by being answered.
+		// added tasks would buy headroom by existing rather than by being answered.
 		Baseline baseline = baselineWith(merged(BaselineFixtures.CORRECT, ADDED_CORRECT));
 
 		assertThat(baseline.baselineScore()).isCloseTo(1.0, within(1e-9));
@@ -193,10 +189,8 @@ class AddedHeadroomTasksTest {
 	@Test
 	void theAddedTasksAreNarrowedAndEveryOneIsAskedOncePerMeasurement() {
 		// Narrowed means the gate's single substring cannot carry the task, so the added
-		// four
-		// are places the two arms can disagree — the same gap the six originals record
-		// rather
-		// than a new one.
+		// four are places the two arms can disagree — the same gap the six originals
+		// record rather than a new one.
 		assertThat(TASKS.narrowedTaskIds()).containsAll(ADDED);
 
 		ModelCallMeter meter = new ModelCallMeter();

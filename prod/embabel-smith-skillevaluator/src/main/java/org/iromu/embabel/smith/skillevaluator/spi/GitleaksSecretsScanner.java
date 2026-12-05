@@ -183,9 +183,9 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		}
 		else {
 			// Keep no-git finding paths relative to the requested scan root so
-			// allowlists cannot match unrelated absolute ancestors. Direct
-			// files run from their parent, with "./" protecting option-like
-			// filenames while preserving Gitleaks' native ignore semantics.
+			// allowlists cannot match unrelated absolute ancestors. Direct files
+			// run from their parent, with "./" protecting option-like filenames
+			// while preserving Gitleaks' native ignore semantics.
 			boolean scanIsDir = Files.isDirectory(scanRoot);
 			source = scanIsDir ? "." : "./" + scanRoot.getFileName();
 			cwd = scanIsDir ? scanRoot : scanRoot.getParent();
@@ -257,8 +257,6 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		return result;
 	}
 
-	// ------------------------------------------------------------- config
-
 	/**
 	 * Python {@code _create_gitleaks_config}: the allowlist plus the NVIDIA rules.
 	 *
@@ -318,8 +316,6 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		}
 		return out.toString();
 	}
-
-	// --------------------------------------------------------- report shaping
 
 	/**
 	 * Python {@code _process_findings}: report an already validated, nonempty Gitleaks
@@ -402,8 +398,6 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		}
 		return null;
 	}
-
-	// ------------------------------------------------------------- jvm helpers
 
 	/**
 	 * Port of {@code parse_json_output}: parsed JSON or null when it cannot be parsed.

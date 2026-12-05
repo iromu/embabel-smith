@@ -100,9 +100,8 @@ class HarnessAgentSpecGeneratorTest {
 	private static AgentPlatform platformOffering(List<String> roles) {
 		// A real registry rather than a mock of availableToolGroups(), because
 		// ToolGroupMetadata's factories are Kotlin companions Java cannot name. The
-		// groups
-		// are the production recipe with no tools in them, which is all a role check
-		// reads.
+		// groups are the production recipe with no tools in them, which is all a
+		// role check reads.
 		var resolver = new RegistryToolGroupResolver("harness-flow-test",
 				roles.stream().map((role) -> ToolGroups.ofTools(role, "The " + role + " group", List.of())).toList());
 		AgentPlatform platform = mock(AgentPlatform.class);

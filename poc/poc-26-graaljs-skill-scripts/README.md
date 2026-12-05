@@ -292,7 +292,7 @@ overrides which skill pack is installed.
 
 ## Conclusion
 
-**Claim tested: C11 — "Specs invoke CLIs/scripts"** ([docs/04 §2](../../docs/04-poc-run-results.md)),
+**Claim tested: C11 — "Specs invoke CLIs/scripts"** ([docs/04 §2](../../docs/research/04-poc-run-results.md)),
 extended from a spec reaching an external CLI to a **skill carrying its own script and having it
 executed**. **Verdict: proven, with the speed caveat.**
 

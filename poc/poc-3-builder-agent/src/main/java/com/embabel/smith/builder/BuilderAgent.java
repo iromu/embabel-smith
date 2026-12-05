@@ -97,9 +97,8 @@ public class BuilderAgent {
 		AgentSpec pack = this.mapper.toAgentSpec(result, name);
 
 		// Measure the draft's goal shape (doc 02 caveat #2) before and after the
-		// builder's
-		// normalization, so the log shows whether the safety net repaired a degenerate
-		// draft.
+		// builder's normalization, so the log shows whether the safety net repaired a
+		// degenerate draft.
 		String rawGoal = (result.getGoal() == null) ? null : result.getGoal().getOutputTypeName();
 		List<String> rawOutputs = result.getActions().stream().map(PromptedActionSpec::getOutputTypeName).toList();
 		DraftQuality.Assessment raw = DraftQuality.assess(rawGoal, rawOutputs);

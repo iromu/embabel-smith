@@ -4,10 +4,9 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "docs/13-skill-script-javascript.md"
-  - "docs/08-builder.md"
-  - "docs/04-poc-run-results.md"
-  - "docs/12-backlog.md"
+  - "docs/architecture/skill-scripts.md"
+  - "docs/architecture/builder.md"
+  - "docs/evidence/backlog.md"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/script/GraalJsSkillScriptExecutionEngine.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/script/ScriptExecutionResults.java"
@@ -19,9 +18,11 @@ source_paths:
   - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/validate_submission.js"
   - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/skill/script/SkillCardGeneratorScriptsTest.java"
   - "prod/embabel-smith-builder/pom.xml"
+  - "prod/embabel-smith-studio/pom.xml"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/ScriptEngineConfig.java"
   - "pom.xml"
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/com/embabel/smith/skillscripts/Es2026Conformance.java"
-updated_at: "2026-11-26"
+updated_at: "2026-12-04"
 ---
 
 # JavaScript for both skill-script hosts
@@ -30,7 +31,7 @@ A generated skill may carry `scripts/*.js` beside its `SKILL.md`. Those scripts 
 builder's own JVM on embedded GraalJS ([[skill-scripts-graaljs]]), and — once a reader copies the published
 folder out — under whatever `node` that reader already has. A script written for only one of the two works
 until it does not: the in-JVM engine has no `require`, and Node has no `args` global. The durable statement
-of the shared surface is `docs/13-skill-script-javascript.md`; this page is its summary and its wiring.
+of the shared surface is `docs/architecture/skill-scripts.md`; this page is its summary and its wiring.
 
 ## The two hosts
 
@@ -39,16 +40,26 @@ of the shared surface is `docs/13-skill-script-javascript.md`; this page is its 
 | `GraalJsSkillScriptExecutionEngine` | GraalJS as a Java library inside the builder's JVM — no Node, no container, no GraalVM distribution | `args`, `stdin`, `readFile`, `writeFile`; denies files, environment, network, threads, processes, host classes |
 | `node` on a reader's machine | the ordinary way to run a `.js` file | `require`, `module`, `__dirname`, `Buffer`, timers, `fetch`, the whole npm ecosystem |
 
-The engine is off by default: `SkillScriptEngineConfiguration.ENABLED_PROPERTY` is
-`smith.builder.skill-scripts.enabled` with `@ConditionalOnProperty(havingValue = "true")` and no
+The engine is off by default, and so is every other script host. `SkillScriptEngineConfiguration.ENABLED_PROPERTY`
+is `smith.builder.skill-scripts.enabled`, gated with `@ConditionalOnProperty(havingValue = "true")` and no
 `matchIfMissing`, so an unset property leaves Embabel's own default engine in place — one that claims no
-language and therefore offers no script tool at all. Installing the engine *adds* tools to a build, which is
-why it is an explicit decision rather than a classpath accident.
+language and therefore offers no script tool at all. It is switched on with a JVM system property rather
+than a CLI flag — `SMITH_JAVA_OPTS=-Dsmith.builder.skill-scripts.enabled=true` — so `--help` cannot show it
+(`docs/architecture/skill-scripts.md`). A *served run* chooses its engine a different way:
+`smith.tools.scripts.engine`, read by the runtime's `core/ScriptEngineConfig`, is `none` when unset and
+otherwise one of `process`, `docker` or `podman` — the three engines `embabel-agent-skills` ships — and a
+value that is none of the four is refused at start-up rather than read as `none`. Whichever of the three
+a served run picks, the engine is confined to the run root the file tools already share
+(`smith.tools.coding.root`), its calls are recorded and its output capped; [[skill-scripts-graaljs]]
+carries that half. Both switches exist for one reason: installing an engine *adds* tools to a run, because
+Embabel offers a script as a callable only
+when an installed engine claims its language. Who installs what, and why the builder's GraalJS engine is
+not among the runtime's four values, is [[skill-scripts-graaljs]]'s.
 
-Node is not a supported deployment target of this product. It matters anyway: a script is the one part of a
-published skill a reader can run by hand; the `ProcessSkillScriptExecutionEngine` Embabel ships spawns
-`node` for the same files; and a script that also runs under Node is one whose behaviour was never decided by
-an embedding accident.
+So `node` is not merely the reader's hypothetical host — `process` spawns it, which makes the Node column of
+the tables below a live arm of the product rather than a thought experiment. Two further reasons it
+constrains the surface anyway: a script is the one part of a published skill a reader can run by hand, and
+a script that also runs under Node is one whose behaviour was never decided by an embedding accident.
 
 **The rule this page exists to state: write plain ECMAScript against the surface below, feature-detect
 anything above it, and the same file runs on either host.**
@@ -74,11 +85,10 @@ is its `Bridge`.
 Deliberately absent, all of it: `require`, `module`, `__dirname`, `Buffer`, `setTimeout`, `setInterval`,
 `queueMicrotask`, `performance`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams`, `structuredClone`,
 `AbortController`, `crypto`, `fetch`, `console.table`, `process.cwd`, `process.platform`, `process.stdout`.
-Each is absent because the sandbox denies the capability behind it, not because GraalJS lacks it: `Context`
-is built with `allowIO(false)`, `allowEnvironmentAccess(NONE)`, `allowCreateProcess(false)`,
-`allowCreateThread(false)`, `allowNativeAccess(false)`, `allowHostClassLookup(name -> false)` and
-`HostAccess.EXPLICIT`. A script that reaches for a denied global fails with a `TypeError` naming it, which
-the model sees as tool output; nothing puts a Java stack into a prompt.
+Each is absent because the sandbox denies the capability behind it, not because GraalJS lacks it — the
+`Context` is built with every host capability switched off and `HostAccess.EXPLICIT`, the lockdown
+[[skill-scripts-graaljs]] states item by item. A script that reaches for a denied global fails with a
+`TypeError` naming it, which the model sees as tool output; nothing puts a Java stack into a prompt.
 
 ### Four budgets
 
@@ -185,7 +195,7 @@ configuration rather than through `SkillRunCommand`, so if the two ever drift th
    non-zero exit is intelligible and never to tell the agent to work the figures out itself; a script that
    dies with `TypeError: undefined is not an object` invites exactly that fallback.
 
-The reference instance is `docs/13`'s invoice script: it produced byte-identical stdout and identical exit
+The reference instance is `docs/architecture/skill-scripts.md`'s invoice script: it produced byte-identical stdout and identical exit
 codes under Node 26 and under the engine on both version arms across four scenarios, including two rule
 refusals (exit 4 for an unapproved discount, exit 3 for an unknown category). The rounding is the point of
 the exercise — `[0.1, 0.2, 0.3]` sums to `0.6000000000000001` by `reduce` on every arm and to `0.6` through
@@ -222,20 +232,20 @@ switched on, and without it they are listed as text and never run.
 | Thing | Where |
 | --- | --- |
 | the engine | `builder/skill/script/GraalJsSkillScriptExecutionEngine` |
-| enablement | `builder/skill/script/SkillScriptEngineConfiguration`, `smith.builder.skill-scripts.enabled`, off by default |
+| enablement | `builder/skill/script/SkillScriptEngineConfiguration`, `smith.builder.skill-scripts.enabled`, off by default, set as a JVM system property (`SMITH_JAVA_OPTS`) |
 | installed via | Embabel's `Skills.withScriptExecutionEngine(engine)` |
 | call sites | `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost` |
 | what the generator is told | `prompts/generate_skill.jinja` — the surface, *"Write plain ECMAScript against that surface: it runs in the reader's own JVM, not in Node and not in a browser"*, and the `{"path": "scripts/<name>.js"}` contract |
-| the rules around the surface | `docs/08-builder.md` states them in prose — a published folder has a host (`skill/PublishedSkillHost`, reached by `cli/SkillRunCommand`), the engine is off by default, a script's reach is stated by the scanner and the sandbox rather than by a tier, and a folder the loader refuses is *named* by `loading()`; `docs/12-backlog.md` §Builder — skill scripts carries what still stays open |
-| GraalJS version | `graalvm.polyglot.version` = 25.0.2 in the builder pom; root `graalvm.version` = 25.4.4.1.1 |
+| the rules around the surface | `docs/architecture/builder.md` states them in prose — a published folder has a host (`skill/PublishedSkillHost`, reached by `cli/SkillRunCommand`), the engine is off by default, a script's reach is stated by the scanner and the sandbox rather than by a tier, and a folder the loader refuses is *named* by `loading()`; `docs/evidence/backlog.md` §Builder — skill scripts carries what still stays open |
+| GraalJS version | `graalvm.polyglot.version` = 25.0.2 in the builder pom and restated in the studio pom (`prod/embabel-smith-studio/pom.xml:31`); root `graalvm.version` = 25.4.4.1.1 |
 | shipped scripted skill | `prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/` — nothing in `prod/` main names it; the test unpacks it from the classpath |
 | published tier | `security/AgentSpecSecurityScanner` reports `T3_PARTNER` for a skill that ships JavaScript and `T1_COMMUNITY` for the same skill scriptless |
-| the evidence | `poc/poc-26-graaljs-skill-scripts`, `docs/04-poc-run-results.md` §7.4 |
+| the evidence | `poc/poc-26-graaljs-skill-scripts`, `docs/research/04-poc-run-results.md` §7.4 |
 
 The tier row needs a qualifier so it is not read as a gate: it is a **report**. A trust tier is a set of
 tool-group roles a pack declares and a script declares none, so no loader consults a tier about a `.js` file
 ([[trust-tiers]]). Nothing in the tier machinery stops, or permits, the engine. Two ways of turning the tier
-into a gate were tried and refused (`docs/13-skill-script-javascript.md`): making the loader refuse an
+into a gate were tried and refused (`docs/architecture/skill-scripts.md`): making the loader refuse an
 executable skill is empty, because the check would be a predicate that never sees its subject; and
 registering a tool group so the tier has something to read does make the check real, which is still the wrong
 move — it retracts the pinned fact that installing the engine adds no tool group, so the surface cannot

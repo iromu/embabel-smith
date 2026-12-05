@@ -38,10 +38,7 @@ import com.embabel.agent.core.ToolGroupPermission;
  * {@code (ToolGroupDescription, String, String, Set, String)} overload — through
  * {@code getMethods()}. An Embabel version that changes that signature fails here with a
  * named {@link IllegalStateException} rather than silently shipping a pack that cannot
- * reach anything. The same recipe is this repository's frozen POC 7 evidence
- * ({@code poc/poc-7-runtime-adapter/.../ShellToolGroupFactory.java}), which is the
- * configuration proven to resolve at runtime; {@code poc/} is read for the pattern and
- * never depended on.
+ * reach anything.
  *
  * <p>
  * <b>The permission set.</b> {@code HOST_ACCESS}: every group made here opens nothing —
@@ -57,9 +54,8 @@ import com.embabel.agent.core.ToolGroupPermission;
 public final class ToolGroups {
 
 	// A group-publishing @Bean method in one of these classes is named for what it
-	// publishes
-	// (`documentTools`, `traceTools`), not after its own class: Spring's default bean
-	// name for
+	// publishes (`documentTools`, `traceTools`), not after its own class: Spring's
+	// default bean name for
 	// `@Configuration class BlueprintToolGroup` is already `blueprintToolGroup`, and an
 	// @Bean
 	// method of the same name is a BeanDefinitionOverrideException at context start-up.

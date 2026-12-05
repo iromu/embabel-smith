@@ -1,0 +1,12 @@
+---
+name: GuideSections
+description: "A ranked list of guide sections relevant to a query, plus a structural integrity flag"
+ownProperties:
+  - name: sections
+    type: string
+    description: "The sections ranked from most to least relevant, each a GuideSection carrying title, anchor, summary and hasContent"
+  - name: structureValid
+    type: boolean
+    description: "true if the guide contains at least 8 top-level chapters AND an appendix section; false otherwise"
+parents: []
+creationPermitted: true

@@ -1,0 +1,5 @@
+stepType: goal
+name: prepareMeal
+description: "Cook the meal according to the order"
+outputTypeName: Meal
+export: true

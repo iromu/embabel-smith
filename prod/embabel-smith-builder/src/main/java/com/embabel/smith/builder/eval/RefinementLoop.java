@@ -13,11 +13,10 @@ import com.embabel.smith.common.model.AgentSpec;
 import com.embabel.smith.common.validation.AgentSpecValidator;
 
 /**
- * The bounded eval → refine loop (design D1, extracted from POC 5 + POC 9). Each round it
- * runs the built pack against the eval tasks, and — while the score is below the gate and
- * the iteration bound has not been reached — rewrites the terminal action's prompt from
- * the failures, re-validates it, and tries again. It never corrupts the pack: a rewrite
- * that fails validation is discarded.
+ * The bounded eval → refine loop. Each round it runs the built pack against the eval
+ * tasks, and — while the score is below the gate and the iteration bound has not been
+ * reached — rewrites the terminal action's prompt from the failures, re-validates it, and
+ * tries again. It never corrupts the pack: a rewrite that fails validation is discarded.
  * <p>
  * This is the build-time refinement: it improves a draft that has not been published yet,
  * driven by which eval tasks failed. The
@@ -112,7 +111,8 @@ public class RefinementLoop {
 				this.model);
 		ActionStepSpec revised = new ActionStepSpec(terminal.stepType(), terminal.name(), terminal.description(),
 				terminal.inputTypeNames(), terminal.outputTypeName(), newPrompt, terminal.pre(), terminal.post(),
-				terminal.cost(), terminal.value(), terminal.canRerun(), terminal.nullable(), terminal.toolGroups());
+				terminal.cost(), terminal.value(), terminal.canRerun(), terminal.nullable(), terminal.toolGroups(),
+				terminal.references());
 		List<ActionStepSpec> steps = pack.steps()
 			.stream()
 			.map((s) -> (s.name().equals(terminal.name())) ? revised : s)
@@ -123,8 +123,8 @@ public class RefinementLoop {
 
 	/**
 	 * Describes the failing tasks for the rewriter: one line per task with its input and
-	 * expected output (POC 9), falling back to the bare name when the task is not found
-	 * in the set.
+	 * expected output, falling back to the bare name when the task is not found in the
+	 * set.
 	 * @param failingTaskNames the names of the failing eval tasks
 	 * @return a semicolon-separated description of the failing tasks
 	 */

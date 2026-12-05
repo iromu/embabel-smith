@@ -1,0 +1,12 @@
+---
+name: Chapter
+description: "One written chapter of the book"
+ownProperties:
+  - name: title
+    type: string
+    description: "Title of the chapter"
+  - name: content
+    type: string
+    description: "The chapter text, written in markdown"
+parents: []
+creationPermitted: true

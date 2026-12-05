@@ -6,7 +6,9 @@
     "target": "ES2022",
     "types": ["node"],
     "skipLibCheck": true,
-    "noEmit": true
+    // A referenced project may not disable emit (TS6310), so declarations are allowed and
+    // parked outside the source tree; nothing here runs `tsc -b`, so nothing is written.
+    "outDir": "./node_modules/.tmp/tsconfig.node"
   },
   "include": ["vite.config.ts"]
 }

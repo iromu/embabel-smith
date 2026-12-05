@@ -218,4 +218,4 @@ endpoint-gated). The honest limit of the live halves: a curate re-eval scores *b
 verdict is only as stable as the model's in-domain adherence (the same out-of-domain re-eval
 retired a spec in one run and held it `STABLE` in the next).
 
-See `docs/04-poc-run-results.md`.
+See `../../docs/research/04-poc-run-results.md`.

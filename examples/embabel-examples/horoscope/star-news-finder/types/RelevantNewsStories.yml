@@ -1,0 +1,8 @@
+name: RelevantNewsStories
+description: "News stories relevant to a person's horoscope"
+ownProperties:
+  - name: items
+    type: string
+    description: "One line per story, as '- <url>: <summary>'; each story also carries a title"
+parents: []
+creationPermitted: true

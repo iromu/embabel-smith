@@ -80,8 +80,8 @@ class AgentSpecRunServiceTest {
 
 		assertThat(result.success()).isFalse();
 		assertThat(result.error()).startsWith("Run blocked by lifecycle state").contains("explain");
-		// The never-executed-run shape is unchanged: no steps, no pack, the reason in
-		// error.
+		// The never-executed-run shape: no steps, no pack, the reason in error
+		// (docs/architecture/runtime.md §Traces).
 		assertThat(store.read().records()).satisfiesExactly(record -> {
 			assertThat(record.success()).isFalse();
 			assertThat(record.pack()).isNull();

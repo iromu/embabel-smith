@@ -45,4 +45,4 @@ classifier (POC 2/3) measures it, and only POC 3's `normalizeGoalOutput` plus PO
 eval-guided refinement repair it. The compiler is a measurement problem with a proven fix, not a
 broken path.
 
-See `docs/04-poc-run-results.md`.
+See `../../docs/research/04-poc-run-results.md`.

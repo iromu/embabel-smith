@@ -8,8 +8,10 @@ source_paths:
   - "prod/embabel-smith-specsource/src/main/java/com/embabel/smith/specsource/FolderSpecSource.java"
   - "prod/embabel-smith-specsource/src/main/java/com/embabel/smith/specsource/GitSpecSource.java"
   - "prod/embabel-smith-specsource/src/main/java/com/embabel/smith/specsource/PackContentHasher.java"
+  - "prod/embabel-smith-specsource/src/test/java/com/embabel/smith/specsource/FolderSpecSourceTest.java"
+  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/lifecycle/SpecContentHash.java"
   - "prod/embabel-smith-specsource/README.md"
-updated_at: "2026-11-06"
+updated_at: "2026-12-04"
 ---
 
 # Spec sources (folder: and git:)
@@ -28,13 +30,29 @@ git:<local-path-or-remote-url>[@<ref>]
 
 - **`folder:`** — the path is a library: each immediate subdirectory holding a `manifest.yml` is a
   pack candidate. Deeper nesting is not scanned. `FolderSpecSource` scans in place — nothing is
-  copied.
+  copied. See the next section for what that rule leaves out.
 - **`git:`** — a git repo (local path or remote URL). `@<ref>` pins a branch, tag, or commit SHA;
   without it, the default branch is followed. The `@` splits on its **last** occurrence, so URLs
   containing `user@host` parse correctly.
 
 Unknown schemes, empty URIs, and empty paths/refs are rejected with an error naming the offending
 URI.
+
+## Two ways a folder source comes up empty
+
+Both are the reading rather than a bug, and `FolderSpecSourceTest` pins each direction
+(`FolderSpecSource.java:28`, `:41`):
+
+- **A folder pointed at directly yields nothing.** Being a library is the root's only role, so the
+  root's own `manifest.yml` is never consulted — only its children are listed. A source addressed
+  *at* a pack, rather than at the folder containing it, contributes nothing and the pack is not even
+  named; the run built on the empty source is what refuses. The habit to keep: a source is a folder
+  **of** the packs you mean to run.
+- **Nested packs are passed by silently.** Nothing warns about what a one-level scan skips, so a pack
+  that exists and validates is simply absent from a run that could have used it. The repository's own
+  corpus exercises the limit: its examples are authored both ways — some directly in `agent-specs/`,
+  some one level inside a folder of definitions — so a source pointed at that directory finds the
+  flat packs and walks past the nested ones without a word.
 
 ## Resolve
 
@@ -69,17 +87,27 @@ builder's separate write path ([[smith-builder]]).
 ## Content hash
 
 Each resolved pack carries a **SHA-256 content hash** computed over its format-owned files —
-`manifest.yml`, `goal.yml`, and the YAML under `steps/` and `types/` (the same files `smith-common`
-reads). Files are fed in sorted relative-path order, so the hash is order-independent, stable for
-identical content, and changes when any format-owned file changes. Non-format files (READMEs,
-scratch, `types/.gitkeep`) do not affect it. This is the quantity POC 18's drift detection
-consumes ([[spec-lifecycle]]).
+`manifest.yml`, `goal.yml`, `references.yml`, and the YAML under `steps/` and `types/`
+(`PackContentHasher.java:60`). Files are fed in sorted relative-path order, so the hash is
+order-independent, stable for identical content, and changes when any format-owned file changes.
+Non-format files (READMEs, scratch, `types/.gitkeep`) do not affect it. This is the quantity POC 18's
+drift detection consumes ([[spec-lifecycle]]).
+
+`references.yml` is in that list because the parsed model does not hold it (`PackContentHasher.java:27`):
+the other two root files are read by `smith-common` into the model, but the reference definitions are
+not — the runtime reads them at run time and they never reach an `AgentSpec`. So **this hash is the
+only drift detector that can see an edit confined to that file**. The builder's semantic
+`SpecContentHash` walks model fields and cannot see what the model never holds; it does carry a
+`|refs:` clause per declaring step (`SpecContentHash.java:58-72`, written only when a step declares
+something, so a step with nothing to declare keeps the bytes its sidecar already records), which
+catches a changed *declaration* but not a retargeted path or a narrowed file list behind it.
 
 ## Tests
 
 `mvn -pl prod/embabel-smith-specsource test` — fully offline: the URI parser (well-formed URIs,
-default ref, last-`@` split, malformed scheme, empty fields), the folder source (one-level
-discovery, invalid-pack exclusion with a warning, empty-folder warning, missing-root error), the git
-source (clone on first use, fetch on re-resolution, branch/tag/SHA pinning, default-branch
+default ref, last-`@` split, malformed scheme, empty fields), the folder source (one-level discovery,
+a pack pointed at directly not discovered, nested packs passed by, invalid-pack exclusion with a
+warning, empty-folder warning, missing-root error), the git source (clone on first use, fetch on
+re-resolution, branch/tag/SHA pinning, default-branch
 following, unknown-ref / unreachable / non-git errors, corrupt-cache recovery), and content hashing
 (stable, sensitive to edits, blind to non-format files).

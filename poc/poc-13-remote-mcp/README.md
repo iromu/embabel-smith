@@ -70,7 +70,7 @@ BUILDER_TOPIC="how a coffee machine works" \
 
 POCs 7, 13, and 16 prove the three runtime bridges doc 03 §2.3 names — the "normal agent
 harness". This results section is **shared across their READMEs** (identical in each); the
-consolidated read is in `docs/04-poc-run-results.md` §7.2.
+consolidated read is in `../../docs/research/04-poc-run-results.md` §7.2.
 
 | bridge | POC | live evidence | LLM calls in the plan |
 | --- | --- | --- | --- |
@@ -93,4 +93,4 @@ the `UserInput` type, so the call must supply both `content` and `timestamp`. Wi
 and POC 16 (remote action), all three of doc 03 §2.3's runtime bridges are now proven — see the
 shared results above.
 
-See `docs/04-poc-run-results.md`.
+See `../../docs/research/04-poc-run-results.md`.

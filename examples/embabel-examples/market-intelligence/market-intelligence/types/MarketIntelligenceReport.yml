@@ -1,0 +1,26 @@
+name: MarketIntelligenceReport
+description: "Market intelligence report"
+ownProperties:
+  - name: subject
+    type: string
+    description: "Company name, sector, or market segment that was analysed"
+  - name: region
+    type: string
+    description: "Geographic scope of the report (e.g. US, EU, Global)"
+  - name: executiveSummary
+    type: string
+    description: "Four-sentence executive summary suitable for a senior decision-maker"
+  - name: swot
+    type: string
+    description: "SWOT analysis entries, 2-3 items per category. Flattened from List<SwotEntry>"
+  - name: competitors
+    type: string
+    description: "Top competitors or comparable entities with strategic positioning notes. Flattened from List<CompetitorInsight>"
+  - name: keyTrends
+    type: string
+    description: "Five most significant market trends, each expressed as a single sentence. Flattened from List<String>"
+  - name: content
+    type: string
+    description: "Report content, carried through HasContent; the source sets it to the executive summary"
+parents: []
+creationPermitted: true

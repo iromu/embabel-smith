@@ -1,0 +1,5 @@
+stepType: goal
+name: reportRead
+description: "The report has been read against a brief this pack does not itself make"
+outputTypeName: BriefThing
+export: true

@@ -1,0 +1,11 @@
+name: StarPerson
+description: "Person with astrology details"
+ownProperties:
+  - name: name
+    type: string
+    description: "The person's name"
+  - name: sign
+    type: string
+    description: "Star sign"
+parents: []
+creationPermitted: true

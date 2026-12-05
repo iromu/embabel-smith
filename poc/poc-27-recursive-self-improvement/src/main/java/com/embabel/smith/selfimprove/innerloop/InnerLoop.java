@@ -171,10 +171,8 @@ public final class InnerLoop {
 	}
 
 	// The quoted name the engine puts immediately before its marker, so the artifact
-	// comes from the
-	// denial's own words about what it refused rather than from the first apostrophe in a
-	// message
-	// that may also echo the offending source line.
+	// comes from the denial's own words about what it refused rather than from the first
+	// apostrophe in a message that may also echo the offending source line.
 	private static String quotedBefore(String diagnostic, String marker) {
 		int close = diagnostic.lastIndexOf('\'', diagnostic.indexOf(marker));
 		int open = (close >= 0) ? diagnostic.lastIndexOf('\'', close - 1) : -1;

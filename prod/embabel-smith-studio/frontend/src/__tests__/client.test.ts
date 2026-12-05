@@ -161,6 +161,7 @@ describe('api/client — the single fetch site', () => {
         input: null,
         planner: null,
         trustTier: null,
+        model: null,
         steps: [],
         success: true,
         error: null,
@@ -304,6 +305,31 @@ describe('api/client — the single fetch site', () => {
       traceType: 'postgres-same',
     })
     expect(res.ok).toBe(true)
+  })
+
+  it('getCostSettings GETs /api/cost-settings and parses the price map', async () => {
+    const { calls } = stubFetch({ prices: { 'gpt-4.1': 0.012 } })
+    const settings = await api.getCostSettings()
+    expect(calls[0].url).toBe('/api/cost-settings')
+    expect(calls[0].init?.method).toBeUndefined()
+    expect(settings.prices['gpt-4.1']).toBe(0.012)
+  })
+
+  it('getCostSettings reads an unconfigured backend as an empty map, which is not the same as free', async () => {
+    stubFetch({ prices: {} })
+    expect(await api.getCostSettings()).toEqual({ prices: {} })
+  })
+
+  it('saveCostSettings PUTs the whole price map and parses the stored one back', async () => {
+    const { calls } = stubFetch({ ok: true, settings: { prices: { 'gpt-4.1': 0.01 } }, error: null })
+    const res = await api.saveCostSettings({ prices: { 'gpt-4.1': 0.01 } })
+    expect(calls[0].url).toBe('/api/cost-settings')
+    expect(calls[0].init?.method).toBe('PUT')
+    expect(bodyOf(calls[0])).toEqual({ prices: { 'gpt-4.1': 0.01 } })
+    expect(res.ok).toBe(true)
+    // The stored map comes back nested under settings, the way the storage-settings response carries
+    // it — which is why a caller reads the map from there rather than assuming its own request won.
+    expect(res.settings?.prices['gpt-4.1']).toBe(0.01)
   })
 
   it('importPack POSTs the path to /api/store/packs/import', async () => {

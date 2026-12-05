@@ -44,14 +44,12 @@ class NoiseFloorTest {
 		assertThat(floor.humanLabelFlippingTaskIds()).isEmpty();
 		assertThat(floor.answersMoved()).isFalse();
 		// The honest zero, in the file: not raised for safety, and with the consequence
-		// for
-		// task 7.4 stated where a reader of the number will meet it.
+		// for task 7.4 stated where a reader of the number will meet it.
 		assertThat(floor.measures()).contains("answer variance across repeats")
 			.contains("not scorer variance")
 			.contains("reported as 0.0, not raised");
 		// And the file says which of its two spreads is the threshold, so nobody can gate
-		// a
-		// substring delta against the label's spread.
+		// a substring delta against the label's spread.
 		assertThat(floor.primaryFloorIs()).contains("gateFloor").contains("only threshold").contains("unit mismatch");
 	}
 
@@ -77,10 +75,9 @@ class NoiseFloorTest {
 		drifted.put("b27-t04", BaselineFixtures.GATE_PASSES_BUT_THE_FULL_CHECK_DOES);
 
 		// b27-t04 passes the substring scorer whichever way it is answered, so the
-		// primary
-		// floor is zero while the human label's spread is not. The record keeps both and
-		// names what moved under each — and the zero primary floor stays the threshold,
-		// because that is the scorer the delta will be a difference of.
+		// primary floor is zero while the human label's spread is not. The record keeps
+		// both and names what moved under each — and the zero primary floor stays the
+		// threshold, because that is the scorer the delta will be a difference of.
 		NoiseFloor floor = floorOf(3, BaselineFixtures.perPass(TASKS, List.of(unchanged, drifted, unchanged)));
 
 		assertThat(floor.gateFloor()).as("the primary score never moved").isZero();

@@ -55,12 +55,9 @@ class RemoteActionSidecarTest {
 		JsonNode action = actions.get(0);
 		assertThat(action.path("name").asText()).isEqualTo("remoteDigest");
 		// The input variable is named "userInput" so it matches the runAgentFrom key, and
-		// the
-		// output is named "it" so it matches the goal's output condition — that is how
-		// GOAP chains
-		// UserInput -> remoteDigest -> BackgroundMessage. pre/post are empty: the
-		// preconditions
-		// come from the input binding, not a separate condition.
+		// the output is named "it" so it matches the goal's output condition — that is
+		// how GOAP chains UserInput -> remoteDigest -> BackgroundMessage. pre/post are
+		// empty: the preconditions come from the input binding, not a separate condition.
 		assertThat(action.path("inputs").get(0).path("name").asText()).isEqualTo("userInput");
 		assertThat(action.path("inputs").get(0).path("type").asText()).isEqualTo(RemoteActionSidecar.USER_INPUT);
 		assertThat(action.path("outputs").get(0).path("name").asText()).isEqualTo("it");

@@ -8,7 +8,8 @@ source_paths:
   - "poc/poc-5-eval/src/main/java/com/embabel/smith/eval/SpecEvalScorer.java"
   - "poc/poc-5-eval/src/main/java/com/embabel/smith/eval/AgentInvocationSpecInvoker.java"
   - "poc/poc-5-eval/src/main/java/com/embabel/smith/eval/PromptRewriteLoop.java"
-updated_at: "2026-11-22"
+  - "poc/poc-5-eval/src/test/java/com/embabel/smith/eval/ScoreStabilityTest.java"
+updated_at: "2026-12-04"
 ---
 
 # Eval and scoring (POC 5)
@@ -48,10 +49,12 @@ input and return the goal output's content."
 
 `EvalApp` runs the same spec + tasks `BUILDER_EVAL_RUNS` times (default 5) and reports the
 per-run composite scores' mean/min/max/range/stdev plus a stable/noisy verdict, via
-**`ScoreStability`** (pure, offline). This closes docs/04 caveat #4 ("eval scores are only as
-stable as the harness, which was not measured"): the non-LLM scoring is deterministic, so the
-score is only as noisy as the LLM's outputs — for the explainer spec the range is 0 across runs,
-a **stable, repeatable signal**. See [[what-the-pocs-prove]].
+**`ScoreStability`** (pure, offline). That closes a caveat the POC work carried: eval scores are
+only as stable as the harness, and the harness had not been measured. It is measured now — the
+non-LLM scoring is deterministic, so the score is only as noisy as the LLM's outputs, and for the
+explainer spec the range is 0 across runs, a **stable, repeatable signal**. The verdict itself is
+covered offline by `ScoreStabilityTest`: identical scores are stable, a `1.0 / 0.0 / 1.0` spread is
+not, and a 0.2 range still is. See [[what-the-pocs-prove]].
 
 ## The rewrite loop (stretch)
 
@@ -67,5 +70,5 @@ a **stable, repeatable signal**. See [[what-the-pocs-prove]].
 
 The **score** is the primary deliverable; the rewrite loop is demoted to a stretch goal if it
 proves too costly (see the rationale in
-`docs/03-embabel-spec-agent-builder-design.md`). Offline tests: `GoalSpecEvaluatorTest`,
+`docs/research/03-embabel-spec-agent-builder-design.md`). Offline tests: `GoalSpecEvaluatorTest`,
 `SpecEvalScorerTest`, `PromptRewriteLoopTest`, `ScoreStabilityTest`.
