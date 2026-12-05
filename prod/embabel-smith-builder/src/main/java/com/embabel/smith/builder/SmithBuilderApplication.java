@@ -26,16 +26,12 @@ import org.springframework.context.annotation.FilterType;
 
 /**
  * Spring entry point of the builder product: boots the Embabel {@link AgentPlatform} and
- * {@link Ai} (model endpoint fully env-driven, see {@code application.yml}) and hands the
- * CLI arguments to the picocli command line ({@code smith build ...} and
- * {@code smith blueprint ...}).
+ * {@link Ai} and hands the CLI arguments to the picocli command line.
  *
  * <p>
- * {@link BuilderAgent} is a code-backed {@code @Agent} (hence a Spring {@code @Component}
- * via the annotation's meta-annotation) but is always constructed manually — by
- * {@code BuildCommand} and the tests — with an explicit scratch dir and compiler, never
- * via the {@code AgentPlatform}. It is excluded from component scanning so the context
- * does not try (and fail) to instantiate it.
+ * {@link BuilderAgent} is excluded from component scanning because it is always
+ * constructed manually, with an explicit scratch dir and compiler, never via the
+ * {@code AgentPlatform}.
  *
  * @author Ivan Rodriguez
  */
@@ -54,13 +50,10 @@ public class SmithBuilderApplication {
 			Ai ai = context.getBean(Ai.class);
 			CommandLine smith = new CommandLine(new SmithBuilderCommand());
 			// The surface is the bean the tool groups were built with, so the CLI and the
-			// tools see the same opened roots.
-			// The script engine is asked for rather than required: it exists only when
-			// smith.builder.skill-scripts.enabled is on, and with no bean the skill path
-			// gets no script host and its eval arms stay prompt substitution.
-			// One lookup for both consumers of the engine: the build's eval arm and the
-			// reader of a published folder are the same switch, and two lookups could
-			// disagree about what it decided.
+			// tools see the
+			// same opened roots. One engine lookup for both consumers: two could disagree
+			// about what
+			// smith.builder.skill-scripts.enabled decided.
 			SkillScriptExecutionEngine scriptEngine = scriptEngine(context);
 			smith.addSubcommand(new BuildCommand(platform, ai, context.getBean(ToolSurface.class), scriptEngine));
 			smith.addSubcommand(new SkillRunCommand(ai, scriptEngine));
@@ -78,10 +71,8 @@ public class SmithBuilderApplication {
 	}
 
 	/**
-	 * The skill-script engine exactly as this launcher obtains it: <em>asked for</em>
-	 * through the bean provider, so a context that did not register one answers null and
-	 * both of its consumers — the build's eval arm and the published-folder reader — run
-	 * without a script tool. Constructing an engine here instead would make
+	 * The engine <em>asked for</em> through the bean provider, so a context that
+	 * registered none answers null. Constructing one here instead would make
 	 * {@code smith.builder.skill-scripts.enabled} a value nothing consults, which is why
 	 * the pair test goes through this method rather than through the bean directly.
 	 * @param beans the booted context

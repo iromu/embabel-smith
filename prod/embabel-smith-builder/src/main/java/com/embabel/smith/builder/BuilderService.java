@@ -10,31 +10,31 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.embabel.agent.domain.io.UserInput;
+import com.embabel.smith.builder.core.AgentsPackGenerator;
+import com.embabel.smith.builder.core.AgentsPackRepair;
 import com.embabel.smith.builder.core.BuilderAgent;
 import com.embabel.smith.builder.core.Candidate;
 import com.embabel.smith.builder.core.CandidateShape;
 import com.embabel.smith.builder.core.CompiledDraft;
-import com.embabel.smith.builder.core.ProcessRepair;
-import com.embabel.smith.builder.core.ProcessSpecGenerator;
 import com.embabel.smith.builder.core.Recommendation;
 import com.embabel.smith.builder.core.ValidatedDraft;
 import com.embabel.smith.builder.eval.AgentSpecInvoker;
+import com.embabel.smith.builder.eval.AgentsPackInvokerFactory;
 import com.embabel.smith.builder.eval.EvalScorer;
 import com.embabel.smith.builder.eval.EvalTask;
 import com.embabel.smith.builder.eval.InvokerFactory;
-import com.embabel.smith.builder.eval.ProcessInvokerFactory;
 import com.embabel.smith.builder.eval.PromptRewriter;
 import com.embabel.smith.builder.eval.RefinementLoop;
 import com.embabel.smith.builder.eval.RefinementOutcome;
+import com.embabel.smith.builder.lifecycle.AgentsPackContentHash;
 import com.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import com.embabel.smith.builder.lifecycle.LifecycleStamper;
-import com.embabel.smith.builder.lifecycle.ProcessContentHash;
 import com.embabel.smith.builder.lifecycle.SpecContentHash;
 import com.embabel.smith.builder.publish.AgentSpecPublishable;
+import com.embabel.smith.builder.publish.AgentsPackPublishable;
 import com.embabel.smith.builder.publish.CollisionException;
 import com.embabel.smith.builder.publish.FolderPublisher;
 import com.embabel.smith.builder.publish.GitPublisher;
-import com.embabel.smith.builder.publish.ProcessPublishable;
 import com.embabel.smith.builder.publish.PublishResult;
 import com.embabel.smith.builder.publish.PublishTarget;
 import com.embabel.smith.builder.publish.Publishable;
@@ -43,33 +43,19 @@ import com.embabel.smith.builder.security.AgentSpecSecurityScanner;
 import com.embabel.smith.builder.security.ScanReport;
 import com.embabel.smith.builder.security.ScanVerdict;
 import com.embabel.smith.common.model.AgentSpec;
-import com.embabel.smith.common.model.ProcessSpec;
+import com.embabel.smith.common.model.AgentsPack;
 import com.embabel.smith.common.validation.AgentSpecValidator;
-import com.embabel.smith.common.validation.ProcessValidationResult;
-import com.embabel.smith.common.validation.ProcessValidator;
+import com.embabel.smith.common.validation.AgentsPackValidationResult;
+import com.embabel.smith.common.validation.AgentsPackValidator;
 
 /**
- * The product builder (design D1): a thin, plain-class orchestration that the studio
- * reuses. One description, two candidates: the build compiles it once into a single-agent
- * spec and once into a multi-agent process, scores both against the same eval tasks, and
- * publishes the one that wins — keeping both on disk so the rejected candidate stays
- * inspectable.
- *
- * <pre>
- *   1. BuilderAgent            — compile → validate → write the single-agent draft (D5)
- *   2. ProcessSpecGenerator    — decompose → validate → (repair) the multi-agent candidate
- *   3. RefinementLoop          — score the pack, rewrite prompts from failures, re-validate
- *   4. ProcessInvokerFactory   — deploy every pack of the process and score its entry goal
- *   5. Recommendation          — publish the valid candidate with the higher score
- *   6. AgentSpecSecurityScanner — static, offline; a critical finding blocks the build
- *   7. LifecycleStamper        — content hash + baseline pass-rate + state
- *   8. Publisher               — FolderPublisher | GitPublisher (collision gate; no push by default)
- * </pre>
+ * The product builder: a thin, plain-class orchestration the studio reuses. One
+ * description, two candidates — a single-agent spec and an agents-pack — scored against
+ * the same eval tasks, with the winner published and both kept on disk.
  *
  * <p>
  * Each gate stops the build and reports the stage and reason; nothing is published when a
- * gate fails. The score gate applies to the candidate the build recommended: what must
- * not publish below the gate is what the build ships.
+ * gate fails. Rationale: docs/architecture/builder.md.
  *
  * @author Ivan Rodriguez
  */
@@ -79,9 +65,9 @@ public class BuilderService {
 
 	private final InvokerFactory invokerFactory;
 
-	private final ProcessInvokerFactory processInvokerFactory;
+	private final AgentsPackInvokerFactory agentsPackInvokerFactory;
 
-	private final ProcessSpecGenerator processGenerator;
+	private final AgentsPackGenerator agentsPackGenerator;
 
 	private final PromptRewriter rewriter;
 
@@ -91,7 +77,7 @@ public class BuilderService {
 
 	private final LifecycleStamper stamper = new LifecycleStamper();
 
-	private final ProcessValidator processValidator = new ProcessValidator();
+	private final AgentsPackValidator agentsPackValidator = new AgentsPackValidator();
 
 	private final AgentSpecValidator packValidator = new AgentSpecValidator();
 
@@ -112,30 +98,30 @@ public class BuilderService {
 	 * A build with both candidates.
 	 * @param builder the build component that compiles, validates and writes the pack
 	 * @param invokerFactory the factory that deploys a pack for eval
-	 * @param processInvokerFactory the factory that deploys every pack of a process for
-	 * eval
-	 * @param processGenerator the generator of the multi-agent candidate
+	 * @param agentsPackInvokerFactory the factory that deploys every pack of an
+	 * agents-pack for eval
+	 * @param agentsPackGenerator the generator of the multi-agent candidate
 	 * @param rewriter the prompt rewriter the refinement loop drives
 	 * @param evalTasks the eval tasks both candidates are scored against
 	 */
 	public BuilderService(BuilderAgent builder, InvokerFactory invokerFactory,
-			ProcessInvokerFactory processInvokerFactory, ProcessSpecGenerator processGenerator, PromptRewriter rewriter,
-			List<EvalTask> evalTasks) {
+			AgentsPackInvokerFactory agentsPackInvokerFactory, AgentsPackGenerator agentsPackGenerator,
+			PromptRewriter rewriter, List<EvalTask> evalTasks) {
 		this.builder = builder;
 		this.invokerFactory = invokerFactory;
-		this.processInvokerFactory = processInvokerFactory;
-		this.processGenerator = processGenerator;
+		this.agentsPackInvokerFactory = agentsPackInvokerFactory;
+		this.agentsPackGenerator = agentsPackGenerator;
 		this.rewriter = rewriter;
 		this.evalTasks = (evalTasks != null) ? List.copyOf(evalTasks) : List.of();
 	}
 
 	public BuildResult build(String description, PublishTarget target, BuildOptions options) {
-		// 1. The single-agent candidate: generate → validate → write (D5)
 		CompiledDraft compiled = this.builder.compileFromDescription(new UserInput(description), options.technique(),
 				options.model());
 		if (compiled.hasIssues()) {
-			// The description could not be resolved (ambiguous/unsupported) — report the
-			// generator's issues and retain the draft for review.
+			// Issues here mean the description was ambiguous or unsupported, not that the
+			// draft
+			// failed validation.
 			return BuildResult.blocked("build", compiled.pack().name(), compiled.issues(), null, null, compiled.pack());
 		}
 		ValidatedDraft validated = this.builder.validateDraft(compiled);
@@ -146,32 +132,27 @@ public class BuilderService {
 		this.builder.writeAgentSpec(validated);
 		AgentSpec pack = validated.pack();
 
-		// 2. The multi-agent candidate from the same description: decompose → validate →
-		// repair a cycle → re-validate.
-		ProcessCandidate process = generateProcess(description, options.model());
+		AgentsPackCandidate agentsPack = generateAgentsPack(description, options.model());
 
-		// 3. Score both candidates against the same eval tasks.
 		RefinementOutcome outcome = refine(pack, options);
 		Candidate single = Candidate.singleAgent(pack.name(), outcome.score());
-		Candidate multi = scoreProcess(process, options.model());
+		Candidate multi = scoreAgentsPack(agentsPack, options.model());
 		Recommendation recommendation = Recommendation.choose(single, multi,
-				(process != null && !process.valid()) ? process.note() : null);
+				(agentsPack != null && !agentsPack.valid()) ? agentsPack.note() : null);
 
-		// 4. The score gate, on the candidate the build recommends.
+		// The gate is on the candidate the build recommends, not on both.
 		double score = recommendation.score();
 		if (score < options.scoreGate()) {
 			return BuildResult.blocked("eval", recommendation.chosen().name(),
 					gateIssues(recommendation, outcome, options), score, null, null);
 		}
 
-		// 5. Store both candidates: the pack was written above, the process lands beside
-		// it.
-		if (process != null && process.valid()) {
-			this.builder.writeProcess(process.spec());
+		// The spec was written above; the process lands beside it.
+		if (agentsPack != null && agentsPack.valid()) {
+			this.builder.writeAgentsPack(agentsPack.spec());
 		}
 
-		// 6. Security gate (static, offline) over what the build is about to publish.
-		ScanReport scan = scan(recommendation, pack, process);
+		ScanReport scan = scan(recommendation, pack, agentsPack);
 		if (scan.verdict() == ScanVerdict.BLOCK) {
 			List<String> findings = scan.findings()
 				.stream()
@@ -180,14 +161,12 @@ public class BuilderService {
 			return BuildResult.blocked("security", recommendation.chosen().name(), findings, score, scan, null);
 		}
 
-		// 7. Lifecycle stamp on the recommended candidate.
 		LifecycleMetadata lifecycle = (recommendation.shape() == CandidateShape.MULTI_AGENT)
-				? this.stamper.stamp(ProcessContentHash.of(process.spec()), score)
+				? this.stamper.stamp(AgentsPackContentHash.of(agentsPack.spec()), score)
 				: this.stamper.stamp(SpecContentHash.of(pack), score);
 
-		// 8. Publish only the recommended candidate (collision gate; no push by default).
 		Publishable unit = (recommendation.shape() == CandidateShape.MULTI_AGENT)
-				? new ProcessPublishable(process.spec(), lifecycle) : new AgentSpecPublishable(pack, lifecycle);
+				? new AgentsPackPublishable(agentsPack.spec(), lifecycle) : new AgentSpecPublishable(pack, lifecycle);
 		try (Publisher publisher = publisherFor(target)) {
 			PublishResult published = publisher.publish(unit, options.overwrite(), options.push());
 			return BuildResult.built(unit.name(), score, scan, lifecycle, published, recommendation);
@@ -213,66 +192,65 @@ public class BuilderService {
 	}
 
 	/**
-	 * The second candidate: the description decomposed into a process, its cross-agent
-	 * hand-offs validated, a detected cycle reordered once, and the result re-validated.
-	 * A candidate that cannot be generated or repaired is reported rather than guessed at
-	 * — the single-agent candidate stands on its own.
+	 * The second candidate. A candidate that cannot be generated or repaired is reported
+	 * rather than guessed at — the single-agent candidate stands on its own.
 	 * @param description the business-process description to decompose
 	 * @param model the LLM to decompose with, or empty for the configured default
 	 * @return the candidate, or {@code null} when this build has no process generator or
 	 * the model produced no process
 	 */
-	private ProcessCandidate generateProcess(String description, String model) {
-		if (this.processGenerator == null) {
+	private AgentsPackCandidate generateAgentsPack(String description, String model) {
+		if (this.agentsPackGenerator == null) {
 			return null;
 		}
-		ProcessSpec process;
+		AgentsPack agentsPack;
 		try {
-			process = this.processGenerator.generateProcess(description, model).process();
+			agentsPack = this.agentsPackGenerator.generateAgentsPack(description, model).process();
 		}
 		catch (IllegalStateException ex) {
-			return new ProcessCandidate(null, null, "the multi-agent candidate failed to generate: " + ex.getMessage());
+			return new AgentsPackCandidate(null, null,
+					"the multi-agent candidate failed to generate: " + ex.getMessage());
 		}
-		ProcessValidationResult validation = this.processValidator.validate(process);
+		AgentsPackValidationResult validation = this.agentsPackValidator.validate(agentsPack);
 		if (validation.hasCycle()) {
-			ProcessRepair.Result repaired = ProcessRepair.repair(process, validation);
-			process = repaired.process();
+			AgentsPackRepair.Result repaired = AgentsPackRepair.repair(agentsPack, validation);
+			agentsPack = repaired.agentsPack();
 			validation = repaired.validation();
 		}
 		// A process is only as publishable as its packs: each one has to pass the same
 		// structural validation a lone pack is held to, or the runtime would refuse to
 		// ingest the process the build just published.
 		List<String> issues = new ArrayList<>(validation.issues());
-		for (AgentSpec pack : process.agents()) {
+		for (AgentSpec pack : agentsPack.agents()) {
 			this.packValidator.validate(pack)
 				.issues()
 				.forEach(
 						(issue) -> issues.add("pack '" + pack.name() + "': " + issue.code() + " — " + issue.message()));
 		}
-		ProcessValidationResult merged = new ProcessValidationResult(issues, validation.sharedTypes(),
+		AgentsPackValidationResult merged = new AgentsPackValidationResult(issues, validation.sharedTypes(),
 				validation.connected(), validation.cycle());
 		String note = merged.isValid() ? null : String.join("; ", issues);
-		return new ProcessCandidate(process, merged, note);
+		return new AgentsPackCandidate(agentsPack, merged, note);
 	}
 
 	/**
 	 * The multi-agent candidate scored the same way the pack is: every pack deployed into
 	 * one scope and the process's entry goal run against each eval task. A process that
 	 * did not validate is not worth a model call.
-	 * @param process the process candidate, or {@code null}
+	 * @param agentsPack the agents-pack candidate, or {@code null}
 	 * @param model the LLM the process's steps run on, or empty for the configured
 	 * default
 	 * @return the candidate, or {@code null} when there was none
 	 */
-	private Candidate scoreProcess(ProcessCandidate process, String model) {
-		if (process == null || process.spec() == null) {
+	private Candidate scoreAgentsPack(AgentsPackCandidate agentsPack, String model) {
+		if (agentsPack == null || agentsPack.spec() == null) {
 			return null;
 		}
-		String name = process.spec().process();
-		if (!process.valid()) {
+		String name = agentsPack.spec().process();
+		if (!agentsPack.valid()) {
 			return Candidate.multiAgent(name, false, null);
 		}
-		AgentSpecInvoker invoker = this.processInvokerFactory.invokerFor(process.spec(), model);
+		AgentSpecInvoker invoker = this.agentsPackInvokerFactory.invokerFor(agentsPack.spec(), model);
 		List<String> outputs = new ArrayList<>();
 		for (EvalTask task : this.evalTasks) {
 			outputs.add(invoker.invoke(task.input()));
@@ -294,8 +272,8 @@ public class BuilderService {
 		issues.add("eval score " + String.format("%.3f", recommendation.score()) + " is below the gate "
 				+ options.scoreGate() + " for the recommended " + recommendation.chosen().shape().label()
 				+ "; failing tasks: " + outcome.failingTasks());
-		if (recommendation.processNote() != null) {
-			issues.add(recommendation.processNote());
+		if (recommendation.agentsPackNote() != null) {
+			issues.add(recommendation.agentsPackNote());
 		}
 		return issues;
 	}
@@ -305,12 +283,12 @@ public class BuilderService {
 	 * whatever its shape — a process contributes every one of its packs.
 	 * @param recommendation the recommendation the build settled on
 	 * @param pack the single-agent candidate
-	 * @param process the multi-agent candidate, or {@code null}
+	 * @param agentsPack the agents-pack candidate, or {@code null}
 	 * @return the merged scan report
 	 */
-	private ScanReport scan(Recommendation recommendation, AgentSpec pack, ProcessCandidate process) {
+	private ScanReport scan(Recommendation recommendation, AgentSpec pack, AgentsPackCandidate agentsPack) {
 		if (recommendation.shape() == CandidateShape.MULTI_AGENT) {
-			return this.scanner.scanProcess(recommendation.chosen().name(), process.spec().agents());
+			return this.scanner.scanProcess(recommendation.chosen().name(), agentsPack.spec().agents());
 		}
 		return this.scanner.scan(pack);
 	}
@@ -329,7 +307,7 @@ public class BuilderService {
 	 * @param validation its validation after any repair, or {@code null}
 	 * @param note why the candidate is unusable, when it is
 	 */
-	private record ProcessCandidate(ProcessSpec spec, ProcessValidationResult validation, String note) {
+	private record AgentsPackCandidate(AgentsPack spec, AgentsPackValidationResult validation, String note) {
 
 		boolean valid() {
 			return this.spec != null && this.validation != null && this.validation.isValid();

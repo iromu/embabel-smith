@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Author: Ivan Rodriguez
-# Idempotent developer setup: installs the pre-commit CLI
-# if needed, (re)installs the git hooks declared in .pre-commit-config.yaml,
-# updates the project skills from skills-lock.json, and installs the
-# OpenSpec CLI if missing.
+# Idempotent developer setup: installs the pre-commit CLI if needed,
+# (re)installs the git hooks declared in .pre-commit-config.yaml, updates
+# the project skills from skills-lock.json, and installs the OpenSpec CLI if
+# missing.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -21,8 +21,8 @@ else
     fi
 fi
 
-# Safe to re-run: overwrites .git/hooks/pre-commit with the current config.
-# If a (global) core.hooksPath shadows .git/hooks, pre-commit install fails and
+# Safe to re-run: overwrites .git/hooks/pre-commit with the current config. If
+# a (global) core.hooksPath shadows .git/hooks, pre-commit install fails and
 # says so — unset it in this repo and retry, and only in that case.
 if ! output=$(pre-commit install 2>&1); then
     printf '%s\n' "$output"
@@ -52,11 +52,13 @@ else
     exit 1
 fi
 
-echo "Installing rules..."
+echo "Installing Qwen code rules..."
 mkdir -p .qwen/rules && for r in  \
   typescript-best-practices \
   python-conventions  \
   jinja-llm-prompts \
+  skill-md-format \
+  java-best-practices \
   ; do
   curl -fsSL "https://raw.githubusercontent.com/iromu/awesome-qwen/main/rules/$r.md" \
     -o ".qwen/rules/$r.md"

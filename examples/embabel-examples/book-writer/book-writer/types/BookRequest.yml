@@ -1,0 +1,15 @@
+---
+name: BookRequest
+description: "What the reader asked for: the book's topic, its goal, and a length limit per chapter"
+ownProperties:
+  - name: topic
+    type: string
+    description: "Subject of the book to write"
+  - name: goal
+    type: string
+    description: "What the book is meant to achieve for its reader"
+  - name: wordsPerChapter
+    type: integer
+    description: "Maximum number of words per chapter"
+parents: []
+creationPermitted: true

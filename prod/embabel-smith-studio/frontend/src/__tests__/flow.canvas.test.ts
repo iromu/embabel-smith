@@ -309,3 +309,59 @@ describe('process workspace flow canvas', () => {
     )
   })
 })
+
+describe('flow canvas maximise', () => {
+  /**
+   * The maximise is a class on the canvas and nothing else — the pane's own layout stays put, which
+   * is what makes restoring a restore rather than a re-render. So the assertion that matters is that
+   * the class follows the button both ways, and that the button says which of the two it is holding.
+   */
+  async function togglesTheCanvas(pane: Component, canvas: string, button: string) {
+    const wrapper = mountPane(pane)
+    await flushPromises()
+    const toggle = wrapper.find(`[data-test="${button}"]`)
+    expect(toggle.exists()).toBe(true)
+    expect(wrapper.find(canvas).classes()).not.toContain('studio-canvas--max')
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+    expect(toggle.attributes('aria-label')).toBe('Maximise canvas')
+
+    await toggle.trigger('click')
+    await flushPromises()
+    expect(wrapper.find(canvas).classes()).toContain('studio-canvas--max')
+    expect(toggle.attributes('aria-pressed')).toBe('true')
+    expect(toggle.attributes('aria-label')).toBe('Restore canvas size')
+
+    await toggle.trigger('click')
+    await flushPromises()
+    expect(wrapper.find(canvas).classes()).not.toContain('studio-canvas--max')
+    expect(toggle.attributes('aria-pressed')).toBe('false')
+  }
+
+  it('gives the maximised canvas back on Escape', async () => {
+    const wrapper = mountPane(ComposePane)
+    await flushPromises()
+    await wrapper.find('[data-test="compose-maximise"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.compose-canvas').classes()).toContain('studio-canvas--max')
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flushPromises()
+    expect(wrapper.find('.compose-canvas').classes()).not.toContain('studio-canvas--max')
+
+    // Unmounting must take the listener with it, or a dead pane still answers Escape.
+    await wrapper.find('[data-test="compose-maximise"]').trigger('click')
+    await flushPromises()
+    wrapper.unmount()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flushPromises()
+    expect(document.querySelector('.compose-canvas')).toBe(null)
+  })
+
+  it('maximises the compose canvas and gives back the strip it came from', async () => {
+    await togglesTheCanvas(ComposePane, '.compose-canvas', 'compose-maximise')
+  })
+
+  it('maximises the process canvas and gives back the strip it came from', async () => {
+    await togglesTheCanvas(ProcessWorkspace, '.pw-canvas', 'pw-maximise')
+  })
+})

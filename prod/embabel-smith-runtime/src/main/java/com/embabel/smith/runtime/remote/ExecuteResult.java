@@ -6,11 +6,10 @@
 package com.embabel.smith.runtime.remote;
 
 /**
- * The outcome of asking a sidecar to run one action. Three states, each with the evidence
- * the product actually has: the {@code content} the sidecar returned when it ran the
- * action; the status and untouched body when the sidecar refused the request; or the
- * failure when no process answered. The refusal case carries the sidecar's body verbatim
- * so a rejected action name is reported rather than replaced by a fabricated result.
+ * The outcome of asking a sidecar to run one action. A refusal carries the sidecar's
+ * status and its body untouched: a decline is passed through, never replaced by a result
+ * the product composed. See docs/architecture/trust-and-lifecycle.md §Remote action
+ * bridges.
  *
  * @param success whether the sidecar ran the action and answered success
  * @param urlProbed the execute URL that was contacted

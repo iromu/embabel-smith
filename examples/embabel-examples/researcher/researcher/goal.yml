@@ -1,0 +1,6 @@
+---
+stepType: goal
+name: acceptReport
+description: "Completes a research or question answering task, producing a research report"
+outputTypeName: ResearchReport
+export: true

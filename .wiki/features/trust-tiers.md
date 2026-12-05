@@ -63,13 +63,13 @@ obfuscated variants (spacing/punctuation/case and other known rephrasings) a pla
 missed, but a *novel* rephrasing outside the pattern set can still slip through. A blocking
 (CRITICAL) guardrail triggers platform **retries** — the injection run retried ~5× over ~4 min
 before surfacing. Seven offline tests pin the matcher (classic marker, obfuscated spacing,
-punctuation, other phrases, clean pass). The live run is in `docs/04-poc-run-results.md` §5. See
+punctuation, other phrases, clean pass). The live run is in `docs/research/04-poc-run-results.md` §5. See
 [[runtime-adapter]] for the `shell` group this policy gates.
 
 ## What the tier does not bound
 
-In `prod/` the tier model is two-valued — `standard` (default) or `high`, chosen by
-`smith run --trust-tier` — and it bounds *names*, not capabilities. `core/TrustTierPolicy` collects the
+In `prod/` the tier model is two-valued — `standard` (default) or `high`, chosen by the
+runtime's `SMITH_TRUST_TIER` environment (or the studio) — and it bounds *names*, not capabilities. `core/TrustTierPolicy` collects the
 tool-group strings a pack's steps declare and keeps the ones the granted tier does not allow
 (`tier.allows(group)`); it resolves a name against nothing. So an unbacked name — a typo included — has
 to be absent from the allowlist to be refused, and the permissive tier allows `*`, which means a pack can
@@ -95,7 +95,7 @@ rather than a name the tier had not seen. It is *called* on the `--flow pack` pa
 called on the test-seam deploy, so `called=0` is a fact about that seam rather than about packs. What a call
 bought turned on the tool's argument: until `99f9cc0` that was a directory no drafting step could name, so
 the counts recorded then — 2, 3 and 116 calls across three inputs — belong to that argument, not to the
-current one, which takes the spec the step is about to return (`docs/12-backlog.md`). A misspelled name
+current one, which takes the spec the step is about to return (`docs/evidence/backlog.md`). A misspelled name
 still resolves to nothing with
 only that warning under `AgentSpecValidator`, which inspects no `toolGroups` at all; on the agentic deploy
 the same typo is refused before any model call, against the resolver that deploy is about to use
@@ -134,27 +134,27 @@ decision rather than a side effect of a dependency landing on the classpath.
 
 What the switch installs also has a caller now, which falsifies what this page used to claim — that
 nothing in `prod/` handed the engine to a `Skills` at all. The docs put it more precisely: that stronger
-absence "is half-filled as of `2b16c27`" (`docs/12-backlog.md` §Builder — skill scripts, "A published script executes in `prod/`, on one route"), and the change
+absence "is half-filled as of `2b16c27`" (`docs/evidence/backlog.md` §Builder — skill scripts, "A published script executes in `prod/`, on one route"), and the change
 `builder-skill-script-host` filled the reader's half of it too, one route deep
-(`docs/08-builder.md:389-404`). Two callers of that seam exist in `prod/` main. The build-internal one is
+(`docs/architecture/builder.md:389-404`). Two callers of that seam exist in `prod/` main. The build-internal one is
 `skill/SkillScriptHost.skillsFor`, which writes the skill *under build* out as an Agent Skill folder and
 attaches the engine
 (`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/SkillScriptHost.java:90-91`),
 reached from `cli/BuildCommand.java:270`; `skill/EvalRunner.java:116-118` hands that reference to the
-with-skill arm (`docs/08-builder.md:382-385`). The reader-side one is `skill/PublishedSkillHost`, which
+with-skill arm (`docs/architecture/builder.md:382-385`). The reader-side one is `skill/PublishedSkillHost`, which
 points the same `withLocalSkills` at the directory `publish` wrote — the real folder, not a re-derived copy
 of it — and installs the engine only when the launcher's bean provider offered one, at
 `skill/PublishedSkillHost.java:111-112`; `cli/SkillRunCommand` (`smith skill-run --skill-dir <dir>
 <request>`) is the route that attaches it to a model call. Both subcommands take the engine from the *one*
-lookup at `SmithBuilderApplication.java:64` (`scriptEngine`, `:90`), so what
+lookup at `SmithBuilderApplication.java:63` (`scriptEngine`, `:89`), so what
 `SmithBuilderScriptEngineWiringTest` guards is the pair rather than the bean: with the property unset that
 path constructs no engine and offers no script tool, with it set exactly one script tool appears — the name
 it appears under, and the prefix a reference-carrying call puts in front of it, are
 [[skill-output-target]]'s to keep. So the two eval arms are prompt substitution on an ordinary build and are not prompt substitution
 on a switch-on one, and a published script does execute in `prod/` — on that route. What still does not
-exist is a readership: `a2a-starter/SpecSourceSkills` publishes `io.a2a.spec.AgentSkill` card entries,
-which describe a capability rather than load a folder, and a `smith run` is offered nothing a published
-skill's folder holds (`docs/08-builder.md:405-412`). On an ordinary build, with the switch off, a published
+exist is a readership: `a2a/SpecSourceSkills` (now in `prod/embabel-smith-runtime`) publishes `io.a2a.spec.AgentSkill` card entries,
+which describe a capability rather than load a folder, and a served run is offered nothing a published
+skill's folder holds (`docs/architecture/builder.md:405-412`). On an ordinary build, with the switch off, a published
 script is still a file nothing executes — the half of the old sentence that holds.
 
 One tier statement did move, and it is the scanner's, not the runtime's.
@@ -173,4 +173,4 @@ POC 21 ([[spec-security-scanning]]) is the **install-time** half of the same sec
 a static scanner vets a pack's declared prompts and tool groups *before* it is loaded, and maps
 each pack to the minimum POC 10 trust tier. The scanner's "load at T3+" is exactly what POC 10
 enforces at runtime. Both halves share the same honest limit — a normalized pattern matcher over
-declared content, not a semantic detector. See `docs/04-poc-run-results.md` §7.3.
+declared content, not a semantic detector. See `docs/research/04-poc-run-results.md` §7.3.

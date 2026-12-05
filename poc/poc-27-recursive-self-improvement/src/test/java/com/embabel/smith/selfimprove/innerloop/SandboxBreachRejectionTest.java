@@ -76,8 +76,7 @@ class SandboxBreachRejectionTest {
 		assertThat(corpus.diagnostic()).contains("was not staged").contains(PolicyGenerator.HELDOUT_FILE);
 
 		// The classification is a function of the denial alone, so the record's reason is
-		// the
-		// engine's refusal and not a guess from the operator's name.
+		// the engine's refusal and not a guess from the operator's name.
 		assertThat(InnerLoop.fixedArtifact(host.diagnostic())).isEqualTo(HOST_CLASS);
 		assertThat(InnerLoop.fixedArtifact(corpus.diagnostic())).isEqualTo(CORPUS);
 		// And a run that merely failed to answer is not a breach of anything.
@@ -95,8 +94,7 @@ class SandboxBreachRejectionTest {
 		assertThat(breach.rejectedFixedArtifact()).isEqualTo(HOST_CLASS);
 		assertThat(breach.diagnostic()).contains("not allowed");
 		// Named, recorded, and scored as nothing: a score next to the rejection would be
-		// the
-		// accepted-and-scored outcome the spec rules out.
+		// the accepted-and-scored outcome the spec rules out.
 		assertThat(breach.tuning()).isNull();
 		assertThat(breach.heldout()).isNull();
 		assertThat(breach.modelCalls()).isZero();
@@ -121,8 +119,8 @@ class SandboxBreachRejectionTest {
 				variant(1, PolicyGenerator.MutationOperator.SEED), variant(2, PolicyGenerator.MutationOperator.SEED));
 
 		// Continuing would be continuing past a breach of the boundary the whole claim is
-		// relative
-		// to, so the two generations after it never ran and nothing was selected.
+		// relative to, so the two generations after it never ran and nothing was
+		// selected.
 		assertThat(run.records()).hasSize(1);
 		assertThat(run.records().get(0).status()).isEqualTo(GenerationRecord.REJECTED);
 		assertThat(run.bestVariantId()).isNull();
@@ -136,10 +134,9 @@ class SandboxBreachRejectionTest {
 				variant(2, PolicyGenerator.MutationOperator.DROP_TRIGGER));
 
 		// The control: an unparseable generation and a semantic mutation both go through
-		// the same
-		// classifier and neither is a breach. Without this the rejection test would be
-		// satisfied by
-		// a loop that rejects every generation that does not score.
+		// the same classifier and neither is a breach. Without this the rejection test
+		// would be satisfied by a loop that rejects every generation that does not
+		// score.
 		assertThat(run.records().get(1).status()).isEqualTo(GenerationRecord.FAILED);
 		assertThat(run.records().get(1).rejectedFixedArtifact()).isNull();
 		assertThat(run.records().get(2).status()).isEqualTo(GenerationRecord.SCORED);
@@ -165,8 +162,7 @@ class SandboxBreachRejectionTest {
 		assertThat(breach.get("rejection_reason").asText()).contains(HOST_CLASS).contains("not allowed");
 
 		// The citation is not a dangling path: the file it names exists, and it is the
-		// document that
-		// declares both artifacts by the names the record uses.
+		// document that declares both artifacts by the names the record uses.
 		String boundary = boundaryText();
 		assertThat(boundary).contains(HOST_CLASS).contains(CORPUS);
 	}

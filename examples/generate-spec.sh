@@ -26,7 +26,6 @@
 # This is the product CLI, not a test harness: what the script runs is what a user runs, so a
 # green run is evidence about the product path and not about a test double of it.
 #
-# ---------------------------------------------------------------------------
 # WHAT IT COSTS. Read this before running a batch. One build is NOT one model call:
 #
 #   generation          2 calls — the single-agent candidate and the multi-agent candidate
@@ -45,7 +44,6 @@
 # interaction up to 10 times), not a hung builder.
 #
 # To cut the cost on a first pass, pass -- --max-refine 0.
-# ---------------------------------------------------------------------------
 #
 # It deliberately does NOT pass --extract. That flag runs business_process_discovery.jinja,
 # whose prompt asks for a CODEBASE ("Analyse the entire codebase", "Do not describe classes,

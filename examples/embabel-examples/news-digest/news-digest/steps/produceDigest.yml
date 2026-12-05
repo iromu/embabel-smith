@@ -1,0 +1,13 @@
+stepType: action
+name: produceDigest
+description: "Writes the editorial narrative and assembles the news digest"
+inputTypeNames:
+  - NewsTopic
+  - DigestItemList
+outputTypeName: NewsDigest
+prompt: |
+  Write a 3-sentence editorial summary of these news items about {{newsTopic.topic}}.
+  Be concise and objective.
+
+  Items:
+  {{digestItemList.items}}

@@ -8,7 +8,7 @@ the substance — the canvas, the type-checked connections, the composed plan, a
 export — is what is proven here).
 
 Fully offline and deterministic — no model endpoint. (Running the exported composite end-to-end is
-a one-off live check via the no-code runtime; see `docs/04-poc-run-results.md` §5.)
+a one-off live check via the no-code runtime; see `../../docs/research/04-poc-run-results.md` §5.)
 
 ## What it proves
 
@@ -75,4 +75,4 @@ runtime (the GOAP planner chains `extractTopic → writeExplainer` from the one 
 achieved in ~12.5–16.1 s). This closes the last Phase 1 component doc 03 lists; POC 15 puts the
 browser pixels on this same model.
 
-See `docs/04-poc-run-results.md`.
+See `../../docs/research/04-poc-run-results.md`.

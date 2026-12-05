@@ -18,45 +18,16 @@ import org.springframework.stereotype.Component;
 /**
  * What the driver has opened for the model to read. This is the whole of a builder tool's
  * reach into the build: a tool has no path of its own, no source of its own and no store
- * of its own — it reads what the driver put here, and answers "nothing is open" where the
- * driver opened nothing.
- *
- * <p>
- * <b>Why the driver decides and not the model.</b> A model-named path is the failure this
- * module already measured: {@code validatePack} used to take a directory, a drafting step
- * invented one, and one blueprint input spent 116 tool calls against paths that did not
- * exist, 92 of 93 results the same {@code LAYOUT_MISSING_MANIFEST}
- * ({@code docs/12-backlog.md}). The argument that fixed it was the draft itself. The same
- * reasoning generalises: the ingestion roots, the library and the trace store are all
- * arguments the <em>command line</em> already carries, so a step gets content and
- * document names from a listing, never a location it has to guess.
- *
- * <p>
- * <b>Why a mutable bean rather than constructor arguments.</b> The groups are Spring
- * beans, built when the context starts, and the build's inputs are only known once the
- * CLI has parsed a command — a {@code @Bean} method cannot take them. This is the same
- * shape the builder already uses for per-build state ({@code BuildCommand} creates the
- * scratch dir and hands it to {@code BuilderAgent}); the difference is that a group is
- * registered before {@code main} reaches the subcommand. Nothing else reads or writes
- * these fields, and the builder's CLI is one build per process, so there is no
- * concurrency to design for.
- *
- * <p>
- * <b>The memo is not a cache of correctness.</b> {@link #remembered} serves an identical
- * repeat of the same call from the first answer, which is what closes the open backlog
- * item that "nothing dedupes a repeat, so a model that re-sends the same draft spends the
- * same call twice". It is keyed on the tool name and its argument, it is bounded, and
- * {@link #startRun()} empties it, so a second build in one process cannot be answered
- * from the first build's files. The deterministic services behind these tools are pure
- * functions of their argument over one run, which is what makes a repeat safely the same
- * answer rather than a stale one.
+ * of its own — it reads what the driver put here. The fields are set after the context
+ * boots because a {@code @Bean} method cannot take the build's inputs, and one build runs
+ * per process, so there is no concurrency to design for. Rationale:
+ * docs/architecture/builder.md.
  *
  * @author Ivan Rodriguez
  */
 @Component
 public class ToolSurface {
 
-	/** How many distinct calls one run remembers, which is the dedupe window. */
 	private static final int MEMO_ENTRIES = 128;
 
 	private final Map<String, String> memo = new LinkedHashMap<>();
@@ -105,9 +76,7 @@ public class ToolSurface {
 	/**
 	 * Opens the trace store a step may read. The builder deliberately has no trace-store
 	 * implementation of its own — the file store lives in {@code embabel-smith-runtime},
-	 * which this module does not depend on — so a driver that wants its runs readable
-	 * hands one over, and one that does not leaves the trace tools to report that
-	 * honestly.
+	 * which this module does not depend on.
 	 * @param store the store the driver supplied, or {@code null} for none
 	 */
 	public void openedTraces(TraceStore store) {
@@ -123,9 +92,8 @@ public class ToolSurface {
 	}
 
 	/**
-	 * Begins a run: forgets every answer of the previous one. The driver calls this
-	 * before it deploys a pack so a repeat is deduped <em>within</em> a build and never
-	 * across two.
+	 * Begins a run: forgets every answer of the previous one, so a repeat is deduped
+	 * within a build and never across two.
 	 */
 	public void startRun() {
 		this.memo.clear();

@@ -102,9 +102,8 @@ class RemoteActionBridgeTest {
 	@Test
 	void aSuccessThatIsNotACatalogIsUnreachableRatherThanReachable() throws Exception {
 		// The case a client decides from the exception alone gets wrong: a process is
-		// answering, so
-		// nothing throws, yet it did not serve a catalog and must not be reported as
-		// working.
+		// answering, so nothing throws, yet it did not serve a catalog and must not
+		// be reported as working.
 		try (StubSidecar sidecar = StubSidecar.start()) {
 			sidecar.respondToCatalog(200, "{\"actions\":[{\"name\":\"remoteDigest\"}]}");
 

@@ -24,8 +24,11 @@ import StoragePane from './panes/StoragePane.vue'
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'process', component: ProcessWorkspace },
-    { path: '/process', name: 'process-alt', component: ProcessWorkspace },
+    // `meta.canvas` is the shell's own answer to "is this route the canvas?". The two records below
+    // are it; every pane record is left bare, and components/PaneSurface.vue floats the pane that
+    // matches one over the canvas, so a deep link (/eval, /storage, …) keeps working.
+    { path: '/', name: 'process', component: ProcessWorkspace, meta: { canvas: true } },
+    { path: '/process', name: 'process-alt', component: ProcessWorkspace, meta: { canvas: true } },
     { path: '/run', name: 'run', component: RunPane },
     { path: '/author', name: 'author', component: AuthorPane },
     { path: '/compose', name: 'compose', component: ComposePane },

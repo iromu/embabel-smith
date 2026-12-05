@@ -4,17 +4,15 @@ type: "overview"
 status: "active"
 language: "default"
 source_paths:
-  - "docs/04-poc-run-results.md"
-  - "docs/08-builder.md"
-  - "docs/research/01-embabel-agent-builder-research.md"
-  - "docs/research/02-skill-research.md"
-  - "docs/03-embabel-spec-agent-builder-design.md"
+  - "docs/architecture/builder.md"
+  - "docs/architecture/self-improvement-loop.md"
+  - "docs/guide/rerun-a-poc.md"
   - "poc/poc-24-generation-approaches/README.md"
   - "poc/poc-25-skill-generation/README.md"
   - "poc/poc-26-graaljs-skill-scripts/README.md"
   - "poc/poc-27-recursive-self-improvement/README.md"
-  - "docs/12-backlog.md"
-updated_at: "2026-11-26"
+  - "docs/evidence/backlog.md"
+updated_at: "2026-12-03"
 ---
 
 # What the POCs prove (vs. the theory)
@@ -22,7 +20,9 @@ updated_at: "2026-11-26"
 This page is the **conclusion** of the POC run (2026-11-02, re-verified 2026-11-03 ×2 + 2026-11-04)
 against the hypothesis in docs 01–03. It answers: what did the POCs actually prove, what did they
 not, and what is still missing. The raw run evidence (green loop, offline baseline, defects fixed)
-lives in `docs/04-poc-run-results.md` §5; this page distills the verdict. The POC suite is now
+lives in `docs/research/04-poc-run-results.md` §Run evidence evidence, with its per-area numbers under §Shared
+results by hypothesis area; the commands that reproduce them are in `docs/guide/rerun-a-poc.md`. This page
+distills the verdict. The POC suite is now
 **frozen evidence** for the [[product-phase]] (the `prod/` modules that extract this proven logic).
 
 ## The hypothesis, in one line
@@ -95,8 +95,9 @@ The POCs **prove the feasibility core** (the "70% already there") and confirm do
 | [[generation-approaches]] (24) | two ways to generate a multi-agent flow, measured on 3 blueprints: **single-shot 3/3 valid flat** vs the Embabel NL compiler's degenerate 1–5-step disconnected output; multi-agent single-shot reaches Aurora 8 agents / 7 shared types while the compiler is disconnected on **every** run | the compiler compiles each agent against only its own `StepSpecContext`, so cross-agent hand-off types never line up; single-shot can introduce cycles where parallel branches merge; **endpoint-gated**, and one README's "3/3 multi" claim has no committed artifact |
 | [[skill-generation]] (25) | a blueprint decomposes into a coherent **Agent Skill** set (Aurora 9, Sentinel 8, TradingAgents 16 roles), each a valid `SKILL.md` with its own eval suite; mean **+16.4%** with-skill lift over 27 measured skills, positive on 19, peaking at +75% on non-obvious domain rules — every one of them a prompt-substitution lift, so a number taken with `smith.builder.skill-scripts.enabled` on is not comparable with these | the portable unit here is a *description*, not an executable spec; decomposition is non-deterministic and the evals are model-drafted, so lifts are not comparable across runs until pinned; 6 of 33 skills were unscoreable (grader fragility); LLM-as-judge grading |
 | [[skill-scripts-graaljs]] (26) | Embabel's `SkillScriptExecutionEngine` SPI had no in-JVM JavaScript runner (default logs *"script execution is not yet supported"*, the shipped one spawns `node`) — one ~525-line GraalJS-on-a-plain-JDK engine makes a skill's `scripts/*.js` a callable agent tool, **14/14** ES2026 probes, script answering in 18 ms | interpreter-only is ~10× slower than Node on CPU-bound work (396 ms vs 38 ms); the 25 M-statement budget is a real ceiling; **hardened, not a security boundary** — untrusted scripts belong in the Docker/Podman engines |
-| POC 27 (recursive self-improvement) | a mutable/fixed boundary a self-referential loop can live inside — a checked-in artifact later classes cite and a launcher enforces, refusing a paid run on the artifact's *contents*, with the three scorer prompts held outside the editable packs by a boundary test; a frozen benchmark whose human-label arm caught the gate arm disagreeing with a human on **2 of 6** tasks; an inner loop that recurses for zero model calls; a spend ceiling declared from arithmetic before the first call; a distinctness guard that stops a candidate answering two different tasks with the same string; and an exclusion that drops a task the two arms disagree about from the deciding score, named by id so the smaller denominator stays visible | **verdict: not proven.** The inner loop's best variant was its own seed (every mutation scored worse; it converged by exhausting patience, so "recursive" decorates one round of hill-climbing), and the outer loop — the only half with measured headroom — never produced a single scored candidate. Its two named causes are now answered inside the tree rather than measured: the candidate is the builder's own shipped pack with exactly one step prompt mutated (`outerloop/PolicyImprover` targets `scopeCoreProcess`, the only step that interpolates `{{userInput.content}}`, and `BuilderPackCandidateTest` pins that nothing else differs), and four **headroom** tasks a general prior answers wrongly sit in `benchmark/tasks-headroom/` — deliberately *beside* the frozen six, because the frozen file count is an input to the spend ceiling (ten tasks declare 110 calls ≈ 6600 s against a 5400 s wall clock, so folding them in makes the launcher refuse with `OuterLoopRefused` before it spends). Unmeasured, not blocked. Nothing promoted into `prod/`. The normative form of these rules is not this row but the two requirements promoted from the change
-that closed it, now carried as prose by `docs/10-self-improvement.md` — `builder-spec-improvement` (the candidate is the builder's own spec with a step prompt rewritten, never a pack assembled for the purpose; deterministic gates stay outside the writable surface) and `improvement-evaluation-validity` (headroom proven before a paid run, the disagreement-excluding human arm, the distinctness guard, the declared ceiling, and the **measured noise floor** this row omits). |
+| POC 27 (recursive self-improvement) | a mutable/fixed boundary a self-referential loop can live inside — a checked-in artifact later classes cite and a launcher enforces, refusing a paid run on the artifact's *contents*, with the three scorer prompts held outside the editable packs by a boundary test; a frozen benchmark whose human-label arm caught the gate arm disagreeing with a human on **2 of 6** tasks; an inner loop that recurses for zero model calls; a spend ceiling declared from arithmetic before the first call; a distinctness guard that stops a candidate answering two different tasks with the same string; and an exclusion that drops a task the two arms disagree about from the deciding score, named by id so the smaller denominator stays visible | **verdict: not proven.** The inner loop's best variant was its own seed (every mutation scored worse; it converged by exhausting patience, so "recursive" decorates one round of hill-climbing), and the outer loop — the only half with measured headroom — never produced a single scored candidate. Its two named causes are now answered inside the tree rather than measured: the candidate is the builder's own shipped pack with exactly one step prompt mutated (`outerloop/PolicyImprover` targets `scopeCoreProcess`, the only step that interpolates `{{userInput.content}}`, and `BuilderPackCandidateTest` pins that nothing else differs), and four **headroom** tasks a general prior answers wrongly sit in `benchmark/tasks-headroom/` — deliberately *beside* the frozen six, because the frozen file count is an input to the spend ceiling (ten tasks declare 110 calls ≈ 6600 s against a 5400 s wall clock, so folding them in makes the launcher refuse with `OuterLoopRefused` before it spends). Unmeasured, not blocked. Nothing promoted into `prod/`. The normative form of these rules is not this row but the two rule sets promoted from the change
+that closed it, now carried as prose by `docs/architecture/self-improvement-loop.md` — one on the candidate
+(`builder-spec-improvement`: the builder's own spec with a step prompt rewritten, never a pack assembled for the purpose; deterministic gates stay outside the writable surface) and one on evaluation validity (`improvement-evaluation-validity`: headroom proven before a paid run, the disagreement-excluding human arm, the distinctness guard, the declared ceiling, and the **measured noise floor** this row omits). Those two capability names are lineage from the archived change — nothing under `docs/` keeps the identifiers, only the rules. |
 
 ## Still open
 
@@ -117,7 +118,7 @@ fixable caveat. The former follow-ups are now done:
 
 **The product phase consumed them.** With every hypothesis gap closed, POCs 1–23 became frozen
 evidence and the `prod/` modules ([[product-phase]]) extracted the proven logic into a working
-product: `specsource`, the `smith run` runtime, the `smith build` builder, and the self-improving
+product: `specsource`, the runtime, the `smith build` builder, and the self-improving
 `studio` — all four shipped and archived, with the studio now a full web product
 ([[smith-studio-web]]) including Postgres storage ([[smith-studio-storage]]).
 
@@ -136,14 +137,14 @@ studio) and `agent-spec-validation`. The rest of the wave has since followed it 
 `builder-agentic-tool-surface` and `builder-as-agent-harness` on 2026-11-24, and
 `builder-skill-script-host` on 2026-11-25 — so no change grown out of this wave is still open, and no
 change is open repo-wide. The archive folders themselves were folded into `docs/` and deleted on
-2026-11-25 (`docs/12-backlog.md` §Re-creating a planning change), so these change names are lineage:
+2026-11-25 (`docs/evidence/backlog.md` §Re-creating a planning change a planning change), so these change names are lineage:
 what they promoted survives as `docs/` prose, not as spec files. What that
 leaves is the routes themselves, and on the endpoint this machine has they are **not measured** rather
 than measured and found wanting. `smith build --flow` now offers `java` (the shipped default), `pack`,
 `agentic` and `harness`; six packs sit under `prod/embabel-smith-builder/src/main/resources/specs/` as
 classpath resources, addressed by
 `core/BuilderPackPaths`, three of
-them wired to a flow. `docs/08-builder.md` records the agentic arm as `built 0 of 3` against the java
+them wired to a flow. `docs/architecture/builder.md` records the agentic arm as `built 0 of 3` against the java
 arm's 2-of-3 bar with no verdict line printed on any of its six attempts, and the harness arm as one
 input run into the same silence. None of that says the route builds worse specs — only that its drafting
 call never landed here — which is why `java` stays the default and why these remain directions under

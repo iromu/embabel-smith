@@ -96,12 +96,9 @@ class PublishedSkillScriptToolSurfaceTest {
 		Skills withEngine = load(library, new GraalJsSkillScriptExecutionEngine());
 
 		// The published folder is enough to make the script callable: no declaration in
-		// SKILL.md,
-		// nothing the builder ran, just scripts/check-temperature.js where the Agent
-		// Skills format
-		// says it goes. And the folder did load, so the tool below is a decision and not
-		// an
-		// absence.
+		// SKILL.md, nothing the builder ran, just scripts/check-temperature.js where the
+		// Agent Skills format says it goes. And the folder did load, so the tool below
+		// is a decision and not an absence.
 		assertThat(activate(withEngine)).contains("Read the carrier temperature record");
 		assertThat(toolNames(withEngine)).contains(SCRIPT_TOOL);
 	}
@@ -114,10 +111,9 @@ class PublishedSkillScriptToolSurfaceTest {
 		Skills withoutEngine = load(library, NoOpExecutionEngine.INSTANCE);
 
 		// The containment claim, on the published artifact: installing this module's jar
-		// does not
-		// install a callable script. The folder loaded and the skill activated — its body
-		// is
-		// readable text, and the script sits in it unmentioned by the tool list.
+		// does not install a callable script. The folder loaded and the skill activated —
+		// its body is readable text, and the script sits in it unmentioned by the tool
+		// list.
 		assertThat(activate(withoutEngine)).contains("Read the carrier temperature record");
 		assertThat(toolNames(withoutEngine)).as("no script tool without an engine installed")
 			.doesNotContain(SCRIPT_TOOL)
@@ -133,9 +129,8 @@ class PublishedSkillScriptToolSurfaceTest {
 		Skills withoutEngine = load(library, NoOpExecutionEngine.INSTANCE);
 
 		// An instructions-only skill is what an ordinary build publishes today, so the
-		// engine has
-		// to be invisible to it: the same tools in the same order, and the folder loaded
-		// both ways.
+		// engine has to be invisible to it: the same tools in the same order, and the
+		// folder loaded both ways.
 		assertThat(activate(withoutEngine)).contains("Read the carrier temperature record");
 		assertThat(toolNames(withEngine)).isEqualTo(toolNames(withoutEngine))
 			.doesNotContain(SCRIPT_TOOL)

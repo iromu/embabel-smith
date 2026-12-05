@@ -109,8 +109,6 @@ class AgentSpecSecurityScannerTest {
 		return new AgentSpec(new AgentSpecManifest("test-spec", "1.0.0"), goal, List.of(say), List.of());
 	}
 
-	// ---- scripts ----
-
 	@Test
 	void aScriptThatReachesTheHostIsRefusedAndTheRefusalNamesTheScript() {
 		ScanReport report = this.scanner.scanSkill("cold-store-goods-receipt", List.of(BENIGN_SKILL_MD), Map
@@ -176,10 +174,9 @@ class AgentSpecSecurityScannerTest {
 		// have to learn. The tier is the one field that differs, and it differs on
 		// purpose:
 		// a skill that ships JavaScript is asking its reader to run code, so publishing
-		// it at
-		// the instructions-only tier would be a published claim about a document this is
-		// not.
-		// T3 rather than T4 because the sandbox denies host-level execution.
+		// it at the instructions-only tier would be a published claim about a document
+		// this is not. T3 rather than T4 because the sandbox denies host-level
+		// execution.
 		ScanReport withoutScripts = this.scanner.scanText("cold-store-goods-receipt", List.of(BENIGN_SKILL_MD));
 		assertThat(withScript.recommendedTier()).isEqualTo(TrustTier.T3_PARTNER);
 		assertThat(withScript.summary()).startsWith(withoutScripts.verdict().name() + " (0 critical, 0 warning)");
@@ -195,10 +192,8 @@ class AgentSpecSecurityScannerTest {
 		assertThat(skillScan.findings()).isEqualTo(textScan.findings());
 		assertThat(skillScan.verdict()).isEqualTo(textScan.verdict());
 		// The control for the tier rule above: an instructions-only skill keeps the tier
-		// it
-		// always had. Without it, a bug that raised every skill's tier would read as the
-		// rule
-		// working.
+		// it always had. Without it, a bug that raised every skill's tier would read as
+		// the rule working.
 		assertThat(skillScan.recommendedTier()).isEqualTo(TrustTier.T1_COMMUNITY).isEqualTo(textScan.recommendedTier());
 	}
 

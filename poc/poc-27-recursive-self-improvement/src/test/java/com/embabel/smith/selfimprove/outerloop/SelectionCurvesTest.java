@@ -83,11 +83,9 @@ class SelectionCurvesTest {
 	@Test
 	void greedySelectionCannotReachAWinnerThatDescendsFromALoser() {
 		// Built by hand rather than run, because the case only arises when the best
-		// variant
-		// of the later generation is the child of a variant greedy already discarded. A
-		// run
-		// that selects from its own archive gets there; greedy, which may only extend its
-		// current champion, cannot see that branch at all.
+		// variant of the later generation is the child of a variant greedy already
+		// discarded. A run that selects from its own archive gets there; greedy, which
+		// may only extend its current champion, cannot see that branch at all.
 		List<VariantRecord> records = List.of(record(1, "b27-a", null, 0.5), record(1, "b27-b", null, 0.6),
 				record(2, "b27-c", "b27-a", 0.9), record(2, "b27-d", "b27-b", 0.7));
 

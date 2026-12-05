@@ -1,0 +1,17 @@
+stepType: action
+name: synthesiseReport
+description: "Writes the executive summary and assembles the market intelligence report"
+inputTypeNames:
+  - AnalysisSubject
+  - SwotEntryList
+  - CompetitorInsightList
+  - KeyTrendList
+outputTypeName: MarketIntelligenceReport
+prompt: |
+  Write a 4-sentence executive summary for a market intelligence report on
+  {{analysisSubject.subject}} ({{analysisSubject.region}}).
+  Be concise, analytical, and suitable for a senior decision-maker.
+
+  Key findings:
+  SWOT: {{swotEntryList.items}}
+  Trends: {{keyTrendList.items}}

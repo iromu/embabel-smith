@@ -20,7 +20,6 @@
 # between the two pass rates, then run the static security scan, stamp the lifecycle and
 # publish.
 #
-# ---------------------------------------------------------------------------
 # THIS IS THE EXPENSIVE ONE. ~15-21 model calls per blueprint:
 #
 #   skill generator        1 call, plus up to 2 redrafts when the inspection gate refuses a
@@ -36,10 +35,9 @@
 #
 # The inspection redraft loop is the only iteration on this path, and it is bounded at
 # --max-inspect (default 2) — so at most two extra generation calls, and only for a draft the
-# gate refused. The eval runner is still the bulk of the cost and it scales with the number
-# of scenarios the model chose to write. On a contended local endpoint, run ONE blueprint at a
+# gate refused. The eval runner is still the bulk of the cost and it scales with the number of
+# scenarios the model chose to write. On a contended local endpoint, run ONE blueprint at a
 # time, sequentially, and not alongside anything else that talks to the same GPU.
-# ---------------------------------------------------------------------------
 #
 # It deliberately does NOT pass --extract. See generate-spec.sh: the discovery prompt wants a
 # codebase, and a blueprint is already business-process prose.

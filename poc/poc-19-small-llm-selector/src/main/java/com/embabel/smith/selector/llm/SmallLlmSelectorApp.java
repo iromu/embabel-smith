@@ -71,8 +71,8 @@ public class SmallLlmSelectorApp implements CommandLineRunner {
 			return;
 		}
 		// Dev services looks for compose.yml in the working directory; when the app runs
-		// from
-		// the repo root instead of the module directory, point it at the module's file.
+		// from the repo root instead of the module directory, point it at the module's
+		// file.
 		if (!Files.exists(Path.of("compose.yml")) && Files.exists(Path.of(COMPOSE_FROM_REPO_ROOT))) {
 			System.setProperty("spring.docker.compose.file", COMPOSE_FROM_REPO_ROOT);
 		}

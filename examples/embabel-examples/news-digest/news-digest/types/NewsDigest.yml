@@ -1,0 +1,14 @@
+name: NewsDigest
+description: "A curated news digest for a given topic"
+ownProperties:
+  - name: topic
+    type: string
+    description: "The topic that was researched"
+  - name: items
+    type: string
+    description: "The curated list of news items. Flattened from List<DigestItem>"
+  - name: content
+    type: string
+    description: "Digest content, carried through HasContent; the source sets it to the editorial narrative"
+parents: []
+creationPermitted: true

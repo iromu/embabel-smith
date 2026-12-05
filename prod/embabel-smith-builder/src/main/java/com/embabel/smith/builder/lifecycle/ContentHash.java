@@ -10,10 +10,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
 /**
- * The digest the lifecycle sidecar is keyed on: a deterministic hash of whatever
- * canonical text a build declares to be its load-bearing surface. Shared by the pack hash
- * ({@link SpecContentHash}) and the skill hash ({@code SkillContentHash}) so both targets
- * record a comparable drift signal.
+ * The digest the lifecycle sidecar is keyed on. Shared by {@link SpecContentHash} and
+ * {@code SkillContentHash} so both targets record a comparable drift signal.
  *
  * @author Ivan Rodriguez
  */

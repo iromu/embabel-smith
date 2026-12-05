@@ -1,0 +1,5 @@
+stepType: goal
+name: chooseAdventure
+description: "Choose your own adventure"
+outputTypeName: AdventureLog
+export: true

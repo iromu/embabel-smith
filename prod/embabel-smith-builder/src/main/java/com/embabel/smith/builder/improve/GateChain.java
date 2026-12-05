@@ -18,33 +18,10 @@ import com.embabel.smith.common.model.AgentSpec;
 import com.embabel.smith.common.validation.AgentSpecValidator;
 
 /**
- * The gate a candidate must clear before it may be published, run cheap-first so a broken
- * or unsafe candidate never spends eval budget (design "Gate order"):
- *
- * <ol>
- * <li><b>D5 validation</b> — structural validation of the candidate (free,
- * deterministic);</li>
- * <li><b>security scan</b> — the static scanner; a critical finding rejects (free,
- * deterministic);</li>
- * <li><b>re-eval</b> — the candidate is deployed and run against the eval tasks (costs
- * model calls);</li>
- * <li><b>baseline comparison</b> — the candidate's pass-rate must be <em>strictly</em>
- * greater than the pack's baseline (design "Beat the baseline is strict").</li>
- * </ol>
- *
- * <p>
- * <b>Failure-fix fallback (the ceiling case).</b> A builder-built pack is stamped at its
- * build-time score, which the build's score gate pins to the max achievable on the
- * (binary) smoke task — a baseline the strict re-eval can never beat. When the re-eval
- * score does not beat the baseline <em>and</em> the candidate was refined from concrete
- * production failures, the gate instead proves the actual improvement: it re-runs the
- * candidate on those failing inputs and requires a successful (non-blank) output for
- * each. The strict baseline-beat remains the primary criterion; the fallback only applies
- * when the trigger was real failures, never for a drift-only pass.
- *
- * <p>
- * A rejection names the stage and records the reasons (and, when reached, the score and
- * scan).
+ * The gate a candidate must clear before it may be published: validation, security scan,
+ * re-eval, then a strict baseline comparison — cheap-first, so a broken or unsafe
+ * candidate never spends eval budget. Rationale:
+ * docs/architecture/self-improvement-loop.md §Gate.
  *
  * @author Ivan Rodriguez
  */
@@ -137,17 +114,11 @@ public class GateChain {
 			return GateResult.pass(score, scan);
 		}
 
-		// e. failure-fix fallback (the ceiling case): the re-eval cannot beat the
-		// baseline AND the
-		// candidate is already at the ceiling on the eval tasks (score at max — it cannot
-		// do
-		// better), so prove the actual improvement — re-run the candidate on the
-		// triggering
-		// failures and require a successful (non-blank) output for each. A candidate that
-		// is
-		// failing its own eval tasks (score below the ceiling) is broken, not merely at
-		// the
-		// ceiling, and is rejected without the fallback.
+		// e. failure-fix fallback (the ceiling case): a built pack is stamped at its
+		// build-time score, so a candidate already at the ceiling cannot beat it and is
+		// proven instead by re-running the triggering failures. A candidate below the
+		// ceiling is failing its own eval tasks — broken, not at the ceiling — so the
+		// fallback is withheld.
 		if (score >= 1.0 && failedInputs != null && !failedInputs.isEmpty()) {
 			List<String> unfixed = failingInputs(candidate, failedInputs, model);
 			if (unfixed.isEmpty()) {

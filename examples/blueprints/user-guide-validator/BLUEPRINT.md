@@ -1,0 +1,1 @@
+../../embabel-examples/user-guide-validator/BLUEPRINT.md

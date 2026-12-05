@@ -1,0 +1,8 @@
+name: CompetitorInsightList
+description: "A list of competitor insights"
+ownProperties:
+  - name: items
+    type: string
+    description: "The top 4 competitors or comparable entities. Flattened from List<CompetitorInsight>"
+parents: []
+creationPermitted: true

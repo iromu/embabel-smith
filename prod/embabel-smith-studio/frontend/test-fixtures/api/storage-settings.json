@@ -1,0 +1,13 @@
+{
+  "packDb": {
+    "url": "jdbc:postgresql://localhost:5433/smith",
+    "user": "smith",
+    "password": null
+  },
+  "trace": {
+    "type": "postgres-same",
+    "url": null,
+    "user": null,
+    "password": null
+  }
+}

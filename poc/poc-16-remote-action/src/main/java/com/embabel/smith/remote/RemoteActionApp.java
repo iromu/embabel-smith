@@ -128,16 +128,14 @@ public class RemoteActionApp implements CommandLineRunner {
 		AgentScope restScope = restServer.agentScope(this.platform);
 
 		// The RestServer scope carries the remote action but no goal, so add one:
-		// "produce a
-		// BackgroundMessage". The only action that produces BackgroundMessage is the
-		// remote one, so
-		// GOAP must plan UserInput -> remoteDigest -> BackgroundMessage.
+		// "produce a BackgroundMessage". The only action that produces
+		// BackgroundMessage is the remote one, so GOAP must plan UserInput ->
+		// remoteDigest -> BackgroundMessage.
 		List<Action> actions = restScope.getActions();
 		Goal goal = Goal.Companion.createInstance("remoteDigestGoal", BackgroundMessage.class,
 				"Digest the input on the remote sidecar and return a BackgroundMessage");
 		// The platform has no base domain types; register the built-in I/O types the
-		// action and
-		// goal reference (the same JvmType seam POC 1 uses).
+		// action and goal reference (the same JvmType seam POC 1 uses).
 		Collection<DomainType> types = List.of(new JvmType(UserInput.class), new JvmType(BackgroundMessage.class));
 
 		AgentScope scope = AgentScope.Companion.invoke("remote-agent-scope", "GOAP scope over a remote-action sidecar",

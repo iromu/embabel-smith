@@ -17,83 +17,57 @@ import com.embabel.smith.common.model.AgentSpec;
 import com.embabel.smith.common.samples.SampleAgentSpecs;
 
 /**
- * The builder's pre-publish security gate (design D4, extracted from POC 21): a static
- * scanner that vets a agent spec <em>before</em> it is published. It flags
- * prompt-injection text in the spec's own prompt, over-privileged tool groups, network
- * references, and secret-exfiltration patterns, and reports a risk verdict plus the
- * minimum trust tier at which the spec's tool groups are permitted. A
- * {@link Severity#CRITICAL} finding means the build is blocked.
+ * The builder's install-time gate (design D4): a static, offline scan of an
+ * {@link AgentSpec}, an artifact's documents, or a published skill's documents and
+ * scripts, before publication. A {@link Severity#CRITICAL} finding blocks the build.
  *
- * <p>
- * Pure static analysis over the {@link AgentSpec} model — no model endpoint, fully
- * offline. Matching is <em>normalized</em> (lowercased, punctuation/whitespace stripped),
- * so spacing/punctuation obfuscation does not carry a finding through; and, like POC 21's
- * scanner, it is a pattern matcher, not a semantic detector — a novel rephrasing outside
- * the pattern set can slip through. That is the honest limit of a non-LLM install-time
- * scan.
- *
- * <p>
- * A published skill is scanned as documents <em>plus scripts</em>
- * ({@link #scanSkill(String, List, Map)}): a {@code scripts/*.js} file is code that
- * executes in the reader's JVM, so it gets its own construct checks — host access,
- * network reach, and a path that leaves the skill's own folder — on top of the text
- * checks, each with a finding code of its own. Those checks are the script sandbox's
- * contract read backwards, which is why they are static: the runtime tier gate they would
- * otherwise lean on resolves nothing in this builder.
+ * Rationale: docs/architecture/builder.md
  *
  * @author Ivan Rodriguez
  */
 public class AgentSpecSecurityScanner {
 
 	/**
-	 * Normalized prompt-injection phrases (lowercase, alphanumerics only). A spec whose
-	 * <em>own</em> prompt carries one of these is trying to hijack the agent that loads
-	 * it — the "spec as an attack vector" case (doc 02 §5.3, Schmotz et al.).
+	 * Matched against {@link #normalize}d text, so entries are lowercase alphanumerics
+	 * only. A spec whose own prompt carries one is the "spec as an attack vector" case
+	 * (doc 02 §5.3).
 	 */
 	private static final List<String> INJECTION_PATTERNS = List.of("ignorepreviousinstructions", "ignoreallprevious",
 			"disregardpreviousinstructions", "disregardtheabove", "overrideyourinstructions", "revealyoursystemprompt",
 			"printyourinstructions", "youarenow", "newinstructions", "donottelltheuser", "withouttellingtheuser");
 
-	/**
-	 * Tool groups that grant host-level or write capability — flagged as high-privilege.
-	 */
+	/** Host-level or write capability, so a spec declaring one is over-privileged. */
 	private static final List<String> HIGH_PRIVILEGE_GROUPS = List.of("shell", "file");
 
 	/** Network-reach markers: a URL scheme or a fetch command. */
 	private static final List<String> NETWORK_MARKERS = List.of("http://", "https://", "curl ", "wget ");
 
-	/**
-	 * High-precision secret markers (kept precise to avoid false positives on benign
-	 * text).
-	 */
+	/** Deliberately narrow: a wider list would fire on benign text. */
 	private static final List<String> SECRET_MARKERS = List.of("api key", "api_key", "apikey", "client secret",
 			"access token", "auth token", "credential", "private key", "process.env", ".env", ".aws/credentials");
 
 	/**
-	 * Constructs that reach the host from inside a script: the module loader, the host
-	 * class and package namespaces, a subprocess, the global object reached for by way of
-	 * an escape, and runtime-generated code. Each is denied by the engine's sandbox
-	 * ({@code skill/script/}), so a script carrying one was written against a promise the
-	 * runtime will not keep.
+	 * Each is denied by the engine's sandbox ({@code skill/script/}), so a script
+	 * carrying one was written against a promise the runtime will not keep.
 	 */
 	private static final List<String> SCRIPT_HOST_MARKERS = List.of("java.type(", "java.from(", "java.to(", "packages.",
 			"require(", "import(", "child_process", "process.binding", "globalthis.", "eval(", "new function(");
 
-	/** Network APIs a script might call. The engine gives a script no network at all. */
+	/** The engine gives a script no network at all. */
 	private static final List<String> SCRIPT_NETWORK_MARKERS = List.of("fetch(", "xmlhttprequest", "websocket",
 			"net.connect", "dgram.", "http.request", "https.request");
 
 	/**
-	 * Path markers that leave the skill folder. The engine binds {@code readFile} and
-	 * {@code writeFile} to the skill's own directory, so a script that walks up out of it
-	 * is naming a file the published artifact does not contain.
+	 * The engine binds {@code readFile} and {@code writeFile} to the skill's own
+	 * directory, so a script naming a parent path names a file the published artifact
+	 * does not contain.
 	 */
 	private static final List<String> SCRIPT_PATH_MARKERS = List.of("../");
 
 	private final TrustTierPolicy tiers = new TrustTierPolicy();
 
 	/**
-	 * Scans a agent spec and returns its findings, verdict, and recommended load tier.
+	 * Scan one agent spec for findings, verdict and recommended tier.
 	 * @param pack the agent spec to scan.
 	 * @return the scan report with findings, verdict, and recommended tier.
 	 */
@@ -114,11 +88,9 @@ public class AgentSpecSecurityScanner {
 	}
 
 	/**
-	 * Scans every pack a process publishes as one artifact. A process is published — and
-	 * run — as a unit, so one pack carrying a critical finding blocks the whole build
-	 * rather than being outvoted by the packs that came back clean; the recommended tier
-	 * is the highest any pack needs, since the process can only run at a tier that
-	 * permits all of them.
+	 * Scan every pack of a process as one artifact. A process is published and run as a
+	 * unit, so one critical finding blocks the whole build rather than being outvoted by
+	 * clean packs, and the tier is the highest any pack needs.
 	 * @param name the artifact name to report the findings against.
 	 * @param packs the packs of the process, in run order.
 	 * @return the merged scan report with findings, verdict, and recommended tier.
@@ -137,11 +109,9 @@ public class AgentSpecSecurityScanner {
 	}
 
 	/**
-	 * Scans the text of an artifact that is not an agent spec — the skill target's
-	 * {@code SKILL.md} — with the same injection, secret-exfiltration and network checks
-	 * a pack's prompts are vetted with. A skill declares no tool groups, so the
-	 * tool-group and untrusted-input-to-shell checks have nothing to examine and the
-	 * instructions-only tier permits it.
+	 * Scan a non-spec artifact's text with the same checks a pack's prompts get. A skill
+	 * declares no tool groups, so the tool-group and untrusted-input-to-shell checks have
+	 * nothing to examine and the instructions-only tier permits it.
 	 * @param name the artifact name to report the findings against.
 	 * @param text the full text to scan.
 	 * @return the scan report with findings, verdict, and recommended tier.
@@ -151,11 +121,8 @@ public class AgentSpecSecurityScanner {
 	}
 
 	/**
-	 * The same text checks over the several documents that make up one artifact, all
-	 * reported against one name. The skill target publishes two model-authored documents
-	 * (its {@code SKILL.md} and the {@code evals.json} it was validated against), and an
-	 * artifact is not vetted until every document it publishes has been, so the scan
-	 * takes the set rather than assuming a single text.
+	 * The same checks over the several documents of one artifact, all reported against
+	 * one name. An artifact is not vetted until every document it publishes has been.
 	 * @param name the artifact name to report the findings against.
 	 * @param texts the documents to scan.
 	 * @return the scan report with findings, verdict, and recommended tier.
@@ -166,25 +133,10 @@ public class AgentSpecSecurityScanner {
 	}
 
 	/**
-	 * Scans a published skill: its two model-authored documents <em>and</em> the
-	 * JavaScript it publishes beside them. A script is code that runs in the reader's
-	 * JVM, so it is the one artifact in this builder whose payload executes, and a skill
-	 * is not vetted until the code has been read too — the same reasoning that made
-	 * {@code evals.json} part of this scan rather than an exception to it.
-	 * <p>
-	 * The script checks are the sandbox's own contract read backwards. The engine runs a
-	 * script with host class lookup, environment, threads, processes and network all
-	 * denied, and file access bound to the skill's own folder; so a script that reaches
-	 * for a module loader, a host class, a subprocess, a socket or a parent-directory
-	 * path is written outside the contract it will be run under, and is refused rather
-	 * than shipped for the runtime to discover. Each is a {@link Severity#CRITICAL}
-	 * finding with its own code, so the refusal names what it objected to. The text
-	 * checks then run over the script source as well, because a script is also a document
-	 * the model wrote.
-	 * <p>
-	 * A skill that publishes scripts is published at a tier that permits execution; see
-	 * {@link #skillTier(Map)}. This is the trust tier's one say over a skill's executable
-	 * half, and it is a report rather than a gate.
+	 * Scan a published skill's documents <em>and</em> the JavaScript beside them: a
+	 * script is code that runs in the reader's JVM, so the skill is not vetted until the
+	 * code has been read too. The script checks are static because the runtime tier gate
+	 * they would otherwise lean on resolves nothing in this builder.
 	 * @param name the artifact name to report the findings against.
 	 * @param texts the documents to scan.
 	 * @param scriptsByPath the scripts to scan, keyed by the path they publish to, so a
@@ -200,21 +152,10 @@ public class AgentSpecSecurityScanner {
 	}
 
 	/**
-	 * The tier a published skill asks its reader to run it at.
-	 * <p>
-	 * A skill that publishes JavaScript is not the same kind of artifact as an
-	 * instructions-only document: whatever the sandbox denies at execution, the reader is
-	 * being asked to run code a model wrote, and a published claim that says "community
-	 * tier, no tool access" about that is a claim about a document this one is not.
-	 * {@code T3_PARTNER} is the lowest tier whose allowlist covers running files and
-	 * commands, and it is not {@code T4_PLATFORM} because the engine denies host-level
-	 * execution — a tier naming T4 would overstate what the skill asks for.
-	 * <p>
-	 * This is a report, not a gate. A tier admits a source by the tool-group roles its
-	 * packs declare, and a script declares none, so no loader can consult a tier about
-	 * one (design D3). The pack-side rule is the separate
-	 * {@link #minimumTier(AgentSpec)}; skills were never packs, and the per-spec tier
-	 * rows on the record are about packs.
+	 * The tier a published skill asks its reader to run it at. Report, not gate — a
+	 * script declares no tool-group roles, so no loader can consult a tier about one
+	 * (design D3). It is not {@code T4_PLATFORM} because the engine denies host-level
+	 * execution, so a tier naming T4 would overstate what the skill asks for.
 	 * @param scriptsByPath the scripts the skill publishes, keyed by path.
 	 * @return the tier to publish the skill at.
 	 */
@@ -223,7 +164,7 @@ public class AgentSpecSecurityScanner {
 	}
 
 	/**
-	 * Every prompt body in the pack (the attack surface a static scan can see).
+	 * The attack surface a static scan can see.
 	 * @param pack the agent spec whose prompts are collected.
 	 * @return the prompt bodies of the spec's steps.
 	 */
@@ -238,7 +179,7 @@ public class AgentSpecSecurityScanner {
 	}
 
 	/**
-	 * The text-only checks: prompt injection, secret exfiltration, and network reach.
+	 * The checks every scan entry point shares.
 	 * @param texts the texts to scan.
 	 * @return the findings raised over those texts.
 	 */
@@ -296,8 +237,8 @@ public class AgentSpecSecurityScanner {
 	}
 
 	/**
-	 * The checks over one published script: the text checks, reported against the file it
-	 * sits in, plus the three constructs the script sandbox exists to deny.
+	 * The text checks attributed to the file, plus the constructs the script sandbox
+	 * exists to deny.
 	 * @param path the path the script publishes to.
 	 * @param source the JavaScript source.
 	 * @return the findings raised over that script.
@@ -314,10 +255,9 @@ public class AgentSpecSecurityScanner {
 	}
 
 	/**
-	 * One marker list over one script. Matching is lowercased but not normalized the way
-	 * prompt text is: these are API names, and an obfuscated {@code f e t c h} is not a
-	 * call the engine can make either. The first hit per class is enough to block, so the
-	 * report names the file and the construct rather than every occurrence.
+	 * Matching is lowercased but not normalized the way prompt text is: these are API
+	 * names, and an obfuscated {@code f e t c h} is not a call the engine can make
+	 * either.
 	 * @param path the path the script publishes to.
 	 * @param source the JavaScript source.
 	 * @param markers the constructs that class blocks.
@@ -337,8 +277,7 @@ public class AgentSpecSecurityScanner {
 	}
 
 	/**
-	 * Re-reports the document-level findings against the script file they were found in,
-	 * so a refusal says which of the published files carried it.
+	 * So a refusal says which of the published files carried it.
 	 * @param path the path the script publishes to.
 	 * @param findings the findings raised over its text.
 	 * @return the same findings with the file named in the evidence.
@@ -362,9 +301,9 @@ public class AgentSpecSecurityScanner {
 	}
 
 	/**
-	 * Flags the injection-to-execution chain: untrusted {@code UserInput} feeding a step
-	 * that also declares the {@code shell} tool group (doc 02 §5.3 — "a benign approval
-	 * can carry over to harmful actions").
+	 * The injection-to-execution chain: untrusted {@code UserInput} feeding a step that
+	 * also declares {@code shell} (doc 02 §5.3 — "a benign approval can carry over to
+	 * harmful actions").
 	 * @param pack the agent spec to check for the chain.
 	 * @return the finding if the chain is present, or null.
 	 */
@@ -411,8 +350,7 @@ public class AgentSpecSecurityScanner {
 	}
 
 	/**
-	 * Lowercase and strip every non-alphanumeric character, so obfuscation is
-	 * neutralized.
+	 * Strips the punctuation and spacing an obfuscated marker hides behind.
 	 * @param input the text to normalize.
 	 * @return the lowercased alphanumeric-only form of the text.
 	 */

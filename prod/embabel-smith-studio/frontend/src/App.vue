@@ -1,195 +1,555 @@
 <!--
   SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
   SPDX-License-Identifier: Apache-2.0
+
+  The workspace shell: chrome that says what is loaded (pack, agent, version) and states global
+  state once, an icon rail with a sliding panel, and the two views. Nothing here scrolls the
+  document — the views own their own scrolling regions.
 -->
 <template>
-  <q-layout view="hHh lpR fFf" class="studio-layout">
-    <!-- Branded dark sidebar -->
-    <q-drawer
-      v-model="drawer"
-      class="studio-drawer"
-      :width="250"
-      :breakpoint="992"
-      bordered
-    >
-      <div class="studio-drawer-body">
-        <div class="studio-brand">
-          <svg
-            class="studio-logo"
-            viewBox="0 0 28 28"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient
-                id="studio-logo-g"
-                x1="0"
-                y1="0"
-                x2="28"
-                y2="28"
-                gradientUnits="userSpaceOnUse"
+  <div class="frame" tabindex="-1">
+    <header class="shell__head">
+      <div class="brand">
+        <span class="brand__mark"></span>
+        <span class="brand__name">Smith</span>
+        <span class="brand__sub">studio</span>
+      </div>
+
+      <span class="crumb__sep">/</span>
+      <q-btn flat dense no-caps class="crumb__here" style="text-transform: none">
+        {{ state.pack }}
+        <i class="material-icons" style="font-size: 15px; color: var(--p-ink-4)">expand_more</i>
+        <q-menu anchor="bottom left" self="top left" :offset="[0, 6]" style="min-width: 230px">
+          <div style="padding: 6px 0">
+            <div class="eyebrow" style="padding: 6px 12px 4px">Loaded packs</div>
+            <q-item v-for="p in packNames" :key="p" v-close-popup clickable :active="p === state.pack" @click="selectPack(p)">
+              <q-item-section avatar><q-icon :name="p === state.pack ? 'check_circle' : 'folder_open'" size="18px" /></q-item-section>
+              <q-item-section>
+                <q-item-label>{{ p }}</q-item-label>
+                <q-item-label caption>{{ p === state.pack ? (goals.length ? `${goals.length} goals` : 'loaded') : 'not inspected' }}</q-item-label>
+              </q-item-section>
+            </q-item>
+            <div v-if="liveError" class="note" style="padding: 6px 12px">{{ liveError }}</div>
+          </div>
+        </q-menu>
+      </q-btn>
+
+      <q-btn flat dense no-caps class="crumb__here" style="text-transform: none" @click="pickAgent(state.agent)">
+        {{ state.agent }}
+        <i class="material-icons" style="font-size: 15px; color: var(--p-ink-4)">expand_more</i>
+        <q-menu anchor="bottom left" self="top left" :offset="[0, 6]" style="min-width: 250px">
+          <q-list dense style="padding: 4px 0">
+            <q-item v-for="a in AGENTS" :key="a" v-close-popup clickable :active="a === state.agent" @click="pickAgent(a)">
+              <q-item-section avatar><q-icon name="smart_toy" size="18px" /></q-item-section>
+              <q-item-section>
+                <q-item-label>{{ a }}</q-item-label>
+                <q-item-label caption>{{ descOf(a) }}</q-item-label>
+              </q-item-section>
+            </q-item>
+          </q-list>
+        </q-menu>
+      </q-btn>
+
+      <q-badge v-if="state.dirty" color="warning" label="edited" class="q-ml-xs" />
+      <span class="crumb" style="color: var(--p-ink-4)">v1.0.0 · {{ state.savedAt }}</span>
+
+      <div class="head__spacer"></div>
+
+      <div class="seg" role="tablist" aria-label="View">
+        <button
+          class="seg__b"
+          role="tab"
+          :data-on="state.view === 'canvas' ? '1' : '0'"
+          :aria-selected="state.view === 'canvas'"
+          @click="showView('canvas')"
+        >
+          <i class="material-icons">account_tree</i> Canvas
+        </button>
+        <button
+          class="seg__b"
+          role="tab"
+          :data-on="state.view === 'app' ? '1' : '0'"
+          :aria-selected="state.view === 'app'"
+          @click="showView('app')"
+        >
+          <i class="material-icons">view_sidebar</i> Simplified
+        </button>
+      </div>
+
+      <div class="head__spacer"></div>
+
+      <FileToolbar />
+
+      <q-btn
+        flat
+        dense
+        round
+        icon="queue"
+        class="hbtn"
+        :class="{ 'hbtn--on': queueOpen }"
+        aria-label="Run queue"
+        :aria-expanded="queueOpen"
+        @click="queueOpen = !queueOpen"
+      >
+        <span class="count" :class="state.queue.length ? 'count--go' : ''">{{ state.queue.length }}</span>
+        <q-tooltip>Run queue</q-tooltip>
+      </q-btn>
+
+      <ShortcutsMenu />
+    </header>
+
+    <div class="stage">
+      <flow-canvas ref="canvas" v-show="state.view === 'canvas'" @run="start" />
+
+      <transition name="fade">
+        <div v-if="state.view === 'canvas' && state.panelOpen" class="panel">
+          <div class="panel__h">
+            <b>{{ PANEL_TITLE[state.rail] }}</b>
+            <button class="ib" aria-label="Close panel" @click="state.panelOpen = false"><i class="material-icons">close</i></button>
+          </div>
+
+          <div class="panel__b">
+            <template v-if="state.rail === 'pack'">
+              <q-input v-model="search" dense filled dark placeholder="Filter this pack" aria-label="Filter this pack">
+                <template #prepend><q-icon name="search" size="17px" /></template>
+              </q-input>
+              <div v-for="g in groups" :key="g.title" class="grp">
+                <div class="grp__h">{{ g.title }}</div>
+                <div
+                  v-for="e in g.items"
+                  :key="e.id"
+                  class="entry"
+                  role="button"
+                  tabindex="0"
+                  draggable="true"
+                  @dragstart="onDragStart($event, e.id)"
+                  @click="pick(e)"
+                  @keydown.enter="pick(e)"
+                  @keydown.space.prevent="pick(e)"
+                >
+                  <span class="entry__sw" :style="{ background: `color-mix(in srgb, ${KIND_COLOR[e.kind]} 18%, transparent)`, color: KIND_COLOR[e.kind] }">
+                    <i class="material-icons">{{ NODE_GLYPH[e.kind] }}</i>
+                  </span>
+                  <span class="entry__t"><b>{{ e.title }}</b><span>{{ e.note }}</span></span>
+                  <i class="material-icons entry__go">near_me</i>
+                </div>
+              </div>
+              <div v-if="!groups.length" class="note" style="margin-top: 8px">Nothing in this pack matches “{{ search }}”.</div>
+            </template>
+
+            <template v-else-if="state.rail === 'runs'">
+              <div v-if="!state.runs.length" class="note">No runs yet. A run records its plan, tool calls, cost and verdict.</div>
+              <div
+                v-for="r in state.runs"
+                :key="r.id"
+                class="hist"
+                role="button"
+                tabindex="0"
+                @click="pickRun(r.id)"
+                @keydown.enter="pickRun(r.id)"
+                @keydown.space.prevent="pickRun(r.id)"
               >
-                <stop stop-color="#6366F1" />
-                <stop offset="1" stop-color="#4F46E5" />
-              </linearGradient>
-            </defs>
-            <rect width="28" height="28" rx="7" fill="url(#studio-logo-g)" />
-            <circle cx="9.5" cy="18" r="2.3" fill="#fff" />
-            <circle cx="18.5" cy="9.5" r="2.3" fill="#fff" />
-            <circle cx="18.5" cy="18.5" r="2.3" fill="#fff" />
-            <path
-              d="M11 16.6 L17 11 M11.6 18 L16.2 18.2"
-              stroke="#fff"
-              stroke-width="1.4"
-              stroke-linecap="round"
-            />
-          </svg>
-          <div class="studio-brand-text">
-            <div class="studio-brand-name">Embabel Smith</div>
-            <div class="studio-brand-tag">Agent Studio</div>
+                <span class="hist__i" :style="{ background: r.verdict === 'pass' ? 'var(--p-go-soft)' : 'var(--p-hot-soft)' }">
+                  <q-icon :name="r.verdict === 'pass' ? 'task_alt' : 'report'" size="20px" :color="r.verdict === 'pass' ? 'positive' : 'negative'" style="margin-top: 13px" />
+                </span>
+                <span class="hist__m">
+                  <p>{{ r.agent.split('/')[1] }} · {{ r.steps.join(' → ') }}</p>
+                  <span>{{ runMeta(r, moneyText) }}</span>
+                </span>
+              </div>
+            </template>
+
+            <template v-else-if="state.rail === 'settings'">
+              <div class="grp">
+                <div class="grp__h">Price per step (USD)</div>
+                <div v-for="m in priceModels" :key="m" class="kv">
+                  <span>{{ m }}<span v-if="m === platformModel" style="color: var(--p-ink-4)"> · default</span></span>
+                  <q-input
+                    v-model="priceDraft[m]"
+                    type="number"
+                    dense
+                    filled
+                    dark
+                    step="0.001"
+                    min="0"
+                    placeholder=""
+                    :aria-label="`Price per step for ${m}`"
+                    style="width: 116px"
+                  />
+                </div>
+                <div v-if="!priceModels.length" class="note">No model catalog to price — the platform reported none.</div>
+                <div class="note" style="margin-top: 8px">
+                  An empty box means the model is unpriced, and a run on an unpriced model shows no money at all.
+                </div>
+                <div class="note" style="margin-top: 6px">
+                  Prices apply to runs as the studio attributes them today — every listed run carries this boot’s
+                  default model, so an explicit per-run model is costed at the default until trace records carry it.
+                </div>
+                <button class="cbtn" style="margin-top: 8px" :disabled="savingPrices" @click="savePriceRows">
+                  <i class="material-icons">save</i>{{ savingPrices ? 'Saving…' : 'Save prices' }}
+                </button>
+              </div>
+            </template>
+
+            <template v-else>
+              <div class="grp">
+                <div class="grp__h">Model layer</div>
+                <q-select v-model="state.modelRole" :options="MODEL_ROLES" label="role in use" dense filled dark emit-value map-options />
+                <div class="kv" style="margin-top: 8px"><span>endpoint</span><b>{{ state.endpoint }}</b></div>
+                <div class="kv"><span>planner</span><b>{{ state.planner }}</b></div>
+                <div class="kv"><span>cost budget</span><b>{{ state.budget.toFixed(2) }}</b></div>
+              </div>
+              <div class="grp">
+                <div class="grp__h">Trust tier</div>
+                <div
+                  v-for="t in TRUST_TIERS"
+                  :key="t.id"
+                  class="entry"
+                  role="button"
+                  tabindex="0"
+                  :aria-pressed="t.id === state.trustTier"
+                  @click="state.trustTier = t.id"
+                  @keydown.enter="state.trustTier = t.id"
+                  @keydown.space.prevent="state.trustTier = t.id"
+                >
+                  <span class="entry__sw" :style="{ background: t.id === state.trustTier ? 'var(--p-accent-soft)' : 'var(--p-surface-4)', color: t.id === state.trustTier ? 'var(--p-accent)' : 'var(--p-ink-3)' }">
+                    <i class="material-icons">{{ t.id === state.trustTier ? 'lock_open' : 'shield' }}</i>
+                  </span>
+                  <span class="entry__t"><b>{{ t.id }}</b><span>{{ t.groups }} — {{ t.note }}</span></span>
+                </div>
+              </div>
+              <div class="grp">
+                <div class="grp__h">Skills loaded</div>
+                <div
+                  v-for="s in skills"
+                  :key="s.name"
+                  class="entry"
+                  role="button"
+                  tabindex="0"
+                  @click="focusNode('skill:' + s.name)"
+                  @keydown.enter="focusNode('skill:' + s.name)"
+                  @keydown.space.prevent="focusNode('skill:' + s.name)"
+                >
+                  <span class="entry__sw" :style="{ background: 'color-mix(in srgb, var(--k-skill) 18%, transparent)', color: 'var(--k-skill)' }">
+                    <i class="material-icons">menu_book</i>
+                  </span>
+                  <span class="entry__t"><b>{{ s.name }}</b><span>{{ s.description || 'published skill' }} · {{ s.scripts }} scripts</span></span>
+                </div>
+                <div v-if="!skills.length" class="note">No published skills to list.</div>
+              </div>
+            </template>
+          </div>
+
+          <div class="panel__f">
+            <div class="kv"><span>graph</span><b>{{ nodes.length }} nodes · {{ edges.length }} links</b></div>
           </div>
         </div>
+      </transition>
 
-        <q-list class="studio-nav" separator>
-          <template v-for="group in navGroups" :key="group.label">
-            <div class="studio-nav-group">{{ group.label }}</div>
-            <q-item
-              v-for="pane in group.items"
-              :key="pane.to"
-              tag="router-link"
-              :to="pane.to"
-              exact
-              class="studio-nav-item"
-            >
-              <q-item-section avatar>
-                <q-icon :name="pane.icon" />
-              </q-item-section>
-              <q-item-section>{{ pane.label }}</q-item-section>
-            </q-item>
-          </template>
-        </q-list>
-
-        <div class="studio-drawer-footer">
-          <div class="row items-center no-wrap q-gutter-x-xs">
-            <q-badge
-              :color="status?.configured ? 'positive' : 'warning'"
-              :label="status?.configured ? 'ready' : 'no endpoint'"
-            />
-            <span class="studio-footer-model" data-test="status-footer">
-              {{ status?.configured ? status.model : 'set model env' }}
-            </span>
-          </div>
+      <!-- icon rail: the panel's owner, always one click away -->
+      <div v-if="state.view === 'canvas'" class="rail">
+        <button v-for="r in RAIL" :key="r[0]" class="rail__b" :data-on="state.rail === r[0] && state.panelOpen ? '1' : '0'" @click="pickRail(r[0])">
+          <i class="material-icons">{{ r[1] }}</i>
+          <q-tooltip anchor="center right" self="center left" :offset="[10, 0]">{{ r[2] }}</q-tooltip>
+        </button>
+        <span class="rail__sep"></span>
+        <div class="rail__foot">
+          <button class="rail__b" aria-label="Simplified view" @click="showView('app')"><i class="material-icons">auto_awesome</i><q-tooltip>Simplified view</q-tooltip></button>
+          <!-- The fourth rail panel: what a step costs per model. Same panel mechanism as the
+               three above, so the entry is a normal rail button — enabled, and in the tab order. -->
+          <button
+            class="rail__b"
+            aria-label="Settings"
+            :data-on="state.rail === 'settings' && state.panelOpen ? '1' : '0'"
+            @click="pickRail('settings')"
+          ><i class="material-icons">tune</i><q-tooltip>Settings</q-tooltip></button>
         </div>
       </div>
-    </q-drawer>
 
-    <!-- Clean header over the content -->
-    <q-header class="studio-header">
-      <q-toolbar class="items-center">
-        <q-btn flat dense round icon="menu" aria-label="Toggle menu" @click="drawer = !drawer" />
-        <div class="studio-crumbs">
-          <span class="studio-crumbs-root">Studio</span>
-          <q-icon name="chevron_right" size="15px" class="q-mx-xs text-grey-5" />
-          <span class="studio-crumbs-current" data-test="crumb-current">{{ currentLabel }}</span>
-        </div>
-        <div class="q-mr-sm" />
-        <q-chip
-          v-if="status"
-          :color="status.configured ? 'positive' : 'warning'"
-          text-color="white"
-          icon="cloud"
-          dense
-          data-test="status-chip"
-        >
-          {{ status.configured ? `${status.model} · ready` : 'no model endpoint' }}
-        </q-chip>
-      </q-toolbar>
-    </q-header>
+      <RunQueuePopover :open="queueOpen" @drop="drop" />
 
-    <q-page-container>
-      <router-view />
-    </q-page-container>
-  </q-layout>
+      <simplified-panel v-show="state.view === 'app'" @run="start" />
+
+      <!-- The pane a deep link asked for, floated over the canvas. Absent from the DOM on the
+           canvas routes, so `/` stays exactly the prototype canvas. -->
+      <pane-surface />
+    </div>
+
+    <footer class="shell__foot">
+      <span class="fmono"><span class="ledot" :class="state.running ? 'ledot--run' : 'ledot--go'"></span>{{ state.modelRole }} · {{ state.endpoint }}</span>
+      <span class="fmono">{{ state.running ? state.progress.pct + '% · ' + state.progress.node : 'idle' }}</span>
+      <span class="fmono">queue {{ state.queue.length }}</span>
+      <span class="fright">
+        <span class="fmono">{{ state.trustTier }} tier</span>
+        <span class="fmono">{{ nodes.length }} nodes · {{ edges.length }} links</span>
+        <span class="fhere">{{ state.view === 'canvas' ? 'Canvas' : 'Simplified' }}</span>
+      </span>
+    </footer>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useQuasar } from 'quasar'
+import FileToolbar from './components/FileToolbar.vue'
+import FlowCanvas from './components/FlowCanvas.vue'
+import PaneSurface from './components/PaneSurface.vue'
+import RunQueuePopover from './components/RunQueuePopover.vue'
+import ShortcutsMenu from './components/ShortcutsMenu.vue'
+import SimplifiedPanel from './components/SimplifiedPanel.vue'
+import { goals, liveError, loadCatalog, loadPrices, loadSkills, loadStatus, packNames, platformModel, prices, runGoal, savePrices, simulatePack, skills, sourceUri } from './composables/useStudioData'
+import { useModelCatalog } from './composables/useModelCatalog'
+import { openStoredPack } from './composables/usePackFiles'
+import { loadedPack } from './workspace/graph'
+import { isTypingTarget } from './workspace/keys'
+import { moneyText, runMeta } from './workspace/format'
+import {
+  AGENTS,
+  KIND_COLOR,
+  MODEL_ROLES,
+  NODE_GLYPH,
+  TRUST_TIERS,
+  TYPES,
+} from './workspace/model'
+import {
+  edges,
+  findNode,
+  nodes,
+  state,
+} from './composables/useWorkspace'
+import type { Kind, QueueItem, Run } from './workspace/model'
 
-import { getStatus } from './api/client'
-import type { StatusInfo } from './api/types'
+const RAIL: Array<['pack' | 'runs' | 'model', string, string]> = [
+  ['pack', 'account_tree', 'This pack'],
+  ['runs', 'history', 'Run history'],
+  ['model', 'memory', 'Model and trust'],
+]
+const PANEL_TITLE = { pack: 'Loaded pack', runs: 'Run history', model: 'Model layer', settings: 'Settings' } as const
 
-const route = useRoute()
-const drawer = ref(true)
-const status = ref<StatusInfo | null>(null)
+const $q = useQuasar()
+const search = ref('')
+const queueOpen = ref(false)
+const canvasRef = useTemplateRef<{ focus: (id: string) => void }>('canvas')
 
-interface NavPane {
-  to: string
-  label: string
-  icon: string
+// ---- Settings rail: what a step costs, per model ---------------------------
+const { models: catalogModels } = useModelCatalog()
+
+/** Every model the platform can run, plus the default it falls back to when a trace names none. */
+const priceModels = computed<string[]>(() => {
+  const names = new Set(catalogModels.value)
+  if (platformModel.value) names.add(platformModel.value)
+  return [...names].sort()
+})
+
+/** The form, as text: an empty box means an unpriced model, which is not the same as priced at 0. */
+const priceDraft = ref<Record<string, string>>({})
+const savingPrices = ref(false)
+
+// Opening the panel shows the backend's prices, not whatever the last edit left in the boxes, so the
+// draft is rebuilt from the loaded map every time that map changes (boot, panel open, save).
+watch(
+  prices,
+  (loaded) => {
+    priceDraft.value = Object.fromEntries(Object.entries(loaded).map(([model, price]) => [model, String(price)]))
+  },
+  { immediate: true },
+)
+
+/**
+ * The map the boxes describe: a blank box drops the model from it, a number prices the model. The PUT
+ * replaces the whole map, so a price held for a model this panel does not list is carried over.
+ */
+async function savePriceRows(): Promise<void> {
+  const next: Record<string, number> = {}
+  for (const [model, price] of Object.entries(prices.value)) if (!priceModels.value.includes(model)) next[model] = price
+  for (const model of priceModels.value) {
+    const raw = (priceDraft.value[model] ?? '').trim()
+    if (!raw) continue
+    const price = Number(raw)
+    if (!Number.isFinite(price) || price < 0) {
+      $q.notify({ type: 'warning', message: 'Not a price', caption: `${model}: enter a dollar amount or leave the box empty`, timeout: 4000 })
+      return
+    }
+    next[model] = price
+  }
+  savingPrices.value = true
+  try {
+    await savePrices(next)
+    $q.notify({ type: 'positive', message: 'Prices saved', caption: `${Object.keys(next).length} model(s) priced`, timeout: 3000 })
+  } catch (e) {
+    $q.notify({ type: 'negative', message: 'Could not save prices', caption: e instanceof Error ? e.message : String(e), timeout: 4000 })
+  } finally {
+    savingPrices.value = false
+  }
 }
 
-const navGroups: { label: string; items: NavPane[] }[] = [
-  {
-    label: 'Studio',
-    items: [
-      { to: '/', label: 'Author a process', icon: 'account_tree' },
-    ],
-  },
-  {
-    label: 'Run & Build',
-    items: [
-      { to: '/run', label: 'Run', icon: 'play_arrow' },
-      { to: '/author', label: 'Author', icon: 'edit' },
-      { to: '/compose', label: 'Compose', icon: 'account_tree' },
-    ],
-  },
-  {
-    label: 'Inspect',
-    items: [
-      { to: '/retrieve', label: 'Retrieve', icon: 'search' },
-      { to: '/traces', label: 'Traces', icon: 'history' },
-      { to: '/eval', label: 'Eval', icon: 'grade' },
-    ],
-  },
-  {
-    label: 'Govern',
-    items: [
-      { to: '/lifecycle', label: 'Lifecycle', icon: 'cycle' },
-      { to: '/security', label: 'Security', icon: 'security' },
-      { to: '/trust', label: 'Trust', icon: 'verified_user' },
-    ],
-  },
-  {
-    label: 'Operate',
-    items: [
-      { to: '/improve', label: 'Auto-improve', icon: 'autorenew' },
-      { to: '/remote', label: 'Remote', icon: 'cloud' },
-      { to: '/scale', label: 'Scale', icon: 'show_chart' },
-    ],
-  },
-  {
-    label: 'Configure',
-    items: [
-      { to: '/storage', label: 'Storage', icon: 'storage' },
-    ],
-  },
-]
+interface Entry {
+  id: string
+  kind: Kind
+  title: string
+  note: string
+}
 
-const currentLabel = computed(() => {
-  for (const group of navGroups) {
-    const pane = group.items.find((p) => p.to === route.path)
-    if (pane) return pane.label
-  }
-  return 'Studio'
+const groups = computed(() => {
+  const q = search.value.trim().toLowerCase()
+  const keep = (e: Entry) => !q || e.title.toLowerCase().includes(q) || e.note.toLowerCase().includes(q)
+  const raw: Array<{ title: string; items: Entry[] }> = [
+    { title: 'Agents', items: AGENTS.map((a) => ({ id: `agent:${a}`, kind: 'agent' as Kind, title: a, note: descOf(a) })) },
+    {
+      title: 'Steps',
+      items: nodes.value
+        .filter((n) => n.data.kind === 'step')
+        .map((n) => ({ id: n.id, kind: 'step' as Kind, title: n.data.title, note: `${n.data.meta[0][1]} → ${n.data.meta[1][1]}` })),
+    },
+    {
+      title: 'Skills',
+      items: skills.value.map((s) => ({
+        id: `skill:${s.name}`,
+        kind: 'skill' as Kind,
+        title: s.name,
+        note: `${s.scripts} scripts`,
+      })),
+    },
+    { title: 'Domain types', items: Object.entries(TYPES).map(([name, t]) => ({ id: `type:${name}`, kind: 'type' as Kind, title: name, note: `produced by ${t.producer}` })) },
+  ]
+  return raw.map((g) => ({ ...g, items: g.items.filter(keep) })).filter((g) => g.items.length)
 })
+
+function descOf(agent: string): string {
+  return findNode(`agent:${agent}`)?.data.desc ?? ''
+}
+
+function selectPack(pack: string): void {
+  state.pack = pack
+  void openStoredPack(pack)
+}
 
 onMounted(async () => {
-  try {
-    status.value = await getStatus()
-  } catch {
-    status.value = null
-  }
+  // Prices load with the rest of the boot data: the run list arrives from loadRuns and prices itself
+  // against this map, so a run rendered before the settings panel was ever opened still shows a cost.
+  await Promise.all([loadStatus(), loadSkills(), loadCatalog(), loadPrices()])
+  void openStoredPack(packNames.value[0] ?? state.pack)
 })
+
+function showView(view: 'canvas' | 'app'): void {
+  state.view = view
+}
+
+function pickRail(rail: 'pack' | 'runs' | 'model' | 'settings'): void {
+  if (state.rail === rail && state.panelOpen) state.panelOpen = false
+  else {
+    state.rail = rail
+    state.panelOpen = true
+    // Prices are also read on boot, so a run priced before the panel was ever opened is not missing
+    // its cost; opening the panel re-reads them in case another tab changed them.
+    if (rail === 'settings') void loadPrices()
+  }
+}
+
+function pick(entry: Entry): void {
+  if (entry.kind === 'agent' && AGENTS.includes(entry.title)) state.agent = entry.title
+  focusNode(entry.id)
+}
+
+/** The drag carries the node id; the canvas turns the drop point into graph coordinates. */
+function onDragStart(event: DragEvent, id: string): void {
+  state.draggingType = id
+  event.dataTransfer?.setData('application/x-smith-node', id)
+  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy'
+}
+
+function focusNode(id: string): void {
+  canvasRef.value?.focus(id)
+}
+
+function pickAgent(agent: string): void {
+  state.agent = agent
+  focusNode(`agent:${agent}`)
+}
+
+function pickRun(id: string): void {
+  state.activeRun = id
+  const run = state.runs.find((r) => r.id === id) as Run | undefined
+  if (run) focusNode(`agent:${run.agent.split('/')[1]}`)
+}
+
+/**
+ * Run for both views, from whichever control asked. The press becomes a queue entry carrying that
+ * control's name — so the canvas's Queue button is a queue entry and not a second Run button — and
+ * the run in charge drains the queue it just grew. A stored pack goes to /api/simulate; a configured
+ * source with an exported goal goes to /api/run. With neither, the run says so rather than pretending
+ * to have run.
+ */
+async function start(source = 'canvas'): Promise<void> {
+  const pack = loadedPack.value
+  const goal = goals.value[0]
+  const viaSource = !pack && !!sourceUri.value && !!goal
+  if (!pack && !viaSource) {
+    $q.notify({ type: 'negative', message: 'Nothing to run', caption: liveError.value ?? 'No stored pack and no configured source', timeout: 4000 })
+    return
+  }
+  const agent = pack ? pack.goal.name : goal ?? ''
+  state.queue.push({ id: 'q' + Date.now().toString(36), agent, request: state.request, source })
+  queueOpen.value = true
+  // A run already in flight owns the queue, so this press only adds to it — that is what makes the
+  // Queue button worth having while a run is going.
+  if (state.running) return
+  state.running = true
+  state.progress = { ...state.progress, node: 'running' }
+  let item: QueueItem | undefined = state.queue[0]
+  try {
+    while (item) {
+      const out = pack
+        ? await simulatePack(pack, item.request, item)
+        : await runGoal({ source: sourceUri.value, goal: item.agent, input: item.request, planner: state.planner, trustTier: state.trustTier, model: state.modelRole }, item)
+      state.progress = { ...state.progress, pct: 100, node: out.verdict === 'pass' ? 'goal reached' : 'stopped' }
+      $q.notify({
+        type: out.verdict === 'pass' ? 'positive' : 'negative',
+        message: out.verdict === 'pass' ? 'Goal reached' : 'Run stopped',
+        caption: out.steps.length ? `${out.steps.join(' → ')} · ${out.ms} ms` : `${out.ms} ms`,
+        timeout: 3000,
+      })
+      // Cancelling the head is the queue saying stop. The request already sent cannot be taken back,
+      // so what the queue can still honour is not starting the next one, and the rest stays on screen.
+      if (state.cancel) {
+        state.cancel = false
+        break
+      }
+      item = state.queue[0]
+    }
+  } catch (e) {
+    $q.notify({ type: 'negative', message: 'Run failed', caption: e instanceof Error ? e.message : String(e), timeout: 4000 })
+  } finally {
+    state.running = false
+    state.progress = { ...state.progress, node: 'idle' }
+  }
+}
+
+function drop(id: string): void {
+  if (state.queue[0]?.id === id) state.cancel = true
+  else state.queue = state.queue.filter((q) => q.id !== id)
+}
+
+/**
+ * The R the shortcuts menu advertises, bound to the same start() the Run buttons call. The guards
+ * follow the canvas's own f/p rule — a letter typed into a field is text, not a shortcut — and add
+ * the modifiers a browser already owns and a run already in flight, so one press starts one run.
+ */
+function onRunKey(event: KeyboardEvent): void {
+  if (event.key !== 'r' && event.key !== 'R') return
+  if (isTypingTarget(event.target)) return
+  if (event.ctrlKey || event.metaKey || event.altKey) return
+  if (state.running) return
+  void start('key')
+}
+
+onMounted(() => window.addEventListener('keydown', onRunKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onRunKey))
+
+watch(
+  () => state.view,
+  () => {
+    queueOpen.value = false
+  },
+)
 </script>

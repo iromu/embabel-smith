@@ -1,0 +1,12 @@
+---
+stepType: action
+name: askForBookRequest
+description: "Collect the book request: topic, goal and maximum words per chapter"
+inputTypeNames:
+  - com.embabel.agent.domain.io.UserInput
+outputTypeName: BookRequest
+cost: 100.0
+prompt: |
+  Please provide the topic, goal, and maximum words per chapter for the book you want to write:
+
+  {{userInput.content}}

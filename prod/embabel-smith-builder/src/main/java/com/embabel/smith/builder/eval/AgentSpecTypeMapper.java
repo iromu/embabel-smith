@@ -24,8 +24,7 @@ import com.embabel.smith.common.model.PropertyDef;
 /**
  * Maps the agent spec's pure-data {@link DynamicTypeDef}s onto Embabel
  * {@link DynamicType}s so the platform's data dictionary knows the intermediate types a
- * agent spec introduces. Extracted from the runtime (POC 1) so the builder's
- * endpoint-gated eval can deploy the pack it just built.
+ * agent spec introduces.
  *
  * @author Ivan Rodriguez
  */

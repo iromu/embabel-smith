@@ -1,0 +1,13 @@
+---
+stepType: action
+name: reviseStory
+description: "Write a story from the user input, taking the reviewer's feedback into account"
+inputTypeNames:
+  - com.embabel.agent.domain.io.UserInput
+  - TextFeedback
+outputTypeName: Story
+canRerun: true
+prompt: |
+  Write a creative story inspired by the user input: {{userInput.content}}
+
+  Consider the following feedback: {{textFeedback}}

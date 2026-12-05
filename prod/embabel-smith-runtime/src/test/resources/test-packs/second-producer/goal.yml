@@ -1,0 +1,5 @@
+stepType: goal
+name: secondBriefed
+description: "A second pack also makes the brief, which is what keeps a retirement from being the cause"
+outputTypeName: BriefThing
+export: true

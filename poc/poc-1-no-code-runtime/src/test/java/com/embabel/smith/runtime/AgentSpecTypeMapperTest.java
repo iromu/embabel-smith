@@ -43,8 +43,7 @@ class AgentSpecTypeMapperTest {
 
 		assertThat(types).hasSize(3); // UserInput + BackgroundMessage + TopicBrief
 		// JvmType registers under the fully-qualified class name, which is exactly what
-		// the
-		// step YAML references (e.g. com.embabel.agent.domain.io.UserInput).
+		// the step YAML references (e.g. com.embabel.agent.domain.io.UserInput).
 		assertThat(types).extracting(DomainType::getName)
 			.contains(SampleAgentSpecs.USER_INPUT, SampleAgentSpecs.BACKGROUND_MESSAGE, "TopicBrief");
 	}

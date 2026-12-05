@@ -1,0 +1,8 @@
+name: BriefThing
+description: "The brief one pack produces and another pack's goal asks for"
+ownProperties:
+  - name: summary
+    type: string
+    description: "The brief"
+parents: []
+creationPermitted: true

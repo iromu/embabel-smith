@@ -19,10 +19,10 @@ import com.embabel.smith.common.trace.TraceRecord;
 
 /**
  * Builds a candidate pack by rewriting the prompts of the steps implicated in the
- * failures, using the failure traces as evidence (the POC 9 pattern). Steps without
- * failure evidence are left unchanged, so the candidate differs from the current pack
- * only in the failing steps' prompts, in the version it is published at, and in the
- * lifecycle metadata the loop adds later.
+ * failures, using the failure traces as evidence. Steps without failure evidence are left
+ * unchanged, so the candidate differs from the current pack only in the failing steps'
+ * prompts, in the version it is published at, and in the lifecycle metadata the loop adds
+ * later.
  *
  * @author Ivan Rodriguez
  */
@@ -157,7 +157,7 @@ public class Refiner {
 	private static ActionStepSpec withPrompt(ActionStepSpec step, String prompt) {
 		return new ActionStepSpec(step.stepType(), step.name(), step.description(), step.inputTypeNames(),
 				step.outputTypeName(), prompt, step.pre(), step.post(), step.cost(), step.value(), step.canRerun(),
-				step.nullable(), step.toolGroups());
+				step.nullable(), step.toolGroups(), step.references());
 	}
 
 	/**

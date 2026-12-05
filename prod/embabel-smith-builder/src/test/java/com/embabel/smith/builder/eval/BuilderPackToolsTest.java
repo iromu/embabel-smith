@@ -83,9 +83,8 @@ class BuilderPackToolsTest {
 		String broken = BuilderPackTools.findings(wrapped(specJson("NoSuchType")));
 
 		// The pass is the validator's silence, the failure is its finding verbatim —
-		// code,
-		// message and the step file it names — so nothing was added between the tool and
-		// the service.
+		// code, message and the step file it names — so nothing was added between the
+		// tool and the service.
 		assertThat(wellFormed).as("findings for a sound spec").startsWith("No findings");
 		assertThat(broken).as("findings for a draft with an undeclared output type")
 			.contains("neither framework-provided nor declared")

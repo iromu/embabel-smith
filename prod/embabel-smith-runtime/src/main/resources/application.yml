@@ -1,8 +1,4 @@
-# The model endpoint is fully env-driven (same convention as the POCs) — nothing is hardcoded here.
-# All three providers are on the classpath and the provider a run talks to is detected from the
-# environment (see ModelEndpointConfig). No provider boots on a blank key or a null host, so every
-# provider the environment does not configure is fed an inert but well-formed endpoint: the app
-# boots whatever is set, and only the endpoint the operator configured is reachable.
+# Providers the environment leaves unconfigured are fed an inert but well-formed endpoint, so the app always boots.
 embabel:
   agent:
     platform:
@@ -15,7 +11,42 @@ embabel:
             models: ${OPENAI_CUSTOM_MODELS:smith-no-endpoint}
         anthropic:
           api-key: ${ANTHROPIC_API_KEY:sk-smith-no-endpoint}
+      # max-iterations is unread on the platform's classpath; tool-not-found.max-retries is the live knob.
+      toolloop:
+        max-iterations: 20
+        tool-not-found:
+          max-retries: 3
+    # The registry is component-scanned, so naming a class here is the whole install: with these
+    # three lines removed the boot has no guardrails at all, not a default set.
+    guardrails:
+      # Instantiated reflectively, so it needs a no-argument constructor and takes nothing from the context.
+      user-input: com.embabel.smith.runtime.guardrails.PromptInjectionGuardRail
+      # Deliberately empty: nothing checks the model's output.
+      assistant-message: ""
+      # Without this, an unloadable class is logged and the run carries on checking nothing.
+      fail-on-error: true
+server:
+  # A served run is an in-flight request (message/send blocks until the run ends), so a stop must drain
+  # the work already under way rather than abandon it.
+  shutdown: graceful
 spring:
   main:
-    web-application-type: none
+    # No web-application-type here: SmithRuntimeApplication.main states servlet mode for JVM and AOT alike.
     banner-mode: off
+  # Boot's default written down; docker-compose.yml's stop_grace_period is set against this number.
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+smith:
+  a2a:
+    # `enabled` is deliberately absent: SmithRuntimeApplication.main sets it, because the native build decides the
+    # surface from it at build time, and a value only this file carried reads there as a host with no opinion.
+    source: ${SMITH_AGENT_SOURCE:}
+    trust-tier: ${SMITH_TRUST_TIER:STANDARD}
+  # The runtime's own key; the surface's smith.a2a.trace-dir decides nothing for a boot that has a store of its own.
+  trace-dir: ${SMITH_TRACE_DIR:}
+  # Budget.DEFAULT's own values, written down: a host that never boots this launcher runs under the same numbers.
+  runs:
+    budget:
+      cost: 2.0
+      actions: 50
+      tokens: 1000000

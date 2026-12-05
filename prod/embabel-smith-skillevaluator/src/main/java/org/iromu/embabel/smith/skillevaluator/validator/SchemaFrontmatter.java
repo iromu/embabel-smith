@@ -174,9 +174,7 @@ final class SchemaFrontmatter {
 		return new SchemaFrontmatter(name, description, metadata, domain, extras);
 	}
 
-	// ------------------------------------------------------------------
 	// Fields
-	// ------------------------------------------------------------------
 
 	private static String checkName(Map<String, Object> data, List<FieldError> errors) {
 		if (!data.containsKey("name")) {
@@ -335,9 +333,7 @@ final class SchemaFrontmatter {
 		return null;
 	}
 
-	// ------------------------------------------------------------------
 	// Constraint helpers
-	// ------------------------------------------------------------------
 
 	/**
 	 * Port of {@code SkillFrontmatter.validate_name_format}.

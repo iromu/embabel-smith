@@ -9,9 +9,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Scores a set of {@link EvalTask}s against the outputs the built spec produced
- * (extracted from POC 5's eval harness). A task passes when its output contains the
- * expected substring; the composite score is the fraction of tasks that passed.
+ * Scores a set of {@link EvalTask}s against the outputs the built spec produced. A task
+ * passes when its output contains the expected substring; the composite score is the
+ * fraction of tasks that passed.
  *
  * @author Ivan Rodriguez
  */
@@ -63,10 +63,9 @@ public final class EvalScorer {
 		String expected = task.expected();
 		if (expected == null || expected.isBlank()) {
 			// A blank criterion means "the run produced output" (the smoke default): a
-			// blank or
-			// missing output does not pass. Without this, contains("") would let any
-			// non-null
-			// output — including empty — through and every build would score 1.0.
+			// blank or missing output does not pass. Without this, contains("") would
+			// let any non-null output — including empty — through and every build
+			// would score 1.0.
 			return !output.isBlank();
 		}
 		return output.toLowerCase().contains(expected.toLowerCase());

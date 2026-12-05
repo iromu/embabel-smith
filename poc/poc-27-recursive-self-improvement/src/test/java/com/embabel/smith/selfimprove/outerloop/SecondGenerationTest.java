@@ -112,10 +112,8 @@ class SecondGenerationTest {
 	void theRunCarriesNoSingleScoreToQuote() {
 		// Type-level, not name-level: a run type with any double-returning accessor has a
 		// number someone can quote out of context. GenerationReport is the control — it
-		// is
-		// the per-generation type, it does carry one, and this proves the detector sees
-		// one
-		// when it is there.
+		// is the per-generation type, it does carry one, and this proves the detector
+		// sees one when it is there.
 		assertThat(doubleReturningAccessors(OuterRun.class)).isEmpty();
 		assertThat(doubleReturningAccessors(GenerationReport.class)).contains("bestScore");
 	}
@@ -124,9 +122,8 @@ class SecondGenerationTest {
 	void anOperatorThatDoesNotFitThisPromptIsReportedRatherThanQuietlyDropped() {
 		// KEYWORD_INSTEAD_OF_PREFIX needs an exclusion matched by message prefix and
 		// DROP_EXCLUSION needs any exclusion at all. A prompt with neither cannot be
-		// mutated
-		// either way, and the operators throw rather than emitting something they did not
-		// name.
+		// mutated either way, and the operators throw rather than emitting something they
+		// did not name.
 		PolicyPrompt stripped = PolicyPrompt
 			.parse("POLICY b27-stripped\nTRIGGER failed_step WHEN failed\nTRIGGER content_drift WHEN hash_differs\n");
 		PolicyImprover improver = PolicyImprover.surviving(stripped);

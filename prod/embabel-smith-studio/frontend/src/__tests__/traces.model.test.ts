@@ -21,6 +21,7 @@ function trace(partial: Partial<TraceInfo>): TraceInfo {
     input: null,
     planner: null,
     trustTier: null,
+    model: null,
     steps: [],
     success: true,
     error: null,

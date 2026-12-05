@@ -29,102 +29,42 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * The five builder packs under {@code specs/} are loadable, valid and deployable, so they
- * are capabilities rather than a directory nobody reads.
+ * The builder packs under {@code specs/} are loadable, valid and deployable, so they are
+ * capabilities rather than a directory nobody reads.
  *
  * <p>
- * <b>Why the deploy is the assertion that matters.</b> The builder's flow is reachable
- * today only through Java — {@code core/BuilderAgent} and
- * {@code core/SingleShotProcessSpecGenerator} — so a pack that merely parses would be an
- * artifact no code loads, which is the exact gap this change exists to close. Each pack
- * is therefore pushed all the way through the production path: {@link AgentSpecReader}
- * reads the checked-in directory, {@link AgentSpecValidator} checks it, and
- * {@link AgentSpecInvokerFactory#invokerFor(AgentSpec)} assembles, compiles and deploys
- * it. That last step is what proves the pack is expressed in terms Embabel's
- * {@code StepSpecAgentScopeBuilder} can consume, and it is where a pack written for a
- * format this repository does not implement would fail.
+ * Deploying is the assertion that matters: the builder's flow is reachable today only
+ * through Java, so a pack that merely parses would be an artifact no code loads. Read,
+ * validate, then assemble and deploy — that last step is what proves the pack is
+ * expressed in terms {@code StepSpecAgentScopeBuilder} can consume, and where a pack
+ * written for a format this repo does not implement would fail.
  *
  * <p>
- * <b>What a clean validation does and does not say.</b>
- * {@link AgentSpecValidator#validate(AgentSpec)} checks the exported-goal flag, that
- * every type name the goal and steps use is declared in the pack's own {@code types/},
- * that every {@code {{var}}} in a step prompt is bound by a declared input of that step,
- * that every such variable names a property its type declares, and that a step naming
- * inputs interpolates at least one of them. It does <em>not</em> read {@code toolGroups},
- * and it does not resolve {@code pre} or {@code post} condition names — a name resolving
- * to nothing is indistinguishable from one resolving correctly, the same defect class as
- * {@code eval/ToolGroupBindingTest}'s misspelled group. So a green run here is a
- * statement about layout, references and prompts reaching the model; it is not a claim
- * that the packs' planner conditions or tool groups mean anything.
+ * A green run is a claim about layout, references and prompts reaching the model, nothing
+ * more. {@link AgentSpecValidator} does not read {@code toolGroups} and does not resolve
+ * {@code pre} or {@code post} condition names — a name resolving to nothing is
+ * indistinguishable from one resolving correctly, the same defect class as
+ * {@code eval/ToolGroupBindingTest}'s misspelled group.
  *
  * <p>
- * <b>Locating the packs.</b> The packs are classpath resources under
- * {@code src/main/resources/specs}, so they are addressed through the class loader by
- * {@link BuilderPackPaths} rather than resolved against the working directory, and this
- * run does not depend on the directory it was launched from.
- * {@link BuilderPackPaths#directory(String)} hands back a real directory — the class
- * directory itself while the module's classes are exploded, a temporary copy of the
- * resource once it travels inside a jar — which is why {@link AgentSpecReader} reads a
- * pack here on the same terms it reads one from anywhere else on disk. The packs are
- * resources of the module that runs them, so nothing has to be standing in
- * {@code prod/embabel-smith-builder/} for a pack to be found. The directory assertion
- * below is what fails, naming the path it tried, if the resource ever stops resolving.
+ * Packs are classpath resources addressed through {@link BuilderPackPaths}, never against
+ * the working directory, so the run does not depend on where it was launched from. The
+ * platform double is {@code eval/ToolGroupBindingTest}'s unchanged; everything under
+ * examination — writer, assembler, type mapper, {@code PromptedActionSpec.emit} — runs
+ * unmocked, and the returned invoker is never called because that would be a model call
+ * and this test is about the artifact, not the answers.
  *
  * <p>
- * <b>The platform double</b> is {@code eval/ToolGroupBindingTest}'s, unchanged: a mock
- * {@link AgentPlatform} whose {@code plus(DataDictionary)} returns its argument (the real
- * {@code AgentPlatform.deploy(AgentScope)} contributes no types of its own, and the
- * {@code deploy} stub must return the platform because the scope builder chains
- * {@code createAgent} onto it) and whose {@code deploy(AgentScope)} records the scope's
- * actions. Everything under examination — the writer, the assembler, the type mapper,
- * {@code PromptedActionSpec.emit} — runs unmocked. The returned invoker is never called:
- * that would be a model call, and this test is about the artifact, not about the answers.
- *
- * <p>
- * <b>The fourth pack is the builder's own generation.</b> {@code builder-spec-one-shot}
- * carries a single step whose prompt is
- * {@code core/SingleShotAgentSpecGenerator.defaultPrompt()} restated as an AgentSpec step
- * plus the one-key reply envelope its own goal type declares (see
- * {@link #theStepThatProducesTheGoalOutputNamesTheEnvelopeItsGoalTypeDeclares()}), so it
- * is the Java flow's one model call with a tool group declared on that step rather than
- * the rules redistributed across steps, because agency here is tool reach and not step
- * count.
- *
- * <p>
- * <b>The fifth pack is the agentic route.</b> {@code builder-agentic-blueprint} reads the
- * blueprint documents through tools rather than receiving a corpus the driver already
- * assembled: its first step surveys them with the {@code blueprint} and {@code library}
- * groups, its second drafts the spec with {@code blueprint}, {@code validate} and
- * {@code security}. It is the pack {@code --flow agentic} deploys, and it is where the
- * group roles published by {@code tools/*ToolGroup} have to resolve — which is why the
- * deploy assertion below covers it on the same terms as the other four.
- *
- * <p>
- * <b>The sixth pack is the harness route.</b> {@code builder-harness} is the pack
- * {@code --flow harness} deploys, and it is the one whose steps decide what to read: a
- * survey step that lists the document roots, a planning step that says what is still
- * outstanding, a drafting step that reads what the plan named before it writes. Its type
- * rule is the same as the others' — every step output is a type the pack declares — which
- * is what {@link #everyBuilderPackDeclaresItsOwnTypeForEveryStepAndGoalOutput()} now
- * checks for six directories rather than five, and why the pack is in {@link #PACK_NAMES}
- * rather than covered by a test of its own.
- *
- * <p>
- * <b>What fails when a pack goes missing.</b> {@link #load(String)} asserts the manifest
- * is a regular file and prints the path it tried, so hiding
- * {@code builder-spec-one-shot/} — or any other pack directory named by
- * {@link #PACK_NAMES} — fails every test in this class at that assertion rather than
- * passing quietly on the packs that remain.
+ * {@link #load(String)} asserts the manifest is a regular file and names the path it
+ * tried, so a pack directory that goes missing fails every test here rather than passing
+ * quietly on the packs that remain.
  *
  * @author Ivan Rodriguez
  */
 class BuilderAgentSpecPackTest {
 
-	/**
-	 * The packs under test, addressed as classpath resources through
-	 * {@link BuilderPackPaths}. A pack's directory name is also its manifest name, which
-	 * the first assertion below checks.
-	 */
+	// A pack's directory name is also its manifest name, which the first assertion below
+	// checks.
 	private static final List<String> PACK_NAMES = List.of("builder-single-spec", "builder-process-composition",
 			"builder-skill-from-process", "builder-spec-one-shot", "builder-agentic-blueprint", "builder-harness");
 
@@ -158,11 +98,8 @@ class BuilderAgentSpecPackTest {
 		return actions.stream().map(Action::getName).sorted().toList();
 	}
 
-	/**
-	 * Each pack is a directory the product reader understands, carrying its own name, one
-	 * exported goal and at least one step: a pack that parses but is not the pack its
-	 * directory claims to be is not the capability anyone is pointing at.
-	 */
+	// A pack that parses but is not the pack its directory claims to be is not the
+	// capability anyone is pointing at.
 	@Test
 	void eachBuilderPackLoadsFromItsDirectoryAsThePackItNames() throws IOException {
 		for (String packName : PACK_NAMES) {
@@ -175,13 +112,10 @@ class BuilderAgentSpecPackTest {
 		}
 	}
 
-	/**
-	 * Every output the pack produces is one of its own declared {@code DynamicTypeDef}s,
-	 * including the goal's. This is the structural form of the packs'
-	 * no-{@code BackgroundMessage} rule: {@code BackgroundMessage} is on the validator's
-	 * framework list, so validation passes whether or not a step names it, and the
-	 * polymorphic {@code parts} of that type is what cost POC 27 its run.
-	 */
+	// The structural form of the packs' no-BackgroundMessage rule: that type is on the
+	// validator's framework
+	// list, so validation passes whether or not a step names it — and its polymorphic
+	// parts cost POC 27 its run.
 	@Test
 	void everyBuilderPackDeclaresItsOwnTypeForEveryStepAndGoalOutput() throws IOException {
 		for (String packName : PACK_NAMES) {
@@ -199,13 +133,8 @@ class BuilderAgentSpecPackTest {
 		}
 	}
 
-	/**
-	 * Each pack is clean through the validator. Read with the javadoc above: the pass
-	 * says the layout is complete, the goal exported, the type references resolved, every
-	 * prompt variable bound by a declared input and declared by its type, and every
-	 * step's inputs interpolated into its own prompt. It says nothing about
-	 * {@code toolGroups} or condition names, which the validator never reads.
-	 */
+	// Says nothing about toolGroups or condition names, which the validator never reads —
+	// see the class note.
 	@Test
 	void eachBuilderPackPassesTheAgentSpecValidator() throws IOException {
 		for (String packName : PACK_NAMES) {
@@ -215,12 +144,9 @@ class BuilderAgentSpecPackTest {
 		}
 	}
 
-	/**
-	 * The deploy: every step of each pack compiled into an action and reached the
-	 * platform, under the name the pack gave it. One step dropped, renamed or refused by
-	 * the compiler would leave this list unequal to the pack's step list, and a pack
-	 * whose steps Embabel cannot express would throw before returning.
-	 */
+	// A dropped, renamed or refused step leaves this list unequal to the pack's steps; a
+	// pack Embabel cannot
+	// express throws before returning.
 	@Test
 	void eachBuilderPackDeploysEveryStepThroughTheProductionInvokerFactory() throws IOException {
 		for (String packName : PACK_NAMES) {
@@ -234,20 +160,14 @@ class BuilderAgentSpecPackTest {
 		}
 	}
 
-	/**
-	 * The four exported goals are named differently from each other, which is the cheap
-	 * pre-check for deploying all four into one scope: a shared scope holds one goal per
-	 * name. It is a pre-check and not a substitute for deploying them together — the
-	 * packs also share the type name {@code ProcessScope} between two of them with
-	 * different properties, and {@code builder-spec-one-shot} reuses the type name
-	 * {@code AgentSpecJson} that {@code builder-single-spec} declares, there with an
-	 * identical definition, so a single scope is not free and this test deploys them one
-	 * at a time.
-	 * <p>
-	 * The method name still says "three" because
-	 * {@code META-INF/native-image/.../reachability-metadata.json} lists it verbatim; the
-	 * count comes from {@link #PACK_NAMES}, which the fourth pack is now in.
-	 */
+	// Distinct because a shared goal name would let one pack answer for another, and the
+	// exported goals
+	// are what an A2A card advertises separately. Pre-check only: two packs share the
+	// type name
+	// ProcessScope with different properties, so a single scope is not free and these
+	// deploy one at a
+	// time. The name still says "three" because
+	// META-INF/native-image/.../reachability-metadata.json lists it verbatim.
 	@Test
 	void theThreeBuilderPacksExportDistinctGoalNames() throws IOException {
 		List<String> goals = new ArrayList<>();
@@ -260,25 +180,14 @@ class BuilderAgentSpecPackTest {
 			.doesNotHaveDuplicates();
 	}
 
-	/**
-	 * The envelope the pack flow reads back is declared in the format rather than moved
-	 * into Java. {@code builder-spec-one-shot/goal.yml} exports its goal on a type with
-	 * exactly one own-property, which is the key the answer has to use — and the step
-	 * that produces that type has to name it, because the platform only <em>tells</em>
-	 * the model about it: {@code PromptedActionSpecAction} contributes a fixed "You
-	 * response must adhere to the following JSON schema" prompt for a {@code DynamicType}
-	 * output and then parses the reply with no validation against that schema. A step
-	 * prompt that describes a different object as the reply is therefore a second,
-	 * competing shape instruction, and following it is task 4.2's unwrapped answer (the
-	 * {@code ('m'} variant of the same crash). Read from the pack rather than hardcoded,
-	 * so renaming the property without renaming it in the prompt fails here rather than
-	 * at a live build. Three packs are claimed: {@code builder-spec-one-shot}, which
-	 * {@code --flow pack} deploys; {@code builder-agentic-blueprint}, which
-	 * {@code --flow agentic} deploys; and {@code builder-harness}, which
-	 * {@code --flow harness} deploys. The three planning packs are not, because their
-	 * goals carry planning artifacts that Java consumes field by field.
-	 * @throws IOException when the pack is not where the other tests read it
-	 */
+	// The platform only tells the model about the output type and parses the reply with
+	// no validation against
+	// it, so a step prompt describing a different object is a second, competing shape
+	// instruction. Read from
+	// the pack rather than hardcoded, so renaming the property without renaming it in the
+	// prompt fails here.
+	// The three planning packs are excluded: their goals carry artifacts Java consumes
+	// field by field.
 	@Test
 	void theStepThatProducesTheGoalOutputNamesTheEnvelopeItsGoalTypeDeclares() throws IOException {
 		for (String packName : List.of("builder-spec-one-shot", "builder-agentic-blueprint", "builder-harness")) {

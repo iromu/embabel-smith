@@ -214,9 +214,8 @@ class GraalJsSkillScriptExecutionEngineTest {
 				""");
 
 		// process exists because the engine defines it; Node's module globals
-		// deliberately
-		// do not, so a script that assumes Node fails at generation rather than on a
-		// reader's machine.
+		// deliberately do not, so a script that assumes Node fails at generation
+		// rather than on a reader's machine.
 		assertThat(stdoutOf(result)).isEqualTo("object/object/undefined/undefined/undefined\n");
 	}
 

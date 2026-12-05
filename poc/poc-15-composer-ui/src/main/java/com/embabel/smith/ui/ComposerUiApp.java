@@ -34,10 +34,9 @@ public class ComposerUiApp {
 	public static void main(String[] args) {
 		// Force the servlet web app: POC 9's transitive embabel-agent-eval leaks an
 		// application.properties with spring.main.web-application-type=none (it is a CLI
-		// eval tool),
-		// which would otherwise make this builder UI boot as a non-web app that exits
-		// after refresh.
-		// application.properties shadows it; this programmatic set is a second layer.
+		// eval tool), which would otherwise make this builder UI boot as a non-web app
+		// that exits after refresh. application.properties shadows it; this programmatic
+		// set is a second layer.
 		SpringApplication app = new SpringApplication(ComposerUiApp.class);
 		app.setWebApplicationType(WebApplicationType.SERVLET);
 		app.run(args);

@@ -41,4 +41,4 @@ The `manifest/goal/steps/types` folder round-trips losslessly, so a agent spec i
 versioned, lossless package: the same folder shape as both the SKILL.md-folder paradigm and the
 production realm format.
 
-See `docs/agent spec-format.md` and `docs/04-poc-run-results.md`.
+See `docs/agent spec-format.md` and `../../docs/research/04-poc-run-results.md`.

@@ -13,17 +13,23 @@ source_paths:
   - "poc/poc-1-no-code-runtime/src/main/resources/application.yml"
   - "prod/embabel-smith-studio/README.md"
   - ".github/workflows/offline-verification.yml"
-  - "docs/04-poc-run-results.md"
-  - "docs/05-architecture.md"
-updated_at: "2026-11-26"
+  - "docs/architecture/modules.md"
+  - "docs/architecture/model-layer.md"
+  - "docs/guide/quickstart.md"
+  - "docs/guide/rerun-a-poc.md"
+updated_at: "2026-12-03"
 ---
 
 # Get started
 
 A smart newcomer's first ten minutes. `README.md` is an overview — two diagrams, the sample pack, and
 pointers to `docs/index.md` and `.wiki/index.md` — and holds no command reference, so the run book this
-page summarizes lives in `docs/`: the per-POC launchers in `docs/04-poc-run-results.md` §8, the build
-and test entry points and the live-group opt-in in `docs/05-architecture.md`.
+page summarizes lives in [`docs/guide/`](../../docs/guide/):
+[`docs/guide/quickstart.md`](../../docs/guide/quickstart.md) for the build, test and live-opt-in commands,
+[`docs/guide/rerun-a-poc.md`](../../docs/guide/rerun-a-poc.md) for the per-POC launchers. The mechanism
+those commands rest on — module map, gating taxonomy, ports — is
+[`docs/architecture/modules.md`](../../docs/architecture/modules.md), and the verdicts a POC launcher
+reproduces are in `docs/research/04-poc-run-results.md`.
 
 ## The one command that always works
 
@@ -85,7 +91,7 @@ Which provider a run resolves to is decided once, in a fixed first-match order: 
 `OPENAI_CUSTOM_*` trio selects the OpenAI-compatible endpoint, else `OPENAI_API_KEY` selects the bundled
 OpenAI catalog, else `ANTHROPIC_API_KEY` selects the bundled Anthropic catalog, else the provider is
 `NONE` and every model-backed call is refused before it reaches a client
-(`docs/05-architecture.md`). The POC launchers read the same bridge but are OpenAI-compatible only; the
+([`docs/architecture/model-layer.md`](../../docs/architecture/model-layer.md)). The POC launchers read the same bridge but are OpenAI-compatible only; the
 full env-and-property table is in `prod/embabel-smith-studio/README.md`.
 
 Then install the modules once so sibling artifacts resolve, and run a single module by `-pl`. The
@@ -124,10 +130,10 @@ output if the built draft fails validation (design D5 — an invalid spec is nev
 
 ## First files to read (in order)
 
-1. `README.md` — the short overview: what the project does and one command to run it. The per-POC run
-   commands are in `docs/04-poc-run-results.md` §8, the build and test entry points in
-   `docs/05-architecture.md`.
-2. `docs/agent-spec-format.md` — the on-disk contract. See [[agent-spec-format]].
+1. `README.md` — the short overview: what the project does and one command to run it. The commands that
+   build, test and re-run a POC are in `docs/guide/quickstart.md` and `docs/guide/rerun-a-poc.md`; what
+   makes them behave that way is in `docs/architecture/modules.md`.
+2. `docs/architecture/spec-format.md` — the on-disk contract. See [[agent-spec-format]].
 3. `agent-specs/explainer/` — the concrete sample pack (manifest, goal, two steps, one type).
 4. `poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/SpecRunner.java` — the
    keystone run path. See [[runtime-run]].

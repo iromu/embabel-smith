@@ -73,13 +73,10 @@ class OuterGenerationRecordTest {
 		assertThat(run.modelCalls()).isEqualTo((1 + OPERATORS.size()) * tasks.ids().size());
 
 		// The gate's own number is kept next to the frozen one rather than merged into
-		// it.
-		// They are different measurements — the gate scores a narrowed substring match,
-		// the
-		// frozen check runs the full require/anyOf/forbid — and they are only asserted
-		// equal
-		// for the variant that answers everything right, which is the agreement the
-		// referee package's own fixtures already establish.
+		// it. They are different measurements — the gate scores a narrowed substring
+		// match, the frozen check runs the full require/anyOf/forbid — and they are
+		// only asserted equal for the variant that answers everything right, which is
+		// the agreement the referee package's own fixtures already establish.
 		VariantRecord allCorrect = run.archive()
 			.all()
 			.stream()
@@ -119,8 +116,7 @@ class OuterGenerationRecordTest {
 		assertThat(first.scoredVariants()).isEqualTo(1 + OPERATORS.size());
 
 		// The survivor itself is one of the candidates, scored, and it has no parent: it
-		// is
-		// where the lineage starts.
+		// is where the lineage starts.
 		VariantRecord itself = run.archive().byVariant(survivor.name()).orElseThrow();
 		assertThat(itself.operator()).isEqualTo("SEED");
 		assertThat(itself.parentVariantId()).isNull();

@@ -5,8 +5,6 @@ status: "active"
 language: "default"
 source_paths:
   - "README.md"
-  - "docs/03-embabel-spec-agent-builder-design.md"
-  - "docs/04-poc-run-results.md"
   - "pom.xml"
   - ".github/workflows/offline-verification.yml"
 updated_at: "2026-11-26"
@@ -34,7 +32,7 @@ Two roles, one contract:
 ## The core idea: "specs, not agents"
 
 The POC is a vehicle for a research thesis (see
-`docs/03-embabel-spec-agent-builder-design.md`). The claim: Embabel *already* implements the
+`docs/research/03-embabel-spec-agent-builder-design.md`). The claim: Embabel *already* implements the
 "specs, not agents" paradigm from the agent-skills literature — it just calls specs **exported
 goals** (`export: true`) and the spec router the platform's **GOAP** planner. See
 [[exported-goal-as-spec]].
@@ -47,7 +45,7 @@ exercised most of it; see [[what-the-pocs-prove]] for what is proven and what is
 
 Each POC is an independent module so a failure isolates to one claim (design D1). See
 [[architecture]] for the module map and [[getting-started]] for the run commands — the per-POC launchers
-are in `docs/04-poc-run-results.md` §8:
+are in `docs/research/04-poc-run-results.md` §Re-run:
 
 **Feasibility core (POC 1–5):**
 

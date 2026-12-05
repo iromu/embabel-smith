@@ -1,27 +1,81 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
-  * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: Apache-2.0
  */
 
-/* Embabel Smith Studio — global theme on top of Quasar (dark mode).
-   A modern "developer tool" dark look: slate surfaces, indigo primary, Inter type,
-   subtle depth, and consistent spacing. Quasar dark mode is enabled via `body--dark`. */
+/* Embabel Smith Studio — the theme.
+ *
+ * The studio is dark-mode-only, and it is dark in exactly one way: main.ts boots Quasar with
+ * `config.dark = true`. That makes $q.dark.isActive true, which is what makes every Quasar
+ * component append its own `--dark` / `q-dark` class and pick up its compiled dark colors.
+ * Nothing here switches themes on; this file only pulls Quasar's palette onto the studio's own
+ * slate surfaces and fills the gaps where Quasar has no dark variant.
+ *
+ * So the rule for editing this file: before adding an override for a Quasar component, check
+ * whether dark mode already styles it. Quasar's dark surfaces come from two places —
+ * `q-dark` (background + white text; on QCard, QTable, QMenu, QSelect's popup, QChip, QDrawer,
+ * QStepper, QBanner, QCarousel, QColor, QDate, QTime, QEditor, QUploader and the dialog and
+ * bottom-sheet plugins) and `--dark` modifier rules (QField, QItem, QSeparator, QTable rows).
+ * Both are already correct. Only the handful of surfaces listed at the bottom of this file have
+ * no dark variant at all.
+ *
+ * Colors: brand colors live in quasar-variables.sass and arrive here as --q-primary, --q-dark,
+ * --q-dark-page and friends. Surface and text tokens below alias those rather than repeating
+ * the hex, so a palette change is a one-file edit. Component <style> blocks must use these
+ * tokens, not literals.
+ *
+ * The canvas design system (the token set and the node/inspector/command-bar classes) lives in
+ * tokens.css, imported below. It is namespaced --p-*, --e-*, --r-*, --k-*, --t-* so it cannot
+ * collide with the :root block here; nothing in that file redefines these names.
+ *
+ * Load order is load-bearing and not interchangeable: an @import hoists tokens.css's rules ABOVE
+ * the rules written in this file, so where both name one selector this file wins. That is why the
+ * shell chrome lives in a third sheet, imported by main.ts after this one — it has to outrank the
+ * .q-btn retunes below, which is what the standalone prototype's sheet used to do by loading last. */
+
+@import './tokens.css';
+
 
 :root {
-  --app-bg: #0f172a;
-  --surface: #1e293b;
-  --surface-2: #172033;
-  --border: #2b3a4f;
+  color-scheme: dark; /* native widgets (scrollbars, form controls, pickers) render dark */
+
+  /* Surfaces, darkest to lightest. --q-dark-page is $dark-page and --q-dark is $dark, both
+     from quasar-variables.sass. --surface is the color Quasar paints every card, table, menu
+     and popup with, so anything sitting on the page matches them for free. */
+  --app-bg: var(--q-dark-page);
+  --surface: var(--q-dark);
+  --surface-2: #172033; /* inset: output panes, code blocks, section cards */
   --nav-bg: #0b1120;
-  --nav-text: #94a3b8;
-  --nav-text-strong: #e2e8f0;
-  --nav-hover: rgba(148, 163, 184, 0.12);
-  --nav-active: #4f46e5;
+
+  --border: #2b3a4f;
+  --border-strong: #3b4d66;
+
+  /* Text. muted clears WCAG AA (>=4.5:1) on --surface-2, the darkest panel it is ever used on. */
   --text-strong: #e2e8f0;
-  /* Brightened from #94a3b8 so small muted text clears WCAG AA (>=4.5:1) even on the darker
-     surface-2 panels, not just the lighter card surface. */
   --text-muted: #aab6c8;
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --text-faint: #c2ccdb;
+
+  /* Primary at full strength is --q-primary (#4F46E5). The tints below are the same hue for
+     icon tiles, active nav and hover washes, so "indigo" is one color everywhere. */
+  --tint: rgb(99 102 241);
+  --tint-soft: rgb(99 102 241 / 0.16);
+  --tint-line: rgb(99 102 241 / 0.3);
+  --tint-text: #a5b4fc;
+  --hover-wash: rgb(148 163 184 / 0.08);
+
+  /* A step currently executing in a simulated run (flow canvases). */
+  --sim-highlight: #26a69a;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 2px 8px rgb(0 0 0 / 0.25);
+
+  /* Vue Flow (ProcessWorkspace, Compose). Its default theme ships a light :root, so without
+     these the canvas draws white nodes with near-black labels on the dark page. */
+  --vf-node-bg: var(--surface-2);
+  --vf-node-text: var(--text-strong);
+  --vf-node-color: var(--border-strong);
+  --vf-handle: var(--text-muted);
+  --vf-connection-path: var(--border-strong);
+  --vf-box-shadow: var(--q-primary);
 }
 
 html,
@@ -30,195 +84,304 @@ body {
   background: var(--app-bg);
   color: var(--text-strong);
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  text-rendering: optimizelegibility;
 }
 
 /* --------------------------------------------------------------- Page shell ---- */
-/* A pane is a stack of section cards on the app background, not one giant card. This gives the
-   content breathing room and lets each section read as its own block. */
-.q-page {
-  padding: 20px 24px !important;
+/* The window owns the scroll, not the document. Quasar pins the header and status bar and pads
+   .q-page-container by their heights, which leaves html/body growing to the page's full height — so a
+   tall pane slides the whole document past chrome that only looks fixed, and a canvas starts hundreds
+   of pixels down the page. Clipping the layout and scrolling its content region instead keeps chrome
+   put, brings the layout viewport to full width (a document scrollbar no longer narrows fixed
+   overlays), and leaves every pane's own markup untouched. */
+.q-layout {
+  height: 100vh;
+  overflow: hidden;
 }
 
+.q-page-container {
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* A pane is a stack of section cards on the app background, not one giant card. */
+.q-page {
+  padding: 20px 24px !important;
+  background: var(--app-bg);
+}
+
+/* Full width on purpose: the cards fill the content panel at any viewport. Do not re-add a
+   max-width here — it centers the whole pane and strands the panel's right side. */
 .pane-stack {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 1180px;
-  margin: 0 auto;
   width: 100%;
 }
 
-/* The single-card panes that still use the outer card keep a consistent presence. */
-.q-page > .q-card {
-  border-radius: 14px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(0, 0, 0, 0.28);
+.compose-canvas,
+.pw-canvas {
+  position: relative;
 }
 
-/* ---------------------------------------------------------------- Sidebar ---- */
-.studio-drawer {
-  background: var(--nav-bg) !important;
-  border-right: 1px solid var(--border) !important;
+/* The maximised class is declared after the canvases above so it wins the position tie, and its
+   height is forced because each pane's scoped style sets a fixed canvas height that outranks an
+   unscoped rule. It covers the chrome rather than insetting inside it: the workspace takes the
+   window, which is what the app-shell model asks of a focused surface. */
+.studio-canvas--max {
+  position: fixed;
+  inset: 0;
+  height: auto !important;
+  z-index: 6000;
 }
 
-.studio-drawer-body {
-  display: flex;
-  flex-direction: column;
+/* Workspace surface
+   A pane whose primary work surface is a canvas: the surface fills the pane's region and the pane's
+   other content arrives as panels floating over it, so reaching an input never moves the work. Only
+   the two canvas panes opt in; a form pane has no region and needs none. */
+
+/* Quasar puts a min-height on .q-page, not a height, and a min-height is not definite — so every
+   height:100% beneath it resolves against an indefinite parent and collapses to content height.
+   Naming the height on the page is what makes the chain below it resolvable. */
+.page--surface {
   height: 100%;
 }
 
-.studio-brand {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 20px 18px 16px;
+.pane--surface {
+  height: 100%;
 }
 
-.studio-logo {
-  width: 34px;
-  height: 34px;
-  flex: none;
-  border-radius: 9px;
-  box-shadow: 0 2px 10px rgba(79, 70, 229, 0.55);
-}
-
-.studio-brand-name {
-  font-size: 15px;
-  font-weight: 700;
-  color: #f8fafc;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
-}
-
-.studio-brand-tag {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--nav-text);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.studio-nav {
+.studio-region {
+  position: relative;
   flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* The surface is the region. Its card body, not the card, is what stretches — a card that only grew
+   its own box would leave the canvas at whatever height the pane hard-coded. */
+.studio-surface {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.studio-surface > .q-card__section,
+.studio-surface > .section-card__body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.studio-panel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: min(420px, 62%);
+  /* A panel floats over the surface, so it is bounded by the region instead of growing past the
+     window; its own content scrolls when the form inside is taller than the room left. */
+  max-height: calc(100% - 24px);
   overflow-y: auto;
-  padding: 2px 12px 8px;
+  z-index: 6;
 }
 
-.studio-nav-group {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: #64748b;
-  padding: 15px 10px 6px;
+/* The wider of the two, for a panel that carries a form and its result rather than one field row. */
+.studio-panel--wide {
+  width: min(560px, 72%);
 }
 
-.studio-nav-item {
-  border-radius: 9px;
-  margin: 2px 0;
-  padding: 0 10px !important;
-  color: var(--nav-text);
-  transition: background 0.12s ease, color 0.12s ease;
+.studio-tabs {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
 }
 
-.studio-nav-item .q-icon {
-  color: var(--nav-text);
-  font-size: 20px;
+.studio-strip {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
 }
 
-.studio-nav-item:hover {
-  background: var(--nav-hover);
-  color: var(--nav-text-strong);
+.studio-canvas-tools {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 5;
+  opacity: 0.5;
+  transition: opacity 0.12s ease;
 }
 
-.studio-nav-item.q-router-link--active {
-  background: var(--nav-active);
-  color: #fff !important;
-  box-shadow: 0 1px 6px rgba(79, 70, 229, 0.55);
+.studio-canvas-tools:hover,
+.studio-canvas-tools:focus-within {
+  opacity: 1;
 }
 
-.studio-nav-item.q-router-link--active .q-icon {
-  color: #fff;
+/* The surface's ground wash. tokens.css carries both of its states (dots, and the ruled grid behind
+   [data-grain='1']); this is the only place that mounts it, so the base lives here rather than in a
+   stylesheet nothing imports on its own. Each canvas pane places it inside its own clip and drives
+   background-position/-size from the viewport, which is what makes it pan and scale with the graph. */
+.studio-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(91, 140, 255, 0.07), transparent 60%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.055) 1px, transparent 1.4px);
+  background-size: 100% 100%, 28px 28px;
 }
 
-.studio-nav-item.q-router-link--active:hover {
-  background: #4338ca;
+.studio-grid[data-grain='1'] {
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(91, 140, 255, 0.07), transparent 60%),
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 140px 140px, 140px 140px;
 }
 
-.studio-drawer-footer {
-  flex: none;
-  padding: 12px 16px;
-  border-top: 1px solid rgba(148, 163, 184, 0.16);
-  font-size: 12px;
-  color: var(--nav-text);
-}
-
-/* ---------------------------------------------------------------- Header ---- */
-.studio-header {
-  background: var(--app-bg);
-  border-bottom: 1px solid var(--border);
-  box-shadow: none;
-}
-
-.studio-crumbs {
+/* Zoom readout, floating on the surface. Quiet like the corner tools, and tabular so the number does
+   not twitch as it counts. A pane places it by overriding the edges it wants. */
+.studio-zoom {
+  position: absolute;
+  bottom: 14px;
+  right: 12px;
+  z-index: 5;
   display: flex;
   align-items: center;
-  font-size: 14px;
+  gap: 1px;
+  padding: 3px 4px;
+  border-radius: var(--radius-lg, 12px);
+  background: color-mix(in srgb, var(--surface-2, #172033) 82%, transparent);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border, #2b3a4f);
+  box-shadow: 0 6px 18px rgba(2, 6, 23, 0.4);
+  opacity: 0.5;
+  transition: opacity 0.12s ease;
 }
 
-.studio-crumbs-root {
-  color: var(--text-muted);
-  font-weight: 500;
+.studio-zoom:hover,
+.studio-zoom:focus-within {
+  opacity: 1;
 }
 
-.studio-crumbs-current {
-  color: var(--text-strong);
-  font-weight: 600;
+.studio-zoom b {
+  font-family: var(--mono, monospace);
+  font-size: 11.5px;
+  color: var(--text-muted, #94a3b8);
+  min-width: 42px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-zoom .cbtn {
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 7px;
+  color: var(--text-muted, #94a3b8);
+  transition: all 160ms var(--ease, ease);
+}
+
+.studio-zoom .cbtn:hover {
+  background: var(--hover-wash, rgba(255, 255, 255, 0.07));
+  color: var(--text-strong, #e2e8f0);
+}
+
+.studio-zoom .cbtn i {
+  font-size: 15px;
+}
+
+/* What the port colours mean, floating on the surface. Same quiet-until-touched contract as the zoom,
+   and the same reason for existing: a canvas that paints meaning in colour owes a reading of it. */
+.studio-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 14px;
+  z-index: 5;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 9px;
+  border-radius: var(--radius-lg, 12px);
+  background: color-mix(in srgb, var(--surface-2, #172033) 82%, transparent);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border, #2b3a4f);
+  box-shadow: 0 6px 18px rgba(2, 6, 23, 0.4);
+  opacity: 0.5;
+  transition: opacity 0.12s ease;
+}
+
+.studio-legend:hover,
+.studio-legend:focus-within {
+  opacity: 1;
+}
+
+.studio-legend__i {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-muted, #94a3b8);
+}
+
+.studio-legend__i i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  /* The colour arrives as an inline --port-style value from the pane; this is the neutral it falls
+     back to, the same one tokens.css gives an untyped port. */
+  background: var(--t-any, #93a2b8);
+  box-shadow: 0 0 8px currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-zoom,
+  .studio-zoom .cbtn,
+  .studio-legend {
+    transition-duration: 1ms;
+  }
 }
 
 /* --------------------------------------------------------------- Content ---- */
-.q-page {
-  background: var(--app-bg);
-}
-
-/* Cards: dark surface, crisp border, soft shadow, rounded. */
-.q-card--bordered {
-  background: var(--surface) !important;
-  border: 1px solid var(--border) !important;
-  border-radius: 12px !important;
+/* Cards: Quasar already gives a dark-mode card its `q-dark` background, so this only carries
+   the studio's own border radius and border color. */
+.q-card {
+  border-radius: 12px;
   box-shadow: var(--shadow-card);
 }
 
-/* The main pane card sits on the app background, so give it a touch more presence. */
+.q-card--bordered {
+  border: 1px solid var(--border);
+}
+
 .q-page > .q-card {
   border-radius: 14px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(0, 0, 0, 0.28);
 }
 
 /* Nested output / code blocks read as a darker inset surface. */
-.q-card .bg-grey-1 {
+.bg-grey-1 {
   background: var(--surface-2) !important;
   border: 1px solid var(--border);
   border-radius: 8px;
 }
 
-/* Pane title + the description line directly beneath it. `.text-h5` is only ever
-   the pane title in this app. */
-.q-page .q-card .text-h5 {
+/* Pane title + the description line directly beneath it. `.text-h5` is only ever the pane title
+   in this app. */
+.text-h5 {
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.015em;
   color: var(--text-strong);
 }
 
-.q-page .q-card .text-h5 + p.text-grey-7 {
-  color: var(--text-muted);
+.text-h5 + p {
   margin: 4px 0 0;
   max-width: 62ch;
 }
 
-/* A small uppercase section label used inside panes (e.g. "Blueprint", "Pack database"). Replaces
-   the ad-hoc `text-subtitle2` labels so every section header is consistent. */
+/* A small uppercase section label used inside panes, so every section header is consistent. */
 .section-label {
   font-size: 12px;
   font-weight: 700;
@@ -228,62 +391,16 @@ body {
   margin-bottom: 10px;
 }
 
-/* Pane header (PageHeader): an indigo icon tile beside the title + description. */
-.pane-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.pane-head-icon {
-  width: 42px;
-  height: 42px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 11px;
-  background: rgba(79, 70, 229, 0.16);
-  border: 1px solid rgba(79, 70, 229, 0.3);
-  color: #a5b4fc;
-}
-
-.pane-head-text .text-h5 {
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--text-strong);
-}
-
-.pane-head-text .text-grey-7 {
-  color: var(--text-muted);
-  margin: 3px 0 0;
-  max-width: 60ch;
-  font-size: 13.5px;
-  line-height: 1.45;
-}
-
-/* Form fields: reinforce the dark surface + border to match the cards. */
-.q-field {
-  --q-field-border-color: var(--border);
-  --q-field-focus-color: var(--nav-active);
-}
-
-.q-field__label {
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
 /* Code / output blocks. */
-.q-card pre {
+pre {
   font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
   font-size: 13px;
   line-height: 1.5;
   color: var(--text-strong);
 }
 
-/* Buttons: a clear primary CTA (filled indigo) vs. quiet secondary actions (outline). The old
-   flat equal-weight buttons made every action compete for attention. */
+/* Buttons: a filled primary CTA vs. quiet outline secondary actions, so actions do not all
+   compete for the same attention. */
 .q-btn {
   border-radius: 9px;
   font-weight: 600;
@@ -291,56 +408,50 @@ body {
   transition: box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
-/* Primary CTA: filled indigo with a soft glow on hover so it reads as "the" action. */
 .q-btn--primary {
-  box-shadow: 0 2px 10px rgba(79, 70, 229, 0.35);
+  box-shadow: 0 2px 10px rgb(79 70 229 / 0.35);
 }
 
 .q-btn--primary:hover:not(.q-btn--disabled) {
-  box-shadow: 0 4px 16px rgba(79, 70, 229, 0.5);
+  box-shadow: 0 4px 16px rgb(79 70 229 / 0.5);
 }
 
-/* Secondary / outline actions: quieter border, subtle fill on hover. */
 .q-btn--outline {
-  border-color: var(--border) !important;
-  color: var(--text-strong) !important;
+  border-color: var(--border);
 }
 
 .q-btn--outline:hover:not(.q-btn--disabled) {
-  background: rgba(148, 163, 184, 0.1) !important;
-  border-color: #3b4d66 !important;
+  background: var(--hover-wash);
+  border-color: var(--border-strong);
 }
 
 /* Icon-only buttons get a comfortable tap target even when they look small (Quasar's `dense`
-   sets an inline height that would otherwise win). This covers the nav toggle, refresh, and
-   drill-down controls so they meet the touch-target guideline without bloating labeled buttons. */
+   sets an inline height that would otherwise win). */
 .q-btn--round {
   min-width: 40px !important;
   min-height: 40px !important;
 }
 
-/* List items (Lifecycle, Traces, candidates): hover affordance + softer dividers. */
-.q-item {
-  transition: background 0.1s ease;
+.q-item:hover {
+  background: var(--hover-wash);
 }
 
-.q-item:hover {
-  background: rgba(148, 163, 184, 0.06);
+.q-separator {
+  background-color: var(--border);
 }
 
 /* --------------------------------------------------------------- Accessibility ---- */
-/* A clear, high-contrast focus ring for every keyboard-focusable control. Quasar's dark
-   theme suppresses the browser default outline, so without this most controls give no
-   visible focus cue (WCAG 2.4.7). The double ring (dark gap + indigo) reads on any surface. */
+/* A clear, high-contrast focus ring for every keyboard-focusable control (WCAG 2.4.7). The
+   double ring (dark gap + indigo) reads on any surface. */
 :focus-visible {
   outline: none !important;
   box-shadow:
     0 0 0 2px var(--app-bg),
-    0 0 0 4px #6366f1 !important;
+    0 0 0 4px var(--tint) !important;
   border-radius: 6px;
 }
 
-/* Inputs/selects keep their own rounded shape; don't force a square ring on them. */
+/* Inputs keep their own rounded shape and underline; don't force a square ring on them. */
 .q-field :focus-visible,
 .q-field--focused .q-field__control {
   box-shadow: none !important;
@@ -348,70 +459,381 @@ body {
 
 .q-field--focused .q-field__control:before,
 .q-field--focused .q-field__control:after {
-  border-color: #6366f1 !important;
+  border-color: var(--tint) !important;
 }
 
-/* Nav drawer items get a ring inset to their own pill radius. */
-.studio-nav-item:focus-visible {
-  box-shadow:
-    0 0 0 2px var(--nav-bg),
-    0 0 0 4px #6366f1 !important;
+/* A focused or floated label is Quasar's `color: currentColor`, which resolves to --q-primary.
+   Indigo on these surfaces is 2.84:1, so the field's own label goes unreadable at the moment you
+   interact with it. */
+.q-field--highlighted:not(.q-field--error) .q-field__label {
+  color: var(--text-muted);
 }
 
-/* Quasar's text-grey-6 / text-grey-7 utilities are too dim on our dark surfaces for small text
-   (they land around 2.5–3.9:1, below WCAG AA's 4.5:1). Brighten them within page content so
-   pane descriptions, hints, and empty-state copy stay legible. The nav keeps its own palette. */
-.q-page .text-grey-6,
-.q-page .text-grey-7 {
+/* Same indigo-on-dark problem for an active/selectable list row — the chosen option in every
+   select, and the selected row in the drill-down lists. */
+.q-item--active,
+.q-item.q-router-link--active {
+  color: var(--text-strong);
+}
+
+/* ------------------------------------------------- Quasar's grey text utilities ---- */
+/* text-grey-5/6/7/8 are fixed light-mode grays that land at 2.5-3.9:1 on these surfaces, under
+   AA for small text. Remapped onto the muted tokens; the scale keeps its ordering. */
+.text-grey-8,
+.text-grey-7 {
   color: var(--text-muted) !important;
 }
 
-.q-page .text-grey-5 {
-  color: #c2ccdb !important;
+.text-grey-6,
+.text-grey-5 {
+  color: var(--text-faint) !important;
 }
 
-/* A plain "grey" badge (e.g. the loop status pill) has dim text on a mid-grey fill (~2.7:1,
-   below AA). Brighten its label within page content so status pills stay legible. */
-.q-page .q-badge.bg-grey {
+/* Grey FILLS are the mirror problem: Quasar's bg-grey-* are light greys and a grey badge or chip
+   gets its label color from the fill's luminance, so it lands dark-on-light-grey on a dark page.
+   Restated as dark fills with light labels, keeping the scale's ordering. Only `grey` and `grey-6`
+   are actually used by the panes (status pills); the rest are here so a new pill can't reintroduce
+   the bug. */
+.bg-grey,
+.bg-grey-9,
+.bg-grey-8,
+.bg-grey-7 {
   background-color: #3a4658 !important;
-  color: #dbe3ee !important;
+  color: var(--text-strong) !important;
 }
 
-/* --------------------------------------------------------------- Dark overlays ---- */
-/* The app forces `body--dark` on <body>, but Quasar's popup/overlay surfaces (.q-menu select
-   dropdowns, dialogs, tooltips, notifications) are colored from light-mode SASS variables that
-   we never override — so they render with a white (#fff) background while their text is white:
-   invisible white-on-white. Give every overlay surface an explicit dark background + light text. */
-.q-menu,
-.q-dialog__inner > .q-card,
-.q-tooltip,
+.bg-grey-6,
+.bg-grey-5 {
+  background-color: #46536a !important;
+  color: var(--text-strong) !important;
+}
+
+.bg-grey-4,
+.bg-grey-3,
+.bg-grey-2 {
+  background-color: #52607a !important;
+  color: var(--text-strong) !important;
+}
+
+/* bg-grey-1 already means "inset output surface" here (see the .bg-grey-1 rule above), so it keeps
+   that treatment and only needs its label color pinned. */
+.bg-grey-1 {
+  color: var(--text-strong) !important;
+}
+
+/* ------------------------------------------------- Surfaces with no dark variant ---- */
+/* Everything Quasar does not darken when dark mode is on. This block is the whole list; if a
+   component already has a --dark rule or adds q-dark, it does not belong here.
+   - .q-tooltip: background is a fixed light gray, no dark variant.
+   - .q-notification: the Notify plugin defaults its text to `text-dark`, which on our palette
+     is a dark color, so it needs an explicit light label. */
+.q-tooltip {
+  background: var(--surface);
+  color: var(--text-strong);
+  border: 1px solid var(--border);
+}
+
 .q-notification {
-  background: var(--surface) !important;
+  background: var(--surface);
+  color: var(--text-strong);
+  border: 1px solid var(--border);
+}
+
+.q-notification .q-notification__message,
+.q-notification .q-btn__content {
+  color: var(--text-strong);
+}
+
+/* A plain grey badge (e.g. the loop status pill) has dim text on a mid-grey fill. */
+.q-badge.bg-grey {
+  background-color: #3a4658 !important;
   color: var(--text-strong) !important;
 }
 
-/* Select/menu option rows: transparent bg, light text, indigo on hover. */
-.q-menu .q-item,
-.q-menu .q-item__section {
-  color: var(--text-strong) !important;
+/* ------------------------------------------------- Vue Flow canvases ---- */
+/* The --vf-* tokens above only cover the default node type; the panes draw their own nodes, but
+   Vue Flow's own chrome — background grid, minimap, attribution link, controls — is still the
+   light theme it ships. */
+.vue-flow {
+  background: var(--surface-2);
+  color: var(--text-strong);
 }
 
-.q-menu .q-item:hover,
-.q-menu .q-item--active {
-  background: rgba(99, 102, 241, 0.16) !important;
+.vue-flow__minimap {
+  background: var(--surface);
 }
 
-.q-menu .q-item:hover .q-item__section,
-.q-menu .q-item--active .q-item__section {
-  color: #c7d2fe !important;
+.vue-flow__minimap-mask {
+  fill: rgb(15 23 42 / 0.6);
 }
 
-/* Dialog body copy + separators inherit the dark surface. */
-.q-dialog__inner .q-separator {
-  background-color: var(--border) !important;
+.vue-flow__minimap-node {
+  fill: var(--border-strong);
 }
 
-/* The menu's own scrollbar thumb (Quasar styles it for light mode). */
-.q-menu::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
+.vue-flow__attribution {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.vue-flow__controls-button {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-strong);
+  fill: var(--text-strong);
+}
+
+.vue-flow__controls-button:hover {
+  background: var(--hover-wash);
+}
+
+.vue-flow__edge-text {
+  fill: var(--text-strong);
+}
+
+.vue-flow__edge-textbg {
+  fill: var(--surface-2);
+}
+
+/* The ports the flow nodes carry. The prototype's treatment: a small dot in the port's own color
+   (a pane supplies --port, and an untyped port falls back to --t-any), ringed so it reads on any
+   surface and lifting under the pointer so a multi-input step says which one is being grabbed. */
+.vue-flow__handle {
+  width: 11px;
+  height: 11px;
+  min-width: 11px;
+  min-height: 11px;
+  border-radius: 50%;
+  background: var(--port, var(--t-any));
+  border: 2px solid var(--app-bg);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
+  transition:
+    transform var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+.vue-flow__handle:hover {
+  transform: scale(1.35);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.3),
+    0 0 12px var(--port, var(--t-any));
+}
+.vue-flow__handle-left {
+  left: -6px;
+}
+.vue-flow__handle-right {
+  right: -6px;
+}
+
+/* Flow node cards
+   The node anatomy both flow canvases draw (ProcessWorkspace, Compose). It is the prototype's card,
+   ported: a kind strip over a glyph-and-title head, one labelled row per input port, an output row,
+   and a state the card itself carries. It lives here rather than in either pane because both panes
+   mount the same markup and must not drift apart on it.
+
+   The prototype's --p-* tokens map onto this app's own: its surfaces and lines are --surface /
+   --border, its ink ramp is the text ramp, and its semantic colors are already tokens.css's --k-*
+   and --t-*. No raw hex where a token exists. */
+
+/* Vue Flow sizes the node wrapper to the card; nothing here fixes a pixel width, because dagre's LR
+   layout spaces ranks around the box each node actually measures. */
+.compose-node.node {
+  min-width: 168px;
+  max-width: 248px;
+  padding: 0;
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  overflow: visible;
+  transition:
+    border-color var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease);
+}
+.compose-node.node:hover {
+  border-color: var(--border-strong);
+}
+
+/* The clip carries the radius so the strip and the progress rail cannot square off the corners. */
+.compose-node.node > .clip {
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: inherit;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+/* The category color a step card carries. A step's kind never varies on these canvases -- every node
+   of type `step` is a step -- so what a position-varying hue has to say is which step this is among
+   its neighbours. Six hues, one per rank before the palette wraps, and they are the identity hues the
+   edges already use (compose/model.ts STEP_EDGE_COLORS) rather than a second ramp that would put two
+   colors behind one fact. */
+:root {
+  --k-step-1: #60a5fa;
+  --k-step-2: #fbbf24;
+  --k-step-3: #a78bfa;
+  --k-step-4: #22d3ee;
+  --k-step-5: #f472b6;
+  --k-step-6: #fb923c;
+}
+
+/* Two pixels of the node's category color. The pane supplies --cat (a step's position in the flow,
+   the goal's own hue), so no rule below has to name a kind. A pane that supplies no ramp for its
+   positions falls back to --t-any rather than to an unset custom property, which would paint nothing. */
+.node__top {
+  height: 2px;
+  background: var(--cat, var(--k-step, var(--t-any)));
+  opacity: 0.9;
+}
+
+.node__head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.node__head b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 550;
+  font-size: 12.5px;
+  letter-spacing: -0.1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The glyph tile: the kind's color at a wash, so the icon stays legible on any hue. */
+.node__glyph {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--cat, var(--k-step, var(--t-any))) 18%, transparent);
+}
+.node__glyph i {
+  font-size: 13px;
+  line-height: 1;
+  color: var(--cat, var(--k-step, var(--t-any)));
+}
+
+/* The kind word is the tile's other half and reads as a caption, so it never competes with the title. */
+.node__kind {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--cat, var(--k-step, var(--t-any)));
+  opacity: 0.75;
+}
+
+.node__body {
+  padding: 8px 10px 9px;
+  display: grid;
+  gap: 7px;
+}
+
+/* One row per consumed type. The handle sits inside the row so the port and the name it carries are
+   one thing to the eye; the pane positions the handle down the card's left edge. */
+.node__row {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  min-height: 15px;
+}
+.node__row > label {
+  display: block;
+  font-size: 10.5px;
+  line-height: 1.1;
+  letter-spacing: 0.2px;
+  color: var(--text-muted);
+}
+
+/* The produced type, flush right against the side its port is on. */
+.node__out {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 7px;
+  min-height: 15px;
+  font-size: 10.5px;
+  color: var(--text-faint);
+}
+
+/* The progress rail. The canvases that have a run to report set --prog on the card from the step's
+   terminal status (ProcessWorkspace); one flat rule serves every card so the anatomy is identical
+   whether or not the pane has anything to fill it with. */
+.node__prog {
+  height: 2px;
+  background: rgb(0 0 0 / 0.5);
+}
+.node__prog i {
+  display: block;
+  height: 100%;
+  width: var(--prog, 0%);
+  background: linear-gradient(90deg, var(--q-primary), var(--sim-highlight));
+  transition: width 160ms var(--ease);
+}
+
+/* The state pill floats above the card's corner: it is a fact about the run, not part of the card's
+   content, and it must not reflow the rows beneath it. The card is its containing block -- Vue Flow
+   transforms the node wrapper, so an unpositioned ancestor would let the pill escape to the viewport. */
+.compose-node.node {
+  position: relative;
+}
+.node__badge {
+  position: absolute;
+  top: -9px;
+  right: 8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-family: var(--mono, monospace);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* The states the process canvas can reach. These are read off `SimulateStep.status`, which is a plain
+   string in api/types.ts rather than a union, so this list is an agreement with the backend rather
+   than something the compiler checks; anything else still gets the neutral card and its own raw word
+   in the pill. */
+.compose-node[data-state='completed'] {
+  border-color: var(--q-positive);
+  box-shadow:
+    0 0 0 1px rgb(76 175 80 / 0.45),
+    var(--shadow-card);
+}
+.compose-node[data-state='completed'] .node__top {
+  background: var(--q-positive);
+}
+.compose-node[data-state='failed'] {
+  border-color: var(--q-negative);
+  box-shadow:
+    0 0 0 1px rgb(239 83 80 / 0.45),
+    var(--shadow-card);
+}
+.compose-node[data-state='failed'] .node__top {
+  background: var(--q-negative);
+}
+.compose-node[data-state='running'],
+.compose-node[data-state='started'] {
+  border-color: var(--sim-highlight);
+  box-shadow:
+    0 0 0 1px rgb(38 166 154 / 0.5),
+    0 0 24px -6px rgb(38 166 154 / 0.5),
+    var(--shadow-card);
+}
+.compose-node[data-state='running'] .node__top,
+.compose-node[data-state='started'] .node__top {
+  background: var(--sim-highlight);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compose-node.node,
+  .node__prog i {
+    transition-duration: 1ms;
+  }
 }

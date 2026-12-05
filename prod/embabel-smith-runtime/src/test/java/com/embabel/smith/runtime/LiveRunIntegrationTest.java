@@ -23,11 +23,10 @@ import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Endpoint-gated integration tests: live runs end-to-end (source → ingest → run → trace).
- * The first runs the single-pack {@code briefDone} goal over the {@code extract} test
- * pack; the second runs the cross-pack {@code explainDone} goal over the {@code extract}
- * + {@code explain} packs, whose plan spans both packs. Skipped unless
- * {@code OPENAI_CUSTOM_BASE_URL} is set (the model endpoint is fully env-driven).
+ * Live runs end-to-end (source → ingest → run → trace): the single-pack {@code briefDone}
+ * goal, and the cross-pack {@code explainDone} goal whose plan spans the {@code extract}
+ * and {@code explain} packs. Skipped unless {@code OPENAI_CUSTOM_BASE_URL} is set — the
+ * model endpoint is fully env-driven.
  */
 @SpringBootTest
 @Tag("live")

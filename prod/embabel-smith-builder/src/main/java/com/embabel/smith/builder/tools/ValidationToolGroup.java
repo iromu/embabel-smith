@@ -45,9 +45,7 @@ import org.springframework.context.annotation.Configuration;
  * {@code (ToolGroupDescription, String, String, Set, String)} overload — through
  * {@code getMethods()}, and an Embabel version that changes that signature fails here
  * with a named {@link IllegalStateException} rather than silently shipping a pack that
- * cannot reach its validator. The same recipe is in this repository's frozen POC 7
- * evidence ({@code poc/poc-7-runtime-adapter/.../ShellToolGroupFactory.java}), which is
- * the configuration proven to resolve at runtime.
+ * cannot reach its validator.
  *
  * <p>
  * <b>The permission set.</b> {@code HOST_ACCESS}: the validator is handed the spec text

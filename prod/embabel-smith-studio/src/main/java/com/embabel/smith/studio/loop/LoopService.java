@@ -25,22 +25,13 @@ import com.embabel.smith.studio.rest.dto.RejectResponse;
 import org.springframework.stereotype.Service;
 
 /**
- * The studio's control surface over the self-improvement loop (change 06): runs
- * iterations (on demand from the UI or from the interval {@link LoopScheduler}),
- * starts/stops the schedule, toggles auto-publish, and approves/rejects pending
- * candidates.
- *
+ * The studio's control surface over the self-improvement loop: runs iterations (on demand
+ * or from the interval {@link LoopScheduler}), starts/stops the schedule, toggles
+ * auto-publish, and approves/rejects pending candidates.
  * <p>
- * The loop is always constructed in <em>hold</em> mode, so every gated candidate lands in
- * the approval queue. Auto-publish is implemented at this layer: when the flag is on,
- * each iteration immediately approves (publishes) the candidates it produced, so they
- * never sit pending. This keeps the change-05 loop untouched while making the toggle
- * effective at runtime.
- *
- * <p>
- * Publishing obeys {@link LoopPublishPolicy}: pushing is off by default, and a publish
- * that could not persist (a {@code git:} improve source with pushing off) is refused with
- * the setting named, leaving the candidate pending.
+ * The loop is constructed in <em>hold</em> mode, so auto-publish is implemented here: an
+ * iteration with the flag on immediately approves the candidates it produced, which is
+ * what lets the toggle be live without rebuilding the loop.
  *
  * @author Ivan Rodriguez
  */
@@ -73,9 +64,8 @@ public class LoopService {
 
 	/**
 	 * Runs one iteration: the loop pass over the improve source, then — when auto-publish
-	 * is on — immediately approves every candidate it produced. A missing model endpoint
-	 * is reported (structured {@code MODEL_NOT_CONFIGURED}) without running, since the
-	 * iteration's re-eval spends model calls.
+	 * is on — approves every candidate it produced. A missing model endpoint is reported
+	 * without running, since the iteration's re-eval spends model calls.
 	 * @return the iteration outcome.
 	 */
 	public IterationInfo trigger() {
@@ -203,8 +193,8 @@ public class LoopService {
 	}
 
 	/**
-	 * Publishes a candidate through the shared publisher under the loop's publish policy
-	 * (push is configured, never forced; a publish that could not persist is refused).
+	 * Publishes a candidate under the loop's publish policy: push is configured, never
+	 * forced.
 	 * @param candidate the candidate to publish.
 	 * @return the publish result.
 	 */

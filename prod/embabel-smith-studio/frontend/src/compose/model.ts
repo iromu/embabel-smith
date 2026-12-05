@@ -4,14 +4,8 @@
  */
 
 /**
- * Pure logic for the Compose pane (change 07): the GOAP-flow graph rules and the spec-pack
- * assembly. No DOM, no Vue — trivially unit-testable.
- *
- * A flow is a set of action steps plus a single goal. Steps connect into a graph by type name: an
- * action's `outputTypeName` feeds any consumer whose `inputTypeNames` include that type, and the
- * goal is reached when some step produces its `outputTypeName`. GOAP plans over those joins at run
- * time; the drawn edges in the editor are a visual aid that must stay consistent with the type
- * names (enforced by {@link isValidConnection}).
+ * Pure logic for the Compose pane: the GOAP-flow graph rules and the spec-pack assembly. No DOM, no
+ * Vue. Steps connect by type name; see `docs/architecture/studio.md` for the layout rules.
  */
 
 import { Graph, layout } from '@dagrejs/dagre'
@@ -38,8 +32,8 @@ export interface ComposeGoal {
 export const INITIAL_TYPES = ['UserInput']
 
 /**
- * Whether a connection between two handles is type-compatible: a step's output type must match the
- * consuming handle's input type. Handles carry their type in the id as `in:<Type>` / `out:<Type>`.
+ * Whether a connection between two handles is type-compatible. Handles carry their type in the id as
+ * `in:<Type>` / `out:<Type>`.
  */
 export function isValidConnection(
   sourceHandleId: string | null,
@@ -51,11 +45,7 @@ export function isValidConnection(
   return sourceType != null && sourceType === targetType
 }
 
-/**
- * Validate the flow as a GOAP graph. The goal must be reachable (some step produces its output
- * type) and every step input must be fed (produced by some step, or an initial type). Returns the
- * list of problems — empty when the flow is sound.
- */
+/** Validate the flow as a GOAP graph: goal reachable, every step input fed. Returns the problems. */
 export function validateFlow(goal: ComposeGoal | null, steps: ComposeStep[]): string[] {
   const problems: string[] = []
   if (!goal) {
@@ -81,7 +71,6 @@ export function validateFlow(goal: ComposeGoal | null, steps: ComposeStep[]): st
   return problems
 }
 
-// ---- Agent-spec assembly ---------------------------------------------------
 
 export interface ComposePackManifest {
   name: string
@@ -115,9 +104,8 @@ export interface ComposePack {
 }
 
 /**
- * Assemble the spec-pack the flow exports: the exported goal, the action steps, and a minimal
- * definition for each intermediate type — every produced type except the initial types, which the
- * runtime already knows. The pack name is the goal's name.
+ * Assemble the spec-pack the flow exports. Types are every produced type except the initial ones,
+ * which the runtime already knows; the pack name is the goal's name.
  */
 export function assemblePack(goal: ComposeGoal, steps: ComposeStep[]): ComposePack {
   const types = new Map<string, string>()
@@ -148,8 +136,6 @@ export function assemblePack(goal: ComposeGoal, steps: ComposeStep[]): ComposePa
   }
 }
 
-// ---- Generated-pack -> graph -----------------------------------------------
-
 /** A node in the rendered flow graph (the Vue Flow node, carrying a step or the goal). */
 export interface FlowNode {
   id: string
@@ -179,14 +165,11 @@ export const LAYOUT = {
 } as const
 
 /**
- * Places a flow with dagre's layered (Sugiyama) layout — the route Vue Flow's own layout example
- * takes: rank the nodes by their producer chain, stand dummy nodes in for every edge that spans a
- * rank so a long edge cannot drag a rank ordering out of true, order each rank to cut crossings,
- * then compact the columns.
+ * Places a flow with dagre's layered layout, ranking nodes by their producer chain.
  *
  * Spacing is stated in node terms and never in viewport terms: the canvas frames the result with
- * fit-to-view, so re-laying-out after zooming out yields the same tidy graph, simply seen further
- * back. Positions come back anchored at the top-left corner, which is what Vue Flow expects.
+ * fit-to-view, so re-laying-out after zooming out yields the same tidy graph, seen further back.
+ * Positions come back anchored at the top-left corner, which is what Vue Flow expects.
  */
 export function layoutFlow(
   nodes: readonly { id: string }[],
@@ -217,9 +200,8 @@ export function layoutFlow(
 }
 
 /**
- * Lay out a generated {@link ComposePack} as a flow graph through {@link layoutFlow}, so a
- * generated flow and a hand-drawn one re-tidied by the canvas are laid out by the same rules.
- * Edges are derived from the type-name wiring, matching the editor's handle ids.
+ * Lay out a generated {@link ComposePack} as a flow graph through {@link layoutFlow}, so a generated
+ * flow and a hand-drawn one re-tidied by the canvas follow the same rules.
  */
 export function packToNodes(pack: ComposePack): { nodes: FlowNode[]; edges: FlowEdge[] } {
   const steps = pack.steps
@@ -281,8 +263,7 @@ export function packToNodes(pack: ComposePack): { nodes: FlowNode[]; edges: Flow
       targetHandle: 'in:' + pack.goal.outputTypeName,
     })
   }
-  // Ordered by where they land, so the node list reads left-to-right, top-to-bottom, the same order
-  // the canvas colors the steps in.
+  // Ordered by where they land, so the node list reads left-to-right, top-to-bottom.
   const positions = layoutFlow(nodes, edges)
   const ordered = [...nodes].sort(
     (a, b) => positions[a.id].x - positions[b.id].x || positions[a.id].y - positions[b.id].y,
@@ -290,7 +271,6 @@ export function packToNodes(pack: ComposePack): { nodes: FlowNode[]; edges: Flow
   return { nodes: ordered.map((n) => ({ ...n, position: positions[n.id] })), edges }
 }
 
-// ---- Edge colors -----------------------------------------------------------
 
 /** Stroke of an edge that feeds the focused node: everything flowing *into* it. */
 export const FOCUS_INPUT_COLOR = '#22c55e'
@@ -302,10 +282,9 @@ export const FOCUS_OUTPUT_COLOR = '#ef4444'
 export const FOCUS_NEUTRAL_COLOR = '#ffffff'
 
 /**
- * Identity stroke of a step's output edges while nothing is focused, and the border of its box —
- * the border is what keys the colors, so a step's fan-out is traceable by eye. Nine hues chosen so
- * a generated flow gives every step its own color, and none of them the green, red or white the
- * focus state owns, which must never be mistaken for an identity.
+ * Identity stroke of a step's output edges while nothing is focused, and the border of its box.
+ * Nine hues so a generated flow gives every step its own color, and none of them the green, red or
+ * white the focus state owns.
  */
 export const STEP_EDGE_COLORS: readonly string[] = [
   '#60a5fa', // blue
@@ -319,10 +298,7 @@ export const STEP_EDGE_COLORS: readonly string[] = [
   '#94a3b8', // slate
 ]
 
-/**
- * Identity color of each node, assigned in graph order and cycling the palette. One map keys both
- * the edges (a step's out-edges carry its color) and that step's box border.
- */
+/** Node color by graph order, cycling the palette. One map keys both a step's edges and its border. */
 export function nodeEdgeColors(nodes: readonly { id: string }[]): Record<string, string> {
   const colors: Record<string, string> = {}
   nodes.forEach((n, i) => {
@@ -332,9 +308,8 @@ export function nodeEdgeColors(nodes: readonly { id: string }[]): Record<string,
 }
 
 /**
- * Stroke of one edge. Focus wins: an edge touching the focused node is read as an input (green) or
- * an output (red) of it, and every other edge falls back to white so the pair stands out. With
- * nothing focused the edge carries its producer's identity color.
+ * Stroke of one edge. Focus wins: an edge touching the focused node reads as its input or its
+ * output, and every other edge falls back to white so the pair stands out.
  */
 export function edgeStroke(
   edge: FlowEdge,

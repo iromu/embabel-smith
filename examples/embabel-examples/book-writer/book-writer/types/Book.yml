@@ -1,0 +1,15 @@
+---
+name: Book
+description: "The finished book: the request it answers, its title and its chapters"
+ownProperties:
+  - name: request
+    type: string
+    description: "The BookRequest the book answers — topic, goal and maximum words per chapter"
+  - name: title
+    type: string
+    description: "Title of the book, taken from the outline"
+  - name: chapters
+    type: string
+    description: "The chapters in order, each a Chapter carrying a title and its markdown text"
+parents: []
+creationPermitted: true

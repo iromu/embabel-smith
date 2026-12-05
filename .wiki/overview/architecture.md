@@ -7,9 +7,8 @@ source_paths:
   - "pom.xml"
   - "poc/pom.xml"
   - "prod/pom.xml"
-  - "docs/04-poc-run-results.md"
-  - "docs/05-architecture.md"
-updated_at: "2026-11-26"
+  - "docs/architecture/modules.md"
+updated_at: "2026-12-03"
 ---
 
 # Architecture and module map
@@ -20,7 +19,7 @@ and the test dependencies. There are two trees: the POCs under a `poc/` aggregat
 (`poc/pom.xml`) — each independently buildable and runnable, so a failure isolates to one claim —
 and the product under a `prod/` aggregator (`prod/pom.xml`) — **six** product modules that extract
 proven POC logic (see [[product-phase]]). The durable module map is
-[`docs/05-architecture.md`](../../docs/05-architecture.md); `README.md` carries only prose about what
+[`docs/architecture/modules.md`](../../docs/architecture/modules.md); `README.md` carries only prose about what
 ships, no table.
 
 One asymmetry matters day to day: **the POCs are not in the default reactor.** The root POM's default
@@ -34,8 +33,8 @@ embabel-smith/            parent POM (pom packaging; default reactor = smith-com
 ├── prod/                 aggregator for the product modules (extract, never depend on POCs)
 │   ├── embabel-smith-specsource    folder:/git: spec sources + content hash (change 02)
 │   ├── embabel-smith-skillevaluator Tier 1 static skill checks; the builder's inspect gate is its only prod consumer
-│   ├── embabel-smith-runtime        the runtime product: smith run CLI + JSONL trace (change 03)
-│   ├── embabel-smith-a2a-starter    the A2A surface as a starter library, off until a host opts in; its servlet host is the studio ([[a2a-endpoint]])
+│   ├── embabel-smith-tools         tool addons, itself an aggregator of one submodule per capability family (embabel-smith-tools-coding); the runtime depends on it at provided scope
+│   ├── embabel-smith-runtime        the runtime product: a long-lived web service — serves runs over A2A + platform introspection, JSONL trace (change 03)
 │   ├── embabel-smith-builder        the builder product: smith build CLI + pipeline (change 04)
 │   └── embabel-smith-studio         the self-improving studio (changes 05–06; the loop engine now lives in the builder)
 └── poc/                  aggregator for the POC modules — built only with -Ppoc

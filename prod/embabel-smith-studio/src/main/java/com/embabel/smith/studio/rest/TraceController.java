@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.List;
 
 import com.embabel.smith.builder.improve.TraceWindowReader;
+import com.embabel.smith.common.config.ModelEndpointConfig;
 import com.embabel.smith.common.trace.TraceRecord;
 import com.embabel.smith.studio.rest.dto.TraceInfo;
 import com.embabel.smith.studio.storage.StorageContext;
@@ -24,6 +25,14 @@ import org.springframework.web.bind.annotation.RestController;
  * failure reason where present. Offline — reads the selected trace store (JSONL file or
  * database, per the storage settings), no model calls.
  *
+ * <p>
+ * The {@code model} each trace carries is the model this boot resolves as its default,
+ * which is the price key a run is costed at. It is not a captured per-run value: the
+ * trace record is written by the runtime's recorder, which applies the run's model
+ * override to the steps without naming it in the record, and packs declare no model of
+ * their own. So a run that overrode the model is listed here at the default, and a boot
+ * with no configured endpoint lists no model at all.
+ *
  * @author Ivan Rodriguez
  */
 @RestController
@@ -31,8 +40,11 @@ public class TraceController {
 
 	private final TraceWindowReader reader;
 
-	public TraceController(StorageContext storageContext) {
+	private final ModelEndpointConfig endpoint;
+
+	public TraceController(StorageContext storageContext, ModelEndpointConfig endpoint) {
 		this.reader = new TraceWindowReader(storageContext.traceStore());
+		this.endpoint = endpoint;
 	}
 
 	/**
@@ -49,7 +61,21 @@ public class TraceController {
 		List<TraceRecord> recent = new ArrayList<>(window.subList(from, window.size()));
 		Collections.reverse(recent); // the window is completion order; the pane wants
 										// most recent first
-		return recent.stream().map(TraceInfo::of).toList();
+		String model = defaultModel();
+		return recent.stream().map((record) -> TraceInfo.of(record, model)).toList();
+	}
+
+	/**
+	 * The model this boot's endpoint would run by default, or {@code null} when it names
+	 * none — the price key a trace is costed at.
+	 * @return the default model name, or {@code null}.
+	 */
+	private String defaultModel() {
+		if (!this.endpoint.isConfigured()) {
+			return null;
+		}
+		var defaultLlm = this.endpoint.defaultLlm();
+		return (defaultLlm == null || defaultLlm.isBlank()) ? null : defaultLlm;
 	}
 
 }

@@ -1,0 +1,5 @@
+stepType: goal
+name: briefProduced
+description: "A brief has been produced (the pack below reads it, it does not make it)"
+outputTypeName: BriefThing
+export: true

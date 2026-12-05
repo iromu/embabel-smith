@@ -97,8 +97,8 @@ public final class CompositionCanvas {
 		}
 
 		// Structure: every non-entry spec has exactly one incoming edge; every non-exit
-		// spec has
-		// exactly one outgoing edge; and the path covers every spec exactly once.
+		// spec has exactly one outgoing edge; and the path covers every spec
+		// exactly once.
 		Map<String, Integer> inDeg = new LinkedHashMap<>();
 		Map<String, Integer> outDeg = new LinkedHashMap<>();
 		this.nodes.keySet().forEach((id) -> {

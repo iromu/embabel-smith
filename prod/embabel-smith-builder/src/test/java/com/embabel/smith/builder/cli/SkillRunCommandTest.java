@@ -90,8 +90,8 @@ class SkillRunCommandTest {
 
 		// The same route, the same reference, one fewer tool: the absence belongs to the
 		// engine the launcher could not obtain, and the run is otherwise identical — the
-		// skill
-		// activates and its body reads back, so this is not a folder that failed to load.
+		// skill activates and its body reads back, so this is not a folder that failed to
+		// load.
 		assertThat(result.exit()).isZero();
 		assertThat(command.carried()).as("the route still attaches the published skill").isNotNull();
 		assertThat(activate(command.carried())).contains("Read the carrier temperature record");
@@ -108,10 +108,9 @@ class SkillRunCommandTest {
 		Run result = run(command, library);
 
 		// The refused folder is said out loud rather than left in the loader's log, and
-		// the
-		// run still answers the request with what did load — the good skill is offered,
-		// the
-		// refused one is not, so a missing skill cannot read as a skill that declined.
+		// the run still answers the request with what did load — the good skill is
+		// offered, the refused one is not, so a missing skill cannot read as a skill
+		// that declined.
 		assertThat(result.exit()).isZero();
 		assertThat(result.output()).contains("skipped:").contains("dangling-references");
 		assertThat(result.output()).doesNotContain("skills loaded: " + NAME + ", dangling-references");

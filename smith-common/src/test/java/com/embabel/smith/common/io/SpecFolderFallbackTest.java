@@ -32,31 +32,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * directory, which is the case a native binary is always in.
  *
  * <p>
- * <b>The claim.</b> An image holds resources as a flat named set, so asking its loader
- * for {@code specs/<pack>} gets nothing listable back. A refusal at that point — which is
- * what this method used to do — leaves the binary with no way to reach its own packs, so
- * the method falls through to two routes that name a directory on disk: the override and
- * the folder beside the running program. The tests here are about that fall-through and,
- * just as much, about when it must <em>not</em> happen: a run that can list its classpath
- * has to keep reading the pack that was compiled in, or an override left exported in
- * someone's shell would silently replace it. Test 2 is the one that pins that ordering;
- * the others would stay green if the fallbacks were tried first.
- *
- * <p>
- * <b>What gets said.</b> One of these routes can answer after the class loader had
- * already located the pack, and then the run reads a copy of it that did not ship. The
- * last two tests pin the difference that has to make: a warning naming both the located
- * resource and the directory used, and nothing at all when the classpath had no entry to
- * substitute — which is the route an image takes on every run.
- *
- * <p>
- * <b>What is not covered.</b> The environment-variable arm is the same two lines as the
- * property arm and is not driven separately — a JVM cannot set its own environment, and
- * the only way to do it would be to fork. Where that variable happens to be set in the
- * environment running the suite, the tests that depend on it being absent assume out
- * rather than fail, the way the repo's other environment-gated tests do. And nothing here
- * builds an image: the resolution order is the evidence, not a run of
- * {@code target/smith}.
+ * Tests the fall-through to override and folder routes, and pins that a run which can
+ * list its classpath keeps reading the compiled-in pack rather than substituting one from
+ * disk. Test 2 pins the ordering; the others would stay green if fallbacks were tried
+ * first.
  *
  * @author Ivan Rodriguez
  */
@@ -85,11 +64,9 @@ class SpecFolderFallbackTest {
 		}
 	}
 
-	/**
-	 * The route the binary depends on: with nothing on the classpath to list, the
-	 * override is what answers, and the pack read from it is a pack in full — not an
-	 * empty directory that reads as a well-formed pack with no steps.
-	 */
+	// The route the binary depends on: with nothing on the classpath to list, the
+	// override is what answers, and the pack read from it is a pack in full — not an
+	// empty directory that reads as a well-formed pack with no steps.
 	@Test
 	void readsAPackFromTheOverrideWhenTheClasspathCannotListIt(@TempDir Path dir) throws Exception {
 		Path pack = writePack(dir.resolve("specs").resolve("override-only"), "override-only", "draftFromOverride");
@@ -103,11 +80,9 @@ class SpecFolderFallbackTest {
 		assertThat(packRead.steps().stream().map(step -> step.name())).containsExactly("draftFromOverride");
 	}
 
-	/**
-	 * The ordering claim. The override is the escape hatch for a location that cannot be
-	 * listed, not a redirect: with the classpath able to answer, a decoy parked under the
-	 * override must stay unread.
-	 */
+	// The ordering claim. The override is the escape hatch for a location that cannot be
+	// listed, not a redirect: with the classpath able to answer, a decoy parked under the
+	// override must stay unread.
 	@Test
 	void leavesTheClasspathPackAloneEvenWithAnOverrideSet(@TempDir Path dir) throws Exception {
 		writePack(dir.resolve("specs").resolve("acme-explainer"), "acme-explainer", "theDecoyStep");
@@ -121,13 +96,11 @@ class SpecFolderFallbackTest {
 			.doesNotContain("theDecoyStep");
 	}
 
-	/**
-	 * The substitution the ordering above cannot prevent, and the one that therefore has
-	 * to be said out loud: the class loader <em>found</em> something at that path, could
-	 * not list it, and the override answered with a different pack. The warning names
-	 * both the located URL and the directory used, because a run reading a pack that did
-	 * not ship has nothing else about it that would say so.
-	 */
+	// The substitution the ordering above cannot prevent, and the one that therefore has
+	// to be said out loud: the class loader found something at that path, could not list
+	// it, and the override answered with a different pack. The warning names both the
+	// located URL and the directory used, because a run reading a pack that did not ship
+	// has nothing else about it that would say so.
 	@Test
 	void warnsByNamingBothCopiesWhenTheClasspathLocatedWhatItCouldNotList(@TempDir Path dir) throws Exception {
 		Path pack = writePack(dir.resolve("specs").resolve("acme-explainer"), "acme-explainer", "theDecoyStep");
@@ -143,11 +116,9 @@ class SpecFolderFallbackTest {
 				.contains(dir.resolve("specs").resolve("acme-explainer").toString()));
 	}
 
-	/**
-	 * The other half, which is what keeps that warning honest rather than noise: a
-	 * classpath with <em>no entry at all</em> under that name is the documented route an
-	 * image takes every run, not a substitution, so nothing is logged.
-	 */
+	// The other half, which is what keeps that warning honest rather than noise: a
+	// classpath with no entry at all under that name is the documented route an image
+	// takes every run, not a substitution, so nothing is logged.
 	@Test
 	void staysQuietWhenTheClasspathHadNoEntryForTheOverrideToReplace(@TempDir Path dir) throws Exception {
 		Path pack = writePack(dir.resolve("specs").resolve("override-only"), "override-only", "draftFromOverride");
@@ -158,10 +129,8 @@ class SpecFolderFallbackTest {
 		assertThat(warnings).isEmpty();
 	}
 
-	/**
-	 * A refusal has to say where it looked, because the three locations are all in
-	 * different places and the caller cannot see them from here.
-	 */
+	// A refusal has to say where it looked, because the three locations are all in
+	// different places and the caller cannot see them from here.
 	@Test
 	void namesTheClasspathAndBothOverrideNamesWhenNothingIsSet() {
 		assertThatThrownBy(() -> SpecFolders.classpath("specs/no-such-pack-anywhere"))
@@ -172,11 +141,9 @@ class SpecFolderFallbackTest {
 			.hasMessageContaining("classpath");
 	}
 
-	/**
-	 * The same, for the failure a mistyped override actually produces: the named folder
-	 * is there, the pack under it is not, and the message has to show the path it went
-	 * looking for rather than only the variable's value.
-	 */
+	// The same, for the failure a mistyped override actually produces: the named folder
+	// is there, the pack under it is not, and the message has to show the path it went
+	// looking for rather than only the variable's value.
 	@Test
 	void namesThePathItLookedForWhenTheOverrideIsSetButEmpty(@TempDir Path dir) {
 		System.setProperty(SpecFolders.OVERRIDE_PROPERTY, dir.toString());
@@ -186,16 +153,10 @@ class SpecFolderFallbackTest {
 			.hasMessageContaining(dir.resolve("specs").resolve("no-such-pack-either").toString());
 	}
 
-	/**
-	 * Runs a call with everything {@link SpecFolders} logs captured into
-	 * {@code warnings}. It logs through {@link System.Logger}, whose JDK implementation
-	 * writes to a JUL logger of the same name — the one this detaches from its parents
-	 * and taps, so the assertion does not depend on what the suite's logging backend
-	 * happens to be.
-	 * @param warnings the list the logged messages land in
-	 * @param call the call to run while listening
-	 * @return whatever the call returned
-	 */
+	// Runs a call with everything SpecFolders logs captured into warnings. It logs
+	// through System.Logger, whose JDK implementation writes to a JUL logger of the same
+	// name — the one this detaches from its parents and taps, so the assertion does not
+	// depend on what the suite's logging backend happens to be.
 	private static Path warningsDuring(List<String> warnings, Callable<Path> call) throws Exception {
 		Handler captured = new Handler() {
 
@@ -227,14 +188,9 @@ class SpecFolderFallbackTest {
 		}
 	}
 
-	/**
-	 * A loader that names {@code resource} with a URL nothing here can open as a
-	 * directory, which is the shape of a resource-only entry, and answers for nothing
-	 * else. It is how a test reaches the located-but-unlistable case without leaving the
-	 * JVM it runs in.
-	 * @param resource the resource path to answer for
-	 * @return the loader
-	 */
+	// A loader that names resource with a URL nothing here can open as a directory, which
+	// is the shape of a resource-only entry, and answers for nothing else. It is how a
+	// test reaches the located-but-unlistable case without leaving the JVM it runs in.
 	private static ClassLoader namingButNotListing(String resource) throws MalformedURLException {
 		URL named = URI.create("http://spec-folders.invalid/" + resource).toURL();
 		return new ClassLoader(null) {
@@ -265,10 +221,8 @@ class SpecFolderFallbackTest {
 		}
 	}
 
-	/**
-	 * A pack of the shape a shipped pack has: a manifest, a goal, and one step under
-	 * {@code steps/}, so the read exercises the enumeration rather than one file open.
-	 */
+	// A pack of the shape a shipped pack has: a manifest, a goal, and one step under
+	// steps/, so the read exercises the enumeration rather than one file open.
 	private static Path writePack(Path pack, String name, String stepName) throws Exception {
 		Files.createDirectories(pack.resolve("steps"));
 		Files.writeString(pack.resolve("manifest.yml"), """

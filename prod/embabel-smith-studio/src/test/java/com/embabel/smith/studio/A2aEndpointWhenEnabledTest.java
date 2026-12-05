@@ -17,25 +17,18 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The other half of {@link NoA2aEndpointTest}: this studio really does host the A2A
- * surface, so "the studio depends on the starter" is not a claim resting on a pom alone.
+ * The other half of {@link NoA2aEndpointTest}: with {@code smith.a2a.enabled=true} the
+ * studio really does host the A2A surface, and hosts the Smith card handler rather than
+ * the library's Autonomy-backed one, which skips the trust-tier gate and trace record
+ * ({@code docs/architecture/runtime.md}, A2A surface). A second handler would mean two
+ * {@code /a2a} mappings and an ambiguous boot failure, so the single-handler count is
+ * also the surface's identity check.
  *
  * <p>
- * With {@code smith.a2a.enabled=true} the starter's beans arrive and the {@code /a2a}
- * mappings register in this application. The card handler asserted here is
- * {@link SourceDerivedAgentCardHandler} rather than any {@code AgentCardHandler}, because
- * the distinction is the point: the Embabel library's own handler routes goals through
- * Autonomy, skipping the trust-tier gate and the trace record, and this module's job is
- * to prove the studio gets the Smith one. A second handler would also mean two mappings
- * on {@code /a2a} and an ambiguous-mapping boot failure, so a single handler is doing
- * double duty as the surface's identity check.
- *
- * <p>
- * What is deliberately not asserted here is the card <em>document</em>. It is derived
- * from {@code smith.a2a.source}, and a studio test that named one would be asserting the
- * contents of a spec folder this module does not own; the served document, its protocol
- * version and its skill list are asserted over HTTP in
- * {@code embabel-smith-a2a-starter}'s own tests, and end to end by {@code make run-a2a}.
+ * The card <em>document</em> is deliberately not asserted here — it derives from
+ * {@code smith.a2a.source}, a spec folder this module does not own; it is asserted over
+ * HTTP by {@code embabel-smith-runtime}'s {@code A2aAgentCardTest}, and end to end by
+ * {@code make run-a2a}.
  *
  * <p>
  * The web-application-type property is stated for the same reason

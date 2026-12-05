@@ -10,10 +10,8 @@ import java.util.List;
 
 /**
  * Parses the operator's bridge configuration — a comma-separated list of {@code name@url}
- * entries, the shape {@code smith.studio.sources} already uses for sources. An entry with
- * no {@code @} (or an empty side of one) is reported as malformed rather than guessed at:
- * inventing a name for a URL, or a URL for a name, would contact a host nobody
- * configured.
+ * entries. An entry missing either side of an {@code @} is reported as malformed rather
+ * than guessed at: inventing a name for a URL would contact a host nobody configured.
  *
  * @author Ivan Rodriguez
  */
@@ -23,9 +21,8 @@ public final class RemoteBridges {
 	}
 
 	/**
-	 * Splits a comma-separated {@code name@url} list. Blank entries are an unset slot in
-	 * the list and are skipped; anything else that lacks a {@code @} with text on both
-	 * sides is malformed.
+	 * Splits a comma-separated {@code name@url} list; a blank entry is an unset slot in
+	 * the list, not a malformed one.
 	 * @param configured the raw configuration value, possibly null or empty
 	 * @return the parsed bridges and the entries that could not be parsed
 	 */
@@ -48,8 +45,7 @@ public final class RemoteBridges {
 				continue;
 			}
 			// A trailing slash would put an empty segment in front of the contract path
-			// and a
-			// running sidecar would read as dead, so the base is normalised here.
+			// and a running sidecar would read as dead, so the base is normalised here.
 			bridges.add(new RemoteBridge(name,
 					baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl));
 		}

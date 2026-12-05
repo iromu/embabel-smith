@@ -27,92 +27,59 @@ import java.util.stream.Stream;
  * Addresses a pack directory that ships on the classpath as a directory {@link Path}.
  *
  * <p>
- * <b>Why a directory and not a stream.</b> {@link AgentSpecReader} enumerates
+ * A directory rather than a stream because {@link AgentSpecReader} enumerates
  * {@code steps/} and {@code types/} — the file names are the pack's business, not the
- * reader's — so a pack has to arrive as something listable, which a resource
- * {@code InputStream} is not. This class therefore hands back a directory rather than
- * reading anything itself, and {@code AgentSpecReader.read(Path)} stays the only place a
- * pack's bytes are parsed, whether the pack was found on the classpath or named on disk.
+ * reader's. This class reads nothing; {@code AgentSpecReader.read(Path)} stays the only
+ * place a pack's bytes are parsed, wherever the pack came from.
  *
  * <p>
- * <b>The two shapes a classpath directory takes.</b> Run from exploded classes — a test
- * run, or {@code spring-boot:run} — {@code getResource} returns a {@code file:} URL that
- * <em>is</em> the directory, and it is returned as it stands, with no copy. Run from a
- * jar, the same call returns a {@code jar:} URL, and no {@code Path} can point inside a
- * jar, so the subtree is written out once to a temporary directory and that is what gets
- * returned. The extraction is cached per class loader and location, so a process that
- * loads the same pack fifty times pays one copy, and a second loader that sees the same
- * resource path in a different jar gets its own copy rather than the first loader's. The
- * temporary trees are deleted when the process exits.
+ * Exploded classes give a {@code file:} URL that is returned as it stands; a jar gives a
+ * {@code jar:} URL, and since no {@code Path} points inside a jar the subtree is written
+ * out once to a temporary directory. Extraction is cached per class loader and location,
+ * so fifty loads of one pack cost one copy — and a second loader seeing that path in a
+ * different jar gets its own copy, not the first's.
  *
  * <p>
- * <b>Where the class loader cannot answer, and what is tried next.</b> A native image
- * carries resources as a flat, named set with no directory entries, so
- * {@code getResource} of a directory is not a thing it can answer and no listing follows
- * it. Rather than refuse there, this method falls through to two routes that name a
- * directory on disk: an explicit override ({@value #OVERRIDE_PROPERTY} or
- * {@value #OVERRIDE_ENV}, each naming a folder that the resource path resolves below),
- * and the {@code specs/} folder sitting beside the running program, which the build ships
- * next to the image for exactly this reason. The order keeps the shipped pack
- * authoritative: a run that <em>can</em> list its own classpath never consults either
- * fallback, so an override left set in someone's shell cannot silently replace the pack
- * that was compiled in. The one case that order cannot protect is a classpath that
- * <em>locates</em> the resource and cannot list it, because a fallback then answers with
- * a different copy of the pack — and that substitution is logged, since a run reading a
- * pack other than the one that shipped has nothing else about it that would say so. When
- * all three come up empty, one message names every location that was tried rather than
- * guessing at file names.
+ * A native image carries resources as a flat named set with no directory entries, so
+ * listing fails there and two disk routes are tried: an explicit override
+ * ({@value #OVERRIDE_PROPERTY} / {@value #OVERRIDE_ENV}) and the {@code specs/} folder
+ * shipped beside the running program. Classpath wins when it can list, so an override
+ * left set in someone's shell cannot replace the compiled-in pack. The case that ordering
+ * cannot protect is a classpath that locates the resource but cannot list it — a fallback
+ * then answers with a different copy, and that substitution is logged because nothing
+ * else about the run would say so. When all three fail, one message names every location
+ * tried.
  *
  * @author Ivan Rodriguez
  */
 public final class SpecFolders {
 
-	/**
-	 * System property naming a directory to look for a pack in when the classpath cannot
-	 * be listed. Read at call time rather than bound at startup, so a test can point it
-	 * at a temporary folder. Package-private because the test that proves the resolution
-	 * order lives in this package.
-	 */
+	// Read at call time, not bound at startup, so a test can point it at a temporary
+	// folder.
 	static final String OVERRIDE_PROPERTY = "smith.specs.dir";
 
-	/**
-	 * Environment variable doing the same job as {@link #OVERRIDE_PROPERTY}. It is the
-	 * only one of the two a native binary can be given, because an image does not parse
-	 * the {@code -D} flags a JVM would read; the property is what a JVM run and a test
-	 * set.
-	 */
+	// The only one of the two a native binary accepts: an image does not parse the -D
+	// flags a JVM reads.
 	static final String OVERRIDE_ENV = "SMITH_SPECS_DIR";
 
-	/**
-	 * The channel for the one thing a caller cannot see from here: that the pack it is
-	 * about to read is not the copy that shipped in the jar. It is the JDK's logging API
-	 * and not SLF4J because this module's compile classpath holds no logging dependency
-	 * to borrow it from — the same reason {@code embabel-smith-skillevaluator}'s scanners
-	 * use it — and an application that hosts this one still routes it wherever its own
-	 * logging goes.
-	 */
+	// JDK logging, not SLF4J: this module's compile classpath holds no logging dependency
+	// to borrow it
+	// from, the same reason embabel-smith-skillevaluator's scanners use it. Hosts still
+	// route it themselves.
 	private static final System.Logger LOG = System.getLogger(SpecFolders.class.getName());
 
-	/**
-	 * The extractions already paid for, per class loader and then per location. The
-	 * loader is part of the key because the lookup goes through the context loader: two
-	 * loaders that each see a different jar at the same resource path must not be handed
-	 * the same copy. The inner maps are only ever touched through {@link #EXTRACTED},
-	 * which is why they can be plain {@link ConcurrentHashMap}s.
-	 */
+	// Keyed by loader because the lookup goes through the context loader: two loaders
+	// seeing different jars
+	// at the same resource path must not be handed the same copy.
 	private static final Map<ClassLoader, Map<String, Path>> EXTRACTED = new ConcurrentHashMap<>();
 
-	/**
-	 * The roots of the temporary trees this process extracted, which the shutdown hook
-	 * deletes.
-	 */
 	private static final Set<Path> EXTRACT_ROOTS = ConcurrentHashMap.newKeySet();
 
 	static {
-		// Safe to delete at exit because such a tree is only ever a stand-in for a pack
-		// that is still in the jar: nothing writes into it, so there is nothing there to
-		// lose. A hook rather than File.deleteOnExit because it deletes the whole tree
-		// including the directories deleteOnExit would have left behind.
+		// Safe to delete at exit: such a tree only stands in for a pack still in the jar,
+		// so nothing writes
+		// into it. A hook rather than deleteOnExit because it takes the whole tree,
+		// directories included.
 		Runtime.getRuntime().addShutdownHook(new Thread(SpecFolders::reclaimExtracted, "smith-spec-extract-cleanup"));
 	}
 
@@ -152,13 +119,9 @@ public final class SpecFolders {
 				+ "' at a directory that holds '" + location + "'.");
 	}
 
-	/**
-	 * The pack as a classpath directory, which is the route that answers on a JVM.
-	 * @param location the normalized resource path
-	 * @param tried the reasons collected for the refusal, appended to when this route
-	 * does not answer
-	 * @return the directory, or {@code null} to fall through to the on-disk routes
-	 */
+	// A named-file-only location answers this way: a `resource:` URL in an image, or a
+	// directory the
+	// loader names but cannot open.
 	private static Path fromClassLoader(String location, List<String> tried) {
 		ClassLoader loader = classLoader();
 		URL url = loader.getResource(location);
@@ -180,21 +143,13 @@ public final class SpecFolders {
 		}
 		catch (UncheckedIOException | IllegalStateException ex) {
 			// A named-file-only location answers this way: a `resource:` URL in an image,
-			// or a
-			// directory the loader names but cannot open.
+			// or a directory the loader names but cannot open.
 			tried.add("the classpath location " + url + ", which cannot be listed: " + ex.getMessage());
 			return null;
 		}
 	}
 
-	/**
-	 * The pack below a directory someone named, the route that works in a native binary.
-	 * @param location the normalized resource path
-	 * @param tried the reasons collected for the refusal, appended to when this route
-	 * does not answer
-	 * @return the directory, or {@code null} when nothing is named or the named folder
-	 * does not hold one
-	 */
+	// The route that works in a native binary.
 	private static Path fromOverride(String location, List<String> tried) {
 		String named = System.getProperty(OVERRIDE_PROPERTY);
 		if (named == null || named.isBlank()) {
@@ -212,16 +167,9 @@ public final class SpecFolders {
 		return dir;
 	}
 
-	/**
-	 * The pack below the running program's own directory, which is where the native build
-	 * ships the pack folder beside the image.
-	 * @param location the normalized resource path
-	 * @param tried the reasons collected for the refusal, appended to when this route
-	 * does not answer
-	 * @return the directory, or {@code null} when the program's location is not
-	 * reportable or nothing sits next to it — on a JVM the program is the {@code java}
-	 * binary, so this route is inert there by construction
-	 */
+	// Where the native build ships the pack folder beside the image. Inert on a JVM by
+	// construction: there
+	// the program is the java binary.
 	private static Path fromRunningProgram(String location, List<String> tried) {
 		String program = ProcessHandle.current().info().command().orElse(null);
 		Path parent = (program != null) ? Path.of(program).getParent() : null;
@@ -234,17 +182,13 @@ public final class SpecFolders {
 		return null;
 	}
 
-	/**
-	 * The warning for the one substitution this class makes without being asked for one:
-	 * the class loader found something at that location, could not list it, and a
-	 * directory someone named is now answering in its place. Saying nothing here is what
-	 * let a run read a pack other than the one that shipped with nothing to show for it.
-	 * The loader is asked again rather than the answer carried down from the first route,
-	 * because this is reached only after that route has already failed.
-	 * @param location the normalized resource path
-	 * @param used the directory being returned instead of the located one
-	 * @return {@code used}, so a caller returns it and warns in one step
-	 */
+	// The one substitution this class makes unasked: the loader found something, could
+	// not list it, and a
+	// named directory now answers in its place. Silence here is what let a run read a
+	// pack other than the
+	// one that shipped. The loader is asked again rather than carrying the answer down,
+	// since this is only
+	// reached after that route failed.
 	private static Path substituted(String location, Path used) {
 		URL located = classLoader().getResource(location);
 		if (located != null) {
@@ -254,15 +198,9 @@ public final class SpecFolders {
 		return used;
 	}
 
-	/**
-	 * The extraction of a jar-resident location, cached per loader and location so a
-	 * process loading the same pack fifty times pays one copy and a second loader that
-	 * sees a different jar under the same resource path is not handed the first loader's
-	 * copy.
-	 * @param location the normalized resource path
-	 * @param loader the loader the location was found through
-	 * @return the temporary directory the subtree was written out to
-	 */
+	// Cached so fifty loads of one pack pay one copy, and a second loader seeing a
+	// different jar under the
+	// same resource path is not handed the first loader's copy.
 	private static Path extracted(String location, ClassLoader loader) {
 		return EXTRACTED.computeIfAbsent(loader, (key) -> new ConcurrentHashMap<>())
 			.computeIfAbsent(location, (key) -> {
@@ -311,23 +249,18 @@ public final class SpecFolders {
 		return root;
 	}
 
-	/**
-	 * Deletes every tree this process extracted, which is what the shutdown hook runs.
-	 * Safe because such a tree is only ever a stand-in for a pack that is still in the
-	 * jar: nothing writes into it, so a run that ends leaves nothing behind that anyone
-	 * still needed.
-	 */
+	// What the shutdown hook runs. Safe because such a tree only stands in for a pack
+	// still in the jar, so
+	// a run that ends leaves nothing behind anyone still needed.
 	private static void reclaimExtracted() {
 		for (Path root : EXTRACT_ROOTS) {
 			deleteTree(root);
 		}
 	}
 
-	/**
-	 * Deletes a directory tree, best effort: a file the OS will not hand back is a disk
-	 * leak at exit, not a wrong answer, and there is nobody left to tell.
-	 * @param root the directory to delete, which may already be gone
-	 */
+	// Best effort: a file the OS will not hand back is a disk leak at exit, not a wrong
+	// answer, and there is
+	// nobody left to tell.
 	private static void deleteTree(Path root) {
 		if (!Files.exists(root)) {
 			return;
@@ -347,11 +280,6 @@ public final class SpecFolders {
 		}
 	}
 
-	/**
-	 * The entry prefix to strip, so the names below a directory come back relative to it.
-	 * @param entryName the name the connection reports for the located directory
-	 * @return that name with a single trailing separator, matching every entry below it
-	 */
 	private static String prefixOf(String entryName) {
 		String trimmed = entryName.endsWith("/") ? entryName.substring(0, entryName.length() - 1) : entryName;
 		return trimmed + "/";

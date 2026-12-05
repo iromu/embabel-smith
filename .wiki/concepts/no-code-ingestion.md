@@ -51,6 +51,6 @@ See [[agent-spec-format]] for the on-disk shape and [[agent-spec-model]] for the
 
 POC 1 (`poc-1-no-code-runtime`) is built first and verifies the ingest/deploy/run path before
 anything else (see the roadmap in
-`docs/03-embabel-spec-agent-builder-design.md`). If an agent spec can be ingested and run with
+`docs/research/03-embabel-spec-agent-builder-design.md`). If an agent spec can be ingested and run with
 no compilation, the builder's job reduces to *emitting valid YAML* — which is exactly what
 [[builder-pipeline]] does. The full run path is in [[runtime-run]].

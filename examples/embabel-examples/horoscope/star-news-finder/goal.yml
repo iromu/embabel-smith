@@ -1,0 +1,5 @@
+stepType: goal
+name: starNewsWriteup
+description: "Write an amusing writeup for the target person based on their horoscope and current news stories"
+outputTypeName: Writeup
+export: true

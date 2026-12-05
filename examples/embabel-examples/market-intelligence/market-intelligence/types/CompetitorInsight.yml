@@ -1,0 +1,11 @@
+name: CompetitorInsight
+description: "Key player in the competitive landscape"
+ownProperties:
+  - name: name
+    type: string
+    description: "Name of the competitor or comparable entity"
+  - name: insight
+    type: string
+    description: "Notable recent development or positioning"
+parents: []
+creationPermitted: true

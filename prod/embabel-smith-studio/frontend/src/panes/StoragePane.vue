@@ -19,7 +19,7 @@
               label="JDBC endpoint"
               outlined
               style="width: 100%"
-              hint="e.g. jdbc:postgresql://localhost:5432/smith_studio"
+              hint="e.g. jdbc:postgresql://localhost:5433/embabel_smith"
               data-test="storage-url"
             />
           </div>

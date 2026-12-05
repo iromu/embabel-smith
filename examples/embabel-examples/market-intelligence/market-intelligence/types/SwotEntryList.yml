@@ -1,0 +1,8 @@
+name: SwotEntryList
+description: "A list of SWOT entries"
+ownProperties:
+  - name: items
+    type: string
+    description: "The SWOT entries, 2-3 per category. Flattened from List<SwotEntry>"
+parents: []
+creationPermitted: true

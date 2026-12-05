@@ -12,7 +12,6 @@
 
 import type { ComposePack } from '../compose/model'
 
-// ---- Global status ---------------------------------------------------------
 export interface StatusInfo {
   configured: boolean
   model: string | null
@@ -25,7 +24,6 @@ export interface ModelCatalog {
   defaultModel: string | null
 }
 
-// ---- Sources / packs -------------------------------------------------------
 export interface SourceInfo {
   uri: string
   kind: 'folder' | 'git'
@@ -39,7 +37,6 @@ export interface PackInfo {
   updatedAt: string | null
 }
 
-// ---- Security --------------------------------------------------------------
 export interface ScanFinding {
   severity: string
   category: string
@@ -54,7 +51,6 @@ export interface ScanInfo {
   summary: string
 }
 
-// ---- Lifecycle / publish ---------------------------------------------------
 export interface LifecycleInfo {
   contentHash: string
   baselinePassRate: number
@@ -66,7 +62,6 @@ export interface PublishInfo {
   pushed: boolean
 }
 
-// ---- Run (endpoint-gated) --------------------------------------------------
 export interface RunRequest {
   source: string
   goal: string
@@ -84,7 +79,6 @@ export interface RunResponse {
   runId: string | null
 }
 
-// ---- Build (endpoint-gated) ------------------------------------------------
 export interface BuildRequest {
   description: string
   outputSource: string
@@ -106,7 +100,6 @@ export interface BuildResponse {
   error: string | null
 }
 
-// ---- Compose (offline) -----------------------------------------------------
 export interface ComposeRequest {
   source: string
   pack: ComposePack
@@ -122,7 +115,6 @@ export interface ComposeResponse {
   error: string | null
 }
 
-// ---- Generate (endpoint-gated) ---------------------------------------------
 export type GenerateTechnique = 'single-shot' | 'embabel'
 
 export interface GenerateRequest {
@@ -138,7 +130,6 @@ export interface GenerateResponse {
   errorCode: string | null
 }
 
-// ---- Simulate (endpoint-gated) ---------------------------------------------
 export interface SimulateStep {
   name: string
   status: string
@@ -158,7 +149,6 @@ export interface SimulateResponse {
   steps: SimulateStep[]
 }
 
-// ---- Discover / ingest -----------------------------------------------------
 export interface DiscoverRequest {
   path?: string
   url?: string
@@ -170,7 +160,6 @@ export interface DiscoverResponse {
   error: string | null
 }
 
-// ---- Extract (endpoint-gated) ----------------------------------------------
 export interface ExtractRequest {
   path?: string
   url?: string
@@ -182,7 +171,6 @@ export interface ExtractResponse {
   errorCode: string | null
 }
 
-// ---- Durable store ---------------------------------------------------------
 export interface StoredPackInfo {
   name: string
   goal: string | null
@@ -206,6 +194,13 @@ export interface DiscoveryRecord {
   sourceType: string
   location: string
   docCount: number
+}
+
+/** A skill on disk that the studio lists alongside the stored packs. */
+export interface SkillInfo {
+  name: string
+  description: string | null
+  scripts: number
 }
 
 /** The pack database endpoint as persisted in the storage settings. */
@@ -241,7 +236,28 @@ export interface StorageSettingsSaveResponse {
   error: string | null
 }
 
-// ---- Pack import -----------------------------------------------------------
+/**
+ * What a step costs, per model, in US dollars. An empty map means nothing has been configured,
+ * which is a different claim from a model priced at 0 — an unpriced model shows no money at all.
+ */
+export interface CostSettings {
+  prices: Record<string, number>
+}
+/** The settings panel's save form (mirrors the backend PUT body). */
+export interface CostSettingsSaveRequest {
+  prices: Record<string, number>
+}
+/**
+ * The save response, shaped like the storage-settings one: what the studio stored comes back under
+ * `settings` (null when the save was refused), and a refusal is a 200 carrying `ok: false` rather
+ * than a 4xx — the previous prices remain in effect.
+ */
+export interface CostSettingsSaveResponse {
+  ok: boolean
+  settings: CostSettings | null
+  error: string | null
+}
+
 export interface ImportPackRequest {
   path: string
 }
@@ -251,7 +267,29 @@ export interface ImportPackResponse {
   error: string | null
 }
 
-// ---- Traces ----------------------------------------------------------------
+// ---- Pack upload (multipart, from the browser's own folder picker) ---------
+/** One pack a folder upload brought in, and where it landed on the server. */
+export interface ImportedPack {
+  name: string
+  path: string
+}
+/** One file an upload could not use, and the backend's reason for it. */
+export interface FailedImport {
+  path: string
+  reason: string
+}
+/**
+ * The result of uploading a picked folder. A folder holding several agents yields several `imported`
+ * entries, and a partial success stays a partial success: the files that landed are listed, the rest
+ * arrive in `failed` each with its own reason.
+ */
+export interface UploadPackResponse {
+  ok: boolean
+  imported: ImportedPack[]
+  failed: FailedImport[]
+  error: string | null
+}
+
 export interface StepInfo {
   name: string
   status: string
@@ -269,13 +307,14 @@ export interface TraceInfo {
   input: string | null
   planner: string | null
   trustTier: string | null
+  /** The model that ran, or null when the platform default ran — the cost map is keyed by model. */
+  model: string | null
   steps: StepInfo[]
   success: boolean
   error: string | null
   outputExcerpt: string | null
 }
 
-// ---- Improvement loop ------------------------------------------------------
 export interface CandidateInfo {
   id: string
   spec: string
@@ -316,7 +355,6 @@ export interface RejectResponse {
   error: string | null
 }
 
-// ---- Eval (endpoint-gated) -------------------------------------------------
 export interface EvalTaskDto {
   name: string
   input: string
@@ -339,7 +377,6 @@ export interface EvalResponse {
   revisedPrompt: string | null
 }
 
-// ---- Security / Trust (offline) --------------------------------------------
 export interface SecurityRequest {
   source: string
   spec: string
@@ -362,7 +399,6 @@ export interface TrustResponse {
   declaredToolGroups: string[]
 }
 
-// ---- Retrieve (offline) ----------------------------------------------------
 export interface RetrieveRequest {
   source: string
   query: string
@@ -385,7 +421,6 @@ export interface RetrieveResponse {
   results: RetrieveResult[]
 }
 
-// ---- Remote bridges --------------------------------------------------------
 /** One action a sidecar advertised, named as the sidecar named it. */
 export interface ActionInfo {
   name: string

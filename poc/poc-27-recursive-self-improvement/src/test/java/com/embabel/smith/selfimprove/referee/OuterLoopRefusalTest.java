@@ -38,9 +38,8 @@ class OuterLoopRefusalTest {
 	void theOuterLoopRefusesWhileNeitherArtifactIsRecorded(@TempDir Path resources) throws IOException {
 		copyFrozenTasksInto(resources);
 		// The directory is there and the artifacts are not, so this asserts the refusal
-		// is
-		// caused by the two files being unrecorded rather than by the directory being
-		// absent.
+		// is caused by the two files being unrecorded rather than by the directory
+		// being absent.
 		Files.createDirectories(resources.resolve("evidence"));
 
 		Referee referee = Referee.start(resources, null,
@@ -58,8 +57,8 @@ class OuterLoopRefusalTest {
 		copyFrozenTasksInto(resources);
 		Files.createDirectories(resources.resolve("evidence"));
 		// Presence is the check, so the content is a placeholder. What is being asserted
-		// is that the
-		// refusal lifts when the artifacts exist — not that their contents would satisfy
+		// is that the refusal lifts when the artifacts exist — not that their contents
+		// would satisfy
 		// 2.4 or 2.5.
 		Files.writeString(resources.resolve(Referee.BASELINE), "{}");
 		Files.writeString(resources.resolve(Referee.NOISE_FLOOR), "{}");

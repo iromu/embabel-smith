@@ -45,14 +45,10 @@ class RefereeIsolationTest {
 	@Test
 	void theWalkSeesAScriptEngineThroughAField() {
 		// Control case, so the clean result below is a fact about the referee's graph and
-		// not a walk
-		// looking at nothing. Both detection paths are proven separately, because the
-		// second is the
-		// one that survives a refactor: an engine reached through the SPI interface, from
-		// a class
-		// whose own name carries no script marker, is caught by what it is rather than by
-		// what it
-		// is called.
+		// not a walk looking at nothing. Both detection paths are proven separately,
+		// because the second is the one that survives a refactor: an engine reached
+		// through the SPI interface, from a class whose own name carries no script
+		// marker, is caught by what it is rather than by what it is called.
 		assertThat(ObjectGraphWalk.from(new EngineHolder(new GraalJsSkillScriptExecutionEngine())).scriptClasses())
 			.anyMatch((name) -> name.contains("skillscripts"));
 		assertThat(ObjectGraphWalk.from(new EngineHolder(new Watchmaker())).scriptClasses())
@@ -87,10 +83,9 @@ class RefereeIsolationTest {
 	@Test
 	void theRefereeNeverNamesTheScorerItIsNotAllowedToReach() {
 		// EvalScorer is fixed by evidence/MUTABILITY.md and is reached only from inside
-		// GateChain. A
-		// source check is the only way to see a static call, so this is what keeps the
-		// referee from
-		// scoring candidates with the scorer the improver must not be able to reach.
+		// GateChain. A source check is the only way to see a static call, so this is
+		// what keeps the referee from scoring candidates with the scorer the improver
+		// must not be able to reach.
 		List<Path> sources = refereeSources();
 
 		assertThat(sources).as("referee sources found from " + Path.of("src/main/java").toAbsolutePath()).isNotEmpty();

@@ -73,9 +73,7 @@ public class HygieneValidator extends ValidatorBase {
 		return result;
 	}
 
-	// ------------------------------------------------------------------
 	// Dead links
-	// ------------------------------------------------------------------
 
 	ValidationResult checkDeadLinks(Path skillPath) {
 		ValidationResult result = new ValidationResult();
@@ -389,9 +387,7 @@ public class HygieneValidator extends ValidatorBase {
 		return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
 	}
 
-	// ------------------------------------------------------------------
 	// Dependency audit
-	// ------------------------------------------------------------------
 
 	ValidationResult auditDependencies(Path skillPath) {
 		ValidationResult result = new ValidationResult();
@@ -482,9 +478,7 @@ public class HygieneValidator extends ValidatorBase {
 		return result;
 	}
 
-	// ------------------------------------------------------------------
 	// Static test discovery
-	// ------------------------------------------------------------------
 
 	/**
 	 * Discover conventional Python test filenames without reading or executing them.
@@ -656,9 +650,7 @@ public class HygieneValidator extends ValidatorBase {
 		return -1;
 	}
 
-	// ------------------------------------------------------------------
 	// Markdown link extraction (port of validators/markdown.py)
-	// ------------------------------------------------------------------
 
 	/**
 	 * Parser-normalized Markdown destinations in document order.

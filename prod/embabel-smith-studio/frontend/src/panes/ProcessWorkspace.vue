@@ -3,16 +3,37 @@
   SPDX-License-Identifier: Apache-2.0
 -->
 <template>
-  <q-page>
-    <div class="pane-stack">
+  <q-page class="page--surface">
+    <div class="pane-stack pane--surface">
       <PageHeader
         icon="account_tree"
         title="Author a process"
         description="Describe a business process (or point at its documents), generate the GOAP flow, edit it, simulate a run, and publish a pack."
       />
 
+      <!-- The flow graph is the surface: it fills this region and everything else opens over it,
+           so reaching an input never moves the work. -->
+      <div class="studio-region" data-test="pw-region">
       <!-- 1. Blueprint input -->
-      <SectionCard title="Blueprint" icon="description">
+      <SectionCard
+        v-show="panel === 'blueprint'"
+        class="studio-panel"
+        title="Blueprint"
+        icon="description"
+        data-test="pw-panel-blueprint"
+      >
+        <template #actions>
+          <q-btn
+            dense
+            flat
+            round
+            size="sm"
+            icon="close"
+            aria-label="Close the blueprint panel"
+            @click="panel = null"
+            data-test="pw-panel-blueprint-close"
+          />
+        </template>
         <div class="row q-col-gutter-md items-start">
           <div class="col-auto">
             <q-select
@@ -136,7 +157,7 @@
       </SectionCard>
 
       <!-- 2. Progress -->
-      <div class="pw-progress row q-gutter-sm items-center no-wrap">
+      <div class="pw-progress studio-strip row q-gutter-sm items-center no-wrap">
         <template v-for="(stage, i) in stages" :key="stage.key">
           <q-badge
             :color="stage.color"
@@ -154,131 +175,596 @@
         <ModelRunTimer />
       </div>
 
-      <!-- 3. Flow graph -->
-      <SectionCard title="Flow graph" icon="account_tree">
-        <template #actions>
-          <div class="row items-center q-gutter-sm">
-            <q-btn
-              v-if="nodes.length"
-              label="Fit view"
-              outline
-              icon="fit_screen"
-              @click="doFitView"
-              data-test="pw-fit"
-            />
-            <q-btn
-              v-if="nodes.length"
-              label="Rearrange view"
-              outline
-              icon="grid_view"
-              @click="doRearrange"
-              data-test="pw-rearrange"
-            />
-          </div>
-        </template>
-        <div data-test="pw-canvas">
-          <div class="pw-canvas">
-            <VueFlow
-                v-model:nodes="nodes"
-                :edges="renderedEdges"
-                :is-valid-connection="onValidConnection"
-                :nodes-draggable="true"
-                :delete-key-code="null"
-                :min-zoom="0.2"
-                :max-zoom="2"
-                @connect="onConnect"
-                @node-click="onNodeClick"
-                @pane-click="clearFocus"
+      <WorkspaceShell
+        ref="shell"
+        :rail="shellRail"
+        :open="shellOpen"
+        @update:rail="setRail"
+        @update:open="setShellOpen"
+      >
+        <template #stage>
+          <!-- 3. Flow graph — the surface -->
+          <SectionCard class="studio-surface" title="Flow graph" icon="account_tree">
+            <template #actions>
+              <div class="row items-center q-gutter-sm">
+                <q-btn
+                  v-if="nodes.length"
+                  label="Fit view"
+                  outline
+                  icon="fit_screen"
+                  @click="doFitView"
+                  data-test="pw-fit"
+                />
+                <q-btn
+                  v-if="nodes.length"
+                  label="Rearrange view"
+                  outline
+                  icon="grid_view"
+                  @click="doRearrange"
+                  data-test="pw-rearrange"
+                />
+              </div>
+            </template>
+            <div class="pw-canvas-host" ref="canvasHost" tabindex="-1" data-test="pw-canvas">
+              <div
+                class="pw-canvas"
+                :class="{ 'studio-canvas--max': maximised }"
+                @dragover.prevent="onDragOver"
+                @drop="onDrop"
               >
-                <template #node-step="props">
-                  <div
-                    class="compose-node compose-node--step"
-                    :class="{ 'compose-node--sim': simStatus((props.data as ComposeStep).name) }"
-                    :style="stepBoxStyle(props.id)"
+                <!-- The ground is a layer under the flow, not a background on it: it pans with the
+                     viewport and scales with the zoom, so the surface reads as infinite rather than as a
+                     tile that runs out. -->
+                <div
+                  class="studio-grid"
+                  :data-grain="grain ? '1' : '0'"
+                  :style="groundStyle"
+                  data-test="pw-ground"
+                ></div>
+                <div class="studio-canvas-tools">
+                  <q-btn
+                    dense
+                    flat
+                    round
+                    size="sm"
+                    :icon="grain ? 'grid_on' : 'grid_4x4'"
+                    aria-label="Toggle grid"
+                    :aria-pressed="grain"
+                    @click="grain = !grain"
+                    data-test="pw-grid"
+                  />
+                  <q-btn
+                    dense
+                    flat
+                    round
+                    size="sm"
+                    :icon="maximised ? 'fullscreen_exit' : 'fullscreen'"
+                    :aria-label="maximised ? 'Restore canvas size' : 'Maximise canvas'"
+                    :aria-pressed="maximised"
+                    @click="setMaximised(!maximised)"
+                    data-test="pw-maximise"
+                  />
+                </div>
+                <VueFlow
+                    v-model:nodes="nodes"
+                    :edges="renderedEdges"
+                    :is-valid-connection="onValidConnection"
+                    :nodes-draggable="true"
+                    :delete-key-code="null"
+                    :min-zoom="0.2"
+                    :max-zoom="2"
+                    @connect="onConnect"
+                    @node-click="onNodeClick"
+                    @pane-click="clearFocus"
                   >
-                    <Handle
-                      v-for="(t, i) in (props.data as ComposeStep).inputTypeNames"
-                      :key="'in-' + t"
-                      type="target"
-                      :position="Position.Left"
-                      :id="'in:' + t"
-                      :style="handleSlot(i, (props.data as ComposeStep).inputTypeNames)"
-                    />
-                    <div class="compose-node__body">
-                      <div class="compose-node__title">{{ (props.data as ComposeStep).name }}</div>
-                      <div class="compose-node__meta">→ {{ (props.data as ComposeStep).outputTypeName }}</div>
-                    </div>
-                    <Handle
-                      type="source"
-                      :position="Position.Right"
-                      :id="'out:' + (props.data as ComposeStep).outputTypeName"
-                    />
-                  </div>
-                </template>
-                <template #node-goal="props">
-                  <div class="compose-node compose-node--goal">
-                    <Handle type="target" :position="Position.Left" :id="'in:' + (props.data as ComposeGoal).outputTypeName" />
-                    <div class="compose-node__body">
-                      <div class="compose-node__title">{{ (props.data as ComposeGoal).name }}</div>
-                      <div class="compose-node__meta">goal · {{ (props.data as ComposeGoal).outputTypeName }}</div>
-                    </div>
-                  </div>
-                </template>
-              </VueFlow>
-            </div>
-            <EmptyState
-              v-if="nodes.length === 0"
-              icon="account_tree"
-              title="No flow yet"
-              hint="Generate a flow from your blueprint to see the GOAP graph here."
-              data-test="pw-empty"
-            />
-          </div>
+                    <template #node-step="props">
+                      <div
+                        class="compose-node node compose-node--step"
+                        :class="{ 'compose-node--sim': simStatus((props.data as ComposeStep).name) }"
+                        :data-state="simStatus((props.data as ComposeStep).name) || null"
+                        data-kind="step"
+                        :style="{
+                          ...stepBoxStyle(props.id),
+                          '--cat': stepCategory(props.id),
+                          '--prog': progWidth(simStatus((props.data as ComposeStep).name)),
+                        }"
+                      >
+                        <span
+                          v-if="badgeText(simStatus((props.data as ComposeStep).name))"
+                          class="node__badge"
+                          >{{ badgeText(simStatus((props.data as ComposeStep).name)) }}</span
+                        >
+                        <div class="clip">
+                          <div class="node__top"></div>
+                          <div class="node__head">
+                            <span class="node__glyph"><i class="material-icons">bolt</i></span>
+                            <b>{{ (props.data as ComposeStep).name }}</b>
+                            <span class="node__kind">Step</span>
+                          </div>
+                          <div class="node__body">
+                            <div
+                              v-for="(t, i) in (props.data as ComposeStep).inputTypeNames"
+                              :key="'in-' + t"
+                              class="node__row"
+                            >
+                              <Handle
+                                type="target"
+                                :position="Position.Left"
+                                :id="'in:' + t"
+                                :style="handleSlot(i, (props.data as ComposeStep).inputTypeNames)"
+                              />
+                              <label>{{ t }}</label>
+                            </div>
+                            <div class="node__out">
+                              <Handle
+                                type="source"
+                                :position="Position.Right"
+                                :id="'out:' + (props.data as ComposeStep).outputTypeName"
+                              />
+                              <span>{{ (props.data as ComposeStep).outputTypeName }}</span>
+                            </div>
+                          </div>
+                          <div class="node__prog"><i></i></div>
+                        </div>
+                      </div>
+                    </template>
+                    <template #node-goal="props">
+                      <div
+                        class="compose-node node compose-node--goal"
+                        data-kind="goal"
+                        style="--cat: var(--k-goal)"
+                      >
+                        <div class="clip">
+                          <div class="node__top"></div>
+                          <div class="node__head">
+                            <span class="node__glyph"><i class="material-icons">flag</i></span>
+                            <b>{{ (props.data as ComposeGoal).name }}</b>
+                            <span class="node__kind">Goal</span>
+                          </div>
+                          <div class="node__body">
+                            <div class="node__row">
+                              <Handle
+                                type="target"
+                                :position="Position.Left"
+                                :id="'in:' + (props.data as ComposeGoal).outputTypeName"
+                              />
+                              <label>{{ (props.data as ComposeGoal).outputTypeName }}</label>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </template>
+                  </VueFlow>
 
-          <div class="q-mt-md" data-test="pw-editor-wrap">
-            <q-card v-if="selected" flat bordered class="q-pa-sm">
-              <div class="section-label">{{ selected.type === 'goal' ? 'Goal' : 'Step' }}</div>
-              <template v-if="stepData">
-                <q-input v-model="stepData.name" label="Name" dense data-test="pw-step-name" />
-                <q-input v-model="stepData.description" label="Description" dense class="q-mt-sm" />
-                <q-input v-model="stepData.outputTypeName" label="Output type" dense class="q-mt-sm" />
-                <div class="q-mt-sm">
-                  <div class="text-caption text-grey-7">Input types</div>
-                  <div class="row q-gutter-xs q-mt-xs">
-                    <q-badge v-for="t in stepData.inputTypeNames" :key="t" color="primary" class="q-pr-xs">
-                      {{ t }}
-                      <q-btn flat dense round size="sm" icon="close" @click="removeInputType(t)" />
-                    </q-badge>
+                <!-- Zoom lives on the surface, not in the card head: the control belongs with the thing it
+                     moves. The readout is the viewport's own zoom, so it says what the canvas is at. -->
+                <div class="studio-zoom studio-canvas-tools" data-test="pw-zoom">
+                  <button class="cbtn cbtn--sq" aria-label="Zoom out" @click="doZoomOut">
+                    <i class="material-icons">remove</i>
+                  </button>
+                  <b>{{ zoomPct }}%</b>
+                  <button class="cbtn cbtn--sq" aria-label="Zoom in" @click="doZoomIn">
+                    <i class="material-icons">add</i>
+                  </button>
+                </div>
+
+                <div v-if="selected" class="studio-legend" data-test="pw-legend">
+                  <span
+                    v-for="l in LEGEND"
+                    :key="l.kind"
+                    class="studio-legend__i"
+                    :style="{ color: l.color }"
+                  >
+                    <i :style="{ background: l.color }"></i>{{ l.label }}
+                  </span>
+                </div>
+                </div>
+                <EmptyState
+                  v-if="nodes.length === 0"
+                  icon="account_tree"
+                  title="No flow yet"
+                  hint="Generate a flow from your blueprint to see the GOAP graph here."
+                  data-test="pw-empty"
+                />
+
+                <!-- The inspector floats over the flow rather than under it, so selecting a box never moves
+                     the work; the canvas clips it, and its own body scrolls when it outgrows the room. -->
+                <aside
+                  v-if="selected"
+                  class="pw-inspector"
+                  :class="{ 'pw-inspector--wide': panel !== null }"
+                  data-test="pw-inspector"
+                >
+                  <div class="pw-inspector__head row items-center no-wrap">
+                    <span class="pw-inspector__kind">{{ kindLabel }}</span>
+                    <span class="pw-inspector__title ellipsis">{{ selectedName }}</span>
+                    <q-space />
+                    <q-btn
+                      dense
+                      flat
+                      round
+                      size="sm"
+                      icon="close"
+                      aria-label="Close the inspector"
+                      @click="clearFocus"
+                      data-test="pw-inspector-close"
+                    />
                   </div>
-                  <div class="row q-gutter-xs q-mt-xs">
-                    <q-input v-model="newInputType" dense outlined placeholder="Type name" style="flex: 1" />
-                    <q-btn label="Add" dense outline icon="add" @click="addInputType" />
+                  <q-separator />
+                  <q-scroll-area class="pw-inspector__body">
+                    <div class="pw-insp-section">
+                      <div class="section-label">Detail</div>
+                      <q-input
+                        v-model="detailName"
+                        label="Name"
+                        dense
+                        filled
+                        dark
+                        data-test="pw-step-name"
+                      />
+                      <q-input
+                        v-model="detailDescription"
+                        label="Description"
+                        dense
+                        filled
+                        dark
+                        class="q-mt-xs"
+                        data-test="pw-step-description"
+                      />
+                      <q-input
+                        v-model="detailOutputType"
+                        label="Output type"
+                        dense
+                        filled
+                        dark
+                        class="q-mt-xs"
+                        data-test="pw-step-output"
+                      />
+                    </div>
+
+                    <q-separator class="pw-insp-rule" />
+
+                    <div class="pw-insp-section">
+                      <div class="section-label">Wiring</div>
+                      <div class="row q-col-gutter-md">
+                        <div class="col-6">
+                          <div class="pw-insp-eyebrow">Consumes</div>
+                          <div class="q-mt-xs">
+                            <div v-for="w in inputWiring" :key="'c-' + w.type">
+                              <q-chip
+                                dense
+                                :outline="!w.produced"
+                                :color="w.produced ? undefined : 'negative'"
+                                :removable="isStep"
+                                :aria-label="`Remove the ${w.type} input`"
+                                class="pw-insp-chip"
+                                @remove="removeInputType(w.type)"
+                                @click.stop
+                              >
+                                {{ w.type }}
+                              </q-chip>
+                              <div v-for="src in w.producers" :key="src" class="pw-insp-ref text-grey-6">
+                                ← {{ src }}
+                              </div>
+                              <div v-if="!w.produced" class="pw-insp-ref text-negative">← nothing</div>
+                            </div>
+                            <div v-if="inputWiring.length === 0" class="pw-insp-none">no inputs</div>
+                          </div>
+                          <div class="row q-gutter-xs q-mt-xs">
+                            <q-input
+                              v-model="newInputType"
+                              label="Add input type"
+                              dense
+                              filled
+                              dark
+                              style="flex: 1"
+                              data-test="pw-step-input"
+                            />
+                            <q-btn
+                              label="Add"
+                              dense
+                              flat
+                              icon="add"
+                              @click="addInputType"
+                              data-test="pw-step-input-add"
+                            />
+                          </div>
+                        </div>
+                        <div class="col-6">
+                          <div class="pw-insp-eyebrow">Produces</div>
+                          <div class="q-mt-xs">
+                            <q-chip dense color="primary" class="pw-insp-chip">{{ outputType }}</q-chip>
+                            <div v-for="dst in consumers" :key="'x-' + dst" class="pw-insp-ref text-grey-6">
+                              → {{ dst }}
+                            </div>
+                            <div v-if="consumers.length === 0" class="pw-insp-ref text-grey-6">→ nothing</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <template v-if="isStep">
+                      <q-separator class="pw-insp-rule" />
+
+                      <div class="pw-insp-section">
+                        <div class="section-label">Edit</div>
+                        <q-input
+                          v-model="stepData!.prompt"
+                          label="Prompt (Jinja2)"
+                          type="textarea"
+                          autogrow
+                          dense
+                          filled
+                          dark
+                          data-test="pw-step-prompt"
+                        />
+                        <div class="pw-insp-eyebrow q-mt-sm">Tool groups</div>
+                        <div class="row items-center q-gutter-x-xs q-gutter-y-xs q-mt-xs">
+                          <q-chip
+                            v-for="(g, i) in stepData!.toolGroups"
+                            :key="g + i"
+                            dense
+                            removable
+                            :aria-label="`Remove the ${g} tool group`"
+                            class="pw-insp-chip"
+                            @remove="removeToolGroup(i)"
+                            @click.stop
+                          >
+                            {{ g }}
+                          </q-chip>
+                          <span v-if="stepData!.toolGroups.length === 0" class="pw-insp-none">none</span>
+                          <q-input
+                            v-model="newToolGroup"
+                            label="Add"
+                            dense
+                            filled
+                            dark
+                            style="width: 96px"
+                            data-test="pw-step-toolgroup"
+                            @keyup.enter="addToolGroup"
+                          />
+                          <q-btn
+                            dense
+                            flat
+                            round
+                            size="sm"
+                            icon="add"
+                            aria-label="Add tool group"
+                            @click="addToolGroup"
+                            data-test="pw-step-toolgroup-add"
+                          />
+                        </div>
+                      </div>
+
+                      <q-separator class="pw-insp-rule" />
+
+                      <div class="pw-insp-section">
+                        <div class="section-label">Run</div>
+                        <div class="row items-center q-gutter-sm">
+                          <q-btn
+                            label="Simulate run"
+                            icon="play_arrow"
+                            dense
+                            flat
+                            :loading="simulating"
+                            @click="doSimulate"
+                            data-test="pw-inspector-simulate"
+                          />
+                          <q-badge
+                            v-if="selectedSimStatus"
+                            :color="selectedSimStatus === 'completed' ? 'positive' : 'negative'"
+                            :label="selectedSimStatus"
+                          />
+                          <span
+                            v-if="selectedSimDuration !== null"
+                            class="text-caption text-grey-5"
+                            style="font-variant-numeric: tabular-nums"
+                            >{{ selectedSimDuration }}ms</span
+                          >
+                          <span v-if="!selectedSimStatus" class="pw-insp-none">not run yet</span>
+                        </div>
+                      </div>
+                    </template>
+                  </q-scroll-area>
+                </aside>
+                <div v-else class="pw-no-selection" data-test="pw-no-selection">
+                  Select a step or the goal to edit it.
+                </div>
+                <div v-if="dropNote" class="pw-drop-note" data-test="pw-drop-note">{{ dropNote }}</div>
+              </div>
+
+          </SectionCard>
+        </template>
+
+        <!-- The rail's panel is the workspace view of this route: what is loaded here, what has run,
+             and where the model and trust settings live. The pane's own forms stay mounted beside the
+             shell and keep their hooks, so nothing reachable before is unreachable now. -->
+        <div class="pw-rail-body">
+          <template v-if="shellRail === 'pack'">
+            <div class="grp">
+              <div class="grp__h">Source</div>
+              <div class="kv">
+                <span>{{ sourceKindLabel }}</span>
+                <b>{{ sourceLocation || 'not set' }}</b>
+              </div>
+              <div v-if="discovered" class="kv">
+                <span>documents</span>
+                <b>{{ discoveredCount }} · {{ discovered.sourceType }}</b>
+              </div>
+              <div v-if="extracted" class="kv">
+                <span>extracted process</span>
+                <b>{{ extracted.length }} chars</b>
+              </div>
+            </div>
+
+            <div class="grp">
+              <div class="grp__h">Flow model</div>
+              <div class="kv"><span>steps</span><b>{{ steps.length }}</b></div>
+              <div class="kv"><span>goal</span><b>{{ goal ? goal.name : 'none yet' }}</b></div>
+              <div data-test="pw-rail-steps">
+                <div v-for="s in steps" :key="s.name" class="entry">
+                  <span class="entry__sw entry__sw--step"><i class="material-icons">bolt</i></span>
+                  <span class="entry__t">
+                    <b>{{ s.name }}</b>
+                    <span>{{ s.inputTypeNames.join(', ') || 'no inputs' }} → {{ s.outputTypeName }}</span>
+                  </span>
+                </div>
+                <div v-if="steps.length === 0" class="note">
+                  No steps yet. Generate a flow from the blueprint to populate the graph.
+                </div>
+              </div>
+            </div>
+
+            <div class="grp">
+              <div class="grp__h">Published skills</div>
+              <div v-for="s in skills" :key="s.name" class="entry">
+                <span class="entry__sw entry__sw--skill"><i class="material-icons">menu_book</i></span>
+                <span class="entry__t">
+                  <b>{{ s.name }}</b>
+                  <span>{{ s.scripts }} scripts · {{ s.description || 'no description' }}</span>
+                </span>
+              </div>
+              <div v-if="skills.length === 0" class="note">
+                No published skills to list. Set SMITH_STUDIO_SKILLS_DIR to a directory of published
+                skills.
+              </div>
+            </div>
+          </template>
+
+          <template v-else-if="shellRail === 'runs'">
+            <div class="grp">
+              <div class="grp__h">Simulated runs</div>
+              <div v-if="!simResult" class="note" data-test="pw-rail-no-runs">
+                No run recorded in this session. A simulated run reports its plan, per-step duration and
+                the goal output here.
+              </div>
+              <div v-else data-test="pw-rail-run">
+                <div class="hist">
+                  <span
+                    class="hist__i"
+                    :style="{ background: simResult.success ? 'var(--p-go-soft)' : 'var(--p-hot-soft)' }"
+                  >
+                    <q-icon
+                      :name="simResult.success ? 'task_alt' : 'report'"
+                      size="20px"
+                      :color="simResult.success ? 'positive' : 'negative'"
+                      style="margin-top: 13px"
+                    />
+                  </span>
+                  <span class="hist__m">
+                    <p>{{ simResult.success ? 'Run succeeded' : 'Run failed' }}</p>
+                    <span>{{ simResult.steps.length }} steps</span>
+                  </span>
+                </div>
+                <div v-if="simResult.error" class="text-negative text-caption q-mt-xs">
+                  {{ simResult.error }}
+                </div>
+                <div class="grp grp--nested">
+                  <div class="grp__h">Steps</div>
+                  <div
+                    v-for="(s, i) in simResult.steps"
+                    :key="i"
+                    class="kv"
+                    :class="s.status === 'failed' ? 'text-negative' : ''"
+                  >
+                    <span>{{ s.name }}</span>
+                    <b>{{ s.durationMs }}ms · {{ s.status }}</b>
                   </div>
                 </div>
-                <q-input
-                  v-model="stepData.prompt"
-                  label="Prompt (Jinja2)"
-                  type="textarea"
-                  autogrow
-                  dense
-                  class="q-mt-sm"
-                  data-test="pw-step-prompt"
-                />
-              </template>
-              <template v-else-if="goalData">
-                <q-input v-model="goalData.name" label="Name" dense />
-                <q-input v-model="goalData.description" label="Description" dense class="q-mt-sm" />
-                <q-input v-model="goalData.outputTypeName" label="Output type" dense class="q-mt-sm" />
-              </template>
-            </q-card>
-            <div v-else class="text-grey-6 text-caption" data-test="pw-no-selection">
-              Select a step or the goal to edit it.
+              </div>
             </div>
-          </div>
-      </SectionCard>
 
-      <!-- 4. Simulate + Publish -->
-      <SectionCard title="Simulate &amp; publish" icon="play_arrow">
+            <div class="grp">
+              <div class="grp__h">Document discoveries</div>
+              <div v-for="(d, i) in discoveries" :key="i" class="entry">
+                <span class="entry__sw entry__sw--doc"><i class="material-icons">folder_open</i></span>
+                <span class="entry__t">
+                  <b class="ellipsis">{{ d.location }}</b>
+                  <span>{{ d.sourceType }} · {{ d.docCount }} docs</span>
+                </span>
+              </div>
+              <div v-if="discoveries.length === 0" class="note">No discoveries recorded yet.</div>
+            </div>
+          </template>
+
+          <template v-else>
+            <div class="grp">
+              <div class="grp__h">Model layer</div>
+              <div class="kv"><span>generation</span><b>{{ techniqueLabel }}</b></div>
+              <div class="kv"><span>model</span><b>{{ selectedModel || 'endpoint default' }}</b></div>
+              <div class="note">
+                The endpoint and its roles are configured once for every pane rather than duplicated
+                here.
+              </div>
+              <router-link to="/storage" class="pw-rail-link" data-test="pw-rail-storage">
+                <span class="entry__sw entry__sw--link"><i class="material-icons">dns</i></span>
+                <span class="entry__t">
+                  <b>Storage and model settings</b>
+                  <span>endpoint, embedding roles, trace backend</span>
+                </span>
+                <i class="material-icons entry__go">near_me</i>
+              </router-link>
+            </div>
+
+            <div class="grp">
+              <div class="grp__h">Trust</div>
+              <div class="note">
+                Which tool groups a run may call is set by the trust tier, shared with the other panes.
+              </div>
+              <router-link to="/trust" class="pw-rail-link" data-test="pw-rail-trust">
+                <span class="entry__sw entry__sw--link"><i class="material-icons">shield</i></span>
+                <span class="entry__t">
+                  <b>Trust tier</b>
+                  <span>which tool groups an agent may call</span>
+                </span>
+                <i class="material-icons entry__go">near_me</i>
+              </router-link>
+            </div>
+          </template>
+        </div>
+
+        <template #footer>
+          <div class="kv" data-test="pw-rail-foot">
+            <span>graph</span>
+            <b>{{ nodes.length }} nodes · {{ edges.length }} links</b>
+          </div>
+        </template>
+
+        <template #rail-foot>
+          <button
+            class="studio-rail__b"
+            aria-label="Simulate and publish"
+            data-test="pw-rail-publish"
+            @click="openPanel('publish')"
+          >
+            <i class="material-icons">play_arrow</i>
+            <q-tooltip anchor="center right" self="center left" :offset="[10, 0]">
+              Simulate and publish
+            </q-tooltip>
+          </button>
+        </template>
+      </WorkspaceShell>
+
+      <!-- 4. Simulate + Publish — a panel opened over the surface -->
+      <SectionCard
+        v-show="panel === 'publish'"
+        class="studio-panel studio-panel--wide"
+        title="Simulate &amp; publish"
+        icon="play_arrow"
+        data-test="pw-panel-publish"
+      >
+        <template #actions>
+          <q-btn
+            dense
+            flat
+            round
+            size="sm"
+            icon="close"
+            aria-label="Close the publish panel"
+            @click="panel = null"
+            data-test="pw-panel-publish-close"
+          />
+        </template>
         <div class="row q-col-gutter-md items-center">
           <div class="col" style="min-width: 280px; flex: 1">
             <q-input
@@ -431,6 +917,28 @@
           </div>
         </div>
 
+        <div class="section-label q-mt-md">Skills</div>
+        <div data-test="pw-skills">
+          <div v-if="skills.length === 0" class="text-grey-6 text-caption">
+            No published skills to list. Set SMITH_STUDIO_SKILLS_DIR to a directory of published
+            skills.
+          </div>
+          <div
+            v-for="s in skills"
+            :key="s.name"
+            class="row items-center no-wrap q-py-xs pw-lib-row"
+            data-test="pw-skill"
+          >
+            <q-icon name="auto_awesome" size="16px" class="q-mr-sm text-grey-6" />
+            <div class="col">
+              <div class="text-caption">
+                {{ s.name }} <span class="text-grey-6">· {{ s.scripts }} scripts</span>
+              </div>
+              <div class="text-caption text-grey-6 ellipsis">{{ s.description }}</div>
+            </div>
+          </div>
+        </div>
+
         <div class="section-label q-mt-md">Import</div>
         <div class="row q-col-gutter-md items-center">
           <div class="col" style="min-width: 280px; flex: 1">
@@ -459,20 +967,39 @@
           Imported pack '{{ importResult }}'.
         </div>
       </SectionCard>
+
+        <!-- What the surface keeps room for: the two panels, opened over the canvas rather than
+             stacked above and below it. -->
+        <div class="studio-tabs" data-test="pw-tabs">
+          <q-btn
+            v-for="t in surfacePanels"
+            :key="t.key"
+            size="sm"
+            dense
+            no-caps
+            :outline="panel !== t.key"
+            :color="panel === t.key ? 'primary' : undefined"
+            :icon="t.icon"
+            :label="t.label"
+            :data-test="`pw-tab-${t.key}`"
+            @click="openPanel(t.key)"
+          />
+        </div>
+      </div>
     </div>
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Handle, Position, useVueFlow, VueFlow } from '@vue-flow/core'
-import type { Connection } from '@vue-flow/core'
 
 import EmptyState from '../components/EmptyState.vue'
 import ModelRunTimer from '../components/ModelRunTimer.vue'
 import ModelSelect from '../components/ModelSelect.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SectionCard from '../components/SectionCard.vue'
+import WorkspaceShell, { type RailId } from '../components/WorkspaceShell.vue'
 import {
   compose,
   discover,
@@ -481,6 +1008,7 @@ import {
   generate,
   importPack,
   listDiscoveries,
+  listSkills,
   listSources,
   listStoredPacks,
   loadStoredPack,
@@ -488,30 +1016,36 @@ import {
   simulate,
 } from '../api/client'
 import { isModelNotConfigured } from '../api/types'
+import { useDropLoad } from '../composables/useDropLoad'
 import type {
   ComposeResponse,
   DiscoveryRecord,
   DiscoverResponse,
   GenerateRequest,
   SimulateResponse,
+  SkillInfo,
   SourceInfo,
   StoredPackInfo,
 } from '../api/types'
 import {
   assemblePack,
-  isValidConnection,
   layoutFlow,
-  nodeEdgeColors,
   packToNodes,
-  styleEdges,
   type ComposeGoal,
   type ComposeStep,
 } from '../compose/model'
+import {
+  useCanvasMaximise,
+  useCanvasSurface,
+  useComposeCanvas,
+  useSurfacePanels,
+} from '../composables/useComposeCanvas'
+import { saveToDisk } from '../composables/usePackFiles'
+import { errorMessage } from '../workspace/errors'
 
 const DEFAULT_DOCS_PATH =
   '/home/wantez/source/github/TauricResearch/TradingAgents/docs/business'
 
-// ---- Blueprint input ----
 const sourceKinds = [
   { label: 'Docs path', value: 'path' },
   { label: 'Repo URL', value: 'url' },
@@ -535,18 +1069,122 @@ const extracting = ref(false)
 const extractError = ref<string | null>(null)
 const extracted = ref<string | null>(null)
 
-// ---- Generation ----
 const generating = ref(false)
 const genError = ref<string | null>(null)
 
-// ---- Flow state (Vue Flow nodes are the source of truth) ----
 const nodes = ref<any[]>([])
 const edges = ref<any[]>([])
 const selected = ref<any>(null)
-const { fitView, nodes: flowNodes } = useVueFlow()
+const { fitView, nodes: flowNodes, viewport, zoomIn, zoomOut } = useVueFlow()
 
 async function doFitView(): Promise<void> {
   await fitView({ padding: 0.12, duration: 300 })
+}
+
+/** The readout is the live zoom, so it says what the canvas is at rather than what was last clicked. */
+const zoomPct = computed(() => Math.round((viewport.value?.zoom ?? 1) * 100))
+
+function doZoomIn(): void {
+  void zoomIn()
+}
+
+function doZoomOut(): void {
+  void zoomOut()
+}
+
+/**
+ * The pane's supporting inputs arrive over the canvas instead of stacked above it, so reaching a field
+ * never moves the flow. One panel is open at a time, and the canvas keeps its rect underneath either
+ * way. The toggle mechanism is shared with the compose pane (useSurfacePanels); which panels float
+ * here is this pane's own list.
+ */
+const { panel, openPanel } = useSurfacePanels()
+const surfacePanels = [
+  { key: 'blueprint', label: 'Blueprint', icon: 'description' },
+  { key: 'publish', label: 'Simulate & publish', icon: 'play_arrow' },
+]
+
+/**
+ * The shell's rail state, owned here rather than inside the component so the pane keeps deciding what
+ * its own Escape closes. The shell answers an Escape that reaches its root; a focused node is the
+ * innermost thing and answers the key first, which is why the pane keeps its own listener too.
+ */
+const shellRail = ref<RailId>('pack')
+const shellOpen = ref(false)
+
+function setRail(rail: RailId): void {
+  shellRail.value = rail
+}
+
+function setShellOpen(open: boolean): void {
+  shellOpen.value = open
+}
+
+/**
+ * The shell closes only on an Escape whose focus sits on its own root, so opening a panel moves focus
+ * there. Without this nothing in the pane is ever the shell, and Escape would keep meaning "close the
+ * inspector" even with no inspector open. `preventScroll` because a tall pane must not jump when its
+ * panel opens.
+ */
+const shell = ref<{ $el: HTMLElement } | null>(null)
+
+watch(shellOpen, (open) => {
+  const el = shell.value?.$el
+  if (open && el && typeof el.focus === 'function') el.focus({ preventScroll: true })
+})
+
+/** Focus returns here once the panel is gone — the surface the user was working on. */
+const canvasHost = ref<HTMLElement | null>(null)
+
+/** Labels for the rail's readouts, taken from the option lists the blueprint form already offers. */
+const sourceKindLabel = computed(
+  () => sourceKinds.find((k) => k.value === sourceKind.value)?.label ?? sourceKind.value,
+)
+const techniqueLabel = computed(
+  () => techniqueOptions.find((t) => t.value === technique.value)?.label ?? technique.value,
+)
+/** Where this workspace reads its documents from — whichever source mode is selected. */
+const sourceLocation = computed(() =>
+  sourceKind.value === 'path'
+    ? pathInput.value
+    : sourceKind.value === 'url'
+      ? urlInput.value
+      : textInput.value,
+)
+const discoveredCount = computed(() => Object.keys(discovered.value?.docs ?? {}).length)
+
+/**
+ * Maximising hands the canvas the whole window. The pane keeps its layout underneath, so restoring
+ * returns the flow to the region it came from. The maximise/refit mechanism is shared with the
+ * compose pane (useCanvasMaximise) — the re-frame waits two animation frames for the observer that
+ * notices the box change.
+ */
+const { maximised, refit: refitAfterResize, setMaximised } = useCanvasMaximise()
+
+// A dragged window fires a resize per frame; one fit when the drag settles beats an animation per frame.
+let refitTimer: ReturnType<typeof setTimeout> | undefined
+function onRegionResize(): void {
+  clearTimeout(refitTimer)
+  refitTimer = setTimeout(refitAfterResize, 120)
+}
+
+// Escape is the dismissal a floating surface is expected to answer to; the buttons stay for pointer
+// users and for the case where focus sits inside the canvas. It closes the innermost thing first —
+// the inspector while a node is focused, otherwise the panel it was opened from. The listener
+// registration itself is shared with the compose pane (useCanvasSurface); its meaning stays here.
+useCanvasSurface({ onEscape, onResize: onRegionResize })
+onUnmounted(() => {
+  clearTimeout(refitTimer)
+  clearTimeout(dropNoteTimer)
+})
+function onEscape(e: KeyboardEvent): void {
+  if (e.key !== 'Escape') return
+  if (selected.value) {
+    selected.value = null
+    return
+  }
+  panel.value = null
+  setMaximised(false)
 }
 
 /**
@@ -579,6 +1217,30 @@ function fitWhenMeasured(): void {
   requestAnimationFrame(check)
 }
 
+/**
+ * The ground under the flow. Vue Flow's own viewport transform is what moves the nodes, so reading it
+ * back and folding it into the wash's background-position makes the two move together; scaling the dot
+ * pitch with the zoom keeps the grain at one apparent size however far out the graph is viewed.
+ */
+const GROUND_PITCH = 28
+const groundStyle = computed(() => {
+  const z = viewport.value?.zoom ?? 1
+  return {
+    backgroundPosition: `0 0, ${viewport.value?.x ?? 0}px ${viewport.value?.y ?? 0}px`,
+    backgroundSize: `100% 100%, ${Math.round(GROUND_PITCH * z)}px ${Math.round(GROUND_PITCH * z)}px`,
+  }
+})
+
+/** Which of the two grounds is showing: dots, or the ruled grid the toggle swaps to. */
+const grain = ref(false)
+
+/**
+ * What each port colour on this canvas means. Both ends of every edge are a domain type here — the
+ * handles carry the type name — so the legend names the one kind the surface actually draws rather
+ * than inventing kinds it does not have.
+ */
+const LEGEND = [{ label: 'Domain type', kind: 'type', color: 'var(--t-any)' }]
+
 const goalNode = computed(() => (nodes.value as any[]).find((n) => n.type === 'goal') ?? null)
 const goal = computed<ComposeGoal | null>(() =>
   goalNode.value ? (goalNode.value.data as ComposeGoal) : null,
@@ -593,50 +1255,100 @@ const goalData = computed<ComposeGoal | null>(() =>
   selected.value?.type === 'goal' ? (selected.value.data as ComposeGoal) : null,
 )
 
-function onNodeClick({ node }: { node: any }) {
-  selected.value = node
-}
+// The inspector edits whichever node is focused. Both node kinds carry name/description/output type,
+// so the Detail section binds three write-through props rather than one record: a computed object
+// would be re-derived on every keystroke, and Vue's template narrowing does not reach through it.
+const isStep = computed(() => stepData.value !== null)
+const detailModel = computed<ComposeStep | ComposeGoal | null>(() => stepData.value ?? goalData.value)
+const kindLabel = computed(() => (isStep.value ? 'Step' : 'Goal'))
+const selectedName = computed(() => detailModel.value?.name ?? '')
+const outputType = computed(() => detailModel.value?.outputTypeName ?? '')
 
-function clearFocus() {
-  selected.value = null
-}
-
-// ---- Edge coloring ----
-// The focused step's in-edges are green and its out-edges red; with nothing focused every edge
-// carries its producer's identity color, so a step's fan-out is traceable by eye.
-const focusedId = computed<string | null>(() => selected.value?.id ?? null)
-const edgeColors = computed(() => nodeEdgeColors(nodes.value))
-const renderedEdges = computed(() => styleEdges(edges.value, nodes.value, focusedId.value))
-
-/**
- * The step box's border carries the color of the lines leaving it, which is what keys the edge
- * colors. A custom property rather than a border so the simulation highlight can still win.
- */
-function stepBoxStyle(id: string): Record<string, string> {
-  return { '--step-color': edgeColors.value[id] }
-}
-
-/**
- * Spreads the handles one side of a step is carrying down that side. Vue Flow parks every handle on
- * an edge at the same midpoint, so on a step with several inputs only one of them could be grabbed.
- */
-function handleSlot(index: number, types: readonly string[]): Record<string, string> {
-  return { top: `${(((index + 1) * 100) / (types.length + 1)).toFixed(2)}%` }
-}
-
-function onValidConnection(connection: Connection): boolean {
-  return isValidConnection(connection.sourceHandle ?? null, connection.targetHandle ?? null)
-}
-function onConnect(connection: Connection): void {
-  if (!isValidConnection(connection.sourceHandle ?? null, connection.targetHandle ?? null)) return
-  edges.value.push({
-    id: `${connection.source}-${connection.sourceHandle}-${connection.target}-${connection.targetHandle}`,
-    source: connection.source,
-    target: connection.target,
-    sourceHandle: connection.sourceHandle ?? undefined,
-    targetHandle: connection.targetHandle ?? undefined,
+function field<K extends keyof ComposeStep & keyof ComposeGoal>(key: K) {
+  return computed({
+    get: () => detailModel.value?.[key] ?? '',
+    set: (value: string) => {
+      const data = detailModel.value
+      if (data) (data[key] as string) = value
+    },
   })
 }
+const detailName = field('name')
+const detailDescription = field('description')
+const detailOutputType = field('outputTypeName')
+
+/**
+ * Who feeds each of the focused node's inputs, read off the drawn edges where they exist and off the
+ * type names otherwise. Edges are only a visual aid here — the type names are what GOAP plans with —
+ * so an input with no edge still reports its producer rather than reading as unwired.
+ */
+const inputWiring = computed<{ type: string; produced: boolean; producers: string[] }[]>(() => {
+  const data = detailModel.value
+  if (!data) return []
+  const ins = isStep.value ? (data as ComposeStep).inputTypeNames : []
+  const id = selected.value?.id
+  return ins.map((type) => {
+    const viaEdges = nodes.value
+      .filter(
+        (n: any) =>
+          n.id !== id &&
+          edges.value.some(
+            (e: any) => e.target === id && e.targetHandle === `in:${type}` && e.source === n.id,
+          ),
+      )
+      .map(labelOf)
+    const byType = nodes.value
+      .filter((n: any) => n.id !== id && n.data?.outputTypeName === type)
+      .map(labelOf)
+    const producers = viaEdges.length > 0 ? viaEdges : byType
+    return { type, produced: producers.length > 0, producers }
+  })
+})
+
+/** Which steps take the focused node's output, including the goal. */
+const consumers = computed<string[]>(() => {
+  const data = detailModel.value
+  if (!data || !outputType.value) return []
+  const id = selected.value?.id
+  return nodes.value
+    .filter(
+      (n: any) =>
+        n.id !== id &&
+        (n.type === 'goal'
+          ? n.data?.outputTypeName === outputType.value
+          : (n.data?.inputTypeNames ?? []).includes(outputType.value)),
+    )
+    .map(labelOf)
+})
+
+function labelOf(n: any): string {
+  return n.type === 'goal' ? `${n.data?.name ?? n.id} (goal)` : n.data?.name ?? n.id
+}
+
+const newToolGroup = ref('')
+function addToolGroup() {
+  const g = newToolGroup.value.trim()
+  const data = stepData.value
+  if (!g || !data) return
+  if (!data.toolGroups.includes(g)) data.toolGroups.push(g)
+  newToolGroup.value = ''
+}
+function removeToolGroup(index: number) {
+  stepData.value?.toolGroups.splice(index, 1)
+}
+
+// ---- Shared canvas mechanics (edge coloring, card styles, focus, type-checked edges) ----
+const {
+  renderedEdges,
+  stepBoxStyle,
+  handleSlot,
+  stepCategory,
+  onValidConnection,
+  onConnect,
+  onNodeClick,
+  clearFocus,
+} = useComposeCanvas(nodes, edges, selected)
+
 const newInputType = ref('')
 function addInputType() {
   const t = newInputType.value.trim()
@@ -649,7 +1361,6 @@ function removeInputType(t: string) {
   if (stepData.value) stepData.value.inputTypeNames = stepData.value.inputTypeNames.filter((x) => x !== t)
 }
 
-// ---- Simulate ----
 const simulating = ref(false)
 const simResult = ref<SimulateResponse | null>(null)
 const simInput = ref('')
@@ -659,7 +1370,34 @@ function simStatus(name: string): string {
   return s ? s.status : ''
 }
 
-// ---- Publish ----
+/**
+ * The card's state pill. The status is whatever the simulate endpoint reported for this step, so the
+ * only reading done here is which word fits in a nine-pixel space; an unrecognised status still shows
+ * itself rather than being dropped, because inventing a name for it would hide what the run said.
+ */
+function badgeText(status: string): string {
+  if (!status) return ''
+  return status === 'completed' ? 'done' : status
+}
+
+/**
+ * The progress rail's fill. A simulated run reports a terminal status and a duration per step and no
+ * partial progress at all, so the honest reading is binary: a step the run finished is full, anything
+ * else is empty. A live per-step fraction would need a progress source this pane does not have.
+ */
+function progWidth(status: string): string {
+  return status === 'completed' ? '100%' : '0%'
+}
+
+/** The focused step's own line in the last simulated run, for the inspector's Run section. */
+const selectedSimStep = computed(() => {
+  const name = stepData.value?.name
+  if (!name || !simResult.value) return null
+  return simResult.value.steps.find((x) => x.name === name) ?? null
+})
+const selectedSimStatus = computed(() => selectedSimStep.value?.status ?? '')
+const selectedSimDuration = computed<number | null>(() => selectedSimStep.value?.durationMs ?? null)
+
 const sources = ref<SourceInfo[]>([])
 const publishSource = ref('')
 const sourceOptions = computed(() => sources.value.map((s) => s.uri))
@@ -670,12 +1408,12 @@ const saveError = ref<string | null>(null)
 const saveResult = ref<string | null>(null)
 const storedPacks = ref<StoredPackInfo[]>([])
 const discoveries = ref<DiscoveryRecord[]>([])
+const skills = ref<SkillInfo[]>([])
 const importPath = ref('')
 const importing = ref(false)
 const importResult = ref<string | null>(null)
 const importError = ref<string | null>(null)
 
-// ---- Progress stages ----
 type StageState = 'pending' | 'active' | 'done'
 const stages = computed(() => {
   const s: { key: string; label: string; state: StageState }[] = [
@@ -709,7 +1447,7 @@ async function doLoad() {
       }
     }
   } catch (e) {
-    loadError.value = e instanceof Error ? e.message : String(e)
+    loadError.value = errorMessage(e)
   } finally {
     loading.value = false
   }
@@ -731,7 +1469,7 @@ async function doExtract() {
       extracted.value = res.description
     }
   } catch (e) {
-    extractError.value = e instanceof Error ? e.message : String(e)
+    extractError.value = errorMessage(e)
   } finally {
     extracting.value = false
   }
@@ -767,7 +1505,7 @@ async function doGenerate() {
       fitWhenMeasured()
     }
   } catch (e) {
-    genError.value = e instanceof Error ? e.message : String(e)
+    genError.value = errorMessage(e)
   } finally {
     generating.value = false
   }
@@ -788,7 +1526,7 @@ async function doSimulate() {
       simResult.value = { success: false, output: null, error: res.error, errorCode: res.errorCode, steps: [] }
     }
   } catch (e) {
-    simResult.value = { success: false, output: null, error: e instanceof Error ? e.message : String(e), errorCode: null, steps: [] }
+    simResult.value = { success: false, output: null, error: errorMessage(e), errorCode: null, steps: [] }
   } finally {
     simulating.value = false
   }
@@ -813,7 +1551,7 @@ async function doPublish() {
       publishResult.value = res
     }
   } catch (e) {
-    publishError.value = e instanceof Error ? e.message : String(e)
+    publishError.value = errorMessage(e)
   }
 }
 
@@ -830,7 +1568,7 @@ async function doSave() {
       await refreshLibrary()
     }
   } catch (e) {
-    saveError.value = e instanceof Error ? e.message : String(e)
+    saveError.value = errorMessage(e)
   }
 }
 
@@ -848,7 +1586,7 @@ async function doLoadStored(name: string) {
     selected.value = null
     fitWhenMeasured()
   } catch (e) {
-    saveError.value = e instanceof Error ? e.message : String(e)
+    saveError.value = errorMessage(e)
   }
 }
 
@@ -857,18 +1595,57 @@ async function doDownload(name: string) {
   saveError.value = null
   try {
     const blob = await downloadPackZip(name)
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${name}.zip`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
+    saveToDisk(`${name}.zip`, blob)
   } catch (e) {
-    saveError.value = e instanceof Error ? e.message : String(e)
+    saveError.value = errorMessage(e)
   }
 }
+
+/**
+ * Dropping a document onto the canvas fills the blueprint path rather than inventing a second load
+ * route: the browser hands over only a file's name, and this workspace loads from a server path, so
+ * what lands in the field is the name the Load-docs stage would otherwise have been typed. The drop
+ * point is resolved by the shared composable and unused here — a path names nothing to place on the
+ * graph. The notice dismisses itself because it confirms an input that is already showing its new
+ * value; leaving it up would be a second statement of the same fact.
+ */
+const BLUEPRINT_DOC = /\.(md|markdown|txt|json|ya?ml)$/i
+const dropNote = ref<string | null>(null)
+let dropNoteTimer: ReturnType<typeof setTimeout> | undefined
+
+function noteDrop(text: string): void {
+  dropNote.value = text
+  clearTimeout(dropNoteTimer)
+  dropNoteTimer = setTimeout(() => (dropNote.value = null), 2500)
+}
+
+function droppedPath(event: DragEvent): string | null {
+  const file = event.dataTransfer?.files?.[0]
+  if (file) return file.name
+  // A directory arrives as one entry with no name, so it is read from the URI list instead.
+  const uri = (event.dataTransfer?.getData('text/uri-list') || event.dataTransfer?.getData('text/plain') || '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => line.startsWith('file:') || line.startsWith('/'))
+  if (!uri) return null
+  return uri.startsWith('file:') ? decodeURIComponent(uri.slice('file:///'.length).replace(/^\/?/, '/')) : uri
+}
+
+function onCanvasDrop(at: { x: number; y: number }, event: DragEvent): void {
+  void at
+  const path = droppedPath(event)
+  if (!path) return
+  if (BLUEPRINT_DOC.test(path)) {
+    sourceKind.value = 'path'
+    pathInput.value = path
+    noteDrop(`Blueprint docs set to ${path}`)
+    return
+  }
+  importPath.value = path
+  noteDrop(`Pack directory set to ${path}`)
+}
+
+const { onDragOver, onDrop } = useDropLoad(onCanvasDrop)
 
 async function doImport() {
   importError.value = null
@@ -885,7 +1662,7 @@ async function doImport() {
       await refreshLibrary()
     }
   } catch (e) {
-    importError.value = e instanceof Error ? e.message : String(e)
+    importError.value = errorMessage(e)
   } finally {
     importing.value = false
   }
@@ -901,6 +1678,11 @@ async function refreshLibrary() {
     discoveries.value = await listDiscoveries()
   } catch {
     discoveries.value = []
+  }
+  try {
+    skills.value = await listSkills()
+  } catch {
+    skills.value = []
   }
 }
 
@@ -935,45 +1717,277 @@ onMounted(async () => {
   border-radius: 6px;
 }
 
+/* The inspector is dev-tool chrome: it floats over the flow inside the canvas's own clip, so opening
+   it moves nothing and grows no document. It docks top-right beside the work rather than centred over
+   it — centring put it across the middle row of cards. The top offset clears the corner tools that
+   share that edge (the same clearance the compose pane's panels take), and the height leaves the same
+   margin at the bottom, so its scroll ends above the zoom cluster. z-index sits above a panel (6)
+   because a focused node outranks a supporting form, and the two are open at once. */
+.pw-inspector {
+  position: absolute;
+  top: 52px;
+  right: 10px;
+  width: min(340px, 46%);
+  max-height: calc(100% - 96px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 7;
+  background: var(--surface-2, #172033);
+  border: 1px solid var(--border, #2b3a4f);
+  border-radius: 10px;
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.45);
+  animation: pw-inslide 170ms var(--ease, ease);
+}
+
+@keyframes pw-inslide {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pw-inspector {
+    animation: none;
+  }
+}
+
+/* A panel already occupies this side, so the inspector takes the room left of it instead of covering
+   it — both stay readable at the same time. */
+.pw-inspector--wide {
+  left: 10px;
+  width: auto;
+}
+
+.pw-inspector__head {
+  gap: 8px;
+  padding: 6px 6px 6px 10px;
+  border-bottom: 1px solid var(--border, #2b3a4f);
+}
+
+.pw-inspector__kind {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-muted, #94a3b8);
+  padding: 2px 5px;
+  border: 1px solid var(--border, #2b3a4f);
+  border-radius: 4px;
+  flex: none;
+}
+
+.pw-inspector__title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-strong, #e2e8f0);
+  min-width: 0;
+}
+
+.pw-inspector__body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.pw-insp-section {
+  padding: 10px;
+}
+
+.pw-insp-rule {
+  opacity: 1;
+}
+
+/* The eyebrow under a section heading — smaller and dimmer than .section-label, so the two read as a
+   hierarchy rather than two headings. */
+.pw-insp-eyebrow {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted, #94a3b8);
+}
+
+.pw-insp-ref {
+  font-size: 10px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  padding-left: 2px;
+}
+
+.pw-insp-none {
+  font-size: 10px;
+  color: var(--text-muted, #94a3b8);
+}
+
+.pw-insp-chip {
+  margin: 0 4px 2px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What to do next, parked above the zoom cluster in the canvas's bottom-left corner — where the
+   inspector sits once a node is focused, so the hint yields the space to it. */
+.pw-no-selection {
+  position: absolute;
+  left: 12px;
+  bottom: 96px;
+  z-index: 4;
+  font-size: 11px;
+  color: var(--text-muted, #94a3b8);
+}
+
+/* The drop confirmation takes the hint's corner for as long as it shows. */
+.pw-drop-note {
+  position: absolute;
+  left: 12px;
+  bottom: 96px;
+  z-index: 5;
+  padding: 3px 9px;
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-2, #101826) 82%, transparent);
+  backdrop-filter: blur(6px);
+  font-family: var(--font-mono, ui-monospace);
+  font-size: 10.5px;
+  color: var(--text-secondary, #cbd5e1);
+  opacity: 0.9;
+}
+
+/* The rail's panel body. shell.css owns the chrome (.grp, .entry, .hist); these are the rows this pane
+   states inside that chrome — a key/value line, an empty-state note, and the links out to the panes
+   that own settings. */
+.pw-rail-body {
+  font-size: 12px;
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+  padding: 2px 0;
+}
+.kv > span {
+  color: var(--text-muted, #94a3b8);
+}
+.kv > b {
+  font-family: var(--font-mono, ui-monospace);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-strong, #e2e8f0);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  font-size: 11.5px;
+  color: var(--text-muted, #94a3b8);
+  line-height: 1.5;
+  border-left: 2px solid var(--border, #2b3a4f);
+  padding-left: 9px;
+  margin: 4px 0;
+}
+
+.grp--nested {
+  margin-top: 8px;
+}
+
+.pw-rail-body .entry {
+  cursor: default;
+}
+
+/* The settings links leave the route rather than duplicating its controls, so they read as navigation
+   rather than as another entry in a list. */
+.pw-rail-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  margin-top: 6px;
+  border-radius: 9px;
+  border: 1px solid var(--border, #2b3a4f);
+  color: inherit;
+  text-decoration: none;
+  transition: all 120ms var(--ease, ease);
+}
+.pw-rail-link:hover {
+  background: rgba(148, 163, 184, 0.08);
+  border-color: rgba(148, 163, 184, 0.4);
+}
+.pw-rail-link .entry__go {
+  opacity: 1;
+}
+
+.entry__sw--step {
+  background: color-mix(in srgb, var(--q-primary) 18%, transparent);
+  color: var(--q-primary);
+}
+.entry__sw--skill {
+  background: color-mix(in srgb, var(--p-go, #4ade80) 18%, transparent);
+  color: var(--p-go, #4ade80);
+}
+.entry__sw--doc,
+.entry__sw--link {
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-secondary, #cbd5e1);
+}
+
+/* A panel opens below the canvas's corner tools rather than over them. The card head and the body's
+   padding put that tool cluster 107px into the region, and the restore control has to stay clickable
+   while a panel is up — the same clearance the compose pane's panels take. */
+.studio-region .studio-panel {
+  top: 112px;
+  max-height: calc(100% - 124px);
+}
+
+/* The canvas follows the window instead of pinning a height, so a taller browser is a taller flow. The
+   host is the card body's only child and carries the grown height down to the canvas. */
+.pw-canvas-host {
+  height: 100%;
+}
+
 .pw-canvas {
-  height: 560px;
+  height: 100%;
   border: 1px solid var(--border, #2b3a4f);
   border-radius: 8px;
   overflow: hidden;
-  background-color: var(--bg, #0f172a);
-  background-image: radial-gradient(circle, rgba(148, 163, 184, 0.18) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-color: var(--app-bg, #0f172a);
 }
-.compose-node {
-  min-width: 132px;
-  max-width: 220px;
-  background: var(--surface, #1e293b);
-  border: 1px solid var(--border, #2b3a4f);
-  border-radius: 8px;
-  padding: 8px 10px;
-  color: var(--text-strong, #e2e8f0);
-  font-size: 13px;
-  cursor: pointer;
+
+/* The ground wash (global.css `.studio-grid`) sits under the flow rather than as a background on it,
+   so its position can track the viewport without fighting Vue Flow's own transform. */
+.studio-grid {
+  z-index: 0;
 }
-.compose-node--step {
-  /* The box is outlined in the color of the edges it produces, so those edges are traceable.
-     Declared before --sim so a simulated step's highlight still owns the border. */
-  border-color: var(--step-color, var(--border, #2b3a4f));
+
+/* Bottom-left corner chrome: zoom readout above the legend, both quiet until touched. Placed here
+   rather than in tokens.css because this pane owns where its own corners are spent — the legend takes
+   bottom-left, which leaves bottom-right to the selection hint. */
+.studio-zoom {
+  bottom: 56px;
+  right: auto;
+  left: 12px;
+  top: auto;
 }
-.compose-node--goal {
-  border-color: var(--nav-active, #4f46e5);
-  background: color-mix(in srgb, var(--nav-active, #4f46e5) 18%, var(--surface, #1e293b));
-  box-shadow: 0 0 0 1px var(--nav-active, #4f46e5);
+/* The card anatomy itself is in global.css, shared with the Compose pane so the two canvases cannot
+   drift apart. Only what is this pane's own business is here. */
+
+/* The step's border stays the color of the edges it produces -- that is what makes a fan-out readable
+   -- and it has to win over the state colors global.css keys off data-state, hence the specificity.
+   Declared before --sim so a simulated step's highlight still owns the border. */
+.compose-node.node.compose-node--step {
+  border-color: var(--step-color, var(--border));
 }
-.compose-node--sim {
-  border-color: #26a69a;
-  box-shadow: 0 0 0 1px #26a69a;
+.compose-node.node.compose-node--goal {
+  border-color: var(--q-primary);
+  background: color-mix(in srgb, var(--q-primary) 18%, var(--surface));
+  box-shadow: 0 0 0 1px var(--q-primary);
 }
-.compose-node__title {
-  font-weight: 600;
-}
-.compose-node__meta {
-  color: var(--text-muted, #94a3b8);
-  font-size: 11px;
+.compose-node.node.compose-node--sim {
+  border-color: var(--sim-highlight);
+  box-shadow: 0 0 0 1px var(--sim-highlight);
 }
 </style>

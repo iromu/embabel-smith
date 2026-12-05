@@ -160,8 +160,6 @@ class CodeRiskValidatorTest {
 
 	private static final String SEMGREP_CLEAN = "{\"results\": [], \"errors\": []}";
 
-	// ------------------------------------------------------------------ initialization
-
 	@Test
 	void initDefault() {
 		CodeRiskValidator validator = new CodeRiskValidator();
@@ -179,8 +177,6 @@ class CodeRiskValidatorTest {
 		assertFalse(validator.isExcludeTests());
 		assertTrue(validator.isFailOnLow());
 	}
-
-	// ---------------------------------------------------------------------- discovery
 
 	@Test
 	void validateNoCodeFiles() throws IOException {
@@ -209,8 +205,6 @@ class CodeRiskValidatorTest {
 		assertEquals(1, bandit.recordedArgs.size());
 	}
 
-	// ------------------------------------------------------------------ missing tools
-
 	@Test
 	void validateNoToolsInstalled() throws IOException {
 		FakeTool bandit = new FakeTool();
@@ -238,8 +232,6 @@ class CodeRiskValidatorTest {
 		assertFalse(CodeRiskValidator.requireSemgrep("0"));
 		assertFalse(CodeRiskValidator.requireSemgrep("maybe"));
 	}
-
-	// ------------------------------------------------------------------------ bandit
 
 	@Test
 	void validateBanditClean() throws IOException {
@@ -368,8 +360,6 @@ class CodeRiskValidatorTest {
 		String exclude = bandit.recordedArgs.get(0).get(bandit.recordedArgs.get(0).indexOf("--exclude") + 1);
 		assertFalse(exclude.contains("test"));
 	}
-
-	// ----------------------------------------------------------------------- semgrep
 
 	/** Ports test_semgrep_default_command_uses_packaged_offline_rules. */
 	@Test
@@ -805,8 +795,6 @@ class CodeRiskValidatorTest {
 		assertFalse(result.isPassed());
 	}
 
-	// ------------------------------------------------------------------- display path
-
 	@Test
 	void displayPathRelativeStaysPosix() {
 		assertEquals("scripts/a.sh", CodeRiskValidator.semgrepDisplayPath("scripts/a.sh", null));
@@ -821,8 +809,6 @@ class CodeRiskValidatorTest {
 		assertEquals("scripts/a.sh", CodeRiskValidator
 			.semgrepDisplayPath(skill.resolve("scripts/a.sh").toAbsolutePath().normalize().toString(), skill));
 	}
-
-	// ------------------------------------------------------------- scan incomplete glue
 
 	@Test
 	void mergeKeepsSemgrepMetadata() {
@@ -842,8 +828,6 @@ class CodeRiskValidatorTest {
 		result.markScanIncomplete("semgrep");
 		return result;
 	}
-
-	// ------------------------------------------------------------------ success detail
 
 	@Test
 	void codeFileDiscoverySuccessDetailCarriesCounts() throws IOException {

@@ -9,10 +9,10 @@ import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.ToDoubleFunction;
 
-import com.embabel.smith.builder.core.ProcessDraft;
-import com.embabel.smith.builder.core.SingleShotProcessSpecGenerator;
+import com.embabel.smith.builder.core.AgentsPackDraft;
+import com.embabel.smith.builder.core.SingleShotAgentsPackGenerator;
 import com.embabel.smith.common.model.AgentSpec;
-import com.embabel.smith.common.model.ProcessSpec;
+import com.embabel.smith.common.model.AgentsPack;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -40,7 +40,7 @@ class ProcessHandoffsTest {
 	 */
 	private final AtomicInteger scoreCalls = new AtomicInteger();
 
-	private final ToDoubleFunction<ProcessSpec> scorer = (process) -> {
+	private final ToDoubleFunction<AgentsPack> scorer = (process) -> {
 		this.scoreCalls.incrementAndGet();
 		return 1.0;
 	};
@@ -52,8 +52,8 @@ class ProcessHandoffsTest {
 		ProcessHandoffs.Verdict verdict = ProcessHandoffs.verify(ProcessFixtures.soundProcess(), packDir, this.scorer);
 
 		// The folder is the artifact: one manifest for the process, one pack directory
-		// per
-		// agent, which is what a source scans for when it looks for something to ingest.
+		// per agent, which is what a source scans for when it looks for something to
+		// ingest.
 		assertThat(packDir.resolve("process.yml")).isRegularFile();
 		assertThat(packDir.resolve("compile-description/manifest.yml")).isRegularFile();
 		assertThat(packDir.resolve("compile-description/goal.yml")).isRegularFile();
@@ -61,8 +61,7 @@ class ProcessHandoffsTest {
 		assertThat(packDir.resolve("publish-pack/manifest.yml")).isRegularFile();
 
 		// Validation ran on what the folder declares, and the run order survived the
-		// round
-		// trip: the hand-off the validator judged is the one on disk.
+		// round trip: the hand-off the validator judged is the one on disk.
 		assertThat(verdict.process().agents()).extracting(AgentSpec::name)
 			.containsExactly("compile-description", "publish-pack");
 		assertThat(verdict.validation().sharedTypes()).as(() -> verdict.issues().toString()).isEqualTo(1);
@@ -77,12 +76,11 @@ class ProcessHandoffsTest {
 	void theGeneratedHandoffsValidateOnceTheyAreOnDisk(@TempDir Path dir) {
 		// The offline stand-in for the live claim: what the generator emits is what gets
 		// written, read back and judged — not a tidier hand-authored spec set. The model
-		// answer
-		// is canned, so a failure here is the generator's shape or the writer, not a
-		// model.
-		ProcessDraft draft = new SingleShotProcessSpecGenerator((system, user) -> ProcessFixtures.TWO_AGENT_ANSWER,
-				SingleShotProcessSpecGenerator.defaultPrompt())
-			.generateProcess(SelfDescription.text());
+		// answer is canned, so a failure here is the generator's shape or the writer,
+		// not a model.
+		AgentsPackDraft draft = new SingleShotAgentsPackGenerator((system, user) -> ProcessFixtures.TWO_AGENT_ANSWER,
+				SingleShotAgentsPackGenerator.defaultPrompt())
+			.generateAgentsPack(SelfDescription.text());
 
 		ProcessHandoffs.Verdict verdict = ProcessHandoffs.verify(draft.process(), dir.resolve("generated"),
 				this.scorer);
@@ -120,8 +118,7 @@ class ProcessHandoffsTest {
 		assertThat(verdict.validation().cycle()).as(() -> verdict.issues().toString())
 			.containsExactlyInAnyOrder("draft", "score");
 		// The repair is reorder-only, so a mutual data dependency — not a wrong order —
-		// is
-		// reported rather than worked around.
+		// is reported rather than worked around.
 		assertThat(verdict.reorders()).isZero();
 		assertThat(verdict.candidate().valid()).isFalse();
 		assertThat(verdict.scored()).isFalse();
@@ -131,10 +128,9 @@ class ProcessHandoffsTest {
 	@Test
 	void aCycleThatIsOnlyTheWrongRunOrderIsReorderedAndThenScored(@TempDir Path dir) {
 		// The control. The same validator, the same repair and the same scorer, on the
-		// other
-		// shape of cycle — a declared order that contradicts a sound data flow. It
-		// settles, so
-		// the tests above cannot be read as this module refusing to score anything.
+		// other shape of cycle — a declared order that contradicts a sound data flow.
+		// It settles, so the tests above cannot be read as this module refusing to
+		// score anything.
 		ProcessHandoffs.Verdict verdict = ProcessHandoffs.verify(ProcessFixtures.wrongOrderProcess(),
 				dir.resolve("packs"), this.scorer);
 

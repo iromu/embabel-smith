@@ -1,15 +1,10 @@
-# Test-classpath configuration (change: smith-studio-postgres-storage). This file shadows the
-# main application.yml on the test classpath, so it repeats the full configuration and adds the
-# in-memory H2 storage binding: the three @SpringBootTest classes boot and bind H2 with no docker.
-# The settings document lives in a temp dir so a developer's real ~/.smith/studio/storage.json is
-# never loaded during tests.
+# Shadows the main application.yml on the test classpath, so it repeats that configuration and adds the H2
+# storage binding: the @SpringBootTest classes boot with no docker.
 server:
   port: ${SERVER_PORT:8080}
 
 spring:
-  # Keep the dev Postgres auto-start off in tests: this file shadows the main application.yml, so the
-  # default profile and the docker-compose setting there do not carry over. Storage uses the H2 binding
-  # below; no docker is needed.
+  # Off here: this file shadows main, so the `local` profile and its compose settings do not carry over.
   docker:
     compose:
       enabled: false
@@ -24,8 +19,6 @@ embabel:
     platform:
       models:
         openai:
-          # The OpenAI and Anthropic providers refuse to boot on a null key, so they get the same
-          # inert placeholder as the custom one; the studio's tests never call them.
           api-key: ${OPENAI_API_KEY:sk-studio-no-endpoint}
           custom:
             api-key: ${OPENAI_CUSTOM_API_KEY:sk-studio-no-endpoint}
@@ -45,6 +38,7 @@ smith:
       url: jdbc:h2:mem:smith-studio-test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
       user: sa
       password: ""
+    # Temp dir, so a developer's real ~/.smith/studio/storage.json is never loaded.
     storage-dir: ${java.io.tmpdir}/smith-studio-test-storage
     loop:
       interval: ${SMITH_STUDIO_LOOP_INTERVAL:60000}

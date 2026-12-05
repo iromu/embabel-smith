@@ -134,8 +134,7 @@ class RemoteControllerTest {
 
 			assertThat(body.path("mcpEndpoint").asText()).isEqualTo("http://127.0.0.1:8081/mcp");
 			// The MCP endpoint is reported, not probed: it must not appear among the
-			// bridges, and
-			// reading the surface must not contact it.
+			// bridges, and reading the surface must not contact it.
 			assertThat(body.path("bridges")).hasSize(1);
 			assertThat(body.path("bridges").get(0).path("name").asText()).isEqualTo("digest");
 			assertThat(sidecar.requestLines()).containsExactly("GET /api/v1/actions");
@@ -200,9 +199,8 @@ class RemoteControllerTest {
 			MockMvc mvc = mvc("digest@" + sidecar.baseUrl());
 
 			// First prove the counter counts: the configured bridge does reach the stub.
-			// A test that
-			// only ever sent a refused request would pass against a stub that received
-			// nothing at all.
+			// A test that only ever sent a refused request would pass against a stub
+			// that received nothing at all.
 			execute(mvc, new RemoteExecuteRequest("digest", "remoteDigest", "text"));
 			int afterConfiguredBridge = sidecar.requestCount();
 			assertThat(afterConfiguredBridge).as("the allowed request reached the stub").isEqualTo(1);

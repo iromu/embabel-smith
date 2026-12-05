@@ -6,10 +6,8 @@
 package com.embabel.smith.builder.lifecycle;
 
 /**
- * The lifecycle of a spec in the library (TrackRL-style: incubation → retention →
- * retirement). A spec's <em>contract</em> is its eval pass-rate; drift is the divergence
- * of its content or its score from the recorded baseline (doc 02 §5 caveat 4, doc 03 §1
- * "Spec decay / lifecycle"). Extracted from POC 18.
+ * The lifecycle of a spec in the library. A spec's <em>contract</em> is its eval
+ * pass-rate; drift is its content or its score diverging from the recorded baseline.
  *
  * @author Ivan Rodriguez
  */

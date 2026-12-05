@@ -151,9 +151,8 @@ class ProcessStoreTest {
 	void highestVersionComparesNumericallyNotLexically() throws Exception {
 		ProcessStore store = boundStore();
 		// The higher version is saved first, so this also fails for an implementation
-		// that
-		// simply keeps the most recently saved row, and lexicographic order would rank
-		// the
+		// that simply keeps the most recently saved row, and lexicographic order would
+		// rank the
 		// 1.9.0 above the 1.10.0.
 		store.savePack(pack("alpha", "alpha_release_goal", "1.10.0"));
 		store.savePack(pack("alpha", "alpha_older_goal", "1.9.0"));

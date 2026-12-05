@@ -47,17 +47,17 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
  * display name {@code PII Scan}, description {@code Detect PII and local
  * identifiers} (upstream {@code tier1/commands.py}).
  * <h2>What the check does</h2> Every scannable file of the skill is matched against the
- * patterns in {@code org/skillevaluator/config/pii_patterns.yaml} (copied byte-for-byte
- * from upstream's config dir) with per-category guards that drop the technical data those
- * shapes also describe: version literals and CIDR-looking artifact names for IPv4,
- * Luhn/GUID/identifier rules for card numbers, scientific-notation exponents for phone
- * numbers, GeoJSON and geospatial cues for coordinate pairs, the Proton virtual profile
- * for personal paths, and an identity rule for {@code /home/<user>/} — a home directory
- * counts as PII only when it belongs to the skill author or the submitter, so unrelated
- * {@code /home/root/} examples stay unflagged without an organization-specific allowlist.
- * Comment lines in the file's own syntax are skipped (see {@link PiiCommentLines}) and a
- * declared ownership contact is reported as {@code ownership_emails} rather than
- * {@code emails} (see {@link PiiOwnership}).
+ * patterns in {@code org/skillevaluator/config/pii_patterns.yaml} (patterns and values
+ * copied byte-for-byte from upstream's config dir, its comments ours) with per-category
+ * guards that shapes also describe: version literals and CIDR-looking artifact names for
+ * IPv4, Luhn/GUID/identifier rules for card numbers, scientific-notation exponents for
+ * phone numbers, GeoJSON and geospatial cues for coordinate pairs, the Proton virtual
+ * profile for personal paths, and an identity rule for {@code /home/<user>/} — a home
+ * directory counts as PII only when it belongs to the skill author or the submitter, so
+ * unrelated {@code /home/root/} examples stay unflagged without an organization-specific
+ * allowlist. Comment lines in the file's own syntax are skipped (see
+ * {@link PiiCommentLines}) and a declared ownership contact is reported as
+ * {@code ownership_emails} rather than {@code emails} (see {@link PiiOwnership}).
  * <p>
  * Findings are then folded: repeated values produce one finding per
  * {@code (check, value)} carrying an occurrence list and the
@@ -358,8 +358,6 @@ public class PiiScanner extends ValidatorBase {
 		return result;
 	}
 
-	// ------------------------------------------------------------------ scan
-
 	/**
 	 * Python {@code _scan_for_pii}.
 	 * @param skillPath folder or single skill file to scan
@@ -505,8 +503,6 @@ public class PiiScanner extends ValidatorBase {
 		}
 		return String.join("; ", parts);
 	}
-
-	// ----------------------------------------------------------- one file
 
 	/**
 	 * Python {@code _scan_file_for_pii}.
@@ -811,8 +807,6 @@ public class PiiScanner extends ValidatorBase {
 			}
 		}
 	}
-
-	// ------------------------------------------------------- false-positive guards
 
 	/**
 	 * Python {@code _estimate_confidence}.
@@ -1255,8 +1249,6 @@ public class PiiScanner extends ValidatorBase {
 		return PAYMENT_LABEL_PATTERN.matcher(prefix).find();
 	}
 
-	// ------------------------------------------------------------- identity
-
 	/**
 	 * Python {@code _normalize_usernames}.
 	 * @param values the identities as configured, in order; may be {@code null}
@@ -1372,8 +1364,6 @@ public class PiiScanner extends ValidatorBase {
 		names.addAll(authorUsernames(skillPath));
 		return names;
 	}
-
-	// -------------------------------------------------------------- plumbing
 
 	/**
 	 * Python {@code _reported_value}: the value a finding identifies, before display
@@ -1806,8 +1796,6 @@ public class PiiScanner extends ValidatorBase {
 		map.forEach((key, value) -> out.put(String.valueOf(key), value));
 		return out;
 	}
-
-	// ---------------------------------------------------------------- records
 
 	/**
 	 * One compiled config entry: Python's

@@ -14,8 +14,7 @@ import com.embabel.smith.common.model.AgentSpec;
 
 /**
  * Enforces the per-tier tool-group allowlist (doc 03 §2.1): a spec is runnable under a
- * tier only if every tool group its actions declare is permitted by that tier. Extracted
- * from POC 10 so the builder's pre-publish scanner is self-contained.
+ * tier only if every tool group its actions declare is permitted by that tier.
  *
  * @author Ivan Rodriguez
  */

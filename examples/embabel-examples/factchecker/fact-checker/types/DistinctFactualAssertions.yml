@@ -1,0 +1,8 @@
+name: DistinctFactualAssertions
+description: "Non-overlapping factual assertions extracted from content"
+ownProperties:
+  - name: assertions
+    type: string
+    description: "The assertions, one per line, each standing on its own"
+parents: []
+creationPermitted: true

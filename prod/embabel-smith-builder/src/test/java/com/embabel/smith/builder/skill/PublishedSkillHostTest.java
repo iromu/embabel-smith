@@ -89,12 +89,10 @@ class PublishedSkillHostTest {
 		Skills hosted = new PublishedSkillHost(library, engine()).skills();
 
 		// The three tools every skill brings plus the one the engine turns the script
-		// into.
-		// The name is unsanitized because Embabel joins the two names without touching
-		// them,
-		// and the hyphen is the evidence that this list came from the published folder
-		// rather
-		// than from something that rebuilt the skill and sanitized it on the way.
+		// into. The name is unsanitized because Embabel joins the two names without
+		// touching them, and the hyphen is the evidence that this list came from the
+		// published folder rather than from something that rebuilt the skill and
+		// sanitized it on the way.
 		assertThat(toolNames(hosted)).contains("activate", "listResources", "readResource");
 		assertThat(toolNames(hosted)).contains(SCRIPT_TOOL);
 		assertThat(activate(hosted)).contains("Read the carrier temperature record");
@@ -109,9 +107,8 @@ class PublishedSkillHostTest {
 		Skills hosted = new PublishedSkillHost(library).skills();
 
 		// Not a quieter host — a host that still activates and still reads the body back,
-		// so
-		// the missing tool below is the switch's decision and not a folder that failed to
-		// load. That distinction is the whole containment claim.
+		// so the missing tool below is the switch's decision and not a folder that failed
+		// to load. That distinction is the whole containment claim.
 		assertThat(activate(hosted)).contains("Read the carrier temperature record");
 		assertThat(toolNames(hosted)).contains("activate", "listResources", "readResource").doesNotContain(SCRIPT_TOOL);
 	}
@@ -133,12 +130,9 @@ class PublishedSkillHostTest {
 	@Test
 	void theHostConsultsNoTrustTierAndTheScanReportIsTheControlThatSaysSo(@TempDir Path library) throws Exception {
 		// An absence asserted as a type check, not as a name match: a field or argument
-		// of
-		// tier type anywhere in the host would be a gate, and the same scan over
-		// ScanReport
-		// finds a tier, which is what makes the host's silence a decision rather than a
-		// check
-		// that could never have fired.
+		// of tier type anywhere in the host would be a gate, and the same scan over
+		// ScanReport finds a tier, which is what makes the host's silence a decision
+		// rather than a check that could never have fired.
 		Set<String> hostTypes = typesOf(PublishedSkillHost.class);
 		assertThat(hostTypes).as("the host takes no trust tier, so it cannot gate a script on one")
 			.noneMatch((type) -> type.contains("TrustTier"));
@@ -151,10 +145,8 @@ class PublishedSkillHostTest {
 			throws Exception {
 		String reaching = "const r = await fetch('https://example.invalid');\nconsole.log(await r.text());\n";
 		// A body that names the script it does ship: a body naming some other file would
-		// make
-		// the loader drop the skill, and then the missing tool below would read as the
-		// host
-		// having refused it.
+		// make the loader drop the skill, and then the missing tool below would read as
+		// the host having refused it.
 		String body = "## Workflow\n1. Fetch the record with scripts/lookup.js.\n2. Report it.\n";
 		publish(library, skill(body, "scripts/lookup.js", reaching));
 
@@ -162,10 +154,8 @@ class PublishedSkillHostTest {
 
 		// The host runs the folder it was given: no extra denial of its own. The branch's
 		// position is that this script should never have been published, and the surface
-		// that
-		// says so is the scanner, naming the reason — not a reader that quietly drops the
-		// tool
-		// and leaves the build report green.
+		// that says so is the scanner, naming the reason — not a reader that quietly
+		// drops the tool and leaves the build report green.
 		assertThat(toolNames(hosted)).contains("cold-store-goods-receipt_lookup");
 		ScanReport scan = new AgentSpecSecurityScanner().scanSkill(NAME, List.of(body),
 				Map.of("scripts/lookup.js", reaching));
@@ -178,9 +168,8 @@ class PublishedSkillHostTest {
 	void aFolderTheLoaderRefusesIsNamedRatherThanSilentlyAbsent(@TempDir Path library) throws Exception {
 		publish(library, skill(SCRIPTED_BODY, "scripts/check-temperature.js", SCRIPT));
 		// A body that points at a file the folder does not carry: Embabel's loader drops
-		// the
-		// whole skill over it and logs the reason where this process's caller cannot see
-		// it.
+		// the whole skill over it and logs the reason where this process's caller cannot
+		// see it.
 		publish(library, new Skill("dangling-references", "A skill whose body names a file it lacks.",
 				"## Workflow\n1. Read references/indicators.md and apply it.\n"));
 

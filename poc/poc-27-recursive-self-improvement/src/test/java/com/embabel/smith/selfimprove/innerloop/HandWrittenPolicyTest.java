@@ -84,22 +84,19 @@ class HandWrittenPolicyTest {
 		Set<String> flagged = InnerLoopFixtures.flagged(run(InnerLoopFixtures.bothSplits()));
 
 		// The two policy blocks, matched by prefix exactly as Detector.java does:
-		// refining a
-		// prompt cannot fix either of them.
+		// refining a prompt cannot fix either of them.
 		assertThat(flagged).doesNotContain("t-002", "t-012", "h-002", "h-009", "t-006", "h-005");
 		// t-007 and h-006 failed for a reason whose message mentions the trust tier
-		// without
-		// carrying the prefix, so the product's startsWith rule makes them defects. A
-		// policy
-		// that keyword-matched "trust tier" would call them policy blocks and lose them.
+		// without carrying the prefix, so the product's startsWith rule makes them
+		// defects. A policy that keyword-matched "trust tier" would call them policy
+		// blocks and lose them.
 		assertThat(flagged).contains("t-007", "h-006");
 	}
 
 	@Test
 	void failedRunTriggerAgreesWithTheProductDetector() {
 		// Only lines with no spec_context, so the failed-run trigger is the only one that
-		// can
-		// fire and the comparison is one-to-one with the product's own filter.
+		// can fire and the comparison is one-to-one with the product's own filter.
 		List<TraceCase> window = InnerLoopFixtures.bothSplits()
 			.stream()
 			.filter((line) -> line.specContext() == null)
@@ -130,8 +127,7 @@ class HandWrittenPolicyTest {
 		Set<String> policy = InnerLoopFixtures.flagged(run(cases));
 
 		// Equal is not below: the product's strict comparison, which the docs record as
-		// the
-		// reason a pack already at 1.0 never gets queued.
+		// the reason a pack already at 1.0 never gets queued.
 		assertThat(product).containsExactly("s-below");
 		assertThat(policy).isEqualTo(product);
 	}
@@ -166,10 +162,8 @@ class HandWrittenPolicyTest {
 				continue;
 			}
 			// goal_not_found is the one label the product files under a different
-			// trigger: a
-			// failure with neither block prefix is a failed run to Detector, and the
-			// corpus says
-			// so in its own rule column.
+			// trigger: a failure with neither block prefix is a failed run to
+			// Detector, and the corpus says so in its own rule column.
 			String expected = "goal_not_found".equals(line.labelReason()) ? "failed_step" : line.labelReason();
 			assertThat(reasons).as("line " + line.runId() + " labelled " + line.labelReason())
 				.containsExactly(expected);

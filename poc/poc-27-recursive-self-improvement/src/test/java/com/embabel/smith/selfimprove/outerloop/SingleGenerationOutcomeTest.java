@@ -73,8 +73,7 @@ class SingleGenerationOutcomeTest {
 	@Test
 	void aSecondGenerationIsWhatTurnsHillClimbingIntoASeriesAndStopsShortOfTheInterpreter() {
 		// Control for the test above: same fixtures, one more generation allowed. The
-		// only
-		// thing that changes the outcome is the number of completed generations.
+		// only thing that changes the outcome is the number of completed generations.
 		OuterRun run = run(2);
 
 		RunOutcome outcome = run.outcome();

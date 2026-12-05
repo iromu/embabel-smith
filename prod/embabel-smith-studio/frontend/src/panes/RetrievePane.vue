@@ -41,15 +41,18 @@
         </div>
       </SectionCard>
 
-      <SectionCard title="Ranked packs" icon="list_alt">
+      <SectionCard :title="searched ? 'Ranked packs' : 'Packs in source'" icon="list_alt">
         <div v-if="error" class="text-negative" data-test="retrieve-error">{{ error }}</div>
-        <div v-else-if="searched" data-test="retrieve-results">
-          <div class="text-grey-7 q-mb-sm" data-test="retrieve-scorer">
-            Scorer: {{ scorer ?? 'unknown' }} · {{ results.length }} match(es)
+        <div v-else data-test="retrieve-results">
+          <div v-if="searched || source !== ''" class="text-grey-7 q-mb-sm" data-test="retrieve-scorer">
+            <template v-if="searched">
+              Scorer: {{ scorer ?? 'unknown' }} · {{ rows.length }} match(es)
+            </template>
+            <template v-else>{{ rows.length }} pack(s) in this source</template>
           </div>
           <q-table
-            v-if="results.length > 0"
-            :rows="results"
+            v-if="rows.length > 0"
+            :rows="rows"
             :columns="columns"
             row-key="name"
             flat
@@ -64,27 +67,23 @@
               </q-td>
             </template>
           </q-table>
-          <div v-else class="text-grey-7" data-test="retrieve-none">
+          <div v-else-if="searched" class="text-grey-7" data-test="retrieve-none">
             Nothing in this source matched that task.
           </div>
+          <div v-else-if="source === ''" class="text-grey-7" data-test="retrieve-none">
+            No source is configured; set SMITH_STUDIO_SOURCES to list its packs.
+          </div>
+          <div v-else class="text-grey-7" data-test="retrieve-none">This source has no packs yet.</div>
         </div>
-        <EmptyState
-          v-else
-          icon="travel_explore"
-          title="No search yet"
-          hint="Pick a source, describe the task, then search to rank its packs here."
-          data-test="retrieve-empty"
-        />
       </SectionCard>
     </div>
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { QTableColumn } from 'quasar'
 
-import EmptyState from '../components/EmptyState.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SectionCard from '../components/SectionCard.vue'
 import { retrieve } from '../api/client'
@@ -92,14 +91,40 @@ import type { RetrieveResult } from '../api/types'
 import { useSourceSpec } from '../composables/useSourceSpec'
 import { lifecycleColor } from '../improve/model'
 
-const { source, sourceOptions } = useSourceSpec()
+const { source, sourceOptions, specs } = useSourceSpec()
 const query = ref('')
 const results = ref<RetrieveResult[]>([])
 const scorer = ref<string | null>(null)
 const searched = ref(false)
 const error = ref<string | null>(null)
 
-const columns: QTableColumn<RetrieveResult>[] = [
+/** Unranked rows carry no score or output type, which is what the source listing can say. */
+interface PackRow {
+  name: string
+  description: string
+  score: number | null
+  outputType: string | null
+  lifecycleState: string
+}
+
+const rows = computed<PackRow[]>(() =>
+  searched.value
+    ? results.value
+    : specs.value.map((pack) => ({
+        name: pack.name,
+        description: '',
+        score: null,
+        outputType: null,
+        lifecycleState: pack.lifecycleState ?? 'UNKNOWN',
+      })),
+)
+
+// Hits belong to the source they were ranked against.
+watch(source, () => {
+  searched.value = false
+})
+
+const columns: QTableColumn<PackRow>[] = [
   { name: 'name', label: 'Pack', field: 'name', align: 'left', sortable: true },
   {
     name: 'score',
@@ -107,7 +132,7 @@ const columns: QTableColumn<RetrieveResult>[] = [
     field: 'score',
     align: 'right',
     sortable: true,
-    format: (val) => Number(val).toFixed(4),
+    format: (val) => (val === null || val === undefined ? '—' : Number(val).toFixed(4)),
   },
   {
     name: 'outputType',
@@ -121,7 +146,11 @@ const columns: QTableColumn<RetrieveResult>[] = [
 ]
 
 async function doRetrieve() {
-  if (source.value === '' || query.value.trim() === '') {
+  if (source.value === '') {
+    return
+  }
+  if (query.value.trim() === '') {
+    searched.value = false
     return
   }
   error.value = null

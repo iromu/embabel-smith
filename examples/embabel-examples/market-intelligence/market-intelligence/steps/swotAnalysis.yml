@@ -1,0 +1,14 @@
+stepType: action
+name: swotAnalysis
+description: "Produces the SWOT entries for the subject from the gathered intelligence"
+inputTypeNames:
+  - AnalysisSubject
+  - RawIntelligence
+outputTypeName: SwotEntryList
+prompt: |
+  Based on the following market intelligence, produce a SWOT analysis for {{analysisSubject.subject}}.
+  Each entry must have a category (Strength, Weakness, Opportunity, or Threat)
+  and a concise description. Return 2-3 items per category.
+
+  Intelligence:
+  {{rawIntelligence.content}}

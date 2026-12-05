@@ -1,0 +1,11 @@
+name: AnalysisSubject
+description: "Subject of market analysis"
+ownProperties:
+  - name: subject
+    type: string
+    description: "Company name, sector, or market segment to analyse"
+  - name: region
+    type: string
+    description: "Geographic region of focus, e.g. US, EU, APAC, or Global"
+parents: []
+creationPermitted: true

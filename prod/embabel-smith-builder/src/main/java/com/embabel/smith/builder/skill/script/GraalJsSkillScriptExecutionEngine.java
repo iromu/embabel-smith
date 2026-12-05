@@ -33,50 +33,38 @@ import org.graalvm.polyglot.Value;
 
 /**
  * Runs a generated skill's {@code scripts/*.js} <em>inside</em> the builder's own JVM on
- * embedded GraalJS, implementing Embabel's {@link SkillScriptExecutionEngine} seam. This
- * is the shipped half of what POC 26 measured, re-implemented under {@code prod/} — the
- * POC is frozen evidence and nothing here depends on it.
+ * embedded GraalJS, implementing Embabel's {@link SkillScriptExecutionEngine} seam.
  *
  * <p>
- * <b>The gap this closes.</b> Embabel loads a skill's {@code scripts/} folder itself and
- * offers each script as a tool, but every engine it ships hands the script to something
- * outside the JVM — {@code ProcessSkillScriptExecutionEngine} spawns {@code node}, the
- * container engines spawn Docker or Podman — and its default,
- * {@code NoOpExecutionEngine}, refuses to run anything. So on a stock JDK a generated
- * skill's JavaScript is inert text that is nonetheless <em>listed</em> to the model.
- * GraalJS is a Java library: with an engine installed here, a {@code .js} script becomes
- * a callable tool with no Node, no container runtime and no GraalVM distribution on the
- * host.
+ * The gap this closes: Embabel offers each script as a tool, but every engine it ships
+ * hands the script to something outside the JVM ({@code node}, Docker, Podman) and its
+ * default refuses outright — so on a stock JDK a generated skill's JavaScript is inert
+ * text that is nonetheless <em>listed</em> to the model. GraalJS is a Java library, so an
+ * engine installed here makes a {@code .js} script callable with no Node, no container
+ * runtime, and no GraalVM distribution on the host.
  *
  * <p>
- * <b>What a script is given.</b> Each {@link #execute} gets a fresh {@link Context}: no
- * host class lookup, no host method access except the single {@link Bridge} below, no
- * threads, no processes, no environment, no filesystem. The guest sees the CLI-shaped
- * globals documented on {@link #PROLOGUE} and nothing else — deliberately a CLI's surface
- * rather than Node's, because a script that reaches for {@code require} or {@code module}
- * fails loudly at generation time instead of quietly on a reader's machine. Two limits
- * bound a runaway script: a wall-clock watchdog that cancels the context, and a
- * deterministic statement count that fails the same script the same way every run.
+ * Each {@link #execute} gets a fresh {@link Context}: no host class lookup, no threads,
+ * processes, environment or filesystem, and no host method access except the single
+ * {@link Bridge}. The guest sees the CLI-shaped globals in {@link #PROLOGUE} and nothing
+ * else — deliberately a CLI's surface rather than Node's, because a script reaching for
+ * {@code require} fails loudly at generation time instead of quietly on a reader's
+ * machine. Two limits bound a runaway script: a wall-clock watchdog that cancels the
+ * context, and a deterministic statement count that fails the same script the same way
+ * every run.
  *
  * <p>
- * <b>What a script is not given.</b> {@code readFile} answers for files staged for the
- * run and for files inside the skill's own folder, resolved and checked to stay inside
- * it; {@code writeFile} only ever writes into a fresh output directory for the run, which
- * comes back as artifacts. A script cannot write into the skill it came from.
- *
- * <p>
- * <b>How a failure reads.</b> A script that raises returns a
- * {@link ScriptExecutionResult.Failure} carrying the guest's own message and an exit
- * code, which Embabel renders as tool output the model can act on. Nothing propagates
- * into the agent loop as an exception, and no Java stack reaches the prompt: the stack
- * trace a script failure would have been is the one thing that would make the loop worse
- * than the tool missing entirely.
+ * A script that raises returns a {@link ScriptExecutionResult.Failure} carrying the
+ * guest's message and an exit code, which Embabel renders as tool output the model can
+ * act on. Nothing propagates into the agent loop as an exception and no Java stack
+ * reaches the prompt — a stack trace is the one thing that would make the loop worse than
+ * the tool missing entirely.
  *
  * @author Ivan Rodriguez
  */
 public final class GraalJsSkillScriptExecutionEngine implements SkillScriptExecutionEngine {
 
-	/** The engine's identity in a report; matches the name POC 26 measured under. */
+	/** The engine's identity in a report. */
 	public static final String NAME = "graaljs-in-jvm";
 
 	/** Default wall-clock limit for one script run. */
@@ -98,22 +86,13 @@ public final class GraalJsSkillScriptExecutionEngine implements SkillScriptExecu
 	public static final long DEFAULT_MAX_SCRIPT_BYTES = 512_000L;
 
 	/**
-	 * The globals every script is given, evaluated into the context before its body. They
-	 * are defined guest-side rather than bound as host objects so the script surface
-	 * stays small and the only host object reachable from guest code is {@link Bridge}.
-	 * <ul>
-	 * <li>{@code args} — the arguments the model passed, as a real JS array of
-	 * strings</li>
-	 * <li>{@code stdin} — the piped input, as a string (empty when there was none)</li>
-	 * <li>{@code console.log/info/debug} — captured as stdout; {@code warn/error} as
-	 * stderr</li>
-	 * <li>{@code process.argv}, {@code process.exit(code)} and an empty
-	 * {@code process.env} — the environment is the host's, and it is not for the
-	 * script</li>
-	 * <li>{@code readFile(name)} — a staged input file or a file of the skill's own</li>
-	 * <li>{@code writeFile(name, content)} — into this run's output directory, returned
-	 * as an artifact</li>
-	 * </ul>
+	 * The globals every script is given, evaluated into the context before its body.
+	 * Defined guest-side rather than bound as host objects, so the only host object
+	 * reachable from guest code is {@link Bridge}. A CLI's surface, not Node's:
+	 * {@code process.argv}/{@code exit}/{@code env}, {@code console} (log and info to
+	 * stdout, warn and error to stderr), {@code stdin}, and
+	 * {@code readFile}/{@code writeFile} — the latter two confined, so a script cannot
+	 * write into the skill it came from.
 	 */
 	static final String PROLOGUE = """
 			globalThis.process = {
@@ -157,7 +136,7 @@ public final class GraalJsSkillScriptExecutionEngine implements SkillScriptExecu
 	}
 
 	/**
-	 * Create an engine with the measured defaults and the system temp directory as the
+	 * Create an engine with the default limits and the system temp directory as the
 	 * parent of each run's output directory.
 	 */
 	public GraalJsSkillScriptExecutionEngine() {
@@ -329,7 +308,7 @@ public final class GraalJsSkillScriptExecutionEngine implements SkillScriptExecu
 	}
 
 	/**
-	 * An {@code .mjs} script is compiled as an ES module, which is what grants it
+	 * An {@code .mjs} script is compiled as an ES module, which grants
 	 * {@code import}/{@code export} and top-level {@code await}; a {@code .js} script is
 	 * compiled as a plain script, matching how a CLI file behaves under Node.
 	 * @param script the script to compile
@@ -441,8 +420,7 @@ public final class GraalJsSkillScriptExecutionEngine implements SkillScriptExecu
 
 	/**
 	 * The only host object a skill script can reach. Every method here is explicitly
-	 * exported, so nothing else on the host classpath is callable from guest code, and
-	 * each one refuses a path rather than guessing at it.
+	 * exported, and each one refuses a path rather than guessing at it.
 	 *
 	 * @author Ivan Rodriguez
 	 */

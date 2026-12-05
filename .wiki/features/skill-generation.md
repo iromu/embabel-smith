@@ -16,11 +16,12 @@ source_paths:
   - "examples/blueprints"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/SkillBuilderService.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/cli/BuildCommand.java"
-  - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/skill/SkillBuilderServiceFromProcessTest.java"
+  - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/skill/SkillBuilderServiceFromAgentsPackTest.java"
   - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
-  - "docs/13-skill-script-javascript.md"
-  - "docs/08-builder.md"
-updated_at: "2026-11-26"
+  - "docs/architecture/skill-scripts.md"
+  - "docs/architecture/builder.md"
+  - "docs/guide/rerun-a-poc.md"
+updated_at: "2026-12-03"
 ---
 
 # Blueprint → Agent Skills (POC 25)
@@ -54,9 +55,11 @@ Per blueprint, every model-backed step is labelled with the prompt file it uses 
    check.
 7. **Benchmark** — `Benchmark` reduces the two pass rates to a per-skill lift.
 
-Output: `results/<blueprint>/<skill>/SKILL.md` + `evals.json`, and `results/comparison.md`. Run with
-`mvn -Ppoc -pl poc/poc-25-skill-generation test` (offline) or `spring-boot:run` (endpoint-gated) — the
-profile flag is the POC reactor switch, and the per-POC run book is `docs/04-poc-run-results.md` §8. All runs
+Output: `results/<blueprint>/<skill>/SKILL.md` + `evals.json`, and `results/comparison.md`. Offline it is
+`mvn -Ppoc -pl poc/poc-25-skill-generation test`; the endpoint-gated arm runs the module directly. The
+`-Ppoc` switch and the general command form belong to
+[`docs/guide/rerun-a-poc.md`](../../docs/guide/rerun-a-poc.md), which names the POCs it lists rather than
+every module; the per-POC write-up is `docs/research/04-poc-run-results.md` §8. All runs
 use `Qwen-instruct` at the same temperature, so the delta is the skill's presence, not the model.
 
 ## What it measured
@@ -70,7 +73,7 @@ the model's context and nothing else, which is what a build does by default. `pr
 off-by-default switch, `smith.builder.skill-scripts.enabled`, that additionally offers the with-skill
 arm a tool per script the skill carries — so a lift measured with it on is measuring "a skill you can
 execute" against "no skill", and is **not** comparable with the figures here. See
-[[skill-scripts-graaljs]] for the engine and `docs/08-builder.md` for the switch's reach.
+[[skill-scripts-graaljs]] for the engine and `docs/architecture/builder.md` for the switch's reach.
 
 The lift concentrates exactly where it should — on non-obvious domain facts a general model does not
 know: **decision-recording-and-reporting +75%** (provenance headers, snapshot-cleanup rules),
@@ -93,9 +96,9 @@ scenarios. Ceiling compression, not weak skills.
 ## From a built process, not from prose
 
 POC 25 asks the model how many skills a process needs (*The pipeline* above); the builder's seam asks
-nothing. `SkillBuilderService.buildFromProcess(ProcessSpec, PublishTarget, BuildOptions)`
-(`skill/SkillBuilderService.java:151`) takes a decomposed process and reads each member `AgentSpec` as
-one stage — the only place `ProcessSpec` reaches `skill/` at all (import `:31`, signature `:151`). Each
+nothing. `SkillBuilderService.buildFromAgentsPack(AgentsPack, PublishTarget, BuildOptions)`
+(`skill/SkillBuilderService.java:151`) takes a decomposed agents-pack and reads each member `AgentSpec` as
+one stage — the only place `AgentsPack` reaches `skill/` at all (import `:31`, signature `:151`). Each
 brief is assembled in Java at `:173` from fields the pack already declares: `Stage <name>`, then per
 step its name, its description, the types it consumes and the type it produces — no model call. Each
 brief then runs the same `build(String, …)` (`:194`) that a typed description takes, so the frontmatter,
@@ -104,11 +107,11 @@ stage a gate refuses ends the run and is the report, with no aggregate.
 
 What it does **not** do: no shortlisting — every stage buys a skill (`:151`) — and no caller. The CLI's
 `--target skill` still hands `build` free text (`cli/BuildCommand.java:346-347`), so the only caller is the
-offline test with a stand-in `SpecPromptCaller` (`skill/SkillBuilderServiceFromProcessTest`). The
-`builder-skill-from-process` pack that shares the name is inventory-only: no builder main source names
+offline test with a stand-in `SpecPromptCaller` (`skill/SkillBuilderServiceFromAgentsPackTest`). The
+`builder-skill-from-process` pack named after the seam is inventory-only: no builder main source names
 it, no JVM code parses its `SkillBriefs`. **Status: implemented, offline-tested, unwired** —
-`docs/08-builder.md` §Process output records the missing half as a caller ("what is not done is a caller"),
-and `docs/12-backlog.md` carries that half as open.
+`docs/architecture/builder.md` §Agents-pack output — not a target output records the missing half as a caller ("what is not done is a
+caller"), and `docs/evidence/backlog.md` carries that half as open.
 
 ## Limits to keep in view
 
@@ -127,7 +130,8 @@ and `docs/12-backlog.md` carries that half as open.
   scripted skill shipped inside the builder's own jar — `skills/skill-card-generator/`, ported off Python —
   carries three written to run under that engine and under Node alike ([[skill-script-javascript]]). No
   figure on this page was taken with the switch on.
-- **New direction:** this is outside the docs/04 C1–C18 claim set, not one of the original hypotheses.
+- **New direction:** this is outside the `docs/research/04-poc-run-results.md` C1–C18 claim set, not one
+  of the original hypotheses.
 - **Productized 2026-11-14:** the builder emits a skill itself now — `smith build --target skill` —
   so this POC's mechanism is a shipped output target, not just a probe ([[skill-output-target]]).
 

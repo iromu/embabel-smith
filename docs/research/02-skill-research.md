@@ -1,7 +1,7 @@
 # Building Agentic Applications with Skills, Not Agents
 ### A research survey (arXiv-primary, with industry grounding)
 *Compiled 2026-10-30 — a literature snapshot. It makes no claim about this repository; the POC
-evidence for those claims is in [`../04-poc-run-results.md`](../04-poc-run-results.md).*
+evidence for those claims is in [`04-poc-run-results.md`](04-poc-run-results.md).*
 
 ---
 
@@ -51,7 +51,7 @@ The theoretical backbone is **context engineering** — "the #1 job of engineers
 
 Source: Anthropic engineering post; survey §3 (arXiv:2602.12430).
 
-A skill = a **directory** containing a required `SKILL.md` (YAML frontmatter + markdown body) plus optional `scripts/`, `references/`, `assets/`.
+A skill = a **directory** containing a required `SKILL.md` (YAML frontmatter + markdown body) plus optional `scripts/`, `references/`, `../assets`.
 
 ```
 pdf-processing/

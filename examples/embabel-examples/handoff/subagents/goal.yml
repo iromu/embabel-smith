@@ -1,0 +1,5 @@
+stepType: goal
+name: findInterestingFacts
+description: "Find interesting facts about a person"
+outputTypeName: InterestingFacts
+export: true

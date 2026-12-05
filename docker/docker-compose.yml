@@ -1,0 +1,135 @@
+# Author: Ivan Rodriguez
+#
+# Studio and runtime as long-running services, `demo` as a one-shot proof over the runtime's surface.
+#
+#   docker compose -f docker/docker-compose.yml up -d
+#   docker compose -f docker/docker-compose.yml --profile demo up --abort-on-container-exit
+#
+# That flag also stops the long-lived services once demo exits; `run --rm demo prove` leaves them up.
+#
+# `context` is the parent directory because the build needs the reactor; .dockerignore there trims it.
+# Both images set SPRING_PROFILES_ACTIVE=container, a name with no config file, which stops the studio
+# starting a Postgres container from inside a container against a repo-relative path not in the image.
+# No model endpoint is baked in: the runtime and demo pass the OPENAI_CUSTOM_* / EMBABEL_MODELS_DEFAULT_LLM
+# keys through, the studio declares none, so its model-backed panes report "not configured" by design.
+
+name: embabel-smith
+
+services:
+  studio:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: studio
+    image: embabel-smith-studio:local
+    restart: unless-stopped
+    ports:
+      # 8080 is a contested port on a developer machine.
+      - "${SMITH_STUDIO_PORT:-8080}:8080"
+    environment:
+      SMITH_STUDIO_SOURCES: "folder:/opt/smith/specs"
+      SMITH_STUDIO_TRACE_DIR: /home/smith/.smith/traces
+    volumes:
+      # Mounting the whole source means shell-runner is in it, and the gate checks every pack in a source:
+      # a standard-tier run against it is refused before any model call. Browsing is unaffected.
+      - ../agent-specs:/opt/smith/specs:ro
+      - smith-home:/home/smith/.smith
+    healthcheck:
+      # /api/status answers 200 with no endpoint and no key; $$ defers the port to the container's own env.
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$$SERVER_PORT/api/status"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  # The tier is a property of the deployment, not of the request: raising it is SMITH_TRUST_TIER=high on
+  # this service, and the agent card advertises only the goals a run under it can reach.
+  runtime:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: runner
+    image: embabel-smith-runner:local
+    restart: unless-stopped
+    entrypoint: ["/opt/smith/bin/runtime"]
+    # Exec form keeps the binary as PID 1 so `docker stop` reaches it with SIGTERM. The grace outlasts the
+    # runtime's own shutdown-phase timeout — Docker's 10s default SIGKILLs a service still draining a run.
+    stop_grace_period: 35s
+    ports:
+      # 18090 is the A2A surface's conventional port and may be taken.
+      - "${SMITH_RUNTIME_PORT:-18090}:8080"
+    environment:
+      SERVER_PORT: "8080"
+      SMITH_AGENT_SOURCE: "folder:/opt/smith/specs"
+      SMITH_TRUST_TIER: "${SMITH_TRUST_TIER:-standard}"
+      SMITH_TRACE_DIR: /home/smith/.smith/traces
+      # Valueless on purpose — Compose's pass-through form. Do not "tidy" these into `${VAR:-}`: an empty
+      # value binds over the image's inert placeholder and the service crash-loops on "OpenAI Custom API
+      # key required" on a host that configured nothing.
+      OPENAI_CUSTOM_BASE_URL:
+      OPENAI_CUSTOM_API_KEY:
+      OPENAI_CUSTOM_MODELS:
+      EMBABEL_MODELS_DEFAULT_LLM:
+    volumes:
+      - ../agent-specs:/opt/smith/specs:ro
+      - smith-home:/home/smith/.smith
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$$SERVER_PORT/api/v1/platform-info"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  # Asks the runtime over HTTP rather than invoking it, so a green run is a statement about the surface a
+  # caller would use, not about a harness written for this file.
+  demo:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: runner
+    image: embabel-smith-runner:local
+    profiles: ["demo"]
+    command: ["prove"]
+    environment:
+      # Valueless pass-through, as on the runtime service; the note there says why not `${VAR:-}`.
+      OPENAI_CUSTOM_BASE_URL:
+      OPENAI_CUSTOM_API_KEY:
+      OPENAI_CUSTOM_MODELS:
+      EMBABEL_MODELS_DEFAULT_LLM:
+      SMITH_AGENT_SOURCE: "folder:/opt/smith/specs"
+      SMITH_RUNTIME_URL: "http://runtime:8080"
+      SMITH_AGENT_INPUT: "${SMITH_AGENT_INPUT:-Explain how a coffee machine works}"
+      SMITH_SKILL_REQUEST: "${SMITH_SKILL_REQUEST:-What can this skill do for me?}"
+    volumes:
+      # One level down: `folder:` names a directory that contains packs, not a pack.
+      - ../agent-specs/explainer:/opt/smith/specs/explainer:ro
+    # A `.local` (mDNS) endpoint name does not resolve inside the container — the image has no mDNS resolver.
+    # extra_hosts:
+    #   - "model-host.local:192.168.1.10"
+    depends_on:
+      studio:
+        condition: service_healthy
+      runtime:
+        condition: service_healthy
+    mem_limit: 1g
+
+  # Optional: the studio runs storage-unbound. Bringing this up does not point the studio at it — that needs
+  # smith.studio.storage.url set on the studio service by hand.
+  postgres:
+    image: postgres:16
+    profiles: ["storage"]
+    environment:
+      POSTGRES_USER: embabel_smith
+      POSTGRES_PASSWORD: embabel_smith
+      POSTGRES_DB: embabel_smith
+    volumes:
+      - studio-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U embabel_smith -d embabel_smith"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  smith-home:
+  studio-pgdata:

@@ -84,7 +84,7 @@ is resolved on the first run and cached under `/tmp` afterwards, so a sequence p
 
 `parity-agentic.sh` is the one script here that exists to produce a number rather than an
 artifact. It runs a pack flow over the three inputs the parity record in
-`docs/08-builder.md` §"Who issues the generation call" used — `parcel-claims`, `Sentinel`,
+`docs/architecture/builder.md` §"Who issues the generation call" used — `parcel-claims`, `Sentinel`,
 `TradingAgents` — under the same timed `java -cp` harness, and prints built count, answered
 calls, calls spent without an answer, and tool calls per build against that record's java bar of
 2 of 3. `SMITH_PARITY_FLOW` picks the arm: `agentic` (the default, `builder-agentic-blueprint`)

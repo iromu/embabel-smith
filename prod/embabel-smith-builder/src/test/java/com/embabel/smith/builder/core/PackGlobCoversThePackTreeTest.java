@@ -126,8 +126,7 @@ class PackGlobCoversThePackTreeTest {
 			String glob = entry.path("glob").asText("");
 			if (glob.startsWith(BuilderPackPaths.ROOT + "/")) {
 				// A PathMatcher pattern is matched against this filesystem's separator,
-				// and
-				// the hints are written with forward slashes. An identity on POSIX.
+				// and the hints are written with forward slashes. An identity on POSIX.
 				String pattern = glob.replace('/', File.separatorChar);
 				matchers.add(FileSystems.getDefault().getPathMatcher("glob:" + pattern));
 			}

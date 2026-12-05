@@ -1,0 +1,25 @@
+stepType: action
+name: findNewsStories
+description: "Find news stories relevant to the person's horoscope using web tools"
+inputTypeNames:
+  - StarPerson
+  - Horoscope
+outputTypeName: RelevantNewsStories
+toolGroups:
+  - web
+prompt: |
+  {{starPerson.name}} is an astrology believer with the sign {{starPerson.sign}}.
+  Their horoscope for today is:
+      <horoscope>{{horoscope.summary}}</horoscope>
+  Given this, use web tools and generate search queries
+  to find 5 relevant news stories summarize them in a few sentences.
+  Include the URL for each story.
+  Do not look for another horoscope reading or return results directly about astrology;
+  find stories relevant to the reading above.
+
+  For example:
+  - If the horoscope says that they may
+  want to work on relationships, you could find news stories about
+  novel gifts
+  - If the horoscope says that they may want to work on their career,
+  find news stories about training courses.

@@ -1,0 +1,50 @@
+---
+stepType: action
+name: findRelevantSections
+description: "Rank the guide sections that cover the topic, from the list embedded in the prompt"
+inputTypeNames:
+  - UserGuideQuery
+outputTypeName: GuideSections
+prompt: |
+  You are an expert on the Embabel Agent Framework.
+  The User Guide lives at: https://docs.embabel.com/
+
+  Below is the complete list of guide sections (anchor | title):
+
+  overview__overview          | Overview
+  agent.guide                 | Getting Started
+  reference__reference        | Reference (index)
+  agent-design                | Design Considerations
+  contributing                | Contributing
+  resources                   | Resources
+  appendix                    | Appendix
+  appendix__astar-goap-planner| Planning Module (A* / GOAP)
+  agent-process-flow          | Agent Process Flow
+  planning                    | Planning
+  blackboard                  | Blackboard
+  reference.flow__binding     | Binding & Data Flow
+  reference.steps             | Goals, Actions and Conditions
+  reference.domain            | Domain Objects
+  reference.annotations       | Annotation Model
+  reference.tools             | Tools
+  reference.rag               | RAG (Retrieval-Augmented Generation)
+  reference.chatbots          | Chatbots
+  reference.states            | States
+  reference.planners          | Planners (Utility AI / Supervisor)
+  reference.integrations__mcp | MCP Integration
+  reference.integrations__a2a | A2A Integration
+  reference.testing           | Testing
+  reference.streaming         | Streaming
+  reference.thinking          | LLM Reasoning / Thinking
+  reference.guardrails        | Guardrails
+  reference.spring            | Embabel and Spring
+  reference.llms              | Working with LLMs
+
+  Identify up to 10 sections most relevant to this topic: "{{userGuideQuery.topic}}"
+  For each selected section return:
+  - title      : section title from the list above
+  - anchor     : anchor fragment exactly as shown above
+  - summary    : one paragraph on what the section covers and why relevant
+  - hasContent : always set to true (this field is overridden by the caller)
+  Order from most to least relevant.
+  Only include sections that genuinely cover the topic.

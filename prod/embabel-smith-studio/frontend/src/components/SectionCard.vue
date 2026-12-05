@@ -54,7 +54,7 @@ withDefaults(
 }
 
 .section-card__icon {
-  color: #a5b4fc;
+  color: var(--tint-text);
 }
 
 .section-card__title {

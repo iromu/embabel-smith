@@ -16,17 +16,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 /**
- * Owns the studio's storage bindings and the trace backend (change:
- * smith-studio-postgres-storage). The main binding (packs + discovery history) and an
- * optional separate trace binding are built programmatically and hot-swapped on rebind;
- * the previous binding is destroyed. Nothing JPA-related is a Spring-managed bean, so a
- * rebind never orphans live beans.
- *
+ * Owns the studio's storage bindings and the trace backend. The main binding (packs +
+ * discovery history) and an optional separate trace binding are built programmatically
+ * and hot-swapped on rebind, destroying the previous one. Nothing JPA-related is a
+ * Spring-managed bean, so a rebind never orphans live beans.
  * <p>
- * Startup resolution: the persisted settings document wins, then the {@code
- * smith.studio.storage.url} property (test profile / env), then unbound. The app boots in
- * all three cases; when unbound, store operations report "storage not configured". A
- * configured but unreachable database at startup leaves the context unbound rather than
+ * A configured but unreachable database at startup leaves the context unbound rather than
  * failing the boot.
  *
  * @author Ivan Rodriguez
@@ -118,8 +113,7 @@ public class StorageContext {
 	}
 
 	/**
-	 * The stable trace store; delegates to the current backend, which may change at
-	 * runtime.
+	 * The stable trace store; delegates to the current backend.
 	 * @return the stable trace store.
 	 */
 	public TraceStore traceStore() {
@@ -127,11 +121,9 @@ public class StorageContext {
 	}
 
 	/**
-	 * Rebinds storage to the settings: verifies the packs endpoint, atomically swaps the
-	 * main binding (destroying the old one), and applies the trace backend. If the packs
-	 * endpoint is unreachable the exception propagates and the previous binding stays in
-	 * effect. A separate trace database that is unreachable keeps the previous trace
-	 * backend rather than failing the main rebind.
+	 * Rebinds storage: verifies the packs endpoint, atomically swaps the main binding
+	 * (destroying the old one), and applies the trace backend. A separate trace database
+	 * that is unreachable keeps the previous trace backend rather than failing this call.
 	 * @param settings the settings to rebind storage to.
 	 */
 	public synchronized void bind(StorageSettings settings) {

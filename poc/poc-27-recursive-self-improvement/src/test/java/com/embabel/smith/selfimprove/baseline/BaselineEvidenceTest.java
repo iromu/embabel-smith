@@ -69,10 +69,8 @@ class BaselineEvidenceTest {
 				BaselineFixtures.canned(this.tasks, BaselineFixtures.CORRECT), resources);
 
 		// The stop-and-record path, and the reason stopping early without writing the
-		// floor
-		// is the right thing: the referee's own presence check is then what keeps a loop
-		// with
-		// no headroom from starting later.
+		// floor is the right thing: the referee's own presence check is then what keeps
+		// a loop with no headroom from starting later.
 		assertThat(exitCode).as("no headroom is a non-zero outcome, not a silent success").isEqualTo(1);
 		assertThat(resources.resolve(Referee.BASELINE)).as("the finding is recorded").isRegularFile();
 		assertThat(resources.resolve(Referee.NOISE_FLOOR)).as("the remaining repeats were not spent").doesNotExist();
@@ -107,8 +105,7 @@ class BaselineEvidenceTest {
 		assertThat(written.path("narrowedTaskIds").size()).isEqualTo(this.tasks.narrowedTaskIds().size());
 		assertThat(written.path("taskIds").size()).isEqualTo(this.tasks.ids().size());
 		// The cost of the run is evidence in the file, read off the meter rather than
-		// typed
-		// in: six prompts, and no repeats spent after the stop.
+		// typed in: six prompts, and no repeats spent after the stop.
 		assertThat(written.path("modelCalls").asInt()).isEqualTo(this.tasks.ids().size());
 		assertThat(written.path("verdict").asText()).contains("STOP").contains("DIVERGENCE");
 	}

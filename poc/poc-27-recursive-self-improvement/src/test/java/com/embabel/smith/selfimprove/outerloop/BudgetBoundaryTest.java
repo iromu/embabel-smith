@@ -50,8 +50,7 @@ class BudgetBoundaryTest {
 		FrozenTaskSet tasks = OuterLoopFixtures.frozenTasks();
 		int cost = Budget.costPerCandidate(tasks.ids().size());
 		// Room for exactly two of the five variants generation 1 proposes, and for a
-		// second
-		// generation the run never reaches.
+		// second generation the run never reaches.
 		OuterRun run = runWith(Budget.declare(cost * 2, 2));
 
 		assertThat(run.archive().size()).isEqualTo(2);

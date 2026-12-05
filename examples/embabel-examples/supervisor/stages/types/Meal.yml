@@ -1,0 +1,17 @@
+name: Meal
+description: "The prepared meal, with who ordered it and who cooked it"
+ownProperties:
+  - name: dish
+    type: string
+    description: "The dish prepared"
+  - name: quantity
+    type: integer
+    description: "How many portions"
+  - name: orderedBy
+    type: string
+    description: "Who placed the order, read from the user input"
+  - name: cookedBy
+    type: string
+    description: "Who cooked it"
+parents: []
+creationPermitted: true

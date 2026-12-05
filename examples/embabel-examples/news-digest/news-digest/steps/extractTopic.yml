@@ -1,0 +1,11 @@
+stepType: action
+name: extractTopic
+description: "Extracts a research topic, and a focus area when one is mentioned, from freeform user input"
+inputTypeNames:
+  - com.embabel.agent.domain.io.UserInput
+outputTypeName: NewsTopic
+prompt: |
+  Extract a research topic from the following user input.
+  If a specific focus area is mentioned, capture it separately.
+
+  User input: {{userInput.content}}

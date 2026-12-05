@@ -1370,8 +1370,8 @@ public class QualityScoreValidator extends ValidatorBase {
 				boolean allStrings = list.stream().allMatch((item) -> item instanceof String);
 				if (allStrings) {
 					// YAML reads an unquoted ``[<file>]`` hint as a list. Check every
-					// item and
-					// the joined hint on its own so no tag forms across a boundary.
+					// item and the joined hint on its own so no tag forms across a
+					// boundary.
 					List<String> checked = new ArrayList<>();
 					List<String> joined = new ArrayList<>();
 					for (Object item : list) {
@@ -1680,8 +1680,7 @@ public class QualityScoreValidator extends ValidatorBase {
 		}
 
 		// The token budget is a recommendation: exceeding it is advisory (MEDIUM), and
-		// the
-		// deduction still counts toward the --min-score gate.
+		// the deduction still counts toward the --min-score gate.
 		if (qs.totalTokens > Constants.QUALITY_RECOMMENDED_MAX_TOKENS) {
 			dim.deduct(15, "warning",
 					"Large skill (~" + qs.totalTokens + " estimated tokens at " + Constants.QUALITY_CHARS_PER_TOKEN

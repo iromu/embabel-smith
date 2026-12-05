@@ -33,8 +33,7 @@ class SkillScriptTest {
 	@Test
 	void aNameThatIsNotABareJavaScriptFileIsRefusedRatherThanRelocated() {
 		// Relocating these would be the silent option, and it would let a body that names
-		// a
-		// helper publish a folder with a different file in it.
+		// a helper publish a folder with a different file in it.
 		assertThatThrownBy(() -> SkillScript.of("notes.txt", "c")).isInstanceOf(IllegalArgumentException.class)
 			.hasMessageContaining("must be a .js file name");
 		assertThatThrownBy(() -> SkillScript.of("totals.JSX", "c")).isInstanceOf(IllegalArgumentException.class);
@@ -45,11 +44,9 @@ class SkillScriptTest {
 	@Test
 	void nullContentIsTheEmptyScriptRatherThanTheStringNull() {
 		// The generator skips a blank script before constructing one, so this is the rule
-		// for
-		// anything that builds a script directly: an absent body publishes as an empty
-		// file,
-		// not as the four-character program "null" that a JSON node's own text would
-		// give.
+		// for anything that builds a script directly: an absent body publishes as an
+		// empty file, not as the four-character program "null" that a JSON node's own
+		// text would give.
 		assertThat(new SkillScript("scripts/totals.js", null).content()).isEmpty();
 	}
 

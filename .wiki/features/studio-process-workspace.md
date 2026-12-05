@@ -9,6 +9,8 @@ source_paths:
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/SimulateController.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/DiscoverController.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/ExtractController.java"
+  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/SkillController.java"
+  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/PublishedSkillHost.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/blueprint/BlueprintLoader.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/SpecPromptCaller.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/generate/FlowValidator.java"
@@ -16,7 +18,7 @@ source_paths:
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/blueprint/BusinessProcessDiscovery.java"
   - "prod/embabel-smith-builder/src/main/resources/prompts/business_process_discovery.jinja"
   - "examples/blueprints"
-updated_at: "2026-11-22"
+updated_at: "2026-12-04"
 ---
 
 # The studio's process workspace
@@ -25,6 +27,12 @@ The studio's **home page** (`/`, aliased `/process`) is not a dashboard — it i
 wizard that takes you from a pile of business documents to a published agent spec
 ([[agent-spec-format]]). It is the product counterpart of the POC 2 / POC 3 NL-authoring path,
 re-pointed at the production cores ([[smith-builder]], [[smith-runtime]]).
+
+The wizard does not own the frame it renders in: `App.vue` is the workspace shell, and this stage flow
+sits inside it with its own canvas and corner controls ([[studio-workspace-shell]]). It keeps its own
+**Download** and **import** for the pack on screen (`ProcessWorkspace.vue:890,1601,1665`) — those now sit
+beside the header's file cluster rather than replacing it, which is the difference a pane makes to a
+wizard that used to draw the whole page. The stages, endpoints and delegates below are unchanged by that.
 
 The stages: **Discover → Generate → Simulate → Publish**.
 
@@ -72,6 +80,13 @@ you see the plan before committing it. `Publish` sends the pack to a chosen sour
 uses ([[smith-builder]], [[spec-sources]]). Saving a pack to the durable store goes through
 `POST /api/store/packs` ([[smith-studio-storage]]).
 
+The publish panel also lists **published skills** (`rest/SkillController.java` → the builder's
+`skill/PublishedSkillHost.java`), read from the directory at `smith.studio.skills-dir` and listed only
+as name, description and script count — the flow model knows steps and a goal, so a skill is never a
+node. The two catalogs share no entries: `builder-skill-from-process` is a spec-pack manifest,
+`interpreter-escalate` exists only in the durable store, and `skill-card-generator` is a shipped skill
+with no pack entry. Listing them is therefore orientation, not a loader.
+
 ## Where the sample blueprints live
 
 `examples/blueprints/` holds five worked examples the workspace is designed against: **Aurora**
@@ -80,4 +95,5 @@ and **Sentinel** (each a single `system_specification.md`) and **TradingAgents**
 states, workflows, exceptions). Feed one of these directories to Discover as a docs path.
 
 **Tests:** `GenerateControllerTest`, `ProcessExtractorTest`, `StudioConfigurationGenerateFnTest`,
-plus the front-end Vitest suite. Related: [[studio-compose-editor]], [[smith-studio-web]].
+plus the front-end Vitest suite. Related: [[studio-compose-editor]], [[studio-workspace-shell]],
+[[smith-studio-web]].

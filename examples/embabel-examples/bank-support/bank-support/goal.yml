@@ -1,0 +1,6 @@
+---
+stepType: goal
+name: supportCustomer
+description: "Help bank customer with their query"
+outputTypeName: SupportOutput
+export: true

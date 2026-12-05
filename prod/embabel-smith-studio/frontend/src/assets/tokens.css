@@ -1,0 +1,538 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * The workspace design system: the token set and the classes the flow canvas and the simplified
+ * view render. This file is imported by global.css, which means an @import hoists everything here
+ * above global.css's own rules — so anything that must outrank a global retune does not belong in
+ * this file; it lives in shell.css, which main.ts loads last.
+ *
+ * It began as a port of the standalone prototype's stylesheet, which styled itself behind a
+ * `.proto` scope. The app root carries the class `.frame` instead — the frame rules in shell.css
+ * are prefixed with it, since the sheet already names its regions shell/rail/panel/surface and this
+ * is the fixed full-window one. Everything else arrived
+ * de-scoped onto `:root`, because a canvas pane adopts this sheet without the shell.
+ *
+ * Quasar's button chrome stays owned by global.css. Its `.q-btn--round { min-width/min-height:
+ * 40px !important }` is what sizes the header's round buttons today, and the prototype's quieter
+ * 28px `.hbtn` loses to an !important declaration regardless of sheet order.
+ *
+ * Nothing downstream hardcodes a colour; components read these.
+ */
+
+:root {
+  /* surfaces — a deepened slate ramp, one step darker than the studio app so a canvas reads as a
+     workspace rather than as a page. NOTE for a later unification pass: the app's page background
+     still comes from $dark-page (#0f172a, via --app-bg → --q-dark-page), while --p-bg is the
+     canvas scale below. Both are exposed side by side rather than aliased, so the two scales can
+     be reconciled deliberately instead of silently diverging. quasar-variables.sass is untouched. */
+  --p-bg: #090d15;
+  --p-canvas: #0b111d;
+  --p-surface: #121a28;
+  --p-surface-2: #17202f;
+  --p-surface-3: #1d283a;
+  --p-surface-4: #243149;
+  --p-line: rgba(255, 255, 255, 0.075);
+  --p-line-2: rgba(255, 255, 255, 0.12);
+  --p-line-3: rgba(255, 255, 255, 0.2);
+
+  /* ink */
+  --p-ink: #e8edf6;
+  --p-ink-2: #a6b2c6;
+  --p-ink-3: #6f7f97;
+  --p-ink-4: #4d5a70;
+
+  /* action */
+  --p-accent: #5b8cff;
+  --p-accent-soft: rgba(91, 140, 255, 0.16);
+  --p-go: #2fd08a;
+  --p-go-soft: rgba(47, 208, 138, 0.16);
+  --p-warn: #f5a524;
+  --p-hot: #ff5d73;
+  --p-hot-soft: rgba(255, 93, 115, 0.16);
+
+  /* node kinds — the identity colour a node wears in the graph and the inspector. Deliberately the
+     same five hues as the port ramp below: a step and the type it emits read as one family. */
+  --k-agent: #b493ff;
+  --k-step: #6aa9ff;
+  --k-skill: #5fe3a1;
+  --k-type: #ffb066;
+  --k-goal: #ff7fb0;
+
+  /* port types — one designed categorical ramp, used by dots, edges and legends alike */
+  --t-model: #b493ff;
+  --t-clip: #58cfe0;
+  --t-vae: #ff7fb0;
+  --t-cond: #5fe3a1;
+  --t-latent: #6aa9ff;
+  --t-image: #ffb066;
+  --t-any: #93a2b8;
+
+  /* elevation — every card carries a hairline inner highlight so edges read as light, not noise */
+  --e-1: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 1px 2px rgba(0, 0, 0, 0.5);
+  --e-2: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 24px -6px rgba(0, 0, 0, 0.6);
+  --e-3: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 28px 64px -12px rgba(0, 0, 0, 0.7);
+  --e-pop: 0 32px 80px -16px rgba(0, 0, 0, 0.75), 0 2px 8px rgba(0, 0, 0, 0.5);
+
+  /* geometry + motion */
+  --r-sm: 7px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --dur: 160ms;
+
+  --font: 'Inter', ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Aliases for names the panes reach for but no sheet defines. ProcessWorkspace and
+     ComposePane style themselves with --text-secondary / --warn / --font-mono, and
+     global.css with --radius-lg; left undefined those rules fall back to their inline
+     literals instead of this scale, so the mapping lives here rather than in every pane. */
+  --font-mono: var(--mono);
+  --text-secondary: var(--p-ink-2);
+  --warn: var(--p-warn);
+  --radius-lg: var(--r-lg);
+}
+
+/* ── primitives ────────────────────────────────────────────────────────── */
+.num,
+.tabular {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.2px;
+}
+
+/* Small uppercase section label. It keeps the prototype's bare name because that is the name the
+   panes actually write (App.vue, FlowInspector, SimplifiedPanel, RunQueuePopover, ShortcutsMenu). */
+.eyebrow {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--p-ink-3);
+}
+
+/* key/value pair: label left, mono value right, tabular so a column of them lines up */
+.kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+  padding: 2px 0;
+}
+.kv > span { color: var(--p-ink-3); }
+.kv > b {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--p-ink);
+  font-variant-numeric: tabular-nums;
+}
+.kv--link b { color: var(--p-accent); }
+
+.note {
+  font-size: 11.5px;
+  color: var(--p-ink-3);
+  line-height: 1.5;
+  border-left: 2px solid var(--p-line-3);
+  padding-left: 9px;
+}
+
+/* segmented control — the chosen button is lit, the rest stay quiet */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--p-line);
+}
+.seg__b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 7px;
+  color: var(--p-ink-3);
+  font-weight: 550;
+  font-size: 12.5px;
+  transition: all var(--dur) var(--ease);
+}
+.seg__b:hover { color: var(--p-ink-2); background: rgba(255, 255, 255, 0.04); }
+.seg__b[data-on='1'] {
+  background: var(--p-surface-3);
+  color: var(--p-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.seg__b i { font-size: 15px; }
+
+/* tier picker — three equal choices, only the chosen one lit. `data-on` is accepted too because
+   that is how the rest of this sheet marks a selection. */
+.tier {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.tier__b {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 7px 6px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--p-line);
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--p-ink-3);
+  font-size: 12px;
+  font-weight: 555;
+  transition: all var(--dur) var(--ease);
+}
+.tier__b > span {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--p-ink-4);
+  text-align: center;
+}
+.tier__b:hover { color: var(--p-ink-2); border-color: var(--p-line-2); background: rgba(255, 255, 255, 0.05); }
+.tier__b--on,
+.tier__b[data-on='1'] {
+  color: var(--p-ink);
+  border-color: color-mix(in srgb, var(--p-accent) 55%, transparent);
+  background: var(--p-accent-soft);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 0 18px -9px var(--p-accent);
+}
+.tier__b--on > span,
+.tier__b[data-on='1'] > span { color: color-mix(in srgb, var(--p-accent) 65%, var(--p-ink-3)); }
+
+/* removable chip list: a chip you can delete reads as a chip with a handle on it, so the × is dim
+   until touched and the add affordance is the only dashed thing in the row */
+.chipset { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.chipset__c {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 4px 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--p-line);
+  background: rgba(255, 255, 255, 0.03);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--p-ink-2);
+  transition: all var(--dur) var(--ease);
+}
+.chipset__c:hover { border-color: var(--p-line-2); color: var(--p-ink); }
+.chipset__c button,
+.chipset__c i {
+  display: grid;
+  place-items: center;
+  color: var(--p-ink-4);
+  font-size: 12px;
+  line-height: 1;
+  transition: color var(--dur) var(--ease);
+}
+.chipset__c button:hover,
+.chipset__c button:hover i,
+.chipset__c i:hover { color: var(--p-hot); }
+.chipset__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 19px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px dashed var(--p-line-3);
+  color: var(--p-ink-4);
+  font-size: 10.5px;
+  transition: all var(--dur) var(--ease);
+}
+.chipset__add:hover {
+  border-color: color-mix(in srgb, var(--p-accent) 60%, transparent);
+  color: var(--p-ink-2);
+  background: rgba(91, 140, 255, 0.07);
+}
+.chipset__add i { font-size: 13px; }
+
+/* ── canvas: grain ─────────────────────────────────────────────────────── */
+/* The surface's own background wash. Off by default (dots); [data-grain='1'] swaps to the ruled
+   grid, which is what the canvas-tools grid toggle flips. */
+.studio-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(91, 140, 255, 0.07), transparent 60%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.055) 1px, transparent 1.4px);
+  background-size: 100% 100%, 28px 28px;
+}
+.studio-grid[data-grain='1'] {
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(91, 140, 255, 0.07), transparent 60%),
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 100% 100%, 140px 140px, 140px 140px;
+}
+
+/* key/value inside a node body: the same pair .kv states, one notch smaller, with the leader being
+   the leftover gap itself rather than a rule painted under the text */
+.meta-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.meta-row > :first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  font-size: 10.5px;
+  color: var(--p-ink-4);
+}
+.meta-row > :first-child::after {
+  content: '';
+  flex: 1;
+  min-width: 8px;
+  border-bottom: 1px dotted var(--p-line);
+  transform: translateY(-2px);
+}
+.meta-row > :last-child {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--p-ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* ── canvas: floating surfaces ─────────────────────────────────────────── */
+/* These float over the graph and never move it. Anchored inside the surface's own card, so a
+   maximised canvas carries its controls with it — the same rule the studio's panes follow. */
+.cbtn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--p-ink-2);
+  font-weight: 550;
+  font-size: 12.5px;
+  border: 1px solid transparent;
+  transition: all var(--dur) var(--ease);
+}
+.cbtn:hover { background: rgba(255, 255, 255, 0.07); color: var(--p-ink); border-color: var(--p-line); }
+.cbtn i { font-size: 16px; }
+.cbtn--go {
+  background: linear-gradient(180deg, #37dd92, #17b878);
+  color: #04240f;
+  font-weight: 650;
+  border-color: rgba(0, 0, 0, 0.25);
+  padding-inline: 15px;
+  box-shadow: 0 6px 18px -6px rgba(47, 208, 138, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.cbtn--go:hover { filter: brightness(1.05); color: #04240f; }
+.cbtn--go[disabled] { filter: saturate(0.35) brightness(0.85); cursor: progress; box-shadow: none; }
+.cbtn--sq { padding: 0 7px; }
+.zoomctl { display: flex; align-items: center; gap: 1px; }
+.zoomctl b {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--p-ink-2);
+  min-width: 42px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-legend {
+  position: absolute;
+  left: 12px;
+  bottom: 14px;
+  z-index: 20;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: var(--r-lg);
+  background: rgba(16, 23, 36, 0.82);
+  backdrop-filter: blur(18px) saturate(1.15);
+  border: 1px solid var(--p-line-2);
+  box-shadow: var(--e-pop);
+}
+.studio-legend__i { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--p-ink-3); }
+.studio-legend__i i { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+
+/* ── run readouts ──────────────────────────────────────────────────────── */
+/* the meter's right edge *is* the budget, so the tick marks the edge rather than a position in it */
+.meter {
+  position: relative;
+  flex: 1 1 90px;
+  min-width: 90px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--p-line-2);
+}
+.meter__bar { display: block; height: 100%; border-radius: 999px; background: var(--p-accent); transition: width 140ms linear; }
+.meter::after { content: ''; position: absolute; top: -2px; bottom: -2px; right: 0; width: 1px; background: var(--p-line-3); }
+.meter--warn .meter__bar { background: var(--p-warn); }
+.meter--over .meter__bar { background: var(--p-hot); }
+.meter--over::after { background: color-mix(in srgb, var(--p-hot) 70%, transparent); }
+
+/* the transcript is the run read aloud: one line each, glyph first, timing last, detail in between */
+.transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+  min-height: 0;
+  font-size: 12px;
+}
+.tline {
+  display: grid;
+  grid-template-columns: 14px auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 8px;
+  padding: 1px 0 1px 7px;
+  border-left: 2px solid transparent;
+  animation: tlinein 200ms var(--ease);
+}
+.tline__g { width: 14px; text-align: center; font-size: 13px; color: var(--p-ink-3); }
+.tline__t { font-family: var(--mono); min-width: 0; overflow-wrap: anywhere; }
+.tline__d { grid-column: 3; font-family: var(--mono); font-size: 11.5px; color: var(--p-ink-4); overflow-wrap: anywhere; }
+.tline__ms {
+  grid-column: 4;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--p-ink-4);
+  font-variant-numeric: tabular-nums;
+}
+.tline--plan { border-left-color: color-mix(in srgb, var(--p-accent) 55%, transparent); }
+.tline--plan .tline__g { color: var(--p-accent); }
+.tline--model { border-left-color: color-mix(in srgb, var(--k-agent) 45%, transparent); }
+.tline--model .tline__g { color: var(--k-agent); }
+.tline--tool { border-left-color: color-mix(in srgb, var(--t-clip) 35%, transparent); }
+.tline--tool .tline__g { color: color-mix(in srgb, var(--t-clip) 60%, var(--p-ink-3)); }
+.tline--type { border-left-color: color-mix(in srgb, var(--k-type) 45%, transparent); }
+.tline--type .tline__g { color: var(--k-type); }
+.tline--verdict { border-left-color: color-mix(in srgb, var(--p-go) 55%, transparent); }
+.tline--verdict .tline__g { color: var(--p-go); }
+.tline--verdict[data-fail='1'] { border-left-color: color-mix(in srgb, var(--p-hot) 55%, transparent); }
+.tline--verdict[data-fail='1'] .tline__g { color: var(--p-hot); }
+.tline--note { border-left-color: var(--p-line); font-style: italic; }
+.tline--note .tline__g { color: var(--p-ink-4); }
+
+.arts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 9px; }
+.art {
+  min-width: 0;
+  padding: 9px 10px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--p-line);
+  background: rgba(255, 255, 255, 0.025);
+  box-shadow: var(--e-1);
+}
+.art__h { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+.art__h b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 550;
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.art__k {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: color-mix(in srgb, var(--k-type) 82%, var(--p-ink));
+  background: color-mix(in srgb, var(--k-type) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--k-type) 30%, transparent);
+}
+.art__l { display: grid; font-family: var(--mono); font-size: 11.5px; color: var(--p-ink-2); }
+.art__l > * {
+  padding: 3px 0;
+  border-bottom: 1px solid var(--p-line);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.art__l > *:last-child { border-bottom: 0; }
+
+.runs { display: grid; }
+.runrow {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--r-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all var(--dur) var(--ease);
+}
+.runrow > * { min-width: 0; }
+.runrow:hover { background: var(--p-surface-2); }
+.runrow__v {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--p-go);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--p-go) 65%, transparent);
+}
+.runrow--fail .runrow__v,
+.runrow__v--fail,
+.runrow[data-verdict='fail'] .runrow__v {
+  background: var(--p-hot);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--p-hot) 65%, transparent);
+}
+.runrow__m {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--p-ink-4);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+.runrow--on,
+.runrow[data-on='1'] {
+  background: color-mix(in srgb, var(--p-accent) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-accent) 50%, transparent);
+}
+
+/* ── motion ────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .tline,
+  .seg__b,
+  .tier__b,
+  .cbtn,
+  .chipset__c,
+  .chipset__add,
+  .runrow,
+  .meter__bar {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ── Overlaps: deliberately NOT ported ────────────────────────────────────
+   The pane chrome in global.css stays authoritative for what the *panes* draw: .studio-strip,
+   .studio-tabs, .studio-panel, .studio-canvas-tools, .compose-node (global.css "Workspace surface"
+   plus the two canvas panes' scoped blocks). Those cover the same ground as the shell's
+   .float--tools / .float--status / .insp placement / .entry rows, and they are mounted by routes
+   that render no shell at all.
+   Quasar's button chrome (.q-btn*) likewise stays in global.css — see the note at the head of
+   this file about the 40px round-button !important.
+   And the prototype's image-generation view never came across, because nothing in src renders it:
+   .frame* / .ftool / .ovl* / .shot__i / .strip / .preview / .drop__* / .mini / .node__v /
+   .node__tag / .nchip--tool.
+   Neither did the old app chrome, removed from global.css once grep across src and a DOM probe over
+   every route both showed nothing rendering it: .studio-drawer*, .studio-brand*, .studio-logo,
+   .studio-nav*, .studio-header, .studio-toolbar, .studio-footer, .studio-statusbar,
+   .studio-status-*, .studio-crumbs*. layout-contract.mjs still names .studio-header and
+   .studio-footer, but only as fallbacks behind .shell__head / .shell__foot, which do render.
+
+   The prefixed canvas aliases this file once carried (.studio-node*, .studio-insp*, .studio-cbar*,
+   .studio-port*, .studio-minimap*, .studio-kbd, .studio-eyebrow) are gone: nothing outside these
+   sheets renders those names — the canvas markup uses the bare .node / .insp / .float spellings
+   that shell.css owns. .studio-grid and .studio-legend stay; the panes write them directly. */

@@ -14,21 +14,17 @@ import com.embabel.smith.common.io.Yaml;
 import com.embabel.smith.common.model.AgentSpec;
 
 /**
- * Stamps the lifecycle sidecar for a published agent spec (design D4, the POC 18
- * contract): the content hash, the baseline eval pass-rate, and the initial lifecycle
- * state. The builder always records the initial state as
- * {@link LifecycleState#INCUBATING}; the {@code incubating → active} promotion is a later
- * *transition* owned by the studio (change 05, POC 18's
- * {@code LifecycleManager.transition}), not by the builder.
+ * Stamps the lifecycle sidecar of a published spec: content hash, baseline pass-rate,
+ * initial state. The builder always records {@link LifecycleState#INCUBATING}; promoting
+ * to {@code active} is a later transition owned by the studio, not by the builder.
  *
  * @author Ivan Rodriguez
  */
 public class LifecycleStamper {
 
 	/**
-	 * Computes the lifecycle metadata for a pack at its recorded baseline pass-rate. The
-	 * state is always the initial {@link LifecycleState#INCUBATING}; the baseline
-	 * pass-rate is recorded but does not drive the initial state.
+	 * Stamps a pack at its recorded baseline pass-rate, which does not drive the initial
+	 * state.
 	 * @param pack the agent spec whose content hash is stamped.
 	 * @param baselinePassRate the eval pass-rate recorded at baseline.
 	 * @return the lifecycle metadata with the initial state.

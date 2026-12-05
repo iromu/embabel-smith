@@ -32,8 +32,6 @@ import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
  */
 class GitleaksSecretsScannerTest {
 
-	// --------------------------------------------------- captured gitleaks report
-
 	static final String AWS_KEY = "AKIA" + "IOSFODNN7EXAMPLE";
 	static final String NVIDIA_KEY = "nvapi-" + "1234567890abcdef";
 
@@ -69,8 +67,6 @@ class GitleaksSecretsScannerTest {
 	private static boolean anyContains(List<String> haystack, String needle) {
 		return haystack.stream().anyMatch(item -> item.contains(needle));
 	}
-
-	// ---------------------------------------------------------------- conversion
 
 	/** The JSON->Finding conversion, driven directly from the captured report fixture. */
 	@Test
@@ -139,8 +135,6 @@ class GitleaksSecretsScannerTest {
 		assertTrue(GitleaksSecretsScanner.parseJsonOutput("{}").isObject());
 	}
 
-	// ------------------------------------------------------------------ severity
-
 	/** {@code test_severity_mapping}. */
 	@Test
 	void severityFromTagsThenRuleId() {
@@ -176,8 +170,6 @@ class GitleaksSecretsScannerTest {
 		assertEquals(Severity.MEDIUM, GitleaksSecretsScanner.determineSeverity("generic-api-key", List.of("generic")));
 		assertEquals(Severity.CRITICAL, GitleaksSecretsScanner.determineSeverity("generic-api-key", List.of()));
 	}
-
-	// -------------------------------------------------------------------- config
 
 	/**
 	 * {@code TestGitleaksArtifactExclusion}: every Tier 1 artifact dir is allowlisted.
@@ -266,8 +258,6 @@ class GitleaksSecretsScannerTest {
 		assertEquals("", GitleaksSecretsScanner.rstripDotSpace(". ."));
 		assertEquals("a.b", GitleaksSecretsScanner.rstripDotSpace("a.b"));
 	}
-
-	// ------------------------------------------------------------------ helpers
 
 	/** Reads the {@code paths = [...]} literal strings out of the generated TOML. */
 	private static List<String> allowlistPaths(String config) {

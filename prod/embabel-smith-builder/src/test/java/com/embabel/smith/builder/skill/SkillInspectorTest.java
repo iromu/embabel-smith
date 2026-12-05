@@ -115,18 +115,15 @@ class SkillInspectorTest {
 		assertThat(inspection.blockingFindings()).isEmpty();
 		assertThat(inspection.passed()).isTrue();
 		// An incomplete scan is only ever recorded by a check that shells out, so an
-		// empty
-		// list here is the proof that no ProcessBuilder was reachable from this lineup.
+		// empty list here is the proof that no ProcessBuilder was reachable from this
+		// lineup.
 		assertThat(inspection.incompleteScans()).isEmpty();
 		// The advisory list is never empty for a generated skill: it has no LICENSE file,
 		// no metadata.author, and it is materialised outside skills/, so the checks that
 		// report those as MEDIUM/LOW always have something to say. What a well-formed
-		// draft
-		// must not get is a blocking finding, and every advisory is labelled with the
-		// check
-		// that produced it so a reader can tell a ran-and-found-nothing scan from a
-		// skipped
-		// one.
+		// draft must not get is a blocking finding, and every advisory is labelled with
+		// the check that produced it so a reader can tell a ran-and-found-nothing scan
+		// from a skipped one.
 		assertThat(inspection.advisoryFindings()).isNotEmpty().allMatch(advisory -> advisory.contains(": "));
 		assertThat(inspection.advisoryFindings()).anyMatch(advisory -> advisory.startsWith("license: "));
 		assertThat(materialisedFolder(SKILL_NAME)).doesNotExist();
@@ -198,8 +195,7 @@ class SkillInspectorTest {
 	@Test
 	void aQualityGateFailureBlocksOnItsOwn() {
 		// The score shortfall is a gate failure with no finding of its own; losing it
-		// would
-		// silently pass every thin skill.
+		// would silently pass every thin skill.
 		ValidationResult quality = new ValidationResult();
 		quality.setValidatorName("QUALITY");
 		quality.failGate("Quality score 61.0/100 is below the required 70/100 in SKILL.md");
@@ -221,10 +217,8 @@ class SkillInspectorTest {
 				"license", "pii");
 
 		// The full lineup is asserted at the request level, never executed: this machine
-		// has
-		// gitleaks, skillspector and semgrep installed, so a real --full-inspection run
-		// in
-		// the suite would shell out to all three.
+		// has gitleaks, skillspector and semgrep installed, so a real --full-inspection
+		// run in the suite would shell out to all three.
 		assertThat(SkillInspector.requestedChecks(true)).isEqualTo(Tier1Runner.DEFAULT_CHECKS);
 		assertThat(SkillInspector.classify(List.of(), List.of()).checksNotRun()).isEmpty();
 		// `secrets` is disclosed but not requestable: the evaluator runs it inside

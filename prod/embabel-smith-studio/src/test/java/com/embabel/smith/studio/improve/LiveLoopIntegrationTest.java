@@ -72,16 +72,14 @@ class LiveLoopIntegrationTest {
 
 		AiPromptRewriter rewriter = new AiPromptRewriter(this.ai);
 		// An empty-expected task passes on any non-null output, so the gate reliably
-		// clears the
-		// (zero) baseline once the real re-eval produces output.
+		// clears the (zero) baseline once the real re-eval produces output.
 		List<EvalTask> tasks = List.of(new EvalTask("runs-and-produces-output", "Describe your use case.", ""));
 		FolderPublisher publisher = new FolderPublisher(PublishTarget.parse("folder:" + sourceRoot));
 
 		ImprovementLoop loop = new ImprovementLoop(source, store, rewriter, new AgentSpecInvokerFactory(platform),
 				tasks, publisher,
 				// The store row a publish leaves is covered offline; this test asserts
-				// the
-				// folder write, so nothing here needs a bound database.
+				// the folder write, so nothing here needs a bound database.
 				new LoopPublishPolicy(false, "folder:" + sourceRoot, mock(CandidateStore.class)), true); // auto-publish
 
 		List<PendingCandidate> held = loop.runOnce();

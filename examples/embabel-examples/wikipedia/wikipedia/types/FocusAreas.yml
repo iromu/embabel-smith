@@ -1,0 +1,9 @@
+---
+name: FocusAreas
+description: "The interesting topics worth exploring about the subject"
+ownProperties:
+  - name: focusAreas
+    type: string
+    description: "The focus areas, each a FocusArea carrying a topic"
+parents: []
+creationPermitted: true

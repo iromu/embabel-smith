@@ -4,10 +4,9 @@
 #
 # Copy what it writes over
 # prod/embabel-smith-builder/src/main/resources/META-INF/native-image/com.embabel.smith/builder-traced-hints/reachability-metadata.json
-# — that directory holds only generated hints. The hand-written ones (resources Embabel opens by
-# name, Kotlin-reflection bindings) live beside it in builder-native-hints/ and are never
-# regenerated. Rebuild with `make native` and re-run the binary: an unregistered type or resource
-# surfaces there as a MissingReflectionRegistrationError naming exactly what to add.
+# — that directory holds only generated hints. The hand-written ones (resources Embabel opens by name, Kotlin-reflection bindings) live
+# beside it in builder-native-hints/ and are never regenerated. Rebuild with `make native` and re-run the binary: an unregistered type
+# or resource surfaces there as a MissingReflectionRegistrationError naming exactly what to add.
 #
 # Usage: scripts/native-hints.sh        (output dir: OUT, default /tmp/smith-hints)
 set -euo pipefail

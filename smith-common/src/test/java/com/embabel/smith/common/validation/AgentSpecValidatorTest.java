@@ -139,8 +139,7 @@ class AgentSpecValidatorTest {
 	void acceptsAStepThatIgnoresOneOfSeveralInputs() {
 		// The rule is "names none of them", not "names every one of them": a step may
 		// declare an input it does not interpolate, so a deliberate fixed-output step
-		// that
-		// also carries a binding is not rejected.
+		// that also carries a binding is not rejected.
 		DynamicTypeDef brief = topicBrief();
 		ActionStepSpec step = ActionStepSpec.action("writeExplainer", "step", List.of(USER_INPUT, "TopicBrief"),
 				BACKGROUND_MESSAGE, "Write an explainer about {{topicBrief.topic}}");

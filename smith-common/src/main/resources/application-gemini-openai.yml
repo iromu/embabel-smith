@@ -1,13 +1,10 @@
-# Gemini via the existing OpenAI-custom provider — no new starter, no new env
-#   GEMINI_API_KEY             — required, read from the environment
-#   GEMINI_BASE_URL            — optional override (defaults to Google's OpenAI-compat endpoint)
-#   EMBABEL_MODELS_DEFAULT_LLM — must name one of the roles/models below
-#
-# Flat role -> model map: the OpenAI-compatible wire has no thinking bridge, so per-role
-# reasoning effort is not possible here — use the gemini profile for that.
-# Free-tier reality (verified 2026-11-03): only the flash-lite family and gemini-3.5-flash
-# are usable on GEMINI_API_KEY; gemini-3.8-flash is 20 req/day, gemini-3.1-pro-preview has
-# free-tier limit 0, gemini-2.5-* is 404 for new users.
+# Gemini via the existing OpenAI-custom provider — no new starter and no new env var.
+# GEMINI_API_KEY is required; GEMINI_BASE_URL is an optional override (defaults to Google's OpenAI-compatible
+# endpoint); EMBABEL_MODELS_DEFAULT_LLM must name one of the roles below.
+# The OpenAI-compatible wire has no thinking bridge, so per-role reasoning effort is not possible here — use
+# the gemini profile for that. Only the flash-lite family and gemini-3.5-flash are usable on a free
+# GEMINI_API_KEY: gemini-3.8-flash is capped at 20 req/day, gemini-3.1-pro-preview has free-tier limit 0,
+# gemini-2.5-* is 404 for new users.
 embabel:
   models:
     # default-llm names a ROLE (v1.5.4), resolved per call

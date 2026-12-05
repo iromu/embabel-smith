@@ -49,8 +49,6 @@ class SkillspectorSecurityScannerTest {
 		return MAPPER.readTree(json);
 	}
 
-	// ------------------------------------------------------------ conversion
-
 	/** The issue from {@code test_skillspector_policy_exit_one_processes_findings}. */
 	@Test
 	void reportIssueBecomesAnUpstreamShapedFinding() throws Exception {
@@ -167,8 +165,6 @@ class SkillspectorSecurityScannerTest {
 		assertEquals("f", finding.getMessage());
 	}
 
-	// --------------------------------------------------------------- messages
-
 	@Test
 	void issueMessagePrefersFindingThenExplanationThenPattern() {
 		assertEquals("Cat: the finding",
@@ -190,8 +186,6 @@ class SkillspectorSecurityScannerTest {
 		assertEquals("Cat: " + "a".repeat(120), message);
 	}
 
-	// --------------------------------------------------------------- metadata
-
 	@Test
 	void metadataCarriesConfidenceAndIntentOnlyWhenPresent() throws Exception {
 		Map<String, Object> full = SkillspectorSecurityScanner
@@ -208,8 +202,6 @@ class SkillspectorSecurityScannerTest {
 			.issueMetadata(issue("{\"confidence\":null,\"intent\":\"\"}"));
 		assertTrue(empty.isEmpty());
 	}
-
-	// ------------------------------------------------------------- plumbing
 
 	@Test
 	void scannerIdentityMatchesTheToolRegistryName() {

@@ -1,0 +1,232 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/**
+ * The frontend half of the API contract fixtures in `test-fixtures/api/`.
+ *
+ * Two gates of deliberately different kinds:
+ *  - compile time: each fixture is assigned to the `api/types` interface it stands for, so a field
+ *    the declared type requires but a fixture lacks fails `vue-tsc --noEmit`.
+ *  - runtime: the keys the panes and composables actually read are asserted present by name, so a
+ *    field the type declares but the wire stopped sending fails `vitest run` too.
+ *
+ * The backend half is `DtoFixtureTest`, which deserializes these same files into the `rest/dto`
+ * records and compares their serialized field-name sets with the keys listed here.
+ */
+
+import { describe, expect, it } from 'vitest'
+
+import type {
+  CostSettings,
+  CostSettingsSaveResponse,
+  IterationInfo,
+  ModelCatalog,
+  PackInfo,
+  RunResponse,
+  SimulateResponse,
+  SkillInfo,
+  SourceInfo,
+  StatusInfo,
+  StoredPackInfo,
+  StoredPackResponse,
+  StorageSettings,
+  TraceInfo,
+  TrustResponse,
+} from '../api/types'
+import type { ComposeActionSpec, ComposeGoalSpec, ComposePack } from '../compose/model'
+
+import checkTrustFixture from '../../test-fixtures/api/check-trust.json'
+import costGetFixture from '../../test-fixtures/api/cost-settings-get.json'
+import costPutFixture from '../../test-fixtures/api/cost-settings-put.json'
+import costRefusalFixture from '../../test-fixtures/api/cost-settings-refusal.json'
+import goalsFixture from '../../test-fixtures/api/goals.json'
+import improveFixture from '../../test-fixtures/api/improve-ok.json'
+import modelsFixture from '../../test-fixtures/api/models.json'
+import packsFixture from '../../test-fixtures/api/packs.json'
+import runErrorFixture from '../../test-fixtures/api/run-error.json'
+import runOkFixture from '../../test-fixtures/api/run-ok.json'
+import simulate500Fixture from '../../test-fixtures/api/simulate-500.json'
+import simulateOkFixture from '../../test-fixtures/api/simulate-ok.json'
+import skillsFixture from '../../test-fixtures/api/skills.json'
+import sourcesFixture from '../../test-fixtures/api/sources.json'
+import statusFixture from '../../test-fixtures/api/status.json'
+import storageFixture from '../../test-fixtures/api/storage-settings.json'
+import storedPackFixture from '../../test-fixtures/api/stored-pack.coding.json'
+import storedPacksFixture from '../../test-fixtures/api/stored-packs.json'
+import tracesFixture from '../../test-fixtures/api/traces.coding.json'
+
+/** Asserts every named key is present on the response object, including when its value is null. */
+function readsKeys(value: object, keys: string[]): void {
+  for (const key of keys) expect(key in value, `response is missing "${key}"`).toBe(true)
+}
+
+/**
+ * A JSON import widens a discriminant to `string`, so the union member is re-narrowed here rather
+ * than cast: an unexpected wire value throws instead of quietly typing as the first alternative.
+ */
+function asSourceKind(kind: string): SourceInfo['kind'] {
+  if (kind !== 'folder' && kind !== 'git') throw new Error(`source kind "${kind}" is outside the declared union`)
+  return kind
+}
+
+function asGoalSpec(goal: { stepType: string; name: string; description: string; outputTypeName: string; export: boolean }): ComposeGoalSpec {
+  if (goal.stepType !== 'goal') throw new Error(`goal stepType "${goal.stepType}" is not "goal"`)
+  return { stepType: 'goal', name: goal.name, description: goal.description, outputTypeName: goal.outputTypeName, export: goal.export }
+}
+
+function asActionSpec(step: { stepType: string; name: string; description: string; inputTypeNames: string[]; outputTypeName: string; prompt: string; toolGroups?: string[] }): ComposeActionSpec {
+  if (step.stepType !== 'action') throw new Error(`step stepType "${step.stepType}" is not "action"`)
+  return {
+    stepType: 'action',
+    name: step.name,
+    description: step.description,
+    inputTypeNames: step.inputTypeNames,
+    outputTypeName: step.outputTypeName,
+    prompt: step.prompt,
+    toolGroups: step.toolGroups,
+  }
+}
+
+/** The pack as the store's own JSON carries it, before the literal discriminants are re-narrowed. */
+interface PackWire {
+  manifest: { name: string; version: string }
+  goal: { stepType: string; name: string; description: string; outputTypeName: string; export: boolean }
+  steps: Array<{ stepType: string; name: string; description: string; inputTypeNames: string[]; outputTypeName: string; prompt: string; toolGroups?: string[] }>
+  types: Array<{ name: string; description: string }>
+}
+
+function asComposePack(pack: PackWire): ComposePack {
+  return {
+    manifest: { name: pack.manifest.name, version: pack.manifest.version },
+    goal: asGoalSpec(pack.goal),
+    steps: pack.steps.map(asActionSpec),
+    types: pack.types.map((t) => ({ name: t.name, description: t.description })),
+  }
+}
+
+// ---- Compile-time contract: each fixture is the response type it stands for -----------------
+
+const status: StatusInfo = statusFixture
+const models: ModelCatalog = modelsFixture
+const sources: SourceInfo[] = sourcesFixture.map((s) => ({ uri: s.uri, kind: asSourceKind(s.kind) }))
+const packs: PackInfo[] = packsFixture
+const goals: string[] = goalsFixture
+const skills: SkillInfo[] = skillsFixture
+const storedPacks: StoredPackInfo[] = storedPacksFixture
+const storedPack: StoredPackResponse = { pack: asComposePack(storedPackFixture.pack), error: storedPackFixture.error }
+const traces: TraceInfo[] = tracesFixture
+const simulateOk: SimulateResponse = simulateOkFixture
+const runOk: RunResponse = runOkFixture
+const runError: RunResponse = runErrorFixture
+const costGet: CostSettings = costGetFixture
+const costPut: CostSettingsSaveResponse = costPutFixture
+const costRefusal: CostSettingsSaveResponse = costRefusalFixture
+const storage: StorageSettings = storageFixture
+const trust: TrustResponse = checkTrustFixture
+const iteration: IterationInfo = improveFixture
+
+describe('api contract fixtures — keys the frontend reads', () => {
+  it('status carries what the header and the default-model role read', () => {
+    readsKeys(status, ['configured', 'model', 'error'])
+    expect(status.model).toBe('Qwen-instruct')
+  })
+
+  it('models carries the selector list and the platform default', () => {
+    readsKeys(models, ['models', 'defaultModel'])
+    expect(models.models).toContain('Qwen-instruct')
+  })
+
+  it('sources carries the uri the run posts to and the kind the picker labels', () => {
+    for (const source of sourcesFixture) readsKeys(source, ['uri', 'kind'])
+    expect(sources[0].uri).toBe('folder:/srv/embabel/agent-specs')
+  })
+
+  it('packs carries the lifecycle card fields', () => {
+    for (const pack of packsFixture) readsKeys(pack, ['name', 'contentHash', 'lifecycleState', 'baselinePassRate', 'drift', 'updatedAt'])
+  })
+
+  it('goals is a list of goal names the Run pane offers', () => {
+    expect(goals.length).toBeGreaterThan(0)
+    expect(goals.every((g) => typeof g === 'string')).toBe(true)
+  })
+
+  it('skills carries the name, description and script count the skill nodes read', () => {
+    for (const skill of skillsFixture) readsKeys(skill, ['name', 'description', 'scripts'])
+  })
+
+  it('stored-packs carries the picker fields and nothing beyond the step count', () => {
+    for (const pack of storedPacksFixture) readsKeys(pack, ['name', 'goal', 'steps'])
+    expect(storedPacks.map((p) => p.name)).toContain('coding')
+  })
+
+  it('a stored pack carries the canvas graph the flow builder draws', () => {
+    readsKeys(storedPackFixture, ['pack', 'error'])
+    const pack = storedPackFixture.pack
+    readsKeys(pack, ['manifest', 'goal', 'steps', 'types'])
+    readsKeys(pack.manifest, ['name', 'version'])
+    readsKeys(pack.goal, ['stepType', 'name', 'description', 'outputTypeName', 'export'])
+    for (const step of pack.steps) readsKeys(step, ['stepType', 'name', 'description', 'inputTypeNames', 'outputTypeName', 'prompt'])
+    for (const type of pack.types) readsKeys(type, ['name', 'description'])
+    expect(storedPack.pack?.steps).toHaveLength(3)
+  })
+
+  it('traces carries the run rows, the step drill-down and the model the price map keys on', () => {
+    expect(traces).toHaveLength(3)
+    for (const trace of tracesFixture) {
+      readsKeys(trace, ['runId', 'timestamp', 'sourceUri', 'sourceRef', 'resolvedAt', 'pack', 'goal', 'input', 'planner', 'trustTier', 'model', 'steps', 'success', 'error', 'outputExcerpt'])
+      for (const step of trace.steps) readsKeys(step, ['name', 'status', 'durationMs', 'outputExcerpt'])
+      expect(trace.model).toBe('Qwen-instruct')
+    }
+  })
+
+  it('a successful simulate carries the transcript lines and the step names', () => {
+    readsKeys(simulateOkFixture, ['success', 'output', 'error', 'errorCode', 'steps'])
+    for (const step of simulateOkFixture.steps) readsKeys(step, ['name', 'status', 'durationMs', 'outputExcerpt'])
+  })
+
+  it('a run response carries the id, verdict, output and error code on both paths', () => {
+    readsKeys(runOkFixture, ['success', 'output', 'error', 'errorCode', 'runId'])
+    readsKeys(runErrorFixture, ['success', 'output', 'error', 'errorCode', 'runId'])
+    expect(runError.errorCode).toBe('MODEL_NOT_CONFIGURED')
+  })
+
+  it('cost settings carry the price map on the get and the stored map on the save', () => {
+    readsKeys(costGetFixture, ['prices'])
+    expect(costGet.prices['Qwen-instruct']).toBe(0.01)
+    readsKeys(costPutFixture, ['ok', 'settings', 'error'])
+    readsKeys(costPutFixture.settings ?? {}, ['prices'])
+  })
+
+  it('a refused cost save is a 200 with ok false, a null settings and a reason', () => {
+    readsKeys(costRefusalFixture, ['ok', 'settings', 'error'])
+    expect(costRefusal.ok).toBe(false)
+    expect(costRefusal.settings).toBeNull()
+    expect(costRefusal.error).toBeTruthy()
+  })
+
+  it('storage settings carry the pack database and the trace selection the pane binds', () => {
+    // The GET response also carries packDb.configured — DbSettings.isConfigured() is a derived
+    // accessor, serialized beside the components but not one of them, and no StorageDbSettings
+    // field declares it. It stays out of the fixture and out of this list; DtoFixtureTest names it.
+    readsKeys(storageFixture, ['packDb', 'trace'])
+    readsKeys(storageFixture.packDb, ['url', 'user', 'password'])
+    readsKeys(storageFixture.trace, ['type', 'url', 'user', 'password'])
+  })
+
+  it('a trust check carries the verdict, the tier and both group lists', () => {
+    readsKeys(checkTrustFixture, ['error', 'specName', 'tier', 'allowed', 'disallowedGroups', 'declaredToolGroups'])
+    expect(trust.allowed).toBe(trust.disallowedGroups.length === 0)
+  })
+
+  it('an improvement iteration carries the counts, the spec lists and the endpoint error code', () => {
+    readsKeys(improveFixture, ['ran', 'candidates', 'publishedSpecs', 'queuedSpecs', 'autoPublish', 'errorCode', 'error'])
+  })
+
+  it('a 500 is the Spring error envelope, which the client never parses', () => {
+    readsKeys(simulate500Fixture, ['timestamp', 'status', 'error', 'path'])
+    expect(simulate500Fixture.status).toBe(500)
+    expect(simulate500Fixture.path).toBe('/api/simulate')
+  })
+})

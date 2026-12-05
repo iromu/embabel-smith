@@ -1,0 +1,6 @@
+---
+stepType: goal
+name: validateSection
+description: "Validate the most relevant Embabel User Guide section and return a structured report of findings."
+outputTypeName: ValidationReport
+export: true

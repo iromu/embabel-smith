@@ -2,13 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Unicode Smuggling Detection Patterns for SkillEvaluator
-#
-# Defines invisible Unicode character categories, severity thresholds,
-# and known-safe exceptions for detecting ASCII smuggling, trojan source
-# attacks, and steganographic data hiding.
-#
-# Categories are scanned by default unless marked as optional.
-# Severity can be escalated based on consecutive run thresholds.
 
 categories:
   unicode_tags:
@@ -102,7 +95,7 @@ optional_categories:
       0x3164: "HANGUL FILLER"
       0xFFA0: "HALFWIDTH HANGUL FILLER"
 
-# Severity escalation thresholds
+# Severity escalates on consecutive-run length, on sparse (scattered) volume, and on the per-line count.
 thresholds:
   consecutive_run_critical: 40
   consecutive_run_high: 10

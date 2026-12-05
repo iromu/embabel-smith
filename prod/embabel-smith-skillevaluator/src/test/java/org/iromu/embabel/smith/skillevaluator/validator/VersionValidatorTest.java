@@ -77,9 +77,7 @@ class VersionValidatorTest {
 			.orElseThrow();
 	}
 
-	// ------------------------------------------------------------------
 	// Optional label
-	// ------------------------------------------------------------------
 
 	@Test
 	void missingVersionIsValidCommitHashOnlyHistory() throws IOException {
@@ -113,9 +111,7 @@ class VersionValidatorTest {
 		assertTrue(detail.getMessage() != null && !detail.getMessage().isEmpty());
 	}
 
-	// ------------------------------------------------------------------
 	// Strict semver
-	// ------------------------------------------------------------------
 
 	@ParameterizedTest
 	@ValueSource(strings = { "1.2", "1.2.3-alpha", "1.2.3+build", "v1.2.3" })
@@ -171,9 +167,7 @@ class VersionValidatorTest {
 		assertEquals("1.2.3", detail(result, "version_semver").getMetadata().get("version"));
 	}
 
-	// ------------------------------------------------------------------
 	// Previous-version enforcement
-	// ------------------------------------------------------------------
 
 	@Test
 	void unboundedPreviousVersionIsRejectedWithoutCrashing() throws IOException {
@@ -231,9 +225,7 @@ class VersionValidatorTest {
 		assertEquals(Set.of("previous_version_semver"), checkNames(result));
 	}
 
-	// ------------------------------------------------------------------
 	// Environment-variable contract (constructor-injection seam only)
-	// ------------------------------------------------------------------
 
 	@Test
 	void explicitPreviousVersionOverridesTheEnvironmentFallback() {
@@ -257,9 +249,7 @@ class VersionValidatorTest {
 		assertFalse(checkNames(result).contains("previous_version_semver"));
 	}
 
-	// ------------------------------------------------------------------
 	// Folder scope
-	// ------------------------------------------------------------------
 
 	@Test
 	void folderWithoutSkillsIsAnError() throws IOException {

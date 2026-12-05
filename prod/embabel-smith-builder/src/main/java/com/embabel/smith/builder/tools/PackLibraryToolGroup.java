@@ -164,10 +164,9 @@ public class PackLibraryToolGroup {
 			}
 			catch (Exception ex) {
 				// A pack that will not read is a pack retrieval cannot offer. It is left
-				// out
-				// rather than failing the call, because the source already reported the
-				// packs
-				// it validated and a step reading a listing needs the rest of them.
+				// out rather than failing the call, because the source already reported
+				// the packs it validated and a step reading a listing needs the rest of
+				// them.
 			}
 		}
 		return entries;

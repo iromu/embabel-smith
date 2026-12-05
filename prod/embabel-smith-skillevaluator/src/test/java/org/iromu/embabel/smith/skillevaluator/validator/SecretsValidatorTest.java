@@ -43,8 +43,6 @@ class SecretsValidatorTest {
 	@TempDir
 	Path tmp;
 
-	// ------------------------------------------------------------- fixtures
-
 	/** Python conftest {@code sample_skill_dir}: a valid skill with no secrets. */
 	private Path sampleSkill(String name) throws IOException {
 		Path skill = tmp.resolve("skills").resolve(name);
@@ -189,8 +187,6 @@ class SecretsValidatorTest {
 		return haystack.stream().anyMatch(item -> item.contains(needle));
 	}
 
-	// --------------------------------------------------- captured gitleaks report
-
 	static final String AWS_KEY = "AKIA" + "IOSFODNN7EXAMPLE";
 	static final String NVIDIA_KEY = "nvapi-" + "1234567890abcdef";
 
@@ -222,8 +218,6 @@ class SecretsValidatorTest {
 			  }
 			]
 			""".formatted(AWS_KEY, AWS_KEY, NVIDIA_KEY, NVIDIA_KEY);
-
-	// ---------------------------------------------------------- validator shell
 
 	@Test
 	void nameAndDescriptionMatchUpstream() {
@@ -339,8 +333,6 @@ class SecretsValidatorTest {
 		FakeEngine engine = new FakeEngine(new ValidationResult());
 		assertEquals(engine, new SecretsValidator(engine).getScanner());
 	}
-
-	// ------------------------------------------------------- gitleaks driver
 
 	/**
 	 * {@code test_run_gitleaks_end_to_end}: exit 10 plus a JSON report yields shaped

@@ -48,4 +48,4 @@ through the shared `TopicBrief` — with no orchestration code (live: goal achie
 across runs). A agent spec is therefore a *composition primitive*, not just a leaf; POC 14's
 Composer generalizes this to a type-checked canvas with composite export.
 
-See `docs/04-poc-run-results.md`.
+See `../../docs/research/04-poc-run-results.md`.

@@ -1,0 +1,506 @@
+# No-code runtime
+
+`prod/embabel-smith-runtime` ingests agent specs from a source and runs an exported goal over them with
+**zero compilation**. The format is in [`spec-format.md`](spec-format.md), where specs come from in
+[`spec-sources.md`](spec-sources.md), the module map and ports in [`modules.md`](modules.md), the trust and
+lifecycle gates in [`trust-and-lifecycle.md`](trust-and-lifecycle.md), and the commands in
+[`../guide/run-a-pack.md`](../guide/run-a-pack.md).
+
+## How a run happens
+
+`AgentSpecRunService` is the entry point; `core/RuntimeCore` does the work. A run resolves a source, ingests
+every pack into one platform, selects the goal, and executes a plan.
+
+- **Multi-pack ingest.** All packs from a source land in one platform, so the planner can chain an action
+  from one pack into another through a shared intermediate type.
+- **Duplicate exported goals fail at ingest, not at plan time.** Two packs exporting the same goal name is a
+  source-library bug; the error names *both* packs.
+- **A missing goal is not a stack trace.** `GoalNotFoundException` lists the goals that *are* available.
+- **An ingest that resolves to nothing says why.** A `folder:` source resolves the *children* of the directory
+  it names, so pointing it at one pack rather than at a directory of packs yields
+  `spec source '…' contains no agent specs` — a correct read of nothing, not a failure
+  ([`spec-sources.md`](spec-sources.md) §Discovery). An ingest that resolves to nothing appends the warnings
+  the source reported to the message that ends the run, so a pack the validator turned away is named together
+  with the rule that refused it: `refused by the source: pack '…' failed validation: [action '…' declares
+  reference 'repo-map' …]`. A root holding no candidate at all leaves only
+  `no valid agent specs found in folder source …`, which names the root rather than a pack. The run report that
+  names unresolved references applies to a deployed pack's steps, so it does not fire for a pack that never
+  arrived; the note on the exception that ends the run is what names that.
+- **Plan structure is deterministic.** The planner is not a model, so the same pack and goal produce the same
+  step sequence every time. Only the action bodies vary, because those are model calls.
+- **Nothing pauses for a human.** The skill-first pack's `escalate` step declares `OpenQuestion` as its
+  output, and a run that reaches it finishes rather than waiting: the question travels out with the run, and
+  the continuation is a *new* run carrying the answer as its input. The module contains no `resume`, no
+  `ProcessStore` and no `checkpoint` — nothing holds a process between invocations — and there is no
+  `--resume`. A blocked-for-decision run is a completed run whose report carries what it could not decide.
+
+## Planner selection
+
+- The planner is selectable per run — `core/PlannerResolver` — defaulting to GOAP. A pack's `defaultPlanner`
+  and the request's `planner` metadata are both live settings; the run's choice wins.
+- The run's notes carry one line naming which of the two won:
+  `planner: <NAME> (the run's choice, overriding the pack's default <X>)`, or the pack-manifest or
+  neither-named form. `PlannerResolver.Decision.describe()` produces it and `AgentSpecRunService` appends it
+  to the notes returned on `RunResult.notes()`.
+- `SUPERVISOR` is routed by the platform to the GOAP algorithm and behaves like GOAP.
+- The utility family has a one-step horizon: `UTILITY` and `HYBRID` print
+  `1/8 known actions available in current state`, then `Business goal <goal> not achievable in 1 step` — from
+  `UtilityPlanner`, and from `HybridUtilityPlanner` for the hybrid — then
+  `Goal '<goal>' not achieved (status=STUCK): unmet precondition(s) [taskReport:TaskReport]`. It fails at
+  zero model cost while naming the type it could not produce.
+- **A planner changes what a run does, not what it may reach.** Reach is the same under each of the four
+  `PlannerType` values: the seven `skill-first-agent` definitions declare the roles `file` and `shell`; the
+  platform's resolver answers `file` and refuses `shell` with `No tool group matching role 'shell'`; the high
+  tier allows both, its allow-list being `*`; the boot registers `file, math`; the ingest excludes nothing.
+  Deleting `.withPlannerType(planner)` from the handover in `core/RuntimeCore` leaves all four reaches
+  identical and reddens only the assertion that the strategy the run named reached the call that starts a run.
+
+## Re-planning
+
+The spec format has no loop construct — [`spec-format.md`](spec-format.md) lists a step's fields and none of
+them iterate — so a step appearing twice in one run comes from the planner being asked to plan again, not
+from anything the pack wrote.
+
+- The machinery is the platform's: `ReplanRequestedEvent`, `ConditionalReplanningTool`, `ReplanContext`,
+  `ReplanDecider` and `ReplanDecision` are `embabel-agent-api` types, and no declaration in `agent-specs/`
+  asks for any of them. What this module does is listen — the only `replan` names in `prod/` are
+  `core/RePlanEvents` and the wiring that puts it in the context, which record the platform's event rather
+  than request one.
+- A step's `canRerun` field decides whether it is eligible to run a second time at all. No checked-in pack
+  sets it on any step, so nothing repeats by permission.
+- A re-plan request is its own line in the run's notes:
+  `re-plan requested: <reason> — the step that asked is blacklisted from the plan built next, and a step
+  reappears only once that cycle passes and its own canRerun permits a repeat`. The blacklist bars the
+  requesting action from the *next* plan only; it is cleared when no plan is found with it.
+- A platform LLM retry reaches the run's notes too, as its own line beside the re-plan line:
+  `llm retry: attempt N of M failed — <the throwable>; the step is still running, this is the platform
+  retrying`. Neither event has a line in the run report otherwise, so a step that spent its minutes retrying
+  reads as a slow model.
+- The notes arrive because `core/RePlanEvents` is an `AgenticEventListener` bean:
+  `AgentPlatformConfiguration.eventListener(List<AgenticEventListener>)` composes every listener bean and
+  `ProcessContext.onProcessEvent` fans each process event out to that composite, so a bean of this module's
+  is reached by every process the booted platform runs. `SmithRuntimeApplication` registers it with an
+  `@Import`, not a component scan.
+- These lines are returned on `RunResult.notes()` rather than persisted fields, because `TraceRecordJson` is
+  one strict object per run and rejects an extra key. No shipped surface prints them; the `[smith] ` lines a
+  boot writes to stderr are the posture lines below.
+
+## What the run states before it executes
+
+`AgentSpecRunService` prints its posture to stderr before asking the platform to run, so a run that never
+finished still states what it stood on. The line carries:
+
+- the tier, and the tool-group roles its allowlist contains;
+- the roles the packs actually declare, split by whether that tier admits them;
+- any pack the source read and did not deploy, with the goal that cost;
+- the guardrail classes the platform's registry says it instantiated, beside the names the boot's environment
+  was given — the registry's own list is what is checking the run, so a class that failed to instantiate
+  shows as absent rather than as a guardrail, which is the case the platform's `fail-on-error` exists to turn
+  into a failed boot;
+- the three numbers the budget will stop the run at;
+- the two tool-loop bounds the platform's own bean states for this boot.
+
+## Run bounds
+
+- `ProcessOptions` carries a budget — a spend, an action count and a token count — as `smith.runs.budget.cost`,
+  `.actions` and `.tokens`. Each resolves to the platform's own number when unset, so a boot that wrote none
+  of them asks the platform for the very `Budget` object it would have used, identity and all.
+- The numbers alone enforce nothing: the stop decisions live in `ProcessControl`'s `EarlyTerminationPolicy`,
+  whose default halts a process only when it is stuck. A boot that moved a knob is handed a policy composed
+  with the stuck policy rather than replacing it; a boot that moved none is handed no policy at all.
+- `AgentProcessStatusCode` has no cost, token or action value, so a finished process cannot be asked what
+  stopped it. It can be asked what it spent, and `core/RunBounds` compares that against the limits it asked
+  for: a run that met one gains `Run usage reached its action bound (0 actions of a limit of 0).` on its
+  failure; a run under all three gains nothing.
+- Of the two tool-loop bounds, `embabel.agent.platform.toolloop.tool-not-found.max-retries` is the one that
+  reaches the loop, becoming the retry count of the `AutoCorrectionPolicy` the `ToolLoopConfiguration` bean
+  consults. The bean's own `max-iterations` is bound and read by nothing on 1.5.4's classpath; the ceiling a
+  step dies on is `LlmInteraction`'s `maxToolIterations`, whose Kotlin default is 20. A run the ceiling stops
+  arrives as its effect, not as a named bound.
+
+## What an ingest reports
+
+Ingest decisions go to **stderr**, ahead of the result, so the goal's own output stays the only thing on
+stdout. Reported: which step was attached to which container; every skill folder the loader refused (by
+path); every `references.yml` entry it declined to construct (by name, naming the kind it has no recipe for);
+every declared name that resolved to nothing (naming the step and the name); every tool-group role a step
+declares that no tool group on this platform answers (the step, the role, and the roles that do resolve, in
+the addon's `role: reason` shape); and the script state in force.
+
+- A role nobody registers and a role an operator switched off both leave the resolver answering nothing;
+  the run's line says that nothing answers the name rather than guessing why, and what separates them is the
+  addon's boot line, which names the property that decided it.
+- Each reference a step was given is also reported in the **shape** it was offered in, as
+  `step forms [name direct, name unfolding]`. A reference can sit behind the platform's unfolding facade —
+  one tool listed where its whole surface would be listed — and from outside a deployed scope the two shapes
+  are the same silence. The names on this line are the ones the step *declared* rather than the containers
+  the line above names, because the shape is a property of a declaration: a pack's `notes` skill is attached
+  as `ask-skills` and asked to unfold as `notes`. A pack that asked for nothing says `direct` for every name
+  it gave.
+
+## References and skills
+
+A step's `references:` entry names something its definition carries — a skill of its folders, or an entry its
+`references.yml` declares. Kinds and format: [`spec-format.md`](spec-format.md).
+
+- `core/PackReferences` reads both kinds for one definition, and `core/RuntimeCore` hands the scope builder a
+  `core/ReferenceAwareStepSpecRepository` over the step repository. The scope builder takes tool groups and
+  tools but no references, so the context a step is emitted against would otherwise carry none; and upstream
+  resolves a declared name against that list with a plain map lookup whose miss is silent.
+- **One container per definition.** `core/PackSkills` builds a `Skills` reference named `<agent>-skills` from
+  the definition's own `skills/`, and `shared-skills` from the `skills/` of its **immediate parent**.
+  Ancestors higher up are never consulted.
+- **Own shadows shared.** A name the agent's own folder carries is served by that copy, and the run names the
+  folder that answered.
+- **The names are the wire.** Embabel prefixes every callable name with the sanitized reference name, so a
+  skill's activation tool reaches the model as `ask_skills_notes_activate_skill`, not `notes_activate_skill`.
+  Skill text points at paths inside the folder rather than at tool names for that reason.
+- **Resolution is per definition.** A name carried only by a sibling definition, or by an unrelated folder,
+  does not resolve; it is reported as dangling. Ahead of that, the pack validator refuses a step that declares
+  a reference neither a folder its pack can reach nor its `references.yml` carries — naming the step, the
+  declared name and the names actually carried — so the pack is dropped at the source and never reaches a run.
+  The wrapper's dangling line is the backstop for a path that bypasses validation, not the ordinary route.
+- **A reference never changes the plan.** It alters what a selected step's model call can reach, not which
+  steps the planner selects.
+- **Unfolding is asked for in `references.yml`** (`unfolding: true`), not on the step. The shape is fixed when
+  the references are constructed, before any step runs, and nothing later can set it. The constructor unions
+  the pack's declarations into the set its caller passes rather than weighing them, so a declared ask survives
+  whatever the caller passes; the runtime passes an empty set, so the entry's field is the only ask on this
+  path.
+
+## Scripts
+
+- **Off by default.** A pack whose skill ships a `scripts/` folder offers no script tool, and the run says so
+  and names the switch — `smith.tools.scripts.engine` — rather than leaving the absence to be mistaken for a
+  tier refusal. Installing `embabel-agent-skills` changes none of this: the jar ships no auto-configuration,
+  so a `Skills` reference exists only where this module constructs one. Surface and authoring rules:
+  [`skill-scripts.md`](skill-scripts.md).
+- **Marking, not filtering, decides which step gets the script-bearing surface.** `SkillFilter.WITHOUT_SCRIPTS`
+  filters nothing on 1.5.4 — `Skills.tools()` never calls `SkillFilter.accept`, it walks every loaded skill and
+  asks each for its script tools, which is also why scripts of a skill nobody activated are in the list. What
+  narrows a step is which container the name it declared resolves to, and the pack says that on its own
+  `references.yml`: an entry marked `scripts: true` is built with the engine and hands its scripts out as calls;
+  every other entry — including a second entry naming the very same skills folder — is built with no engine, the
+  reading shape. A run tells its reading step from its executing step by the name each one declared.
+- **A script the selected engine will not run is named rather than dropped.** The platform's one test is whether
+  the engine claims the script's language, and it skips in silence: the hook that would explain the refusal runs
+  only when a script executes, and a file whose extension is no language at all is never examined. The ingest
+  report carries a line per refused script — file, carrying skill, language — and the tool list is the smaller by
+  exactly those.
+- **With `process` selected, the same line says what a script can read**: the engine's allowlist — `PATH`, `HOME`
+  and a dozen others — plus the run's own input and output directories. The process engine applies that allowlist
+  only to an engine constructed with host inheritance switched off, and no constructor a Java caller can name
+  takes a confined root and that switch together — the public forms carrying the switch stop before the root, and
+  the one carrying both is private. The boot reaches that constructor by shape (`ScriptEngineConfig.hostEngine`)
+  and, on a platform release that has moved it, refuses to start rather than falling back to the platform's own
+  `confinedTo`, which confines paths and not variables and would leak after the run had been promised otherwise.
+  Survivors are what an interpreter re-exports of its own accord (`PWD`, `SHLVL`, `_`); `docker` and `podman`
+  remain the choices that start from no environment but the engine's own.
+- **A script that runs is written down.** The platform's hook for watching tool calls is an argument of an object
+  it builds for itself when a step calls the model, so a Java host embedding the platform has nothing to register;
+  what a script call unavoidably passes through is the engine, which the boot hands wrapped. One line per call —
+  the skill it came from, the callable the model reached for, the engine that answered, the exit status, how long
+  it took. `none` is left unwrapped: a boot that runs nothing still hands out the platform's own object, identity
+  intact. Two lines say the same before anything runs: the pack-level one names which skills carry scripts, the
+  per-step one whether the step in front of the model was handed a script it could call, asked of the reference
+  it was given — so a refused script is not counted as offered. A pack carrying no scripts names none and no
+  skill; a pack whose scripts are switched off names the skill and the switch.
+- **Two limits, from different places.** A script that runs too long is stopped by the engine and the step is told
+  it timed out, not that it failed. A script that prints too much is not stopped by the platform at all — it
+  returns the captured output whole, with no cap and no marker — so the ceiling is this project's:
+  `smith.tools.scripts.output-cap`, default 16000 characters, applied by the recording wrapper, which is the last
+  place a call's output exists as one value before the model is handed a string. The cut names itself inside the
+  output (`output truncated: N characters printed, showing the first M`), the state line names the number in
+  force, and it sits at the wrapper because the success a wrapper would hand back cannot be constructed by a Java
+  caller while the value class's `copy` can.
+
+## Traces
+
+**Every run emits a trace record, including failed runs.** The self-improvement loop has no other evidence
+source, so a run that leaves no trace is a run the loop cannot learn from.
+
+`trace/TraceRecorder` writes `trace/TraceRecord`: per-step durations, success, the trust tier, an excerpt of
+the goal output. The run's `input` is stored **verbatim** — only outputs are excerpted, at
+`DEFAULT_EXCERPT_LIMIT`, 500 characters.
+
+- The writer stays dumb: it appends with `SYNC` and does no retention. The rolling window is a *read*-side
+  concern applied by the loop.
+- The trust tier is recorded so the loop can distinguish "failed because the tier blocked it" from "failed
+  because the spec is wrong". A refinement must never try to fix a policy outcome.
+- A run that never executed still has a record, with `steps` empty and the reason in `error`: a trust-tier
+  block, a lifecycle block, a goal no pack exports, or no plan reachable. The loop matches the first two by
+  message prefix and drops them from the failures it refines from.
+- v1 is single-process per host, with no locking beyond append-and-sync. Concurrent writers are a known
+  limitation.
+
+### The trace store is an SPI
+
+`trace/TraceStore` is the seam; `trace/JsonlTraceStore` is the default implementation at
+`~/.smith/traces/runs.jsonl` (directory created on first use; `smith.trace-dir`, `SMITH_TRACE_DIR`, overrides).
+`prod/embabel-smith-studio` contributes `storage/JpaTraceStore` implementing the same interface.
+
+- The SPI lives in the **runtime** module and is record-shaped — `TraceRecord` in, nothing storage-specific
+  out — so a future backend drops in without reworking the Postgres one.
+- The trace-directory contract did not change when the database option arrived: the boot's environment names
+  the directory and `ServedRunConfiguration` is the one place that reads it.
+- Readers skip corrupt lines and report them rather than failing the read.
+
+## Served surface
+
+The runtime is a long-lived web application. `SmithRuntimeApplication.main` reads no arguments; it sets
+`spring.main.web-application-type=SERVLET` and `smith.a2a.enabled` as system properties before `run`.
+
+- Servlet mode is a system property because Spring Boot 4 re-binds `spring.main.*` from the environment as the
+  context starts, so a programmatic `.web(…)` value can be overruled by a `web-application-type: none` that
+  some jar on the classpath ships, while a system property outranks every config file. The module's own
+  `application.yml` states no web application type at all.
+- The A2A flag is a system property because the native build decides the surface from it; it passes
+  `SMITH_A2A_ENABLED` through where the environment states one and defaults to on.
+- **There is no run command.** The module shipped a picocli `cli/` package (`cli/SmithCommand` as the root,
+  `cli/RunCommand` as `run`) and no longer depends on picocli, which makes "this binary parses no arguments" a
+  property of its pom. The substance of that command is `AgentSpecRunService`, a plain class: a run is made by
+  a request to the served surface or by an embedder calling that class in-process, which is how the A2A request
+  handler here and `embabel-smith-studio` both drive it.
+
+| Endpoint | What it answers |
+| --- | --- |
+| `GET /a2a/.well-known/agent.json` | the agent card: one skill per goal the configured source exports, minus the goals whose pack the configured tier cannot run |
+| `POST /a2a` | JSON-RPC `message/send` and `message/stream` — one run per request, A2A protocol 0.3 |
+| `GET /api/v1/platform-info`, with its `/agents`, `/goals`, `/actions`, `/conditions`, `/models` and `/tool-groups` | what the booted platform has deployed |
+| `GET /api/v1/process/{id}`, `DELETE /api/v1/process/{id}`, `GET /events/process/{id}` | the platform's own process status, kill and event stream, each gated by its `embabel.agent.platform.rest.process-*-enabled` property and present unless one is turned off |
+
+Those rows are not this module's code: they come from `com.embabel.agent:embabel-agent-webmvc`, named on this
+pom because the compose health check, `docker/smoke.sh` and the CI native probe ask those paths of a compiled
+image. A dependency on this module therefore hands the whole table to any servlet host that takes it,
+`embabel-smith-studio` among them, and nothing here withdraws it — the `process-*-enabled` switches, all three
+on unless a host turns one off, are the only lever a dependent has.
+
+- The source, the tier and the trace location are the boot's environment (`SMITH_AGENT_SOURCE`,
+  `SMITH_TRUST_TIER`, `SMITH_TRACE_DIR`); the goal and the planner are per request, in the `message/send`
+  `metadata` under `goal` and `planner`.
+- **A run in progress survives a stop.** `message/send` blocks until the run ends, so an accepted request is
+  in-flight for the whole of the run. `application.yml` sets `server.shutdown: graceful`, bounded by
+  `spring.lifecycle.timeout-per-shutdown-phase`, whose 30s is Boot's own default written down.
+  `docker/docker-compose.yml` gives the runtime service a 35s stop window rather than leaving Docker's 10s
+  default, which would kill a service still draining.
+- Standalone, the module builds an executable jar beside its library jar —
+  `java -jar target/embabel-smith-runtime-<version>-exec.jar`. The container image does not run it: the image
+  runs this module's GraalVM native image `target/smith-runtime`, which the same `package` produces with
+  `-Pnative`. Keeping the jar is what makes a native failure diagnosable — when the binary and the jar
+  disagree about the same request, the jar is the control that says which of the two is wrong. The classifier is
+  what lets both exist: this module is a compile dependency of the studio, and a repackaged jar's classes sit
+  under `BOOT-INF/classes`, where a normal classpath cannot see them.
+
+## A2A surface
+
+`com.embabel.smith.a2a` classes live in `prod/embabel-smith-runtime`, served by that module's own boot and
+hosted by `prod/embabel-smith-studio` when a run sets `smith.a2a.enabled`. The surface is
+`GET /a2a/.well-known/agent.json` plus `POST /a2a`.
+
+- **It is a local development surface on an explicit non-default port (18090) with no authentication and no
+  TLS**, so anyone who can reach the port can start a real run and pay for its model calls. Both halves are
+  rulings, not gaps: the posture is a development posture widened to a port anyone on the network can open.
+- It speaks **A2A protocol 0.3**, which is what `embabel-agent-starter-a2a:1.5.4` implements; a client
+  expecting the current 1.0 specification will not find it.
+- `embabel-agent-starter-a2a` is declared by the runtime and by the studio, and there is no launcher:
+  `make run-a2a` boots the runtime and needs no flag, because that module's `main` sets `smith.a2a.enabled`
+  itself — on, unless `SMITH_A2A_ENABLED` says otherwise — and passes `SERVER_PORT`, 18090 by default, the port
+  `docker/docker-compose.yml` publishes for this service. The studio serves the same surface only when a run
+  sets `smith.a2a.enabled=true`: its own `application.yml` states nothing about the flag, and a dependency must
+  not open a port on a host that did not ask.
+- The flag is also what contributes servlet mode and the `18090` default, from `SmithA2aEnvironmentPostProcessor`
+  as the lowest-precedence property source — so the host's own config, `SERVER_PORT` and
+  `SPRING_APPLICATION_JSON` all outrank it, and a host whose own file says `none` keeps `none`.
+- The exclusion is contributed as `spring.autoconfigure.exclude` by `SmithA2aEnvironmentPostProcessor`, registered
+  under `org.springframework.boot.EnvironmentPostProcessor` in this module's `META-INF/spring.factories`; a host's
+  own entries are carried through rather than replaced.
+- A host that merely depends on the runtime registers no endpoint and opens no port: `SmithA2aAutoConfiguration`
+  is conditional on that property — no `matchIfMissing` default — as well as on the host being a servlet web
+  application and on the library's `AgentCardHandler` being on its classpath. The library's own
+  `AgentA2AAutoConfiguration` — whose Autonomy-backed card handler would run goals with no trust-tier gate and no
+  trace record, on the same path — is excluded from the environment in any process carrying these classes, whether
+  or not the surface is enabled.
+
+| Environment variable | Property | Meaning |
+| --- | --- | --- |
+| `SMITH_A2A_ENABLED` | `smith.a2a.enabled` | the opt-in. Unset or `false`: no beans, no endpoint, no port. `true`: the surface, plus the servlet mode and the `18090` default it needs. The runtime's launcher defaults it to `true` |
+| `SERVER_PORT` | `server.port` | port to serve (default 18090) |
+| `SMITH_A2A_SOURCE` | `smith.a2a.source` | spec source every run executes against, and the only thing the card's skills come from — unset, the card answers 500. A runtime boot takes the same value from `SMITH_AGENT_SOURCE`, which its own `application.yml` binds |
+| `SMITH_A2A_TRUST_TIER` | `smith.a2a.trust-tier` | `STANDARD` (default) or `HIGH`; a runtime boot takes it from `SMITH_TRUST_TIER` |
+| `SMITH_A2A_TRACE_DIR` | `smith.a2a.trace-dir` | trace directory (default `~/.smith/traces`) for a host that has no store of its own; a runtime boot reads its own `smith.trace-dir` (`SMITH_TRACE_DIR`) and the surface's key then decides nothing for that process |
+
+**Five operations, never six:** `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`, plus the card
+document. Listing tasks is not among them, and a client that asks gets HTTP 500 with
+`Method tasks/list is not supported` — protocol 0.3 has no such method, so the library's facade rejects it before
+any handler runs. Serving it would mean a route outside the dispatch of the library this surface reuses; it is a
+decision, recorded as open in [`../evidence/backlog.md`](../evidence/backlog.md). A client does not need it:
+`message/send` returns the task and `tasks/get` reads it back by id, and a caller that lost an id can read the
+trace file directly, which is what both operations are built on.
+
+- **One run is one task, and the task id is the `runId` of the `TraceRecord` that run appends** — the same
+  record a studio run or an embedded `AgentSpecRunService` call writes, so an A2A run is evidence for the loop
+  without a second registry. A success is a `COMPLETED` task carrying the goal output as an artifact; a failure
+  is a `FAILED` task carrying the run's error in its status message, because a missing goal, a trust-tier block
+  and an unresolvable source are runs the service already reports, not HTTP errors.
+- **The tier is configured once for the endpoint** (`smith.a2a.trust-tier`, default `STANDARD`) because the
+  protocol request carries no caller identity to select one from; `smith.a2a.source` configures the spec source
+  the same way. The goal and the planner *are* per-request. The card's skill list is filtered by the same
+  per-pack tool-group check the run gate makes, so the two cannot disagree about which packs are the problem.
+- **The card's skills come from that configured source**, one per exported goal, read once on the first card
+  request and never at boot. Its `tags` and `examples` are empty because a `goal.yml` declares neither — those
+  lists belong to `@Agent` on a Java class. A source that cannot be read fails the card request rather than
+  serving an empty skill list. **A readable source that contains no packs still yields `skills: []`**, and it
+  should: a `folder:` source reads the immediate subdirectories of the path it names, so pointing it at one pack
+  (`folder:…/agent-specs/explainer`) rather than at a directory of packs is a correct read of nothing, not a
+  failure.
+- **Nothing here stops a run.** The trace record is written after the run returns, so every task the store holds
+  is already terminal: `tasks/get` never reports a `WORKING` task, and `tasks/cancel` refuses with a status
+  message saying the run is synchronous and was not cancelled. `message/stream` emits the task, then its
+  artifact, then a terminal status update, and closes — no invented progress events.
+- The surface holds **no model call** of its own: every request goes through `AgentSpecRunService`, so an A2A
+  run is the same run a studio request or an embedded call makes.
+
+| Deviation from the specification | Cause |
+| --- | --- |
+| `tasks/list` is not served: five operations, not six | protocol 0.3 has no such method, so the facade rejects it before any request handler runs; offering it would mean a route outside the library's dispatch |
+| `historyLength` is required on `tasks/get` — omitting it answers HTTP 500 (`Cannot map null into type int`) before this module's code runs | `TaskQueryParams.historyLength` is a primitive `int` and Jackson 3 ships `FAIL_ON_NULL_FOR_PRIMITIVES=true`; the mapper belongs to the library's facade, not to this module |
+| A method the facade does not route answers HTTP 500, not one of the section 9.5 error codes | upstream dispatch throws `UnsupportedOperationException` and the facade maps that to a 500 with a JSON-RPC error body; accepted for v1 |
+| Discovery is at `/{path}/.well-known/agent.json`, not the current specification's `/.well-known/agent-card.json` (§8.2) | the library registers the 0.3 location and the card reports `protocolVersion: 0.3.0`; protocol 1.0 is a non-goal |
+| No push notification configuration (§3.1.7–§3.1.10) | non-goal; the card says so — `capabilities.pushNotifications` is `false`. Runs are synchronous and the caller waits |
+| No `SubscribeToTask` (§3.1.6, `tasks/resubscribe`) | non-goal; there is nothing to resubscribe to — the run is synchronous and its record is written when it finishes, so a stream is over the moment it is opened |
+| No extended agent card (§3.1.11, §9.4.6) | non-goal; there is no authenticated caller to issue it to. The card declares `supportsAuthenticatedExtendedCard: false` and the method answers 500 |
+| No card signing (§8.4) | non-goal, for the same reason as the absence of authentication: a local development surface. The served card carries no `securitySchemes` and no `security` |
+| `tasks/cancel` never stops a run — it returns the task in the state it is in, with a status message saying it was not cancelled | the trace record is written after the run returns, so every task the store knows about is already terminal; a real in-flight cancel needs the run made durable first, which is a different change |
+
+## Model endpoint
+
+The endpoint is pluggable and env-driven (`OPENAI_CUSTOM_*`). **The runtime applies no endpoint gate**:
+`application.yml` feeds every provider an inert but well-formed default (`…:sk-smith-no-endpoint`,
+`…:http://127.0.0.1:9/v1`) so the app boots with nothing set, and an unconfigured endpoint surfaces as a
+*failed run* — a `RunOutcome.failed` — not a named configuration error. The `MODEL_NOT_CONFIGURED` gate is a
+studio-layer concern (`smith-common`'s `ModelEndpointConfig`, consulted by its controllers). Provider detection
+and role resolution: [`model-layer.md`](model-layer.md), including the rule that no model call in `prod/`
+bypasses Embabel's `Ai` layer.
+
+Offline tests cover the core with the endpoint pointed at an inert local target — an in-process 404
+`HttpServer`, or `http://127.0.0.1:9/v1` — rather than leaving it unset, because the config always supplies a
+value. The model-touching cases are endpoint-gated.
+
+## Evidence
+
+- Unmet preconditions, bounds, and the offline pack cases — `RuntimeCoreTest`
+  (`unmetPreconditionsFailNamingTheUnmetPrecondition`, with the `unreachable` pack), `RunBoundsTest`,
+  `SkillFirstPackOfflineTest`. No test is named in the source for the duplicate-exported-goal error or for
+  `GoalNotFoundException`; both are named by the classes that throw them.
+- Planner report line — `core/PlannerReportTest`. Reach invariance across the four `PlannerType` values, and
+  the `.withPlannerType` mutation control — `core/PlannerReachInvarianceTest`.
+- Re-plan and retry note lines, and the fan-out control listener — `RePlanEventRecordingTest`. **Live-only:**
+  that a *real* re-plan request reaches the listener end to end — nothing offline asks for one, since it takes
+  a model choosing to call a replanning tool, so the offline case hands the listener the event and a counting
+  listener settles the channel's liveness. The retry line needs no such help: a run against an endpoint that
+  fails produces it, and that the platform's LLM-operations attempt counter publishes `LlmRetryEvent` is read
+  from the platform's types rather than observed in this repo.
+- Blacklist semantics — read off Embabel **1.5.4 bytecode** with `javap`, not observed in this repo:
+  `getReplanBlacklist()` is `protected final` on `com.embabel.agent.core.support.SimpleAgentProcess` and names
+  nothing on the public `AgentProcess` interface, so no test here can read what a process has blacklisted. The
+  bytecode shows a `private final Set<String> replanBlacklist`; `handleReplanRequest(Action,
+  ReplanRequestedException)` applying the exception's blackboard updater, adding the requesting action's
+  `getName()` to the set, logging `Action {} requested replan: {}. Blacklisted for next cycle.`, publishing
+  `ReplanRequestedEvent` through `ProcessContext.onProcessEvent` and setting the status back to `RUNNING`;
+  `formulateAndExecutePlan` reading that field and passing it to
+  `com.embabel.plan.Planner.bestValuePlanToAnyGoal(PlanningSystem, Set)`, whose default overload hands the
+  planner a planning system whose `getActions()` keeps an action only when the excluded set does not contain its
+  name; and, when no plan is found with a non-empty blacklist, `No plan found with blacklist {}, clearing and
+  retrying` followed by another attempt with the set empty — which is why the bar lasts one planning cycle and
+  a repeat also needs the step's own `canRerun`.
+- Which policy acted on a budget (`early termination by MaxActionsEarlyTerminationPolicy(maxActions=1) for Max
+  actions of 1 reached`) — **live-only**, one run that executed one action and stopped there. That *which*
+  bound ended a run is authored in `core/RunBounds`, not read from the status code.
+- That the event-listener fan-out is live in a booted platform, and the `@Import` registration —
+  `RePlanEventRecordingTest`'s counting listener.
+- Script output cap and its placement — `ScriptOutputCapTest`. Script surface and engine wiring —
+  [`skill-scripts.md`](skill-scripts.md) §Evidence.
+- A2A deviations, each posted over HTTP and asserted as answered:
+  - `tasks/list` not served — `A2aEndpointOverHttpTest.aMethodTheFacadeDoesNotDispatchIsAFiftyHundredRatherThanAProtocolErrorCode`
+  - `historyLength` required on `tasks/get` — `A2aEndpointOverHttpTest.omittingThePrimitiveBackedHistoryLengthFailsInsideTheFacadeBeforeTheHandlerRuns`
+  - an unrouted method answers 500 rather than a §9.5 error code — `A2aDeviationRecordTest.aMethodTheFacadeDoesNotRouteAnswersHttp500RatherThanASection9Point5ErrorCode`
+  - discovery at the 0.3 `/.well-known/agent.json` path — `A2aAgentCardTest.discoveryIsServedAtTheLibrarysWellKnownAgentJsonPathNotTheSpecificationSection8Point2AgentCardJsonPath`
+  - no push-notification configuration, and the protocol version and defaults the card carries — `A2aAgentCardTest.theCardDocumentCarriesTheProtocolVersionAndDefaultsTheLibraryIsKnownFor`
+  - no `SubscribeToTask` / `tasks/resubscribe` — `A2aDeviationRecordTest.taskResubscriptionIsNotServed`
+  - no extended agent card — `A2aDeviationRecordTest.theExtendedAgentCardMethodIsNotServed`
+  - no card signing, no `securitySchemes`, no `security` — `A2aDeviationRecordTest.theCardDeclaresNoSecuritySchemes`
+  - `tasks/cancel` never stops a run — `A2aEndpointOverHttpTest.cancellingAFinishedTaskRefusesOverTheWire`
+- The library's own A2A auto-configuration stays excluded inside the runtime — `A2aSurfaceDisabledByDefaultTest`;
+  on the studio host — `NoA2aEndpointTest`, `A2aEndpointWhenEnabledTest`.
+- The callable names a skill's tools reach the model under are pinned by test; the validator's refusals of
+  unresolvable and unbuildable references are pinned in
+  [`spec-format.md`](spec-format.md) §Evidence. No test is named in the source for the container naming
+  (`<agent>-skills`, `shared-skills`) itself.
+- **Live-only run receipts, measured by hand 2026-11-28 against the executable jar and the run command this
+  module has since retired** (same five arguments now go to a boot whose `SMITH_AGENT_SOURCE` and
+  `SMITH_TRUST_TIER` name them, or to `AgentSpecRunService.run(source, goal, input, planner, tier)`):
+  `codebaseMapped` in PT3M11 with `readFile` called 42 times and no property set, boot line
+  `ours by default [file] … decided by {file=no switch set (documented default)}`; `codeChangeApplied` in
+  PT35.4S, proved by the file rather than the log — `notes/todo.txt` gained the requested line;
+  `buildVerified` at the high tier in PT16.2S with
+  `runCommand` called three times and the report reading `ours switched on [shell]`, and the same command at
+  the default tier refusing and running nothing; `arithmeticAnswered` at the high tier in PT2.8S with no tool
+  property set, and the default tier refusing first. Commands and expected output:
+  [`../guide/run-a-pack.md`](../guide/run-a-pack.md).
+- **Live-only, one leg each, 2026-11-28:** the four-planner sweep on the staged generic pack — `GOAP` and
+  `SUPERVISOR` selected `orient` then `select` and were killed at a 420s cap after 419 s wall, at 101 model calls
+  (44 `listResources`, 32 `activate`, 24 `readResource`, 1 `listFiles`) and 77 (42 / 18 / 16 / 1) respectively;
+  `UTILITY` and `HYBRID` selected nothing and ended `STUCK` in 3s and 4s at 0 calls. The line `carries scripts,
+  not executed` appears seven times — once per definition — in every leg that terminated, including a tier
+  refusal, and zero times in the legs the cap killed. Those legs predate the `planner: <NAME>` line (it landed
+  2026-11-28 in `fe1a127` and `a3f5650`), and a leg's only planner text was the platform's own logger names — a
+  `--planner HYBRID` leg against a source whose manifest named a `defaultPlanner` behaved like the `STUCK` legs
+  and said nothing about the override — so read them as runs whose strategy came from the flag, not as runs
+  whose report named one.
+- **Live-only, unresolved:** the generic pack's `taskReported` ends inside `select`'s tool loop at a 420s cap:
+  `executing orient` once, `executing select` once, nothing after, and all 104 skill-tool calls sit inside
+  `select`'s loop (44 `shared_skills_listResources`, 36 `shared_skills_activate`, 24
+  `shared_skills_readResource`); the leg ended with `LLM action:select: attempt 6 timed out after 60,000ms` on
+  retry 6 of 10, never terminating, so it reported nothing about the skill being unusable. The staged skill was
+  `release-notes`, a name appearing in none of the pack's prompts, and the reads include that skill's own
+  `references/severity-rules.md`, so both kinds of content it carries reached the model; its
+  `scripts/changes.py` reached the model as text through `readResource`, not as a callable tool — with
+  `smith.tools.scripts.engine` unset the run says `select offers no script tool`, so the script channel is
+  exercised by the `script` definition's own leg, not here. The same staging converged once in 149 s at
+  `goal skillChosen achieved`, with the step files byte-identical to the shipped ones — `select` still declaring
+  `references: [workspace-inventory]` — after one 60 s timeout that its first retry recovered from, which is
+  that prompt failing to converge on this endpoint rather than a property of the channel. Tracked in
+  [`../evidence/backlog.md`](../evidence/backlog.md). That the reach of a step is the container rather than
+  the declared name is settled offline: `PackSkills.at()` builds two `Skills` containers for a definition, and
+  a step is attached to the container that answers what it declared, so a skill added to the folder's `skills/`
+  is an addition to the source, not an edit to the pack.
+- **Live-only:** a group switched off achieves its goal anyway — one leg, 2026-11-28,
+  `goal codebaseMapped achieved in PT2M16.1S`, with 34 activation calls, 9 `listResources`, 9 `readResource`
+  and no `listFiles`. The rule it demonstrates is in
+  [`trust-and-lifecycle.md`](trust-and-lifecycle.md) §A switch-off is not a tier refusal.
+- **Unproven offline:** that no shipped route prints an `offered=` line — that surface exists only in the
+  runtime module's live test, so what a run shows instead is `calling tool math` and `multiply` beside the
+  boot's `2 tool groups: file, math`.
+- The two example packs the run behaviour above is demonstrated against: `agent-specs/coding-agent` is the
+  **concrete instance** — three definitions, each naming a subject matter (locate files, patch files, check a
+  build), two steps sharing one folder skill and one carrying a definition-local skill beside it, so its claims
+  are about resolution (which container answered, own copy shadowing a shared one, a reference never changing
+  the plan). `agent-specs/skill-first-agent` is the **generic pack** — seven definitions (`orient`, `select`,
+  `plan`, `act`, `script`, `verify`, `escalate`), every hand-off a named type (`RunBrief`, `SkillDirective`,
+  `ActionPlan`, `WorkLog`, `ScriptEvidence`, `Verification`, `OpenQuestion`, `TaskReport`), and no step prompt
+  naming a subject matter: a grep for domain nouns across those prompts is empty once word boundaries are used
+  (a boundary-free grep chases ghosts — `folder` contains `order`, `reported` contains `repo`). The named types
+  are what make the chain typed rather than merely ordered, since the format has no ordering to test. The folder
+  shipped as `skill-interpreter` and was renamed on 2026-11-29, so dated receipts older than that name the old
+  path. **Attribution rule:** a failure in one pack is not a failure of the channel — a poor generic-pack report
+  is that pack's prompt quality, and the concrete instance passing is no evidence the channel generalises,
+  because that pack was written around the skills it carries. Generality is demonstrated only by running the
+  generic pack against a skill nobody wrote it for, so those results belong to the pack rather than to the
+  runtime.
+- A pack needs a `types/` directory to survive validation at all, even an empty one, which is why
+  `agent-specs/arithmetic` carries a `types/.gitkeep` no step reads — the rule is `smith-common`'s
+  `LAYOUT_MISSING_TYPES` ([`spec-format.md`](spec-format.md) §Validation), measured 2026-11-28 against two
+  staging directories differing in that one directory alone: the one with `types/` deployed the pack, the one
+  without printed the empty-source line.
+- Whether the tier gate should consider only the planned steps — open,
+  [`../evidence/backlog.md`](../evidence/backlog.md).

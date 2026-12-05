@@ -1,0 +1,14 @@
+name: DigestItem
+description: "A single news item in a digest"
+ownProperties:
+  - name: headline
+    type: string
+    description: "Headline of the news item"
+  - name: summary
+    type: string
+    description: "Brief summary of the news item"
+  - name: url
+    type: string
+    description: "Source URL"
+parents: []
+creationPermitted: true

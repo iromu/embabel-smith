@@ -117,8 +117,7 @@ class LoopServiceTest {
 		assertThat(info.publishedSpecs()).containsExactly("extract");
 		assertThat(info.queuedSpecs()).isEmpty();
 		// Pushing is off by default (smith.studio.loop.push); the folder publisher
-		// ignores the
-		// flag, so the local publish still happens.
+		// ignores the flag, so the local publish still happens.
 		verify(publisher).publish(any(), any(), anyBoolean(), eq(false));
 	}
 

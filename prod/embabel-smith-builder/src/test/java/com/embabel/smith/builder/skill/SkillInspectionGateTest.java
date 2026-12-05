@@ -155,8 +155,7 @@ class SkillInspectionGateTest {
 		String redraft = requests.get(1);
 		// The findings are appended to the original request, which therefore arrives
 		// byte-for-byte unchanged: a redraft is asked to fix named findings, not to
-		// answer
-		// a different question.
+		// answer a different question.
 		assertThat(redraft).startsWith(first);
 		assertThat(redraft).contains("<document>\n" + DESCRIPTION + "\n</document>");
 	}
@@ -220,10 +219,8 @@ class SkillInspectionGateTest {
 	void theGateMaterialisesOnlyTheSkillFile(@TempDir Path library) throws Exception {
 		// The gate writes the draft to <temp>/<skill name>/SKILL.md. A file already in
 		// that folder is the witness: the gate must neither overwrite it nor leave a
-		// second
-		// artifact of its own behind. evals.json is the file to watch, because scanning
-		// it
-		// is the other change's job and this gate must not duplicate that.
+		// second artifact of its own behind. evals.json is the file to watch, because
+		// scanning it is the other change's job and this gate must not duplicate that.
 		Path folder = Path.of(System.getProperty("java.io.tmpdir")).resolve(PackName.slug(DESCRIPTION));
 		Files.createDirectories(folder);
 		Path witness = folder.resolve("evals.json");
@@ -264,8 +261,8 @@ class SkillInspectionGateTest {
 		assertThat(SkillInspector.requestedChecks(false)).contains("schema", "pii");
 		assertThat(SkillInspector.requestedChecks(true)).hasSize(9);
 		// `secrets` is disclosed as not run on the default path, and it is not a check
-		// any
-		// lineup can ask for by name — the evaluator runs it inside code-integrity.
+		// any lineup can ask for by name — the evaluator runs it inside
+		// code-integrity.
 		assertThat(SkillInspector.requestedChecks(false)).doesNotContain("secrets");
 		assertThat(SkillInspector.requestedChecks(true)).doesNotContain("secrets");
 		assertThat(result.report()).contains("not scanned: security, secrets, code-integrity");

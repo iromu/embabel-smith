@@ -76,8 +76,7 @@ class BaselineHeadroomTest {
 		// passes and the human label fails. That is the case the ruling accepts
 		// knowingly:
 		// the primary baseline is weaker there, and it stays primary because the loop has
-		// to
-		// optimise the scorer the product actually has. The record has to show the gap
+		// to optimise the scorer the product actually has. The record has to show the gap
 		// rather than smooth it, so this asserts the divergence is named.
 		Map<String, String> answers = new LinkedHashMap<>(BaselineFixtures.CORRECT);
 		answers.put("b27-t04", BaselineFixtures.GATE_PASSES_BUT_THE_FULL_CHECK_DOES);
@@ -123,8 +122,7 @@ class BaselineHeadroomTest {
 		new BaselineRun(TASKS, BaselineFixtures.canned(TASKS, BaselineFixtures.PRIORS), meter).measure();
 
 		// Measured, not read off the source: a second call per prompt would double the
-		// paid
-		// run and could report two different scores for one answer set.
+		// paid run and could report two different scores for one answer set.
 		assertThat(meter.count()).isEqualTo(TASKS.ids().size());
 	}
 

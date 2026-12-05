@@ -1,0 +1,186 @@
+{
+  "viewport": "768x1024",
+  "route": "/compose",
+  "selectors": [
+    {
+      "name": "header",
+      "sel": ".shell__head"
+    },
+    {
+      "name": "statusBar",
+      "sel": ".shell__foot"
+    },
+    {
+      "name": "brand",
+      "sel": ".brand"
+    },
+    {
+      "name": "viewSwitch",
+      "sel": ".seg"
+    },
+    {
+      "name": "fileTools",
+      "sel": ".filetools"
+    },
+    {
+      "name": "runQueueButton",
+      "sel": "button[aria-label=\"Run queue\"]"
+    },
+    {
+      "name": "rail",
+      "sel": ".rail"
+    },
+    {
+      "name": "railButtons",
+      "sel": ".rail__b",
+      "all": true,
+      "limit": 8
+    },
+    {
+      "name": "panel",
+      "sel": ".panel"
+    },
+    {
+      "name": "panelHead",
+      "sel": ".panel__h"
+    },
+    {
+      "name": "canvasSurface",
+      "sel": ".canvas-wrap"
+    },
+    {
+      "name": "hudTools",
+      "sel": ".float--tools"
+    },
+    {
+      "name": "hudBar",
+      "sel": ".float--bar"
+    },
+    {
+      "name": "hudLegend",
+      "sel": ".float--legend"
+    },
+    {
+      "name": "hudMini",
+      "sel": ".float--mini"
+    }
+  ],
+  "boxes": {
+    "header": [
+      0,
+      0,
+      768,
+      46
+    ],
+    "statusBar": [
+      0,
+      998,
+      768,
+      26
+    ],
+    "brand": [
+      12,
+      13,
+      114,
+      20
+    ],
+    "viewSwitch": [
+      416,
+      3,
+      210,
+      38
+    ],
+    "fileTools": [
+      646,
+      3,
+      174,
+      40
+    ],
+    "runQueueButton": [
+      833,
+      3,
+      40,
+      40
+    ],
+    "rail": [
+      0,
+      46,
+      54,
+      952
+    ],
+    "railButtons": [
+      [
+        9,
+        56,
+        36,
+        36
+      ],
+      [
+        9,
+        96,
+        36,
+        36
+      ],
+      [
+        9,
+        136,
+        36,
+        36
+      ],
+      [
+        9,
+        912,
+        36,
+        36
+      ],
+      [
+        9,
+        952,
+        36,
+        36
+      ]
+    ],
+    "panel": [
+      54,
+      46,
+      304,
+      952
+    ],
+    "panelHead": [
+      54,
+      46,
+      303,
+      46
+    ],
+    "canvasSurface": [
+      0,
+      46,
+      768,
+      952
+    ],
+    "hudTools": [
+      616,
+      56,
+      142,
+      36
+    ],
+    "hudBar": [
+      106,
+      940,
+      557,
+      44
+    ],
+    "hudLegend": [
+      12,
+      952,
+      342,
+      32
+    ],
+    "hudMini": [
+      606,
+      876,
+      150,
+      108
+    ]
+  }
+}

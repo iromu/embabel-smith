@@ -83,10 +83,8 @@ class ExposedToolGroupsTest {
 		List<String> roles = roles();
 
 		// Literals, deliberately: a set stated through the ROLE constants would move with
-		// a
-		// rename and stop being a pin. This is the assertion that makes a widened or
-		// narrowed
-		// surface someone's decision.
+		// a rename and stop being a pin. This is the assertion that makes a widened or
+		// narrowed surface someone's decision.
 		assertThat(roles).as("every role a builder pack's toolGroups entry could resolve to")
 			.containsExactlyInAnyOrder("validate", "blueprint", "library", "security", "traces", "process", "math");
 	}

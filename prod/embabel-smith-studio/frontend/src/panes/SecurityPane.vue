@@ -62,7 +62,7 @@
         </div>
         <EmptyState
           v-else
-          icon="shield_outlined"
+          icon="verified_user"
           title="No scan yet"
           hint="Pick a source and a spec, then scan its pack to see any findings here."
           data-test="security-empty"

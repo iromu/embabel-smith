@@ -1,0 +1,9 @@
+---
+name: Goat
+description: "A description of a goat"
+ownProperties:
+  - name: description
+    type: string
+    description: "The 200-word description of the goat"
+parents: []
+creationPermitted: true

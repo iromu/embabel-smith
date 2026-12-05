@@ -25,30 +25,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Moves an already-deployed {@code packs} table onto the {@code (name, version)} key
- * (change: publish-keeps-versions, task 2.2). Nothing else will: the studio's only schema
- * mechanism is {@code hbm2ddl.auto = update}, which adds tables and columns but never
- * re-keys a primary key, so a deployed studio would otherwise keep a name-keyed table
- * underneath an entity expecting two key columns — a runtime failure in exactly the
- * deployment whose rows matter.
- *
+ * Moves an already-deployed {@code packs} table onto the {@code (name, version)} key.
+ * Nothing else will: the studio's only schema mechanism is {@code hbm2ddl.auto = update},
+ * which adds tables and columns but never re-keys a primary key. Rows are kept rather
+ * than dropped because {@code content} can be the only surviving copy of an artifact
+ * whose folder was already overwritten.
  * <p>
- * The detector reads the primary-key columns through JDBC metadata. When they are not
- * exactly {@code (name, version)} the table is rebuilt in place: the column is added,
- * existing rows are backfilled with the version parsed from their stored {@code content}
- * JSON (falling back to {@link PackEntity#DEFAULT_VERSION} when the artifact declared
- * none), and the key is replaced. The rows are kept rather than dropped because
- * {@code content} can be the only surviving copy of an artifact whose folder was already
- * overwritten by a loop pass.
- *
- * <p>
- * Postgres and H2 take the same path: the migration runs against whatever database the
- * binding opened, and the DDL used is the subset both speak. Table and column names are
- * read from metadata and issued unquoted, because that is how Hibernate created them and
- * folding them again lands on the same name. A constraint name is quoted instead, because
- * a name the database generated for itself does not necessarily follow the connection's
- * folding rules. A database with no {@code packs} table is left alone — Hibernate creates
- * the new shape there.
+ * Table and column names are read from metadata and issued unquoted, which is how
+ * Hibernate created them; a constraint name is quoted, because a name the database
+ * generated for itself need not follow the connection's folding rules.
  *
  * @author Ivan Rodriguez
  */
@@ -121,8 +106,7 @@ public final class PacksKeyMigration {
 			}
 		}
 		// Sorted so the comparison is about which columns form the key, not the order
-		// they
-		// were declared in: a key over these two columns is the key the entity expects.
+		// they were declared in.
 		Collections.sort(columns);
 		return columns;
 	}
@@ -139,10 +123,8 @@ public final class PacksKeyMigration {
 
 	private static boolean hasColumn(DatabaseMetaData metaData, String catalog, String table, String column)
 			throws SQLException {
-		// The columns are listed and matched here rather than passed as a metadata
-		// pattern: H2
-		// stores an unquoted identifier upper case and matches a lower-case pattern
-		// exactly.
+		// Listed and matched here rather than passed as a metadata pattern: H2 stores an
+		// unquoted identifier upper case and matches a lower-case pattern exactly.
 		try (ResultSet rs = metaData.getColumns(catalog, null, table, null)) {
 			while (rs.next()) {
 				if (column.equalsIgnoreCase(rs.getString("COLUMN_NAME"))) {
@@ -158,16 +140,14 @@ public final class PacksKeyMigration {
 			execute(connection, "ALTER TABLE " + table + " ADD COLUMN " + VERSION + " VARCHAR(255)");
 		}
 		backfill(connection, table);
-		// Both databases accept this form, and it is what lets the key be added over a
-		// column
-		// that was created nullable so it could be populated.
+		// Both databases accept this form, and it lets the key be added over the column
+		// created nullable so it could be populated.
 		execute(connection, "ALTER TABLE " + table + " ALTER COLUMN " + VERSION + " SET NOT NULL");
 		String constraint = primaryKeyConstraintName(connection.getMetaData(), connection.getCatalog(), table);
 		if (constraint != null) {
-			// Quoted with the name metadata reports, which is the name the database
-			// stores. Unquoted, a case-folding connection would fold this statement's
-			// identifier and miss the constraint it came from — H2 names a generated
-			// primary key upper case even when it stores table names lower case.
+			// Quoted with the name metadata reports — unquoted, a case-folding
+			// connection would miss it: H2 names a generated primary key upper case even
+			// when it stores table names lower case.
 			execute(connection, "ALTER TABLE " + table + " DROP CONSTRAINT \"" + constraint + "\"");
 		}
 		execute(connection, "ALTER TABLE " + table + " ADD CONSTRAINT " + NEW_KEY_CONSTRAINT + " PRIMARY KEY (" + NAME
@@ -215,8 +195,7 @@ public final class PacksKeyMigration {
 			return (declared == null || declared.isBlank()) ? PackEntity.DEFAULT_VERSION : declared;
 		}
 		catch (Exception ex) {
-			// An unreadable row is still a row worth keeping; it just has no version to
-			// claim.
+			// An unreadable row is still worth keeping; it just has no version to claim.
 			return PackEntity.DEFAULT_VERSION;
 		}
 	}

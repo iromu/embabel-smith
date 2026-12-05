@@ -18,66 +18,26 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * The builder's validator as a callable tool, so a step of a builder pack can call
- * {@link AgentSpecValidationTool} and re-draft against the findings (design D1).
+ * {@link AgentSpecValidationTool} and re-draft against the findings.
  *
  * <p>
- * <b>How it reaches a step.</b> Through a group, not through a deploy.
- * {@code tools/ValidationToolGroup} publishes the tool made here as the {@code validate}
- * {@code ToolGroup} bean, which is the role the builder packs' steps already declare in
- * {@code toolGroups}, and the platform resolves that role at prompt time. The deploy's
- * own tool list is empty by design: {@code PromptedActionSpec.emit} selects from it by
- * the step's {@code tools:} name list, which {@code ActionStepSpec} cannot express, so a
- * tool handed over that way is unselectable by a pack. That was this class's route —
- * reach as the driver's property — and a live run measured it: the pack declared
- * {@code validate}, the platform warned it resolved nothing, and the tool loop started
- * empty.
- *
- * <p>
- * <b>Why an explicit {@code Tool.of} body and not {@code Tool.fromInstance}.</b>
- * {@code fromInstance} would find the annotated method: {@code MethodToolFactory} filters
- * {@code declaredMethods} by the {@code LlmTool} annotation and throws when none match,
- * so the adapter yields one tool. What it cannot do is name the argument.
- * {@code JavaMethodTool} takes the parameter name from
- * {@code java.lang.reflect.Parameter#getName()}, and neither the root nor the builder
- * {@code pom.xml} passes {@code -parameters}, so javac leaves {@code arg0} in the class
- * file: the schema the model is given would read {@code arg0}, and because the same name
- * is the key the call site reads back, an answer naming the argument anything else would
- * bind nothing and reach the validator with an empty argument. The schema below is
- * authored here instead, so the name the model sees, the name the call binds, and the
- * name in the adapter's signature are one string — {@link #SPEC_JSON} — and no build flag
- * decides it.
- *
- * <p>
- * <b>Why the argument is a spec and not a directory.</b> It used to be a path, and a live
- * run measured what that costs: a drafting step has no pack on disk to point at — the
- * thing it wants checked is its own pending answer — so every call came back with the
- * layout finding a directory without a manifest produces, and the tool-loop budget went
- * into guessing paths. The spec-taking overload of the validator is the one
- * {@code BuilderAgent.validateDraft} runs for the Java flow, so passing the text is what
- * makes the same checks reachable from a pack.
- *
- * <p>
- * <b>What a finding is worth.</b> The text is split in two: first the findings the build
- * cannot fix, then the ones its own {@code AgentSpecNormalizer} removes before validation
- * — a goal the draft left unexported, a prompt variable spelled in another case —
- * labelled as the build's work. Reporting the raw draft's findings instead, which this
- * did, sends a model to hand-edit what the java path patches by itself, and the tool loop
- * spends calls on it: one measured {@code --flow pack} input took 19 calls and never got
- * an answer.
+ * Reaches a step through a group ({@code validate}), not through a deploy — the deploy's
+ * own tool list is empty by design because {@code PromptedActionSpec.emit} selects from
+ * it by name, which {@code ActionStepSpec} cannot express. The argument is a spec JSON
+ * (not a directory path) because a drafting step has no pack on disk to point at; its
+ * pending answer is what needs checking. Findings split in two: those the model must fix,
+ * then those the build's normalizer patches itself.
  *
  * @author Ivan Rodriguez
  */
 public final class BuilderPackTools {
 
-	/**
-	 * The tool name a model may call, kept equal to the annotated method it wraps
-	 * ({@code AgentSpecValidationTool.validatePack}).
-	 */
+	/** The tool name a model may call. */
 	public static final String VALIDATE_PACK = "validatePack";
 
 	/**
-	 * The single argument's name in the schema the model is given, and the key the call
-	 * reads back: the spec JSON the step is about to return.
+	 * The single argument's name in the schema: the spec JSON the step is about to
+	 * return.
 	 */
 	public static final String SPEC_JSON = "specJson";
 
@@ -104,8 +64,7 @@ public final class BuilderPackTools {
 	 * validator found, split by what the build can do about each finding. An identical
 	 * repeat of the call is answered from the first one: the validator is a pure function
 	 * of the spec text it is given, so a step that re-sends an unchanged draft is shown
-	 * it already asked rather than paying for the same deterministic check twice — the
-	 * repeat that {@code docs/12-backlog.md} records as 19 calls on one input.
+	 * it already asked rather than paying for the same deterministic check twice.
 	 * @param surface the surface the driver populated for this build, of which this tool
 	 * uses the memo
 	 * @return the tool the {@code validate} group carries
@@ -117,16 +76,8 @@ public final class BuilderPackTools {
 					.text(ToolOutput.cap(surface.remembered(VALIDATE_PACK, arguments, () -> findings(arguments)))));
 	}
 
-	/**
-	 * The tool's body: the validator's findings for the spec the model sent, rendered as
-	 * text, split by what the build can do about each. The findings are the validator's
-	 * own — no threshold, verdict or decision is added — taken against the spec the build
-	 * would end up with, and anything its normalizer patches is named as the build's work
-	 * rather than left out or passed off as the model's.
-	 * @param arguments the tool-call arguments as the model sent them
-	 * @return the findings the model has to fix, then the ones the build fixes itself, or
-	 * one line when there are neither
-	 */
+	// The tool's body: the validator's findings for the spec the model sent, split by
+	// what the build can do about each.
 	static String findings(String arguments) {
 		String spec = specJson(arguments);
 		if (spec.isBlank()) {
@@ -151,16 +102,9 @@ public final class BuilderPackTools {
 		return String.join("\n", lines);
 	}
 
-	/**
-	 * The spec the model meant. The platform hands a tool the argument string as it
-	 * arrived, so a schema-conforming call is the JSON object {@code {"specJson":
-	 * "..."}}; a call that named nothing but carries a spec anyway — the whole argument
-	 * list is the spec, or the argument is the spec object rather than a string quoting
-	 * it — is read from the raw text, because a model that has the spec in front of it
-	 * usually sends it rather than naming it.
-	 * @param arguments the raw tool-call arguments, possibly null
-	 * @return the spec JSON, blank when the call carried none
-	 */
+	// The spec the model meant. A schema-conforming call is {"specJson": "..."}; a call
+	// that named nothing but carries a spec anyway is read from the raw text, because a
+	// model with the spec in front of it usually sends it rather than naming it.
 	static String specJson(String arguments) {
 		String raw = (arguments != null) ? arguments.trim() : "";
 		if (raw.startsWith("{")) {
@@ -180,13 +124,7 @@ public final class BuilderPackTools {
 		return raw.replaceAll("^\"|\"$", "");
 	}
 
-	/**
-	 * Whether a JSON object with no {@link #SPEC_JSON} key on it is nonetheless a spec.
-	 * The two keys a drafting answer always carries, so a stray object — a path, a bundle
-	 * of unrelated arguments — is not mistaken for one.
-	 * @param raw the raw tool-call arguments
-	 * @return whether the text reads as a spec document
-	 */
+	// Whether a JSON object with no SPEC_JSON key on it is nonetheless a spec.
 	private static boolean looksLikeSpec(String raw) {
 		return raw.contains("\"steps\"") || raw.contains("\"goal\"");
 	}

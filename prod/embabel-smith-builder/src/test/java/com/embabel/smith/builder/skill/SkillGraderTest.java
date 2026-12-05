@@ -72,8 +72,7 @@ class SkillGraderTest {
 	@Test
 	void anExpectationTheJudgeOmitsCountsAsFailed() {
 		// The judge returned one entry for three expectations — the missing two must not
-		// be
-		// counted as passes, or a truncated answer would inflate the lift.
+		// be counted as passes, or a truncated answer would inflate the lift.
 		String truncated = "{\"expectations\": [{\"text\": \"a\", \"passed\": true, \"evidence\": \"yes\"}]}";
 
 		SkillGrader.Grading grading = grader(truncated).grade("t", "answer", List.of("a", "b", "c"));

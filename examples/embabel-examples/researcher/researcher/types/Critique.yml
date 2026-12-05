@@ -1,0 +1,12 @@
+---
+name: Critique
+description: "A judgement of a research report, with the reasoning behind it"
+ownProperties:
+  - name: accepted
+    type: boolean
+    description: "Whether the report is accepted as satisfactory"
+  - name: reasoning
+    type: string
+    description: "Why the report was accepted or rejected"
+parents: []
+creationPermitted: true

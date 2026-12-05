@@ -79,8 +79,6 @@ public class VersionValidator extends ValidatorBase {
 				false);
 	}
 
-	// --- internals ---
-
 	/**
 	 * Return {@code metadata.version} only.
 	 *

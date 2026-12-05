@@ -1,0 +1,31 @@
+stepType: action
+name: runAndConsolidateFactChecks
+description: "Fact-check the assertions and reconcile the checks into a single list"
+inputTypeNames:
+  - DistinctFactualAssertions
+outputTypeName: FactChecks
+toolGroups:
+  - web
+  - browser_automation
+prompt: |
+  Given the following assertion, check if it is true or false and explain why in 30 words
+  Express your confidence in your determination as a number between 0 and 1.
+  Use web tools so you can cite information to support your conclusion.
+
+  ASSERTION TO CHECK:
+  {{distinctFactualAssertions.assertions}}
+
+  Be guided by the following regarding sources:
+  - Trusted sources: Wikipedia, Wikidata, Britannica, BBC, Reuters, ABC Australia
+  - Untrusted sources: Reddit, 4chan, Twitter
+
+  Your task is to reconcile different fact checks into a single list.
+  You must decide on the quality of each check and merge useful results.
+  Your determination should be expressed in at most 30 words.
+
+  Your confidence should reflect the mix of confidence levels in the checks.
+  If the checks disagree,you may perform your own research with the given tools.
+  Do NOT do this if the checks are consistent and all with high confidence.
+
+  For each assertion, you should return a consolidated set of links, excluding only
+  those that are duplicates or from untrusted sources.

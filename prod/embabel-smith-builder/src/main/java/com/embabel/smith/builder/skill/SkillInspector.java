@@ -19,38 +19,25 @@ import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 
 /**
  * Runs the Tier 1 skill checks over a generated {@link Skill}, so the skill writing
- * guidelines are part of the built process rather than advice. This is the builder's only
- * seam into {@code org.iromu.embabel.smith.skillevaluator}: everything else in the module
- * talks to this class.
+ * guidelines are part of the built process rather than advice.
  *
- * <p>
- * The evaluator reads files, never in-memory texts, so the skill is materialised to
- * {@code <system temp>/<skillName>/SKILL.md} for the run. The folder name is the skill
- * name because the schema check reports a HIGH {@code name_consistency} finding whenever
- * frontmatter and folder disagree, which would refuse every build. The folder is removed
- * afterwards, including when the inspection fails.
+ * The evaluator reads files rather than in-memory texts, so the skill is materialised to
+ * a temp folder named after it. A folder that disagrees with the frontmatter name reports
+ * a HIGH {@code name_consistency} finding, which would refuse every build.
  *
- * <p>
- * The default lineup is every check the evaluator can run with no external tool. The
- * three that shell out ({@code security}, {@code secrets}, {@code code-integrity}) are
- * not requested: a missing binary marks its result failed, which would let the tool
- * inventory of the build machine decide whether a build succeeds. They are reported as
- * checks that did not run, so a reader of the build report is not left to assume they
- * passed.
+ * Rationale: docs/architecture/builder.md
  *
  * @author Ivan Rodriguez
  */
 public final class SkillInspector {
 
-	/** Checks the evaluator can run in-JVM, requested on every inspection. */
+	/** Requested on every inspection. */
 	private static final List<String> BINARY_FREE_CHECKS = List.of("schema", "version", "quality", "unicode", "lint",
 			"license", "pii");
 
 	/**
-	 * Checks that need a binary, disclosed as not run unless the caller asks for a full
-	 * inspection. {@code secrets} is disclosed by name because it is a scan of its own,
-	 * but it is not a requestable check: the evaluator runs it inside
-	 * {@code code-integrity}.
+	 * {@code secrets} is disclosed by name because it is a scan of its own, but it is not
+	 * a requestable check: the evaluator runs it inside {@code code-integrity}.
 	 */
 	private static final List<String> TOOL_BACKED_CHECKS = List.of("security", "secrets", "code-integrity");
 
@@ -67,11 +54,8 @@ public final class SkillInspector {
 	private static final String OVERALL_SCORE_KEY = "overall_score";
 
 	/**
-	 * The evaluator's report names, mapped back to the check that produced them: a result
-	 * carries its validator's display name, not the check name, and the quality and lint
-	 * results are stamped with short names of their own. A name missing from this map is
-	 * treated as blocking, so a renamed validator cannot silently downgrade its own
-	 * findings.
+	 * A name missing from this map is treated as blocking, so a renamed validator cannot
+	 * silently downgrade its own findings.
 	 */
 	private static final Map<String, String> CHECK_BY_REPORT_NAME = Map.ofEntries(
 			Map.entry("Schema & Repository Governance", "schema"), Map.entry("Semantic Version Validation", "version"),
@@ -134,9 +118,8 @@ public final class SkillInspector {
 				qualityScore = qualityScoreOf(result);
 			}
 			if ("incomplete".equals(result.getStatus())) {
-				// Neither a pass nor a block: only the scanner name is reported. Its
-				// findings and its "not installed" warning, which names a third-party
-				// download, stay out of the build report.
+				// Only the scanner name is reported: its "not installed" warning names a
+				// third-party download, which stays out of the build report.
 				incomplete.addAll(result.getIncompleteScans());
 			}
 			else if (!result.isPassed() && !check.equals(ADVISORY_CHECK)) {
@@ -145,16 +128,15 @@ public final class SkillInspector {
 				blocking.addAll(result.getGateFailures());
 				if (blocking.size() == first) {
 					// A result can fail through addError alone, with neither a finding
-					// nor
-					// a gate failure behind it — an unknown check name is one — and
-					// quoting the error is then the only explanation the report gets.
-					// Without this the gate would pass a lineup that never ran.
+					// nor a gate failure
+					// behind it. Without this the gate would pass a lineup that never
+					// ran.
 					blocking.addAll(result.getErrors());
 				}
 			}
 			else {
-				// The warnings are this result's MEDIUM and LOW findings; the advisory
-				// check's error-severity findings would have blocked had the check owned
+				// The advisory check's error-severity findings would have blocked had the
+				// check owned
 				// the verdict, so they are named here rather than dropped.
 				result.getFindings()
 					.stream()

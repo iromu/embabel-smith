@@ -16,9 +16,13 @@ source_paths:
   - ".github/workflows/native-image.yml"
   - "scripts/native.sh"
   - "examples/parity-agentic.sh"
-  - "docs/08-builder.md"
-  - "docs/12-backlog.md"
-updated_at: "2026-11-26"
+  - "docker/docker-compose.yml"
+  - ".github/workflows/docker.yml"
+  - "docs/architecture/builder.md"
+  - "docs/evidence/backlog.md"
+  - "docs/guide/quickstart.md"
+  - "docs/guide/build-and-run-containers.md"
+updated_at: "2026-12-04"
 ---
 
 # Build and contribution tooling
@@ -40,13 +44,20 @@ with the same Maven version.
 | `lint` / `checkstyle` | `$(MVN) $(POC_FLAG) checkstyle:check` (both are aliases) |
 | `checkstyle-module` | `$(MVN) $(POC_FLAG) checkstyle:check -pl $(MODULE)` |
 | `module` | `$(MVN) $(POC_FLAG) $(GOAL) -pl $(MODULE) -am -DskipTests` |
-| `run-a2a` | installs the starter (`$(MVN) -q install -DskipTests -Dskip.npm=true -pl prod/embabel-smith-a2a-starter -am`), then `SPRING_PROFILES_ACTIVE=a2a SMITH_A2A_ENABLED=true SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl prod/embabel-smith-studio spring-boot:run` — the studio serves the A2A surface; **the only target that opens a port** (18090 by default, unauthenticated; see [[a2a-endpoint]]) |
+| `run-a2a` | installs the runtime (`$(MVN) -q install -DskipTests -pl prod/embabel-smith-runtime -am`), then `SMITH_AGENT_SOURCE=… SMITH_TRUST_TIER=… SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl prod/embabel-smith-runtime spring-boot:run` — the runtime serves the A2A surface; **the only target that opens a port** (18090 by default, unauthenticated; see [[a2a-endpoint]]) |
 | `native` | `$(MVN) package -Pnative -DskipTests -pl :embabel-smith-builder -am` — the builder's `smith` binary; needs a GraalVM JDK with `native-image` on `PATH` ([[native-binary]]) |
 | `install` / `clean` | `$(MVN) $(POC_FLAG) install -DskipTests` / `$(MVN) $(POC_FLAG) clean` |
 | `setup` | `./setup.sh` |
 
-`run-a2a` and `native` are the two targets that leave `$(POC_FLAG)` off: both name one module outright
-rather than a slice of the reactor, so there is nothing for the profile flag to add.
+Five targets run no Maven at all: `docker-build`, `docker-smoke`, `docker-demo` and `docker-clean` drive
+`docker/Dockerfile`, `docker/docker-compose.yml` and `docker/smoke.sh`
+([`docs/guide/build-and-run-containers.md`](../../docs/guide/build-and-run-containers.md)), and
+`layout-check` drives the studio's headless-Chrome layout contract through
+`prod/embabel-smith-studio/frontend/scripts/layout-contract.mjs` — Chrome is not provisioned in CI, so
+that one is a make target rather than a workflow.
+
+`run-a2a` and `native` are the two Maven-running targets that leave `$(POC_FLAG)` off: both name one module
+outright rather than a slice of the reactor, so there is nothing for the profile flag to add.
 
 `$(POC_FLAG)` is what makes the POC reactor reachable from a target instead of by accident: it expands
 to `-Ppoc` when you set `POC=1`, and also when `MODULE` names a `poc/...` path, so
@@ -73,16 +84,18 @@ forgot the workflow fails visibly instead of building against a different JDK. T
 `make lint`. Nothing else: the workflow deliberately calls the Makefile so a red run reproduces with
 the command a developer runs.
 
-The workflow header states what a green run does **not** cover, and the claims are checkable: the
-**default reactor only** (`poc/` sits behind the `poc` profile and is not built); **no model endpoint
-and no secrets** — on a runner the env file `make test` sources does not exist, so nothing is
-exported, and the live group stays excluded through the root POM's `test.excludedGroups` default
-regardless; the `@Tag("live")` tests therefore do not run, and green says nothing about the paths only
-they exercise; **nothing is published or deployed**; and **no coverage threshold** is enforced. See
-[[getting-started]] for the offline/endpoint-gated split this encodes. One cross-reference inside that
-header is stale: it still points at `README.md`, "Live tests are opt-in by tag" — a section the README
-rewrite removed on 2026-11-26. What it points at is unchanged and stated in
-[`docs/05-architecture.md`](../../docs/05-architecture.md).
+The workflow's scope is stated in the file itself, not in a comment a reader has to go find: a two-line
+header (`offline-verification.yml:3-4`) says the run is model-free because the root POM excludes the live
+group by default (`test.excludedGroups`) rather than through an environment variable, and that the `poc`
+profile is not built here — `poc/` is frozen evidence, not a gate. The `on:` block below it is bare
+(`:5-8`): push to `main` and every pull request, no path filter. So what a green run does **not** cover is
+checkable from the file: the **default reactor only** (`poc/` sits behind the `poc` profile and is not
+built); **no model endpoint and no secrets** — on a runner the env file `make test` sources does not exist,
+so nothing is exported, and the live group stays excluded through the root POM's `test.excludedGroups`
+default regardless; the `@Tag("live")` tests therefore do not run, and green says nothing about the paths
+only they exercise; **nothing is published or deployed**; and **no coverage threshold** is enforced — the
+workflow contains no step that would do either. See [[getting-started]] for the offline/endpoint-gated
+split this encodes.
 
 A second workflow, `.github/workflows/native-image.yml`, compiles the builder into a native binary on
 every PR that could plausibly change it and smoke-tests the result — again through `make native`, never
@@ -90,6 +103,26 @@ a hand-written `mvn` line, so a red run reproduces with a command a developer ca
 by pull request and manual dispatch only (no push trigger), and unlike the offline workflow it is
 triggered by *paths*: a PR touching no Java, no `pom.xml`, no resources and no `Makefile` does not pay
 for a native compile. What its green does and does not prove is on [[native-binary]].
+
+A third workflow, `.github/workflows/docker.yml`, builds both images, proves each one is usable, and scans
+them. Only its smoke step runs a repo script directly — `bash docker/smoke.sh` (`.github/workflows/docker.yml:136`);
+the image builds go through `docker/build-push-action@v6` with `target: studio` and `target: runner`
+(`:96`, `:114`), plus `docker/metadata-action` for the tags and `gha` cache scopes. A raw `docker build`
+appears only in the Makefile's `docker-build` target (`Makefile:80-81`) and in `docker/README.md`. The
+workflow's header is explicit that it re-runs no part of the suite the other two already gate, makes no
+model call, and publishes nothing on a pull request. Locally the same script backs `make docker-smoke`, so
+a local pass and a CI pass mean one thing; `docs/guide/build-and-run-containers.md` is the task-shaped
+version, and [[containers]] is the page for the images themselves.
+
+**What is newer than the rest of this page.** CI went from three workflows to four —
+`.github/workflows/docker.yml` is the addition — and the Makefile gained `docker-build`, `docker-smoke`,
+`docker-demo`, `docker-clean` and `layout-check`. The last of those runs
+`node scripts/layout-contract.mjs` against a Vite dev server it starts and stops itself when nothing is
+already listening (`Makefile:113-130`). `pom.xml` also grew by 13 lines below `pom.xml:173`, which shifted
+every cite under that point: the checkstyle plugin now sits at `pom.xml:395` (`includeTestSourceDirectory`
+false at `:413`, phase `validate` at `:418`, goal `check` at `:421`) and `spring-javaformat-maven-plugin`
+at `:382` (phase `process-sources` at `:386`, goal `apply` at `:388`). `pom.xml:25` and the
+native-plugin cites at `:47-50` and `:82-104` are above the insertion and unchanged.
 
 ## The parity harness is the one instrument that is not CI
 
@@ -108,8 +141,8 @@ reasoning because two of the four were misread once (`examples/parity-agentic.sh
   response, not for each round inside a tool loop — those go out as `starting tool loop [...]` lines —
   so on a tool-loop arm the column counts landed action-level interactions and under-counts everything
   the loop did. `answered=0` beside hundreds of logged tool calls does **not** mean the model never
-  answered: every one of those calls is a completion this grep never sees (`docs/08-builder.md:638-639,652`
-  records 386 and 440 calls against runs whose column read 0).
+  answered: every one of those calls is a completion this grep never sees (`docs/architecture/builder.md`
+  §Evidence records 386 and 440 calls against runs whose column read 0).
 - `spent` = `grep -cE 'Retry attempt|timed out after'` is a **line** count, not an event count — about
   2.3× the events. Counted on one recorded log, its 116 matches decompose into 50
   `ChatClientLlmOperations … attempt N timed out` lines, 50 `LlmDataBindingProperties … Retry attempt N
@@ -130,30 +163,35 @@ separate folders, so an agentic run and a harness run do not clobber each other 
 the *same* arm does, in place and at different moments: `build.log` truncates and fills continuously
 while `report.md` and `exit.txt` are written only when the build ends. Two files in one folder can
 therefore come from two different builds. The repo tracks none of it: `examples/out/` is gitignored
-(`.gitignore:20`) and `git ls-tree -r --name-only HEAD -- examples/out` returns 27 files, all published
-YAML under `examples/out/TradingAgents/agent-spec-single-shot/published/` — no log, report or exit file
-for any arm. So a number quoted in a document came from somebody's local tree, not from the repository,
-and the local tree shows how a cited run gets frozen: `examples/out/evidence-2026-11-23/` carries a
-README recording that it was copied `cp -a` from every `<input>/<flow>/` directory "before the 17:06
-parity driver overwrote the agentic and harness ones".
+(`.gitignore:21`) and `git ls-tree -r --name-only HEAD -- examples/out` returns **0** — nothing, not even
+the published YAML a build leaves there. (It used to return 27 files, all of them the TradingAgents pack's
+published YAML; commit `3de6d4f` moved that pack to
+`examples/blueprints/TradingAgents/single_instrument_analysis/`, where it is tracked.) The tracked half of
+the example is `examples/blueprints/` — 54 files — and the split is deliberate: a blueprint is an input,
+generated output is not. So a number quoted in a document came from somebody's local tree, not from the
+repository, and the local tree shows how a cited run gets frozen: `examples/out/evidence-2026-11-23/`
+(untracked, like everything else under `examples/out/`) carries a README recording that it was copied
+`cp -a` from every `<input>/<flow>/` directory "before the 17:06 parity driver overwrote the agentic and
+harness ones".
 
 **The binding constraint on these runs is endpoint throughput, not the timeout knob**, and it is
 measured rather than assumed: a 16-token completion took 16.7 s with `finish_reason=stop`, and a
 600-token cap returned 294 tokens in 99.4 s ≈ 2.96 tok/s — against 8.5–30.7 tok/s at other hours with
-nothing else running (`docs/08-builder.md:658-663`). A spec-sized generation needs several times the
+nothing else running (`docs/architecture/builder.md` §Evidence). A spec-sized generation needs several times the
 60 s Embabel allows one interaction, and ten retries do not change that. The clock also covers the
 tool-loop round-trips, which is why a tool-heavy step spends part of its own timeout: in one harness run
 `planWhatToReadNext` landed in 59.332 s — 0.668 s inside the ceiling — after which
-`draftAgentSpecFromRoots` spent 40 timeouts across 43 tool loops (`docs/08-builder.md:236-241`).
+`draftAgentSpecFromRoots` spent 40 timeouts across 43 tool loops (`docs/architecture/builder.md` §Evidence).
 
 ## Pre-commit hooks are opt-in per clone
 
 `make setup` runs `setup.sh`, which: installs `pre-commit` (pipx, else `pip3 install --user`, else it
 fails rather than half-installing), runs `pre-commit install`, installs the project skills from
-`skills-lock.json` via `npx skills update`, installs the OpenSpec CLI if it is missing, and
-finally curls three rule files — `typescript-best-practices`, `python-conventions`,
-`jinja-llm-prompts` — out of `iromu/awesome-qwen` into `.qwen/rules/` (`setup.sh:55-63`). That last
-step is a plain `curl -fsSL` under `set -euo pipefail`: with no network it is the failure that ends an
+`skills-lock.json` via `npx skills update`, installs the OpenSpec CLI if it is missing (`setup.sh:46-48`),
+and finally curls five rule files — `typescript-best-practices`, `python-conventions`,
+`jinja-llm-prompts`, `skill-md-format` and `java-best-practices` — out of `iromu/awesome-qwen` into
+`.qwen/rules/` (loop at `setup.sh:56-62`, the curl at `:63-64`). That last step is a plain
+`curl -fsSL` under `set -euo pipefail`: with no network it is the failure that ends an
 otherwise completed run. The OpenSpec CLI install outlived the planning trees: they were folded into
 `docs/` and purged a second time on 2026-11-25, and `make setup` still installs the CLI so a new change
 remains valid with `docs/` as what it edits ([[product-phase]]).
@@ -169,16 +207,17 @@ install fails because `core.hooksPath` is set, it unsets it and retries.)
 
 The checkstyle plugin is bound to Maven's **`validate` phase** and `<inherited>true</inherited>`, so
 **every module build runs it** — a style violation fails the build before compilation
-(`pom.xml:380-412`). Two details that trip people up:
+(`pom.xml:393-425`; phase `:418`, goal `check` `:421`). Two details that trip people up:
 
-- `includeTestSourceDirectory` is **false** — tests are not style-checked, main sources are.
+- `includeTestSourceDirectory` is **false** (`pom.xml:413`) — tests are not style-checked, main sources are.
 - The plugin is configured at plugin level, not just in an execution, specifically so the bare
   `mvn checkstyle:check` CLI goal uses the project config instead of the plugin's `sun_checks.xml`
   default.
 
 A sibling binding in the same block is easy to miss: `spring-javaformat-maven-plugin` is bound to
-**`process-sources`** with the **`apply`** goal (`pom.xml:367-379`). Any invocation that walks the
-lifecycle — `make build`, `make test`, `make install` — therefore **rewrites source formatting in
+**`process-sources`** with the **`apply`** goal (`pom.xml:380-392`; phase `:386`, goal `:388`). Any
+invocation that walks the lifecycle — `make build`, `make test`, `make install` — therefore
+**rewrites source formatting in
 place** before compiling, without reporting that it did. The check alone does not: `make lint` is a
 direct `checkstyle:check` goal, which runs no lifecycle phase and so only reports. A file that passes
 `make lint` can still come back from `make build` with different whitespace.
@@ -200,7 +239,10 @@ end of the outer type, unused imports removed. Expect any new file to be held to
 
 ## Development infrastructure
 
-`docker/docker-compose-infra.yml` is the only compose file: a `postgres:16` for the studio
+`docker/docker-compose-infra.yml` is the development compose file: a `postgres:16` for the studio
 ([[smith-studio-storage]]) on host port **5433** with a named volume and a `pg_isready` healthcheck.
-Its header comment still documents the old `smith`/`smith_studio` credentials while the `environment:`
-block says `embabel_smith` — trust the block.
+Its header comment and its `environment:` block agree on `embabel_smith`. The second file,
+`docker/docker-compose.yml`, is the service stack the container leg runs — the studio and the runtime as
+services, plus the `demo` profile
+`make docker-demo` brings up — and it is where port **18090** gets published for the runtime
+(`docs/architecture/containers.md`, `docs/guide/build-and-run-containers.md`).

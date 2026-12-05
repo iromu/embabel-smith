@@ -1,0 +1,12 @@
+stepType: action
+name: digestItems
+description: "Searches the web for the five most recent and relevant news items on the topic"
+inputTypeNames:
+  - NewsTopic
+outputTypeName: DigestItemList
+toolGroups:
+  - web
+prompt: |
+  Use web search to find the 5 most recent and relevant news items about: {{newsTopic.topic}}.
+  {% if newsTopic.focusArea %}Focus specifically on: {{newsTopic.focusArea}}.{% endif %}
+  For each item return a headline, a 2-3 sentence summary, and the source URL.

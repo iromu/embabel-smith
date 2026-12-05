@@ -13,9 +13,9 @@ import java.util.TreeSet;
 import com.embabel.smith.common.model.AgentSpec;
 
 /**
- * Enforces the per-tier tool-group allowlist (POC 10): a pack is runnable under a tier
- * only if every tool group its actions declare is permitted by that tier. Checked per
- * run, before execution, so a blocked run never executes a high-trust step.
+ * Enforces the per-tier tool-group allowlist: a pack is runnable under a tier only if
+ * every tool group its actions declare is permitted by that tier. Checked per run, before
+ * execution, so a blocked run never executes a high-trust step.
  *
  * @author Ivan Rodriguez
  */

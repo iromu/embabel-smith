@@ -1,0 +1,15 @@
+---
+name: SupportOutput
+description: "The advice returned to the customer, with a card-blocking recommendation and a risk level"
+ownProperties:
+  - name: advice
+    type: string
+    description: "Advice returned to the customer"
+  - name: blockCard
+    type: boolean
+    description: "Recommendation only: true if the card should be blocked. Setting this does not block the card."
+  - name: risk
+    type: integer
+    description: "Risk level of query"
+parents: []
+creationPermitted: true

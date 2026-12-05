@@ -193,7 +193,6 @@ describe('edge colors', () => {
   })
 })
 
-/** Two placed boxes sharing a pixel — which a layout must never let happen. */
 function collide(a: { x: number; y: number }, b: { x: number; y: number }): boolean {
   return (
     a.x < b.x + LAYOUT.nodeWidth &&

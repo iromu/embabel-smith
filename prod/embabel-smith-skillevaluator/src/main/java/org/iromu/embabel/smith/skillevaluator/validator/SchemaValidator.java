@@ -303,9 +303,7 @@ public class SchemaValidator extends ValidatorBase {
 		return lowercase != null && canonical == null;
 	}
 
-	// ------------------------------------------------------------------
 	// Frontmatter
-	// ------------------------------------------------------------------
 
 	/**
 	 * Parses SKILL.md and validates its YAML frontmatter against the schema.
@@ -425,9 +423,7 @@ public class SchemaValidator extends ValidatorBase {
 		return (Map<String, Object>) raw;
 	}
 
-	// ------------------------------------------------------------------
 	// Structure and naming
-	// ------------------------------------------------------------------
 
 	/**
 	 * Verifies the skill sits in a valid folder hierarchy (skills/ or team-skills/).
@@ -551,9 +547,7 @@ public class SchemaValidator extends ValidatorBase {
 		return result;
 	}
 
-	// ------------------------------------------------------------------
 	// Body content
-	// ------------------------------------------------------------------
 
 	/**
 	 * Warns when SKILL.md exceeds the recommended line count.
@@ -657,9 +651,7 @@ public class SchemaValidator extends ValidatorBase {
 		return result;
 	}
 
-	// ------------------------------------------------------------------
 	// Author and stable id
-	// ------------------------------------------------------------------
 
 	/**
 	 * Classifies {@code metadata.author} and applies the active policy. Four outcomes,
@@ -776,9 +768,7 @@ public class SchemaValidator extends ValidatorBase {
 		return result;
 	}
 
-	// ------------------------------------------------------------------
 	// Folder compliance and optional files
-	// ------------------------------------------------------------------
 
 	/**
 	 * Checks whether the folder carries the standard skills/ or team-skills/ directories.
@@ -904,9 +894,7 @@ public class SchemaValidator extends ValidatorBase {
 		return result;
 	}
 
-	// ------------------------------------------------------------------
 	// Portability
-	// ------------------------------------------------------------------
 
 	/**
 	 * Flags spec-valid patterns that common agent harnesses load differently or not at
@@ -1056,9 +1044,7 @@ public class SchemaValidator extends ValidatorBase {
 				null, null, suggestion, metadata);
 	}
 
-	// ------------------------------------------------------------------
 	// Small shared helpers
-	// ------------------------------------------------------------------
 
 	private static Finding finding(String checkName, Severity severity, String message, String filePath,
 			Integer lineNumber, String lineContent, String suggestion, Map<String, Object> metadata) {

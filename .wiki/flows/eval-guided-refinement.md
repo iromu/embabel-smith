@@ -47,4 +47,4 @@ the model adds "the tagline must explicitly include the brand name" (→ 100%).
 That the eval→rewrite loop works end-to-end and *does* repair an LLM-authored spec. The caveat
 (see [[what-the-pocs-prove]]): this is a **repair loop**, not a fix to the NL compiler — the raw
 draft is still the weak thing being repaired. Offline tests cover the scorer and the re-validation
-half; the live run is in `docs/04-poc-run-results.md` §5.
+half; the live run is in `docs/research/04-poc-run-results.md` §5.

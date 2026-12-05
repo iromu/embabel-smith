@@ -15,15 +15,14 @@ import java.util.Set;
  * whether the draft's exported goal is runnable or degenerate, and says exactly why. It
  * does <em>not</em> modify the draft: the builder's {@code normalizeGoalOutput} repairs
  * the deterministic degenerate shapes (void / no-op / scalar goals); this classifier is
- * the measurement layer that makes the weakness observable (POC 2 reports the raw draft;
- * POC 3 logs the draft before and after normalizing).
+ * the measurement layer that makes the weakness observable.
  *
  * <p>
  * The one shape it detects that the normalizer does not auto-repair is the
  * <em>orphan</em> goal — the goal's output type is produced by no action, so the GOAP
  * plan cannot reach it and STUCKs. Flagging it is the point: whether it is fixable
  * depends on the compiler having produced a coherent terminal action, which is exactly
- * the residual weakness only the eval loop (POC 9) repairs.
+ * the residual weakness only the eval loop repairs.
  *
  * @author Ivan Rodriguez
  */

@@ -1,0 +1,19 @@
+stepType: action
+name: gatherIntelligence
+description: "Searches the web for recent news, competitor moves, and trends for the analysis subject"
+inputTypeNames:
+  - AnalysisSubject
+outputTypeName: RawIntelligence
+prompt: |
+  Search the web to gather recent market intelligence about: {{analysisSubject.subject}}
+  Region: {{analysisSubject.region}}
+
+  Collect the following in a structured summary:
+  - Recent news and developments (last 90 days)
+  - Key competitors and their recent moves
+  - Industry trends and disruptions
+  - Any notable strengths or vulnerabilities
+
+  Return a detailed raw intelligence summary of at least 400 words.
+toolGroups:
+  - web

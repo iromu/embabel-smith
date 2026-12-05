@@ -19,10 +19,9 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The product-wide model-transport invariant: every model call goes through the Embabel
- * model layer, so no production class of this module may build an HTTP client to reach an
- * endpoint itself. {@code java.net.http} is how a class here would do that, so its import
- * is what the test looks for. Fails the build if a raw client reappears.
+ * No production source of this module imports {@code java.net.http.} — every model call
+ * goes through the Embabel model layer, so a raw client must not reappear
+ * ({@code docs/architecture/model-layer.md}).
  */
 class NoDirectModelRequestTest {
 

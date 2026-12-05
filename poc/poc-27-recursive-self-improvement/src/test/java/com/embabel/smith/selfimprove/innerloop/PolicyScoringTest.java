@@ -65,8 +65,7 @@ class PolicyScoringTest {
 	@Test
 	void theScoreCarriesTwoNumbersAndNoThirdOneToBlendInto() {
 		// A count of the double-valued components, not a blacklist of names: a blacklist
-		// is
-		// defeated by calling the blend something other than "f1".
+		// is defeated by calling the blend something other than "f1".
 		List<String> doubles = List.of(SplitScore.class.getRecordComponents())
 			.stream()
 			.filter((component) -> component.getType() == double.class)
@@ -94,10 +93,8 @@ class PolicyScoringTest {
 		assertThat(handWritten.precision()).isEqualTo(1.0);
 		assertThat(handWritten.recall()).isEqualTo(1.0);
 		// The decoy is the whole cost of the keyword: it matches the two real defects
-		// whose
-		// messages mention the tier, and nothing else changes. Reporting one number would
-		// have
-		// called this policy nearly as good as the hand-written one.
+		// whose messages mention the tier, and nothing else changes. Reporting one number
+		// would have called this policy nearly as good as the hand-written one.
 		assertThat(traded.precision()).isEqualTo(1.0);
 		assertThat(traded.recall()).isLessThan(1.0);
 	}

@@ -1,0 +1,15 @@
+---
+name: ValidationReport
+description: "Concise validation result for an Embabel User Guide section"
+ownProperties:
+  - name: sectionTitle
+    type: string
+    description: "The guide section that was validated"
+  - name: passed
+    type: boolean
+    description: "true if the section is accurate and contains no factual errors or broken code; false otherwise"
+  - name: summary
+    type: string
+    description: "One or two sentences stating the verdict. Do NOT include suggestions for improvement."
+parents: []
+creationPermitted: true

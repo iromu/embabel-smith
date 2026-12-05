@@ -12,9 +12,18 @@
     />
     <title>Embabel Smith — Studio</title>
     <style>
+      /* Anti-flash: the sheet that carries the palette arrives with the bundle, so the first paint
+         states these two inline. They mirror tokens.css :root --p-bg (#090d15) and --p-ink
+         (#e8edf6) — change the palette and change them here too. */
       html,
       body {
-        background: #0f172a;
+        margin: 0;
+        height: 100%;
+        background: #090d15;
+        color: #e8edf6;
+      }
+      #app {
+        height: 100%;
       }
     </style>
   </head>

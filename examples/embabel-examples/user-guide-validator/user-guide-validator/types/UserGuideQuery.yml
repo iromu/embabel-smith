@@ -1,0 +1,12 @@
+---
+name: UserGuideQuery
+description: "A user's query or topic of interest within the Embabel User Guide"
+ownProperties:
+  - name: topic
+    type: string
+    description: "The concept, feature, or section the user wants to explore or validate"
+  - name: checkOnly
+    type: boolean
+    description: "true to only check whether the section exists in the guide and skip content validation; false (the default) to perform full content validation"
+parents: []
+creationPermitted: true

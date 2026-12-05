@@ -1,0 +1,8 @@
+name: Writeup
+description: "Writeup relating to a person's horoscope and relevant news"
+ownProperties:
+  - name: text
+    type: string
+    description: "The writeup, as Markdown with links"
+parents: []
+creationPermitted: true

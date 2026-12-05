@@ -4,10 +4,10 @@ type: "concept"
 status: "active"
 language: "default"
 source_paths:
-  - "docs/03-embabel-spec-agent-builder-design.md"
   - "poc/poc-4-agent-spec-format/src/main/java/com/embabel/smith/agentspecformat/SpecSurface.java"
   - "smith-common/src/main/java/com/embabel/smith/common/model/GoalStepSpec.java"
-updated_at: "2026-11-01"
+  - "docs/architecture/spec-format.md"
+updated_at: "2026-12-04"
 ---
 
 # Exported goal as spec
@@ -18,7 +18,7 @@ exposed as a spec at all.
 
 This is the project's way of mapping the "skills, not agents" paradigm (from the agent-skills
 literature) onto Embabel's existing primitives. The thesis in
-`docs/03-embabel-spec-agent-builder-design.md` is that Embabel *already* is a spec runtime —
+`docs/research/03-embabel-spec-agent-builder-design.md` is that Embabel *already* is a spec runtime —
 it just names the pieces differently:
 
 | Agent-skills concept | Embabel primitive |
@@ -42,6 +42,25 @@ Two consequences are worth internalizing:
 2. **On-demand loading.** Since a spec is just a goal plus a chain of action steps, the runtime
    can load *only* the steps in that chain rather than the whole pack — the "progressive
    disclosure" the primitive enables. See [[spec-format-on-demand]].
+
+## What "exported" does not buy
+
+Two limits follow from the same shape, and both bite on converted code rather than on authored packs
+(`docs/architecture/spec-format.md` §What the format cannot express):
+
+- **The entry type is fixed.** The emitted `GoalSpec` exports locally from `UserInput`
+  (`docs/architecture/spec-format.md:276`). A goal whose annotated form took a domain argument has no
+  spec entry point: no key declares a goal that starts from a type other than `UserInput`.
+- **A valid pack can have no plan.** `AgentSpecValidator` checks well-formedness — layout, export,
+  resolution, prompt binding. Nothing asks whether the pack's own steps can carry `UserInput` to the
+  goal's output. Connectivity from `UserInput` to the final goal is an `AgentsPackValidator` check,
+  and it runs **across an agents-pack's members, never inside a single pack**
+  (`docs/architecture/spec-format.md:284-292`). So a pack that dropped a deterministic producer — a
+  repository lookup, an HTTP call, a domain-typed goal input — validates, deploys, and then has no
+  path to plan. The failure surfaces at plan time, not as a validation finding.
+
+See [[agent-spec-format]] for the format side and [[two-candidate-build]] for the agents-pack checks
+where connectivity *is* enforced.
 
 ## Where it is proven
 

@@ -144,9 +144,7 @@ public class LicenseValidator extends ValidatorBase {
 		return validateSingleAsset(assetPath);
 	}
 
-	// ------------------------------------------------------------------
 	// Configuration
-	// ------------------------------------------------------------------
 
 	/**
 	 * Lazy config load, mirroring the Python {@code config} cached property.
@@ -201,9 +199,7 @@ public class LicenseValidator extends ValidatorBase {
 		return out;
 	}
 
-	// ------------------------------------------------------------------
 	// Single-asset validation
-	// ------------------------------------------------------------------
 
 	/**
 	 * Python {@code _is_asset_directory}: a skill, workflow-rules, or any {@code *.mdc}
@@ -375,9 +371,7 @@ public class LicenseValidator extends ValidatorBase {
 		return false;
 	}
 
-	// ------------------------------------------------------------------
 	// Tier 2: license files
-	// ------------------------------------------------------------------
 
 	/**
 	 * Python {@code _collect_license_files}.
@@ -651,9 +645,7 @@ public class LicenseValidator extends ValidatorBase {
 		return unique;
 	}
 
-	// ------------------------------------------------------------------
 	// Tier 3: SPDX headers
-	// ------------------------------------------------------------------
 
 	/**
 	 * Python {@code _scan_source_headers}: the most common header id wins, first seen on
@@ -792,9 +784,7 @@ public class LicenseValidator extends ValidatorBase {
 		return value.substring(0, end);
 	}
 
-	// ------------------------------------------------------------------
 	// Policy
-	// ------------------------------------------------------------------
 
 	/**
 	 * Python {@code _license_bucket}.
@@ -882,9 +872,7 @@ public class LicenseValidator extends ValidatorBase {
 		return normalized;
 	}
 
-	// ------------------------------------------------------------------
 	// SPDX expression grammar
-	// ------------------------------------------------------------------
 
 	/**
 	 * Python {@code _parse_license_expression}: check SPDX expression syntax and collect
@@ -1011,9 +999,7 @@ public class LicenseValidator extends ValidatorBase {
 		return new LicenseExpression(licenses, exceptions, null, List.of());
 	}
 
-	// ------------------------------------------------------------------
 	// Reporting
-	// ------------------------------------------------------------------
 
 	/**
 	 * Python {@code _record_unrecognized_license_file}.
@@ -1173,9 +1159,7 @@ public class LicenseValidator extends ValidatorBase {
 		}
 	}
 
-	// ------------------------------------------------------------------
 	// Small helpers
-	// ------------------------------------------------------------------
 
 	private String licenseStatus(ValidationResult result) {
 		Object value = result.getMetadata().get("license_status");
@@ -1235,9 +1219,7 @@ public class LicenseValidator extends ValidatorBase {
 		return out;
 	}
 
-	// ------------------------------------------------------------------
 	// Value types
-	// ------------------------------------------------------------------
 
 	/** Python {@code LicenseDetection}: one license-detection attempt. */
 	public static final class LicenseDetection {

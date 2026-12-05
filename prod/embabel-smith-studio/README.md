@@ -225,6 +225,13 @@ restrict which provider serves a model chosen in a pane.
 | `POST /api/store/packs/import` | Import an agent-spec directory from a filesystem path into the database. |
 | `GET /api/store/discoveries` | The recorded discovery history. |
 
+Those are the studio's own handlers. The platform's introspection rows answer here as well —
+`/api/v1/platform-info` with its six views, and the process status, kill and SSE event routes — because
+the studio depends on `embabel-smith-runtime`, whose pom names `embabel-agent-starter-webmvc`; nothing in
+this module withdraws them, so an `embabel.agent.platform.rest.process-*-enabled` switch set to `false`
+is how a host turns one off. No pane calls any of them, though a pane that probes a URL you typed can
+of course reach them.
+
 The request/response DTOs mirror the TypeScript types in `frontend/src/api/types.ts`;
 `vue-tsc --noEmit` catches a field rename on either side.
 
@@ -236,9 +243,10 @@ JPA auto-configurations are excluded, and storage is bound **programmatically an
 rebind (nothing JPA-related is a Spring bean, so a rebind never orphans live beans). When unbound,
 listing endpoints return empty and writes report "storage not configured".
 
-- **Dev database:** `docker compose up -d` (in this directory) starts a `postgres:16` at
-  `jdbc:postgresql://localhost:5432/smith_studio` (user/password `smith`/`smith`, db `smith_studio`,
-  named volume `studio-pgdata`). Point the Storage pane at it.
+- **Dev database:** `docker compose -f docker/docker-compose-infra.yml up -d` (from the repository root)
+  starts a `postgres:16` at `jdbc:postgresql://localhost:5433/embabel_smith` — user, password and
+  database all `embabel_smith`, on the named volume `studio-pgdata`. Host port 5433 keeps it clear of a
+  Postgres already on the conventional 5432. Point the Storage pane at it.
 - **Settings** persist as `~/.smith/studio/storage.json` (mode 0600) — they cannot live in the
   database they configure.
 - **Trace backends** are pluggable and switchable at runtime: `jsonl` (default, the change-03 file

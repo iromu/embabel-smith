@@ -150,8 +150,6 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 		return result;
 	}
 
-	// ------------------------------------------------------------- conversion
-
 	/**
 	 * Python's {@code _process_skillspector_cli_result}, minus its filtering and scoring
 	 * layers.
@@ -277,8 +275,6 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 					Map.of("issue_count", issueCount));
 		}
 	}
-
-	// -------------------------------------------------------------- plumbing
 
 	/**
 	 * Upstream's {@code _skillspector_timeout_seconds}: the operator override when it

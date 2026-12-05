@@ -1,0 +1,8 @@
+name: FactChecks
+description: "The reconciled fact checks of the extracted assertions"
+ownProperties:
+  - name: checks
+    type: string
+    description: "One entry per check: the assertion, whether it is true, a confidence from 0-1, the reasoning, the source and its links"
+parents: []
+creationPermitted: true

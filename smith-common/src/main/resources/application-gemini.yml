@@ -1,17 +1,8 @@
-# Gemini NATIVE provider (embabel-agent-starter-google-genai) — the only profile where
-# per-role thinking (reasoning effort) actually reaches the model: the native SDK maps
-# `thinking` to includeThoughts/thinkingBudget. The OpenAI-compatible profile
-# (application-gemini-openai.yml) cannot forward thinking at all.
-# Fully env-driven: nothing hardcoded.
-#   GEMINI_API_KEY               — required, read from the environment
-#   EMBABEL_MODELS_DEFAULT_LLM   — must name one of the roles below
-#
-# Role ladder (free-tier reality, verified 2026-11-03 with GEMINI_API_KEY):
-#   cheapest — gemini-flash-lite-latest : stable alias, cheapest, always on
-#   fast     — gemini-3.1-flash-lite    : fast, no thinking budget
-#   best     — gemini-3.5-flash         : stronger, small thinking budget
-#   reasoning— gemini-3.5-flash         : same model, big thinking budget
-# Excluded on purpose: gemini-3.8-flash (free tier 20 req/day — exhausts in one POC loop),
+# Gemini NATIVE provider (embabel-agent-starter-google-genai) — the only profile where per-role thinking
+# (reasoning effort) reaches the model: the native SDK maps `thinking` to includeThoughts/thinkingBudget. The
+# OpenAI-compatible profile (application-gemini-openai.yml) cannot forward thinking at all.
+# GEMINI_API_KEY is required; EMBABEL_MODELS_DEFAULT_LLM must name one of the roles below.
+# Excluded on purpose: gemini-3.8-flash (free tier is 20 req/day — it exhausts in one POC loop),
 # gemini-3.1-pro-preview (free-tier limit 0), gemini-2.5-* (404 for new users).
 embabel:
   models:

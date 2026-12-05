@@ -1,0 +1,4 @@
+{
+  "models": ["Qwen-instruct", "Qwen-thinking"],
+  "defaultModel": "Qwen-instruct"
+}

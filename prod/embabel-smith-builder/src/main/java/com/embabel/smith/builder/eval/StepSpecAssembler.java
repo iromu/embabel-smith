@@ -27,8 +27,7 @@ import com.embabel.smith.common.io.Yaml;
  * {@code steps/}, but the repository loads from a single directory. This copies every
  * pack's {@code goal.yml} (renamed to {@code goal-<i>.yml}) and its {@code steps/*.yml}
  * (prefixed {@code <i>-}) into one target directory so all goals and actions are ingested
- * together (and thus planned together). The source packs are left untouched. Extracted
- * from the runtime (POC 1) for the builder's endpoint-gated eval.
+ * together (and thus planned together). The source packs are left untouched.
  *
  * @author Ivan Rodriguez
  */

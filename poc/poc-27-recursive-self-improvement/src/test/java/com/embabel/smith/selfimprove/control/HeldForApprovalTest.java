@@ -60,10 +60,8 @@ class HeldForApprovalTest {
 	@Test
 	void theSameSourceWouldHaveReceivedThePackHadItBeenPublished() throws IOException {
 		// Non-vacuity for the assertion above: same destination, same pack. Publishing it
-		// really
-		// does write, so an empty directory after holding is a result rather than a test
-		// that could
-		// not have written anything in the first place.
+		// really does write, so an empty directory after holding is a result rather than
+		// a test that could not have written anything in the first place.
 		AgentSpec pack = ControlFixtures.pack("gen1-variant-a");
 		PublishResult published = new FolderPublisher(PublishTarget.parse("folder:" + this.source)).publish(pack,
 				new LifecycleMetadata(SpecContentHash.of(pack), 0.833, LifecycleState.ACTIVE, "2026-11-20T00:00:00Z"),
@@ -92,10 +90,8 @@ class HeldForApprovalTest {
 	@Test
 	void aGatedReportCarryingNoScoreIsRefusedRatherThanHeldAtZero() {
 		// A pass with no re-eval score would be held at a score of zero on the record a
-		// human
-		// decides from. Refusing it is the honest outcome, and a hand-built report is the
-		// only way
-		// this shape arrives.
+		// human decides from. Refusing it is the honest outcome, and a hand-built report
+		// is the only way this shape arrives.
 		HeldForApproval held = new HeldForApproval();
 		RefereeReport scoreless = new RefereeReport("gen1-variant-a", true, null, List.of(), null, 1.0, List.of(),
 				List.of("b27-t01", "b27-t02"), List.of());
@@ -110,13 +106,10 @@ class HeldForApprovalTest {
 	@Test
 	void thisClassOffersNoCallerAWayToPublish() {
 		// Structural half of "publish nothing". The product queue publishes only through
-		// a
-		// publisher its caller supplies, so a method on this class that handed back a
-		// publish
-		// result would be a publish path a caller could take. Detection is by return
-		// type,
-		// and the
-		// control case is what shows the detector is not blind to one.
+		// a publisher its caller supplies, so a method on this class that handed back a
+		// publish result would be a publish path a caller could take. Detection is by
+		// return type, and the control case is what shows the detector is not blind to
+		// one.
 		assertThat(publishingMethods(HeldForApproval.class)).isEmpty();
 		assertThat(publishingMethods(ApprovalQueue.class)).contains("approve");
 	}
@@ -124,8 +117,7 @@ class HeldForApprovalTest {
 	private static List<String> publishingMethods(Class<?> type) {
 		return Arrays.stream(type.getDeclaredMethods())
 			// Synthetic members are compiler-generated bodies of lambdas held in fields,
-			// not
-			// API a caller can name; NOTHING_PUBLISHED is one such, and it throws.
+			// not API a caller can name; NOTHING_PUBLISHED is one such, and it throws.
 			.filter((method) -> !method.isSynthetic())
 			.filter((method) -> method.getReturnType().equals(PublishResult.class))
 			.map(Method::getName)

@@ -17,32 +17,10 @@ import com.embabel.smith.specsource.SpecSource;
  * The surface the {@link ImprovementLoop} mutates when its subject is the builder's own
  * packs: the pack <em>source</em> files under
  * {@code prod/embabel-smith-builder/src/main/resources/specs}, never the copy the class
- * loader serves.
- *
- * <p>
- * <b>Why not {@code core/BuilderPackPaths}.</b> That class answers where the builder's
- * <em>runs</em> find a pack — {@code target/classes/specs/<pack>} while the module's
- * classes are exploded, a temporary extraction once they travel inside a jar. A loop
- * writing there edits a build artefact: the next {@code mvn} or {@code spring-boot:run}
- * recopies it from {@code src/main/resources/specs}, so a candidate's rewritten step
- * prompt is gone from what the next build in the same process deploys, and the loop has
- * scored an edit that nothing reads. The mutator and the mutated file have to be the same
- * file, which is what this class exists to guarantee.
- *
- * <p>
- * <b>Locating it.</b> The source directory is found by walking up from the working
- * directory — the convention {@code poc-27-recursive-self-improvement}'s
- * {@code outerloop/BuilderPacks} uses for the same directory — so the loop works from the
- * module directory (where Surefire puts it) and from the repository root alike. The
- * directory is named by shape rather than guessed from a class loader, so nothing here
- * can silently return the built copy.
- *
- * <p>
- * <b>Where this refuses.</b> An installed binary carries no source tree, so a process
- * running from one gets a refusal naming every directory tried rather than a fallback to
- * the built copy. A loop that quietly edits a copy is the failure this seam removes, so
- * the refusal is the correct answer for that shape of deployment: run the loop from a
- * checkout.
+ * loader serves — the next build recopies that, so an edit there is an edit nothing
+ * reads. Locating it walks up from the working directory by directory shape rather than
+ * through a class loader; an installed binary carries no source tree and gets a refusal
+ * naming every directory tried.
  *
  * @author Ivan Rodriguez
  */

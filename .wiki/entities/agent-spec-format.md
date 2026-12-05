@@ -4,12 +4,13 @@ type: "entity"
 status: "active"
 language: "default"
 source_paths:
-  - "docs/agent-spec-format.md"
+  - "docs/architecture/spec-format.md"
   - "smith-common/src/main/java/com/embabel/smith/common/model/AgentSpec.java"
+  - "smith-common/src/main/java/com/embabel/smith/common/model/ActionStepSpec.java"
   - "smith-common/src/main/java/com/embabel/smith/common/validation/AgentSpecValidator.java"
   - "agent-specs/explainer/manifest.yml"
   - "agent-specs/explainer/goal.yml"
-updated_at: "2026-11-26"
+updated_at: "2026-12-04"
 ---
 
 # The agent spec format
@@ -18,7 +19,7 @@ An **agent spec** is the on-disk unit of capability. It is a *directory*, not a 
 is **pure data** (YAML) — no compiled code, no build step. The builder emits one; the no-code
 runtime ingests one with zero compilation. A pack exposes **exactly one** callable spec, and that
 spec *is* the exported goal. The format's settled statement — layout, per-file contract, validation
-codes, and the mapping to Embabel — is `docs/agent-spec-format.md`; this page is the orientation
+codes, and the mapping to Embabel — is `docs/architecture/spec-format.md`; this page is the orientation
 around it. See [[exported-goal-as-spec]].
 
 ## Layout
@@ -31,9 +32,12 @@ around it. See [[exported-goal-as-spec]].
     <name>.yml          ActionStepSpec (one file per action)
   types/
     <name>.yml          DynamicTypeDef (intermediate pure-data types)
+  references.yml        OPTIONAL — non-skill references the pack carries
+  skills/               OPTIONAL — Agent Skills the pack carries (pure data, no code)
 ```
 
-`types/` may be empty (`AgentSpecWriter` writes a `.gitkeep` so the layout still validates). The
+`types/` may be empty (`AgentSpecWriter` writes a `.gitkeep` so the layout still validates), and a pack
+carrying no `skills/` is a complete agent spec. The
 format is owned by `smith-common` (`com.embabel.smith.common.model` for the data model, `.io` for
 YAML I/O, `.validation` for the checks). See [[agent-spec-model]].
 
@@ -70,9 +74,24 @@ prompt: |
   ... User request: {{userInput.content}}
 ```
 
-Optional, all nullable: `pre`, `post` (condition name lists), `cost`, `value`, `canRerun`,
-`nullable`, `toolGroups`. A non-empty `toolGroups` list (e.g. `[shell]`) marks the action as
-tool-backed rather than LLM-only — see [[runtime-adapter]] and [[trust-tiers]].
+Every field of `ActionStepSpec` is nullable, so what the format constrains is the **key set** rather
+than the presence of values: a key the format does not implement is refused (`UNKNOWN_STEP_KEY`), and
+the value checks are the named ones — a blank `prompt` (`PROMPT_MISSING`), an input or output type
+that resolves nowhere (`DANGLING_TYPE_REF`), a declared reference that names nothing the pack carries
+(`DANGLING_REFERENCE`).
+
+`pre` and `post` are condition-name lists; `cost`, `value`, `canRerun` and `nullable` carry no check of
+their own. A non-empty `toolGroups` list (e.g. `[shell]`) marks the action as tool-backed rather than
+LLM-only — see [[runtime-adapter]] and [[trust-tiers]]. `references` names what the step asks to be in
+play for its model call — a request for a capability, not a grant of reach and not a tool group. See
+`docs/architecture/spec-format.md` §References.
+
+Three keys sit between implemented and refused: `llm`, `tools` and `export` are upstream's own
+`PromptedActionSpec` fields. The runtime stages step YAML verbatim, so all three reach the upstream
+reader and are **honored at deploy**; the writer serializes `ActionStepSpec`, so they are **dropped on
+rewrite**. The validator says precisely that, as the advisory `KEY_NOT_PRESERVED_ON_REWRITE`
+(`AgentSpecValidator.java:650`, the key sets at `:104-127`). It is a report about a pack that deploys,
+not a refusal.
 
 ### Prompt references
 
@@ -91,7 +110,27 @@ The converse also binds: a prompt is a literal template, so a step that declares
 never names is refused (`PROMPT_IGNORES_DECLARED_INPUT`) — the binding would be a blackboard write
 the model never sees, and the step would answer every distinct request with the same call. The check
 fires only when *none* of the declared inputs is named, so a step ignoring one of several still
-validates. See `docs/agent-spec-format.md` §Validation for the POC 27 failure it exists to catch.
+validates. See `docs/architecture/spec-format.md` §Validation (the group-1 checks) for the POC 27 failure it exists to catch.
+
+## `references.yml` — optional, and outside the model
+
+A pack that carries references other than Agent Skills declares them in `references.yml`. Each entry
+has a `name`, a `kind` — one of `skills`, `directory`, `document`, `brief` — and, for the path-backed
+kinds, a `path`. Two switches sit on the entry: `scripts: true` asks for the reference's script tools
+and is honored only on a `skills` folder; `unfolding: true` asks for a single facade tool in place of
+the tools the reference would list, and is honored only on a kind that lists tools at all (`skills`,
+`directory`). Asking either of a kind that cannot deliver it is a refusal —
+`REFERENCE_SCRIPTS_UNSUPPORTED`, `REFERENCE_UNFOLDING_UNSUPPORTED`. The name and prefix rules, and the
+refusal of a step `references` entry that names nothing the pack carries, are in [[validation-codes]].
+
+The file has **no representation in the parsed model**: the runtime reads it at run time, so nothing
+ever reaches an `AgentSpec`. The consequence is that a pack carrying it survives a deploy but not a
+save — a studio save or a builder repair rewrites the pack from the model, and `references.yml` goes
+with it, taking the references it declares. The validator states this once per pack as the advisory
+`REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` (`AgentSpecValidator.java:545-558`), and it fires on the
+file being there rather than on a step using it, because the drop happens either way. The pack-level
+content hash does include the file, which is the only drift detector that can see an edit confined to
+it — see [[spec-sources]].
 
 ## `types/<name>.yml` — a pure-data type
 
@@ -111,7 +150,19 @@ another type name).
 
 ## Validation
 
-`AgentSpecValidator` checks, in order: layout, exactly-one exported goal, prompt references resolve,
-type references resolve, and that a declared input actually reaches its step's prompt. The full
-issue-code list is in [[validation-codes]]. The sample `agent-specs/explainer/` is a worked example —
+`AgentSpecValidator` runs nine check groups: layout; skill folders; exactly-one exported goal; prompt
+references resolve; type references resolve; declared references resolve and are buildable (a known
+kind, a present path, a name usable as a tool prefix); that each step file carries only keys the
+format has; that a `references.yml` is flagged as one the writer will drop; and that a declared input
+actually reaches its step's prompt. Some codes are *advisory* — recorded against a pack that still
+validates and deploys — so `isValid()` means no error finding, not no finding. The full issue-code
+list, with which codes block and which only report, is in [[validation-codes]].
+
+**Well-formed is not the same as runnable.** `docs/architecture/spec-format.md` §What the format
+cannot express lists twelve constructs that have a form in annotated Embabel code and none in a spec —
+deterministic actions, subagents, `@Condition`, a planner choice, `aggregate` / `parallelMap` /
+consensus, `WaitFor.formSubmission`, remote `@Export`, `@SecureAgentTool`, `@Tool`, per-step
+`LlmOptions`, a second goal, nested records. None of them is a validator finding; the gap is recorded
+outside the pack rather than papered over inside it. See [[exported-goal-as-spec]] for the one
+consequence that is not a wording problem. The sample `agent-specs/explainer/` is a worked example —
 see [[sample-explainer]].

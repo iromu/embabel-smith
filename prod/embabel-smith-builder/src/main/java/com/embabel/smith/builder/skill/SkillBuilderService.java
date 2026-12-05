@@ -28,39 +28,16 @@ import com.embabel.smith.builder.security.ScanReport;
 import com.embabel.smith.builder.security.ScanVerdict;
 import com.embabel.smith.common.model.ActionStepSpec;
 import com.embabel.smith.common.model.AgentSpec;
-import com.embabel.smith.common.model.ProcessSpec;
+import com.embabel.smith.common.model.AgentsPack;
 
 /**
- * The skill output target (design D1): a build that compiles a business-process
- * description into an Agent Skill rather than an executable pack. It runs alongside
- * {@link BuilderService} — the spec pipeline is untouched — because the two differ in
- * output (a {@code SKILL.md} plus {@code evals.json}, not a pack directory), in eval (a
- * with/without-skill comparison graded by an LLM judge, not deterministic tasks) and in
- * gate (the lift, not "every task passes"). The stages they share — the static security
- * scan, the lifecycle stamp, and the publisher with its collision gate and no-push
- * default — are shared classes, so a published skill carries the same semantics as a
- * published spec.
+ * The skill output target: a build that compiles a description into an Agent Skill, gated
+ * by the with/without-skill eval lift rather than by deterministic tasks. It runs
+ * alongside {@link BuilderService}, whose spec pipeline it leaves untouched, and shares
+ * that path's scan, lifecycle stamp and publisher. A failing gate stops the build and
+ * names its stage.
  *
- * <pre>
- *   1. SkillGenerator   — description → SKILL.md (name fixed by the description)
- *   2. SkillMdValidator — Agent Skills frontmatter constraints
- *   3. SkillInspector   — the skill writing guidelines, redrafting the draft while the
- *                         gate still refuses it (bounded by --max-inspect)
- *   4. EvalSource       — the model drafts the evals.json suite
- *   5. EvalRunner       — every scenario run with the skill and without it
- *   6. Benchmark        — the two pass rates and the lift between them (the gate)
- *   7. security scan    — the static prompt-injection scan over both documents the build
- *                         publishes from model output — SKILL.md and evals.json — plus the
- *                         static code checks over any scripts/ folder it also publishes
- *   8. LifecycleStamper — content hash + with-skill pass rate as baseline + incubating
- *   9. Publisher        — FolderPublisher | GitPublisher (collision gate; no push by default)
- * </pre>
- *
- * <p>
- * Each gate stops the build and reports the stage and reason; nothing is published when a
- * gate fails. The lift gate is a deliberate departure from the spec path's deterministic
- * gate: the judge is non-deterministic, so the gate is relative, and the report carries
- * the per-scenario grading so a blocked build can be inspected.
+ * Rationale: docs/architecture/builder.md
  *
  * @author Ivan Rodriguez
  */
@@ -86,9 +63,7 @@ public class SkillBuilderService {
 	}
 
 	/**
-	 * The wiring {@code BuildCommand} uses, with the script host the engine bean made
-	 * possible: a null host is an ordinary build, whose eval arms are prompt substitution
-	 * and nothing else.
+	 * The wiring {@code BuildCommand} uses; a null host is an ordinary build.
 	 * @param caller the builder's model layer.
 	 * @param scriptHost the host to run the skill's scripts with, or null.
 	 */
@@ -111,7 +86,7 @@ public class SkillBuilderService {
 	 * @param withSkillPrompt the with-skill arm prompt.
 	 * @param baselinePrompt the baseline arm prompt.
 	 * @param scriptHost the host that lets the with-skill arm run the skill's scripts, or
-	 * null — which is the state of a build that did not install
+	 * null — the state of a build that did not install
 	 * {@code smith.builder.skill-scripts.enabled}. Every other stage is unchanged by it:
 	 * the security scan still reads the scripts, and publish still refuses a failing one.
 	 */
@@ -125,33 +100,19 @@ public class SkillBuilderService {
 	}
 
 	/**
-	 * Builds one skill per stage of a process specification.
-	 * <p>
-	 * A stage is a member {@link AgentSpec} of the process, and its description is
-	 * assembled here from fields the pack already carries: the stage's name, then for
-	 * each of its steps the step description, the types it consumes and the type it
-	 * produces. There is no model call in the derivation — a stage that already declares
-	 * what it reads and writes does not need to be asked what it does. The descriptions
-	 * differ because the steps differ, which is what makes the stages separately
-	 * buildable rather than N copies of one prompt.
-	 * <p>
-	 * Each description then goes through
-	 * {@link #build(String, PublishTarget, BuildOptions)} unchanged. The frontmatter,
-	 * inspection, eval and lift gates belong to that method and this one adds none of its
-	 * own, so a stage of a process is gated exactly as a hand-written description would
-	 * be. The first stage a gate refuses stops the run and is the reported result: a
-	 * process with an unpublished stage is not a built process. When every stage passes,
-	 * the earlier ones are already published and the report is the final stage's.
-	 * @param process the decomposition to build skills from.
+	 * Builds one skill per stage of a process specification, through the same
+	 * {@link #build(String, PublishTarget, BuildOptions)} gates a hand-written
+	 * description meets; this method adds none of its own.
+	 * @param agentsPack the decomposition to build skills from.
 	 * @param target the destination each stage's skill publishes to.
 	 * @param options the per-build knobs, applied to every stage alike.
 	 * @return the first blocked stage, or the final stage's result when all of them
 	 * built.
 	 */
-	public SkillBuildResult buildFromProcess(ProcessSpec process, PublishTarget target, BuildOptions options) {
-		List<AgentSpec> stages = process.agents();
+	public SkillBuildResult buildFromAgentsPack(AgentsPack agentsPack, PublishTarget target, BuildOptions options) {
+		List<AgentSpec> stages = agentsPack.agents();
 		if (stages.isEmpty()) {
-			return SkillBuildResult.blocked("decompose", process.process(),
+			return SkillBuildResult.blocked("decompose", agentsPack.process(),
 					List.of("the process declares no stages, so there is no skill to build"), null, null);
 		}
 		SkillBuildResult result = null;
@@ -165,8 +126,8 @@ public class SkillBuilderService {
 	}
 
 	/**
-	 * The description handed to the skill generator for one stage, assembled from that
-	 * stage's own steps.
+	 * The stage's description, assembled from the fields the pack already carries — no
+	 * model call.
 	 * @param stage the member agent to describe.
 	 * @return the stage description.
 	 */
@@ -192,10 +153,11 @@ public class SkillBuilderService {
 	 * @return the build outcome, including the lift it was gated on.
 	 */
 	public SkillBuildResult build(String description, PublishTarget target, BuildOptions options) {
-		// 1–3. Generate, frontmatter, inspect — and redraft, up to --max-inspect times,
-		// while the inspection still refuses the draft. The bound is an explicit break on
-		// the last round, so the skill that leaves the loop is the one that was inspected
-		// and no redraft is paid for after the verdict is already known.
+		// 1–3. Generate, frontmatter, inspect — redrafting while the inspection still
+		// refuses,
+		// with the loop's last round as an explicit break: the skill that leaves it is
+		// the one
+		// that was inspected, and no redraft is paid for after the verdict is known.
 		String skillName = PackName.slug(description);
 		int maxInspect = Math.max(0, options.maxInspect());
 		Skill skill = null;
@@ -212,18 +174,15 @@ public class SkillBuilderService {
 				return SkillBuildResult.blocked("generate", skillName, List.of(ex.getMessage()), null, null);
 			}
 
-			// 2. Frontmatter gate: an ill-formed SKILL.md is never published, and a
-			// redraft is not asked to fix one — the record itself is wrong, not the
-			// writing.
+			// 2. Frontmatter gate: a redraft is not asked to fix one, because the record
+			// itself is wrong rather than the writing.
 			List<String> frontmatter = SkillMdValidator.validate(skill.name(), skill.description());
 			if (!frontmatter.isEmpty()) {
 				return SkillBuildResult.blocked("validate", skillName, frontmatter, null, null);
 			}
 
 			// 3. Inspection gate, before any eval scenario is drafted: it costs no model
-			// calls, and a draft it refuses would have made every arm a waste. Only the
-			// blocking findings go back to the model; advisories are reported, not fed
-			// back.
+			// calls. Only the blocking findings go back to the model.
 			inspection = this.inspector.inspect(skill, options.fullInspection());
 			if (inspection.passed()) {
 				break;
@@ -248,10 +207,6 @@ public class SkillBuilderService {
 					List.of("the model drafted no eval scenarios, so the skill cannot be validated"), null, null,
 					inspected);
 		}
-		// A scenario with no expectations contributes 0/0 to both arms, so it cannot
-		// move the lift: a suite of them blocks with "+0.000" indistinguishable from a
-		// genuinely useless skill, and a mixed suite silently gates on the scenarios
-		// that do measure something. Refused here, before either arm is paid for.
 		List<Integer> unmeasurable = evals.evals()
 			.stream()
 			.filter((eval) -> eval.expectations().isEmpty())
@@ -270,16 +225,10 @@ public class SkillBuilderService {
 					inspected);
 		}
 
-		// 7. Security gate (static, offline) over everything the skill publishes from
-		// model
-		// output: the two documents and the JavaScript. The lifecycle sidecar is
-		// excluded:
-		// the builder wrote it, not the model. A script is the one part of a published
-		// skill
-		// that executes, so it is scanned as code and not as text alone — a script that
-		// reaches for the host, the network or a parent-directory path blocks the build
-		// here
-		// rather than being discovered by the reader's runtime.
+		// 7. Security gate (static, offline) over the two model-authored documents and
+		// any
+		// scripts. A script is the one part of a published skill that executes, so it is
+		// scanned as code, not as text alone.
 		ScanReport scan = this.scanner.scanSkill(skillName, List.of(skill.toSkillMd(), evals.toJson()),
 				skill.scriptSources());
 		if (scan.verdict() == ScanVerdict.BLOCK) {
@@ -290,15 +239,10 @@ public class SkillBuilderService {
 			return SkillBuildResult.blocked("security", skillName, findings, summary, scan, inspected);
 		}
 
-		// 7b. Reference gate, beside the security one and for the same reason: it is
-		// static, it costs no model call, and what it refuses is an artifact that cannot
-		// do what it says. A body that tells the agent to run scripts/x.js the folder
-		// does
-		// not carry is not a warning about that script — a reader's loader validates the
-		// references as it loads and refuses the whole skill, logging the reason on the
-		// reader's side and nowhere the builder can see. So the published folder is
-		// checked against the body's own claims here, before anything is written, rather
-		// than discovered unreadable later. See SkillFileReferences.
+		// 7b. Reference gate, static like the scan and for the same reason: what it
+		// refuses
+		// is an artifact that cannot do what it says, and the reader's loader refuses the
+		// whole skill silently. See SkillFileReferences.
 		List<String> dangling = SkillFileReferences.missing(skill);
 		if (!dangling.isEmpty()) {
 			return SkillBuildResult.blocked("references", skillName,
@@ -329,8 +273,7 @@ public class SkillBuilderService {
 
 	/**
 	 * What the gate did, in the form the build report carries. The checks it requested
-	 * are quoted so a reader can see the lineup was the binary-free one; the checks it
-	 * did not request come from the inspection itself.
+	 * are quoted so a reader can see the lineup was the binary-free one.
 	 * @param inspection the gate's verdict
 	 * @param drafts the number of drafts the gate consumed
 	 * @param fullInspection whether the operator asked for the binary-backed checks
@@ -345,8 +288,7 @@ public class SkillBuilderService {
 
 	/**
 	 * Why the lift gate stopped the build: the margin required, and the scenarios that
-	 * did not move. A blocked build must be inspectable, because the judge — not a
-	 * deterministic assertion — decided it.
+	 * did not move.
 	 * @param summary the benchmark summary.
 	 * @param minLift the lift the gate required.
 	 * @return the issues to report.

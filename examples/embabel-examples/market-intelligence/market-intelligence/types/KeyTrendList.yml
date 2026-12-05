@@ -1,0 +1,8 @@
+name: KeyTrendList
+description: "A list of key trend statements"
+ownProperties:
+  - name: items
+    type: string
+    description: "The 5 most significant market trends, each a single sentence. Flattened from List<String>"
+parents: []
+creationPermitted: true

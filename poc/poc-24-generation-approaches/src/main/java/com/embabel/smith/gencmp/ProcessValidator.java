@@ -68,9 +68,8 @@ public final class ProcessValidator {
 				issues.add(label + " goal output '" + goalOutput + "' is not produced by any of its own steps.");
 			}
 			// Connectivity: the agent must be fed from the process (UserInput for the
-			// first, an
-			// earlier agent's output otherwise) and its goal must be reachable from that
-			// entry.
+			// first, an earlier agent's output otherwise) and its goal must be reachable
+			// from that entry.
 			boolean entered = (i == 0) || consumesAvailable(agent, available);
 			if (!entered) {
 				issues.add(label + " is not connected to the process (no earlier agent feeds it).");

@@ -51,7 +51,7 @@ mvn -pl poc/poc-10-trust-tiers spring-boot:run
 
 POC 10 (runtime trust tiers + guardrail) and POC 21 (install-time static scan) are the two halves
 of the same security hypothesis. This results section is **shared across their READMEs**
-(identical in each); the consolidated read is in `docs/04-poc-run-results.md` §7.3.
+(identical in each); the consolidated read is in `../../docs/research/04-poc-run-results.md` §7.3.
 
 **Runtime tier policy (POC 10):**
 
@@ -84,4 +84,4 @@ blocking (CRITICAL) guardrail triggers platform retries before the violation sur
 ~4 min live) — a latency cost. POC 21 is the install-time complement; see the shared results
 above.
 
-See `docs/04-poc-run-results.md`.
+See `../../docs/research/04-poc-run-results.md`.

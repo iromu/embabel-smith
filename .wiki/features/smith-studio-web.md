@@ -12,6 +12,7 @@ source_paths:
   - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/NoDirectModelRequestTest.java"
   - "prod/embabel-smith-studio/frontend/src/api/client.ts"
   - "prod/embabel-smith-studio/frontend/src/panes/AutoImprovePane.vue"
+  - "prod/embabel-smith-studio/frontend/src/panes/RetrievePane.vue"
   - "prod/embabel-smith-studio/frontend/src/panes/StoragePane.vue"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/StorageSettingsController.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/BuildController.java"
@@ -19,6 +20,7 @@ source_paths:
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/config/SpaWebConfig.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/RetrieveController.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/RemoteController.java"
+  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/SkillController.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/dto/RetrieveResponse.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/retrieval/SpecScorer.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/retrieval/LexicalScorer.java"
@@ -29,11 +31,12 @@ source_paths:
   - "prod/embabel-smith-studio/frontend/src/panes/ScalePane.vue"
   - "prod/embabel-smith-studio/frontend/src/router.ts"
   - "prod/embabel-smith-studio/frontend/vite.config.ts"
+  - "prod/embabel-smith-studio/frontend/src/composables/useStudioData.ts"
   - "prod/embabel-smith-studio/pom.xml"
   - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/NoA2aEndpointTest.java"
   - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/A2aEndpointWhenEnabledTest.java"
   - "prod/embabel-smith-studio/README.md"
-updated_at: "2026-11-25"
+updated_at: "2026-12-04"
 ---
 
 # The smith studio web product
@@ -42,11 +45,15 @@ Change 06 turns the studio's self-improvement loop ([[smith-studio]]) into a web
 application that hosts the production cores — run a goal ([[smith-runtime]]), build a pack
 ([[smith-builder]]), and operate the loop — behind a JSON REST surface, with a Vue 3 + Quasar front
 end. It is the production counterpart of POC 22's unified builder UI, re-pointed at the production
-cores instead of POC launchers. The module also declares `embabel-smith-a2a-starter`, because this is
-the repo's long-lived servlet process and therefore the process where the A2A surface gets switched on
-([[a2a-endpoint]]): with no flag set the starter contributes no controller and no mapping here, and
-what keeps the surface shut is `smith.a2a.enabled` plus the starter's exclusion of Embabel's own A2A
-auto-configuration — not the classpath.
+cores instead of POC launchers. The module depends on `prod/embabel-smith-runtime`, which hosts the A2A
+surface, and its `pom.xml` also names `com.embabel.agent:embabel-agent-starter-a2a` directly — the
+`embabel-smith-a2a-starter` module is gone, and a surface a module can serve is stated on its own pom
+rather than inferred from a dependency two hops away. So the A2A classes are on the studio classpath and no
+endpoint is served: serving is gated on `smith.a2a.enabled` ([[a2a-endpoint]]), and with no flag set the
+runtime's A2A beans contribute no controller and no mapping. What keeps the surface shut is that flag plus
+the runtime's `SmithA2aEnvironmentPostProcessor`, registered from the runtime's `spring.factories`, which
+excludes Embabel's own A2A auto-configuration — not the classpath, and `NoA2aEndpointTest` names that
+post-processor as the reason.
 
 ## Thin controllers, cores do the work
 
@@ -55,10 +62,18 @@ Each REST controller is a thin `@RestController` that delegates to a production 
 as narrow functional seams (`GenerateFn`, `SimulateFn`, …) so the controllers are offline-testable
 without a live model. Beyond the run / build / sources / packs / traces / candidates / loop endpoints,
 the authoring surface added `/api/discover`, `/api/generate`, `/api/simulate`, `/api/extract`,
-`/api/compose`, `/api/store/*`, `/api/goals` and `/api/status` — see
+`/api/compose`, `/api/store/*`, `/api/goals`, `/api/status` and `/api/skills` — see
 [[studio-process-workspace]] and [[studio-compose-editor]].
 
-`StudioConfiguration` wires the `BuilderService` with the process generator too, so a studio build
+`GET /api/skills` (`rest/SkillController.java`) is the newest of those and the smallest: it lists the
+published skills shown in the workspace's publish panel by delegating to the builder's
+`PublishedSkillHost`, which reads a directory named by `smith.studio.skills-dir`
+(`SMITH_STUDIO_SKILLS_DIR`) and defaults to nothing configured, so the list answers empty rather than
+failing. It **lists** skills; nothing in the studio loads one into a flow, and this is separate from
+the skill *build target* below, which the UI still cannot choose.
+
+`StudioConfiguration` wires the `BuilderService` with the agents-pack generator
+(`SingleShotAgentsPackGenerator`) too, so a studio build
 runs the full [[two-candidate-build]]. `BuildController` is the one place that still pins the target:
 it constructs `BuildOptions` with `BuildTarget.AGENT_SPEC` and `DEFAULT_MIN_LIFT`, so the UI has no
 skill-target switch yet ([[skill-output-target]]).
@@ -120,13 +135,25 @@ anything itself.
 
 ## The front end
 
-Evolved from POC 22's SPA (Vue 3.5 + Quasar 2.17 + Vite + TypeScript under
+Evolved from POC 22's SPA (Vue 3.5 + Quasar 2.17 + Vue Flow + Vite + TypeScript under
 `prod/embabel-smith-studio/frontend/`; `npm run build` runs `vue-tsc --noEmit` then emits into
 `src/main/resources/static`, which is gitignored and served from the classpath — Maven drives the
 build via `frontend-maven-plugin`, pinning node in `frontend/.nvmrc`). The app is **dark by
-construction**: `main.ts:25-26` removes `body--light` and adds `body--dark`, with the palette in
-`quasar-variables.sass` injected ahead of Quasar's own. Shared chrome lives in
-`components/PageHeader.vue`, `SectionCard.vue`, and `EmptyState.vue`.
+construction**, in exactly one way: `main.ts` boots Quasar with `config.dark = true`, which is what makes
+`$q.dark.isActive` true so every component appends its own `--dark`/`q-dark` class and picks up its
+compiled dark colors. Toggling the `body--dark` class by hand does not do it — that leaves the flag false
+and the components light on a dark page; `index.html`'s body class only prevents a flash before mount.
+The palette still comes from `quasar-variables.sass`, injected ahead of Quasar's own.
+
+**The frame is a fixed workspace shell, not a sidebar app.** `App.vue` is the shell: a header (pack / agent
+crumbs, the Canvas ↔ Simplified switch, a file cluster, run-queue count, shortcuts) mounting
+`components/FileToolbar.vue` at `App.vue:81`, a status bar, an icon rail that opens one floating panel over
+the canvas, and the canvas. It replaced a `q-layout` app whose global settings lived in
+`components/GlobalSettings.vue` inside a nav drawer; that file no longer exists, and its arrangement
+became header and status-bar controls. The shared pane chrome is `components/PageHeader.vue`,
+`SectionCard.vue` and `EmptyState.vue`. See [[studio-workspace-shell]] for how the shell is built. The
+standalone prototype this design was modeled on (`frontend/proto.html` plus `frontend/proto/`) was deleted
+in `19f68c2` — the ruling was that it had to be integrated, not duplicated.
 
 Fifteen routes over fourteen panes (`frontend/src/router.ts` — `/` and `/process` are the same
 pane), of which **thirteen are backed** and one is a stub:
@@ -142,8 +169,10 @@ pane), of which **thirteen are backed** and one is a stub:
 - **Storage** — point the studio at its Postgres database (endpoint/user/password) and pick the
   trace backend; save validates the connection and rebinds live, keeping the old binding on failure
   ([[smith-studio-storage]]).
-- **Retrieve** — ranks a source's stored packs against a task by lexical score with lifecycle
-  curation, offline, through `POST /api/retrieve` (`rest/RetrieveController.java`).
+- **Retrieve** — before you search it lists the source's packs **unranked** (`panes/RetrievePane.vue`
+  keeps `searched`/`rows` with `score: null`), over `GET /api/packs?source=` (`api/client.ts:183`); a task
+  query then ranks them by lexical score with lifecycle curation, offline, through `POST /api/retrieve`
+  (`rest/RetrieveController.java`).
 - **Remote** — lists the sidecars this installation configured, whether each answers, and the output
   of running one of its actions, over `GET /api/remote/bridges` and `POST /api/remote/execute`
   (`rest/RemoteController.java`).
@@ -151,15 +180,17 @@ pane), of which **thirteen are backed** and one is a stub:
   disabled reference stub because the production core has no such feature.
 
 Two small endpoints feed the chrome rather than a pane: `GET /api/status`
-(`rest/StatusController.java:31`) reports model-endpoint readiness as a header chip and drawer badge
-(`App.vue:75-80,97-106,190`), and `GET /api/goals?source=` (`rest/SourceController.java:57`) lists
-the exported goals so the Run pane can pick one and auto-select it when exactly one exists
-(`panes/RunPane.vue:115-133`).
+(`rest/StatusController.java:31`) reports model-endpoint readiness, and `GET /api/goals?source=`
+(`rest/SourceController.java:57`) lists the exported goals so the Run pane can pick one and auto-select
+it when exactly one exists (`panes/RunPane.vue:115-133`). The status read lands in the shell's header and
+status bar ([[studio-workspace-shell]]).
 
 Pure logic (trace-table filtering, candidate evidence formatting, loop state, the compose graph
 model) lives in non-`.vue` modules (`traces/model.ts`, `improve/model.ts`, `compose/model.ts`); there
 is one fetch site (`api/client.ts`) and a TypeScript contract (`types.ts`) mirroring the DTOs,
-checked by `vue-tsc --noEmit` + Vitest.
+checked by `vue-tsc --noEmit` + Vitest. The workspace's reads sit one layer above it in
+`composables/useStudioData.ts`, which calls into `client.ts` — `client.ts` stays the only place that builds
+a request.
 
 ## Serving an SPA from Spring
 
@@ -174,11 +205,11 @@ mapping is registered under `/a2a` rather than asking for a 404 ([[a2a-endpoint]
 as a *system property*; the reason is non-obvious enough that it is documented on the storage page
 ([[smith-studio-storage]]).
 
-Dev runs use Vite on 5173 proxying `/api` to `http://localhost:8080` (`frontend/vite.config.ts:31`) —
-which is the app's own default (`src/main/resources/application.yml:2`, `${SERVER_PORT:8080}`), so the
-pair works with nothing set in the environment. That target is hardcoded, though: move the app to any
-other port and the dev server proxies into nothing until that line moves with it. The POC run book's
-`SERVER_PORT=18080` habit is exactly that case, 8080 being commonly taken on developer machines.
+Dev runs use Vite on 5173 proxying `/api` to the backend, and the target follows the environment:
+`frontend/vite.config.ts:33` builds it as `http://localhost:${process.env.SERVER_PORT ?? '8080'}`, the
+same fallback the app itself uses (`src/main/resources/application.yml:2`, `${SERVER_PORT:8080}`). So
+setting `SERVER_PORT` moves both sides together — the case the POC run book's `SERVER_PORT=18080` habit
+needs, 8080 being commonly taken on developer machines — and with nothing set the pair meets at 8080.
 
 ## Loop scheduling
 

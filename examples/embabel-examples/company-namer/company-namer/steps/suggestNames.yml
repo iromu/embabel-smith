@@ -1,0 +1,18 @@
+---
+stepType: action
+name: suggestNames
+description: "Suggest company names, rationales and matching .com domains for a brief"
+inputTypeNames:
+  - com.embabel.agent.domain.io.UserInput
+outputTypeName: CompanyNameIdeas
+prompt: |
+  Suggest 8 memorable company names for the following brief:
+  <brief>{{userInput.content}}</brief>
+
+  For each suggestion, provide:
+  - the company name
+  - a concise rationale
+  - one matching fully qualified .com domain name, using only letters, digits, and hyphens
+
+  Make every company name and domain distinct. Domain availability will be checked separately,
+  so do not claim that a domain is available.

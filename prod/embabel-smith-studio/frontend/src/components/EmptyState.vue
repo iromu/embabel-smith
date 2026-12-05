@@ -46,9 +46,9 @@ withDefaults(
   align-items: center;
   justify-content: center;
   border-radius: 16px;
-  background: rgba(99, 102, 241, 0.1);
-  border: 1px solid rgba(99, 102, 241, 0.22);
-  color: #a5b4fc;
+  background: var(--tint-soft);
+  border: 1px solid var(--tint-line);
+  color: var(--tint-text);
   margin-bottom: 6px;
 }
 

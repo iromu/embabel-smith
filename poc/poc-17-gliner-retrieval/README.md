@@ -74,7 +74,7 @@ the meaningful shadowing signal).
 
 POCs 8, 12, 17, 19, 20, and 23 test the same hypothesis — **spec selection at scale** (claim C10) —
 on the same scenario, with different techniques. This results section is **shared across their
-READMEs** (identical in each); the consolidated read is in `docs/04-poc-run-results.md` §7.1.
+READMEs** (identical in each); the consolidated read is in `../../docs/research/04-poc-run-results.md` §7.1.
 
 **Small scale (POC 8 — 14 same-typed specs, lexical):** Precision@1 **100%**; the target stays
 top-1 as same-verb distractors are added (growth curve).
@@ -152,4 +152,4 @@ offline tests mock the classifier so the build stays green.
 model gate, the label-building/top-1 logic (stubbed classifier), and the Precision@1 math — all
 offline, no model.
 
-See `docs/04-poc-run-results.md` for the measured results.
+See `../../docs/research/04-poc-run-results.md` for the measured results.

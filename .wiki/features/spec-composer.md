@@ -56,7 +56,7 @@ canvas, validates the edge, prints the composed chain, exports the composite to
 
 The exported composite then runs **live** through the no-code runtime (POC 1): the GOAP planner
 chains `extractTopic → writeExplainer` from the single pack (goal achieved in ~12.5 s) and returns a
-coherent goal output. See [[runtime-run]] and `docs/04-poc-run-results.md` §5.
+coherent goal output. See [[runtime-run]] and `docs/research/04-poc-run-results.md` §5.
 
 ## The visual UI (POC 15)
 
@@ -101,7 +101,7 @@ Run: `SERVER_PORT=18080 mvn -pl poc/poc-15-composer-ui spring-boot:run`, then op
 endpoint env vars). Offline, eighteen standalone-`MockMvc` tests (`CanvasControllerTest`,
 `RetrievalControllerTest`, `NlAuthoringControllerTest`, `EvalControllerTest`,
 `CurationControllerTest`) pin the REST behaviours, and `SpecCurationTest` pins the pure curation
-state machine. See `docs/04-poc-run-results.md` §5.
+state machine. See `docs/research/04-poc-run-results.md` §5.
 
 ## What it proves
 

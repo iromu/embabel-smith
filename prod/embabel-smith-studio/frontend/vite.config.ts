@@ -27,8 +27,12 @@ export default defineConfig({
   server: {
     port: 5173,
     // The dev server proxies API calls to the Spring app so the SPA needs no CORS handling.
+    // The backend honours SERVER_PORT, so the target follows it rather than assuming 8080.
     proxy: {
-      '/api': { target: 'http://localhost:8080', changeOrigin: true },
+      '/api': {
+        target: `http://localhost:${process.env.SERVER_PORT ?? '8080'}`,
+        changeOrigin: true,
+      },
     },
   },
   test: {

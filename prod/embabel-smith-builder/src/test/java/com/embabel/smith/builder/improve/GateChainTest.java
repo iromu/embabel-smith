@@ -91,12 +91,9 @@ class GateChainTest {
 	@Test
 	void ceilingBaselineFallsBackToFailureFix() {
 		// The builder stamps the baseline at the ceiling (1.0) on the binary smoke task,
-		// so the
-		// strict re-eval (score 1.0 — the candidate is already at the ceiling) can never
-		// beat it.
-		// The gate instead proves the actual improvement: the candidate produces
-		// non-blank output
-		// on the triggering failure.
+		// so the strict re-eval (score 1.0 — the candidate is already at the ceiling)
+		// can never beat it. The gate instead proves the actual improvement: the
+		// candidate produces non-blank output on the triggering failure.
 		AgentSpec pack = TestFixtures.pack("extract", "s1");
 		InvokerFactory factory = p -> input -> "pass"; // non-blank on every input; all
 														// eval tasks pass
@@ -111,11 +108,9 @@ class GateChainTest {
 	@Test
 	void ceilingBaselineRejectsWhenOutputReproducesTheFailure() {
 		// The re-eval (1.0 — the ceiling) cannot beat the ceiling baseline (1.0). The
-		// candidate
-		// produces non-blank output on the triggering input, but it merely reproduces the
-		// recorded
-		// failure (the same output excerpt) -> the gate rejects: repeating the defect is
-		// not a fix.
+		// candidate produces non-blank output on the triggering input, but it merely
+		// reproduces the recorded failure (the same output excerpt) -> the gate rejects:
+		// repeating the defect is not a fix.
 		AgentSpec pack = TestFixtures.pack("extract", "s1");
 		InvokerFactory factory = p -> input -> input.equals("bad") ? "boom" : "pass";
 		List<EvalTask> tasks = List.of(new EvalTask("t1", "in", "pass")); // score 1.0
@@ -146,9 +141,8 @@ class GateChainTest {
 	@Test
 	void belowCeilingCandidateIsRejectedWithoutFallback() {
 		// A candidate failing its own eval tasks (score 0.5 < ceiling) is broken, not
-		// merely at
-		// the ceiling: even with triggering failures, the gate rejects without the
-		// fallback.
+		// merely at the ceiling: even with triggering failures, the gate rejects
+		// without the fallback.
 		AgentSpec pack = TestFixtures.pack("extract", "s1");
 		InvokerFactory factory = p -> input -> "pass"; // t1 passes, t2 fails -> score 0.5
 		List<EvalTask> tasks = List.of(new EvalTask("t1", "in", "pass"), new EvalTask("t2", "in", "fail"));
@@ -180,8 +174,7 @@ class GateChainTest {
 	@Test
 	void driftOnlyRejectsWhenBaselineNotBeaten() {
 		// A drift-only pass (no triggering failures): the re-eval (0.5) cannot beat the
-		// ceiling
-		// baseline (1.0) and there is no failure to fix -> the gate rejects.
+		// ceiling baseline (1.0) and there is no failure to fix -> the gate rejects.
 		AgentSpec pack = TestFixtures.pack("extract", "s1");
 		InvokerFactory factory = p -> input -> "pass";
 		List<EvalTask> tasks = List.of(new EvalTask("t1", "in", "pass"), new EvalTask("t2", "in", "fail"));

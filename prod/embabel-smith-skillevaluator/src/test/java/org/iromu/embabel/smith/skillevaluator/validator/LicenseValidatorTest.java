@@ -36,9 +36,7 @@ class LicenseValidatorTest {
 	@TempDir
 	Path tmp;
 
-	// ------------------------------------------------------------------
 	// License texts (mirroring the Python module constants)
-	// ------------------------------------------------------------------
 
 	private static final String GPL_V3_LICENSE_TEXT = """
 
@@ -78,9 +76,7 @@ class LicenseValidatorTest {
 			copies or substantial portions of the Software.
 			""";
 
-	// ------------------------------------------------------------------
 	// Fixtures
-	// ------------------------------------------------------------------
 
 	/**
 	 * A skill whose SKILL.md carries the given frontmatter block plus optional extra
@@ -132,9 +128,7 @@ class LicenseValidatorTest {
 		return value == null ? null : String.valueOf(value);
 	}
 
-	// ------------------------------------------------------------------
 	// Basic properties
-	// ------------------------------------------------------------------
 
 	@Test
 	void validatorProperties() {
@@ -159,9 +153,7 @@ class LicenseValidatorTest {
 		assertTrue(new LicenseValidator(true).isStrictMode());
 	}
 
-	// ------------------------------------------------------------------
 	// Tier 1: frontmatter
-	// ------------------------------------------------------------------
 
 	@Test
 	void detectsDirectLicenseInFrontmatter() throws IOException {
@@ -361,9 +353,7 @@ class LicenseValidatorTest {
 		assertTrue(meta(result, "license").contains("BSD"));
 	}
 
-	// ------------------------------------------------------------------
 	// SPDX expression policy
-	// ------------------------------------------------------------------
 
 	private static Stream<Arguments> validExpressions() {
 		return Stream.of(Arguments.of("CC-BY-4.0 AND Apache-2.0"), Arguments.of("CC-BY-4.0 OR Apache-2.0"),
@@ -540,9 +530,7 @@ class LicenseValidatorTest {
 		assertFalse(checks(result, "frontmatter_license_mismatch").isEmpty());
 	}
 
-	// ------------------------------------------------------------------
 	// Tier 2: license files
-	// ------------------------------------------------------------------
 
 	@Test
 	void detectsApacheLicenseFile() throws IOException {
@@ -589,9 +577,7 @@ class LicenseValidatorTest {
 		assertTrue(meta(result, "license").contains("BSD-3-Clause"));
 	}
 
-	// ------------------------------------------------------------------
 	// Tier 3: SPDX headers
-	// ------------------------------------------------------------------
 
 	@Test
 	void detectsSpdxHeaderInPython() throws IOException {
@@ -741,9 +727,7 @@ class LicenseValidatorTest {
 		assertEquals(expected, LicenseValidator.extractSpdxFromFile(source));
 	}
 
-	// ------------------------------------------------------------------
 	// No license / unknown license
-	// ------------------------------------------------------------------
 
 	@Test
 	void noLicenseStrictMode() throws IOException {
@@ -782,9 +766,7 @@ class LicenseValidatorTest {
 		assertTrue(errorText.contains("not in") && errorText.contains("allowlist"));
 	}
 
-	// ------------------------------------------------------------------
 	// Folder validation
-	// ------------------------------------------------------------------
 
 	@Test
 	void validatesMultipleSkills() throws IOException {
@@ -818,9 +800,7 @@ class LicenseValidatorTest {
 		assertTrue(result.getErrors().stream().anyMatch(error -> error.contains("bad-skill")));
 	}
 
-	// ------------------------------------------------------------------
 	// Normalization and helpers
-	// ------------------------------------------------------------------
 
 	@Test
 	void caseInsensitiveMatching() throws IOException {
@@ -869,9 +849,7 @@ class LicenseValidatorTest {
 		assertFalse(LicenseValidator.isFileReference("Apache-2.0"));
 	}
 
-	// ------------------------------------------------------------------
 	// Edge cases
-	// ------------------------------------------------------------------
 
 	@Test
 	void emptyLicenseFileIsReported() throws IOException {

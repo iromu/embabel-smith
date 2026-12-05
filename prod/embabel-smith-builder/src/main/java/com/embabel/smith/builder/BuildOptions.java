@@ -9,19 +9,7 @@ import com.embabel.smith.builder.core.BuildTarget;
 import com.embabel.smith.builder.core.GenerationTechnique;
 
 /**
- * The per-build knobs (design D1): the output target, the generation technique, the
- * refinement iteration bound, the eval score gate, the skill lift gate, the skill
- * inspection redraft bound, and the publish flags. Defaults: the agent-spec target, the
- * single-shot technique, up to 3 refinement rounds, a score gate of 1.0 (every eval task
- * must pass), a lift minimum of 0 (any positive lift publishes), two inspection redrafts,
- * no overwrite, no push.
- *
- * <p>
- * The two gates belong to different targets: {@link #scoreGate()} gates the agent-spec
- * build's deterministic eval, {@link #minLift()} gates the skill build's
- * with/without-skill comparison. Each target reads its own and ignores the other. The
- * same split applies to {@link #maxRefine()} and {@link #maxInspect()}: the first bounds
- * the agent-spec's eval refinement, the second the skill build's inspection redrafts.
+ * The per-build knobs. A score gate of 1.0 means every eval task must pass.
  *
  * @param maxRefine the maximum number of refinement rounds to run.
  * @param scoreGate the minimum eval score required to pass the build gate.
@@ -69,18 +57,14 @@ public record BuildOptions(int maxRefine, double scoreGate, boolean overwrite, b
 		target = (target != null) ? target : BuildTarget.AGENT_SPEC;
 	}
 
-	/**
-	 * The form that names no model and leaves the inspection knobs at their defaults.
-	 */
 	public BuildOptions(int maxRefine, double scoreGate, boolean overwrite, boolean push, GenerationTechnique technique,
 			BuildTarget target, double minLift) {
 		this(maxRefine, scoreGate, overwrite, push, technique, target, minLift, null);
 	}
 
 	/**
-	 * The form that predates the inspection gate: it names a model but leaves
-	 * {@link #maxInspect} and {@link #fullInspection} at their defaults, which is what a
-	 * caller that offers no request field for them (the studio) wants.
+	 * The form for a caller that offers no request field for {@link #maxInspect()} or
+	 * {@link #fullInspection()} (the studio), leaving both at their defaults.
 	 */
 	public BuildOptions(int maxRefine, double scoreGate, boolean overwrite, boolean push, GenerationTechnique technique,
 			BuildTarget target, double minLift, String model) {

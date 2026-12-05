@@ -1,0 +1,9 @@
+---
+name: FocusArea
+description: "One topic chosen to focus the research on"
+ownProperties:
+  - name: topic
+    type: string
+    description: "The topic to focus on"
+parents: []
+creationPermitted: true

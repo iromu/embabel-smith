@@ -41,9 +41,7 @@ class SchemaValidatorTest {
 
 	private static final String CLEAN_BODY = "\n# Clean Skill\n\n## Instructions\n\n1. Run.\n\n## Examples\n\nExample.\n";
 
-	// ------------------------------------------------------------------
 	// Fixtures
-	// ------------------------------------------------------------------
 
 	/**
 	 * Writes {@code root/name/SKILL.md} with the given frontmatter body (no leading
@@ -76,9 +74,7 @@ class SchemaValidatorTest {
 			.orElseThrow();
 	}
 
-	// ------------------------------------------------------------------
 	// Valid skills
-	// ------------------------------------------------------------------
 
 	@Test
 	void validSkillPasses() throws IOException {
@@ -137,9 +133,7 @@ class SchemaValidatorTest {
 		}
 	}
 
-	// ------------------------------------------------------------------
 	// Manifest presence and casing
-	// ------------------------------------------------------------------
 
 	@Test
 	void directoryWithoutManifestIsNotASkill() throws IOException {
@@ -189,9 +183,7 @@ class SchemaValidatorTest {
 		assertTrue(checks(validator.validate(skill), "manifest_naming").isEmpty());
 	}
 
-	// ------------------------------------------------------------------
 	// Frontmatter schema
-	// ------------------------------------------------------------------
 
 	@Test
 	void missingRequiredFieldFails() throws IOException {
@@ -386,9 +378,7 @@ class SchemaValidatorTest {
 		assertEquals(1, finding.getLineNumber().intValue());
 	}
 
-	// ------------------------------------------------------------------
 	// Body content
-	// ------------------------------------------------------------------
 
 	@Test
 	void missingTopLevelHeadingRejected() throws IOException {
@@ -430,9 +420,7 @@ class SchemaValidatorTest {
 				() -> "## Usage should satisfy the Instructions nudge: " + findings);
 	}
 
-	// ------------------------------------------------------------------
 	// Author policy
-	// ------------------------------------------------------------------
 
 	private Path authorSkill(String name, String authorLine) throws IOException {
 		String metadataBlock = authorLine == null ? "" : "metadata:\n  author: " + authorLine + "\n";
@@ -510,9 +498,7 @@ class SchemaValidatorTest {
 				Arguments.of("Jane\u00adDoe <jane@example.com>"));
 	}
 
-	// ------------------------------------------------------------------
 	// metadata.id contract
-	// ------------------------------------------------------------------
 
 	private Path idSkill(Path root, String name, String idLine) throws IOException {
 		String idBlock = idLine == null ? "" : "  id: " + idLine + "\n";
@@ -623,9 +609,7 @@ class SchemaValidatorTest {
 		assertEquals(2, detail(result, "team-skill").getMetadata().get("advisory_findings"));
 	}
 
-	// ------------------------------------------------------------------
 	// Portability
-	// ------------------------------------------------------------------
 
 	@Test
 	void duplicateTopLevelKeyIsHigh() throws IOException {
@@ -800,9 +784,7 @@ class SchemaValidatorTest {
 				findings.stream().map(f -> f.getMetadata().get("fields")).toList());
 	}
 
-	// ------------------------------------------------------------------
 	// Folder structure
-	// ------------------------------------------------------------------
 
 	@Test
 	void folderWithoutStandardDirsIsAdvisory() throws IOException {
@@ -832,9 +814,7 @@ class SchemaValidatorTest {
 		assertEquals(2, detail(result, "skills_directory").getMetadata().get("item_count"));
 	}
 
-	// ------------------------------------------------------------------
 	// Line count
-	// ------------------------------------------------------------------
 
 	@Test
 	void lineCountIsAdvisory() throws IOException {
