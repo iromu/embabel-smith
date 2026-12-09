@@ -10,12 +10,12 @@ source_paths:
   - "poc/poc-10-trust-tiers/src/main/java/com/embabel/smith/trust/TrustRunner.java"
   - "poc/poc-21-agent-spec-security/src/main/java/com/embabel/smith/security/SpecSecurityScanner.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/script/GraalJsSkillScriptExecutionEngine.java"
+  - "prod/embabel-smith-skill-scripts/src/main/java/com/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/SkillScriptHost.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/PublishedSkillHost.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/cli/SkillRunCommand.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
-updated_at: "2026-11-25"
+updated_at: "2026-12-09"
 ---
 
 # Trust tiers and guardrails (POC 10)
@@ -112,8 +112,11 @@ outside the mutable packs.
 
 A published skill can now carry `scripts/*.js`, and a script is the one part of it that *executes*: the
 reader's agent runs it, in the builder's own JVM through
-`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/script/GraalJsSkillScriptExecutionEngine`
-where that build has the engine switched on. Neither half of the POC 10 model bounds that on its own — the
+`prod/embabel-smith-skill-scripts/src/main/java/com/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine`
+— the shared module both builder and runtime depend on — where that build has the engine switched on;
+the runtime reaches the same engine over a pack's own skill folders under
+`smith.tools.scripts.engine=graaljs` ([[skill-scripts-graaljs]]). Neither half of the POC 10 model bounds
+that on its own — the
 tier bounds declared names rather than capabilities (above), and the install-time scan was a pattern matcher
 over documents. The builder closed the second gap for scripts specifically:
 `security/AgentSpecSecurityScanner.scanSkill` reads `scripts/*.js` as code, and a script reaching for the
@@ -125,8 +128,8 @@ enforcement that actually bites is the engine's — host access denied, files co
 statement and time limits enforced. The engine sits behind `smith.builder.skill-scripts.enabled`, and the
 property really does default it off: the bean is `@ConditionalOnProperty(name = ENABLED_PROPERTY,
 havingValue = "true")` with no `matchIfMissing`
-(`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java:40,47`).
-Why it is a switch and not a default is that class's own argument (`:18-26`): Embabel offers a skill's
+(`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java:47-48`).
+Why it is a switch and not a default is that class's own argument (`:18-27`): Embabel offers a skill's
 script as a tool only when an engine claiming that script's language is installed, and its default engine
 claims nothing, so installing one *adds* tools to a build — a script that was inert text a run ago becomes
 callable. That changes what a build can reach, and the repo's rule for that is somebody's explicit
@@ -136,7 +139,9 @@ What the switch installs also has a caller now, which falsifies what this page u
 nothing in `prod/` handed the engine to a `Skills` at all. The docs put it more precisely: that stronger
 absence "is half-filled as of `2b16c27`" (`docs/evidence/backlog.md` §Builder — skill scripts, "A published script executes in `prod/`, on one route"), and the change
 `builder-skill-script-host` filled the reader's half of it too, one route deep
-(`docs/architecture/builder.md:389-404`). Two callers of that seam exist in `prod/` main. The build-internal one is
+(`docs/architecture/builder.md:389-404`). Two callers of that seam exist in the builder's main sources —
+the runtime has two of its own over a pack's folders ([[skill-scripts-graaljs]]), which are not callers
+of this seam. The build-internal one is
 `skill/SkillScriptHost.skillsFor`, which writes the skill *under build* out as an Agent Skill folder and
 attaches the engine
 (`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/SkillScriptHost.java:90-91`),
@@ -144,9 +149,9 @@ reached from `cli/BuildCommand.java:270`; `skill/EvalRunner.java:116-118` hands 
 with-skill arm (`docs/architecture/builder.md:382-385`). The reader-side one is `skill/PublishedSkillHost`, which
 points the same `withLocalSkills` at the directory `publish` wrote — the real folder, not a re-derived copy
 of it — and installs the engine only when the launcher's bean provider offered one, at
-`skill/PublishedSkillHost.java:111-112`; `cli/SkillRunCommand` (`smith skill-run --skill-dir <dir>
+`skill/PublishedSkillHost.java:104`; `cli/SkillRunCommand` (`smith skill-run --skill-dir <dir>
 <request>`) is the route that attaches it to a model call. Both subcommands take the engine from the *one*
-lookup at `SmithBuilderApplication.java:63` (`scriptEngine`, `:89`), so what
+lookup at `SmithBuilderApplication.java:57` (`scriptEngine`, `:81-83`), so what
 `SmithBuilderScriptEngineWiringTest` guards is the pair rather than the bean: with the property unset that
 path constructs no engine and offers no script tool, with it set exactly one script tool appears — the name
 it appears under, and the prefix a reference-carrying call puts in front of it, are

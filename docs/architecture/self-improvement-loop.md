@@ -26,7 +26,7 @@ regenerate the whole pack.
 - **The improvement object is exactly the step prompts of a pack.** `Refiner.withPrompt` rebuilds an
   `ActionStepSpec` passing every field through from the step it was given except the sixth, the prompt, so
   the mutable surface is drawn by that signature rather than by a list in a document. A candidate's reach
-  is its parent pack's, because those same twelve components are copied.
+  is its parent pack's, because those same fourteen components are copied.
 - **An agents-pack's agent order is unreachable.** The operator is handed a pack, and a pack has no agent
   order to reorder: `AgentsPack.withAgents` has one main-code caller, `core/AgentsPackRepair` on the build
   path, and nothing under `improve/` imports `AgentsPack`.
@@ -190,11 +190,12 @@ if the UI needs durability across restarts.
   `LifecycleTransitions` and `ImprovementLoop`, and the eval scorer is constructed inside `GateChain`
   rather than injected.
 - Scoring prompts outside the mutable surface — `skill/ScorerPromptBoundaryTest`.
-- Skill-script mutability is narrow in practice: the in-JVM engine is a bean behind
-  `smith.builder.skill-scripts.enabled`, off by default, so an ordinary build offers no script tool at all;
-  and the two `Skills` that can hold it sit behind that same switch — `skill/SkillScriptHost` for the skill
-  under build, `skill/PublishedSkillHost` built from the folder `publish` wrote, which `smith skill-run` is
-  the only route that attaches. An ordinary build and every other reader stay instruction-only.
+- Skill-script mutability is narrow in practice: the in-JVM engine is raised for a build only behind
+  `smith.builder.skill-scripts.enabled`, and for the runtime only behind `smith.tools.scripts.engine=graaljs`
+  (unset means `none`), so an ordinary build offers no script tool at all; and the two `Skills` the builder
+  raises sit behind the builder switch — `skill/SkillScriptHost` for the skill under build,
+  `skill/PublishedSkillHost` built from the folder `publish` wrote, which `smith skill-run` is the only route
+  that attaches. An ordinary build and a runtime left at the default stay instruction-only.
 - Comparability — **caveat**: a lift measured with `smith.builder.skill-scripts.enabled` on is not
   comparable with one measured with it off.
 - Agentic-route build success and per-arm numbers, the POC 27 verdict, its noise floor, judge disagreement,

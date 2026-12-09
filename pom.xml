@@ -33,6 +33,7 @@
         <spring-ai.version>2.0.1</spring-ai.version>
         <jackson.version>2.19.0</jackson.version>
         <picocli.version>4.7.7</picocli.version>
+        <jinjava.version>2.8.5</jinjava.version>
         <!-- GraalJS embedded engine (POC 26). The "js" artifact is a POM that pulls the
              js-language + regex + truffle runtime; works on a plain JDK (interpreter-only). -->
         <graalvm.version>25.4.4.1.1</graalvm.version>
@@ -52,10 +53,13 @@
         <io.spring.javaformat.version>0.0.48</io.spring.javaformat.version>
 
         <!-- JUnit tags excluded from the default test run. Tests that need a live model endpoint
-             carry @Tag("live"), so `mvn test` is green with no endpoint configured. Override with
-             -Dtest.excludedGroups= to opt in; `make test-live` is the supported form, because
-             -Dgroups=live alone selects nothing (the exclusion still applies). -->
+             carry @Tag("live"), so `mvn test` is green with no endpoint configured. The `live`
+             profile below is the only opt-in: it clears the exclusion and selects the group in one
+             step. The two properties exist so a profile, not a command-line pair, decides the
+             selection — by hand, clearing the exclusion alone would let live tests join every run,
+             and selecting the group alone would select nothing while the exclusion still applies. -->
         <test.excludedGroups>live</test.excludedGroups>
+        <test.groups></test.groups>
     </properties>
 
     <modules>
@@ -72,6 +76,18 @@
             <modules>
                 <module>poc</module>
             </modules>
+        </profile>
+
+        <!-- The live group: endpoint-driven tests (real model calls) are integration tests and
+             are off unless this profile is active. Activating it clears the default exclusion and
+             selects the live group, so the run contains exactly the @Tag("live") tests — no more,
+             no less. `make test-live` is the supported entry point. -->
+        <profile>
+            <id>live</id>
+            <properties>
+                <test.excludedGroups></test.excludedGroups>
+                <test.groups>live</test.groups>
+            </properties>
         </profile>
 
         <!-- GraalVM native images. A shipped module opts in by declaring both plugins WITH
@@ -258,6 +274,13 @@
                 <artifactId>embabel-smith-skillevaluator</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <!-- The in-JVM GraalJS engine for skill scripts, shared by the builder and the
+                 runtime. -->
+            <dependency>
+                <groupId>org.iromu.embabel.smith</groupId>
+                <artifactId>embabel-smith-skill-scripts</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- The tool addons. A host declares the family it wants and the addon's own
                  @AutoConfiguration decides which of its groups register. -->
             <dependency>
@@ -292,6 +315,12 @@
                 <groupId>info.picocli</groupId>
                 <artifactId>picocli</artifactId>
                 <version>${picocli.version}</version>
+            </dependency>
+            <!-- Jinja templates (the A2UI emitter renders its wire messages from them). -->
+            <dependency>
+                <groupId>com.hubspot.jinjava</groupId>
+                <artifactId>jinjava</artifactId>
+                <version>${jinjava.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.fasterxml.jackson.dataformat</groupId>
@@ -349,8 +378,9 @@
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${maven-surefire-plugin.version}</version>
                     <!-- Declared here rather than per module so a new module cannot forget the
-                         policy: the live group is off unless a run asks for it. -->
+                         policy: the live group is off unless the `live` profile is active. -->
                     <configuration>
+                        <groups>${test.groups}</groups>
                         <excludedGroups>${test.excludedGroups}</excludedGroups>
                     </configuration>
                 </plugin>
@@ -358,6 +388,14 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-failsafe-plugin</artifactId>
                     <version>${maven-failsafe-plugin.version}</version>
+                    <!-- The same group policy as surefire, so the division of labour cannot drift:
+                         failsafe owns the *IT integration tests at the integration-test phase,
+                         surefire owns the *Test units at the test phase, and the live group is off
+                         unless the `live` profile is active. -->
+                    <configuration>
+                        <groups>${test.groups}</groups>
+                        <excludedGroups>${test.excludedGroups}</excludedGroups>
+                    </configuration>
                 </plugin>
                 <plugin>
                     <groupId>org.springframework.boot</groupId>
@@ -377,6 +415,21 @@
             </plugins>
         </pluginManagement>
         <plugins>
+            <!-- Declared here rather than per module so every module runs its *IT integration
+                 tests at `mvn verify` without remembering anything; the group configuration
+                 lives in pluginManagement above. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>io.spring.javaformat</groupId>
                 <artifactId>spring-javaformat-maven-plugin</artifactId>

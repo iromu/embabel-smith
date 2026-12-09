@@ -76,7 +76,7 @@ public class DraftToAgentSpec {
 			}
 		}
 		List<DynamicTypeDef> types = pack.types().stream().filter((t) -> used.contains(t.name())).toList();
-		return new AgentSpec(pack.manifest(), newGoal, steps, types);
+		return new AgentSpec(pack.manifest(), newGoal, pack.presentation(), steps, types);
 	}
 
 	/**

@@ -20,6 +20,7 @@ import com.fasterxml.jackson.annotation.JsonInclude.Include;
  *   &lt;pack&gt;/
  *     manifest.yml          AgentSpecManifest
  *     goal.yml              GoalStepSpec  (export: true — the callable goal)
+ *     a2ui.yml              Presentation  (optional — how the surface presents the run)
  *     steps/*.yml           ActionStepSpec (one file per action)
  *     types/*.yml           DynamicTypeDef (intermediate pure-data types)
  *     skills/&lt;name&gt;/SKILL.md  optional — Agent Skills the pack carries, which a step
@@ -34,17 +35,25 @@ import com.fasterxml.jackson.annotation.JsonInclude.Include;
  * {@code AgentSpecWriter} for the directory (de)serialization.
  * @param manifest the manifest of the spec (name, version, defaults)
  * @param goal the exported goal of the spec
+ * @param presentation the pack's presentation declaration, or {@code null} for the
+ * default presentation
  * @param steps the action steps of the spec
  * @param types the intermediate pure-data types of the spec
  * @author Ivan Rodriguez
  */
 
-public record AgentSpec(AgentSpecManifest manifest, GoalStepSpec goal, List<ActionStepSpec> steps,
-		List<DynamicTypeDef> types) {
+public record AgentSpec(AgentSpecManifest manifest, GoalStepSpec goal, Presentation presentation,
+		List<ActionStepSpec> steps, List<DynamicTypeDef> types) {
 
 	public AgentSpec {
 		steps = (steps != null) ? List.copyOf(steps) : List.of();
 		types = (types != null) ? List.copyOf(types) : List.of();
+	}
+
+	/** A pack that declares no presentation, which renders through the default. */
+	public AgentSpec(AgentSpecManifest manifest, GoalStepSpec goal, List<ActionStepSpec> steps,
+			List<DynamicTypeDef> types) {
+		this(manifest, goal, null, steps, types);
 	}
 
 	public String name() {

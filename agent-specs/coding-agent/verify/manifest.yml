@@ -1,3 +1,4 @@
 name: coding-agent-verify
 version: 1.0.0
 defaultPlanner: GOAP
+sampleInput: "Run this project's test suite and tell me whether it passed."

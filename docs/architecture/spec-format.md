@@ -14,6 +14,7 @@ runtime types; the format itself is framework-free. Ingest and run behaviour is 
 <pack>/
   manifest.yml          AgentSpecManifest
   goal.yml              GoalStepSpec   (export: true — the callable goal)
+  a2ui.yml              Presentation   OPTIONAL — how the surface presents the run
   steps/
     <name>.yml          ActionStepSpec (one file per action)
   types/
@@ -58,9 +59,15 @@ name: explainer
 version: 1.0.0
 defaultPlanner: GOAP        # optional; per-run planner override still wins
 defaultModel: my-model      # optional
+sampleInput: "..."          # optional; a realistic sample UserInput text
 ```
 
-`name` and `version` are required; `defaultPlanner` and `defaultModel` are optional.
+`name` and `version` are required; `defaultPlanner`, `defaultModel` and `sampleInput` are optional.
+
+`sampleInput` is a realistic sample of the `UserInput` text a run of this pack expects — derived from
+what the steps consuming `UserInput` ask their prompts. It changes no runtime behaviour; the studio
+shows it as the ghost example in the entry point's text box, and the builder generates one whenever a
+step consumes `UserInput`.
 
 ## `goal.yml` — `GoalStepSpec`
 
@@ -73,10 +80,24 @@ export: true                # REQUIRED — this is what makes the goal callable
 ```
 
 A goal that is not exported is not callable and is invalid as an agent spec goal. `outputTypeName` is the
-type the runtime returns for a run (the "goal output"). A `references:` key written here is inert —
-upstream's `GoalSpec` carries no such field and a goal contributes no model call of its own — so the
-declaration is ignored, the pack validates, and `REFERENCES_INERT_ON_GOAL` is recorded. Only action steps
-reference.
+type the runtime returns for a run (the "goal output"). A `presentation:` key written here is not a format
+key — the declaration lives in the pack's `a2ui.yml` — and is refused as `UNKNOWN_STEP_KEY`. A
+`references:` key written here is inert — upstream's `GoalSpec` carries no such field and a goal
+contributes no model call of its own — so the declaration is ignored, the pack validates, and
+`REFERENCES_INERT_ON_GOAL` is recorded. Only action steps reference.
+
+## `a2ui.yml` — `Presentation` (optional)
+
+```yaml
+flow: form                 # one of the flows the system owns: detail, list, compare, form, timeline
+bindings:                   # optional — binding name to a type the flow presents
+  topic: TopicBrief
+```
+
+The pack's presentation declaration: the flow that renders its run, and the bindings naming the pack's
+data the flow presents. The file is optional — a pack without it is valid, and the surface renders it
+through its own default, the `detail` flow. The full schema, with every field, its allowed values and the
+codes that refuse it, is in [`presentation-declaration.md`](presentation-declaration.md).
 
 ## `steps/<name>.yml` — `ActionStepSpec`
 
@@ -208,7 +229,8 @@ build. `type` is a plain scalar: `string`, `integer`, `number`, `boolean`, or an
 | 7 | **Declared references resolve** — every `references` entry names a skill the pack's own `skills/` or the immediate parent's `skills/` carries, or a reference its `references.yml` declares; one issue per declaring step. Upstream resolves an unmatched name with a silent `map.get`/null skip, so the name is offered to no model and the run answers as though the capability never existed. |
 | 8 | **A declared reference is buildable** — the kind is one of `skills`, `directory`, `document`, `brief`; a path-backed kind has a path, and that path exists in the pack in the shape the kind needs (a `document` a file, the others a directory); and a name is usable as a tool prefix and unique, once sanitized, among the other declared names and the skill names the pack already answers to. A name written on a goal rather than a step is *advisory* (`GoalSpec` has no references field). |
 | 9 | **Step keys are keys the format has** — each step file and `goal.yml` is also read as written, since the runtime stages them verbatim and the reader ignores what it does not know. A key nothing in the format implements is named and refuses the pack. A key upstream implements but `AgentSpecWriter` never emits (`llm`, `tools`, `export`) is *advisory*: it honors at deploy and is lost at the next save. An action-only key in `goal.yml` is *advisory* too, under its own code, for the reason in check 8. |
-| 10 | **A references file survives a deploy, not a rewrite** — *advisory*, and it fires on every pack carrying the file. The writer emits `manifest.yml`, `goal.yml`, `steps/` and `types/` and has no representation for `references.yml`, so a studio save or builder repair ships the pack with that file and the references it declares gone. The format deliberately gives the writer no passthrough, so the loss is said out loud instead of prevented. |
+| 10 | **A references file survives a deploy, not a rewrite** — *advisory*, and it fires on every pack carrying the file. The writer emits `manifest.yml`, `goal.yml`, the optional `a2ui.yml`, `steps/` and `types/` and has no representation for `references.yml`, so a studio save or builder repair ships the pack with that file and the references it declares gone. The format deliberately gives the writer no passthrough, so the loss is said out loud instead of prevented. |
+| 11 | **A presentation declaration is the system's** — the pack's `a2ui.yml` names a flow the system owns (`PRESENTATION_UNKNOWN_FLOW`), every binding resolves like a prompt variable (`PRESENTATION_DANGLING_BINDING`), and the file carries `flow` and `bindings` only (`PRESENTATION_UNKNOWN_KEY` — an unknown key would be databound away in silence while the declaration still took effect). The file *is* the declaration — one per pack, no count to check — and a `presentation` key written anywhere else is a key the format does not implement, refused as `UNKNOWN_STEP_KEY` under check 9. |
 
 Issue codes — every one is a refusal, making the pack undeployable, except the four marked *advisory*:
 `LAYOUT_MISSING_MANIFEST`, `LAYOUT_MISSING_GOAL`, `LAYOUT_MISSING_STEPS`, `LAYOUT_EMPTY_STEPS`,
@@ -216,7 +238,9 @@ Issue codes — every one is a refusal, making the pack undeployable, except the
 `DANGLING_REFERENCE`, `PROMPT_MISSING`, `PROMPT_UNDECLARED_INPUT`, `PROMPT_UNKNOWN_PROPERTY`,
 `PROMPT_IGNORES_DECLARED_INPUT`, `REFERENCE_UNKNOWN_KIND`, `REFERENCE_MISSING_PATH`,
 `REFERENCE_SCRIPTS_UNSUPPORTED`, `REFERENCE_UNFOLDING_UNSUPPORTED`, `REFERENCE_UNUSABLE_NAME`,
-`REFERENCE_PREFIX_COLLISION`, `REFERENCE_UNNAMED`, `UNKNOWN_STEP_KEY`, `PARSE_ERROR`. Advisory —
+`REFERENCE_PREFIX_COLLISION`, `REFERENCE_UNNAMED`, `UNKNOWN_STEP_KEY`, `PRESENTATION_UNKNOWN_FLOW`,
+`PRESENTATION_UNKNOWN_KEY`, `PRESENTATION_DANGLING_BINDING`,
+`PARSE_ERROR`. Advisory —
 `REFERENCES_INERT_ON_GOAL`, `KEY_INERT_ON_GOAL`, `KEY_NOT_PRESERVED_ON_REWRITE`,
 `REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE`.
 
@@ -263,7 +287,7 @@ A spec step is one prompt turning its declared input types into one output type.
 outside that shape has no key, and inventing one refuses the pack (`UNKNOWN_STEP_KEY`, check 9), so
 the gap is recorded outside the pack rather than papered over inside it. Converting the
 [`embabel-agent-examples`](https://github.com/embabel/embabel-agent-examples) corpus
-(`examples/embabel-examples/`) into packs exercised every one of these limits on real code.
+(`examples/embabel/embabel-examples/`) into packs exercised every one of these limits on real code.
 
 | Construct in annotated code | Why there is no form |
 | --- | --- |
@@ -272,7 +296,6 @@ the gap is recorded outside the pack rather than papered over inside it. Convert
 | `@Condition`, and conditions a builder computes | `StepSpecAgentScopeBuilder` deploys `conditions = emptySet()`. Writing the name into `pre` is worse than omitting it: `pre` holds names nothing resolves here, so the pack looks gated and is not. |
 | A planner choice | The spec model carries no planner field. `manifest.defaultPlanner` is resolved by `PlannerType.valueOf`, so all four upstream names parse — and `DefaultPlannerFactory` maps `SUPERVISOR` to `AStarGoapPlanner`, so naming one changes nothing. `UTILITY` is declared `needsGoals = false`, while a pack's whole callable surface is its exported goal. |
 | Fan-out and stopping rules — `aggregate`, `parallelMap`, `ConsensusBuilder`, `withMaxIterations`, `withScoreThreshold` | One prompt per step, and no key for an iteration bound or a score threshold. `canRerun` makes a step re-runnable; it neither bounds the loop nor keeps the best attempt. |
-| `WaitFor.formSubmission` | There is no human-in-the-loop step type, so the same type is derived from the model instead — which changes what a run asks of a person. |
 | `@Export(remote = true)`, its tool name, and its starting input types | The emitted `GoalSpec` exports locally from `UserInput`. A goal that took a domain argument has no equivalent entry point. |
 | `@SecureAgentTool("hasAuthority(…)")` | An authorization predicate has nowhere to go, so a converted pack is the unsecured version of the agent. |
 | `@Tool` / `@LlmTool` methods, `withToolObject(…)` | A tool is code. A role cannot stand in for a method — the core roles are `web`, `math`, `maps`, `github`, `browser_automation` — and no key binds an instance to a call. |
@@ -289,10 +312,10 @@ the failure surfaces at plan time, not as a finding. This is the most common rea
 does not run, and it always traces to a type that enters from outside the pack — a domain-typed
 exported goal, a repository lookup, or an HTTP call — which is the entry-type row above.
 
-`examples/embabel-examples/check-specs.sh` closes the gap for the converted corpus: it runs the
-validator and adds a forward reachability pass, per pack and per folder. The folder pass matters
-because planning is source-wide — a folder of definitions plans as a unit even when no member plans
-alone, which is how `agent-specs/skill-first-agent` is designed.
+`examples/embabel/embabel-examples/check-specs.sh` closes the gap for the converted corpus: it
+runs the validator and adds a forward reachability pass, per pack and per folder. The folder pass
+matters because planning is source-wide — a folder of definitions plans as a unit even when no
+member plans alone, which is how `agent-specs/skill-first-agent` is designed.
 
 ## Evidence
 
@@ -301,18 +324,21 @@ alone, which is how `agent-specs/skill-first-agent` is designed.
 - `references.yml` kinds, `scripts`/`unfolding` refusals, name and prefix rules — `AgentSpecPackReferenceTest`.
 - Skill-folder and skill-name resolution — `AgentSpecSkillReferenceTest`.
 - Unknown step keys and inert keys — `AgentSpecStepKeyTest`.
+- The presentation declaration — `AgentSpecPresentationTest`, and the schema page it pins —
+  [`presentation-declaration.md`](presentation-declaration.md).
 - Agents-pack checks and round-trip — `AgentsPackValidatorTest`, `AgentsPackRoundTripTest`.
 - Check 5's motivation — POC 27's outer loop: its `detect` step interpolated no input, so six frozen tasks sent
   six byte-identical requests and no score could separate two candidates —
   [`../research/04-poc-run-results.md`](../research/04-poc-run-results.md) §7.5.
 - Ingestion with zero compilation — `poc-1-no-code-runtime`; emission — `poc-3-builder-agent`; format itself —
   `poc-4-agent-spec-format`.
-- What the format cannot express — the 15 packs under `examples/embabel-examples/`, converted from
-  `embabel-agent-examples` at `311ec52`, each with a blueprint listing its losses by source line.
+- What the format cannot express — the 15 packs under `examples/embabel/embabel-examples/`,
+  converted from `embabel-agent-examples` at `311ec52`, each with a blueprint listing its losses by
+  source line.
   Upstream claims in that section: the exported goal's `local`/`UserInput` starting type and
   `conditions = emptySet()` are upstream `GoalSpec.emit` and `StepSpecAgentScopeBuilder`
   (embabel-agent-spec); `SUPERVISOR` → `AStarGoapPlanner` is upstream `DefaultPlannerFactory`; the
   core tool-group role names are upstream `CoreToolGroups`.
 - Connectivity from `UserInput` to the final goal is checked for agents-packs only —
   `AgentsPackValidatorTest`. No single-pack check exists in this repository;
-  `examples/embabel-examples/check-specs.sh` is an example-tree script, not a build gate.
+  `examples/embabel/embabel-examples/check-specs.sh` is an example-tree script, not a build gate.

@@ -1,0 +1,17 @@
+---
+stepType: action
+name: critiqueMergedReport
+description: "Evaluate the quality of the merged research report"
+inputTypeNames:
+  - UserInput
+  - ResearchReport
+outputTypeName: Critique
+canRerun: true
+prompt: |
+  Is this research report satisfactory? Consider the following question:
+  <{{userInput.content}}>
+  The report is satisfactory if it answers the question with adequate references.
+  It is possible that the question does not have a clear answer, in which
+  case the report is satisfactory if it provides a reasonable discussion of the topic.
+
+  {{researchReport}}

@@ -45,11 +45,14 @@ make test POC=1                         # or any target: POC=1 adds -Ppoc
 make test-module MODULE=poc/poc-1-no-code-runtime
 ```
 
-The tests that need a real model carry `@Tag("live")` and are excluded from `make test` by the pom's
-`test.excludedGroups`. Run them only through the documented entry point:
+The split is physical: surefire runs the `*Test` units, failsafe runs the `*IT` integration tests at the
+`verify` phase, and `make test` runs both. The tests that need a real model are integration tests by
+definition: they carry `@Tag("live")`, are named `*IT`, and are excluded from `make test` by the pom's
+`test.excludedGroups`. The `live` Maven profile is the only opt-in — it clears the exclusion and selects
+the group together. Run them through the documented entry point:
 
 ```bash
-make test-live      # needs ~/.config/env/llm.env
+make test-live      # needs ~/.config/env/llm.env; on a bare mvn: -Plive verify
 ```
 
 ## Run the first loop
@@ -81,8 +84,9 @@ adds the endpoint-driven tests.
 
 - **`Missing model endpoint env vars: OPENAI_CUSTOM_BASE_URL …`** — the four variables are unset.
   Export them and re-run; `run-loop.sh` checks before spending anything.
-- **`mvn test -Dgroups=live` ran nothing** — the default exclusion still applies. Clear it as well as
-  asking for the group: `-Dtest.excludedGroups= -Dgroups=live`, which is what `make test-live` passes.
+- **`mvn test -Dgroups=live` ran nothing** — the default exclusion still applies, and live tests are
+  failsafe `*IT`s that only run at `verify`. Opt in through the `live` profile: `mvn -Plive verify`,
+  which is what `make test-live` passes.
 - **A build fails on style before compiling** — Checkstyle runs in Maven's `validate` phase, so it
   fails `make build` and `make test` too. Read the *first* error; the reactor stops at the first
   failing module.

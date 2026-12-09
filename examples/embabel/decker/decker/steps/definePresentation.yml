@@ -1,0 +1,20 @@
+stepType: action
+name: definePresentation
+description: "Extract the presentation request — the brief, the presenter and the deck's shape — from the user request"
+inputTypeNames:
+  - UserInput
+outputTypeName: PresentationRequest
+prompt: |
+  From the user request, extract the presentation to build: the brief —
+  the content of the presentation, which can be short or detailed — the
+  presenter's bio, the number of slides, the header that starts the deck,
+  the file the deck is written to, and whether the slides should be
+  auto-illustrated.
+
+  Where the request does not state the slide count or the header, use your
+  best judgement and say what you assumed. Write the header as MARP front
+  matter opening and closing with ---. Where the request names images to
+  use on particular slides, list each as its name, its url and when to use
+  it, one per line.
+
+  User request: {{userInput.content}}

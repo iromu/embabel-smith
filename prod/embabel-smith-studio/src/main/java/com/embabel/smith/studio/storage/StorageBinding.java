@@ -11,7 +11,9 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Properties;
 
+import com.embabel.smith.studio.storage.repository.AgentsPackRepository;
 import com.embabel.smith.studio.storage.repository.DiscoveryRepository;
+import com.embabel.smith.studio.storage.repository.PackFileRepository;
 import com.embabel.smith.studio.storage.repository.PackRepository;
 import com.embabel.smith.studio.storage.repository.TraceRepository;
 import com.zaxxer.hikari.HikariDataSource;
@@ -47,16 +49,23 @@ public final class StorageBinding {
 
 	private final PackRepository packs;
 
+	private final PackFileRepository packFiles;
+
+	private final AgentsPackRepository agentsPacks;
+
 	private final DiscoveryRepository discoveries;
 
 	private final TraceRepository traces;
 
 	private StorageBinding(HikariDataSource dataSource, LocalContainerEntityManagerFactoryBean emf,
-			TransactionTemplate tx, PackRepository packs, DiscoveryRepository discoveries, TraceRepository traces) {
+			TransactionTemplate tx, PackRepository packs, PackFileRepository packFiles,
+			AgentsPackRepository agentsPacks, DiscoveryRepository discoveries, TraceRepository traces) {
 		this.dataSource = dataSource;
 		this.emf = emf;
 		this.tx = tx;
 		this.packs = packs;
+		this.packFiles = packFiles;
+		this.agentsPacks = agentsPacks;
 		this.discoveries = discoveries;
 		this.traces = traces;
 	}
@@ -109,6 +118,7 @@ public final class StorageBinding {
 		EntityManager sharedEm = SharedEntityManagerCreator.createSharedEntityManager(emf);
 		JpaRepositoryFactory factory = new JpaRepositoryFactory(sharedEm);
 		return new StorageBinding(ds, emfBean, tx, factory.getRepository(PackRepository.class),
+				factory.getRepository(PackFileRepository.class), factory.getRepository(AgentsPackRepository.class),
 				factory.getRepository(DiscoveryRepository.class), factory.getRepository(TraceRepository.class));
 	}
 
@@ -144,6 +154,23 @@ public final class StorageBinding {
 	 */
 	public PackRepository packs() {
 		return this.packs;
+	}
+
+	/**
+	 * The pack-files repository for this binding — the files a pack carries in its
+	 * {@code skills/} folder.
+	 * @return the pack-files repository.
+	 */
+	public PackFileRepository packFiles() {
+		return this.packFiles;
+	}
+
+	/**
+	 * The agents-packs repository for this binding.
+	 * @return the agents-packs repository.
+	 */
+	public AgentsPackRepository agentsPacks() {
+		return this.agentsPacks;
 	}
 
 	/**

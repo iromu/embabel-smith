@@ -13,7 +13,7 @@
  * its output type, the tool groups it may call and the skills it reads.
  */
 
-export type Kind = 'agent' | 'step' | 'skill' | 'type' | 'goal'
+export type Kind = 'agent' | 'step' | 'skill' | 'type' | 'goal' | 'entry'
 export type PortKind = 'TYPE' | 'SKILL' | 'PLAN' | 'GOAL'
 export type BindKey = 'request' | 'modelRole' | 'trustTier' | 'maxSteps' | 'budget' | 'planner' | 'prompt' | 'temperature'
 export type NodeState = 'idle' | 'planned' | 'running' | 'done'
@@ -33,6 +33,10 @@ export interface Field {
   options?: string[]
   /** Names that must resolve somewhere; unresolved ones are surfaced rather than dropped. */
   resolvesTo?: 'skills' | 'toolGroups'
+  /** The field is editable on the card itself, not only in the inspector — the entry node's text box. */
+  inline?: boolean
+  /** The ghost shown in an empty box — the entry node's sample input, when the pack declares one. */
+  placeholder?: string
 }
 
 export interface NodeData {
@@ -113,6 +117,33 @@ export const KIND_COLOR: Record<Kind, string> = {
   skill: 'var(--k-skill)',
   type: 'var(--k-type)',
   goal: 'var(--k-goal)',
+  entry: 'var(--k-entry)',
+}
+
+/**
+ * The built-in Embabel types a pack need not declare — the same set the backend's
+ * `AgentSpecValidator.defaultFrameworkTypes` accepts, short name and FQN alike. A step naming one
+ * instead of a pack type is an entry point the runtime supplies, not data the pack produces.
+ */
+export const FRAMEWORK_TYPES = new Set([
+  'UserInput',
+  'com.embabel.agent.domain.io.UserInput',
+  'SystemInput',
+  'com.embabel.agent.domain.io.SystemInput',
+  'BackgroundMessage',
+  'com.embabel.agent.spec.model.BackgroundMessage',
+  'AssistantMessage',
+  'com.embabel.chat.AssistantMessage',
+])
+
+export function isFrameworkType(name: string): boolean {
+  return FRAMEWORK_TYPES.has(name)
+}
+
+/** The name without its package — what a card shows when the pack names a type by its FQN. */
+export function shortTypeName(name: string): string {
+  const dot = name.lastIndexOf('.')
+  return dot === -1 ? name : name.slice(dot + 1)
 }
 
 export const PORT_COLOR: Record<PortKind, string> = {
@@ -152,8 +183,9 @@ export const NODE_GLYPH: Record<Kind, string> = {
   agent: 'smart_toy',
   step: 'bolt',
   skill: 'menu_book',
-  type: 'deployed_code',
+  type: 'data_object',
   goal: 'flag',
+  entry: 'input',
 }
 
 /** Colour for a value that may not be a kind at all — a node's data arrives untyped from Vue Flow. */

@@ -45,8 +45,10 @@ run build "An analyst reads a market brief and writes a one paragraph summary." 
 	--out "folder:/tmp/smith-hints-out" --max-refine 0
 
 # The offline suite covers the validate / write / publish and security paths, which no single
-# CLI invocation reaches. Surefire forks its own JVM, hence JAVA_HOME above.
-./mvnw -q test -pl :embabel-smith-builder \
+# CLI invocation reaches. `verify` because the integration tests are failsafe *ITs at the
+# integration-test phase — `test` alone would stop tracing them. Both plugins fork their own
+# JVM and read the same argLine, hence JAVA_HOME above.
+./mvnw -q verify -pl :embabel-smith-builder \
 	-DargLine="-agentlib:native-image-agent=config-merge-dir=$OUT" || true
 
 python3 - "$OUT/reachability-metadata.json" <<'PY'

@@ -109,4 +109,4 @@ env-driven as in the POCs ([[model-endpoint]]).
 
 **Tests:** `DetectorTest`, `RefinerTest`, `GateChainTest`, `LifecycleTransitionsTest`,
 `ApprovalQueueTest`, `TraceWindowReaderTest`, `ImprovementLoopTest` (offline) and the
-endpoint-gated `LiveLoopIntegrationTest`.
+endpoint-gated `LiveLoopIntegrationIT`.

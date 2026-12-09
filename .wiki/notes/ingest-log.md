@@ -3,7 +3,7 @@ title: "Wiki ingest log"
 type: "note"
 status: "active"
 language: "default"
-updated_at: "2026-12-04"
+updated_at: "2026-12-09"
 ---
 
 # Wiki ingest log
@@ -14,6 +14,74 @@ still lands somewhere; shorthand mentions the sweep could not match (`docs/05`, 
 numbering of the day they were written. They record what each ingest pass covered, what it refused to
 believe, and why it did or did not move `last_commit`. They are not current state — for that read
 [[what-is-embabel-smith]] and the pages it links.
+
+<!-- Verification pass 2026-12-09 (second, same day; two commits since the Full pass above):
+`6ea1c75` — the physical Test→IT split, 76 test files renamed onto failsafe's `*IT`, the live group
+moved behind the `live` Maven profile, `make test`/`test-live`/`test-module` re-anchored to
+`verify`, five runtime tests capping the data-binding retry ladder and the native-hints traces moved
+to `verify` — carrying its own wiki half, 18 pages renamed and re-phrased inside the commit; and
+`316d464` — three `docs/architecture/modules.md` corrections the Full pass had deferred while the
+file was under edit: the POC count counts 28 modules not 26, the module map gains the shared
+`embabel-smith-skill-scripts` row and a bullet naming the engine and both callers' switches, and the
+evidence bullet stops crediting `ModelEndpointConfig` with the `openai.custom` binding it never
+reads — the class detects the provider from the environment's endpoint variables, the binding is the
+runtime `application.yml`'s.
+
+The lead verified rather than rewrote. A corpus-wide sweep for the 76 old test names came back empty
+across `.wiki` and `docs` — every `*Test`/`*IT` citation in the corpus resolves to a file that
+exists — and the two-flag live form survives only as `docs/guide/quickstart.md`'s troubleshooting
+entry explaining that it runs nothing. No page still claims a POC count; [[model-endpoint]] already attributes
+`ModelEndpointConfig` to `smith-common` with the `openai.custom` feed named beside it;
+[[architecture]] already lists the skill-scripts module and all 28 POCs. The Makefile and the root
+pom were checked against the wiki's new wording and agree: `test` is `verify`, `test-live` is
+`-Plive verify`, and the `live` profile clears `test.excludedGroups` and sets `test.groups=live`
+together. The lint was reproduced ad hoc and came back clean — 55 pages, 738 wiki links, 0 dead
+`source_paths`, 0 broken links, 0 orphans, 0 stale pages, 0 duplicate headings — after a sandbox
+injection proved the checker non-vacuous: a bogus `[[target]]`, a bogus `source_paths` entry and a
+repeated heading each fired and named the right page. The checkpoint advances to `316d464`. -->
+
+<!-- Full ingest 2026-12-09 (100 tracked files across 25 commits since `aa3d77e`, six areas): the
+A2UI surface, the shared skill-scripts module, the studio's import preview, the decker example, the
+evidence and architecture docs. The checkpoint regime was the off-lineage one again: the saved
+`last_commit` `152d1c5` is not an ancestor of HEAD, so the drift was computed as a tree diff from
+`aa3d77e` — the point where the corpus last actually matched the tree — not from the saved
+checkpoint. The 100-file diff was partitioned coverage-by-construction into six area manifests
+(39/23/10/17/4/7 files), and the union was recomputed against live HEAD immediately before advancing
+the checkpoint — empty in both directions, so the partition covered the drift exactly and HEAD had
+not moved under the pass.
+
+Four documentation agents over disjoint page sets, the lead keeping the index, the two overview
+pages the modules land in ([[architecture]], [[product-phase]]) and the two runtime pages ([[smith-runtime]],
+[[a2a-endpoint]]). One page added: [[a2ui-surface]], the product's browser UI — the declaration
+riding the run result, the closed component set, the parity bar against the frozen POC fixtures, and
+the native leg whose one reflection entry the image's own boot proved. Twenty-one pages corrected,
+among them the two the drift hit hardest: the two skill-script pages, which now name the shared
+`prod/embabel-smith-skill-scripts` module, the runtime's `graaljs` engine value and its fetch
+allowlist, and the four call sites across two modules; and [[native-binary]], whose hint inventory
+grew from five to seven — the studio's pair had been there uncounted, the opt-in is now four modules
+wide, while `make native` and the CI workflow still build the builder's image and boot the runtime's
+alone.
+
+The pass refused three things. A page's illustrative example is not a catalog fact: the
+presentation-declaration contract's example shape had been copied onto the catalog's one declaring
+pack — `topic-brief` declares a bare `flow: detail` with no bindings, and the format page now keeps
+the illustration and the catalog entry apart. A count with no command is a claim that rots: the
+standing "about twenty" retired-docs references inside `poc/` are 40 across 27 files, and the index
+now carries the grep that counts them. And a shared checkout's uncommitted edits are not the tree:
+another session held in-flight edits to the Makefile, both poms, `modules.md`, the quickstart, the
+poc-28 README and five runtime tests throughout the pass; every citation was checked against `HEAD`
+via `git show`, never the worktree, and the three `modules.md` findings the docs-verification
+fan-out owed are deferred until that refactor lands rather than absorbed. One of those in-flight
+changes is a pending transition the pages deliberately do not describe: the live-test opt-in is being
+converted to a `live` Maven profile, and the pages still state HEAD's two-flag form until that work
+commits.
+
+The decker leg ran the repo's own checker rather than reading it: `check-specs.sh` over
+`examples/embabel` reports 17 packs, 0 invalid, decker valid with a plan from `UserInput` to
+`SlideDeck` — the goal stops at the deck because upstream's deterministic GraphViz and Marp stages
+have no prompt to stand on. Lint after: 55 files, 54 cross-linked pages, 736 wiki links, 713
+`source_paths`, 0 broken links, 0 orphans, 0 stale, 0 dead paths, 0 duplicate headings. `last_commit`
+advanced to `9034a22`. -->
 
 <!-- Full ingest 2026-12-04 (609 tracked files across 168 commits since `e57bbbe`, six areas): the owed
 full pass finally ran. Partitioned by area rather than by page — runtime + A2A, studio, builder + spec
@@ -99,7 +167,7 @@ the builder's `cli/SkillRunCommand` and its `smith build`/`blueprint`/`skill-run
 `SourceDerivedAgentCardHandler`, `SpecSourceSkills`, `A2aConfiguration`, `SmithA2aAutoConfiguration`,
 `SmithA2aEnvironmentPostProcessor`) now live in package `com.embabel.smith.a2a` inside the runtime, which
 declares `embabel-agent-starter-a2a`; the studio keeps A2A through its runtime dependency, gated on the
-flag (`NoA2aEndpointTest` + `A2aEndpointWhenEnabledTest` both under `prod/embabel-smith-studio/src/test`,
+flag (`NoA2aEndpointIT` + `A2aEndpointWhenEnabledIT` both under `prod/embabel-smith-studio/src/test`,
 present). The flag is a system property because Spring Boot's AOT pass decides `@ConditionalOnProperty`
 /`@ConditionalOnWebApplication` at native-image build time, so no env var reopens a surface the build
 closed; the upstream A2A auto-configuration is ungated, so the EPP's `AgentA2AAutoConfiguration`
@@ -172,7 +240,7 @@ added: 47 now. What the diff *falsified*, not merely added to. (1) The published
 `cli/SkillRunCommand` is the route that attaches it to a call, so the absence [[skill-scripts-graaljs]]
 recorded is closed rather than half-filled. A script tool is also now *offered* to a model, proven offline,
 which retires the UNPROVEN sentence that ended [[skill-output-target]]:
-`skill/PublishedSkillHostModelCallTest` puts `smith_published_skills_…` in the first request's tool list and
+`skill/PublishedSkillHostModelCallIT` puts `smith_published_skills_…` in the first request's tool list and
 the script's own stdout in the follow-up, and `skill/EvalRunnerScriptArmTest` does the same on the with-skill
 eval arm. (2) The durable statement arrived: `docs/architecture/skill-scripts.md` and the promoted
 `skill-script-hosting` spec (four requirements), with `builder-skill-script-host` archived the same
@@ -191,7 +259,7 @@ names the new path. The two full-ingest notes below that assert HEAD has no `src
 history from here, not drift. (5) The loop-rewrites-the-deployed-copy consequence closed:
 `builder/improve/BuilderPackSurface` with `BuiltPacksMatchTheSourceTest`, the studio's improve source
 defaulting to it. (6) The A2A surface is a starter library hosted by the studio with no launcher anywhere;
-`a9ab38b` fixed the last stale module name, which sat in `NoA2aEndpointTest`'s javadoc, and the starter's
+`a9ab38b` fixed the last stale module name, which sat in `NoA2aEndpointIT`'s javadoc, and the starter's
 `EnvironmentPostProcessor` carries two different precedences — the Embabel `AgentA2AAutoConfiguration`
 exclusion contributed always, the servlet-plus-18090 defaults only under the flag and with `addLast`.
 (7) `scripts/native.sh` defaults to GraalVM `25.0.2` with sdkman's rolling `25-graalce` as the hints-script
@@ -226,7 +294,7 @@ a host whose own file says `none` keeps `none`. Who can host it is forced rather
 `TrustTier`, `TrustTierPolicy` and `JsonlTraceStore` from the runtime, so a runtime-to-starter edge is a
 Maven cycle no scope hides, and the CLI boots non-web, closes its context and exits anyway. The spec's
 SHALL therefore reads that no process exposes an endpoint unless the surface is explicitly enabled there,
-the studio guarded both ways by `NoA2aEndpointTest` and `A2aEndpointWhenEnabledTest`. Unchanged: five
+the studio guarded both ways by `NoA2aEndpointIT` and `A2aEndpointWhenEnabledIT`. Unchanged: five
 operations over protocol 0.3, the trust-tier gate, the trace record, and the unauthenticated
 local-development posture. Measured: 52 starter, 83 runtime and 113 studio tests, 0 failures, and
 `SMITH_A2A_SOURCE=… make run-a2a` booted Tomcat on 18090 and answered the card route 200 with
@@ -258,7 +326,7 @@ making it (`docs/architecture/modules.md` states it; quoted here, not re-derived
 `spring.factories`, appends the Embabel library's `AgentA2AAutoConfiguration` to
 `spring.autoconfigure.exclude`, which keeps the ambiguous `/a2a` card mapping closed even in a host that
 never opted in. `make run-a2a` now targets the launcher. Unchanged: `prod/embabel-smith-runtime` still
-boots non-web and opens no port, the studio still serves no A2A (`NoA2aEndpointTest` passes), and the
+boots non-web and opens no port, the studio still serves no A2A (`NoA2aEndpointIT` passes), and the
 surface is still five operations over protocol 0.3. Measured: the enabled launcher answers the card route
 200 with `protocolVersion 0.3.0` and skills from the configured source; with the flag off the registrar
 logs zero endpoints and both the card route and `POST /a2a` answer 404. Not measured: a live A2A run
@@ -273,7 +341,7 @@ it needs a push, and a push needs the user's word. -->
 
 <!-- Targeted ingest 2026-11-24 (fourth pass, same change, the leg the note below left open): the execution
 claim now has a deterministic proof, so it no longer rests on a live endpoint.
-`skill/PublishedSkillHostModelCallTest` boots the builder context against a stub OpenAI-compatible endpoint
+`skill/PublishedSkillHostModelCallIT` boots the builder context against a stub OpenAI-compatible endpoint
 on a loopback port, publishes a scripted skill through the real `FolderPublisher`, and answers the first
 request with a call for the script tool. Embabel's own loop then dispatches into the engine with no test
 invoking a tool by hand, and the assertion is the script's stdout arriving in the follow-up request — which
@@ -342,7 +410,7 @@ watch item has landed, so its four pack-address pages are repointed. `e04ac04` t
 `runtime-a2a` spec, `prod/embabel-smith-runtime-a2a/pom.xml` and the root pom's own comments already
 claimed — that starter is declared by `embabel-smith-runtime-a2a` alone, and it had been reaching
 `embabel-smith-studio` through the runtime, where its auto-configuration would have registered `/a2a` on
-the studio; `NoA2aEndpointTest` is the guard and it passes. `8ce59c4` moved the six builder packs to
+the studio; `NoA2aEndpointIT` is the guard and it passes. `8ce59c4` moved the six builder packs to
 `prod/embabel-smith-builder/src/main/resources/specs/` and replaced each generator's `Path.of` constant
 with `core/BuilderPackPaths.directory(<pack>)` over `smith-common`'s `SpecFolders.classpath`, so the launch
 directory no longer decides whether a pack loads. The classpath move was ruled *intended*, not an

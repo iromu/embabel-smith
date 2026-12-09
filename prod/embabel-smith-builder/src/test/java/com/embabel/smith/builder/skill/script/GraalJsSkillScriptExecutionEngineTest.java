@@ -15,6 +15,7 @@ import com.embabel.agent.skills.script.ScriptArtifact;
 import com.embabel.agent.skills.script.ScriptExecutionResult;
 import com.embabel.agent.skills.script.ScriptLanguage;
 import com.embabel.agent.skills.script.SkillScript;
+import com.embabel.smith.skill.script.GraalJsSkillScriptExecutionEngine;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

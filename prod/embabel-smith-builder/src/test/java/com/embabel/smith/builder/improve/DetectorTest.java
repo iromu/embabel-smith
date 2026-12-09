@@ -63,7 +63,7 @@ class DetectorTest {
 	void theLifecyclePrefixMatchesWhatTheRuntimeThrows() {
 		// The two modules match a message prefix rather than share a type, so the string
 		// is a contract. The runtime half of it — that LifecycleBlockedException's own
-		// prefix is this same literal — is pinned by RuntimeCoreTest, because the builder
+		// prefix is this same literal — is pinned by RuntimeCoreIT, because the builder
 		// has no dependency on the runtime to check it against from here.
 		String message = Detector.LIFECYCLE_BLOCK_PREFIX
 				+ ": goal 'briefDone' is exported only by the retired pack 'extract', which was not deployed.";

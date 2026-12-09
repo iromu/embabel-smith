@@ -239,8 +239,9 @@ the goal output. The run's `input` is stored **verbatim** — only outputs are e
 `~/.smith/traces/runs.jsonl` (directory created on first use; `smith.trace-dir`, `SMITH_TRACE_DIR`, overrides).
 `prod/embabel-smith-studio` contributes `storage/JpaTraceStore` implementing the same interface.
 
-- The SPI lives in the **runtime** module and is record-shaped — `TraceRecord` in, nothing storage-specific
-  out — so a future backend drops in without reworking the Postgres one.
+- The SPI lives in **smith-common** (`common/trace/`) and is record-shaped — `TraceRecord` in, nothing
+  storage-specific out — so a future backend drops in without reworking the Postgres one; the runtime module
+  holds only the implementations (`trace/JsonlTraceStore`, `trace/TraceRecorder`, `trace/TraceRecordJson`).
 - The trace-directory contract did not change when the database option arrived: the boot's environment names
   the directory and `ServedRunConfiguration` is the one place that reads it.
 - Readers skip corrupt lines and report them rather than failing the read.
@@ -269,9 +270,10 @@ The runtime is a long-lived web application. `SmithRuntimeApplication.main` read
 | `GET /api/v1/platform-info`, with its `/agents`, `/goals`, `/actions`, `/conditions`, `/models` and `/tool-groups` | what the booted platform has deployed |
 | `GET /api/v1/process/{id}`, `DELETE /api/v1/process/{id}`, `GET /events/process/{id}` | the platform's own process status, kill and event stream, each gated by its `embabel.agent.platform.rest.process-*-enabled` property and present unless one is turned off |
 
-Those rows are not this module's code: they come from `com.embabel.agent:embabel-agent-webmvc`, named on this
-pom because the compose health check, `docker/smoke.sh` and the CI native probe ask those paths of a compiled
-image. A dependency on this module therefore hands the whole table to any servlet host that takes it,
+Those rows are not this module's code: they come from `com.embabel.agent:embabel-agent-webmvc`, which the
+`embabel-agent-starter-webmvc` this pom names pulls in transitively, because the compose health check,
+`docker/smoke.sh` and the CI native probe ask those paths of a compiled image. A dependency on this module
+therefore hands the whole table to any servlet host that takes it,
 `embabel-smith-studio` among them, and nothing here withdraws it — the `process-*-enabled` switches, all three
 on unless a host turns one off, are the only lever a dependent has.
 
@@ -372,6 +374,40 @@ trace file directly, which is what both operations are built on.
 | No card signing (§8.4) | non-goal, for the same reason as the absence of authentication: a local development surface. The served card carries no `securitySchemes` and no `security` |
 | `tasks/cancel` never stops a run — it returns the task in the state it is in, with a status message saying it was not cancelled | the trace record is written after the run returns, so every task the store knows about is already terminal; a real in-flight cancel needs the run made durable first, which is a different change |
 
+## A2UI surface
+
+The runtime stays surfaceless: it owns no browser-facing endpoint of its own. The browser surface is
+`embabel-smith-runtime-a2ui`, a module that depends on this one for the engine and runs it in-process. It
+serves one page and three endpoints — `GET /api/run`, `POST /api/action` and `GET /api/goals` — from a
+single origin, so the page and its requests are same-origin and need no cross-origin configuration and no
+second service; the module's own code registers exactly those endpoints, pinned by
+`ServesNothingBeyondTheSurfaceIT`. `GET /api/goals` offers only the goals this deployment would accept:
+each pack passes the same lifecycle and tier checks a run applies, so the surface never offers a goal its
+own run would refuse.
+
+- It binds port **18029** by default (`SERVER_PORT` overrides) — a known-free port, distinct from the A2A
+  surface's 18090.
+- It carries **no authentication and no TLS**, so anyone who can reach the port can start a real run and pay
+  for its model calls — the same development posture as the A2A surface. Exposure stays a deployment
+  decision; the module does not widen it on its own.
+- The source and the tier are the boot's environment (`SMITH_A2UI_SOURCE`, `SMITH_A2UI_TRUST_TIER`, default
+  `HIGH`); the goal and the input are per request, on the run endpoint's query. The surface's traces land
+  under the module's `target/`, not the shared `~/.smith` default — a surface run is evidence for this
+  module, not a record of the machine's runs.
+- Rendering a run adds no model call of its own: the emitter is a pure function of the run's trace record
+  and the pack's presentation declaration, so the surface costs nothing beyond the run it renders — and one
+  run rendered twice presents byte-identical messages.
+- One surface renders a run of **any** installed pack: no pack contributes interface code of its own, and a
+  pack that joins the source renders with no change to the surface. A rendering is built from the approved
+  component set alone — the official `@a2ui/lit` and `@a2ui/web_core` renderers at 0.17.0, unmodified — so
+  an unmodified generic renderer presents the run; content the set cannot express is presented with an
+  approved component rather than by naming one outside it. A run that produced nothing renders as a refusal
+  carrying its reason — a tier or lifecycle block states it was blocked and why, a mid-run failure shows
+  which steps ran, which one failed and the failure reason, a run that found no goal states that outcome —
+  never as an empty or successful result.
+
+The declaration the surface renders and the flows it owns: [`presentation-declaration.md`](presentation-declaration.md).
+
 ## Model endpoint
 
 The endpoint is pluggable and env-driven (`OPENAI_CUSTOM_*`). **The runtime applies no endpoint gate**:
@@ -388,13 +424,13 @@ value. The model-touching cases are endpoint-gated.
 
 ## Evidence
 
-- Unmet preconditions, bounds, and the offline pack cases — `RuntimeCoreTest`
-  (`unmetPreconditionsFailNamingTheUnmetPrecondition`, with the `unreachable` pack), `RunBoundsTest`,
-  `SkillFirstPackOfflineTest`. No test is named in the source for the duplicate-exported-goal error or for
+- Unmet preconditions, bounds, and the offline pack cases — `RuntimeCoreIT`
+  (`unmetPreconditionsFailNamingTheUnmetPrecondition`, with the `unreachable` pack), `RunBoundsIT`,
+  `SkillFirstPackOfflineIT`. No test is named in the source for the duplicate-exported-goal error or for
   `GoalNotFoundException`; both are named by the classes that throw them.
-- Planner report line — `core/PlannerReportTest`. Reach invariance across the four `PlannerType` values, and
-  the `.withPlannerType` mutation control — `core/PlannerReachInvarianceTest`.
-- Re-plan and retry note lines, and the fan-out control listener — `RePlanEventRecordingTest`. **Live-only:**
+- Planner report line — `core/PlannerReportIT`. Reach invariance across the four `PlannerType` values, and
+  the `.withPlannerType` mutation control — `core/PlannerReachInvarianceIT`.
+- Re-plan and retry note lines, and the fan-out control listener — `RePlanEventRecordingIT`. **Live-only:**
   that a *real* re-plan request reaches the listener end to end — nothing offline asks for one, since it takes
   a model choosing to call a replanning tool, so the offline case hands the listener the event and a counting
   listener settles the channel's liveness. The retry line needs no such help: a run against an endpoint that
@@ -417,21 +453,21 @@ value. The model-touching cases are endpoint-gated.
   actions of 1 reached`) — **live-only**, one run that executed one action and stopped there. That *which*
   bound ended a run is authored in `core/RunBounds`, not read from the status code.
 - That the event-listener fan-out is live in a booted platform, and the `@Import` registration —
-  `RePlanEventRecordingTest`'s counting listener.
+  `RePlanEventRecordingIT`'s counting listener.
 - Script output cap and its placement — `ScriptOutputCapTest`. Script surface and engine wiring —
   [`skill-scripts.md`](skill-scripts.md) §Evidence.
 - A2A deviations, each posted over HTTP and asserted as answered:
-  - `tasks/list` not served — `A2aEndpointOverHttpTest.aMethodTheFacadeDoesNotDispatchIsAFiftyHundredRatherThanAProtocolErrorCode`
-  - `historyLength` required on `tasks/get` — `A2aEndpointOverHttpTest.omittingThePrimitiveBackedHistoryLengthFailsInsideTheFacadeBeforeTheHandlerRuns`
-  - an unrouted method answers 500 rather than a §9.5 error code — `A2aDeviationRecordTest.aMethodTheFacadeDoesNotRouteAnswersHttp500RatherThanASection9Point5ErrorCode`
-  - discovery at the 0.3 `/.well-known/agent.json` path — `A2aAgentCardTest.discoveryIsServedAtTheLibrarysWellKnownAgentJsonPathNotTheSpecificationSection8Point2AgentCardJsonPath`
-  - no push-notification configuration, and the protocol version and defaults the card carries — `A2aAgentCardTest.theCardDocumentCarriesTheProtocolVersionAndDefaultsTheLibraryIsKnownFor`
-  - no `SubscribeToTask` / `tasks/resubscribe` — `A2aDeviationRecordTest.taskResubscriptionIsNotServed`
-  - no extended agent card — `A2aDeviationRecordTest.theExtendedAgentCardMethodIsNotServed`
-  - no card signing, no `securitySchemes`, no `security` — `A2aDeviationRecordTest.theCardDeclaresNoSecuritySchemes`
-  - `tasks/cancel` never stops a run — `A2aEndpointOverHttpTest.cancellingAFinishedTaskRefusesOverTheWire`
-- The library's own A2A auto-configuration stays excluded inside the runtime — `A2aSurfaceDisabledByDefaultTest`;
-  on the studio host — `NoA2aEndpointTest`, `A2aEndpointWhenEnabledTest`.
+  - `tasks/list` not served — `A2aEndpointOverHttpIT.aMethodTheFacadeDoesNotDispatchIsAFiftyHundredRatherThanAProtocolErrorCode`
+  - `historyLength` required on `tasks/get` — `A2aEndpointOverHttpIT.omittingThePrimitiveBackedHistoryLengthFailsInsideTheFacadeBeforeTheHandlerRuns`
+  - an unrouted method answers 500 rather than a §9.5 error code — `A2aDeviationRecordIT.aMethodTheFacadeDoesNotRouteAnswersHttp500RatherThanASection9Point5ErrorCode`
+  - discovery at the 0.3 `/.well-known/agent.json` path — `A2aAgentCardIT.discoveryIsServedAtTheLibrarysWellKnownAgentJsonPathNotTheSpecificationSection8Point2AgentCardJsonPath`
+  - no push-notification configuration, and the protocol version and defaults the card carries — `A2aAgentCardIT.theCardDocumentCarriesTheProtocolVersionAndDefaultsTheLibraryIsKnownFor`
+  - no `SubscribeToTask` / `tasks/resubscribe` — `A2aDeviationRecordIT.taskResubscriptionIsNotServed`
+  - no extended agent card — `A2aDeviationRecordIT.theExtendedAgentCardMethodIsNotServed`
+  - no card signing, no `securitySchemes`, no `security` — `A2aDeviationRecordIT.theCardDeclaresNoSecuritySchemes`
+  - `tasks/cancel` never stops a run — `A2aEndpointOverHttpIT.cancellingAFinishedTaskRefusesOverTheWire`
+- The library's own A2A auto-configuration stays excluded inside the runtime — `A2aSurfaceDisabledByDefaultIT`;
+  on the studio host — `NoA2aEndpointIT`, `A2aEndpointWhenEnabledIT`.
 - The callable names a skill's tools reach the model under are pinned by test; the validator's refusals of
   unresolvable and unbuildable references are pinned in
   [`spec-format.md`](spec-format.md) §Evidence. No test is named in the source for the container naming
@@ -504,3 +540,8 @@ value. The model-touching cases are endpoint-gated.
   without printed the empty-source line.
 - Whether the tier gate should consider only the planned steps — open,
   [`../evidence/backlog.md`](../evidence/backlog.md).
+- The A2UI surface's contracts — one surface over any pack, the refusal renderings, the byte-identical
+  re-render, the no-model-call emitter, the approved-catalog check, the offering filter and the same-origin
+  serving — pinned by `A2uiEmitterTest`, `ActionStartsANewRunIT`,
+  `SurfaceOffersOnlyWhatARunWouldAcceptTest`, `SurfaceIsServedSameOriginIT` and
+  `ServesNothingBeyondTheSurfaceIT` in `prod/embabel-smith-runtime-a2ui`.

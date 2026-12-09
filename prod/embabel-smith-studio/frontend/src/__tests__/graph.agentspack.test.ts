@@ -1,0 +1,126 @@
+// SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+/**
+ * The agents-pack DTO -> multi-agent canvas mapping, exercised as a pure function on a hand-built
+ * agents-pack: one agent node per member, PLAN edges wiring each agent to its steps, the hand-off
+ * type shared across the agent boundary as a single node, and each goal hanging off its output type.
+ */
+
+import { describe, expect, it } from 'vitest'
+
+import type { ComposeAgentsPack } from '../compose/model'
+import { agentsPackToGraph } from '../workspace/graph'
+import type { SmithEdge, SmithNode } from '../workspace/model'
+
+type Graph = { nodes: SmithNode[]; edges: SmithEdge[] }
+
+/** A two-agent pack: survey maps the repo, change patches it. RepoMap is the type they hand off. */
+function agentsPack(): ComposeAgentsPack {
+  return {
+    manifest: { process: 'coding', version: '1.0.0', agents: ['survey', 'change'] },
+    agents: [
+      {
+        manifest: { name: 'survey', version: '1.0.0', defaultPlanner: 'GOAP' },
+        goal: { stepType: 'goal', name: 'surveyed', description: '', outputTypeName: 'RepoMap', export: true },
+        steps: [
+          {
+            stepType: 'action',
+            name: 'locate',
+            description: 'Maps the repo.',
+            inputTypeNames: ['UserInput'],
+            outputTypeName: 'RepoMap',
+            prompt: 'map {{userInput.content}}',
+            toolGroups: ['file'],
+            references: ['repo-map'],
+          },
+        ],
+        types: [{ name: 'RepoMap', description: 'The repo map.' }],
+      },
+      {
+        manifest: { name: 'change', version: '1.0.0' },
+        goal: { stepType: 'goal', name: 'changed', description: '', outputTypeName: 'ChangeSet', export: true },
+        steps: [
+          {
+            stepType: 'action',
+            name: 'patch',
+            description: 'Patches the files.',
+            inputTypeNames: ['RepoMap'],
+            outputTypeName: 'ChangeSet',
+            prompt: 'patch it',
+            toolGroups: [],
+          },
+        ],
+        types: [{ name: 'ChangeSet', description: '' }],
+      },
+    ],
+  }
+}
+
+function nodeOf(g: Graph, id: string): SmithNode {
+  const found = g.nodes.find((n) => n.id === id)
+  if (!found) throw new Error(`no node ${id}; graph has ${g.nodes.map((n) => n.id).join(', ')}`)
+  return found
+}
+
+function connected(g: Graph, source: string, sourceHandle: string, target: string, targetHandle: string): boolean {
+  return g.edges.some(
+    (e) => e.source === source && e.sourceHandle === sourceHandle && e.target === target && e.targetHandle === targetHandle,
+  )
+}
+
+describe('agentsPackToGraph', () => {
+  it('draws one agent node per member and namespaces each step by its agent', () => {
+    const g = agentsPackToGraph(agentsPack())
+    const ids = g.nodes.map((n) => n.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(nodeOf(g, 'agent:survey').data.kind).toBe('agent')
+    expect(nodeOf(g, 'agent:change').data.kind).toBe('agent')
+    expect(nodeOf(g, 'agent:survey').data.out).toEqual([{ id: 'out:plan', label: 'plan', kind: 'PLAN' }])
+    expect(g.nodes.filter((n) => n.id.startsWith('step:')).map((n) => n.id)).toEqual([
+      'step:survey:locate',
+      'step:change:patch',
+    ])
+  })
+
+  it('gives each step an in:plan port and wires its agent with a dashed PLAN edge', () => {
+    const g = agentsPackToGraph(agentsPack())
+    expect(nodeOf(g, 'step:survey:locate').data.in[0]).toEqual({ id: 'in:plan', label: 'plan', kind: 'PLAN' })
+    expect(connected(g, 'agent:survey', 'out:plan', 'step:survey:locate', 'in:plan')).toBe(true)
+    expect(connected(g, 'agent:change', 'out:plan', 'step:change:patch', 'in:plan')).toBe(true)
+    const planEdge = g.edges.find((e) => e.source === 'agent:survey' && e.sourceHandle === 'out:plan')
+    expect(planEdge?.dashed).toBe(true)
+  })
+
+  it('shares the hand-off type across the agent boundary as one node', () => {
+    const g = agentsPackToGraph(agentsPack())
+    expect(g.nodes.filter((n) => n.id === 'type:RepoMap').length).toBe(1)
+    expect(connected(g, 'step:survey:locate', 'out:RepoMap', 'type:RepoMap', 'in:RepoMap')).toBe(true)
+    expect(connected(g, 'type:RepoMap', 'out:RepoMap', 'step:change:patch', 'in:RepoMap')).toBe(true)
+  })
+
+  it('hangs each goal off the type node that carries its output type', () => {
+    const g = agentsPackToGraph(agentsPack())
+    expect(connected(g, 'type:RepoMap', 'out:RepoMap', 'goal:surveyed', 'in:RepoMap')).toBe(true)
+    expect(connected(g, 'type:ChangeSet', 'out:ChangeSet', 'goal:changed', 'in:ChangeSet')).toBe(true)
+  })
+
+  it('draws the skill and the entry type, and lays every node out in one pass', () => {
+    const g = agentsPackToGraph(agentsPack())
+    expect(nodeOf(g, 'skill:repo-map').data.kind).toBe('skill')
+    expect(connected(g, 'skill:repo-map', 'out:ref', 'step:survey:locate', 'in:refs')).toBe(true)
+    expect(nodeOf(g, 'type:UserInput').data.kind).toBe('entry')
+    expect(g.nodes.every((n) => n.position !== undefined)).toBe(true)
+    expect(g.nodes.some((n) => n.position.x !== 0 || n.position.y !== 0)).toBe(true)
+  })
+
+  it('renders a one-agent agents-pack as the flat baseline', () => {
+    const pack = agentsPack()
+    pack.agents = [pack.agents[0]]
+    const g = agentsPackToGraph(pack)
+    expect(nodeOf(g, 'agent:survey').data.kind).toBe('agent')
+    expect(connected(g, 'agent:survey', 'out:plan', 'step:survey:locate', 'in:plan')).toBe(true)
+    expect(connected(g, 'type:RepoMap', 'out:RepoMap', 'goal:surveyed', 'in:RepoMap')).toBe(true)
+    expect(connected(g, 'type:RepoMap', 'out:RepoMap', 'step:change:patch', 'in:RepoMap')).toBe(false)
+  })
+})

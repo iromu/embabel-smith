@@ -1,0 +1,8 @@
+name: SlideDeck
+description: "Domain object for a Markdown slide deck"
+ownProperties:
+  - name: deck
+    type: string
+    description: "Raw content of the deck, in Markdown MARP format"
+parents: []
+creationPermitted: true

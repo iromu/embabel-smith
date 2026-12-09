@@ -1,0 +1,8 @@
+name: Participants
+description: "The researched participants of the meeting"
+ownProperties:
+  - name: profiles
+    type: string
+    description: "One line per participant, each carrying the name, the email where found, and the writeup of what the research found"
+parents: []
+creationPermitted: true

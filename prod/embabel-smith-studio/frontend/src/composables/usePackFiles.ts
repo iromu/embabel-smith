@@ -21,7 +21,7 @@
 import { computed, ref } from 'vue'
 
 import { downloadPackZip, savePack, uploadPackFiles } from '../api/client'
-import { loadedPack, loadPackGraph } from '../workspace/graph'
+import { loadedPack, loadAgentsPackGraph, loadPackGraph } from '../workspace/graph'
 import { errorMessage } from '../workspace/errors'
 import { buildUploadForm } from '../workspace/upload'
 import { goalOf, goals, liveError, loadRuns, loadStoredPacks } from './useStudioData'
@@ -69,6 +69,25 @@ export async function openStoredPack(name: string): Promise<Report> {
     goals.value = goal ? [goal] : []
     void loadRuns(name)
     return { tone: 'positive', message: 'Opened from the database', caption: goal ? `${name} · goal ${goal}` : name }
+  } finally {
+    busy.value = ''
+  }
+}
+
+/**
+ * The agents-pack stored under `name` becomes the workspace: its members and their hand-offs drawn
+ * as one multi-agent canvas. An agents-pack exports no single goal the Run pane reads, so the goal
+ * list is cleared rather than left holding the previous pack's.
+ */
+export async function openStoredAgentsPack(name: string): Promise<Report> {
+  busy.value = 'open'
+  try {
+    if (!(await loadAgentsPackGraph(name))) {
+      return { tone: 'negative', message: `Could not open ${name}`, caption: liveError.value ?? 'The store returned no agents-pack.' }
+    }
+    goals.value = []
+    void loadRuns(name)
+    return { tone: 'positive', message: 'Opened agents-pack from the database', caption: name }
   } finally {
     busy.value = ''
   }
@@ -145,7 +164,8 @@ export async function importFromFolder(files: File[]): Promise<Report> {
     const failed = res.failed ?? []
     await loadStoredPacks()
     if (imported.length) {
-      await openStoredPack(imported[0].name)
+      const first = imported[0]
+      await (first.agentsPack ? openStoredAgentsPack(first.name) : openStoredPack(first.name))
       const names = imported.map((p) => p.name).join(', ')
       if (!failed.length) {
         return { tone: 'positive', message: `Imported ${imported.length} agent${imported.length === 1 ? '' : 's'}`, caption: names }

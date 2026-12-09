@@ -1,0 +1,8 @@
+name: MeetingStrategy
+description: "The strategy for the meeting itself"
+ownProperties:
+  - name: strategy
+    type: string
+    description: "Complete report with a list of key talking points and strategic questions to ask, to help achieve the meeting's objective"
+parents: []
+creationPermitted: true

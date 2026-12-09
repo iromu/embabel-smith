@@ -14,6 +14,7 @@ source_paths:
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/StepSpecAssembler.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/PackSkills.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/ScriptEngineConfig.java"
+  - "prod/embabel-smith-skill-scripts/src/main/java/com/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/RecordingScriptExecutionEngine.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/ScriptCallLog.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/ServedRunConfiguration.java"
@@ -23,7 +24,7 @@ source_paths:
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/RePlanEventConfiguration.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/guardrails/PromptInjectionGuardRail.java"
   - "prod/embabel-smith-runtime/pom.xml"
-  - "prod/embabel-smith-runtime/src/test/java/com/embabel/smith/runtime/core/ResolvedToolGroupsTest.java"
+  - "prod/embabel-smith-runtime/src/test/java/com/embabel/smith/runtime/core/ResolvedToolGroupsIT.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/remote/RemoteActionBridge.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/remote/RemoteBridges.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/remote/RemoteBridge.java"
@@ -33,15 +34,15 @@ source_paths:
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/eval/StepSpecAssembler.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/RunController.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/RemoteController.java"
-  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/NoA2aEndpointTest.java"
-  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/A2aEndpointWhenEnabledTest.java"
+  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/NoA2aEndpointIT.java"
+  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/A2aEndpointWhenEnabledIT.java"
   - "docs/architecture/runtime.md"
   - "docs/architecture/modules.md"
   - "docs/architecture/trust-and-lifecycle.md"
   - "prod/embabel-smith-runtime/src/main/resources/application.yml"
   - "smith-common/src/main/java/com/embabel/smith/common/trace/TraceRecord.java"
   - "prod/embabel-smith-runtime/README.md"
-updated_at: "2026-12-04"
+updated_at: "2026-12-09"
 ---
 
 # The smith runtime product
@@ -85,7 +86,7 @@ tool groups the configured tier does not allow ([[trust-tiers]]). What resolves 
 consulted, is narrower than the addon list: the edge to `embabel-smith-tools-coding` is declared
 `provided` (`prod/embabel-smith-runtime/pom.xml:47`), and the measured answer for an untouched boot is that
 `file` and `math` resolve and nothing else does — `shell` included, because the addon registers its
-process-spawning group only when an operator asks for it. `core/ResolvedToolGroupsTest` (`:45-50`) pins
+process-spawning group only when an operator asks for it. `core/ResolvedToolGroupsIT` (`:45-50`) pins
 that per-role answer as behaviour rather than as a list of properties.
 
 The model endpoint is env-driven, as in the POCs ([[model-endpoint]]), and **the
@@ -125,7 +126,7 @@ than record a preference.
 The platform introspection endpoints named above are a **declared dependency**, not a side effect:
 `embabel-agent-starter-webmvc` (`prod/embabel-smith-runtime/pom.xml:113`) plus `spring-boot-starter-web`
 bring them, and nothing in `src/main` writes a controller, so a dropped declaration is invisible to a
-compile and shows up only as a 404. `web/PlatformEndpointsTest` closes that: it reads the introspection
+compile and shows up only as a 404. `web/PlatformEndpointsIT` closes that: it reads the introspection
 paths by their answers, and the process status/kill/SSE trio by the registered handler mappings — a 404
 from `/api/v1/process/x` carries the same body an unmapped path does, so a status code cannot prove the
 controller is on the host.
@@ -145,9 +146,11 @@ the caller rather than recorded on the process, so `run()` converts them into a 
 The service's API grew with the config it now reads. Alongside the older forms it takes constructors
 accepting a `SkillScriptExecutionEngine`, a `Budget` and a `RunPosture.Configured` — the engine the host
 chose for skill scripts, the run's bounds, and the guardrail classes this boot named. `RunResult` (nested
-in `AgentSpecRunService`) carries a fifth component, `notes`: the lines ingest has to state — a refused
-skill folder, a reference that did not resolve — which a caller otherwise never sees because they belong to
-neither the output nor the error. `core/RunOutcome` carries
+in `AgentSpecRunService`) carries a fifth component, `notes` — the lines ingest has to state, a refused
+skill folder or a reference that did not resolve, which a caller otherwise never sees because they belong
+to neither the output nor the error — and a sixth, `presentation`: the pack's presentation declaration
+for the goal that ran, `null` when no installed pack exports it, which the A2UI surface renders
+([[a2ui-surface]]). `core/RunOutcome` carries
 `plannerChoice` — the planner that ran and the setting that won. Each run also prints a posture block to
 stderr prefixed `[smith]` before it executes, so the knobs in force are on the console and not only in the
 trace file someone has to open later.
@@ -155,7 +158,8 @@ trace file someone has to open later.
 Every run attempt emits a trace — including ones that fail *before* resolution or ingestion (bad
 source URI, ingestion error, ambiguous goal selection): the record carries the source URI with
 `pack` null. And a trace-write failure never changes the run's result — tracing observes, never
-intervenes (the record is simply dropped).
+intervenes: the record is dropped, but the caught failure is logged at WARN with its stack trace, so a
+missing record still leaves evidence of why.
 
 ## The lifecycle gate
 
@@ -243,7 +247,9 @@ Every run appends one JSON object (one line) to the trace store: `runId`, `times
 durationMs, a 500-char `outputExcerpt`), `success`, `error`, and `outputExcerpt`. `pack` is `null`
 when the goal was not found; `steps` is empty when the run never executed (tier block, goal not
 found, no plan). Readers are corrupt-line-tolerant — a malformed line is skipped and reported, not
-fatal.
+fatal. A record that cannot be written leaves the run's outcome unchanged, but the caught failure is
+logged at WARN with its stack trace, so a run whose record went missing still leaves evidence of why
+(`AgentSpecRunService`).
 
 The store is an SPI, and the seam does **not** live here: `TraceRecord` (a record) and `TraceStore`
 (an interface) are framework-free types in `smith-common/common/trace/`, which is why the improvement
@@ -300,19 +306,21 @@ A pack's skill may carry `scripts/`, and whether a run can execute one is one bo
 `smith.tools.scripts.engine` (`core/PackSkills.SCRIPT_ENGINE_PROPERTY`), read by
 `core/ScriptEngineConfig` into the platform's own engine. Unset means `none`, which is Embabel's default
 behaviour — the scripts are listed as text and offered as no tool — and the run says so and names the
-switch rather than leaving the absence to be mistaken for a tier refusal. The other three values are
-`process`, `docker` and `podman`, mapped to the three engines `embabel-agent-skills` ships; nothing reads
-a class name from configuration, and a fifth value is refused at start-up rather than read as `none`.
-Note that `process` spawns the host's `node`, so a served run's JavaScript executes outside the JVM
-unless the builder's in-JVM GraalJS engine is the one installed — that one is the builder's bean, behind
-`smith.builder.skill-scripts.enabled`, and the runtime does not select it
+switch rather than leaving the absence to be mistaken for a tier refusal. The other four values are
+`process`, `docker` and `podman` — the three engines `embabel-agent-skills` ships — and `graaljs`; nothing
+reads a class name from configuration, and a sixth value is refused at start-up rather than read as
+`none`. Note that `process` spawns the host's `node`, so a served run's JavaScript executes outside the
+JVM. `graaljs` is the in-JVM arm: it builds the shared module's engine
+(`prod/embabel-smith-skill-scripts` — the same `GraalJsSkillScriptExecutionEngine` the builder publishes
+under `smith.builder.skill-scripts.enabled`), and its `fetch` is installed only when
+`smith.tools.scripts.fetch-domains` is a non-empty list — a blank list defines no `fetch` at all
 ([[skill-scripts-graaljs]], [[skill-script-javascript]]). The switch is read from the `Environment`
 inside one `@Bean` method rather than gated with `@ConditionalOnProperty`, precisely because a native
 image would freeze a condition at whatever the build saw. Output a script prints is capped by
 `smith.tools.scripts.output-cap` (default 16000 characters), applied by `core/RecordingScriptExecutionEngine`
 — the wrapper that also hands `core/ScriptCallLog` its one line per script call; the platform itself caps
 nothing. Scripts run under a root read as a key rather than as a bound field: `smith.tools.coding.root`
-(`core/ScriptEngineConfig.java:129`), the same property the file tools take their root from. It is read as a
+(`core/ScriptEngineConfig.java:290`), the same property the file tools take their root from. It is read as a
 key because the edge to the coding addon is `provided`, so a host running the runtime without the addon
 still boots and still has one root — its own working directory, which is the rule the addon applies to a
 blank value too.
@@ -325,8 +333,8 @@ answers `/a2a` (on by default — see [[a2a-endpoint]]). It drives the same
 `AgentSpecRunService` over the A2A protocol, so an A2A run is the same run: same tier gate, same planner
 selection, one record in the same JSONL trace — which is also what its `tasks/get` reads. The studio
 declares the same library on its own pom and hosts these classes through its runtime dependency, but
-serves the surface only when a run sets `smith.a2a.enabled` (guarded both ways by `NoA2aEndpointTest`
-and `A2aEndpointWhenEnabledTest`); there is no separate starter any more —
+serves the surface only when a run sets `smith.a2a.enabled` (guarded both ways by `NoA2aEndpointIT`
+and `A2aEndpointWhenEnabledIT`); there is no separate starter any more —
 the surface's classes moved into the runtime, the process that serves runs, so the old
 runtime→starter reactor-cycle constraint no longer applies. The surface
 is an unauthenticated local development endpoint on port 18090, serving five operations over protocol
@@ -334,14 +342,14 @@ is an unauthenticated local development endpoint on port 18090, serving five ope
 
 ## Tests
 
-`RuntimeCoreTest`, `PlannerResolverTest`, `AgentSpecTypeMapperTest`, `StepSpecAssemblerTest`,
-`TrustTierPolicyTest`, `AgentSpecRunServiceTest` (pre-resolution / pre-ingestion
-failures still emit a trace; a trace-write failure leaves the outcome unchanged), and the trace
-tests (`JsonlTraceStoreTest`, `TraceRecordJsonTest`, `TraceRecorderTest`) — offline, using test
-packs under `src/test/resources/test-packs/`. `LiveRunIntegrationTest` is the endpoint-gated live
-run. The script surface is covered by `core/PackSkillsScriptToolTest` (no script tool with the switch
-unset), `core/ScriptEngineConfigTest` (the boot states of `smith.tools.scripts.engine`, and a value that
-is none of the four), `core/ScriptExecutionTest` and `core/ScriptOutputCapTest`. The A2A surface is
-covered over HTTP by `a2a/A2aEndpointOverHttpTest`, `a2a/A2aAgentCardTest` (the card's `protocolVersion`
-and the discovery path it is served at), `a2a/A2aDeviationRecordTest` and
-`a2a/A2aSurfaceDisabledByDefaultTest`.
+`RuntimeCoreIT`, `PlannerResolverTest`, `AgentSpecTypeMapperTest`, `StepSpecAssemblerTest`,
+`TrustTierPolicyTest`, `AgentSpecRunServiceIT` (pre-resolution / pre-ingestion
+failures still emit a trace; a trace-write failure leaves the outcome unchanged and logs the failure at
+WARN), and the trace tests (`JsonlTraceStoreTest`, `TraceRecordJsonTest`, `TraceRecorderIT`) — offline,
+using test packs under `src/test/resources/test-packs/`. `LiveRunIntegrationIT` is the endpoint-gated
+live run. The script surface is covered by `core/PackSkillsScriptToolTest` (no script tool with the
+switch unset), `core/ScriptEngineConfigTest` (the boot states of `smith.tools.scripts.engine`, and a
+value that is none of the five), `core/ScriptExecutionTest` and `core/ScriptOutputCapTest`. The A2A surface is
+covered over HTTP by `a2a/A2aEndpointOverHttpIT`, `a2a/A2aAgentCardIT` (the card's `protocolVersion`
+and the discovery path it is served at), `a2a/A2aDeviationRecordIT` and
+`a2a/A2aSurfaceDisabledByDefaultIT`.

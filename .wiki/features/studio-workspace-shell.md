@@ -16,6 +16,7 @@ source_paths:
   - "prod/embabel-smith-studio/frontend/src/components/ShortcutsMenu.vue"
   - "prod/embabel-smith-studio/frontend/src/components/WorkspaceShell.vue"
   - "prod/embabel-smith-studio/frontend/src/components/FileToolbar.vue"
+  - "prod/embabel-smith-studio/frontend/src/components/ImportPreviewDialog.vue"
   - "prod/embabel-smith-studio/frontend/src/composables/useWorkspace.ts"
   - "prod/embabel-smith-studio/frontend/src/composables/useStudioData.ts"
   - "prod/embabel-smith-studio/frontend/src/composables/usePackFiles.ts"
@@ -23,11 +24,12 @@ source_paths:
   - "prod/embabel-smith-studio/frontend/src/workspace/graph.ts"
   - "prod/embabel-smith-studio/frontend/src/workspace/keys.ts"
   - "prod/embabel-smith-studio/frontend/src/workspace/upload.ts"
+  - "prod/embabel-smith-studio/frontend/src/workspace/importPreview.ts"
   - "prod/embabel-smith-studio/frontend/src/assets/tokens.css"
   - "prod/embabel-smith-studio/frontend/src/assets/global.css"
   - "prod/embabel-smith-studio/frontend/src/assets/shell.css"
   - "prod/embabel-smith-studio/frontend/scripts/layout-contract.mjs"
-updated_at: "2026-12-04"
+updated_at: "2026-12-09"
 ---
 
 # The studio's workspace shell: one frame, canvas first
@@ -51,13 +53,26 @@ settings drawer hanging off a nav drawer became header and status-bar controls, 
 to open to find out whether a model endpoint is configured tells you nothing until you open it.
 
 **The header's file cluster.** Import, open from the database, save and export sit in
-`components/FileToolbar.vue` (import `:17`, open-from-DB `:21-38`, save `:41`, export `:48`). The work is
-in `composables/usePackFiles.ts` (`openStoredPack:62`, `saveLoadedPack:78`, `exportLoadedPack:101`,
-`importFromFolder:139`), and `workspace/upload.ts:31` (`buildUploadForm`) assembles the multipart body the
+`components/FileToolbar.vue` (import `:17`, open-from-DB `:21-48`, save `:51`, export `:58`). The work is
+in `composables/usePackFiles.ts` (`openStoredPack:62`, `saveLoadedPack:97`, `exportLoadedPack:120`,
+`importFromFolder:158`), and `workspace/upload.ts:31` (`buildUploadForm`) assembles the multipart body the
 upload route expects. The convention the cluster holds to: an action returns what to say rather than
 saying it, and the toolbar renders a result rather than computing one.
 
-Two behaviours are deliberate, and both came out of the parity work against the prototype:
+**Import opens a preview; it does not upload** (`508d3c2`, `376bf95`). Picking a folder — the same
+`webkitdirectory` input — opens `components/ImportPreviewDialog.vue`, and nothing is stored until Import
+is pressed in it. The routing the preview shows is computed by `workspace/importPreview.ts`, pure (no Vue,
+no fetch) and mirroring the upload endpoint exactly: a directory holding `process.yml` directly is an
+agents-pack; one holding `manifest.yml` directly is a single agent — unless it sits under an agents-pack,
+because a pack's members import with it and never on their own (`process.yml` wins over `manifest.yml` in
+the same folder). The dialog shows the folder's tree with those two marks, and a right-hand
+**"What will be created"** panel: every agents-pack with its member list, every standalone agent wearing
+its manifest's declared `name:` beside a step count (the `.yml`/`.yaml` files under `steps/`, the same
+list the backend's reader counts) and a has-skills marker. A pick whose specs are still being read when a
+newer pick lands is discarded, so the dialog can only ever describe the last pick; a folder with no agent
+specs disables Import. Covered by `shell.file.toolbar.component.test.ts` and `import.preview.test.ts`.
+
+Two more behaviours are deliberate, and both came out of the parity work against the prototype:
 
 - **A metric appears only when the API supplies it.** The prototype's simulated run manufactured token
   and cost figures, so its panels always printed them; the app shows a figure only when the backend

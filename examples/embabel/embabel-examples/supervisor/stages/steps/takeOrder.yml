@@ -1,0 +1,9 @@
+stepType: action
+name: takeOrder
+description: "Take the food order from the user's request"
+inputTypeNames:
+  - UserInput
+outputTypeName: Order
+prompt: |
+  From the following user input, take a food order
+  User input: {{userInput}}

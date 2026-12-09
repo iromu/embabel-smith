@@ -120,9 +120,9 @@ a step receives unasked. With no property set, this boot answers two roles:
 out of `embabel-smith-studio`, which reaches the runtime as a dependency and so resolves neither
 role, while the repackaged executable jar still carries it in `BOOT-INF/lib` — so the process that
 serves runs is the one product process that registers `file`
-(`CodingToolGroupsOnThisBootTest` here, `CodingToolGroupsAbsentTest` for the studio). `math`
+(`CodingToolGroupsOnThisBootIT` here, `CodingToolGroupsAbsentIT` for the studio). `math`
 is there because `spring-ai-starter-mcp-client` arrives with `embabel-agent-api` and upstream gates
-that bean on nothing further. `ResolvedToolGroupsTest` pins the pair as `[file, math]` rather than
+that bean on nothing further. `ResolvedToolGroupsIT` pins the pair as `[file, math]` rather than
 describing it, because "the runtime ships no tools by default" is the sentence most likely to be
 written and least likely to be true.
 

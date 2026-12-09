@@ -770,6 +770,7 @@
             <q-input
               v-model="simInput"
               label="Sample input (bound to UserInput)"
+              :placeholder="simPlaceholder"
               outlined
               data-test="pw-sim-input"
             />
@@ -1364,6 +1365,8 @@ function removeInputType(t: string) {
 const simulating = ref(false)
 const simResult = ref<SimulateResponse | null>(null)
 const simInput = ref('')
+/** The ghost for the sim input: the loaded or generated pack's declared sample UserInput, when it has one. */
+const simPlaceholder = ref<string | undefined>(undefined)
 function simStatus(name: string): string {
   if (!simResult.value) return ''
   const s = simResult.value.steps.find((x) => x.name === name)
@@ -1502,6 +1505,7 @@ async function doGenerate() {
       nodes.value = n
       edges.value = e
       selected.value = null
+      simPlaceholder.value = res.pack.manifest?.sampleInput
       fitWhenMeasured()
     }
   } catch (e) {
@@ -1584,6 +1588,7 @@ async function doLoadStored(name: string) {
     nodes.value = n
     edges.value = e
     selected.value = null
+    simPlaceholder.value = res.pack.manifest?.sampleInput
     fitWhenMeasured()
   } catch (e) {
     saveError.value = errorMessage(e)

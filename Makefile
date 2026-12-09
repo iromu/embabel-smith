@@ -19,26 +19,24 @@ help: ## List targets
 build: ## Compile the default reactor (POCs: POC=1), skip tests
 	$(MVN) $(POC_FLAG) -q compile -DskipTests
 
-test: ## Run all tests, live group excluded (POCs: POC=1)
+# The split is physical, not nominal: surefire runs the *Test units (no endpoint, no model),
+# failsafe runs the *IT integration tests at the integration-test phase, and `mvn verify` runs
+# both. Tests that need a real model endpoint carry @Tag("live") and are *IT integration tests;
+# the root pom excludes the group by default, so `make test` is green with no endpoint
+# configured. The group is enabled only through the `live` Maven profile, which clears the
+# exclusion and selects the group together — activating the profile alone is the opt-in, so a
+# bare `mvn -Plive verify` behaves exactly like `make test-live`.
+test: ## Run all offline tests — units + integration, live group excluded (POCs: POC=1)
 	@[ -f "$$HOME/.config/env/llm.env" ] && . "$$HOME/.config/env/llm.env" && export OPENAI_CUSTOM_BASE_URL OPENAI_CUSTOM_API_KEY OPENAI_CUSTOM_MODELS OPENAI_API_KEY ANTHROPIC_API_KEY EMBABEL_MODELS_DEFAULT_LLM; \
-	$(MVN) $(POC_FLAG) test
+	$(MVN) $(POC_FLAG) verify
 
-# Tests that need a real model endpoint carry @Tag("live"), and the root pom excludes that group
-# through the overridable `test.excludedGroups` property (default `live`), so `make test` is green
-# with no endpoint configured.
-#
-# TRAP: `mvn test -Dgroups=live` alone selects NOTHING. Surefire applies the selection and the
-# exclusion together, and the default exclusion still says "exclude live". Opting in therefore has
-# to clear the exclusion as well as ask for the group — the two flags below, in that pair, are the
-# only supported invocation. `make test-live` is the documented entry point; the identical pair on a
-# bare `./mvnw test` works the same way.
 test-live: ## Run ONLY the live, endpoint-driven tests (needs ~/.config/env/llm.env)
 	@[ -f "$$HOME/.config/env/llm.env" ] && . "$$HOME/.config/env/llm.env" && export OPENAI_CUSTOM_BASE_URL OPENAI_CUSTOM_API_KEY OPENAI_CUSTOM_MODELS OPENAI_API_KEY ANTHROPIC_API_KEY EMBABEL_MODELS_DEFAULT_LLM; \
-	$(MVN) $(POC_FLAG) test -Dtest.excludedGroups= -Dgroups=live
+	$(MVN) $(POC_FLAG) -Plive verify
 
 test-module: ## Test one module + its upstream deps (MODULE=prod/embabel-smith-studio)
 	@[ -f "$$HOME/.config/env/llm.env" ] && . "$$HOME/.config/env/llm.env" && export OPENAI_CUSTOM_BASE_URL OPENAI_CUSTOM_API_KEY OPENAI_CUSTOM_MODELS OPENAI_API_KEY ANTHROPIC_API_KEY EMBABEL_MODELS_DEFAULT_LLM; \
-	$(MVN) $(POC_FLAG) test -pl $(MODULE) -am
+	$(MVN) $(POC_FLAG) verify -pl $(MODULE) -am
 
 lint: ## Style checks on the default reactor: SpringChecks + comment hygiene
 	$(MVN) $(POC_FLAG) checkstyle:check

@@ -18,16 +18,17 @@ import com.embabel.smith.common.model.AgentSpec;
 import com.embabel.smith.common.model.AgentSpecManifest;
 import com.embabel.smith.common.model.DynamicTypeDef;
 import com.embabel.smith.common.model.GoalStepSpec;
+import com.embabel.smith.common.model.Presentation;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * Reads a agent spec directory into an in-memory {@link AgentSpec}.
  *
  * <p>
- * Locates {@code manifest.yml}, {@code goal.yml}, the action steps under {@code steps/}
- * and the intermediate types under {@code types/}. Files that are not
- * {@code .yml}/{@code .yaml} (e.g. the {@code .gitkeep} placed in an empty
- * {@code types/}) are ignored.
+ * Locates {@code manifest.yml}, {@code goal.yml}, the optional {@code a2ui.yml}
+ * presentation declaration, the action steps under {@code steps/} and the intermediate
+ * types under {@code types/}. Files that are not {@code .yml}/{@code .yaml} (e.g. the
+ * {@code .gitkeep} placed in an empty {@code types/}) are ignored.
  *
  * <p>
  * A pack is read from wherever it was placed: {@link #read(Path)} takes one named on the
@@ -43,6 +44,7 @@ public class AgentSpecReader {
 	public AgentSpec read(Path dir) throws IOException {
 		AgentSpecManifest manifest = readYaml(dir.resolve("manifest.yml"), AgentSpecManifest.class);
 		GoalStepSpec goal = readYaml(dir.resolve("goal.yml"), GoalStepSpec.class);
+		Presentation presentation = readOptionalYaml(dir.resolve("a2ui.yml"), Presentation.class);
 
 		List<ActionStepSpec> steps = new ArrayList<>();
 		for (Path file : ymlFiles(dir.resolve("steps"))) {
@@ -54,7 +56,7 @@ public class AgentSpecReader {
 			types.add(readYaml(file, DynamicTypeDef.class));
 		}
 
-		return new AgentSpec(manifest, goal, steps, types);
+		return new AgentSpec(manifest, goal, presentation, steps, types);
 	}
 
 	/**
@@ -87,6 +89,13 @@ public class AgentSpecReader {
 	}
 
 	private <T> T readYaml(Path file, Class<T> type) throws IOException {
+		return this.yaml.readValue(Files.readString(file), type);
+	}
+
+	private <T> T readOptionalYaml(Path file, Class<T> type) throws IOException {
+		if (!Files.isRegularFile(file)) {
+			return null;
+		}
 		return this.yaml.readValue(Files.readString(file), type);
 	}
 

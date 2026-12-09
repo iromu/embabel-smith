@@ -7,9 +7,10 @@ source_paths:
   - "docs/architecture/skill-scripts.md"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/script/GraalJsSkillScriptExecutionEngine.java"
+  - "prod/embabel-smith-skill-scripts/src/main/java/com/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
+  - "prod/embabel-smith-skill-scripts/pom.xml"
+  - "prod/embabel-smith-skill-scripts/src/test/java/com/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngineFetchTest.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/script/ScriptExecutionResults.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/PublishedSkillHost.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/cli/SkillRunCommand.java"
   - "prod/embabel-smith-builder/src/main/resources/prompts/generate_skill.jinja"
@@ -22,22 +23,23 @@ source_paths:
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/ScriptEngineConfig.java"
   - "pom.xml"
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/com/embabel/smith/skillscripts/Es2026Conformance.java"
-updated_at: "2026-12-04"
+updated_at: "2026-12-09"
 ---
 
 # JavaScript for both skill-script hosts
 
 A generated skill may carry `scripts/*.js` beside its `SKILL.md`. Those scripts run in two places: inside the
-builder's own JVM on embedded GraalJS ([[skill-scripts-graaljs]]), and — once a reader copies the published
-folder out — under whatever `node` that reader already has. A script written for only one of the two works
-until it does not: the in-JVM engine has no `require`, and Node has no `args` global. The durable statement
-of the shared surface is `docs/architecture/skill-scripts.md`; this page is its summary and its wiring.
+host JVM on embedded GraalJS — the builder's or the runtime's ([[skill-scripts-graaljs]]) — and — once a
+reader copies the published folder out — under whatever `node` that reader already has. A script written for
+only one of the two works until it does not: the in-JVM engine has no `require`, and Node has no `args`
+global. The durable statement of the shared surface is `docs/architecture/skill-scripts.md`; this page is its
+summary and its wiring.
 
 ## The two hosts
 
 | Host | What it is | What it adds |
 | --- | --- | --- |
-| `GraalJsSkillScriptExecutionEngine` | GraalJS as a Java library inside the builder's JVM — no Node, no container, no GraalVM distribution | `args`, `stdin`, `readFile`, `writeFile`; denies files, environment, network, threads, processes, host classes |
+| `GraalJsSkillScriptExecutionEngine` | GraalJS as a Java library inside the host JVM — no Node, no container, no GraalVM distribution | `args`, `stdin`, `readFile`, `writeFile`; denies files, environment, threads, processes, host classes; adds a sandboxed `fetch` only when the host installed an allowed-domain list |
 | `node` on a reader's machine | the ordinary way to run a `.js` file | `require`, `module`, `__dirname`, `Buffer`, timers, `fetch`, the whole npm ecosystem |
 
 The engine is off by default, and so is every other script host. `SkillScriptEngineConfiguration.ENABLED_PROPERTY`
@@ -47,14 +49,17 @@ language and therefore offers no script tool at all. It is switched on with a JV
 than a CLI flag — `SMITH_JAVA_OPTS=-Dsmith.builder.skill-scripts.enabled=true` — so `--help` cannot show it
 (`docs/architecture/skill-scripts.md`). A *served run* chooses its engine a different way:
 `smith.tools.scripts.engine`, read by the runtime's `core/ScriptEngineConfig`, is `none` when unset and
-otherwise one of `process`, `docker` or `podman` — the three engines `embabel-agent-skills` ships — and a
-value that is none of the four is refused at start-up rather than read as `none`. Whichever of the three
+otherwise one of `process`, `docker`, `podman` — the three engines `embabel-agent-skills` ships — or
+**`graaljs`, which installs the very engine of the table above**: since 2026-12-08 it lives in the shared
+module `prod/embabel-smith-skill-scripts` that builder and runtime both depend on, and the runtime
+selects it like any other value. A value that is none of the five is refused at start-up rather than read
+as `none`, and `graaljs` additionally takes its `fetch` allowlist from
+`smith.tools.scripts.fetch-domains` (comma-separated; unset installs no `fetch`). Whichever of the four
 a served run picks, the engine is confined to the run root the file tools already share
 (`smith.tools.coding.root`), its calls are recorded and its output capped; [[skill-scripts-graaljs]]
 carries that half. Both switches exist for one reason: installing an engine *adds* tools to a run, because
 Embabel offers a script as a callable only
-when an installed engine claims its language. Who installs what, and why the builder's GraalJS engine is
-not among the runtime's four values, is [[skill-scripts-graaljs]]'s.
+when an installed engine claims its language. Who installs what is [[skill-scripts-graaljs]]'s.
 
 So `node` is not merely the reader's hypothetical host — `process` spawns it, which makes the Node column of
 the tables below a live arm of the product rather than a thought experiment. Two further reasons it
@@ -66,8 +71,9 @@ anything above it, and the same file runs on either host.**
 
 ## The surface a script is given
 
-`GraalJsSkillScriptExecutionEngine.PROLOGUE` evaluates a handful of globals into a fresh `Context` before the
-script body. `args` and `stdin` are bound as real guest values — a JS array, not a host-list proxy, so
+`GraalJsSkillScriptExecutionEngine`'s prologue — `BASE_PROLOGUE`, plus `FETCH_PROLOGUE` when the host
+hands it a non-empty allowed-domain list — evaluates a handful of globals into a fresh `Context` before
+the script body. `args` and `stdin` are bound as real guest values — a JS array, not a host-list proxy, so
 `args.join(',')` works — and the rest is defined guest-side, so the only host object reachable from a script
 is its `Bridge`.
 
@@ -87,7 +93,11 @@ Deliberately absent, all of it: `require`, `module`, `__dirname`, `Buffer`, `set
 `AbortController`, `crypto`, `fetch`, `console.table`, `process.cwd`, `process.platform`, `process.stdout`.
 Each is absent because the sandbox denies the capability behind it, not because GraalJS lacks it — the
 `Context` is built with every host capability switched off and `HostAccess.EXPLICIT`, the lockdown
-[[skill-scripts-graaljs]] states item by item. A script that reaches for a denied global fails with a
+[[skill-scripts-graaljs]] states item by item. The one capability the engine can add back is `fetch`,
+sandboxed: a non-empty allowed-domain list installs a guest-side `fetch` whose requests are refused for
+any host outside the list, under a per-request ceiling — while an empty list, what an ordinary build
+installs, defines no `fetch` at all, which a script sees as `typeof fetch !== "function"`
+(`GraalJsSkillScriptExecutionEngineFetchTest`). A script that reaches for a denied global fails with a
 `TypeError` naming it, which the model sees as tool output; nothing puts a Java stack into a prompt.
 
 ### Four budgets
@@ -111,7 +121,8 @@ behaves under Node. Module mode buys syntax, not reach.
 ## The portability surface, measured
 
 Three arms: Node v26.13.1, and GraalJS on the two versions this repository builds with — `25.0.2`, which
-`prod/embabel-smith-builder/pom.xml` pins for the shipped artifact, and `25.4.4.1.1`, the root
+the skill-scripts module's pom pins for the shipped artifact (`prod/embabel-smith-skill-scripts/pom.xml`;
+the builder's and the runtime's poms restate it), and `25.4.4.1.1`, the root
 `graalvm.version` POC 26 measured against. All on Zulu OpenJDK 25 with no GraalVM distribution, which is the
 configuration the engine is designed for. 64 probes over the language and host surface, each executed as one
 unmodified plain-script file under every arm, passing by completing rather than by feature-sniffing.
@@ -132,10 +143,11 @@ Two readings matter more than the rows.
 
 **The ES2026 row is a version accident, not a design.** GraalJS 25.0.2 rejects the option outright —
 `--js.ecmascript-version=2026` fails with *"Supported values are 5 to 16 or 2015 to 2025"* — so on the
-version the shipped builder runs the ceiling is ES2025 and no configuration lifts it. The builder pins that
-version for native-image compatibility (`prod/embabel-smith-builder/pom.xml`); the root property stays at
-25.4.4.1.1 because POC 26 measured its ES2026 claims on that pair and `poc/` is frozen evidence. POC 26's
-14/14 conformance is true of 25.4.4.1.1 and is not true of the artifact that ships.
+version the shipped artifact runs the ceiling is ES2025 and no configuration lifts it. The shipping modules
+pin that version for native-image compatibility
+(`prod/embabel-smith-skill-scripts/pom.xml`, restated in the builder's and the runtime's poms); the root
+property stays at 25.4.4.1.1 because POC 26 measured its ES2026 claims on that pair and `poc/` is frozen
+evidence. POC 26's 14/14 conformance is true of 25.4.4.1.1 and is not true of the artifact that ships.
 
 **Node is not a superset.** Node 26 lacks `Math.sumPrecise`, the headline ES2026 numeric feature, while the
 newer GraalJS has it. There is no host whose feature list can simply be targeted.
@@ -175,7 +187,8 @@ configuration rather than through `SkillRunCommand`, so if the two ever drift th
    tagged templates, private fields, `Map`/`Set` algebra, `BigInt` and `Intl` are inside the shared surface.
 5. **No waiting, no streaming, no children.** `setTimeout` and `setInterval` do not exist in an embedded
    `Context` — GraalVM's own boundary between the `node` launcher and a Java embedding, not this engine's
-   choice — and `fetch`, sockets, subprocesses and threads are denied outright. Promises and `await` work;
+   choice — and sockets, subprocesses and threads are denied outright, while `fetch` is absent unless the
+   host installed an allowed-domain list (an ordinary build installs none). Promises and `await` work;
    anything needing a timer queue does not. Retry with backoff, polling and concurrency are the agent's
    problem. `Date.now()` exists and is the last source of nondeterminism on the surface, which matters
    because the improvement loop compares runs.
@@ -231,13 +244,13 @@ switched on, and without it they are listed as text and never run.
 
 | Thing | Where |
 | --- | --- |
-| the engine | `builder/skill/script/GraalJsSkillScriptExecutionEngine` |
-| enablement | `builder/skill/script/SkillScriptEngineConfiguration`, `smith.builder.skill-scripts.enabled`, off by default, set as a JVM system property (`SMITH_JAVA_OPTS`) |
+| the engine | `skill/script/GraalJsSkillScriptExecutionEngine` in `prod/embabel-smith-skill-scripts` — the shared module the builder and the runtime both depend on |
+| enablement | builder: `builder/skill/script/SkillScriptEngineConfiguration`, `smith.builder.skill-scripts.enabled`, off by default, set as a JVM system property (`SMITH_JAVA_OPTS`); runtime: `core/ScriptEngineConfig`, `smith.tools.scripts.engine`, unset means `none`, `graaljs` selects this engine, `smith.tools.scripts.fetch-domains` is its fetch allowlist |
 | installed via | Embabel's `Skills.withScriptExecutionEngine(engine)` |
-| call sites | `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost` |
+| call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/PackSkills` and `core/PackReferences` over a pack's own skill folders, when `smith.tools.scripts.engine` selects one |
 | what the generator is told | `prompts/generate_skill.jinja` — the surface, *"Write plain ECMAScript against that surface: it runs in the reader's own JVM, not in Node and not in a browser"*, and the `{"path": "scripts/<name>.js"}` contract |
 | the rules around the surface | `docs/architecture/builder.md` states them in prose — a published folder has a host (`skill/PublishedSkillHost`, reached by `cli/SkillRunCommand`), the engine is off by default, a script's reach is stated by the scanner and the sandbox rather than by a tier, and a folder the loader refuses is *named* by `loading()`; `docs/evidence/backlog.md` §Builder — skill scripts carries what still stays open |
-| GraalJS version | `graalvm.polyglot.version` = 25.0.2 in the builder pom and restated in the studio pom (`prod/embabel-smith-studio/pom.xml:31`); root `graalvm.version` = 25.4.4.1.1 |
+| GraalJS version | `graalvm.polyglot.version` = 25.0.2 in the skill-scripts module pom and the builder's, restated in the runtime's and the studio's poms (`prod/embabel-smith-studio/pom.xml:31`); root `graalvm.version` = 25.4.4.1.1 |
 | shipped scripted skill | `prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/` — nothing in `prod/` main names it; the test unpacks it from the classpath |
 | published tier | `security/AgentSpecSecurityScanner` reports `T3_PARTNER` for a skill that ships JavaScript and `T1_COMMUNITY` for the same skill scriptless |
 | the evidence | `poc/poc-26-graaljs-skill-scripts`, `docs/research/04-poc-run-results.md` §7.4 |

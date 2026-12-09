@@ -14,6 +14,9 @@ import com.embabel.smith.studio.rest.dto.ImportPackRequest;
 import com.embabel.smith.studio.rest.dto.ImportPackResponse;
 import com.embabel.smith.studio.rest.dto.SavePackRequest;
 import com.embabel.smith.studio.rest.dto.SavePackResponse;
+import com.embabel.smith.studio.rest.dto.SaveSkillFileRequest;
+import com.embabel.smith.studio.rest.dto.SaveSkillFileResponse;
+import com.embabel.smith.studio.rest.dto.SkillFilesResponse;
 import com.embabel.smith.studio.store.ProcessStore;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -22,6 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -120,6 +124,75 @@ class StoreControllerTest {
 			ImportPackResponse response = controller.importPack(new ImportPackRequest(dir.toString()));
 			assertThat(response.ok()).isTrue();
 			assertThat(response.name()).isEqualTo("ui-verify-pack");
+		}
+
+	}
+
+	@Nested
+	class SkillFiles {
+
+		@Test
+		void returnsThePackStoredSkillFiles() {
+			when(StoreControllerTest.this.store.loadPack("ui-verify-pack")).thenReturn(goalWithOutputType());
+			when(StoreControllerTest.this.store.loadPackFiles("ui-verify-pack"))
+				.thenReturn(Map.of("skills/repo-map/SKILL.md", "# Map"));
+
+			SkillFilesResponse response = controller.skillFiles("ui-verify-pack");
+
+			assertThat(response.ok()).isTrue();
+			assertThat(response.files()).singleElement().satisfies((file) -> {
+				assertThat(file.path()).isEqualTo("skills/repo-map/SKILL.md");
+				assertThat(file.content()).isEqualTo("# Map");
+			});
+		}
+
+		@Test
+		void anUnknownPackFailsWithAStructuredError() {
+			when(StoreControllerTest.this.store.loadPack("nope")).thenReturn(null);
+
+			SkillFilesResponse response = controller.skillFiles("nope");
+
+			assertThat(response.ok()).isFalse();
+			assertThat(response.error()).contains("No saved pack");
+			assertThat(response.files()).isEmpty();
+		}
+
+		@Test
+		void savesAFileUnderTheSkillsFolder() {
+			SaveSkillFileResponse response = controller.saveSkillFile("ui-verify-pack",
+					new SaveSkillFileRequest("skills/repo-map/SKILL.md", "# Edited"));
+
+			assertThat(response.ok()).isTrue();
+			verify(StoreControllerTest.this.store).savePackFile("ui-verify-pack", "skills/repo-map/SKILL.md",
+					"# Edited");
+		}
+
+		@Test
+		void refusesATraversalPathWithoutWriting() {
+			SaveSkillFileResponse response = controller.saveSkillFile("ui-verify-pack",
+					new SaveSkillFileRequest("skills/../../secret.md", "leak"));
+
+			assertThat(response.ok()).isFalse();
+			assertThat(response.error()).contains("skills/");
+			verify(StoreControllerTest.this.store, never()).savePackFile(any(), any(), any());
+		}
+
+		@Test
+		void refusesAnAbsolutePathWithoutWriting() {
+			SaveSkillFileResponse response = controller.saveSkillFile("ui-verify-pack",
+					new SaveSkillFileRequest("/etc/passwd", "leak"));
+
+			assertThat(response.ok()).isFalse();
+			verify(StoreControllerTest.this.store, never()).savePackFile(any(), any(), any());
+		}
+
+		@Test
+		void refusesAPathOutsideTheSkillsFolderWithoutWriting() {
+			SaveSkillFileResponse response = controller.saveSkillFile("ui-verify-pack",
+					new SaveSkillFileRequest("manifest.yml", "overwrite"));
+
+			assertThat(response.ok()).isFalse();
+			verify(StoreControllerTest.this.store, never()).savePackFile(any(), any(), any());
 		}
 
 	}

@@ -75,6 +75,10 @@ export function validateFlow(goal: ComposeGoal | null, steps: ComposeStep[]): st
 export interface ComposePackManifest {
   name: string
   version: string
+  /** The pack's default planner, when its manifest declares one. */
+  defaultPlanner?: string
+  /** A sample UserInput the pack declares — the ghost example in the entry point's text box. */
+  sampleInput?: string
 }
 export interface ComposeGoalSpec {
   stepType: 'goal'
@@ -91,6 +95,8 @@ export interface ComposeActionSpec {
   outputTypeName: string
   prompt: string
   toolGroups?: string[]
+  /** The skills the step declares, mirroring the backend's `ActionStepSpec.references`. */
+  references?: string[]
 }
 export interface ComposeTypeDef {
   name: string
@@ -101,6 +107,28 @@ export interface ComposePack {
   goal: ComposeGoalSpec
   steps: ComposeActionSpec[]
   types: ComposeTypeDef[]
+}
+
+/**
+ * The manifest of an agents-pack. The `process` key and the `process.yml` filename predate the
+ * agents-pack vocabulary and are frozen on disk; `agents` names the member packs in run order,
+ * because a directory listing is alphabetical and the run order the model produced must be recorded.
+ */
+export interface ComposeAgentsPackManifest {
+  process: string
+  version: string
+  /** The member pack names, in run order. */
+  agents: string[]
+}
+
+/**
+ * An agents-pack — the format's multi-agent unit: a manifest ordering its member agent specs, and
+ * the members themselves in that order. The first agent takes the operator's {@code UserInput}, the
+ * last agent's goal is the pack's deliverable, and agents hand off through shared intermediate types.
+ */
+export interface ComposeAgentsPack {
+  manifest: ComposeAgentsPackManifest
+  agents: ComposePack[]
 }
 
 /**

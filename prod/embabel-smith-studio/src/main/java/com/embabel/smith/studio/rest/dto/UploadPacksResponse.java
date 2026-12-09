@@ -8,16 +8,17 @@ package com.embabel.smith.studio.rest.dto;
 import java.util.List;
 
 /**
- * The upload-a-folder-of-packs response (file toolbar, Import): the agents that were
- * imported, each with its pack name and its directory path relative to the uploaded
- * folder, plus every relative path that was rejected and why. {@code ok} is true only
- * when at least one agent was imported and nothing that was found was rejected — a folder
- * where some agents fail still reports the good ones in {@code imported} and the bad ones
- * in {@code failed}. {@code error} carries the folder-level failure (a folder holding no
- * agent at all); it is null otherwise, the per-path list being the detail.
+ * The upload-a-folder-of-packs response (file toolbar, Import): the packs that were
+ * imported — each an agent, or an agents-pack when the folder held a {@code process.yml}
+ * — with its stored pack name and its directory path relative to the uploaded folder,
+ * plus every relative path that was rejected and why. {@code ok} is true only when at
+ * least one pack was imported and nothing that was found was rejected — a folder where
+ * some packs fail still reports the good ones in {@code imported} and the bad ones in
+ * {@code failed}. {@code error} carries the folder-level failure (a folder holding no
+ * pack at all); it is null otherwise, the per-path list being the detail.
  *
- * @param ok whether every agent found was imported and nothing was rejected.
- * @param imported the imported agents, in ascending path order.
+ * @param ok whether every pack found was imported and nothing was rejected.
+ * @param imported the imported packs, in ascending path order.
  * @param failed the rejected relative paths and their reasons.
  * @param error the folder-level error, or null.
  * @author Ivan Rodriguez
@@ -37,12 +38,14 @@ public record UploadPacksResponse(boolean ok, List<Imported> imported, List<Fail
 	}
 
 	/**
-	 * One imported agent.
+	 * One imported pack — an agent, or an agents-pack when {@code agentsPack} is true.
 	 *
-	 * @param name its pack name.
+	 * @param name its stored pack name.
 	 * @param path its directory path relative to the uploaded folder.
+	 * @param agentsPack whether the import is a multi-agent agents-pack rather than a
+	 * single agent.
 	 */
-	public record Imported(String name, String path) {
+	public record Imported(String name, String path, boolean agentsPack) {
 	}
 
 	/**

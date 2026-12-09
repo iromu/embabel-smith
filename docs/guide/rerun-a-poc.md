@@ -176,7 +176,7 @@ BUILDER_INPUT="Explain how a coffee machine works" \
 | `BUILDER_EVAL_RUNS` | POC 5 — scoring repetitions, default 5 |
 | `BUILDER_MCP_URL` / `BUILDER_TOPIC` | POC 13's client |
 | `SERVER_PORT` | the web launchers — 8080 is taken on this machine, so 18080 is the documented choice |
-| `SMITH_A2A_SOURCE` | the A2A surface's source, not a POC launcher's — see [`run-a-pack.md`](run-a-pack.md) |
+| `SMITH_AGENT_SOURCE` | the A2A surface's source, not a POC launcher's — see [`run-a-pack.md`](run-a-pack.md) |
 
 ## If … then …
 

@@ -48,13 +48,17 @@ import type {
   RunResponse,
   SavePackRequest,
   SavePackResponse,
+  SaveSkillFileResponse,
   SecurityRequest,
   SecurityResponse,
   SimulateRequest,
   SimulateResponse,
+  SkillFilesResponse,
   SkillInfo,
   SourceInfo,
   StatusInfo,
+  StoredAgentsPackInfo,
+  StoredAgentsPackResponse,
   StoredPackInfo,
   StoredPackResponse,
   StorageSettings,
@@ -208,8 +212,23 @@ export const listStoredPacks = (): Promise<StoredPackInfo[]> =>
   get<StoredPackInfo[]>('/api/store/packs')
 export const loadStoredPack = (name: string): Promise<StoredPackResponse> =>
   get<StoredPackResponse>(`/api/store/packs/${encodeURIComponent(name)}`)
+/** The saved agents-packs, most recently saved first; a name held at several versions is listed once. */
+export const listStoredAgentsPacks = (): Promise<StoredAgentsPackInfo[]> =>
+  get<StoredAgentsPackInfo[]>('/api/store/agents-packs')
+/** The saved agents-pack stored under `name`, resolving the name to its highest version. */
+export const loadStoredAgentsPack = (name: string): Promise<StoredAgentsPackResponse> =>
+  get<StoredAgentsPackResponse>(`/api/store/agents-packs/${encodeURIComponent(name)}`)
 export const savePack = (req: SavePackRequest): Promise<SavePackResponse> =>
   post<SavePackResponse>('/api/store/packs', req)
+/**
+ * The skill files a saved pack carries in its `skills/` folders, so the SKILL box can show and edit
+ * them. An empty `files` list is the honest "nothing captured" state, not an error.
+ */
+export const getSkillFiles = (pack: string): Promise<SkillFilesResponse> =>
+  get<SkillFilesResponse>(`/api/store/packs/${encodeURIComponent(pack)}/skill-files`)
+/** Store one edited skill file back to the pack; a refused path comes back as `ok: false`. */
+export const saveSkillFile = (pack: string, path: string, content: string): Promise<SaveSkillFileResponse> =>
+  put<SaveSkillFileResponse>(`/api/store/packs/${encodeURIComponent(pack)}/skill-files`, { path, content })
 export const listDiscoveries = (): Promise<DiscoveryRecord[]> =>
   get<DiscoveryRecord[]>('/api/store/discoveries')
 /** The stored pack as a downloadable zip (binary blob). */

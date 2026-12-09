@@ -7,6 +7,7 @@ package com.embabel.smith.runtime.core;
 
 import java.lang.reflect.Constructor;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import com.embabel.agent.skills.script.DockerSkillScriptExecutionEngine;
 import com.embabel.agent.skills.script.NoOpExecutionEngine;
@@ -22,6 +24,7 @@ import com.embabel.agent.skills.script.ProcessSkillScriptExecutionEngine;
 import com.embabel.agent.skills.script.ScriptLanguage;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
 import com.embabel.agent.tools.file.FileTools;
+import com.embabel.smith.skill.script.GraalJsSkillScriptExecutionEngine;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
@@ -55,8 +58,14 @@ public class ScriptEngineConfig {
 	/** Runs a script in a Podman container. */
 	public static final String PODMAN = "podman";
 
+	/**
+	 * Runs a script in this JVM with the embedded GraalJS interpreter — no Node, no
+	 * GraalVM.
+	 */
+	public static final String GRAALJS = "graaljs";
+
 	/** A list, not a set, so the refusal names the choices in a readable order. */
-	public static final List<String> CHOICES = List.of(NONE, PROCESS, DOCKER, PODMAN);
+	public static final List<String> CHOICES = List.of(NONE, PROCESS, DOCKER, PODMAN, GRAALJS);
 
 	/**
 	 * The property the script root comes from, read as a key rather than as a class: the
@@ -71,6 +80,13 @@ public class ScriptEngineConfig {
 	 * output uncapped, which is the platform's own behaviour.
 	 */
 	public static final String OUTPUT_CAP_PROPERTY = "smith.tools.scripts.output-cap";
+
+	/**
+	 * The domains a {@code graaljs} script's {@code fetch} may reach, as a
+	 * comma-separated list. Each domain matches itself and its subdomains. Unset installs
+	 * no {@code fetch}, so the script has no network at all.
+	 */
+	public static final String FETCH_DOMAINS_PROPERTY = "smith.tools.scripts.fetch-domains";
 
 	/**
 	 * The platform's default timeout in the form its constructor takes: nanoseconds
@@ -103,14 +119,16 @@ public class ScriptEngineConfig {
 	 * availability question answered differently
 	 * @param scriptCalls where each script call of this boot is written down
 	 * @return the selected engine, recording its calls
-	 * @throws IllegalStateException when the value names none of the four, or names a
+	 * @throws IllegalStateException when the value names none of the five, or names a
 	 * container this host cannot run
 	 */
 	@Bean
 	public SkillScriptExecutionEngine skillScriptExecutionEngine(Environment environment,
 			ObjectProvider<ContainerAvailability> containers, ScriptCallLog scriptCalls) {
-		return recorded(choose(choice(environment), scriptRoot(environment),
-				containers.getIfAvailable(() -> PLATFORM_CONTAINERS)), scriptCalls, outputCap(environment));
+		return recorded(
+				choose(choice(environment), scriptRoot(environment),
+						containers.getIfAvailable(() -> PLATFORM_CONTAINERS), fetchDomains(environment)),
+				scriptCalls, outputCap(environment));
 	}
 
 	@Bean
@@ -155,6 +173,22 @@ public class ScriptEngineConfig {
 	}
 
 	/**
+	 * The domains a graaljs script's fetch may reach, as the boot wrote them.
+	 * @param environment the boot's environment
+	 * @return the domains, empty when unset so that no fetch is installed
+	 */
+	static Set<String> fetchDomains(Environment environment) {
+		String configured = environment.getProperty(FETCH_DOMAINS_PROPERTY, "").trim();
+		if (configured.isEmpty()) {
+			return Set.of();
+		}
+		return Arrays.stream(configured.split(","))
+			.map((d) -> d.trim())
+			.filter((d) -> !d.isEmpty())
+			.collect(Collectors.toUnmodifiableSet());
+	}
+
+	/**
 	 * The environment disclosure in {@link PackSkills} speaks for the engine itself, so
 	 * it asks through here rather than naming our wrapper.
 	 * @param engine the engine a run was handed, possibly wrapped
@@ -169,9 +203,11 @@ public class ScriptEngineConfig {
 	 * @param choice the switch's value, already trimmed and lower-cased
 	 * @param root the run root the file tools share
 	 * @param containers whether this host can run a container
+	 * @param fetchDomains the domains a graaljs script's fetch may reach
 	 * @return the engine
 	 */
-	static SkillScriptExecutionEngine choose(String choice, String root, ContainerAvailability containers) {
+	static SkillScriptExecutionEngine choose(String choice, String root, ContainerAvailability containers,
+			Set<String> fetchDomains) {
 		return switch (choice) {
 			case NONE -> NoOpExecutionEngine.INSTANCE;
 			case PROCESS -> hostEngine(root);
@@ -179,6 +215,7 @@ public class ScriptEngineConfig {
 				confinedIn(containers::dockerAvailable, DOCKER, root, DockerSkillScriptExecutionEngine::confinedTo);
 			case PODMAN ->
 				confinedIn(containers::podmanAvailable, PODMAN, root, PodmanSkillScriptExecutionEngine::confinedTo);
+			case GRAALJS -> graaljsEngine(root, fetchDomains);
 			default -> throw new IllegalStateException(PackSkills.SCRIPT_ENGINE_PROPERTY + "='" + choice
 					+ "' names no script engine. The choices are " + CHOICES
 					+ ". Nothing was installed, and an unrecognised value is refused rather than read as '" + NONE
@@ -219,6 +256,20 @@ public class ScriptEngineConfig {
 					+ " variable this JVM holds after being promised the allowlist would report the promise as kept.",
 					ex);
 		}
+	}
+
+	/**
+	 * The in-JVM GraalJS engine, confined to the run root and allowed to fetch only the
+	 * given domains.
+	 * @param root the run root, the parent of each run's artifact output directory
+	 * @param fetchDomains the domains a script's fetch may reach
+	 * @return the engine
+	 */
+	static SkillScriptExecutionEngine graaljsEngine(String root, Set<String> fetchDomains) {
+		return new GraalJsSkillScriptExecutionEngine(GraalJsSkillScriptExecutionEngine.DEFAULT_TIMEOUT_MILLIS,
+				GraalJsSkillScriptExecutionEngine.DEFAULT_STATEMENT_LIMIT,
+				GraalJsSkillScriptExecutionEngine.DEFAULT_MAX_OUTPUT_CHARS,
+				GraalJsSkillScriptExecutionEngine.DEFAULT_MAX_SCRIPT_BYTES, Paths.get(root), fetchDomains);
 	}
 
 	/**

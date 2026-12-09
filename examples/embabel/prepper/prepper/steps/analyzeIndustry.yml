@@ -1,0 +1,20 @@
+stepType: action
+name: analyzeIndustry
+description: "Analyse the industry trends, challenges and opportunities the meeting sits in"
+inputTypeNames:
+  - Meeting
+  - Participants
+outputTypeName: IndustryAnalysis
+prompt: |
+  Analyze the current industry trends, challenges, and opportunities
+  relevant to the meeting's context. Consider market reports, recent
+  developments, and expert opinions to provide a comprehensive overview of
+  the industry landscape.
+
+  Identify major trends, potential challenges, and strategic opportunities.
+
+  Participants: {{participants.profiles}}
+
+  Meeting:
+  Context: {{meeting.context}}
+  Objective: {{meeting.objective}}

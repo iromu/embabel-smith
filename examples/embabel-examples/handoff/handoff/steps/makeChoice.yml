@@ -1,9 +1,0 @@
-stepType: action
-name: makeChoice
-description: "Get the user's adventure choice, asked as a form upstream"
-inputTypeNames:
-  - com.embabel.agent.domain.io.UserInput
-outputTypeName: Choice
-prompt: |
-  Please choose your own adventure
-  {{userInput.content}}

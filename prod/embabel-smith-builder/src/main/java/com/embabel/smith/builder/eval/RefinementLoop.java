@@ -117,7 +117,7 @@ public class RefinementLoop {
 			.stream()
 			.map((s) -> (s.name().equals(terminal.name())) ? revised : s)
 			.toList();
-		AgentSpec candidate = new AgentSpec(pack.manifest(), pack.goal(), steps, pack.types());
+		AgentSpec candidate = new AgentSpec(pack.manifest(), pack.goal(), pack.presentation(), steps, pack.types());
 		return this.validator.validate(candidate).isValid() ? candidate : pack;
 	}
 

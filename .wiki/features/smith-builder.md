@@ -45,7 +45,7 @@ source_paths:
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/tools/ToolArguments.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/tools/ToolOutput.java"
   - "docs/evidence/backlog.md"
-  - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/tools/ExposedToolGroupsTest.java"
+  - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/tools/ExposedToolGroupsIT.java"
   - "prod/embabel-smith-builder/src/main/resources/specs/builder-agentic-blueprint/steps/draftAgentSpecFromBlueprint.yml"
   - "prod/embabel-smith-builder/src/main/resources/specs/builder-spec-one-shot/types/AgentSpecJson.yml"
   - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/FlowGateParityTest.java"
@@ -58,9 +58,9 @@ source_paths:
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/publish/Publishable.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/publish/SkillPublishable.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/Skill.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/script/GraalJsSkillScriptExecutionEngine.java"
+  - "prod/embabel-smith-skill-scripts/src/main/java/com/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
-  - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/skill/script/SkillScriptEngineBeanTest.java"
+  - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/skill/script/SkillScriptEngineBeanIT.java"
   - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/skill/script/SkillScriptToolSurfaceTest.java"
   - "prod/embabel-smith-builder/src/main/resources/prompts/generate_skill.jinja"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/publish/Publisher.java"
@@ -80,7 +80,7 @@ source_paths:
   - "docs/guide/build-a-pack.md"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/DraftToAgentSpec.java"
   - "prod/embabel-smith-builder/README.md"
-updated_at: "2026-12-03"
+updated_at: "2026-12-09"
 ---
 
 # The smith builder product (`smith build`)
@@ -167,7 +167,7 @@ published skill folder and answers the request with it attached, which makes it 
 where a published skill's script tool can be offered at all (§Skill scripts). It prints what loaded and
 names each folder the loader refused with the reason, exits **1** with no model call when nothing loaded,
 and takes no flag for the engine — that is the same JVM property the build reads, resolved once for both
-subcommands at `SmithBuilderApplication.java:63`.
+subcommands at `SmithBuilderApplication.java:57`.
 
 ## The generation seam
 
@@ -283,7 +283,7 @@ Java stages. `cli/BuildCommand.generators()` gains one branch; `eval/AgenticAgen
 the default and `--flow pack`'s semantics are untouched.
 
 - **What it can reach is a closed list, and the list is a tested fact.** A booted builder resolves exactly
-  seven roles (`tools/ExposedToolGroupsTest`: `validate`, `blueprint`, `library`, `security`, `traces`,
+  seven roles (`tools/ExposedToolGroupsIT`: `validate`, `blueprint`, `library`, `security`, `traces`,
   `process`, `math` as literals (`:91`), plus an absence assertion over
   `file shell browser_automation web maps github search osx agent` whose control is
   `contains("validate", "math")` (`:106`) — and `math` is the load half of that control, because it is the
@@ -383,10 +383,10 @@ carries what still failed, and that an unresolvable declared group refuses befor
 platform is a real `RegistryToolGroupResolver` over `tools/ToolGroups.ofTools`, not a mock whose resolver
 would be null, so the refusal fails for the right reason. `cli/BuildCommandTest` that `--flow agentic` wires
 the agentic pack alone and that `--flow agentic --technique embabel` refuses without building. Then the
-per-group trio for each new role (`BlueprintToolGroupTest`, `PackLibraryToolGroupTest`,
-`SecurityScanToolGroupTest`, `TraceToolGroupTest`, `AgentsPackValidationToolGroupTest`), each with a
+per-group trio for each new role (`BlueprintToolGroupIT`, `PackLibraryToolGroupIT`,
+`SecurityScanToolGroupIT`, `TraceToolGroupIT`, `AgentsPackValidationToolGroupIT`), each with a
 body-semantics case, a booted `availableToolGroups()` case, and an identical-repeat case, and
-`tools/ExposedToolGroupsTest` for the set. `tools/PackStepFiles` is what lets a coupling test read a step's
+`tools/ExposedToolGroupsIT` for the set. `tools/PackStepFiles` is what lets a coupling test read a step's
 `toolGroups:` block as a list rather than grep the word anywhere — these prompts discuss documents and
 libraries in prose, and prose would make any substring match pass without the declaration.
 
@@ -557,30 +557,40 @@ step a model can get wrong, none when the responsibility is judgement, plain ECM
 with no network and no host. A skill that carries none renders and publishes exactly as it did before
 scripts existed.
 
-Whether one *runs* is a separate, opt-in decision. `skill/script/GraalJsSkillScriptExecutionEngine`
-implements Embabel's `SkillScriptExecutionEngine` and executes the script in the builder's own JVM:
+Whether one *runs* is a separate, opt-in decision. `GraalJsSkillScriptExecutionEngine` implements
+Embabel's `SkillScriptExecutionEngine`, and since the shared-module move
+(`prod/embabel-smith-skill-scripts`, `com.embabel.smith.skill.script`) it is no longer the builder's
+alone — the runtime installs the same class over a pack's own skill folders
+([[skill-scripts-graaljs]]). What stayed builder-side is the wiring: the config bean and the two hosts
+below. On this page's routes the engine still executes the script in the builder's own JVM:
 `HostAccess.EXPLICIT` with host class lookup, environment, threads, processes and network all denied and
 file access bound to the skill's own folder, a 25 000 000-statement limit backed by a 5 000 ms watchdog, and
 a script that raises coming back as `Script failed: … [exit code: 1]` **tool output** rather than a stack
-trace into the agent loop. The bean exists only under `smith.builder.skill-scripts.enabled`, off by default,
-and `SkillScriptEngineBeanTest` boots the context both ways to hold that: off, the resolvable roles are the
+trace into the agent loop. "Network denied" is exact on both builder routes: the sandboxed guest-side
+`fetch` is installed only when the host hands the engine a non-empty allowed-domain list, the builder
+installs no list, so `fetch` is simply not defined here. The bean exists only under `smith.builder.skill-scripts.enabled`, off by default,
+and `SkillScriptEngineBeanIT` boots the context both ways to hold that: off, the resolvable roles are the
 seven they were; on, still those seven, because an engine is not a tool group. Whether a script is *offered*
 at all is Embabel's own filter — `LoadedSkill.getScriptTools(engine)` keeps the languages the installed
 engine claims, so with the shipped `NoOpExecutionEngine` the script is loaded and inert, which
 `SkillScriptToolSurfaceTest` asserts as the control case.
 
-Three limits stay on the record rather than implied. Two things in `prod/` call
-`Skills.withScriptExecutionEngine`, both behind `smith.builder.skill-scripts.enabled` and off by default.
-The build-internal one is `skill/SkillScriptHost`, and its caller is the skill *under build*'s with-skill
-eval arm rather than any reader. The reader-side one arrived with `builder-skill-script-host`:
-`skill/PublishedSkillHost` points the same `withLocalSkills` at the directory `publish` wrote — the real
-folder, not a re-derived copy of it — installs the engine only when the launcher's bean provider offered
-one, and names the folders the loader refused instead of leaving that to the loader's log
-(`skill/PublishedSkillHost.java:111-112`, `loading()`); `cli/SkillRunCommand` (`smith skill-run --skill-dir
+Three limits stay on the record rather than implied. Two things in the builder call
+`Skills.withScriptExecutionEngine`, both behind `smith.builder.skill-scripts.enabled` and off by default
+— `prod/` holds two more now, `core/PackSkills` and `core/PackReferences`, the runtime's own route under
+`smith.tools.scripts.engine` ([[skill-scripts-graaljs]]), so four call sites across two modules and only
+these two are the builder's. The build-internal one is `skill/SkillScriptHost`, and its caller is the
+skill *under build*'s with-skill eval arm rather than any reader. The reader-side one arrived with
+`builder-skill-script-host`: `skill/PublishedSkillHost` points the same `withLocalSkills` at the directory
+`publish` wrote — the real folder, not a re-derived copy of it — installs the engine only when the
+launcher's bean provider offered one, and names the folders the loader refused instead of leaving that to
+the loader's log (`skill/PublishedSkillHost.java:104`, `loading()`); `cli/SkillRunCommand` (`smith skill-run --skill-dir
 <dir> <request>`) is the only route that attaches it to a model call. So the reader seam
 `docs/architecture/builder.md` names is closed on that one
 route and open off it: the A2A card still publishes `io.a2a.spec.AgentSkill` entries that describe a
-capability rather than load a folder, a served run is offered nothing a published skill's folder holds, and
+capability rather than load a folder, a served run is offered nothing a published skill's folder holds
+(the runtime's engine route runs a pack's *own* skill folders — `smith.tools.scripts.engine=graaljs` —
+and a pack's folder is not a published skill's folder), and
 on an ordinary build with the switch off a published script is still a file nothing executes
 (`docs/architecture/builder.md:449-461`). The native binary builds
 and boots with the engine on its classpath, but the classpath is not the switch: `@ConditionalOnProperty`
@@ -612,7 +622,7 @@ cycle. No threshold, verdict or publish decision lives in either class; blocking
 `GateChain` and `AgentSpecSecurityScanner`. Only the pack validator reaches a pack today: the `validate`
 group carries exactly that one tool, and `AgentsPackValidationTool` is now carried by the registered
 `process` group (`tools/AgentsPackValidationToolGroup`) — a role no shipped step declares yet, so it is
-registered and awaiting a step rather than inert (`tools/ExposedToolGroupsTest` records which of the
+registered and awaiting a step rather than inert (`tools/ExposedToolGroupsIT` records which of the
 six builder roles a shipped step actually names). The pack tool's report also gained a second half:
 `validatePack` returns `ValidationReport(issues, patchedByBuild)` — still the validator's own findings,
 but split, so a finding the build's normalizer removes is named as the build's work rather than left as
@@ -753,9 +763,9 @@ flow name exits 2, and that `--flow pack --technique embabel` refuses without ev
 service; `FlowGateParityTest` that both flows run the same gates in the same order and stop at the same
 gate; `eval/PackDrivenAgentSpecGeneratorTest` that each failure names the flow and that a pack which will
 not load never asks for a deploy; `eval/GoalOutputReadBackTest` on the goal boundary;
-`tools/ValidationToolGroupTest` (role, one tool, `specJson`, and a booted context whose resolver lists
+`tools/ValidationToolGroupIT` (role, one tool, `specJson`, and a booted context whose resolver lists
 `validate`) with `eval/BuilderPackToolsTest` for the tool's own pass-through; and
-`eval/DeployedBuilderPackCallsValidatePackTest`, `@Tag("live")`, where *offered* is asserted but *called* is
+`eval/DeployedBuilderPackCallsValidatePackIT`, `@Tag("live")`, where *offered* is asserted but *called* is
 only recorded — whether a model reaches for the tool is not this repository's property, and the two seams
 that run the pack are not evidence about each other.
 `eval/CollaborationStructureIsFixedByConstructionTest` is the falsifier for anyone who later writes that the
@@ -798,5 +808,5 @@ dual-candidate path (`DualCandidateBuildTest`, `CandidateRecommenderTest`, `Agen
 `SingleShotAgentsPackGeneratorTest`) and the model layer on mocks (`AiPromptRewriterTest`,
 `AiSpecPromptCallerTest` — the latter proves the system prompt goes out separately and that a blank
 one is omitted) plus the `NoDirectModelRequestTest` guard. The live build (which calls the model) is
-endpoint-gated; `LiveBuildIntegrationTest` asserts the caller-visible outcome, not wire-level error
+endpoint-gated; `LiveBuildIntegrationIT` asserts the caller-visible outcome, not wire-level error
 text.

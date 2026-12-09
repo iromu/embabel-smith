@@ -17294,19 +17294,19 @@
       "glob": "com/embabel/smith/studio"
     },
     {
-      "glob": "com/embabel/smith/studio/A2aEndpointWhenEnabledTest-context.xml"
+      "glob": "com/embabel/smith/studio/A2aEndpointWhenEnabledIT-context.xml"
     },
     {
       "glob": "com/embabel/smith/studio/A2aEndpointWhenEnabledTestContext.groovy"
     },
     {
-      "glob": "com/embabel/smith/studio/ModelNotConfiguredTest-context.xml"
+      "glob": "com/embabel/smith/studio/ModelNotConfiguredIT-context.xml"
     },
     {
       "glob": "com/embabel/smith/studio/ModelNotConfiguredTestContext.groovy"
     },
     {
-      "glob": "com/embabel/smith/studio/NoA2aEndpointTest-context.xml"
+      "glob": "com/embabel/smith/studio/NoA2aEndpointIT-context.xml"
     },
     {
       "glob": "com/embabel/smith/studio/NoA2aEndpointTestContext.groovy"

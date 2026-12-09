@@ -1,0 +1,4 @@
+name: star-news-finder
+version: 1.0.0
+defaultPlanner: GOAP
+sampleInput: "My cousin Priya is a Gemini and loves stargazing."

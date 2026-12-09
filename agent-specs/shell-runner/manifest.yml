@@ -1,3 +1,4 @@
 name: shell-runner
 version: 1.0.0
 defaultPlanner: GOAP
+sampleInput: "Run df -h and tell me how much disk space is left."

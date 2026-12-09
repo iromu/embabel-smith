@@ -17,7 +17,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * <p>
  * Declared in {@code goal.yml}. An agent spec exposes exactly one callable goal: it is
  * marked {@code export: true} and names a single output type. A goal that is not exported
- * is not callable, so it is invalid as an agent spec goal.
+ * is not callable, so it is invalid as an agent spec goal. The pack's presentation
+ * declaration is not a goal key — it lives in the pack's {@code a2ui.yml}.
  * @param stepType the step-type discriminator, {@code "goal"}
  * @param name the name of the goal
  * @param description a human-readable description of the goal

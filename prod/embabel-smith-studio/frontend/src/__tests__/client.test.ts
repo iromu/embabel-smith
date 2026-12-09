@@ -341,6 +341,37 @@ describe('api/client — the single fetch site', () => {
     expect(res.name).toBe('alpha')
   })
 
+  it('getSkillFiles GETs /api/store/packs/{name}/skill-files with the name encoded', async () => {
+    const { calls } = stubFetch({
+      ok: true,
+      files: [{ path: 'skills/repo-map/SKILL.md', content: '# Map' }],
+      error: null,
+    })
+    const res = await api.getSkillFiles('a b')
+    expect(calls[0].url).toBe(`/api/store/packs/${encodeURIComponent('a b')}/skill-files`)
+    expect(calls[0].init?.method).toBeUndefined()
+    expect(res.ok).toBe(true)
+    expect(res.files[0].path).toBe('skills/repo-map/SKILL.md')
+    expect(res.files[0].content).toBe('# Map')
+  })
+
+  it('getSkillFiles reads a pack with no captured files as an empty list, not a failure', async () => {
+    stubFetch({ ok: true, files: [], error: null })
+    const res = await api.getSkillFiles('alpha')
+    expect(res.ok).toBe(true)
+    expect(res.files).toEqual([])
+    expect(res.error).toBeNull()
+  })
+
+  it('saveSkillFile PUTs the path and content and parses the save result', async () => {
+    const { calls } = stubFetch({ ok: true, error: null })
+    const res = await api.saveSkillFile('alpha', 'skills/repo-map/SKILL.md', '# Edited')
+    expect(calls[0].url).toBe(`/api/store/packs/${encodeURIComponent('alpha')}/skill-files`)
+    expect(calls[0].init?.method).toBe('PUT')
+    expect(bodyOf(calls[0])).toEqual({ path: 'skills/repo-map/SKILL.md', content: '# Edited' })
+    expect(res.ok).toBe(true)
+  })
+
   it('downloadPackZip GETs the download endpoint and returns the blob', async () => {
     const blob = new Blob(['zip-bytes'], { type: 'application/zip' })
     const calls: Call[] = []

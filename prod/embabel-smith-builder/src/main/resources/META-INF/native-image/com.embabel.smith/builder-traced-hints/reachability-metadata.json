@@ -2834,10 +2834,10 @@
       ]
     },
     {
-      "type": "com.embabel.smith.builder.LiveBuildIntegrationTest"
+      "type": "com.embabel.smith.builder.LiveBuildIntegrationIT"
     },
     {
-      "type": "com.embabel.smith.builder.LiveExampleBuildTest"
+      "type": "com.embabel.smith.builder.LiveExampleBuildIT"
     },
     {
       "type": "com.embabel.smith.builder.NoDirectModelRequestTest",

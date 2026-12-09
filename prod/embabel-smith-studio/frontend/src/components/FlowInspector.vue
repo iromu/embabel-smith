@@ -84,6 +84,7 @@
                 v-else-if="f.kind === 'area'"
                 :model-value="f.bind ? bindValue(f.bind) : String(f.value ?? '')"
                 :label="f.label"
+                :placeholder="f.placeholder ?? f.label"
                 type="textarea"
                 autogrow
                 dense
@@ -119,28 +120,41 @@
           <div class="insp__list">
             <div v-for="s in readersOf(selected.id)" :key="s" class="kv kv--link"><span>step</span><b>{{ s }}</b></div>
           </div>
+          <button class="cbtn" style="width: 100%; justify-content: center; margin-top: 7px" aria-label="Edit this skill's files" @click="skillEditorOpen = true">
+            <i class="material-icons">edit_note</i> Edit skill files
+          </button>
         </div>
 
-        <div v-if="selected.data.kind === 'type'" class="insp__sec">
+        <div v-if="selected.data.kind === 'type' || selected.data.kind === 'entry'" class="insp__sec">
           <span class="eyebrow">Fields</span>
           <div class="insp__list">
             <div v-for="f in fieldsOf(selected.id)" :key="f.name" class="kv"><span>{{ f.name }}</span><b>{{ f.type }}</b></div>
           </div>
         </div>
       </div>
+
+      <SkillFileEditor
+        v-if="selected.data.kind === 'skill'"
+        v-model="skillEditorOpen"
+        :pack="state.pack"
+        :skill="selected.data.title"
+      />
     </aside>
   </transition>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { NODE_GLYPH, SKILLS, TOOL_GROUPS, TYPES } from '../workspace/model'
+import { computed, ref } from 'vue'
+import { NODE_GLYPH, SKILLS, shortTypeName, TOOL_GROUPS, TYPES } from '../workspace/model'
 import { bindValue, edges, findNode, planFor, setBind, state } from '../composables/useWorkspace'
 import type { Field, Kind } from '../workspace/model'
+import SkillFileEditor from './SkillFileEditor.vue'
 
 const emit = defineEmits<{ run: [] }>()
 
 const selected = computed(() => findNode(state.selected))
+// The skill-file editor opens from the skill section; it edits the selected skill's stored files.
+const skillEditorOpen = ref(false)
 
 function upstream(nodeId: string, handle: string): string {
   const hits = edges.value.filter((e) => e.target === nodeId && e.targetHandle === handle)
@@ -161,7 +175,8 @@ function readersOf(skillId: string): string[] {
   return edges.value.filter((e) => e.source === skillId).map((e) => shortName(e.target))
 }
 function fieldsOf(typeId: string): Array<{ name: string; type: string }> {
-  const info = TYPES[typeId.replace('type:', '')]
+  // The id can carry an FQN — the entry node keeps the name the pack wrote — so look up by short name.
+  const info = TYPES[shortTypeName(typeId.replace('type:', ''))]
   return info ? info.fields.map((f) => ({ name: f.split(':')[0], type: f.split(':')[1].trim() })) : []
 }
 

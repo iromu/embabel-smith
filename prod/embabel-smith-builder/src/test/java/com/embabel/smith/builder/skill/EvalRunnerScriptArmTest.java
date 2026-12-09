@@ -14,7 +14,7 @@ import com.embabel.agent.skills.script.NoOpExecutionEngine;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
 import com.embabel.smith.builder.core.ReferenceAwarePromptCaller;
 import com.embabel.smith.builder.core.SpecPromptCaller;
-import com.embabel.smith.builder.skill.script.GraalJsSkillScriptExecutionEngine;
+import com.embabel.smith.skill.script.GraalJsSkillScriptExecutionEngine;
 
 import org.junit.jupiter.api.Test;
 

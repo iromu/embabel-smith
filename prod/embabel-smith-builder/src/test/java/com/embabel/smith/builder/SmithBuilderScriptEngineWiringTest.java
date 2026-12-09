@@ -28,14 +28,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  * bean provider for an engine and passes whatever comes back to both of its consumers.
  *
  * <p>
- * <b>Why the wiring and not the bean.</b> {@code SkillScriptEngineBeanTest} already
- * asserts the conditional on the bean, and {@code EvalRunnerScriptArmTest} asserts the
- * arm. Neither constructs the place the engine is <em>obtained</em>, so an engine
- * constructed unconditionally there — a {@code getBean} instead of a provider, or a
- * {@code new} beside it — left the whole module green. That gap is what this file closes:
- * the pair is asserted through {@link SmithBuilderApplication#scriptEngine}, the one
- * method that turns the switch into the object a host is built with, so the claim "off by
- * default" is a tested fact rather than a default value in a configuration class.
+ * <b>Why the wiring and not the bean.</b> {@code SkillScriptEngineBeanIT} already asserts
+ * the conditional on the bean, and {@code EvalRunnerScriptArmTest} asserts the arm.
+ * Neither constructs the place the engine is <em>obtained</em>, so an engine constructed
+ * unconditionally there — a {@code getBean} instead of a provider, or a {@code new}
+ * beside it — left the whole module green. That gap is what this file closes: the pair is
+ * asserted through {@link SmithBuilderApplication#scriptEngine}, the one method that
+ * turns the switch into the object a host is built with, so the claim "off by default" is
+ * a tested fact rather than a default value in a configuration class.
  *
  * <p>
  * <b>The observable is a tool list, not a bean.</b> A bean being absent is only the

@@ -1,0 +1,25 @@
+stepType: action
+name: produceBriefing
+description: "Compile the research, analysis and strategy into the meeting briefing"
+inputTypeNames:
+  - Meeting
+  - Participants
+  - IndustryAnalysis
+  - MeetingStrategy
+outputTypeName: Briefing
+prompt: |
+  Compile all the information given into a briefing for the meeting.
+  Consolidate research, analysis, and strategic insights.
+
+  Meeting:
+  Context: {{meeting.context}}
+  Objective: {{meeting.objective}}
+
+  Participants:
+  {{participants.profiles}}
+
+  Industry analysis:
+  {{industryAnalysis.analysis}}
+
+  Meeting strategy:
+  {{meetingStrategy.strategy}}

@@ -1,0 +1,8 @@
+name: Briefing
+description: "The document the organiser reads before the meeting"
+ownProperties:
+  - name: briefing
+    type: string
+    description: "The briefing: participant research, industry analysis and meeting strategy consolidated"
+parents: []
+creationPermitted: true

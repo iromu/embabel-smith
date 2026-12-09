@@ -1,0 +1,59 @@
+{#-
+  Template: timeline.jinja
+  Renders: the timeline flow's three A2UI v1.0 wire messages — createSurface,
+  updateComponents and updateDataModel — as one JSON array: the goal, the input, one card
+  per executed step, the output, and the reason when the run did not succeed.
+  Expected variables (A2uiEmitter.context):
+    surfaceId (string): the run id
+    catalogId (string): the Basic Catalog URL
+    goal, input, output (string): input and output default to "" when the run carries none
+    success (boolean): false adds the reason component and the /error data
+    error (string): null when the run succeeded
+    steps (list): of {name, status, durationMs, outputExcerpt}
+    rootChildren (list of string): the component ids
+  Maintained in: prod/embabel-smith-runtime-a2ui/src/main/resources/a2ui/flows/, rendered by
+  A2uiEmitter through jinjava; every dynamic value passes through the | json filter.
+-#}
+{% import "a2ui/flows/_macros.jinja" as m -%}
+[
+{{ m.create_surface(surfaceId, catalogId) }},
+{
+	"version": "1.0",
+	"updateComponents": {
+		"surfaceId": {{ surfaceId | json }},
+		"components": [
+			{{ m.column("root", rootChildren) }},
+			{{ m.text("goalLabel", "Goal") }},
+			{{ m.bound_text("goal", "/goal") }},
+			{{ m.text("inputLabel", "Asked for") }},
+			{{ m.bound_text("input", "/input") }},
+			{{ m.text("stepsLabel", "Timeline") }},
+			{{ m.list_component("steps", "/steps", "stepCard") }},
+			{{ m.card("stepCard", "stepBody") }},
+			{{ m.column("stepBody", ["stepName", "stepMeta", "stepExcerpt"]) }},
+			{{ m.bound_text("stepName", "name") }},
+			{{ m.row("stepMeta", ["stepStatus", "stepDuration"]) }},
+			{{ m.bound_text("stepStatus", "status") }},
+			{{ m.bound_text("stepDuration", "durationMs") }},
+			{{ m.bound_text("stepExcerpt", "outputExcerpt") }},
+			{{ m.text("outputLabel", "Output") }},
+			{{ m.bound_text("output", "/output") }}{# success gates the reason component here and the /error data below #}{% if not success %},
+			{{ m.text("reasonLabel", "Result") }},
+			{{ m.bound_text("reason", "/error") }}{% endif %}
+		]
+	}
+},
+{
+	"version": "1.0",
+	"updateDataModel": {
+		"surfaceId": {{ surfaceId | json }},
+		"value": {
+			"goal": {{ goal | json }},
+			"input": {{ input | json }},
+			"steps": [{% for step in steps %}{"name": {{ step.name | json }}, "status": {{ step.status | json }}, "durationMs": {{ step.durationMs | json }}, "outputExcerpt": {{ step.outputExcerpt | json }}}{% if not loop.last %}, {% endif %}{% endfor %}],
+			"output": {{ output | json }}{% if not success %},
+			"error": {{ error | json }}{% endif %}
+		}
+	}
+}
+]

@@ -1,0 +1,4 @@
+name: decker
+version: 1.0.0
+defaultPlanner: GOAP
+sampleInput: "Build a presentation for enterprise developers on why the JVM deserves a place in production Gen AI — agent projects fail without structure, and domain-integrated context engineering is the fix. Conclude with a call to action to try Embabel."

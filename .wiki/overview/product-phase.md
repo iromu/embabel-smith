@@ -13,6 +13,7 @@ source_paths:
   - "prod/embabel-smith-builder/README.md"
   - "prod/embabel-smith-studio/README.md"
   - "docs/architecture/modules.md"
+  - "docs/architecture/presentation-declaration.md"
   - "docs/architecture/spec-sources.md"
   - "docs/architecture/runtime.md"
   - "docs/architecture/builder.md"
@@ -20,7 +21,7 @@ source_paths:
   - "docs/architecture/self-improvement-loop.md"
   - "docs/architecture/model-layer.md"
   - "docs/evidence/backlog.md"
-updated_at: "2026-12-03"
+updated_at: "2026-12-09"
 ---
 
 # The product phase
@@ -28,7 +29,7 @@ updated_at: "2026-12-03"
 The POCs under `poc/` are **frozen evidence** — each proves one load-bearing claim, nothing more.
 On 2026-11-05 the project moved to the **product phase**: a new `prod/` tree that turns the proven POC
 logic into a working product — a CLI builder, a CLI runtime, and a self-improving studio. It began as
-four modules and has since grown to **six**. The POCs are not deleted; they are the source the product
+four modules and has since grown to **eight**. The POCs are not deleted; they are the source the product
 *extracts from*.
 
 ## The extract-don't-depend rule
@@ -50,9 +51,9 @@ no longer reproducible word for word — the groupId was renamed to `org.iromu.e
 
 The temporary dependency was removed afterwards; the reactor is green again.
 
-## The six modules
+## The eight modules
 
-`prod/pom.xml` now lists six children. The last two arrived after the numbered phase, which is why
+`prod/pom.xml` now lists eight children. The last four arrived after the numbered phase, which is why
 the original account of "four modules" no longer matches the tree. The durable module map is
 [`docs/architecture/modules.md`](../../docs/architecture/modules.md) — `README.md` no longer carries one.
 
@@ -63,7 +64,9 @@ the original account of "four modules" no longer matches the tree. The durable m
 | `prod/embabel-smith-builder` | The builder product: `smith build` CLI — NL description → two candidates (a single-agent pack / an agents-pack), or a `SKILL.md` with `--target skill` → eval → security gate → lifecycle stamp → publish the winner. `smith build` also takes `--flow` with four values — `java` (the shipped default), `pack`, `agentic` and `harness` — that differ only in who issues the generation call, three of them the builder's own packs under `src/main/resources/specs/` [`prod/embabel-smith-builder/README.md`](../../prod/embabel-smith-builder/README.md), [[smith-builder]]). | done (change 04, extended by the two builder changes) |
 | `prod/embabel-smith-studio` | The self-improving studio: the self-improvement loop (change 05) exposed as a web product — REST surface + Vue UI + loop scheduling (change 06). | done (change 06) |
 | `prod/embabel-smith-skillevaluator` | The Tier 1 skill validator: a static, zero-model check pipeline the builder's `inspect` gate is the only production consumer of. | added later ([[skill-output-target]]) |
-| `prod/embabel-smith-tools` | Tool addons, itself an aggregator of one submodule per capability family (`embabel-smith-tools-coding`). The runtime depends on the addon at **provided** scope, so the runtime's own boot answers the `file` tool-group role while the studio's resolves neither — pinned from both sides by `CodingToolGroupsOnThisBootTest` and `CodingToolGroupsAbsentTest`. | added later |
+| `prod/embabel-smith-tools` | Tool addons, itself an aggregator of one submodule per capability family (`embabel-smith-tools-coding`). The runtime depends on the addon at **provided** scope, so the runtime's own boot answers the `file` tool-group role while the studio's resolves neither — pinned from both sides by `CodingToolGroupsOnThisBootIT` and `CodingToolGroupsAbsentIT`. | added later |
+| `prod/embabel-smith-skill-scripts` | The in-JVM GraalJS skill-script engine — extracted from the builder into a shared module both hosts depend on. The builder publishes it behind `smith.builder.skill-scripts.enabled`; the runtime selects it with `smith.tools.scripts.engine=graaljs`, whose `fetch` reaches only the domains `smith.tools.scripts.fetch-domains` allows. | added later ([[skill-scripts-graaljs]], [[smith-runtime]]) |
+| `prod/embabel-smith-runtime-a2ui` | The A2UI surface: depends on the runtime for the engine and renders a pack's declared presentation into a browser surface in-process — one page and three endpoints (`GET /api/run`, `POST /api/action`, `GET /api/goals`), port 18029 by default. | added later ([[a2ui-surface]]) |
 
 See [[spec-sources]], [[smith-runtime]], [[smith-builder]], and [[smith-studio]] for each module's
 behaviour.
@@ -149,7 +152,12 @@ copy. See [[model-calls-go-through-ai]].
 There is no specs tree to read any more. Archiving with plain `openspec archive` regenerates capability
 specs under `openspec/specs/` as it promotes each change's delta into them, so after the 2026-11-15 purge
 the trees had refilled to 140 files — 25 capability specs and 20 archived folders, nothing active — and
-`docs/` absorbed and deleted them a second time on 2026-11-25. At HEAD `openspec/` holds only
+`docs/` absorbed and deleted them a second time on 2026-11-25. The most recent instance is
+`a2ui-generic-ui`: archived 2026-12-09 with its fourteen requirements as two capability specs
+(`pack-presentation` and `runtime-ui-surface`), then folded the same day — the presentation contract
+was already carried by [`docs/architecture/presentation-declaration.md`](../../docs/architecture/presentation-declaration.md),
+and the surface contract joined [`docs/architecture/runtime.md`](../../docs/architecture/runtime.md) §A2A
+surface — leaving `openspec/` at the same three files. At HEAD `openspec/` holds only
 `config.yaml` and two `.gitkeep` placeholders; the check for whether another purge is owed is
 `find openspec -type f | wc -l`, where 3 is clean — the config plus the two placeholders. Counting only
 `openspec/changes` and `openspec/specs` prints 2, because `config.yaml` sits above both trees.

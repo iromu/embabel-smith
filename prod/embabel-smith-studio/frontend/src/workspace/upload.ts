@@ -14,14 +14,14 @@
  */
 
 /** The path a folder picker reports for a file; empty when the input was not a folder picker. */
-function relativePath(file: File): string {
+export function relativePath(file: File): string {
   // `webkitRelativePath` is the only path the browser hands over, and it is empty on a plain file
   // input — the name is then all the backend gets, and it is enough for a single file.
   return file.webkitRelativePath || file.name
 }
 
 /** The picked folder's own name: the segment every relative path starts with, if any has one. */
-function folderPrefix(files: File[]): string {
+export function folderPrefix(files: File[]): string {
   const path = files.map((f) => f.webkitRelativePath).find((p) => !!p) ?? ''
   const at = path.indexOf('/')
   return at > 0 ? path.slice(0, at) : ''

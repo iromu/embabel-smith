@@ -9,6 +9,7 @@ import java.util.List;
 
 import com.embabel.agent.skills.Skills;
 import com.embabel.agent.skills.script.NoOpExecutionEngine;
+import com.embabel.smith.skill.script.GraalJsSkillScriptExecutionEngine;
 
 import org.junit.jupiter.api.Test;
 
@@ -93,7 +94,7 @@ class SkillScriptToolSurfaceTest {
 		// A CLI's answer to a script that dies: a nonzero exit, reported. What must not
 		// appear is a Java frame — the loop reads tool output, not a stack trace.
 		assertThat(output).contains("Script failed").contains("exit code: 1").contains("bad invoice");
-		assertThat(output).doesNotContain("com.embabel.smith.builder.skill.script")
+		assertThat(output).doesNotContain("com.embabel.smith.skill.script")
 			.doesNotContain("PolyglotException")
 			.doesNotContain("\tat ");
 	}

@@ -1,0 +1,41 @@
+# The platform's ModelProvider hard-fails with zero models, so one provider must be present. The
+# placeholders are inert by design — a dead base-url and placeholder model names — so the surface
+# boots offline and serves the page without a real model. Point OPENAI_CUSTOM_BASE_URL / _API_KEY /
+# _MODELS and EMBABEL_MODELS_DEFAULT_LLM at a live OpenAI-compatible endpoint to run a real goal.
+# The runtime dependency brings the openai and anthropic starters too, and the anthropic one
+# refuses to boot without a key, so both carry inert placeholders as the runtime's does.
+embabel:
+  models:
+    default-llm: ${EMBABEL_MODELS_DEFAULT_LLM:smith-a2ui-no-endpoint}
+  agent:
+    platform:
+      models:
+        openai:
+          api-key: ${OPENAI_API_KEY:sk-smith-no-endpoint}
+          custom:
+            api-key: ${OPENAI_CUSTOM_API_KEY:sk-smith-no-endpoint}
+            base-url: ${OPENAI_CUSTOM_BASE_URL:http://127.0.0.1:9/v1}
+            models: ${OPENAI_CUSTOM_MODELS:smith-a2ui-no-endpoint}
+        anthropic:
+          api-key: ${ANTHROPIC_API_KEY:sk-smith-no-endpoint}
+smith:
+  a2ui:
+    # The spec source the surface runs: a folder whose immediate subdirectories are the packs,
+    # resolved against the process's working directory — this module's directory under both
+    # spring-boot:run and the test JVM.
+    source: ${SMITH_A2UI_SOURCE:folder:../../agent-specs}
+    # HIGH because the gate is source-wide: sibling packs in the same folder (arithmetic's math,
+    # shell-runner's shell) block the whole run under STANDARD, even though a pack the surface runs
+    # may declare no tool groups.
+    trust-tier: ${SMITH_A2UI_TRUST_TIER:HIGH}
+server:
+  # A known-free port by default; override with SERVER_PORT. 8080 is left to other local services.
+  port: ${SERVER_PORT:18029}
+
+spring:
+  # Default profile so a plain dev run picks up the gitignored application-local.yaml; a packaged run sets its own
+  # profile, so that file and the container it starts never apply there.
+  profiles:
+    default: local
+  main:
+    banner-mode: off

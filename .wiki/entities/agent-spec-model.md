@@ -19,7 +19,7 @@ source_paths:
   - "smith-common/src/main/java/com/embabel/smith/common/model/ActionStepSpec.java"
   - "smith-common/src/main/java/com/embabel/smith/common/model/GoalStepSpec.java"
   - "smith-common/src/main/java/com/embabel/smith/common/samples/SampleAgentSpecs.java"
-updated_at: "2026-12-04"
+updated_at: "2026-12-09"
 ---
 
 # The smith-common data model
@@ -34,11 +34,14 @@ is documented in [[agent-spec-format]].
 
 All are Java `record`s annotated for Jackson YAML (de)serialization:
 
-- **`AgentSpec`** — the aggregate: `manifest` + `goal` + `steps` + `types`. This is the
-  *in-memory* form of the directory; it is not itself serialized to one YAML file. Convenience
+- **`AgentSpec`** — the aggregate: `manifest` + `goal` + `presentation` + `steps` + `types`.
+  `presentation` is the pack's optional `a2ui.yml` declaration, `null` when the pack declares none;
+  a four-argument convenience constructor keeps call sites that declare nothing compiling. This is
+  the *in-memory* form of the directory; it is not itself serialized to one YAML file. Convenience
   accessors: `name()`, `version()`, `goalOutputType()` (the exported goal's output type),
   `step(name)`, `type(name)`.
-- **`AgentSpecManifest`** — `name`, `version`, optional `defaultPlanner`, `defaultModel`.
+- **`AgentSpecManifest`** — `name`, `version`, optional `defaultPlanner`, `defaultModel`,
+  `sampleInput` (a realistic sample `UserInput` text; a studio ghost example, not runtime behaviour).
 - **`GoalStepSpec`** — `stepType` (always `"goal"`), `name`, `description`, `outputTypeName`,
   `export`. `isExported()` is `true` only when `export` is `Boolean.TRUE`, and it is `@JsonIgnore` — a
   derived getter, so the YAML carries `export` alone and the getter never appears as a second field in a
@@ -58,11 +61,13 @@ code never sees null collections.
 
 ## YAML I/O (`com.embabel.smith.common.io`)
 
-- **`AgentSpecReader.read(Path)`** — reads `manifest.yml`, `goal.yml`, every `steps/*.yml`, and
-  every `types/*.yml` into a `AgentSpec`. Non-YAML files (e.g. the `.gitkeep` in an empty
-  `types/`) are ignored. Files are read in sorted order for determinism.
+- **`AgentSpecReader.read(Path)`** — reads `manifest.yml`, `goal.yml`, the optional `a2ui.yml`,
+  every `steps/*.yml`, and every `types/*.yml` into a `AgentSpec`. Non-YAML files (e.g. the
+  `.gitkeep` in an empty `types/`) are ignored. Files are read in sorted order for determinism.
 - **`AgentSpecWriter.write(AgentSpec, Path)`** — writes the directory back out, one file per step
-  and type. It is **idempotent**: before writing it clears stale files from `steps/` and `types/`,
+  and type, and the pack's `a2ui.yml` when it carries a presentation declaration — deleting that
+  file when it carries none, so a rewrite never resurrects a dropped declaration. It is
+  **idempotent**: before writing it clears stale files from `steps/` and `types/`,
   so re-writing the same directory never leaves a leftover file (this fixed a `FileAlreadyExists`
   on `types/.gitkeep` across re-writes). If `types/` is empty it still creates the directory with a
   `.gitkeep` so the layout is complete.
@@ -108,11 +113,11 @@ follows: an advisory is reported without failing the pack, so a check that names
 break no longer blocks a build.
 
 Four of its check families exist because a pack now carries files beyond YAML, all over `references.yml`
-and `skills/SKILL.md`: `checkSkillFolders` (`AgentSpecValidator.java:283`) on the skills the pack ships,
-`checkPackReferences` (`:400`) on the `references:` a step names — including that each names a kind the
-runtime can actually construct from a path, which is `skills`, `directory`, `document` or `brief` (`:94`)
-— `checkReferencesFilePreserved` (`:550`) that a rewrite did not drop the file, and `checkStepFileKeys`
-(`:579`) on the step files' own keys. These are the checks a runtime that silently served nothing would
+and `skills/SKILL.md`: `checkSkillFolders` (`AgentSpecValidator.java:310`) on the skills the pack ships,
+`checkPackReferences` (`:427`) on the `references:` a step names — including that each names a kind the
+runtime can actually construct from a path, which is `skills`, `directory`, `document` or `brief` (`:96`)
+— `checkReferencesFilePreserved` (`:578`) that a rewrite did not drop the file, and `checkStepFileKeys`
+(`:607`) on the step files' own keys. These are the checks a runtime that silently served nothing would
 never surface, which is why they sit on the format side.
 
 ## Canonical samples (`SampleAgentSpecs`)

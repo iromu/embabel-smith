@@ -114,6 +114,26 @@ class AgentSpecRoundTripTest {
 		assertThat(new AgentSpecReader().read(dir).steps()).allMatch((step) -> step.references().isEmpty());
 	}
 
+	@Test
+	void roundTripsASampleInputOnTheManifest(@TempDir Path dir) throws Exception {
+		AgentSpec base = SampleAgentSpecs.singleStep();
+		AgentSpec pack = new AgentSpec(new AgentSpecManifest(base.manifest().name(), base.manifest().version(), null,
+				null, "Explain how CRISPR works to a curious ten-year-old"), base.goal(), base.steps(), base.types());
+
+		new AgentSpecWriter().write(pack, dir);
+
+		String manifestFile = Files.readString(dir.resolve("manifest.yml"));
+		assertThat(manifestFile).contains("sampleInput:");
+		assertThat(new AgentSpecReader().read(dir)).isEqualTo(pack);
+	}
+
+	@Test
+	void omitsTheSampleInputWhenThePackDeclaresNone(@TempDir Path dir) throws Exception {
+		new AgentSpecWriter().write(SampleAgentSpecs.explainer(), dir);
+
+		assertThat(Files.readString(dir.resolve("manifest.yml"))).doesNotContain("sampleInput");
+	}
+
 	private static AgentSpec packDeclaringReferences(String... references) {
 		GoalStepSpec goal = new GoalStepSpec("goal", "notesTaken", "Notes have been taken",
 				SampleAgentSpecs.BACKGROUND_MESSAGE, true);

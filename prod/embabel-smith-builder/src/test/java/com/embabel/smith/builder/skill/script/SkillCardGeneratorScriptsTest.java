@@ -20,6 +20,7 @@ import java.util.stream.Stream;
 import com.embabel.agent.skills.Skills;
 import com.embabel.agent.skills.script.ScriptArtifact;
 import com.embabel.agent.skills.script.ScriptExecutionResult;
+import com.embabel.smith.skill.script.GraalJsSkillScriptExecutionEngine;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

@@ -11,7 +11,7 @@ source_paths:
   - prod/embabel-smith-specsource/src/main/java/com/embabel/smith/specsource/PackContentHasher.java
   - agent-specs/skill-first-agent
   - agent-specs/reference-heavy
-updated_at: "2026-12-04"
+updated_at: "2026-12-09"
 ---
 # Pack references and skill-first packs
 
@@ -65,12 +65,12 @@ build. Builder-side rewrites do carry it forward deliberately (`AgentSpecNormali
 kind of thing that silently regresses when a rewrite path is added and forgotten.
 
 Because the model never holds the file, the content hash is the only drift detector that can see it —
-so `PackContentHasher.java:60` hashes `references.yml` alongside the manifest, goal, steps and
-types, and the builder's own `SpecContentHash` adds a `|refs:` clause per declaring step
+so `PackContentHasher.java:61` hashes `references.yml` alongside the manifest, goal, the optional
+`a2ui.yml`, steps and types, and the builder's own `SpecContentHash` adds a `|refs:` clause per declaring step
 (`lifecycle/SpecContentHash.java:58-72`). A pack whose references changed but whose steps did not is
 still a changed pack.
 
-`SkillFirstPackOfflineTest` is the guard that the skill-first packs deploy and resolve offline.
+`SkillFirstPackOfflineIT` is the guard that the skill-first packs deploy and resolve offline.
 
 ## Related
 

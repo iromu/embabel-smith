@@ -20,13 +20,21 @@ import com.fasterxml.jackson.annotation.JsonProperty;
  * @param version the version of the agent spec
  * @param defaultPlanner the default planner to use, or {@code null}
  * @param defaultModel the default model to use, or {@code null}
+ * @param sampleInput a sample {@code UserInput} — one realistic request the agent can
+ * handle — offered to a person as the example in the entry point's text box, or
+ * {@code null} when the pack declares none
  * @author Ivan Rodriguez
  */
 
 public record AgentSpecManifest(@JsonProperty("name") String name, @JsonProperty("version") String version,
-		@JsonProperty("defaultPlanner") String defaultPlanner, @JsonProperty("defaultModel") String defaultModel) {
+		@JsonProperty("defaultPlanner") String defaultPlanner, @JsonProperty("defaultModel") String defaultModel,
+		@JsonProperty("sampleInput") String sampleInput) {
 
 	public AgentSpecManifest(String name, String version) {
-		this(name, version, null, null);
+		this(name, version, null, null, null);
+	}
+
+	public AgentSpecManifest(String name, String version, String defaultPlanner, String defaultModel) {
+		this(name, version, defaultPlanner, defaultModel, null);
 	}
 }

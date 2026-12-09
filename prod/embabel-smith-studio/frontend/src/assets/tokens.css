@@ -52,12 +52,14 @@
   --p-hot-soft: rgba(255, 93, 115, 0.16);
 
   /* node kinds — the identity colour a node wears in the graph and the inspector. Deliberately the
-     same five hues as the port ramp below: a step and the type it emits read as one family. */
+     same hues as the port ramp below: a step and the type it emits read as one family, and the entry
+     kind borrows the ramp's cyan because no port owns a hue the five kinds do not already share. */
   --k-agent: #b493ff;
   --k-step: #6aa9ff;
   --k-skill: #5fe3a1;
   --k-type: #ffb066;
   --k-goal: #ff7fb0;
+  --k-entry: #58cfe0;
 
   /* port types — one designed categorical ramp, used by dots, edges and legends alike */
   --t-model: #b493ff;

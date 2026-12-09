@@ -1,0 +1,15 @@
+---
+stepType: action
+name: mergeReports
+description: "Combine the research reports from different models into a single, improved report"
+inputTypeNames:
+  - UserInput
+  - SingleLlmReport
+outputTypeName: ResearchReport
+canRerun: true
+prompt: |
+  Merge the following research reports into a single report taking the best of each.
+  Consider the user direction: <{{userInput.content}}>
+
+  Report from {{singleLlmReport.model}}
+  {{singleLlmReport.report}}

@@ -1,0 +1,16 @@
+stepType: action
+name: defineMeeting
+description: "Extract the meeting's context, objective and participants from the request"
+inputTypeNames:
+  - UserInput
+outputTypeName: Meeting
+prompt: |
+  From the user request, extract the meeting to prepare for: its context —
+  what the meeting is about — its objective — what the meeting must
+  achieve — and the participants, each named as the request names them, by
+  name, email address or any other identifying phrase.
+
+  Where the request does not state the objective or a participant, use your
+  best judgement and say what you assumed.
+
+  User request: {{userInput.content}}

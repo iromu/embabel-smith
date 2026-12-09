@@ -23,9 +23,14 @@
     <modules>
         <module>embabel-smith-specsource</module>
         <module>embabel-smith-skillevaluator</module>
+        <!-- The in-JVM GraalJS engine for skill scripts; the builder and the runtime both
+             depend on it, so it builds before either. -->
+        <module>embabel-smith-skill-scripts</module>
         <!-- The tool addons, themselves an aggregator of one submodule per capability family. -->
         <module>embabel-smith-tools</module>
         <module>embabel-smith-runtime</module>
+        <!-- The A2UI surface over the runtime engine; depends on the runtime, so it builds after. -->
+        <module>embabel-smith-runtime-a2ui</module>
         <module>embabel-smith-builder</module>
         <module>embabel-smith-studio</module>
     </modules>

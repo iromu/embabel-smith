@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>
  * <b>Where the tool is offered.</b> Through the {@code validate} tool group that
  * {@code tools/ValidationToolGroup} registers, not through a deploy: the object asserted
- * here is the same one that group carries, and {@code tools/ValidationToolGroupTest} is
+ * here is the same one that group carries, and {@code tools/ValidationToolGroupIT} is
  * what pins the group's role and its one-member membership. The deploys carry no tool
  * list at all, because a step selects from such a list by a {@code tools:} name
  * {@code ActionStepSpec} cannot express — and such a list is not readable back off a

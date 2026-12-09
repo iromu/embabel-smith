@@ -383,15 +383,19 @@ running.
   reader's alternative is silent — `DefaultDirectorySkillDefinitionLoader` drops the **whole skill** on a
   missing reference, logging where the builder cannot see it.
 - Execution is a separate, mostly dormant surface:
-  `skill/script/GraalJsSkillScriptExecutionEngine` implements Embabel's `SkillScriptExecutionEngine` seam
+  `skill/script/GraalJsSkillScriptExecutionEngine` in the shared `prod/embabel-smith-skill-scripts` module
+  implements Embabel's `SkillScriptExecutionEngine` seam
   with an embedded GraalJS (host access denied, files confined to the skill folder, statement and time
-  limits), published as a bean only under `smith.builder.skill-scripts.enabled`, **off by default**.
-- Two callers of that seam exist in `prod/` main. `skill/SkillScriptHost` writes the skill *under build*
+  limits), published as a bean in the builder only under `smith.builder.skill-scripts.enabled`, **off by default**.
+- The builder has two callers of that seam. `skill/SkillScriptHost` writes the skill *under build*
   out as an Agent Skill folder, loads it through `Skills` with the engine installed, and
   `skill/EvalRunner` hands it to the with-skill arm — which is why the arms are prompt substitution on an
   ordinary build. `skill/PublishedSkillHost` points Embabel's `withLocalSkills` at the directory
   `publish` wrote — the real folder, not a re-derived copy — installs the engine only when the
   launcher's bean provider offered one, and reports which folders loaded and which the loader refused.
+  The runtime assembles its own `Skills` over a pack's skill folders through `core/PackSkills` and
+  `core/PackReferences`, selecting the engine by `smith.tools.scripts.engine`
+  ([`skill-scripts.md`](skill-scripts.md) §Where this is wired).
 - `cli/SkillRunCommand` (`smith skill-run --skill-dir <dir> <request>`) is the route that attaches a
   published script to a model call, so a published script does execute in `prod/`.
 - Neither `smith build` nor `smith skill-run` takes a flag for the engine — it is a JVM property — and
@@ -547,16 +551,16 @@ runner spends four calls per scenario.
   download yields the same corpus as the clone (measured identical on the example repository), so
   iterating on an example means pointing the script at an archive.
 - `BUILD OK` is a published-candidate assertion, so the parity bar is not soft. The line prints for any
-  `Status.BUILT` (`BuildResult.java:95`) and the `published:` line follows only when the field is
-  non-null (`BuildResult.java:120`). Nothing in `prod/` constructs a `BUILT` carrying no publish result:
-  the only production caller of `BuildResult.built` is `BuilderService.java:193`, inside the publisher's
+  `Status.BUILT` (`BuildResult.java:89`) and the `published:` line follows only when the field is
+  non-null (`BuildResult.java:114`). Nothing in `prod/` constructs a `BUILT` carrying no publish result:
+  the only production caller of `BuildResult.built` is `BuilderService.java:172`, inside the publisher's
   try-with-resources and *after* `publisher.publish(...)` returned; a same-named pack raises
   `CollisionException` and the build reports `BUILD BLOCKED at publish`; an IO failure throws rather than
   returns; and `Publisher` has exactly two implementations (`publish/FolderPublisher`,
   `publish/GitPublisher`), each of which returns a location or throws. A recorded `built N of 3` is a
   *published* N of 3.
 - `make test-live` runs the endpoint-gated integration tests carrying `@Tag("live")`; the examples are
-  not part of it. `LiveExampleBuildTest` is the cheap live test: one hand-written 1.5 KB blueprint
+  not part of it. `LiveExampleBuildIT` is the cheap live test: one hand-written 1.5 KB blueprint
   (`src/test/resources/blueprints/parcel-claims/`) built through both targets, asserting the shape the
   document dictates rather than the text the model chose. Its one content assertion is the deliverable
   token the fixture states twice, and it bites: changing that constant fails the test on it while the
@@ -588,32 +592,32 @@ runner spends four calls per scenario.
   the single-shot count is itself unstable — a re-run of the same matrix scored 3/3 where the first
   scored 1/3, so the stable finding is `embabel` at 0/N, not the single-shot figure. The
   dangling-type behaviour is upstream compiler behaviour, observed at the generation seam.
-- Exposed tool groups are literals — `tools/ExposedToolGroupsTest` pins the seven; an upstream bump that
+- Exposed tool groups are literals — `tools/ExposedToolGroupsIT` pins the seven; an upstream bump that
   auto-registers a file- or shell-backed group fails the build.
 - Harness document roots stay the driver's — `tools/HarnessDocumentCursorTest`, with an inside-the-roots
   read as the control case.
 - Scorer prompts are outside the mutable surface — `skill/ScorerPromptBoundaryTest`, by content.
 - Dual-candidate publish semantics — `DualCandidateBuildTest`, `FlowGateParityTest`,
-  `LiveBuildIntegrationTest`; the success paths dereference `result.published().location()`
-  (`DualCandidateBuildTest:89`, `FlowGateParityTest:148-150`, `LiveBuildIntegrationTest:66`), and
-  substituting `null` for the publish result at `BuilderService.java:193`
+  `LiveBuildIntegrationIT`; the success paths dereference `result.published().location()`
+  (`DualCandidateBuildTest:84`, `FlowGateParityTest:101`, `LiveBuildIntegrationIT:66`), and
+  substituting `null` for the publish result at `BuilderService.java:172`
   turns seven of the fifteen tests in those classes red with
   `Cannot invoke "PublishResult.location()" because the return value of "BuildResult.published()" is
   null`, which is the mutation that would have made the parity bar soft.
 - Security scan blocking behaviour — POC 21. Skill generation and transport independence of both eval
   arms — POC 25.
 - A generator that drops a property its own prompts then reference — observed 2026-12-04 building
-  `examples/embabel-examples/user-guide-validator` through `examples/generate-spec.sh` (`single-shot`,
-  `Qwen-instruct`): `BUILD BLOCKED at build` with
+  `examples/embabel/embabel-examples/user-guide-validator` through `examples/generate-spec.sh`
+  (`single-shot`, `Qwen-instruct`): `BUILD BLOCKED at build` with
   `PROMPT_UNKNOWN_PROPERTY — prompt references property 'topic' which is not declared on type
   'UserGuideQuery'` twice, no `published/`, and no draft retained on disk. The generator's own issue
   list was empty — `compiled.hasIssues()` did not fire — so this is the deterministic validator
-  catching the draft, and `BuilderService.java:141-146` shows why nothing was written: the invalid
-  branch returns at 143 and `writeAgentSpec` is not reached until 146. The blueprint is
+  catching the draft, and `BuilderService.java:128-132` shows why nothing was written: the invalid
+  branch returns at 129-130 and `writeAgentSpec` is not reached until 132. The blueprint is
   not the weak link: it names the record's components in its Types paragraph and in its step table, so
   the draft's type declaration is where the fact was lost. Generation runs at `temperature=0.2`, so a
   re-run is expected to reproduce the slip rather than clear it. Check:
-  `grep -n 'checkOnly' examples/embabel-examples/user-guide-validator/BLUEPRINT.md`.
+  `grep -n 'checkOnly' examples/embabel/embabel-examples/user-guide-validator/BLUEPRINT.md`.
 - Live-only: the agentic parity arm against `http://spark.local:4000/v1` / `Qwen-instruct`, 2026-11-23.
   Six attempts printed no verdict line. The clean arm (`run started 2026-11-23T13:03:42Z` at HEAD
   `a45c549`, 2700 s per build)
@@ -625,7 +629,7 @@ runner spends four calls per scenario.
   off: both stopped themselves at about 53 min on
   `RuntimeException: LLM call for interaction action:surveyBlueprint timed out after 60,000ms`
   (`Caused by: java.util.concurrent.TimeoutException`) out of `core/BuilderAgent.compileFromDescription`
-  (`BuilderAgent.java:120`, via `BuilderService.build` at `BuilderService.java:134`), so no
+  (`BuilderAgent.java:116`, via `BuilderService.build` at `BuilderService.java:119`), so no
   `SMITH_PARITY_TIMEOUT` was the binding constraint, and the two runs agree to the counter across a
   window in which the endpoint's throughput moved tenfold. Each `report.md` begins
   `NO REPORT: the CLI printed no verdict line, so nothing was built or blocked at a gate.`

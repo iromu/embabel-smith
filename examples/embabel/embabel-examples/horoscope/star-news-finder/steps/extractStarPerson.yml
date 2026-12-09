@@ -1,0 +1,9 @@
+stepType: action
+name: extractStarPerson
+description: "Extract the person's name and star sign from the user's request"
+inputTypeNames:
+  - UserInput
+outputTypeName: StarPerson
+prompt: |
+  Create a person from this user input, extracting their name and star sign:
+  {{userInput.content}}

@@ -37,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code shell} gives T3, and any other name lands on {@link TrustTier#T4_PLATFORM}
  * because T4 allows {@code *} and {@code minimumTier} therefore always terminates there.
  * The control at the end pins that; whether a role reaches a tool is a booted-platform
- * test in {@code tools/ExposedToolGroupsTest}.
+ * test in {@code tools/ExposedToolGroupsIT}.
  *
  * <p>
  * Packs are addressed as classpath resources through {@code BuilderPackPaths}, never
@@ -197,7 +197,7 @@ class BuilderPackTierTest {
 	// minimumTier has nowhere
 	// further to go. blueprint, library, security and validate are published ToolGroup
 	// beans on a booted
-	// platform (tools/ExposedToolGroupsTest) and the scanner reports for them exactly
+	// platform (tools/ExposedToolGroupsIT) and the scanner reports for them exactly
 	// what it reports for
 	// no-such-group. Mutations: allowlist the name under T3_PARTNER and the refusal
 	// fails; drop * from

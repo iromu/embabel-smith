@@ -32,7 +32,7 @@ So the runtime enforces them itself. `RunBounds.java:109` builds an
 bound fires the one that tripped is appended to the failure message by `RuntimeCore.boundClause`. An
 untouched boot resolves to `Budget.DEFAULT` by identity and installs no policy at all — which is the
 right default, but means "budgets are configured" and "budgets are enforced" are different claims a
-reader should not conflate. `LiveRunEndedByABoundTest` pins the live case.
+reader should not conflate. `LiveRunEndedByABoundIT` pins the live case.
 
 ## The knob that looks live and is not
 
@@ -55,7 +55,7 @@ Two more facts round out the posture: `RePlanEvents` is an `AgenticEventListener
 imports, so re-plan and LLM-retry events are captured rather than lost; and shutdown is graceful
 (`server.shutdown: graceful` `:31`, `spring.lifecycle.timeout-per-shutdown-phase: 30s` `:38`), so a
 run in flight gets a bounded window instead of a mid-call cutoff — pinned by
-`GracefulShutdownOfServedRunsTest`.
+`GracefulShutdownOfServedRunsIT`.
 
 What supplies all of this to a served run is `ServedRunConfiguration`, imported by the launcher
 rather than component-scanned; it hands the run service the script engine, the budget and the

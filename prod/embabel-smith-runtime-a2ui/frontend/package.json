@@ -1,0 +1,21 @@
+{
+  "name": "embabel-smith-runtime-a2ui-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The A2UI surface's frontend leg: the pinned official A2UI renderers at 0.17.0, bundled into the static resources the module serves.",
+  "scripts": {
+    "build:bundle": "node scripts/build-bundle.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@a2ui/lit": "0.17.0",
+    "@a2ui/markdown-it": "^0.2.5",
+    "@a2ui/web_core": "0.17.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.21.5",
+    "jsdom": "^25.0.1",
+    "vitest": "^2.1.8"
+  }
+}

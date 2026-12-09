@@ -67,6 +67,7 @@ The POCs were scoped to the feasibility core, not the full spec-first product.
 | C17 | Specs have a lifecycle; drift is detected and retired | doc03 §1 (🔴 gap), §5; doc02 §5 caveat 4 | 18 | PROVEN |
 | C18 | Specs are vetted before install (static scan) | doc02 §5 caveat 3, §6.8 | 21 | PROVEN — §7.3; pattern-matcher caveat |
 | — | Recursive self-improvement of the builder's own process | — | 27 | UNPROVEN — §7.5 |
+| — | A generic renderer presents an arbitrary pack (A2UI) | `a2ui-generic-ui` change | 28 | PROVEN — §7.7; live leg run |
 
 ## Validated
 
@@ -97,6 +98,7 @@ The POCs were scoped to the feasibility core, not the full spec-first product.
 | Install-time security scan (C18) | Five normalized static rules — prompt-injection in the spec's own prompt (CRITICAL), secret/credential exfiltration (CRITICAL), network reference (WARN), high-privilege tool group (WARN), untrusted-input→shell chain (WARN) — → `SAFE`/`REVIEW`/`BLOCK` + minimum POC 10 tier; benign packs SAFE@T1, `shell-runner` REVIEW@T3, synthetic malicious pack BLOCK (2 criticals); 11 tests | PROVEN | POC 21 |
 | Remote `EmbeddingService` + scaling (C10) | `nomic-embed-text-v2` over the OpenAI-compatible `POST /embeddings` endpoint (llama.cpp proxied by LiteLLM on another machine): 100% P@1 to 1000 specs, per-query 0.48→1.27 ms, zero per-query model calls; under shadowing ties lexical at 17%; gate probes `{baseUrl}/models` | PROVEN | POC 23 |
 | Shipped CLI runs a pack folder | `smith run --source folder:…/coding-agent --goal codebaseMapped`: achieved in 45.97 s at `--trust-tier high` (7× `readFile`, 1× `findFile`, answers from actual bytes — `src/main.py` as the entry script whose `main()` prints `hello`, `notes/todo.txt` as a single todo line; boot line names the tool attribution `[smith-tools] coding addon: ours by default [file] … ours off by default [shell]`); attribution lines `[smith] locate -> [shared-skills]`, `[smith] patch -> [shared-skills, coding-agent-change-skills]` | PROVEN (refusal-routing open — backlog) | 2026-11-28 |
+| A generic renderer presents an arbitrary pack (A2UI) | A deterministic emitter turns a `TraceRecord` + presentation declaration into A2UI v1.0 wire messages the unmodified official renderer (`@a2ui/lit`/`@a2ui/web_core` 0.17.0) presents: two real packs (`explainer`, `arithmetic`) render through one code path with zero per-pack branch and no pack provenance in the wire (absence check with a control); the full Basic Catalog — all 18 components — mounts with no renderer change; three fixed patterns (`detail`, `list`, `form`) suffice for the shapes shown; the rendering is model-free (the emitter is a pure function, renderer-side required check, submission dispatched as an action carrying the resolved value); 33 Java + 17 headless-renderer tests offline, and the live end-to-end leg runs a real agent against a live Qwen-instruct endpoint; live screenshots in `frontend/shots/` | PROVEN (live leg run — task 1.8) | POC 28 — §7.7 |
 
 ## Not proven, caveated, or blocked
 
@@ -163,13 +165,14 @@ The POCs were scoped to the feasibility core, not the full spec-first product.
 
 ## POCs still to create
 
-None for the hypothesis: all 21 POCs of the run are built, POC 22–27 have been built since, and every
+None for the hypothesis: all 21 POCs of the run are built, POC 22–28 have been built since, and every
 gap doc 03 §2 lists is closed (bridges POC 7/13/16, visual editor POC 15, lifecycle POC 18, real
 `EmbeddingService` POC 20, install-time scanning POC 21). What remains is hardening, not new
 capability POCs: the POC 15 canvas follow-ups (retrieval/author/eval-refine/curate panes) are wired,
 and library curation as the shadowing remedy is wired end-to-end — the pure content-hash / drift /
-state-machine half is offline-testable, the measured score is endpoint-gated. Further gaps live in
-[`../evidence/backlog.md`](../evidence/backlog.md).
+state-machine half is offline-testable, the measured score is endpoint-gated. POC 28's live end-to-end
+leg is now run (task 1.8) — a real agent against a real endpoint — with its verdict recorded in §7.7. Further
+gaps live in [`../evidence/backlog.md`](../evidence/backlog.md).
 
 ## Shared results by hypothesis area
 
@@ -501,6 +504,33 @@ behind the `docker`/`podman` choices, which refuse at start-up rather than fall 
 POC 26's in-JVM arm carries the same limit (`HostAccess.EXPLICIT`, hardened guest, not a wall). The
 pack needed `--trust-tier high` because one step declares `shell` and the tier gate is scope-wide, not
 plan-wide.
+
+### 7.7 A generic renderer presents an arbitrary pack (A2UI) — POC 28 — **PROVEN** (live leg run with a real agent)
+
+The `a2ui-generic-ui` change's POC leg. The claim: a deterministic emitter turns a `TraceRecord` plus a
+pack's presentation declaration into A2UI v1.0 wire messages that the *unmodified* official renderer
+(`@a2ui/lit` / `@a2ui/web_core` at 0.17.0) presents — no per-pack interface code, no per-pack renderer
+change. The rendering is model-free — the emitter is a pure function. Measured offline, 33 Java + 17
+headless-renderer tests, all green (`./mvnw -Ppoc -pl poc/poc-28-a2ui-generic-ui test`); the live end-to-end
+leg is run against a real endpoint as well.
+
+| question | the evidence | measured |
+| --- | --- | --- |
+| does one code path present two packs? | `GenericPathTest` renders `explainer` and `arithmetic` from `agent-specs/` through one `emit()` call; the component graph is a function of the flow, not of the pack | identical graphs where the packs differ only in data |
+| is the rendering pack-agnostic? | the wire messages carry no content hash and no source URI; the absence check has a control — injecting the pack's identity trips it | provenance absent, control fires |
+| does the full catalog render? | `CatalogShowcase` composes all 18 Basic Catalog components; `catalog-showcase.test.js` clicks through every tab confirming each tag mounts | 18/18 components, styled, in `frontend/shots/showcase.png` |
+| are fixed patterns enough? | three patterns (`detail`, `list`, `form`) cover a successful run, a list of results, a refusal stating its reason, and a submission starting a new run | no pattern needed a model to lay out |
+| what did the interactive leg cost? | the required-field check runs in the renderer with no request leaving the page (network spy + control); the submission dispatches an action carrying the resolved value | the form is **zero**; the submission is now a real run — one LLM call (`writeBrief`) |
+| do refusals render their reason? | `RefusalStatesTest` uses the exact tier-block and lifecycle-block strings a recorded blocked run leaves in the trace | reason rendered, not an empty surface |
+| does the live leg render a real run? | `ShowcaseLiveRunIT` POSTs a topic to the running app; the response is a real run — goal, submitted input, `writeBrief completed`, a non-blank model-generated brief | a genuine Qwen-instruct brief renders; the trace records the run |
+
+Status: **PROVEN** against the unmodified renderer, and the live end-to-end leg (task 1.8) is now run: a
+submitted topic executes the `topic-brief` spec through `AgentSpecRunService` against a live Qwen-instruct
+endpoint and the run's real trace renders in the surface (`frontend/shots/live-run.png`). The trace records
+the run and its step durations (`writeBrief` ~10.9s; the whole submission ~19.5s), though `TraceRecord` does
+not capture token-level cost. The design's open pattern-set question is answered against what was rendered: three fixed
+patterns suffice for the shapes this protocol shows; `compare` and `timeline` stay in the set until a pack
+needs them. Full verdict and numbers in [`../../poc/poc-28-a2ui-generic-ui/README.md`](../../poc/poc-28-a2ui-generic-ui/README.md).
 
 ## Re-run
 

@@ -1,0 +1,39 @@
+{#-
+  Template: list.jinja
+  Renders: the list flow's three A2UI v1.0 wire messages — createSurface, updateComponents
+  and updateDataModel — as one JSON array: a List bound to /items whose row template
+  renders one bound Text per binding, with the goal output array as the data model.
+  Expected variables (A2uiEmitter.context):
+    surfaceId (string): the run id
+    catalogId (string): the Basic Catalog URL
+    goalOutput (JSON array): the emitter refuses any goal output that is not an array
+    fields (list of string): the declaration's binding names, sorted
+    itemRowChildren (list of string): the per-row cell component ids
+  Maintained in: prod/embabel-smith-runtime-a2ui/src/main/resources/a2ui/flows/, rendered by
+  A2uiEmitter through jinjava; every dynamic value passes through the | json filter.
+-#}
+{% import "a2ui/flows/_macros.jinja" as m -%}
+[
+{{ m.create_surface(surfaceId, catalogId) }},
+{
+	"version": "1.0",
+	"updateComponents": {
+		"surfaceId": {{ surfaceId | json }},
+		"components": [
+			{{ m.column("root", ["itemsList"]) }},
+			{{ m.list_component("itemsList", "/items", "itemRow") }},
+			{{ m.row("itemRow", itemRowChildren) }}{# each row's cells bind the item's own fields by bare name #}{% for field in fields %},
+			{{ m.bound_text("field_" ~ field, field) }}{% endfor %}
+		]
+	}
+},
+{
+	"version": "1.0",
+	"updateDataModel": {
+		"surfaceId": {{ surfaceId | json }},
+		"value": {
+			"items": {{ goalOutput | json }}
+		}
+	}
+}
+]

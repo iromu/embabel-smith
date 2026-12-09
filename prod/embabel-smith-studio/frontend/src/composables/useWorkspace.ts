@@ -42,8 +42,11 @@ export const state = reactive({
   progress: { pct: 0, node: 'idle', step: 0, total: 0, tokens: 0, cost: 0 },
   selected: null as string | null,
   rail: 'pack' as 'pack' | 'runs' | 'model' | 'settings',
-  panelOpen: true,
+  panelOpen: false,
   grid: false,
+  // A standing instruction, not a one-shot: a pack loaded while this is set arrives with its domain
+  // types already contracted out (workspace/graph projects it), so the toggle survives a pack switch.
+  hideTypes: false,
   dirty: false,
   // Nothing has been saved yet; the header shows the em dash an empty field uses until a save happens.
   savedAt: '—',
@@ -115,18 +118,21 @@ function agentNode(id: string, desc: string, steps: string[], goal: string): Smi
 
 function typeNode(id: string, label?: string): SmithNode {
   const info = TYPES[id]
+  // UserInput is the runtime's entry point, not a type the pack produces — it wears the entry kind
+  // and carries the run's text box on the card, the same way a loaded pack's entry node does.
+  const entry = id === 'UserInput'
   return {
     id: `type:${id}`,
     type: 'smith',
     position: { x: 0, y: 0 },
     data: {
-      kind: 'type',
+      kind: entry ? 'entry' : 'type',
       title: id,
-      desc: `produced by ${info.producer}`,
+      desc: entry ? 'The run starts here — the text typed on this card is the request.' : `produced by ${info.producer}`,
       meta: info.fields.map((f) => [f.split(':')[0], f.split(':')[1].trim()] as [string, string]),
-      in: [{ id: 'in:data', label: 'value', kind: 'TYPE' as PortKind }],
+      in: entry ? [] : [{ id: 'in:data', label: 'value', kind: 'TYPE' as PortKind }],
       out: [{ id: 'out:data', label: 'value', kind: 'TYPE' as PortKind }],
-      fields: [],
+      fields: entry ? [{ key: 'request', label: 'user input', kind: 'area', bind: 'request', inline: true }] : [],
       state: 'idle',
       prog: 0,
       chips: label ? [label] : info.consumers.length ? [`${info.consumers.length} consumer${info.consumers.length === 1 ? '' : 's'}`] : ['terminal'],

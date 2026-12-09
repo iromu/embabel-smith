@@ -8,7 +8,7 @@ class from the runtime or builder. Module map: [`modules.md`](modules.md); comma
 ## Two rules the module is built on
 
 **Thin controllers, cores do the work.** One `@RestController` per pane, most 50–105 lines, delegating to
-`AgentSpecRunService`, `BuilderService`, the improvement loop, or the store; `StoreController` (227 lines)
+`AgentSpecRunService`, `BuilderService`, the improvement loop, or the store; `StoreController` (391 lines)
 is the outlier because pack download and import zipping live in it. Collaborators arrive as narrow
 functional interfaces, so a controller is testable offline with fakes and no live model.
 
@@ -57,13 +57,12 @@ opens one floating panel at a time, a status bar, and the canvas.
 | `assets/shell.css` | shell, canvas and inspector chrome plus the Quasar retunes |
 | `src/panes/` | the pane components |
 | `components/` | every other component, flat |
-| `frontend/proto.html`, `frontend/proto/` | the standalone visual prototype, mounted as its own Vite entry beside `src/` |
 
 State has two owners and no third: `useWorkspace.ts` holds the reactive half, `useStudioData.ts` holds the
 fetches, and `src/workspace/` holds what neither owns. Module-level state because both views and every
 route read one workspace, the way `useModelCatalog` shares a catalog.
 
-## Stylesheet order and the prototype
+## Stylesheet order
 
 Three things about the stylesheet are load-bearing rather than stylistic:
 
@@ -77,14 +76,11 @@ Three things about the stylesheet are load-bearing rather than stylistic:
 - **One keyboard guard, shared.** `workspace/keys.ts` decides when a keypress is text rather than a command,
   and every window-level shortcut asks it. A letter typed into a field is never a shortcut.
 
-`frontend/proto.html` mounts `frontend/proto/` beside `src/` and shares nothing with the app but the look.
-Two differences from it are deliberate rather than unfinished:
+Two behaviours are deliberate stances rather than defaults:
 
-- **A metric appears only when the API supplies one.** The prototype's simulated run manufactured token and
-  cost figures; the app prints a figure only when the backend response carries it. A `0 tok` / `$0.000`
-  readout claims a measured free run; a blank makes no claim.
-- **`R` runs.** The prototype lists `R` in its shortcuts menu and binds nothing (its key handler covers Esc,
-  F, P and +/−). `App.vue` binds `R` to the same `start()` the Run buttons call, guarded by
+- **A metric appears only when the API supplies one.** The app prints a figure only when the backend
+  response carries it. A `0 tok` / `$0.000` readout claims a measured free run; a blank makes no claim.
+- **`R` runs.** `App.vue` binds `R` to the same `start()` the Run buttons call, guarded by
   `workspace/keys.ts`, by the modifier keys a browser already owns, and by a run already in flight. The
   shortcut menu advertises the key, so leaving it inert would be a broken promise.
 
@@ -93,9 +89,7 @@ the other.
 
 ## Surfaces
 
-`/` is the **process workspace**: describe → generate → edit → dry-run → publish. The fourteen nav items
-sit in six groups — Studio, Run & Build, Inspect, Govern, Operate, Configure — with the POC-era panes
-pushed down the list; Retrieve sits under *Inspect*, Remote and Scale under *Operate*.
+`/` is the **process workspace**: describe → generate → edit → dry-run → publish.
 
 | Route | Pane | Backed by |
 | --- | --- | --- |
@@ -137,8 +131,10 @@ shape `publish` writes ([`spec-sources.md`](spec-sources.md)).
   studio parses no `SKILL.md` itself.
 - The directory arrives as `smith.studio.skills-dir` (`SMITH_STUDIO_SKILLS_DIR`). No module names a default
   location, so an unconfigured studio answers `[]`.
-- The publish panel lists them beside the saved-pack library. Listing is the whole of it: the flow model's
-  node types stay `step` and `goal`, so nothing in the canvas loads a skill as a node.
+- The publish panel lists them beside the saved-pack library. Listing is the whole of it: the compose flow
+  model's node types stay `step` and `goal`, and no published skill becomes a canvas node. The workspace
+  canvas does draw skills — a stored pack's step `references` become skill nodes the reading steps connect
+  to — but those come from the pack, not from this directory.
 - The pack store (`/api/store/packs`) and the skill list are disjoint, and neither rail duplicates the
   other: `builder-skill-from-process` is a pack declared as `manifest.yml` plus `steps/` under the
   builder's `specs/`; `interpreter-escalate` has no repo source at all and exists only in the studio's
@@ -268,7 +264,10 @@ reports that there is nothing to run. Durations are the backend's own — step d
   genuine error still fails.
 - **Simulate is a throwaway run.** The pack is written to a fresh named subdirectory of a temp dir (the
   folder source scans immediate subdirectories), run on an isolated platform, then cleaned.
-  `RuntimeCore.ingest` is isolated per call, so a dry-run cannot affect a real source.
+  `RuntimeCore.ingest` is isolated per call, so a dry-run cannot affect a real source. The in-memory
+  model carries no skills, so the skill files the studio stored for the pack are restored under the
+  rewritten copy — without them a step's `references` declare skills the copy does not carry, and the
+  source refuses the pack.
 - **The flow layout is derived, never stored** — a pure function of the pack: a node's column is one past
   the maximum of its producers, the goal is rightmost, edges come from type-name wiring. Edits re-derive
   it, so nothing stale persists.

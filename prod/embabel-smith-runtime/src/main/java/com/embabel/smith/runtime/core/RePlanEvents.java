@@ -29,8 +29,8 @@ import com.embabel.agent.api.event.ReplanRequestedEvent;
  * every {@code AgenticEventListener} bean in the context and
  * {@code ProcessContext.onProcessEvent} fans each process event out to that composite, so
  * a bean of this type is reached by every process the booted platform runs. The builder's
- * own {@code DeployedBuilderPackCallsValidatePackTest} observes tool calls the same way
- * and is the precedent that host beans really are composed rather than ignored.
+ * own {@code DeployedBuilderPackCallsValidatePackIT} observes tool calls the same way and
+ * is the precedent that host beans really are composed rather than ignored.
  *
  * <p>
  * <b>The two bars on a step running again, and which is which.</b> A re-plan request does

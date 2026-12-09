@@ -28,6 +28,7 @@ import com.embabel.smith.common.model.ActionStepSpec;
 import com.embabel.smith.common.model.AgentSpec;
 import com.embabel.smith.common.model.DynamicTypeDef;
 import com.embabel.smith.common.model.GoalStepSpec;
+import com.embabel.smith.common.model.Presentation;
 
 /**
  * Structural validation of the agent spec format (see the {@code agent spec-format}
@@ -57,7 +58,8 @@ import com.embabel.smith.common.model.GoalStepSpec;
  * named as one that will not survive a rewrite.</li>
  * <li><b>A references file outlives a deploy, not a rewrite</b> — a pack carrying
  * {@code references.yml} is told it will not survive the writer, which emits
- * {@code manifest.yml}, {@code goal.yml}, {@code steps/} and {@code types/} only.</li>
+ * {@code manifest.yml}, {@code goal.yml}, the optional {@code a2ui.yml}, {@code steps/}
+ * and {@code types/} only.</li>
  * <li><b>Declared inputs reach the model</b> — an action that declares input types must
  * interpolate at least one of them in its prompt, because a prompt is rendered as a
  * literal template and a variable it never names is never sent.</li>
@@ -137,8 +139,30 @@ public class AgentSpecValidator {
 	private static final Set<String> DECLARED_GOAL_KEYS = Set.of("stepType", "name", "description", "outputTypeName",
 			"export");
 
-	/** Upstream's {@code GoalSpec} carries no more fields than the declared goal set. */
-	private static final Set<String> UPSTREAM_GOAL_KEYS = DECLARED_GOAL_KEYS;
+	/**
+	 * Upstream's {@code GoalSpec} carries the five fields below and nothing else. The
+	 * pack's presentation declaration is no longer a goal key at all — it lives in the
+	 * pack's {@code a2ui.yml}, a file upstream's reader never opens — so the declared and
+	 * upstream sets of a goal file are the same five keys.
+	 */
+	private static final Set<String> UPSTREAM_GOAL_KEYS = Set.of("stepType", "name", "description", "outputTypeName",
+			"export");
+
+	/**
+	 * The five presentation flows the format accepts, equal to the set the surface
+	 * renders — a flow the emitter does not render is refused here rather than failing at
+	 * run time. A pack names one and never defines one; the set is centrally owned, so a
+	 * flow is added once, to the emitter and here together, rather than per pack.
+	 */
+	public static final Set<String> PRESENTATION_FLOWS = Set.of("detail", "list", "compare", "form", "timeline");
+
+	/**
+	 * The keys the pack's {@code a2ui.yml} may carry — the components of
+	 * {@link Presentation}. The databind layer drops an unknown key in silence while the
+	 * declaration still takes effect, so the file is read as written and anything beyond
+	 * these two is refused.
+	 */
+	private static final Set<String> A2UI_FILE_KEYS = Set.of("flow", "bindings");
 
 	private final AgentSpecReader reader = new AgentSpecReader();
 
@@ -231,6 +255,7 @@ public class AgentSpecValidator {
 		if (pack.goal() != null) {
 			checkGoalTypeReference(pack.goal(), declaredTypes, issues);
 		}
+		checkGoalPresentation(pack.presentation(), declaredTypes, issues);
 		return new ValidationResult(issues);
 	}
 
@@ -531,11 +556,12 @@ public class AgentSpecValidator {
 	 * model's — so a writer passthrough would mean teaching {@code AgentSpecWriter} a
 	 * file it cannot represent, which is the round-trip the format's file map rules out.
 	 * So the file survives a deploy and dies at the next save: {@code AgentSpecWriter}
-	 * writes {@code manifest.yml}, {@code goal.yml}, {@code steps/} and {@code types/}
-	 * and nothing else, so a studio save or a builder repair of a pack that references
-	 * its own documents ships a pack with those references gone. That is why this is a
-	 * note and not a refusal — the pack deploys, and the loss belongs to whoever rewrites
-	 * it, so it has to be visible before they do.
+	 * writes {@code manifest.yml}, {@code goal.yml}, the optional {@code a2ui.yml},
+	 * {@code steps/} and {@code types/} and nothing else, so a studio save or a builder
+	 * repair of a pack that references its own documents ships a pack with those
+	 * references gone. That is why this is a note and not a refusal — the pack deploys,
+	 * and the loss belongs to whoever rewrites it, so it has to be visible before they
+	 * do.
 	 * <p>
 	 * It fires on the file being there rather than on a step declaring one of its
 	 * entries. That is the choice, not the oversight: a rewrite drops the file whether or
@@ -579,6 +605,7 @@ public class AgentSpecValidator {
 	private List<ValidationIssue> checkStepFileKeys(Path dir) {
 		List<ValidationIssue> issues = new ArrayList<>();
 		issues.addAll(checkFileKeys(dir.resolve("goal.yml"), DECLARED_GOAL_KEYS, UPSTREAM_GOAL_KEYS, "goal.yml", true));
+		issues.addAll(checkA2uiFileKeys(dir));
 		Path stepsDir = dir.resolve("steps");
 		if (!Files.isDirectory(stepsDir)) {
 			return issues;
@@ -655,6 +682,44 @@ public class AgentSpecValidator {
 			issues.add(ValidationIssue.of("UNKNOWN_STEP_KEY", "'" + key
 					+ "' is not a key the agent spec format implements; the reader ignores it, so it reads as configured"
 					+ " while doing nothing", location));
+		}
+		return issues;
+	}
+
+	/**
+	 * Refuses a key written in the pack's {@code a2ui.yml} that the format does not
+	 * implement. The databind layer drops an unknown key in silence while the declaration
+	 * still takes effect, so the file is read as written and its top-level keys are
+	 * compared against {@link #A2UI_FILE_KEYS}; the values under {@code bindings} are
+	 * free-form binding names, so this check never looks inside them. A pack without the
+	 * file declares nothing and renders through the default, so nothing fires for it.
+	 * @param dir the pack's directory
+	 * @return one refusal per offending key
+	 */
+	private List<ValidationIssue> checkA2uiFileKeys(Path dir) {
+		Path file = dir.resolve("a2ui.yml");
+		if (!Files.isRegularFile(file)) {
+			return List.of();
+		}
+		Map<String, Object> written;
+		try {
+			written = Yaml.mapper().readValue(Files.readString(file), Map.class);
+		}
+		catch (IOException | RuntimeException ex) {
+			// Unparseable, so keyless: the parse failure is the finding, not this one.
+			return List.of();
+		}
+		if (written == null) {
+			return List.of();
+		}
+		List<ValidationIssue> issues = new ArrayList<>();
+		for (String key : new TreeSet<>(written.keySet())) {
+			if (!A2UI_FILE_KEYS.contains(key)) {
+				issues.add(ValidationIssue.of("PRESENTATION_UNKNOWN_KEY",
+						"a2ui.yml carries '" + key + "', which the format does not implement; the declaration may"
+								+ " carry 'flow' and 'bindings' only",
+						"a2ui.yml"));
+			}
 		}
 		return issues;
 	}
@@ -736,6 +801,40 @@ public class AgentSpecValidator {
 		if (goal.outputTypeName() != null && !resolves(goal.outputTypeName(), declared)) {
 			issues.add(ValidationIssue.of("DANGLING_TYPE_REF", "goal output type '" + goal.outputTypeName()
 					+ "' is neither framework-provided nor declared in types/", "goal.yml"));
+		}
+	}
+
+	/**
+	 * Checks the pack's presentation declaration: the flow must be one the system owns,
+	 * and every binding must resolve to a type the pack declares or the framework
+	 * provides, following the same rule a prompt variable follows. A pack that declares
+	 * no presentation is valid and renders through the default, so nothing fires for it.
+	 * @param presentation the pack's {@code a2ui.yml} declaration, or {@code null}
+	 * @param declared the type names the pack declares in {@code types/}
+	 * @param issues the issues to add to
+	 */
+	private void checkGoalPresentation(Presentation presentation, Set<String> declared, List<ValidationIssue> issues) {
+		if (presentation == null) {
+			return;
+		}
+		if (presentation.flow() == null) {
+			issues.add(ValidationIssue.of("PRESENTATION_UNKNOWN_FLOW",
+					"the pack's a2ui.yml declares no flow; the flows the system owns are " + PRESENTATION_FLOWS,
+					"a2ui.yml"));
+		}
+		else if (!PRESENTATION_FLOWS.contains(presentation.flow())) {
+			issues.add(ValidationIssue.of("PRESENTATION_UNKNOWN_FLOW",
+					"a2ui.yml declares presentation flow '" + presentation.flow()
+							+ "', which the system does not implement; the flows it owns are " + PRESENTATION_FLOWS,
+					"a2ui.yml"));
+		}
+		for (Map.Entry<String, String> binding : presentation.bindings().entrySet()) {
+			if (!resolves(binding.getValue(), declared)) {
+				issues.add(ValidationIssue.of(
+						"PRESENTATION_DANGLING_BINDING", "presentation binding '" + binding.getKey() + "' names type '"
+								+ binding.getValue() + "', which is neither framework-provided nor declared in types/",
+						"a2ui.yml"));
+			}
 		}
 	}
 

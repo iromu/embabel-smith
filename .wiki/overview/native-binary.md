@@ -17,9 +17,14 @@ source_paths:
   - "prod/embabel-smith-runtime/pom.xml"
   - "prod/embabel-smith-runtime/src/main/resources/META-INF/native-image/com.embabel.smith/runtime-native-hints/reachability-metadata.json"
   - "prod/embabel-smith-runtime/src/main/resources/META-INF/native-image/com.embabel.smith/runtime-traced-hints/reachability-metadata.json"
+  - "prod/embabel-smith-runtime-a2ui/pom.xml"
+  - "prod/embabel-smith-runtime-a2ui/src/main/resources/META-INF/native-image/com.embabel.smith/runtime-a2ui-hints/reachability-metadata.json"
+  - "prod/embabel-smith-studio/pom.xml"
+  - "prod/embabel-smith-studio/src/main/resources/META-INF/native-image/com.embabel.smith/studio-native-hints/reachability-metadata.json"
+  - "prod/embabel-smith-studio/src/main/resources/META-INF/native-image/com.embabel.smith/studio-traced-hints/reachability-metadata.json"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
-updated_at: "2026-12-04"
+updated_at: "2026-12-09"
 ---
 
 # The native `smith` binary
@@ -42,8 +47,18 @@ module under `-Pnative` yields `prod/embabel-smith-runtime/target/smith-runtime`
 an executable jar beside the plain one — `repackage` with classifier `exec` (`:193`), which writes
 `embabel-smith-runtime-<version>-exec.jar` and leaves the main artifact untouched; the classifier is
 load-bearing because the studio compiles against this module, and a repackaged jar keeps its classes
-under `BOOT-INF/classes` where an ordinary classpath cannot see them. Neither binary comes out of
-`make native`, which stays the builder's (`Makefile:72-73`). On the builder side the declared executions
+under `BOOT-INF/classes` where an ordinary classpath cannot see them. A third module now declares the
+opt-in the same way — `prod/embabel-smith-runtime-a2ui`, the browser surface over the engine
+([[a2ui-surface]]): its `native` profile runs the same three executions with `imageName`
+`smith-runtime-a2ui` and `mainClass com.embabel.smith.a2ui.A2uiSurfaceApplication`, and the module
+pom names what it does **not** re-declare — the runtime's coding-addon edge stays `provided` and
+never reaches this image, so the binary resolves no coding tool groups just as its JVM boot does, and
+the runtime jar's own native-image metadata travels with it, so the module adds a reflection entry
+only for a gap its own build reports (below). The studio declares it too —
+`prod/embabel-smith-studio/pom.xml:263` runs the same three executions with `imageName` `smith-studio`
+and `mainClass com.embabel.smith.studio.SmithStudioApplication` — but no CI leg or make target builds
+that image. `make native` stays the builder's (`Makefile:73-74`); the runtime's, studio's and
+surface's images each come from a `-Pnative` invocation of their own. On the builder side the declared executions
 are: `spring-boot:process-aot`, then a
 `maven-resources-plugin` `fold-aot-output` execution at `prepare-package` that copies
 `target/spring-aot/main/{classes,resources}` into `target/classes` — the one directory `native-image`
@@ -52,7 +67,7 @@ path: pointing `process-aot` at `target/classes` **deletes the module's compiled
 `prepare-package` execution, `pack-specs-beside-binary`, is described below. Then
 `native-image` runs `compile-no-fork` at `package` with `imageName` `smith`.
 
-`make native` is `package -Pnative -DskipTests -pl :embabel-smith-builder -am` (`Makefile:72-73`);
+`make native` is `package -Pnative -DskipTests -pl :embabel-smith-builder -am` (`Makefile:73-74`);
 `scripts/native.sh` is that same call behind an sdkman selection that prefers the **25.0.2** patch the CI
 workflow pins (`GRAAL_VERSION` overrides it) and falls back to the rolling `25-graalce` with a printed
 warning when that candidate is not installed locally — asking sdkman for a version it does not have would
@@ -96,8 +111,8 @@ drop the traced one and the third-party, Jinjava and provider-SDK reflection goe
 script also wants a dependency classpath dump at `/tmp/smith-cp.txt` (`CP_FILE` overrides) that nothing in
 the repo writes — `examples/smith-cli.sh:53` caches its own dump under a different name.
 
-Those two are the builder's. Repo-wide there are four, because the runtime binary declares its own pair
-under `prod/embabel-smith-runtime/src/main/resources/META-INF/native-image/com.embabel.smith/`:
+Those two are the builder's. Repo-wide there are seven hint directories, because the runtime binary
+declares its own pair under `prod/embabel-smith-runtime/src/main/resources/META-INF/native-image/com.embabel.smith/`:
 `runtime-native-hints/`, 543 hand-written lines, and `runtime-traced-hints/`, 13 995 generated ones. The
 hand-written file carries the same method — an entry per gap the image itself reported — and much of it is
 carried over from the builder on a control measurement rather than a local one, because the two binaries
@@ -110,6 +125,24 @@ read as class literals — unregistered those segfault inside the annotation par
 reflectively once per boot, a call site no static analysis can see. Deleting the guardrail line from that
 file would ship a runtime with no input guardrail and call it a configuration choice, so the entry is the
 honest fix.
+
+The fifth is not a pair but one entry: `runtime-a2ui-hints/reachability-metadata.json`, a single
+reflection registration for the `Presentation` record. Its own comment names the gap the module's
+binary boot proved — the catalog's declaring pack (`agent-specs/topic-brief`) is the only pack
+carrying an `a2ui.yml`, and without the record's constructor registered the image fails to parse
+exactly that pack: the validator answers `PARSE_ERROR`, the folder source drops the pack with a
+warning no surface endpoint shows, and the binary serves the catalog minus one goal. It is the one
+gap because the runtime jar's hints register every other smith-common model record and travel with
+this module's binary — the runtime's own binary still serves no surface; the browser endpoints live
+in the a2ui module ([[a2ui-surface]]). The module's pom carries one more native-adjacent pin: a
+direct `org.graalvm.polyglot` pair at **25.0.2** that holds the classpath to the Truffle line of the
+distribution building the image, against the root's dependency management at 25.4.4.1.1 — the same
+mismatch that kills `native-image` at startup with a `NoSuchMethodError` in `SubstrateTruffleRuntime`,
+named in the runtime's and the builder's poms for the same reason. The sixth and seventh are the
+studio's pair — `studio-native-hints/`, 17 hand-written lines, and `studio-traced-hints/`, 18 673
+generated ones — the one pair no check compiles: `make native` stays the builder's, the native-image
+workflow's other leg builds the runtime, and nothing builds `smith-studio` at all, so the repo holds
+no evidence about that image's boot.
 
 One path is untraced by construction: none of the four invocations passes `--flow pack`
 (`scripts/native-hints.sh:42-51`), and the one test that really deploys a pack is `@Tag("live")`, so the
@@ -158,7 +191,11 @@ comes from the card. The POST is the point of the leg: a `GET` never touches inb
 construction, and a missing accessor answers 500 there and nowhere else. The tier blocks before a model,
 so this leg needs no endpoint or key. What a green run still does **not** cover is any live model call,
 any non-Linux platform, or the test suite — the trigger filters and these two smokes are all the check
-is. See [[build-tooling]] for what the other workflow verifies.
+is. See [[build-tooling]] for what the other workflow verifies. CI builds and boots the runtime's
+image, and nothing else: the a2ui module's opt-in is declared but no workflow or make target builds
+`smith-runtime-a2ui` yet, so what proved the `Presentation` reflection entry was a boot of that
+module's own image rather than a green CI run — the file's comment says the gap came from the boot,
+and no archived check has repeated it since.
 
 ## The skill path, measured on both binaries
 
@@ -211,7 +248,12 @@ nothing runs at startup that could fail (`docs/evidence/backlog.md` §Builder �
 
 What a green native run proves is therefore still only what the section above says it proves. Script
 execution *inside* an image has never been observed on either binary: the switch-baked one died before the
-tool loop and the control never had an engine to run. The task list that tracked that open item went
+tool loop and the control never had an engine to run. The runtime's own image is a third shape and adds
+no measurement either: its engine choice is a boot-time read rather than a build-time decision —
+`ScriptEngineConfig` avoids `@ConditionalOnProperty` on exactly this AOT ground
+(`ScriptEngineConfig.java:40`) — so the builder's baked-gate problem does not arise there, and `graaljs`
+is one of the five values a runtime boot can select. No runtime image boot has run a script on any value.
+The task list that tracked that open item went
 with the planning trees, so what survives at HEAD is the finding itself in `docs/evidence/backlog.md` §Builder
 — skill scripts, which records that the registration landed, plus the boxes
 [`docs/evidence/backlog.md`](../../docs/evidence/backlog.md) §Pending right now still carries. Two of the

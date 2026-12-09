@@ -47,6 +47,7 @@
         <module>poc-25-skill-generation</module>
         <module>poc-26-graaljs-skill-scripts</module>
         <module>poc-27-recursive-self-improvement</module>
+        <module>poc-28-a2ui-generic-ui</module>
     </modules>
 
     <dependencyManagement>

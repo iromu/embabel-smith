@@ -1,6 +1,7 @@
 # Development database for the studio: database, user and password all embabel_smith, as below, reached at
 # jdbc:postgresql://localhost:5433/embabel_smith. Host port 5433 (container 5432) so it coexists with a
 # Postgres on the conventional 5432. `docker compose down -v` deletes the volume's data.
+name: embabel-smith-infra
 services:
   postgres:
     image: postgres:16

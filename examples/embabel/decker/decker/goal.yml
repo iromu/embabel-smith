@@ -1,0 +1,5 @@
+stepType: goal
+name: presentationProduced
+description: "Create a presentation based on research reports"
+outputTypeName: SlideDeck
+export: true

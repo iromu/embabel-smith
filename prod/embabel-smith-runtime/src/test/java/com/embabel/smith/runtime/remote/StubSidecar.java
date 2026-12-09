@@ -21,7 +21,7 @@ import com.sun.net.httpserver.HttpServer;
  * An in-process sidecar for the offline bridge tests: it serves the three contract
  * endpoints with responses a test can set, and records what it received so a test can
  * assert on the request the client actually sent rather than trusting the client's own
- * account of it. Follows the precedent {@code core/RuntimeCoreTest} sets for offline HTTP
+ * account of it. Follows the precedent {@code core/RuntimeCoreIT} sets for offline HTTP
  * in this module.
  */
 final class StubSidecar implements AutoCloseable {

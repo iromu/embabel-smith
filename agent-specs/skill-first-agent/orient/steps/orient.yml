@@ -2,7 +2,7 @@ stepType: action
 name: orient
 description: "Establish what the task asks for and what the working folder offers, before anything is attempted"
 inputTypeNames:
-  - com.embabel.agent.domain.io.UserInput
+  - UserInput
 outputTypeName: RunBrief
 toolGroups:
   - file

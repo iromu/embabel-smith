@@ -1,3 +1,4 @@
 name: coding-agent-survey
 version: 1.0.0
 defaultPlanner: GOAP
+sampleInput: "Where in this repository is the login form rendered? I want to add a 'forgot password' link there."

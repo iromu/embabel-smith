@@ -1,0 +1,6 @@
+process: coding-agent
+version: 1.0.0
+agents:
+  - coding-agent-survey
+  - coding-agent-change
+  - coding-agent-verify

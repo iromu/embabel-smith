@@ -188,7 +188,7 @@ class ScriptEnvironmentTest {
 	// Asked of the production mapping rather than assumed, so this asserts what the
 	// switch actually installs.
 	private SkillScriptExecutionEngine engine() {
-		return ScriptEngineConfig.choose(ScriptEngineConfig.PROCESS, this.tmp.toString(), NO_CONTAINERS);
+		return ScriptEngineConfig.choose(ScriptEngineConfig.PROCESS, this.tmp.toString(), NO_CONTAINERS, Set.of());
 	}
 
 	private static List<String> environmentSeenBy(Tool tool) {

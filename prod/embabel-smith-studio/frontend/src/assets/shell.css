@@ -201,7 +201,9 @@
 .rail__foot { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
 
 .panel {
-  position: absolute; top: 0; bottom: 0; left: 54px; width: 304px; z-index: 24;
+  /* Ends above the bottom chrome band (canvas hint line at 78px, pane zoom+legend at ~80px) so the
+     drawer never covers the HUD that floats over the canvas. */
+  position: absolute; top: 0; bottom: 84px; left: 54px; width: 304px; z-index: 24;
   display: flex; flex-direction: column;
   background: rgba(15, 22, 35, 0.86); backdrop-filter: blur(16px) saturate(1.1);
   border-right: 1px solid var(--p-line);
@@ -347,7 +349,8 @@
   border: 1px solid var(--p-line-2); box-shadow: var(--e-pop);
 }
 .float--bar { left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 7px 8px; }
-.float--legend { left: 12px; bottom: 14px; padding: 7px 10px; display: flex; gap: 12px; align-items: center; }
+/* 66px clears the 54px icon rail, which is opaque and sits above the floats. */
+.float--legend { left: 66px; bottom: 14px; padding: 7px 10px; display: flex; gap: 12px; align-items: center; }
 .float--mini { right: 12px; bottom: 14px; padding: 6px; z-index: 18; }
 .float--status { left: 50%; top: 12px; transform: translateX(-50%); padding: 8px 11px; display: flex; align-items: center; gap: 10px; }
 /* the surface's corner tools: quiet until touched, so they never compete with the graph. Declared
@@ -454,7 +457,7 @@ kbd { font-family: var(--mono); font-size: 10px; background: rgba(255, 255, 255,
 
 /* ── agent-spec nodes ──────────────────────────────────────────────────── */
 /* The kind's colour arrives as an inline `--cat` on the node, so nothing below names a kind: one
-   rule serves agent, step, skill, type and goal alike, and the five hues stay in :root. */
+   rule serves agent, step, skill, type, goal and entry alike, and the hues stay in :root. */
 .node__glyph {
   width: 18px; height: 18px; border-radius: 5px; flex: 0 0 auto; display: grid; place-items: center;
   background: color-mix(in srgb, var(--cat, var(--t-any)) 18%, transparent);
@@ -469,6 +472,17 @@ kbd { font-family: var(--mono); font-size: 10px; background: rgba(255, 255, 255,
   font-size: 11.5px; line-height: 1.35; color: var(--p-ink-3); min-width: 0;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
 }
+/* The entry node's text box, edited on the card the way ComfyUI lets a prompt be typed into its
+   node. The border takes the kind's hue, so the box reads as part of the card rather than a form. */
+.node__edit textarea {
+  width: 100%; box-sizing: border-box; min-height: 58px; resize: vertical;
+  background: rgba(0, 0, 0, 0.35); color: var(--p-ink);
+  border: 1px solid color-mix(in srgb, var(--cat, var(--t-any)) 38%, var(--p-line-2));
+  border-radius: var(--r-sm); padding: 6px 8px;
+  font-family: var(--mono); font-size: 10.5px; line-height: 1.45;
+}
+.node__edit textarea::placeholder { color: var(--p-ink-4); }
+.node__edit textarea:focus { outline: none; border-color: var(--cat, var(--t-any)); }
 
 /* tool groups and skill references are the two things worth glancing at without selecting a node,
    so they get a tint — accent for what a step can call, amber for what will not resolve */

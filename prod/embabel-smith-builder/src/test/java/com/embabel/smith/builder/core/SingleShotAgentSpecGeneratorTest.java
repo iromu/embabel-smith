@@ -101,6 +101,14 @@ class SingleShotAgentSpecGeneratorTest {
 	}
 
 	@Test
+	void theSampleInputSurvivesParsingAndNormalisation() throws IOException {
+		AgentSpec pack = generator().generate("a business process").pack();
+
+		assertThat(pack.manifest().sampleInput())
+			.isEqualTo("Analyse NVDA's price action as of 2026-11-28 and produce the final investment decision.");
+	}
+
+	@Test
 	void manifestIsDerivedFromTheGoalWhenTheModelOmitsIt() {
 		String answer = "{\"goal\": {\"stepType\": \"goal\", \"name\": \"final_decision\","
 				+ " \"description\": \"the decision\", \"outputTypeName\": \"FinalDecision\"},"

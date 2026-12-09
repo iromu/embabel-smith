@@ -1,0 +1,14 @@
+name: Meeting
+description: "The meeting the briefing prepares for"
+ownProperties:
+  - name: context
+    type: string
+    description: "What the meeting is about"
+  - name: objective
+    type: string
+    description: "What the meeting must achieve"
+  - name: participants
+    type: string
+    description: "The participants, however the request identifies them — a name, an email address, or a phrase like 'Roger Daltrey The Who'"
+parents: []
+creationPermitted: true

@@ -61,7 +61,9 @@ import com.embabel.smith.studio.rest.dto.GenerateResponse;
 import com.embabel.smith.studio.rest.dto.SimulateResponse;
 import com.embabel.smith.studio.storage.CostSettingsService;
 import com.embabel.smith.studio.storage.StorageContext;
+import com.embabel.smith.studio.storage.StorageNotConfiguredException;
 import com.embabel.smith.studio.storage.StorageSettingsService;
+import com.embabel.smith.studio.store.PackSkillFiles;
 import com.embabel.smith.studio.store.ProcessStore;
 import com.embabel.smith.studio.store.ProcessStoreCandidateStore;
 
@@ -285,21 +287,37 @@ public class StudioConfiguration {
 	}
 
 	/**
-	 * The workspace's dry-run: write the pack to a temp folder and run it through the run
-	 * service.
+	 * The workspace's dry-run: write the pack to a temp folder, restore the skill files
+	 * the studio stored for it, and run it through the run service.
 	 * @param runService the run service to dry-run the pack through.
+	 * @param store the store holding the pack's skill files, keyed by pack name.
 	 * @return the model-dependent dry-run for the workspace.
 	 */
 	@Bean
-	public SimulateController.SimulateFn simulateFn(AgentSpecRunService runService) {
-		AgentSpecWriter writer = new AgentSpecWriter();
+	public SimulateController.SimulateFn simulateFn(AgentSpecRunService runService, ProcessStore store) {
+		return simulateFn(runService, store, new AgentSpecWriter());
+	}
+
+	/**
+	 * The simulate seam: the pack is written to a throwaway folder and run through the
+	 * run service. The in-memory model carries no skills, so the skill files the studio
+	 * stored for the pack are restored under it — without them the rewritten pack
+	 * declares references it carries nothing for, and the folder source refuses it.
+	 * @param runService the run service to dry-run the pack through.
+	 * @param store the store holding the pack's skill files, keyed by pack name.
+	 * @param writer the writer materializing the pack to disk.
+	 * @return the model-dependent dry-run for the workspace.
+	 */
+	static SimulateController.SimulateFn simulateFn(AgentSpecRunService runService, ProcessStore store,
+			AgentSpecWriter writer) {
 		return (pack, input, model) -> {
 			try {
 				// A folder source scans immediate subdirectories for packs, so the pack
 				// must live in its own named subdirectory, not at the folder root.
 				Path tmp = Files.createTempDirectory("smith-simulate-");
 				String name = (pack.name() == null || pack.name().isBlank()) ? "pack" : pack.name();
-				writer.write(pack, tmp.resolve(name));
+				Path packDir = writer.write(pack, tmp.resolve(name));
+				restoreStoredSkillFiles(store, pack.name(), packDir);
 				AgentSpecRunService.RunResult result = runService.run("folder:" + tmp, pack.goal().name(), input,
 						"GOAP", TrustTier.STANDARD, model);
 				return SimulateResponse.of(result);
@@ -308,6 +326,32 @@ public class StudioConfiguration {
 				throw new IllegalStateException("Simulate setup failed: " + ex.getMessage(), ex);
 			}
 		};
+	}
+
+	/**
+	 * Writes the skill files the studio stored for this pack back under the pack
+	 * directory just written. A pack with no name, or one whose files were never stored,
+	 * restores nothing; an unbound storage has nothing stored, and says so rather than
+	 * failing the simulate — the pack on screen came from somewhere else, and a run that
+	 * declares references it carries nothing for is refused by the source with its own
+	 * clear message.
+	 * @param store the store holding the pack's skill files.
+	 * @param packName the pack's name, or {@code null} when it has none.
+	 * @param packDir the pack directory to restore under.
+	 * @throws IOException when a stored file cannot be written.
+	 */
+	private static void restoreStoredSkillFiles(ProcessStore store, String packName, Path packDir) throws IOException {
+		if ((packName == null) || packName.isBlank()) {
+			return;
+		}
+		Map<String, String> files;
+		try {
+			files = store.loadPackFiles(packName);
+		}
+		catch (StorageNotConfiguredException ex) {
+			return;
+		}
+		PackSkillFiles.restore(files, packDir);
 	}
 
 	/**
