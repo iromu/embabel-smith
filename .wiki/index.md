@@ -3,8 +3,8 @@ title: "Embabel Smith Wiki"
 type: "index"
 status: "active"
 language: "default"
-last_commit: "152d1c5f20884aaa87837de244ed195747a72d86"
-updated_at: "2026-12-04"
+last_commit: "316d464e55816d3998c6bf7086119ed359cf5178"
+updated_at: "2026-12-09"
 ---
 # Embabel Smith
 
@@ -130,7 +130,7 @@ Three entry points matter:
   `examples/generate-blueprint.sh`) reconstructs one from a codebase. A blueprint is an *input*, so it
   is tracked; what a run writes under `examples/out/` is not, and is gitignored.
 - **Fourteen worked examples** of real upstream agents rewritten as packs live in
-  `examples/embabel-examples/` — 15 packs, all valid, three with no plan. See
+  `examples/embabel/embabel-examples/` — 15 packs, all valid, three with no plan. See
   [[upstream-example-corpus]].
 - **Intermediate types** are pure data in the pack's `types/` directory — no compiled classes.
 - The POCs, the runtime, and the `smith build` builder have **no database** —
@@ -253,6 +253,7 @@ Three entry points matter:
 | How are spec sources (folder/git) resolved? | [[spec-sources]] |
 | How does the runtime work (served surface + trace)? | [[smith-runtime]] |
 | How does another process ask this product to run a goal (A2A)? | [[a2a-endpoint]] · `prod/embabel-smith-runtime/` (`com.embabel.smith.a2a`) |
+| How does a person see a run in a browser? | [[a2ui-surface]] · `prod/embabel-smith-runtime-a2ui/` |
 | How does the `smith build` builder work (pipeline + publish)? | [[smith-builder]] |
 | How does the build choose between a single agent and an agents-pack? | [[two-candidate-build]] · `builder/core/CandidateRecommender.java` |
 | How do I build a `SKILL.md` instead of a pack? | [[skill-output-target]] · `builder/skill/` |
@@ -279,7 +280,7 @@ Three entry points matter:
 | How does a step borrow another pack's skills, documents, or brief? | [[pack-references]] · `runtime/core/ReferenceAwareStepSpecRepository.java` |
 | What actually stops a run — cost, actions, tokens — and what is inert? | [[run-bounds-and-posture]] · `runtime/core/RunBounds.java` |
 | Where do the `file` and `command` tool groups come from? | [[coding-tool-addon]] · `prod/embabel-smith-tools/embabel-smith-tools-coding/` |
-| What do real upstream agents look like rewritten as specs, and what breaks? | [[upstream-example-corpus]] · `examples/embabel-examples/README.md` |
+| What do real upstream agents look like rewritten as specs, and what breaks? | [[upstream-example-corpus]] · `examples/embabel/embabel-examples/README.md` |
 
 ## Page catalog
 
@@ -292,7 +293,7 @@ Three entry points matter:
 **Features** — [[nl-compile]] · [[spec-format-on-demand]] · [[runtime-adapter]] ·
 [[retrieval-shadowing]] · [[shadowing-remedies]] · [[spec-lifecycle]] · [[trust-tiers]] ·
 [[spec-security-scanning]] · [[progressive-disclosure]] · [[spec-composer]] · [[spec-sources]] ·
-[[smith-runtime]] · [[a2a-endpoint]] · [[smith-builder]] · [[smith-studio]] · [[smith-studio-web]] ·
+[[smith-runtime]] · [[a2a-endpoint]] · [[a2ui-surface]] · [[smith-builder]] · [[smith-studio]] · [[smith-studio-web]] ·
 [[smith-studio-storage]] · [[studio-process-workspace]] · [[studio-compose-editor]] · [[studio-workspace-shell]] ·
 [[generation-approaches]] · [[skill-generation]] · [[skill-scripts-graaljs]] ·
 [[skill-script-javascript]] · [[two-candidate-build]] · [[skill-output-target]] ·
@@ -321,6 +322,8 @@ the rest was found clean, and a held checkpoint is why a full ingest is owed.
 
 | Date | Pass | Scope | `last_commit` |
 | --- | --- | --- | --- |
+| 2026-12-09 | Verification | Two commits since `9034a22`: the Test→IT split and the live Maven profile — its wiki half landed inside that commit, 18 pages — then the three deferred `modules.md` corrections. Corpus verified against both: zero stale test citations, no stale counts or attributions, Makefile and pom agree with the pages' new wording, lint clean after a non-vacuity injection | advanced to `316d464` |
+| 2026-12-09 | Full | 100 files, 25 commits since `aa3d77e` (the true content baseline — the saved checkpoint `152d1c5` is off-lineage), six areas: A2UI surface, shared skill-scripts module, studio import preview, decker example + guides, evidence docs, architecture docs. 21 pages corrected, 1 added | advanced to `9034a22` |
 | 2026-12-04 | Full | 609 files, 168 commits since `e57bbbe`, six areas: runtime + A2A, studio, builder + spec format, skills, the example corpus and packs, CI/containers/docs. 26 pages corrected, 4 added | advanced to `152d1c5` |
 | 2026-12-03 | Scoped | the `docs/` re-file: every citation repointed, the 20 pages citing `docs/` refreshed, this index and its log re-filed | held |
 | 2026-12-03 | Scoped | studio frontend workspace shell | held |
@@ -347,9 +350,10 @@ the rest was found clean, and a held checkpoint is why a full ingest is owed.
 | 2026-11-19 | Scoped | A2A surface pages | held |
 
 Owed after this pass: the GitHub Pages re-publish, which needs this branch on `main` — the deploy path
-itself works, since `BLOCKERS.md` §1 now says the Pages environment rule that used to refuse it was a
-mis-set `source.branch`, corrected on 2026-11-26. Two smaller debts are open by choice. Several pages
+itself works, since `docs/evidence/blockers.md` §1 now says the Pages environment rule that used to
+refuse it was a mis-set `source.branch`, corrected on 2026-11-26. Two smaller debts are open by choice. Several pages
 run well past the length guideline (`smith-runtime`, the two skill-script pages) and would split into
-pages of their own rather than stay long. And inside `poc/` there are about twenty references to the
-retired `docs/NN-*.md` pages that this pass deliberately left alone: the POCs are frozen evidence, so
-repainting them is a ruling, not a drift fix.
+pages of their own rather than stay long. And inside `poc/` there are 40 references to the
+retired `docs/NN-*.md` pages across 27 files — countable with `git grep -c "docs/[0-9][0-9]" -- poc/`
+— that the sweeps have deliberately left alone: the POCs are frozen evidence, so repainting them is a
+ruling, not a drift fix.

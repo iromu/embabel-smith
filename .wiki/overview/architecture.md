@@ -8,7 +8,7 @@ source_paths:
   - "poc/pom.xml"
   - "prod/pom.xml"
   - "docs/architecture/modules.md"
-updated_at: "2026-12-03"
+updated_at: "2026-12-09"
 ---
 
 # Architecture and module map
@@ -17,8 +17,8 @@ Embabel Smith is a Maven **multi-module** project (design D1). The parent POM (`
 centralizes the Embabel version (1.5.4), the `repo.embabel.com` repository, the Spring Boot BOM,
 and the test dependencies. There are two trees: the POCs under a `poc/` aggregator
 (`poc/pom.xml`) — each independently buildable and runnable, so a failure isolates to one claim —
-and the product under a `prod/` aggregator (`prod/pom.xml`) — **six** product modules that extract
-proven POC logic (see [[product-phase]]). The durable module map is
+and the product under a `prod/` aggregator (`prod/pom.xml`) — **eight** product modules that extract
+proven POC logic (see [[product-phase]] for the six changes that built the first six). The durable module map is
 [`docs/architecture/modules.md`](../../docs/architecture/modules.md); `README.md` carries only prose about what
 ships, no table.
 
@@ -33,8 +33,10 @@ embabel-smith/            parent POM (pom packaging; default reactor = smith-com
 ├── prod/                 aggregator for the product modules (extract, never depend on POCs)
 │   ├── embabel-smith-specsource    folder:/git: spec sources + content hash (change 02)
 │   ├── embabel-smith-skillevaluator Tier 1 static skill checks; the builder's inspect gate is its only prod consumer
+│   ├── embabel-smith-skill-scripts  the in-JVM GraalJS skill-script engine — a shared module; the builder and the runtime both depend on it
 │   ├── embabel-smith-tools         tool addons, itself an aggregator of one submodule per capability family (embabel-smith-tools-coding); the runtime depends on it at provided scope
 │   ├── embabel-smith-runtime        the runtime product: a long-lived web service — serves runs over A2A + platform introspection, JSONL trace (change 03)
+│   ├── embabel-smith-runtime-a2ui   the A2UI surface: renders a pack's declared presentation into a browser surface — one page and three endpoints (:18029), depending on the runtime for the engine
 │   ├── embabel-smith-builder        the builder product: smith build CLI + pipeline (change 04)
 │   └── embabel-smith-studio         the self-improving studio (changes 05–06; the loop engine now lives in the builder)
 └── poc/                  aggregator for the POC modules — built only with -Ppoc
@@ -64,7 +66,8 @@ embabel-smith/            parent POM (pom packaging; default reactor = smith-com
     ├── poc-24-generation-approaches   POC 24 — single-shot vs the Embabel NL compiler
     ├── poc-25-skill-generation        POC 25 — blueprint → Agent Skills, with/without-skill eval
     ├── poc-26-graaljs-skill-scripts   POC 26 — Agent Skill scripts run in-JVM on GraalJS
-    └── poc-27-recursive-self-improvement  POC 27 — can the builder improve its own building process?
+    ├── poc-27-recursive-self-improvement  POC 27 — can the builder improve its own building process?
+    └── poc-28-a2ui-generic-ui        POC 28 — a generic A2UI renderer presents arbitrary packs; the live leg runs a real agent
 ```
 
 ## The dependency shape
@@ -104,8 +107,9 @@ produces a usable multi-agent flow ([[generation-approaches]]), whether the port
 Anthropic `SKILL.md` instead of a YAML spec ([[skill-generation]]), whether a skill's own JavaScript can
 execute inside the agent's JVM without breaking the no-compilation rule
 ([[skill-scripts-graaljs]]), and whether the builder can improve the process it builds with — the
-verdict there is *not proven*, and it is the newest module ([[what-the-pocs-prove]]). See
-[[what-the-pocs-prove]] for the per-POC verdicts.
+verdict there is *not proven* ([[what-the-pocs-prove]]). POC 28 goes on to the product's own surface:
+one generic renderer presenting arbitrary packs through an unmodified official renderer, its live leg
+running a real agent ([[a2ui-surface]]). See [[what-the-pocs-prove]] for the per-POC verdicts.
 
 **The product modules** (`prod/`) are a *second* set of consumers of the same format, but with a
 harder rule: they depend on `smith-common` and Embabel directly, **never** on a `poc-*` artifact

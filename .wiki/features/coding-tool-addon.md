@@ -6,7 +6,7 @@ language: "default"
 source_paths:
   - prod/embabel-smith-tools/embabel-smith-tools-coding
   - prod/embabel-smith-runtime/pom.xml
-  - prod/embabel-smith-runtime/src/test/java/com/embabel/smith/runtime/core/ResolvedToolGroupsTest.java
+  - prod/embabel-smith-runtime/src/test/java/com/embabel/smith/runtime/core/ResolvedToolGroupsIT.java
 updated_at: "2026-12-04"
 ---
 # The coding tool addon
@@ -24,7 +24,7 @@ without becoming a dependency other modules inherit.
 ## What an untouched boot resolves
 
 A trust tier is a set of tool-group role names, so a role resolves only when something on the
-classpath registers it. `ResolvedToolGroupsTest` pins the default picture: `file` **resolves**,
+classpath registers it. `ResolvedToolGroupsIT` pins the default picture: `file` **resolves**,
 `math` **resolves**, and everything else — `shell`, `web`, `github`, `search`, `process`, `chat`,
 `traces`, `validate`, `security`, `blueprint`, `library`, AppleScript — is unresolved.
 

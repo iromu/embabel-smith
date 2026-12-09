@@ -1,0 +1,11 @@
+name: BriefRequest
+description: "What a person asked for, carried from the form submission into the second run"
+ownProperties:
+  - name: topic
+    type: string
+    description: "The subject to write about"
+  - name: audience
+    type: string
+    description: "Who the brief is for"
+parents: []
+creationPermitted: true

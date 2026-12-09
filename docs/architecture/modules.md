@@ -12,8 +12,8 @@ The root POM (`pom.xml`) aggregates two trees by default and a third behind the 
 | Tree | Contents |
 | --- | --- |
 | `smith-common` | The agent-spec format: data model (`common.model`), YAML I/O (`common.io`), validation (`common.validation`), the endpoint gate (`common.config`), sample packs (`common.samples`). Framework-free and fully offline-testable. |
-| `poc/` | 26 numbered proof-of-concept modules. Frozen evidence; outside the default reactor — they build with `-Ppoc`. |
-| `prod/` | `embabel-smith-specsource`, `embabel-smith-runtime`, `embabel-smith-builder`, `embabel-smith-skillevaluator`, `embabel-smith-studio`, and the `embabel-smith-tools` addon tree (`embabel-smith-tools-coding`). |
+| `poc/` | 28 numbered proof-of-concept modules. Frozen evidence; outside the default reactor — they build with `-Ppoc`. |
+| `prod/` | `embabel-smith-specsource`, `embabel-smith-runtime`, `embabel-smith-runtime-a2ui`, `embabel-smith-builder`, `embabel-smith-skillevaluator`, `embabel-smith-skill-scripts`, `embabel-smith-studio`, and the `embabel-smith-tools` addon tree (`embabel-smith-tools-coding`). |
 
 - `specsource` is the only piece shared by more than one product module: the runtime reads it, the builder
   publishes into it and runs the improvement loop against it, the studio browses sources and drives that loop
@@ -24,6 +24,14 @@ The root POM (`pom.xml`) aggregates two trees by default and a third behind the 
   the runtime, so a studio that sets `smith.a2a.enabled` is still a studio and still resolves neither role.
   Wiring a new host means declaring `embabel-agent-starter-a2a` and setting the flag, and nothing else. What
   it serves: [`runtime.md`](runtime.md) §A2A surface.
+- The A2UI surface is the other way round: it has a module of its own, `embabel-smith-runtime-a2ui`, which
+  depends on `embabel-smith-runtime` for the engine and runs it in-process. It serves one page and three
+  endpoints — `GET /api/run`, `POST /api/action`, `GET /api/goals` — from a single origin, so the page
+  needs no cross-origin grant and no second service, and the runtime stays surfaceless — every
+  browser-facing endpoint lives in this module. It binds port `18029` by
+  default (`SERVER_PORT` overrides), carries no authentication and no TLS, and leaves exposure a deployment
+  decision rather than opening a port on its own. Its own code registers exactly those endpoints, pinned by
+  `ServesNothingBeyondTheSurfaceIT`. What it serves: [`runtime.md`](runtime.md) §A2UI surface.
 - The opt-in is `SmithA2aAutoConfiguration`, listed in the runtime's
   `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`, and conditional on
   `smith.a2a.enabled` with no `matchIfMissing` — so a module that merely depends on the runtime opens no
@@ -46,6 +54,12 @@ The root POM (`pom.xml`) aggregates two trees by default and a third behind the 
   outside the module that imports `org.iromu.embabel.smith.skillevaluator`; the root POM's
   `dependencyManagement` names it and the builder depends on it. Which checks block:
   [`builder.md`](builder.md) §`skill`.
+- `embabel-smith-skill-scripts` is the shared home of the in-JVM skill-script engine:
+  `GraalJsSkillScriptExecutionEngine` runs a skill's `scripts/*.js` on GraalJS — no Node, no container, no
+  GraalVM distribution. The builder and the runtime both depend on it; the builder publishes the bean under
+  `smith.builder.skill-scripts.enabled` (off by default), the runtime selects it through
+  `smith.tools.scripts.engine`, `graaljs` being one of five selectable values. The surface a script is
+  written against: [`skill-scripts.md`](skill-scripts.md).
 
 ### The coding tool addon
 
@@ -56,7 +70,7 @@ it, and the studio depends on the runtime.
 - Provided rather than optional because the runtime ships as a repackaged jar and `spring-boot-maven-plugin`
   leaves optional dependencies out of its `BOOT-INF/lib`, which would leave the one product that wants the
   addon without it.
-- `CodingToolGroupsAbsentTest` (studio) and `CodingToolGroupsOnThisBootTest` (runtime) boot that host with its
+- `CodingToolGroupsAbsentIT` (studio) and `CodingToolGroupsOnThisBootIT` (runtime) boot that host with its
   existing property set and assert, from opposite sides of the same edge: what the resolver answers for
   `file`; whether the addon's auto-configuration class is on the classpath; that a role nothing registers is
   answered with a blank group and a non-blank failure message rather than a group; and that upstream's `math`
@@ -112,7 +126,7 @@ configuration error, never an opaque model error.
 | Gate | Needs | Offline behaviour |
 | --- | --- | --- |
 | offline | nothing | always runs |
-| endpoint-gated (`Live*`) | an OpenAI-compatible endpoint via `OPENAI_CUSTOM_*` | skipped |
+| endpoint-gated (`@Tag("live")`) | an OpenAI-compatible endpoint via `OPENAI_CUSTOM_*` | skipped |
 | local-model-gated | a one-time model download (POC 17's ONNX bundle, POC 20's encoder) | logic mocked, build green |
 | docker-gated | a container the app manages (POC 19's llama.cpp server) | endpoint stubbed, build green |
 
@@ -128,10 +142,15 @@ configuration error, never an opaque model error.
 
 ## The live group is opt-in
 
-Every test needing a real model endpoint carries `@Tag("live")`. The root `pom.xml`'s Surefire
-`pluginManagement` block excludes the group through `test.excludedGroups`, which defaults to `live`, and
-every module inherits it — a new module cannot forget the policy. A plain `mvn test` runs no live test whether
-or not an endpoint is configured, which is what makes the default reactor green on a machine with no model.
+The split between unit and integration tests is physical, not nominal: surefire runs the `*Test` units
+(no endpoint, no model) at the `test` phase, failsafe runs the `*IT` integration tests at the
+`integration-test` phase, and `mvn verify` runs both. Every test needing a real model endpoint carries
+`@Tag("live")` and is an `*IT` integration test: it boots the shipped application and spends real model
+calls, which is why it sits apart from the unit suite. The root `pom.xml` excludes the group through
+`test.excludedGroups`, which defaults to `live` and configures both plugins in `pluginManagement`, so
+every module inherits the policy — a new module cannot forget it. A plain `mvn verify` runs no live test
+whether or not an endpoint is configured, which is what makes the default reactor green on a machine with
+no model.
 
 - Each live test keeps `@EnabledIfEnvironmentVariable(named = "OPENAI_CUSTOM_BASE_URL")` *beside* the tag: the
   tag answers "should this run by default", the env condition answers "can it run here". An opted-in run with
@@ -139,15 +158,17 @@ or not an endpoint is configured, which is what makes the default reactor green 
   the tag makes `make test` depend on a model agreeing.
 - Enumerate the live tests against the tree, not against a list in a page:
   `grep -rn '@Tag("live")' prod/*/src/test | grep -v '\*'`. The `grep -v` is load-bearing — two builder tests
-  (`tools/ExposedToolGroupsTest`, `tools/ValidationToolGroupTest`) carry the tag's *name* in a comment
+  (`tools/ExposedToolGroupsIT`, `tools/ValidationToolGroupIT`) carry the tag's *name* in a comment
   explaining why they deliberately do not carry the tag, so a plain `grep -rln` counts two tests that never
   run live. The builder's example suites are not in it: removed on 2026-11-17, and building against a live
   model is now hand-started scripts under `examples/` that the live target does not run
   ([`builder.md`](builder.md) §Live verification).
-- `make test-live` is the only supported opt-in. By hand it needs **both** `-Dtest.excludedGroups=` and
-  `-Dgroups=live`: the exclusion is applied together with the group selection, so `-Dgroups=live` alone
-  selects nothing, and forgetting to clear the exclusion is silent — the run goes green having executed zero
-  live tests. Commands: [`../guide/rerun-a-poc.md`](../guide/rerun-a-poc.md).
+- The `live` Maven profile is the only opt-in: it clears `test.excludedGroups` and sets `test.groups=live`
+  together, so an activated profile runs exactly the `@Tag("live")` tests. `make test-live` is the supported
+  entry point; on a bare Maven the whole opt-in is `-Plive verify` — failsafe runs the `*IT`s at `verify`, so
+  `-Plive test` alone runs nothing. Do not reach for the two properties by hand — clearing the exclusion alone
+  would let live tests join every run, and selecting the group alone selects nothing while the exclusion still
+  applies. Commands: [`../guide/rerun-a-poc.md`](../guide/rerun-a-poc.md).
 
 ## Cross-cutting invariants
 
@@ -181,6 +202,7 @@ Port 8080 is held by an unrelated local service, so the POCs and the studio take
 | 18080 | POC 13's MCP server |
 | 18081 | POC 19's llama.cpp container |
 | 18090 | the A2A surface — the port `SmithA2aEnvironmentPostProcessor` contributes as that surface's default, the port `make run-a2a` passes as `SERVER_PORT` when it boots the runtime, and the port `docker/docker-compose.yml` publishes for the runtime service |
+| 18029 | the A2UI surface — the port `embabel-smith-runtime-a2ui` serves its page and its run endpoint on by default, overridable with `SERVER_PORT` |
 | `SERVER_PORT` | anything else |
 
 POC 16's sidecar also defaults to 18090, so running that launcher and the A2A endpoint at the same time needs
@@ -210,16 +232,18 @@ one of the two moved.
 ## Evidence
 
 - Module map, the provided edge in both directions, and the coding addon's absence from the studio —
-  `CodingToolGroupsAbsentTest`, `CodingToolGroupsOnThisBootTest`; the addon's absence from the reactor —
+  `CodingToolGroupsAbsentIT`, `CodingToolGroupsOnThisBootIT`; the addon's absence from the reactor —
   `ban-poc-dependencies` in `prod/pom.xml`.
 - Skillevaluator as a framework-free, model-free port — the module's own tests; its blocking/advisory split —
   `builder/skill/SkillInspector` and [`builder.md`](builder.md) §`skill`.
 - Gating taxonomy, in-process `HttpServer` round-trips, git behaviour against bare repos — the per-module
   offline suites.
-- No hardcoded endpoint — `ModelEndpointConfig` reads `openai.custom` from the environment;
+- No hardcoded endpoint — `ModelEndpointConfig` detects the provider from the environment's endpoint
+  variables; the `openai.custom` property binding is the runtime `application.yml`'s;
   [`model-layer.md`](model-layer.md).
-- Live-group exclusion and the env condition beside it — the root `pom.xml`'s Surefire `test.excludedGroups`
-  (default `live`) plus each live test's `@EnabledIfEnvironmentVariable`.
+- Live-group exclusion and the env condition beside it — the root `pom.xml`'s `test.excludedGroups`
+  (default `live`, configuring surefire and failsafe alike) plus each live test's
+  `@EnabledIfEnvironmentVariable`.
 - `bannedDependencies` matched the group literally and was voided silently by a `groupId` rename for a whole
   rename cycle, unnoticed because the rule is visible only when violated — **unpinned**; the re-check after a
   rename is a manual step.
@@ -227,23 +251,23 @@ one of the two moved.
   tests, and everywhere else it runs against a substituted generator, caller, platform or publisher:
   - the builder's pipeline on real model output through to a **published** pack — offline build tests cover
     validation, scoring, recommendation, the security gate and the publish mechanics, never a pack the model
-    produced. `LiveBuildIntegrationTest`, `LiveExampleBuildTest`,
-    `eval/DeployedBuilderPackCallsValidatePackTest`, one method of `eval/ToolGroupBindingTest`. This is also
+    produced. `LiveBuildIntegrationIT`, `LiveExampleBuildIT`,
+    `eval/DeployedBuilderPackCallsValidatePackIT`, one method of `eval/ToolGroupBindingTest`. This is also
     where the `embabel` technique's known upstream limit is evidenced, at its generation seam —
     [`builder.md`](builder.md).
   - the runtime's **successful** run — source resolved, packs ingested, a goal planned and achieved, its trace
     record written. The offline runtime tests say so in their own javadoc: they cover the failure paths, and
-    "the success path is covered by the endpoint-gated integration test". `LiveRunIntegrationTest`.
+    "the success path is covered by the endpoint-gated integration test". `LiveRunIntegrationIT`.
   - the studio's three production REST surfaces (run a goal, build a pack, one loop iteration) with the real
     model-backed cores wired — offline, the controller tests substitute those cores.
-    `improve/RestIntegrationTest`, `improve/LiveLoopIntegrationTest`, `storage/PacksKeyMigrationPostgresTest`.
+    `improve/RestIntegrationIT`, `improve/LiveLoopIntegrationIT`, `storage/PacksKeyMigrationPostgresIT`.
   - the improvement loop's full iteration — real refine, real re-eval, publishing an improved pack — rather
     than the queue and gate mechanics the offline `ImprovementLoopTest` drives with fakes.
   - the A2A endpoint answering a real task: a `message/send` that runs the goal and returns a completed task
     carrying the output as an artifact, and the streaming form closing with a terminal `completed` status
     update. Offline, `RunBackedA2ARequestHandlerTest` stubs the run service, so it proves the handler drives
-    the runner correctly — never that a goal actually runs behind it. `a2a/SmithA2aLiveTest`.
-  - `LiveExampleBuildTest` builds one hand-written 1.5 KB blueprint through both targets and asserts the shape
+    the runner correctly — never that a goal actually runs behind it. `a2a/SmithA2aLiveIT`.
+  - `LiveExampleBuildIT` builds one hand-written 1.5 KB blueprint through both targets and asserts the shape
     the document dictates — the goal's output type is the deliverable it names, the stages are there, the
     skill carries a gradeable suite. It is asserted, not recorded, which is what the `examples/` scripts
     cannot be.

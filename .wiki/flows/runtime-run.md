@@ -7,7 +7,9 @@ source_paths:
   - "poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/NoCodeRuntime.java"
   - "poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/SpecRunner.java"
   - "poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/PlannerResolver.java"
-updated_at: "2026-11-01"
+  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/AgentSpecRunService.java"
+  - "prod/embabel-smith-runtime-a2ui/src/main/java/com/embabel/smith/a2ui/A2uiController.java"
+updated_at: "2026-12-09"
 ---
 
 # Runtime run flow (POC 1)
@@ -52,3 +54,30 @@ GOAP (Goal-Oriented Action Planning) plans over typed pre/postconditions without
 sequence is deterministic and only the LLM-backed action prompts vary. This keeps the *structure*
 of a run reproducible while the *content* stays model-generated — the same principle the builder
 uses. See [[exported-goal-as-spec]] and [[builder-pipeline]].
+
+## The product path: what a run result now carries
+
+The product's flow is the same eight steps behind `prod/embabel-smith-runtime`'s
+`AgentSpecRunService` (see [[smith-runtime]]), and three of its properties are worth knowing before
+you read a run result or a surface:
+
+- **The result carries the declaring pack's presentation.** `RunResult` gained a sixth component,
+  `presentation`: the run service resolves the goal's pack from the ingested source and carries that
+  pack's presentation declaration — read from the pack's `a2ui.yml` — `null` when no installed pack
+  exports the goal or the pack declares none. That is the whole wiring from a pack's `a2ui.yml` to a
+  rendered flow: the browser surface renders the flow the declaration names ([[a2ui-surface]]), pinned by
+  `AgentSpecRunServiceIT.theResultCarriesTheRunsPacksPresentationDeclaration` and its undeclared
+  control.
+- **A trace-write failure speaks.** `safeRecord` kept a trace-write failure from changing the run's
+  result — tracing observes, never intervenes — but it used to say nothing, so a run whose record
+  went missing left no evidence of why. The caught failure is now logged at **WARN with its stack
+  trace** (`AgentSpecRunService`'s `safeRecord`), pinned by
+  `AgentSpecRunServiceIT.aTraceWriteFailureIsLoggedRatherThanSwallowedInSilence`;
+  `TraceRecorderIT.recordsAFailedRunThatExecutedAnAction` covers the failed-run shape a live run
+  has when an action dies after executing — the record is written and says so.
+- **A finished run is never resumed.** A continuation — a dispatched action from the A2UI surface —
+  asks the engine for exactly **one fresh run** through the existing `run(...)` shape: the action's
+  message and selections become the input, and the goal and planner travel under the metadata keys
+  `RunBackedA2ARequestHandler` already reads. The action carries no run identity to resume with, and
+  the service exposes no resume to call (`FinishedRunIsNeverResumedTest` pins the call shape against
+  a mock; `ActionStartsANewRunIT` proves it against the real engine). See [[a2ui-surface]].

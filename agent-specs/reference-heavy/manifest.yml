@@ -1,3 +1,4 @@
 name: reference-heavy
 version: 1.0.0
 defaultPlanner: GOAP
+sampleInput: "Why does my pour-over taste bitter even when I use the right grind size?"

@@ -1,3 +1,4 @@
 name: coding-agent-change
 version: 1.0.0
 defaultPlanner: GOAP
+sampleInput: "Add a 'forgot password' link to the login form and point it at /forgot."

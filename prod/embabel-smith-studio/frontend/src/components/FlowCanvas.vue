@@ -41,6 +41,17 @@
         <button class="cbtn cbtn--sq" :class="{ 'hbtn--on': planOn }" :aria-pressed="planOn" aria-label="Highlight the plan" @click="togglePlan">
           <i class="material-icons">route</i>
         </button>
+        <button
+          class="cbtn cbtn--sq"
+          :class="{ 'hbtn--on': state.hideTypes }"
+          :aria-pressed="state.hideTypes"
+          data-test="canvas-types"
+          :aria-label="state.hideTypes ? 'Show domain type nodes' : 'Hide domain type nodes'"
+          @click="toggleTypes"
+        >
+          <i class="material-icons">{{ NODE_GLYPH.type }}</i>
+          <q-tooltip anchor="center left" self="center right" :delay="350">{{ state.hideTypes ? 'Show domain type nodes' : 'Hide domain type nodes' }}</q-tooltip>
+        </button>
         <button class="cbtn cbtn--sq" @click="state.grid = !state.grid" aria-label="Toggle grid">
           <i class="material-icons">{{ state.grid ? 'grid_on' : 'grid_4x4' }}</i>
         </button>
@@ -129,7 +140,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useVueFlow, VueFlow, type Node } from '@vue-flow/core'
 import FlowInspector from './FlowInspector.vue'
 import FlowNodeCard from './FlowNodeCard.vue'
-import { LEGEND, PORT_COLOR, kindColor } from '../workspace/model'
+import { LEGEND, NODE_GLYPH, PORT_COLOR, kindColor } from '../workspace/model'
+import { isProjectedOut, toggleHideTypes } from '../workspace/graph'
 import {
   cloneNode,
   edges,
@@ -179,6 +191,22 @@ function togglePlan(): void {
   })
 }
 
+/**
+ * Contracts the graph around the domain types: they come off, the paths that ran through them are
+ * reconnected step to step, and dagre re-lays-out the remainder — the canvas reads as steps, skills,
+ * entry and goal in a flow that closes its own gaps. The flag lives in the workspace state because a
+ * pack loaded under it arrives projected too.
+ */
+function toggleTypes(): void {
+  toggleHideTypes()
+  // The inspector describes the selected node; a type that is no longer on the canvas has nothing to describe.
+  if (state.hideTypes && state.selected !== null && state.selected.startsWith('type:') && !findNode(state.selected)) {
+    state.selected = null
+  }
+  // The reflow moves the graph's bounds; frame it the way the rearrange button does.
+  setTimeout(fit, 30)
+}
+
 function doZoomIn(): void {
   zoomIn()
 }
@@ -207,6 +235,9 @@ function onDrop(event: DragEvent): void {
 
 /** Centres a node — how the panel's list entries and the run rows talk to the canvas. */
 function focus(id: string): void {
+  // The pack panel lists domain types even while the toggle hides them; a focused node must be on
+  // the canvas, so focusing one lifts the toggle and the graph comes back whole.
+  if (isProjectedOut(id)) toggleHideTypes()
   const n = findNode(id)
   if (!n) return
   state.selected = id

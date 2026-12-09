@@ -6,7 +6,9 @@
  *
  * What is being pinned is the contract the four actions have with the user and with the backend: the
  * four affordances exist by name and sit in the header; the two that need a pack are disabled and
- * say why when nothing is loaded; and each action says what the backend actually did — a partial
+ * say why when nothing is loaded; the import is gated behind its preview — picking a folder only
+ * opens it, nothing is stored until Import is pressed, and a folder with no agent specs is stopped
+ * at the gate before any request; and each action says what the backend actually did — a partial
  * import as a partial import, a rejection with the backend's own reason.
  */
 
@@ -128,6 +130,17 @@ async function pickFolder(wrapper: ReturnType<typeof mount>, files: File[]): Pro
   const input = wrapper.get('input[type="file"]')
   Object.defineProperty(input.element, 'files', { value: files, configurable: true })
   await input.trigger('change')
+  await flushPromises()
+}
+
+/**
+ * Presses the preview dialog's Import button. The pick only opens the dialog; nothing is stored
+ * until this is pressed. The dialog portals its content to the body, so the button is reached
+ * there rather than through the wrapper.
+ */
+async function confirmPreview(): Promise<void> {
+  const button = document.body.querySelector('[data-test="import-preview-confirm"]') as HTMLElement
+  button.click()
   await flushPromises()
 }
 
@@ -282,6 +295,7 @@ describe('the header file toolbar', () => {
   it('posts the picked folder with each file named by its path inside the folder', async () => {
     const wrapper = await mountShell()
     await pickFolder(wrapper, [picked('ui-verify-pack/manifest.yml'), picked('ui-verify-pack/steps/insight.yml')])
+    await confirmPreview()
 
     expect(uploadPackFiles).toHaveBeenCalledTimes(1)
     const form = uploadPackFiles.mock.calls[0][0] as FormData
@@ -305,6 +319,7 @@ describe('the header file toolbar', () => {
     })
 
     await pickFolder(wrapper, [picked('alpha/manifest.yml'), picked('beta/manifest.yml'), picked('gamma/manifest.yml')])
+    await confirmPreview()
 
     expect(said()).toContain('Imported 2 agents')
     expect(said()).toContain('1 not imported')
@@ -316,11 +331,14 @@ describe('the header file toolbar', () => {
 
   it('says so plainly when the folder held nothing the store could use', async () => {
     const wrapper = await mountShell()
-    uploadPackFiles.mockResolvedValue({ ok: false, imported: [], failed: [], error: 'no agent-spec directories under the prefix' })
 
     await pickFolder(wrapper, [picked('random-stuff/notes.txt')])
 
-    expect(said()).toContain('Nothing found in that folder')
-    expect(said()).toContain('no agent-spec directories under the prefix')
+    // The preview gate is where the user is told: the folder holds no agent spec, so Import
+    // cannot be pressed and no request ever reaches the backend.
+    expect(document.body.textContent ?? '').toContain('No agent specs in this folder')
+    const confirm = document.body.querySelector('[data-test="import-preview-confirm"]') as HTMLElement
+    expect(confirm.hasAttribute('disabled')).toBe(true)
+    expect(uploadPackFiles).not.toHaveBeenCalled()
   })
 })

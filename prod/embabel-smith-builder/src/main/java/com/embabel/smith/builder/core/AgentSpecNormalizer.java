@@ -87,14 +87,18 @@ public final class AgentSpecNormalizer {
 		if (manifest == null || manifest.name() == null || manifest.name().isBlank()) {
 			String name = (pack.goal() != null && pack.goal().name() != null) ? slug(pack.goal().name())
 					: "generated-process";
-			manifest = new AgentSpecManifest(name, "1.0.0");
+			// The rebuilt manifest keeps whatever else the model wrote — the sample input
+			// is the
+			// one field a replacement manifest would otherwise silently drop.
+			String sampleInput = (manifest != null) ? manifest.sampleInput() : null;
+			manifest = new AgentSpecManifest(name, "1.0.0", null, null, sampleInput);
 		}
 		GoalStepSpec goal = pack.goal();
 		if (goal != null && !goal.isExported()) {
 			goal = GoalStepSpec.exportedGoal(goal.name(), goal.description(), goal.outputTypeName());
 		}
 		List<ActionStepSpec> steps = pack.steps().stream().map(AgentSpecNormalizer::canonicalizePromptVars).toList();
-		return new AgentSpec(manifest, goal, steps, pack.types());
+		return new AgentSpec(manifest, goal, pack.presentation(), steps, pack.types());
 	}
 
 	/**

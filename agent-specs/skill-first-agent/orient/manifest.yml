@@ -1,3 +1,4 @@
 name: skill-first-orient
 version: 1.0.0
 defaultPlanner: GOAP
+sampleInput: "Tidy the reports folder: move this quarter's CSVs into a single summary document."

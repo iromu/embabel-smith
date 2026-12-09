@@ -1,0 +1,4 @@
+name: topic-brief
+version: 1.0.0
+defaultPlanner: GOAP
+sampleInput: "How transformer attention works, for a product manager deciding what to build next."

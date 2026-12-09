@@ -20,7 +20,9 @@ import com.embabel.agent.skills.script.DockerSkillScriptExecutionEngine;
 import com.embabel.agent.skills.script.NoOpExecutionEngine;
 import com.embabel.agent.skills.script.PodmanSkillScriptExecutionEngine;
 import com.embabel.agent.skills.script.ProcessSkillScriptExecutionEngine;
+import com.embabel.agent.skills.script.ScriptLanguage;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
+import com.embabel.smith.skill.script.GraalJsSkillScriptExecutionEngine;
 import com.embabel.smith.tools.coding.RunRoot;
 
 import org.junit.jupiter.api.Test;
@@ -33,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
 /**
- * The four boot states of {@code smith.tools.scripts.engine}, and the two ways a value
+ * The five boot states of {@code smith.tools.scripts.engine}, and the two ways a value
  * can be wrong about them.
  *
  * <p>
@@ -44,7 +46,10 @@ import static org.assertj.core.api.Assertions.fail;
  * platform's container engines, and each of those two installs only when this host can
  * actually run containers: a choice the host cannot honour fails the boot rather than
  * quietly installing the process engine instead, which is the failure mode the switch
- * exists to make impossible.
+ * exists to make impossible. {@code graaljs} installs the shared module's in-JVM engine,
+ * which runs JavaScript with no interpreter on the host and gives a script a
+ * {@code fetch} that reaches only the domains {@code scripts.fetch-domains} allows — an
+ * unset list leaves the script with no network at all.
  *
  * <p>
  * <b>Why the refusal is assertable here.</b> The container probe is injected, so the
@@ -58,8 +63,8 @@ import static org.assertj.core.api.Assertions.fail;
  * through a {@code smith.tools.*} key, and a key that reads as configured while binding
  * nowhere looks exactly like a run that was never asked to do anything. So the keys this
  * module reads are pinned by name, and each is exercised: {@code scripts.engine} by the
- * four states, {@code coding.root} by the parity case against the addon's own run-root
- * rule.
+ * five states, {@code scripts.fetch-domains} by its parsing case, {@code coding.root} by
+ * the parity case against the addon's own run-root rule.
  *
  * Runs with no model and no endpoint; no container is started and no script is executed.
  *
@@ -118,6 +123,20 @@ class ScriptEngineConfigTest {
 	}
 
 	@Test
+	void graaljsIsTheSharedModulesInJvmEngine() {
+		choosing(ScriptEngineConfig.GRAALJS)
+			.withBean(ScriptEngineConfig.ContainerAvailability.class, () -> containers(false, false))
+			.run((context) -> {
+				SkillScriptExecutionEngine installed = ScriptEngineConfig
+					.underlying(context.getBean(SkillScriptExecutionEngine.class));
+				assertThat(installed).isInstanceOf(GraalJsSkillScriptExecutionEngine.class);
+				assertThat(installed.supportedLanguages())
+					.as("the language the engine claims is what turns a pack's JavaScript into an offered tool")
+					.containsExactly(ScriptLanguage.JAVASCRIPT);
+			});
+	}
+
+	@Test
 	void aContainerChoiceTheHostCannotRunRefusesAtStartUpRatherThanFallingBack() {
 		AtomicReference<Throwable> startup = new AtomicReference<>();
 		choosing(ScriptEngineConfig.DOCKER)
@@ -144,7 +163,8 @@ class ScriptEngineConfigTest {
 		// The control: the same call against a host that can run containers does install
 		// the engine, so the refusals above are the probe answering and not an
 		// unconditional rejection of containers.
-		assertThat(ScriptEngineConfig.choose(ScriptEngineConfig.DOCKER, this.tmp.toString(), containers(true, false)))
+		assertThat(ScriptEngineConfig.choose(ScriptEngineConfig.DOCKER, this.tmp.toString(), containers(true, false),
+				Set.of()))
 			.isInstanceOf(DockerSkillScriptExecutionEngine.class);
 	}
 
@@ -172,6 +192,17 @@ class ScriptEngineConfigTest {
 	}
 
 	@Test
+	void theFetchDomainsAreTheCommaSeparateListWithBlanksDropped() {
+		Environment withDomains = environmentWith(ScriptEngineConfig.FETCH_DOMAINS_PROPERTY,
+				" api.example.com ,, example.org ");
+		assertThat(ScriptEngineConfig.fetchDomains(withDomains)).containsExactlyInAnyOrder("api.example.com",
+				"example.org");
+		assertThat(ScriptEngineConfig.fetchDomains(environmentWith(ScriptEngineConfig.FETCH_DOMAINS_PROPERTY, "")))
+			.as("an unset list installs no fetch at all, so the script has no network")
+			.isEmpty();
+	}
+
+	@Test
 	void theToolKeysThisModuleReadsAreExactlyThePinnedOnes() throws IOException {
 		Path sources = Path.of("src/main/java");
 		assertThat(sources).as("the scan reads this module's own main sources").isDirectory();
@@ -185,7 +216,7 @@ class ScriptEngineConfigTest {
 		assertThat(found)
 			.as("every key this module reads is one of these, and each of these binds (see the cases above)")
 			.containsExactlyInAnyOrder(PackSkills.SCRIPT_ENGINE_PROPERTY, ScriptEngineConfig.RUN_ROOT_PROPERTY,
-					ScriptEngineConfig.OUTPUT_CAP_PROPERTY);
+					ScriptEngineConfig.OUTPUT_CAP_PROPERTY, ScriptEngineConfig.FETCH_DOMAINS_PROPERTY);
 		assertThat(found)
 			.as("nothing here is shaped like an addon group switch, whose boot report would otherwise own it")
 			.noneMatch((key) -> key.endsWith(".enabled"));
@@ -242,7 +273,7 @@ class ScriptEngineConfigTest {
 	 */
 	private static void refuses(String engine, ScriptEngineConfig.ContainerAvailability containers) {
 		try {
-			ScriptEngineConfig.choose(engine, System.getProperty("user.dir"), containers);
+			ScriptEngineConfig.choose(engine, System.getProperty("user.dir"), containers, Set.of());
 			fail("nothing refused " + engine + "; a choice the host cannot run installed an engine anyway");
 		}
 		catch (IllegalStateException ex) {

@@ -2,7 +2,7 @@ stepType: action
 name: patch
 description: "Make the change the request asks for in the working directory"
 inputTypeNames:
-  - com.embabel.agent.domain.io.UserInput
+  - UserInput
   - RepoMap
 outputTypeName: ChangeSet
 toolGroups:

@@ -82,7 +82,7 @@ Three ways a declaration goes missing, each named by a different thing:
 | Cause | What says it |
 | --- | --- |
 | the runtime read the pack and refused it for its state | `excluded as <state>` — `excluded as retired` for a retired pack |
-| the source would not hand the pack over | `pack '<dir>' failed validation: <what the validator objected to>`, one line per dropped definition, pinned by `SkillFirstPackOfflineTest` |
+| the source would not hand the pack over | `pack '<dir>' failed validation: <what the validator objected to>`, one line per dropped definition, pinned by `SkillFirstPackOfflineIT` |
 | the step was never in the plan | nothing — it is named by not being in the plan |
 
 - A definition that fails validation never reaches the runtime, so no lifecycle policy is involved:
@@ -175,7 +175,7 @@ rather than a demo.
   ([`../research/04-poc-run-results.md`](../research/04-poc-run-results.md)). No offline test is named in the source
   for the refusal message itself: the refusal lines quoted here come from the live legs recorded in
   [`runtime.md`](runtime.md) §Evidence, and the scope-wide check is `RuntimeCore.checkTier`.
-- The three-way table's validation row — `SkillFirstPackOfflineTest`
+- The three-way table's validation row — `SkillFirstPackOfflineIT`
   (`pack '<dir>' failed validation: …`, one line per dropped definition).
 - **Live-only:** that a group switched off still achieves its goal and shows the degradation only on the boot
   line and in the answer's payload (one leg, 2026-11-28, `goal codebaseMapped achieved in PT2M16.1S`, boot line
@@ -184,13 +184,13 @@ rather than a demo.
   `paths=Unable to determine — no file-listing or shell execution tool is available in this environment, so the
   working directory could not be listed or inspected.`).
 - The unmet-precondition failure names the unmet condition in world-state form —
-  `RuntimeCoreTest.unmetPreconditionsFailNamingTheUnmetPrecondition`, with the `unreachable` pack.
-- Lifecycle exclusion, the named block, and both sides of the unmet-precondition clause — `RePlanWindowSimplerTest`
+  `RuntimeCoreIT.unmetPreconditionsFailNamingTheUnmetPrecondition`, with the `unreachable` pack.
+- Lifecycle exclusion, the named block, and both sides of the unmet-precondition clause — `RePlanWindowSimplerIT`
   (a retired sole producer names the pack and its `RETIRED` state; the same retirement beside a live co-producer
-  reaches the goal and blames no exclusion), `RuntimeCoreTest`
-  (`unmetPreconditionsFailNamingTheUnmetPrecondition`, with the `unreachable` pack), `RunBoundsTest`,
-  `SkillFirstPackOfflineTest`.
-- The subtraction control on the generic pack — `SkillFirstPackOfflineTest`: with all seven definitions present
+  reaches the goal and blames no exclusion), `RuntimeCoreIT`
+  (`unmetPreconditionsFailNamingTheUnmetPrecondition`, with the `unreachable` pack), `RunBoundsIT`,
+  `SkillFirstPackOfflineIT`.
+- The subtraction control on the generic pack — `SkillFirstPackOfflineIT`: with all seven definitions present
   the exported goal `taskReported` is reachable and the run fails at the model rather than at the plan; deleting
   the only step of any of `orient`, `select`, `plan`, `act`, `script` makes it unreachable; deleting `escalate`
   leaves it reachable. Offline, so no "completion" is claimed — *still runs* means *still plannable*.

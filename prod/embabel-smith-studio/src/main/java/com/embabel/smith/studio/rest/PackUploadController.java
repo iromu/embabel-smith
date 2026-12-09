@@ -15,9 +15,12 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import com.embabel.smith.common.io.AgentSpecReader;
+import com.embabel.smith.common.io.AgentsPackReader;
 import com.embabel.smith.common.model.AgentSpec;
+import com.embabel.smith.common.model.AgentsPack;
 import com.embabel.smith.studio.generate.FlowValidator;
 import com.embabel.smith.studio.rest.dto.UploadPacksResponse;
+import com.embabel.smith.studio.store.PackSkillFiles;
 import com.embabel.smith.studio.store.ProcessStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,7 +44,10 @@ import org.springframework.web.multipart.MultipartFile;
  * The tree is scanned recursively for {@code manifest.yml}; each directory holding one is
  * one agent, read with the shared {@link AgentSpecReader} and guarded by the same goal
  * check as the other store paths. One bad agent never aborts the folder — it lands in
- * {@code failed} with its reason and the scan continues.
+ * {@code failed} with its reason and the scan continues. A directory holding
+ * {@code process.yml} is one agents-pack: it imports as a single multi-agent pack through
+ * the shared {@link AgentsPackReader}, and its member folders are not imported
+ * separately.
  *
  * <p>
  * The relative paths come from an untrusted client, so every one is resolved under a
@@ -76,6 +82,8 @@ public class PackUploadController {
 
 	private final AgentSpecReader reader = new AgentSpecReader();
 
+	private final AgentsPackReader agentsPackReader = new AgentsPackReader();
+
 	public PackUploadController(ProcessStore store) {
 		this.store = store;
 	}
@@ -87,8 +95,8 @@ public class PackUploadController {
 	 * @param prefix an optional leading directory segment stripped from every relative
 	 * path before grouping (browsers differ on whether the picked folder's own name leads
 	 * the paths)
-	 * @return the per-agent outcome: imported, failed, and a folder-level error when the
-	 * upload holds no agent at all
+	 * @return the per-pack outcome: imported, failed, and a folder-level error when the
+	 * upload holds no pack at all
 	 */
 	@PostMapping("/api/store/packs/upload")
 	public UploadPacksResponse uploadPacks(@RequestParam("files") MultipartFile[] files,
@@ -112,12 +120,17 @@ public class PackUploadController {
 			for (MultipartFile file : files) {
 				materialize(root, file, prefix, failed);
 			}
-			List<Path> agentDirs = findAgentDirs(root);
-			if (agentDirs.isEmpty()) {
-				return UploadPacksResponse
-					.noAgentsFound("No agent pack found in the upload: no manifest.yml in any folder of it.", failed);
+			List<Path> agentsPackDirs = findAgentsPackDirs(root);
+			List<Path> agentDirs = findAgentDirs(root, agentsPackDirs);
+			if (agentsPackDirs.isEmpty() && agentDirs.isEmpty()) {
+				return UploadPacksResponse.noAgentsFound(
+						"No agent pack found in the upload: no manifest.yml or process.yml in any folder of it.",
+						failed);
 			}
 			List<UploadPacksResponse.Imported> imported = new ArrayList<>();
+			for (Path dir : agentsPackDirs) {
+				importAgentsPack(root, dir, prefix, imported, failed);
+			}
 			for (Path dir : agentDirs) {
 				importAgent(root, dir, prefix, imported, failed);
 			}
@@ -188,12 +201,26 @@ public class PackUploadController {
 		}
 	}
 
-	private List<Path> findAgentDirs(Path root) throws IOException {
+	private List<Path> findAgentsPackDirs(Path root) throws IOException {
+		try (Stream<Path> walk = Files.walk(root)) {
+			return walk.filter((p) -> "process.yml".equals(p.getFileName().toString()))
+				.filter(Files::isRegularFile)
+				.map(Path::getParent)
+				.distinct()
+				.sorted(Comparator.comparing((Path p) -> display(root, p)))
+				.toList();
+		}
+	}
+
+	// A member of an agents-pack imports with it and never on its own, so every
+	// manifest.yml directory at or under a process.yml directory is out of the scan.
+	private List<Path> findAgentDirs(Path root, List<Path> agentsPackDirs) throws IOException {
 		try (Stream<Path> walk = Files.walk(root)) {
 			return walk.filter((p) -> "manifest.yml".equals(p.getFileName().toString()))
 				.filter(Files::isRegularFile)
 				.map(Path::getParent)
 				.distinct()
+				.filter((dir) -> agentsPackDirs.stream().noneMatch((ap) -> dir.equals(ap) || dir.startsWith(ap)))
 				.sorted(Comparator.comparing((Path p) -> display(root, p)))
 				.toList();
 		}
@@ -218,7 +245,9 @@ public class PackUploadController {
 				return;
 			}
 			ProcessStore.PackRecord record = this.store.savePack(pack);
-			imported.add(new UploadPacksResponse.Imported((record != null) ? record.name() : name, path));
+			String stored = (record != null) ? record.name() : name;
+			captureSkillFiles(dir, stored);
+			imported.add(new UploadPacksResponse.Imported(stored, path, false));
 		}
 		catch (IOException | RuntimeException ex) {
 			// One unreadable or invalid agent never aborts the folder. Its text may name
@@ -228,6 +257,48 @@ public class PackUploadController {
 			log.warn("Uploaded agent {} could not be read", dir, ex);
 			failed.add(new UploadPacksResponse.Failed(agentLabel(path, name, prefix),
 					withoutTempRoot(messageOf(ex), root)));
+		}
+	}
+
+	// Any problem is a failed entry and never aborts the folder, as for a single agent.
+	private void importAgentsPack(Path root, Path dir, String prefix, List<UploadPacksResponse.Imported> imported,
+			List<UploadPacksResponse.Failed> failed) {
+		String path = display(root, dir);
+		String name = null;
+		try {
+			AgentsPack pack = this.agentsPackReader.read(dir);
+			name = pack.process();
+			if (name == null || name.isBlank()) {
+				failed.add(
+						new UploadPacksResponse.Failed(agentLabel(path, null, prefix), "The agents-pack has no name."));
+				return;
+			}
+			ProcessStore.AgentsPackRecord record = this.store.saveAgentsPack(pack);
+			String stored = (record != null) ? record.name() : name;
+			imported.add(new UploadPacksResponse.Imported(stored, path, true));
+		}
+		catch (IOException | RuntimeException ex) {
+			log.warn("Uploaded agents-pack {} could not be read", dir, ex);
+			failed.add(new UploadPacksResponse.Failed(agentLabel(path, name, prefix),
+					withoutTempRoot(messageOf(ex), root)));
+		}
+	}
+
+	/**
+	 * Stores one imported agent's {@code skills/} files beside it, so the SKILL box can
+	 * edit them. Best-effort, as on the server-path import: a capture that fails leaves
+	 * the agent imported and says so in the log, because the agent itself has already
+	 * been read and stored. The upload tree is deleted after the scan, so this runs while
+	 * the files are still there.
+	 * @param dir the agent's directory inside the upload tree.
+	 * @param name the stored agent's name.
+	 */
+	private void captureSkillFiles(Path dir, String name) {
+		try {
+			this.store.savePackFiles(name, PackSkillFiles.capture(dir));
+		}
+		catch (IOException | RuntimeException ex) {
+			log.warn("Skill files for agent {} could not be captured", name, ex);
 		}
 	}
 

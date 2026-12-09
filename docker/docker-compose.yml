@@ -1,6 +1,7 @@
 # Author: Ivan Rodriguez
 #
-# Studio and runtime as long-running services, `demo` as a one-shot proof over the runtime's surface.
+# Studio, runtime and the A2UI surface as long-running services, `demo` as a one-shot proof over
+# the runtime's surface.
 #
 #   docker compose -f docker/docker-compose.yml up -d
 #   docker compose -f docker/docker-compose.yml --profile demo up --abort-on-container-exit
@@ -8,10 +9,11 @@
 # That flag also stops the long-lived services once demo exits; `run --rm demo prove` leaves them up.
 #
 # `context` is the parent directory because the build needs the reactor; .dockerignore there trims it.
-# Both images set SPRING_PROFILES_ACTIVE=container, a name with no config file, which stops the studio
+# All images set SPRING_PROFILES_ACTIVE=container, a name with no config file, which stops the studio
 # starting a Postgres container from inside a container against a repo-relative path not in the image.
-# No model endpoint is baked in: the runtime and demo pass the OPENAI_CUSTOM_* / EMBABEL_MODELS_DEFAULT_LLM
-# keys through, the studio declares none, so its model-backed panes report "not configured" by design.
+# No model endpoint is baked in: the runtime, demo and a2ui pass the OPENAI_CUSTOM_* /
+# EMBABEL_MODELS_DEFAULT_LLM keys through, the studio declares none, so its model-backed panes report
+# "not configured" by design.
 
 name: embabel-smith
 
@@ -75,6 +77,42 @@ services:
       - smith-home:/home/smith/.smith
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$$SERVER_PORT/api/v1/platform-info"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  # The browser surface over the same engine the runtime service runs, in-process. It boots and serves
+  # its page offline — /api/status answers 200 and names whether the spec source reads — and only a run
+  # needs the model keys, which pass through as they do on the runtime.
+  # The tier defaults to HIGH because the gate is source-wide: the mounted source holds shell-runner,
+  # and every run in a source is checked against its packs before any model call.
+  a2ui:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: a2ui
+    image: embabel-smith-a2ui:local
+    restart: unless-stopped
+    ports:
+      # 18029 is the surface's own default port and may be taken.
+      - "${SMITH_A2UI_PORT:-18029}:8080"
+    environment:
+      SERVER_PORT: "8080"
+      SMITH_A2UI_SOURCE: "folder:/opt/smith/specs"
+      SMITH_A2UI_TRUST_TIER: "${SMITH_A2UI_TRUST_TIER:-high}"
+      # Valueless on purpose — Compose's pass-through form; see the note on the runtime service.
+      OPENAI_CUSTOM_BASE_URL:
+      OPENAI_CUSTOM_API_KEY:
+      OPENAI_CUSTOM_MODELS:
+      EMBABEL_MODELS_DEFAULT_LLM:
+    volumes:
+      - ../agent-specs:/opt/smith/specs:ro
+      - smith-home:/home/smith/.smith
+    healthcheck:
+      # /api/status answers 200 with no endpoint and no key and reports whether the source reads;
+      # $$ defers the port to the container's own env.
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$$SERVER_PORT/api/status"]
       interval: 15s
       timeout: 5s
       retries: 10

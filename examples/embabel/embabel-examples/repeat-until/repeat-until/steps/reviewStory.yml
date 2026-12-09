@@ -1,0 +1,15 @@
+---
+stepType: action
+name: reviewStory
+description: "Score a story for creativity and relevance to the user input"
+inputTypeNames:
+  - Story
+  - UserInput
+outputTypeName: TextFeedback
+canRerun: true
+prompt: |
+  Review and score the given story for creativity and relevance to the user input:
+  Story:
+  {{story}}
+
+  User input: {{userInput.content}}

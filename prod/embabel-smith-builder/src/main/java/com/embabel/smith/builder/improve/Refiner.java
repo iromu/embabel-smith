@@ -63,7 +63,8 @@ public class Refiner {
 			steps.set(i, withPrompt(step, newPrompt));
 			changed.add(step.name());
 		}
-		AgentSpec candidate = new AgentSpec(nextVersion(current.manifest()), current.goal(), steps, current.types());
+		AgentSpec candidate = new AgentSpec(nextVersion(current.manifest()), current.goal(), current.presentation(),
+				steps, current.types());
 		return new Refinement(candidate, List.copyOf(changed));
 	}
 
@@ -72,9 +73,9 @@ public class Refiner {
 	 * up. The improvement is a new version rather than an update of the version it
 	 * replaces, which is what lets the store keep both (change: publish-keeps-versions,
 	 * decision 7). The baseline's manifest is not modified — the loop reads the baseline
-	 * again as the next pass's baseline — and its declared planner and model are carried
-	 * across, because the record has no {@code withVersion} and a replacement that
-	 * omitted them would drop them silently.
+	 * again as the next pass's baseline — and its declared planner, model and sample
+	 * input are carried across, because the record has no {@code withVersion} and a
+	 * replacement that omitted them would drop them silently.
 	 * <p>
 	 * A pack declaring no version is read as the version the store defaults it to, so its
 	 * candidate lands one patch above that. A version whose last segment is not a number
@@ -90,7 +91,7 @@ public class Refiner {
 			return null;
 		}
 		return new AgentSpecManifest(manifest.name(), nextPatch(manifest.version()), manifest.defaultPlanner(),
-				manifest.defaultModel());
+				manifest.defaultModel(), manifest.sampleInput());
 	}
 
 	/**

@@ -1,0 +1,8 @@
+name: ResearchResult
+description: "The research reports backing the presentation, one per research topic"
+ownProperties:
+  - name: topicReports
+    type: string
+    description: "The research reports, one per topic, each carrying the topic, the report content and the links it cites"
+parents: []
+creationPermitted: true

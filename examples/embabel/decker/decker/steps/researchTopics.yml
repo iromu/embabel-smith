@@ -1,0 +1,19 @@
+stepType: action
+name: researchTopics
+description: "Conduct thorough research on each topic, with the web tools and the given references"
+inputTypeNames:
+  - ResearchTopics
+  - PresentationRequest
+outputTypeName: ResearchResult
+toolGroups:
+  - web
+prompt: |
+  Given the following topics and the goal to create a presentation
+  for this audience, create a research report for each topic with content of no more than
+  {{presentationRequest.researchReportMaxWords}} words (excluding links).
+  Use web tools to research and the find tools to look
+  within the given references.
+  Always look for code examples in the available repos before using the web.
+
+  Topics:
+  {{researchTopics.topics}}

@@ -21,7 +21,7 @@ source_paths:
   - "docs/architecture/skill-scripts.md"
   - "docs/architecture/builder.md"
   - "docs/guide/rerun-a-poc.md"
-updated_at: "2026-12-03"
+updated_at: "2026-12-09"
 ---
 
 # Blueprint → Agent Skills (POC 25)
@@ -126,7 +126,9 @@ caller"), and `docs/evidence/backlog.md` carries that half as open.
   decomposition is pinned (temperature 0 / caching).
 - **A skill is a description, not an executable spec** — as measured here. It improves understanding and
   decisions, not execution. Execution came afterwards and off by default: `prod/` runs a skill's
-  `scripts/*.js` in-JVM under `smith.builder.skill-scripts.enabled` ([[skill-scripts-graaljs]]), and the one
+  `scripts/*.js` in-JVM under `smith.builder.skill-scripts.enabled` ([[skill-scripts-graaljs]]), and the
+  runtime offers the same shared engine over a pack's own skill folders under its own switch,
+  `smith.tools.scripts.engine=graaljs`; the one
   scripted skill shipped inside the builder's own jar — `skills/skill-card-generator/`, ported off Python —
   carries three written to run under that engine and under Node alike ([[skill-script-javascript]]). No
   figure on this page was taken with the switch on.

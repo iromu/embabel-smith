@@ -1,3 +1,4 @@
 name: arithmetic
 version: 1.0.0
 defaultPlanner: GOAP
+sampleInput: "What is 144 divided by 12?"

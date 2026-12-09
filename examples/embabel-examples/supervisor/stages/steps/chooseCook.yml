@@ -1,9 +1,0 @@
-stepType: action
-name: chooseCook
-description: "Choose the cook from the user's request"
-inputTypeNames:
-  - com.embabel.agent.domain.io.UserInput
-outputTypeName: Cook
-prompt: |
-  From the following user input, choose a cook.
-  User input: {{userInput}}

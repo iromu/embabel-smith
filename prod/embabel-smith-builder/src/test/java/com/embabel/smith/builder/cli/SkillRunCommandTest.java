@@ -24,7 +24,7 @@ import com.embabel.smith.builder.skill.EvalSuite;
 import com.embabel.smith.builder.skill.Skill;
 import com.embabel.smith.builder.skill.SkillContentHash;
 import com.embabel.smith.builder.skill.SkillScript;
-import com.embabel.smith.builder.skill.script.GraalJsSkillScriptExecutionEngine;
+import com.embabel.smith.skill.script.GraalJsSkillScriptExecutionEngine;
 import picocli.CommandLine;
 
 import org.junit.jupiter.api.Test;

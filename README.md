@@ -92,6 +92,10 @@ builder or runtime class, and the only code the module owns is persistence and v
 `Operate` group's Scale pane is the exception to the rule that every pane does real work — it is a POC
 reference with no controller behind it, and so is absent from the diagram above.
 
+<p align="center">
+  <img src="docs/assets/readme-studio.png" width="100%" alt="The studio canvas: agents, steps, domain types, goals and skills of one loaded pack laid out as cards linked by their types, beside the icon rail with its sliding panel closed." />
+</p>
+
 Three invariants carry most of the design:
 
 - **Validate before writing.** A generated spec that fails validation is reported, not emitted — a

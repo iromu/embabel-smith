@@ -8,7 +8,7 @@ source_paths:
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/storage/StorageBinding.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/storage/PacksKeyMigration.java"
   - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/storage/PacksKeyMigrationTest.java"
-  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/storage/PacksKeyMigrationPostgresTest.java"
+  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/storage/PacksKeyMigrationPostgresIT.java"
   - "prod/embabel-smith-studio/src/main/resources/application-local.sample.yaml"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/storage/entity/PackEntity.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/storage/StorageSettings.java"
@@ -17,6 +17,8 @@ source_paths:
   - "smith-common/src/main/java/com/embabel/smith/common/trace/TraceRecord.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/trace/JsonlTraceStore.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/store/ProcessStore.java"
+  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/store/PackSkillFiles.java"
+  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/storage/entity/PackFileEntity.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/StorageSettingsController.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/StoreController.java"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/PackUploadController.java"
@@ -24,7 +26,7 @@ source_paths:
   - "prod/embabel-smith-studio/frontend/src/panes/StoragePane.vue"
   - "Makefile"
   - "docker/docker-compose-infra.yml"
-updated_at: "2026-12-04"
+updated_at: "2026-12-09"
 ---
 
 # The smith studio's durable storage
@@ -65,8 +67,12 @@ rebind.
 would map to Postgres' non-portable `oid` large-object type): `packs` (**`(name, version)` primary
 key**, so every version of a pack is its own row; denormalized goal/steps/saved_at, content = the
 `AgentSpec` as JSON; a bare name read back means that pack's highest version, compared in Java rather
-than in a query — see [[smith-studio]] and `docs/architecture/spec-sources.md`), `discovery_history`, and
-`traces` (the scalar fields of a run trace; per-step records as a JSON array in `steps_json`).
+than in a query — see [[smith-studio]] and `docs/architecture/spec-sources.md`), `discovery_history`,
+`traces` (the scalar fields of a run trace; per-step records as a JSON array in `steps_json`), and
+`pack_files` (**`(pack name, path within the pack)` primary key**, `LONGVARCHAR` content): the text files
+a pack carries in its `skills/` folders, captured at import through `store/PackSkillFiles` so the
+SKILL box can edit them and the simulate dry-run can restore them under a rewritten copy
+([[studio-process-workspace]]).
 
 `hbm2ddl.auto=update` adds tables and columns but never re-keys a primary key, so a studio deployed
 before the composite key would come up with a name-keyed table under an entity expecting two key
@@ -87,8 +93,8 @@ database they configure.
 
 ## The pack store API
 
-The durable-pack surface is **seven routes over two controllers**, and all of them go through
-`ProcessStore`. `rest/StoreController.java` holds six:
+The durable-pack surface is **nine routes over two controllers**, and all of them go through
+`ProcessStore`. `rest/StoreController.java` holds eight:
 
 - `POST /api/store/packs` — save an assembled pack; `GET /api/store/packs` — list what is stored
   (name + goal + step summary); `GET /api/store/packs/{name}` — load one back as JSON.
@@ -96,26 +102,37 @@ The durable-pack surface is **seven routes over two controllers**, and all of th
   `AgentSpecWriter` and return it as a **zip**.
 - `POST /api/store/packs/import` (body: a filesystem path) — read a valid agent-spec directory into
   the database.
+- `GET /api/store/packs/{name}/skill-files` and `PUT /api/store/packs/{name}/skill-files` — read and
+  save one of the pack's stored `skills/` text files; the PUT refuses any path that is not relative
+  under `skills/` (`:279`).
 - `GET /api/store/discoveries` — the discovery history.
 
-The seventh, `POST /api/store/packs/upload`, is in its own controller, `rest/PackUploadController.java:95`,
+The ninth, `POST /api/store/packs/upload`, is in its own controller, `rest/PackUploadController.java:101`,
 because it takes a different shape of input: a folder picked in the browser arrives as **one multipart part
 per file, each named by its path inside the folder**, which the path-taking import route cannot carry. Its
-request is `files` plus an optional `prefix`, it refuses more than `MAX_FILES = 400` (`:72`), and it rejects
-a body that is not multipart at all (`:145`) rather than trying to parse one. The client side is
-`api/client.ts:232` (`uploadPackFiles`), and the form it posts comes from `workspace/upload.ts:31`
-(`buildUploadForm`).
+request is `files` plus an optional `prefix`, it refuses more than `MAX_FILES = 400` (`:76`), and a part
+over the configured size limit never reaches the method — Spring's multipart parsing fails it and an
+`@ExceptionHandler(MultipartException.class)` (`:155`) reports it in the same outcome shape. The client
+side is `api/client.ts:246` (`uploadPackFiles`), and the form it posts comes from
+`workspace/upload.ts:31` (`buildUploadForm`). Both **import** routes also capture the pack's `skills/`
+text files with `store/PackSkillFiles.capture` as they store them (`StoreController.java:230`,
+`PackUploadController.java:298`), best-effort: a capture failure is logged, never fails the import.
 
-Save and import both refuse a pack whose **goal output is unreachable**: `StoreController.java:84` and
-`:156` call `FlowValidator.goalOutputIssue` (`generate/FlowValidator.java:68`), and
-`PackUploadController.java:240` applies the same check to each agent as its parts arrive. It is the rule the
+Nothing reaches the upload route from a pick in the browser until the user confirms: the toolbar's
+folder pick opens an import preview first, and only its Import button posts the parts
+([[studio-workspace-shell]]).
+
+Save and import both refuse a pack whose **goal output is unreachable**: `StoreController.java:98` and
+`:175` call `FlowValidator.goalOutputIssue` (`generate/FlowValidator.java:68`), and
+`PackUploadController.java:242` applies the same check to each agent as its parts arrive. It is the rule the
 Compose canvas enforces while you draw ([[studio-compose-editor]]), so an unreachable goal never becomes a
 stored row wherever it arrives.
 
 Saved packs live in the database; the filesystem is only an exchange format. Download and import
 surface clear errors (unknown pack; not a valid agent-spec directory) and store nothing on failure.
 The Process workspace ([[studio-process-workspace]]) exposes a per-pack **Download** button and an
-**import** field, and the shell's header carries the same four file actions for the pack on screen.
+**import** field (a filesystem path), and the shell's header carries the same four file actions for the
+pack on screen.
 
 ## Pluggable trace backends
 
@@ -174,8 +191,8 @@ keeps the previous binding), `PacksKeyMigrationTest` (H2: a name-keyed table is 
 version)` with its rows kept, an already-migrated table is left alone, and the re-key still works when
 the store keeps identifiers lower-cased), `ProcessStoreTest` (save/list/load/discovery against a bound
 H2), the `TraceControllerTest` (per-spec window over the store), and the endpoint-gated
-`RestIntegrationTest` + `LiveLoopIntegrationTest` (full app boots and serves with the H2 test profile).
-The re-key has a live counterpart, `PacksKeyMigrationPostgresTest`, because the statements whose
+`RestIntegrationIT` + `LiveLoopIntegrationIT` (full app boots and serves with the H2 test profile).
+The re-key has a live counterpart, `PacksKeyMigrationPostgresIT`, because the statements whose
 spelling only Postgres decides are the DDL ones: it is `@Tag("live")` **and** gated on
 `SMITH_POSTGRES_URL`, and refuses any database whose name does not read as scratch
 (`verify|test|scratch|tmp`) — a migration test that seeds by dropping a table must not be able to aim

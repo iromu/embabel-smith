@@ -8,7 +8,9 @@ source_paths:
   - "smith-common/src/main/java/com/embabel/smith/common/validation/ValidationIssue.java"
   - "smith-common/src/main/java/com/embabel/smith/common/validation/ValidationResult.java"
   - "smith-common/src/test/java/com/embabel/smith/common/validation/AgentSpecValidatorTest.java"
-updated_at: "2026-12-04"
+  - "smith-common/src/test/java/com/embabel/smith/common/validation/AgentSpecPresentationTest.java"
+  - "docs/architecture/presentation-declaration.md"
+updated_at: "2026-12-09"
 ---
 
 # Validation issue codes
@@ -33,7 +35,7 @@ the checks mean and [[validate-before-write]] for why the builder depends on it.
 7. **Step keys are keys the format has** — step files are read as written, so a key the format does
    not implement is named rather than silently dropped.
 8. **A `references.yml` outlives a deploy, not a rewrite** — the writer emits `manifest.yml`,
-   `goal.yml`, `steps/` and `types/` only.
+   `goal.yml`, the optional `a2ui.yml`, `steps/` and `types/` only.
 9. **Declared inputs reach the model** — an action must interpolate at least one declared input.
 
 ## Severity: what blocks and what only reports
@@ -56,21 +58,24 @@ something did not happen.
 | `PROMPT_MISSING` | error | an action has no prompt |
 | `PROMPT_UNDECLARED_INPUT` | error | a prompt reference is bound by no declared input type |
 | `PROMPT_UNKNOWN_PROPERTY` | error | a prompt names a property the dynamic type lacks |
-| `PROMPT_IGNORES_DECLARED_INPUT` | error | declared inputs, none interpolated (`:828`) |
-| `PARSE_ERROR` | error | the pack, or `references.yml`, failed to parse (`:421`) |
-| `SKILL_MISSING_DEFINITION` | error | a `skills/` folder carries no `SKILL.md` (`:326`) |
-| `REFERENCE_UNNAMED` | error | a `references.yml` entry has no name, so no step can ask for it (`:432`) |
-| `REFERENCE_UNKNOWN_KIND` | error | kind outside `skills` \| `directory` \| `document` \| `brief` (`:439`) |
-| `REFERENCE_MISSING_PATH` | error | a path-backed kind declares no path, or points at one the pack lacks (`:447`, `:452`) |
-| `REFERENCE_SCRIPTS_UNSUPPORTED` | error | `scripts: true` on a kind that hands out no script tools (`:458`) |
-| `REFERENCE_UNFOLDING_UNSUPPORTED` | error | `unfolding: true` on a kind that lists no tools to fold (`:463`) |
-| `REFERENCE_UNUSABLE_NAME` | error | the name sanitizes to something that cannot be a tool prefix (`:471`) |
-| `REFERENCE_PREFIX_COLLISION` | error | two references sanitize to one prefix, so tools would overwrite (`:477`) |
-| `DANGLING_REFERENCE` | error | a step's `references` names nothing the pack carries (`:696`) |
-| `UNKNOWN_STEP_KEY` | error | a step key the format does not implement (`:657`) |
-| `KEY_NOT_PRESERVED_ON_REWRITE` | **advisory** | `llm`, `tools`, `export`: honored at deploy, dropped by the writer (`:652`) |
-| `REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` | **advisory** | the pack carries `references.yml`, which a rewrite drops (`:554`) |
-| `KEY_INERT_ON_GOAL`, `REFERENCES_INERT_ON_GOAL` | **advisory** | `goal.yml` carries an action-only key (`:644`) |
+| `PROMPT_IGNORES_DECLARED_INPUT` | error | declared inputs, none interpolated (`:927`) |
+| `PARSE_ERROR` | error | the pack, or `references.yml`, failed to parse (`:211`, `:448`) |
+| `SKILL_MISSING_DEFINITION` | error | a `skills/` folder carries no `SKILL.md` (`:353`) |
+| `REFERENCE_UNNAMED` | error | a `references.yml` entry has no name, so no step can ask for it (`:459`) |
+| `REFERENCE_UNKNOWN_KIND` | error | kind outside `skills` \| `directory` \| `document` \| `brief` (`:466`) |
+| `REFERENCE_MISSING_PATH` | error | a path-backed kind declares no path, or points at one the pack lacks (`:474`, `:479`) |
+| `REFERENCE_SCRIPTS_UNSUPPORTED` | error | `scripts: true` on a kind that hands out no script tools (`:485`) |
+| `REFERENCE_UNFOLDING_UNSUPPORTED` | error | `unfolding: true` on a kind that lists no tools to fold (`:490`) |
+| `REFERENCE_UNUSABLE_NAME` | error | the name sanitizes to something that cannot be a tool prefix (`:498`) |
+| `REFERENCE_PREFIX_COLLISION` | error | two references sanitize to one prefix, so tools would overwrite (`:504`) |
+| `DANGLING_REFERENCE` | error | a step's `references` names nothing the pack carries (`:761`) |
+| `UNKNOWN_STEP_KEY` | error | a step key the format does not implement — including a `presentation` key left in `goal.yml` or a step file (`:684`) |
+| `PRESENTATION_UNKNOWN_FLOW` | error | the pack's `a2ui.yml` declares no flow, or one outside the owned set `{detail, list, compare, form, timeline}` (`:821`, `:826`) |
+| `PRESENTATION_DANGLING_BINDING` | error | a presentation binding names a type that is neither framework-provided nor declared in `types/` (`:834`) |
+| `PRESENTATION_UNKNOWN_KEY` | error | a top-level key beyond `flow` and `bindings` written in `a2ui.yml` (`:720`) |
+| `KEY_NOT_PRESERVED_ON_REWRITE` | **advisory** | `llm`, `tools`, `export`: honored at deploy, dropped by the writer (`:679`) |
+| `REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` | **advisory** | the pack carries `references.yml`, which a rewrite drops (`:582`) |
+| `KEY_INERT_ON_GOAL`, `REFERENCES_INERT_ON_GOAL` | **advisory** | `goal.yml` carries an action-only key (`:671`) |
 
 ## Framework types
 
@@ -79,11 +84,56 @@ These built-in Embabel types need not be declared in `types/` (from
 `AssistantMessage` — each accepted by short name or fully-qualified name
 (e.g. `com.embabel.agent.domain.io.UserInput`).
 
+## The presentation declaration
+
+The three `PRESENTATION_*` error codes above check the pack's optional `a2ui.yml` (the declaration
+the A2UI surface renders — [[a2ui-surface]]; the format's statement is
+`docs/architecture/presentation-declaration.md`). Three properties of the checks are worth knowing
+beyond the code list:
+
+- **The accepted flow set is the set the surface renders.** `PRESENTATION_FLOWS`
+  (`AgentSpecValidator.java:157`) is `{detail, list, compare, form, timeline}` — a pack naming a
+  flow the emitter does not render is refused at validation instead of deploying into a run-time
+  failure. The set is centrally owned: a pack names one and never defines one.
+- **`a2ui.yml` is read as written for the unknown-key check.** The databind layer drops an unknown
+  key in silence while the declaration still takes effect — so the file is read as a plain map and
+  its top-level keys compared against `{flow, bindings}` (`PRESENTATION_UNKNOWN_KEY`). Keys under
+  `bindings` are free-form binding names, so the check never looks inside them. A pack without the
+  file declares nothing and renders through the default, so nothing fires for it.
+- **A binding resolves like a prompt variable.** Every binding value must resolve to a
+  framework-provided type or a type declared in `types/`
+  (`PRESENTATION_DANGLING_BINDING`).
+
+The writer owns the file the way it owns `steps/`: it writes `a2ui.yml` when the pack carries a
+declaration and deletes it when the pack carries none, so a rewrite states exactly what the model
+holds and no advisory is needed. A `presentation` key written in `goal.yml` or in any step file is
+refused as `UNKNOWN_STEP_KEY` — the format has no presentation key anywhere.
+
+`AgentSpecPresentationTest` pins the group end to end: the round-trip with and without a declaration,
+the rewrite dropping a declaration the pack no longer carries, each refusal with its own code
+(including `compare` and `timeline` by name), the unknown-key refusal against the file, and the
+refusal of a `presentation` key left in `goal.yml` or written on a step. Note that the validator's
+class javadoc still lists nine check groups and does not name the presentation check — the group's
+durable statement is `docs/architecture/spec-format.md` §Validation.
+
+## Type names are compared by short name
+
+Wherever a type is resolved — a step's input/output, a goal's output, a presentation binding — the
+validator accepts the **short name** as well as the fully-qualified one: `resolves()`
+(`AgentSpecValidator.java:843`, with `shortName()` at `:935`) matches a declared type by its
+simple name, so a binding or step written `TopicBrief` resolves the pack's declared `TopicBrief`,
+and the two spellings of a framework type — `UserInput` and
+`com.embabel.agent.domain.io.UserInput` — are the same framework type. A pack that names its entry
+type by the simple name validates —
+`CompositionWiringTest` in `poc/poc-6-agent-spec-composition` asserts the wiring on exactly that
+spelling, and `AgentSpecPresentationTest.acceptsABindingToADeclaredTypeAndAFrameworkType` pins the
+binding side.
+
 ## How to read a failure
 
 When a POC throws "Spec-pack failed validation: …", the `ValidationIssue` list names the `code` and
 the offending value/file. Fix the pack (data) first; only change the format contract if the pack is
 genuinely well-formed. A pack that is *valid but carries advisories* is a different question — read
 the advisory text, because it says something about the pack that no error will. Behaviour is pinned
-by `AgentSpecValidatorTest`, plus `AgentSpecPackReferenceTest`, `AgentSpecSkillReferenceTest` and
-`AgentSpecStepKeyTest` for the newer groups.
+by `AgentSpecValidatorTest`, plus `AgentSpecPackReferenceTest`, `AgentSpecSkillReferenceTest`,
+`AgentSpecStepKeyTest` and `AgentSpecPresentationTest` for the newer groups.

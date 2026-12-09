@@ -19,10 +19,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * Writes a {@link AgentSpec} to disk in the agent spec directory format.
  *
  * <p>
- * Produces {@code manifest.yml}, {@code goal.yml}, one file per action under
- * {@code steps/}, and one file per intermediate type under {@code types/}. An empty
- * {@code types/} directory is still created (with a {@code .gitkeep}) so the layout is
- * complete even for packs with no intermediate types.
+ * Produces {@code manifest.yml}, {@code goal.yml}, the pack's {@code a2ui.yml} when it
+ * declares a presentation, one file per action under {@code steps/}, and one file per
+ * intermediate type under {@code types/}. An empty {@code types/} directory is still
+ * created (with a {@code .gitkeep}) so the layout is complete even for packs with no
+ * intermediate types.
  *
  * @author Ivan Rodriguez
  */
@@ -41,6 +42,15 @@ public class AgentSpecWriter {
 
 		writeYaml(dir.resolve("manifest.yml"), pack.manifest());
 		writeYaml(dir.resolve("goal.yml"), pack.goal());
+		// The writer owns a2ui.yml the way it owns steps/: a rewrite states what the
+		// model carries, so a pack that dropped its declaration does not keep the file.
+		Path a2uiFile = dir.resolve("a2ui.yml");
+		if (pack.presentation() != null) {
+			writeYaml(a2uiFile, pack.presentation());
+		}
+		else {
+			Files.deleteIfExists(a2uiFile);
+		}
 
 		Path stepsDir = dir.resolve("steps");
 		Files.createDirectories(stepsDir);

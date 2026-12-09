@@ -1,3 +1,4 @@
 name: explainer
 version: 1.0.0
 defaultPlanner: GOAP
+sampleInput: "Explain how a mortgage payment is calculated, for someone buying their first home, in plain language."

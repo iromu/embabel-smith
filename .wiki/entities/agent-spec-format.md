@@ -5,12 +5,16 @@ status: "active"
 language: "default"
 source_paths:
   - "docs/architecture/spec-format.md"
+  - "docs/architecture/presentation-declaration.md"
   - "smith-common/src/main/java/com/embabel/smith/common/model/AgentSpec.java"
   - "smith-common/src/main/java/com/embabel/smith/common/model/ActionStepSpec.java"
+  - "smith-common/src/main/java/com/embabel/smith/common/model/Presentation.java"
   - "smith-common/src/main/java/com/embabel/smith/common/validation/AgentSpecValidator.java"
   - "agent-specs/explainer/manifest.yml"
   - "agent-specs/explainer/goal.yml"
-updated_at: "2026-12-04"
+  - "agent-specs/topic-brief/goal.yml"
+  - "agent-specs/topic-brief/a2ui.yml"
+updated_at: "2026-12-09"
 ---
 
 # The agent spec format
@@ -28,6 +32,7 @@ around it. See [[exported-goal-as-spec]].
 <pack>/
   manifest.yml          AgentSpecManifest
   goal.yml              GoalStepSpec   (export: true — the callable spec)
+  a2ui.yml              Presentation   OPTIONAL — how the surface presents the run
   steps/
     <name>.yml          ActionStepSpec (one file per action)
   types/
@@ -43,9 +48,11 @@ YAML I/O, `.validation` for the checks). See [[agent-spec-model]].
 
 ## `manifest.yml`
 
-Declares `name` and `version` (required), plus optional `defaultPlanner` (e.g. `GOAP`) and
-`defaultModel`. The runtime honours these as per-pack defaults that a run may override. See
-[[runtime-run]] for how the planner default is resolved.
+Declares `name` and `version` (required), plus optional `defaultPlanner` (e.g. `GOAP`),
+`defaultModel`, and `sampleInput` — a realistic sample `UserInput` text the studio shows as the ghost
+example in the entry point's text box; it changes no runtime behaviour. The runtime honours planner
+and model as per-pack defaults that a run may override. See [[runtime-run]] for how the planner
+default is resolved.
 
 ## `goal.yml` — the exported goal
 
@@ -61,6 +68,42 @@ This is the sample pack's own file (`agent-specs/explainer/goal.yml`). `export: 
 the goal as a callable spec; a goal that is not exported does not expose a spec and is **invalid** as
 an agent spec goal (the validator flags it as `GOAL_NOT_EXPORTED`). `outputTypeName` is the type the
 runtime returns for a run.
+
+### `a2ui.yml` — how the result is shown to a person
+
+The pack may also carry an optional `a2ui.yml` beside `goal.yml`: the flow that renders the run, and
+the bindings that name the pack's data the flow presents. One file per pack, and the file is the
+whole declaration — there is no count check. A declaration is a property of the pack, not a new step
+kind — a submission starts a new run, so presentation never enters the planner's search space. A
+declaration has the shape the contract's own example shows — a form flow binding the explainer's
+`TopicBrief` type:
+
+```yaml
+# a2ui.yml
+flow: form              # one of detail, list, compare, form, timeline — the set the surface renders
+bindings:
+  topic: TopicBrief      # binding name to a type reference, framework-provided or in types/
+```
+
+The catalog's one declaring pack is `agent-specs/topic-brief`, and it declares the bare minimum —
+`flow: detail` and no bindings: the surface renders the brief from the run's own trace
+([[a2ui-surface]]).
+
+`smith-common` owns it: `Presentation` is the record and `AgentSpec` carries it as a component — the
+canonical five-arg form, with a four-arg convenience constructor that keeps callers that declare
+nothing compiling. `AgentSpecReader` reads the optional file; `AgentSpecWriter` owns it the way it
+owns `steps/`: it writes the file when the pack carries a declaration and deletes it when the pack
+carries none, so a rewrite never resurrects a dropped declaration. A pack without the file is
+valid, and the surface renders it through its own default, the `detail` flow — the goal, the
+executed steps and the output; a pack that declares `compare` or `timeline` — flows the system contemplated and POC 28 named
+but never rendered, which re-enter the set when the emitter implements them — is refused at
+validation (`PRESENTATION_UNKNOWN_FLOW`), as is any top-level key beyond `flow` and `bindings`
+(`PRESENTATION_UNKNOWN_KEY` — `a2ui.yml` is read as written, because the databind layer would
+otherwise drop keys in silence), and a binding that resolves nowhere is refused
+(`PRESENTATION_DANGLING_BINDING`). A `presentation` key written in `goal.yml` or in any step file is
+refused as `UNKNOWN_STEP_KEY` — the format has no presentation key anywhere. The full contract is
+`docs/architecture/presentation-declaration.md`; the codes are in [[validation-codes]]; the surface
+that renders the declaration is [[a2ui-surface]].
 
 ## `steps/<name>.yml` — an action
 
@@ -90,7 +133,7 @@ Three keys sit between implemented and refused: `llm`, `tools` and `export` are 
 `PromptedActionSpec` fields. The runtime stages step YAML verbatim, so all three reach the upstream
 reader and are **honored at deploy**; the writer serializes `ActionStepSpec`, so they are **dropped on
 rewrite**. The validator says precisely that, as the advisory `KEY_NOT_PRESERVED_ON_REWRITE`
-(`AgentSpecValidator.java:650`, the key sets at `:104-127`). It is a report about a pack that deploys,
+(`AgentSpecValidator.java:679`, the key sets at `:118-136`). It is a report about a pack that deploys,
 not a refusal.
 
 ### Prompt references
@@ -127,7 +170,7 @@ The file has **no representation in the parsed model**: the runtime reads it at 
 ever reaches an `AgentSpec`. The consequence is that a pack carrying it survives a deploy but not a
 save — a studio save or a builder repair rewrites the pack from the model, and `references.yml` goes
 with it, taking the references it declares. The validator states this once per pack as the advisory
-`REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` (`AgentSpecValidator.java:545-558`), and it fires on the
+`REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` (`AgentSpecValidator.java:578-586`), and it fires on the
 file being there rather than on a step using it, because the drop happens either way. The pack-level
 content hash does include the file, which is the only drift detector that can see an edit confined to
 it — see [[spec-sources]].
@@ -154,7 +197,11 @@ another type name).
 references resolve; type references resolve; declared references resolve and are buildable (a known
 kind, a present path, a name usable as a tool prefix); that each step file carries only keys the
 format has; that a `references.yml` is flagged as one the writer will drop; and that a declared input
-actually reaches its step's prompt. Some codes are *advisory* — recorded against a pack that still
+actually reaches its step's prompt. It also checks the pack's optional `a2ui.yml` declaration — the
+flow must be one the system owns, every binding must resolve like a prompt variable, and a
+`presentation` key written in `goal.yml` or a step file is refused as `UNKNOWN_STEP_KEY` — though the
+class javadoc's nine-group list does not name it; `docs/architecture/spec-format.md` §Validation is
+where the group is written down. Some codes are *advisory* — recorded against a pack that still
 validates and deploys — so `isValid()` means no error finding, not no finding. The full issue-code
 list, with which codes block and which only report, is in [[validation-codes]].
 

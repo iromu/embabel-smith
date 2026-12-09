@@ -1,0 +1,11 @@
+stepType: action
+name: writeBrief
+description: "Write the brief for the topic and audience the person submitted"
+inputTypeNames:
+  - UserInput
+outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
+prompt: |
+  Write a short brief about the topic below, for the stated audience.
+  If no audience is given, write for a general technical reader.
+
+  Topic: {{userInput.content}}

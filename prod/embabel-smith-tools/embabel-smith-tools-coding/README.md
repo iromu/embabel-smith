@@ -114,7 +114,7 @@ Composed roles reach the platform the way upstream's own operator-authored roles
 `List<ToolGroup>` bean, which the platform appends *after* the individual group beans — so a
 composed role adds a name without displacing `file` or `shell`. That last clause is measured
 from a runtime boot rather than asserted here: this module has no platform to resolve
-against, so `ResolvedToolGroupsTest` (in `prod/embabel-smith-runtime`) is the test that asks
+against, so `ResolvedToolGroupsIT` (in `prod/embabel-smith-runtime`) is the test that asks
 `resolveToolGroup` for a composed role and lists what it offers.
 
 ## What gets refused, out loud
@@ -124,7 +124,7 @@ against, so `ResolvedToolGroupsTest` (in `prod/embabel-smith-runtime`) is the te
   published tool that takes a path argument goes through that check: read, write, edit,
   search, list — and that list is of tools a deployment actually has, because with
   `smith.tools.coding.writes` at its documented default of off there is no write or edit
-  entry built to check, which `DefaultBootStateTest` pins. `runCommand` is confined by its
+  entry built to check, which `DefaultBootStateIT` pins. `runCommand` is confined by its
   working directory alone — the directory is resolved against the root and nothing inside
   the command string is inspected, so `cd /etc && cat shadow` is not refused. That residue
   is what the `shell` default of off is there for.

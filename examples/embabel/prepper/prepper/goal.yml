@@ -1,0 +1,5 @@
+stepType: goal
+name: briefingProduced
+description: "A briefing for the meeting has been produced"
+outputTypeName: Briefing
+export: true

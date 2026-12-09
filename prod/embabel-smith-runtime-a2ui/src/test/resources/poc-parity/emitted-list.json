@@ -1,0 +1,54 @@
+[ {
+  "version" : "1.0",
+  "createSurface" : {
+    "surfaceId" : "run-parity",
+    "catalogId" : "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  }
+}, {
+  "version" : "1.0",
+  "updateComponents" : {
+    "surfaceId" : "run-parity",
+    "components" : [ {
+      "id" : "root",
+      "component" : "Column",
+      "children" : [ "itemsList" ]
+    }, {
+      "id" : "itemsList",
+      "component" : "List",
+      "children" : {
+        "path" : "/items",
+        "componentId" : "itemRow"
+      }
+    }, {
+      "id" : "itemRow",
+      "component" : "Row",
+      "children" : [ "field_audience", "field_topic" ]
+    }, {
+      "id" : "field_audience",
+      "component" : "Text",
+      "text" : {
+        "@path" : "audience"
+      }
+    }, {
+      "id" : "field_topic",
+      "component" : "Text",
+      "text" : {
+        "@path" : "topic"
+      }
+    } ]
+  }
+}, {
+  "version" : "1.0",
+  "updateDataModel" : {
+    "surfaceId" : "run-parity",
+    "value" : {
+      "items" : [ {
+        "topic" : "quantum computing",
+        "audience" : "engineers"
+      }, {
+        "topic" : "relativity",
+        "audience" : "students"
+      } ]
+    }
+  }
+} ]

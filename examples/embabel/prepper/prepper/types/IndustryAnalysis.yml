@@ -1,0 +1,8 @@
+name: IndustryAnalysis
+description: "The industry the meeting sits in — its trends, challenges and opportunities"
+ownProperties:
+  - name: analysis
+    type: string
+    description: "The industry analysis"
+parents: []
+creationPermitted: true

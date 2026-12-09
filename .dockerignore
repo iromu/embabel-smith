@@ -20,13 +20,14 @@ target/
 *.class
 *.jar
 
-# The studio frontend's toolchain and output. frontend-maven-plugin installs its own Node and
-# `npm run build` regenerates src/main/resources/static (both are gitignored for exactly this
-# reason), so a host-built bundle must not ride along.
+# The frontends' toolchain and output. frontend-maven-plugin installs its own Node and regenerates
+# what it builds — the studio's src/main/resources/static and the a2ui surface's gitignored
+# renderer-bundle.js — so a host-built bundle must not ride along.
 **/node_modules/
 **/frontend/.quasar/
 **/frontend/node/
 prod/embabel-smith-studio/src/main/resources/static/
+prod/embabel-smith-runtime-a2ui/src/main/resources/static/renderer-bundle.js
 
 # Developer-local configuration. application-local.yaml is gitignored and names the dev
 # Postgres endpoint and its credentials; a packaged run is meant to set its own profile, and

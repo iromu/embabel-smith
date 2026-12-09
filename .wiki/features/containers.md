@@ -11,7 +11,7 @@ source_paths:
   - "docker/README.md"
   - ".github/workflows/docker.yml"
   - "Makefile"
-updated_at: "2026-12-04"
+updated_at: "2026-12-09"
 ---
 
 # Containers
@@ -27,7 +27,7 @@ the runtime's A2A surface and the studio's served frontend bundle without making
 (`docker/README.md:7`). The build context is the repository root, because the compile that happens inside
 the image needs the reactor; `.dockerignore` at the root trims what that context carries. The second
 target is mostly cache hits on the first. `make docker-build` is the pair of `docker build` commands
-(`Makefile:80-81`); `docker-smoke`, `docker-demo` and `docker-clean` drive the script and compose file
+(`Makefile:81-82`); `docker-smoke`, `docker-demo` and `docker-clean` drive the script and compose file
 below.
 
 ## Compose

@@ -22,6 +22,16 @@
         <div v-for="[k, v] in data.meta" :key="k" class="meta-row">
           <span>{{ k }}</span><b>{{ v }}</b>
         </div>
+        <!-- nodrag: the card must stay put while the caret moves inside its text box. -->
+        <div v-for="f in inlineFields" :key="f.key" class="node__edit nodrag">
+          <textarea
+            :value="f.bind ? bindValue(f.bind) : String(f.value ?? '')"
+            :placeholder="f.placeholder ?? f.label"
+            rows="3"
+            spellcheck="false"
+            @input="editField(f, ($event.target as HTMLTextAreaElement).value)"
+          ></textarea>
+        </div>
         <div v-for="p in data.in" :key="p.id" class="node__row">
           <Handle :id="p.id" type="target" :position="Position.Left" :style="{ '--port': portColor(p.kind) }" />
           <label>{{ p.label }}</label>
@@ -43,11 +53,21 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Handle, Position } from '@vue-flow/core'
+import { bindValue, setBind, state } from '../composables/useWorkspace'
 import { NODE_GLYPH, PORT_COLOR, kindColor } from '../workspace/model'
-import type { Kind, NodeData, PortKind } from '../workspace/model'
+import type { Field, Kind, NodeData, PortKind } from '../workspace/model'
 
-defineProps<{ data: NodeData }>()
+const props = defineProps<{ data: NodeData }>()
+
+const inlineFields = computed(() => props.data.fields.filter((f) => f.inline))
+
+function editField(f: Field, value: string): void {
+  if (f.bind) setBind(f.bind, value)
+  else f.value = value
+  state.dirty = true
+}
 
 function portColor(value: unknown): string {
   return typeof value === 'string' && value in PORT_COLOR ? PORT_COLOR[value as PortKind] : 'var(--p-ink-3)'

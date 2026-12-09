@@ -1,0 +1,9 @@
+stepType: action
+name: makeChoice
+description: "Get the user's adventure choice, asked as a form upstream"
+inputTypeNames:
+  - UserInput
+outputTypeName: Choice
+prompt: |
+  Please choose your own adventure
+  {{userInput.content}}

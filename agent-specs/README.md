@@ -17,7 +17,7 @@ seen.
 
 The shape costs something when you name a source. A folder source lists the root's *immediate*
 subdirectories and keeps the ones holding a `manifest.yml`; deeper nesting is not scanned, and nothing
-warns about what that skips. So `--source folder:agent-specs` gets the six flat packs and passes
+warns about what that skips. So `--source folder:agent-specs` gets the seven flat packs and passes
 `coding-agent/` and `skill-first-agent/` by without a word — name the folder of definitions itself
 (`folder:agent-specs/coding-agent`) to get those. Pointing *at* a pack rather than at the folder that
 contains it resolves zero packs, and the error is the generic
@@ -43,6 +43,12 @@ Every goal below is exported, and every pack asks for `defaultPlanner: GOAP`.
 - [`shell-runner`](shell-runner/) — `cliDone`. Declares `toolGroups: [shell]`, a role no deployment
   registers by default, so it is the pack that shows a run naming a role that was not there rather than
   quietly offering nothing.
+- [`topic-brief`](topic-brief/) — `topicBriefProduced`. One LLM-prompted step, `writeBrief`, taking the
+  submitted topic as `UserInput` and writing the brief, plus the named type `BriefRequest` — topic and
+  audience — that a form submission carries into the run. The pack POC 28's live leg runs for real, and
+  the catalog's one declaring pack: its goal declares the `detail` presentation flow documented in
+  [`docs/architecture/presentation-declaration.md`](../docs/architecture/presentation-declaration.md),
+  rendered through the same surface path as every undeclared pack.
 - [`coding-agent`](coding-agent/) — `codebaseMapped`, `codeChangeApplied`, `buildVerified`. Three
   definitions in one folder, with a `skills/` folder shared by the folder and a second skill local to one
   definition — which is where the local-wins-on-a-name-clash rule is visible at all.

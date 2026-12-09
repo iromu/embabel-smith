@@ -36,6 +36,9 @@ pins it. Provenance sits in each page's `## Evidence` list rather than in the pr
 - [The agent spec format](architecture/spec-format.md) — the on-disk unit of capability: directory
   layout, field tables, the validation codes, the agents-pack process spec, and what the format
   cannot express.
+- [The presentation declaration](architecture/presentation-declaration.md) — how a pack declares how
+  its goal's result is presented: the three flows, the binding rule, the refusal codes, and the
+  writer's preservation.
 - [Spec sources and publishing](architecture/spec-sources.md) — the `folder:` / `git:` grammar,
   discovery, the git cache and ref pinning, content hashes, and the publish rules stated once for all
   targets.
@@ -55,7 +58,7 @@ pins it. Provenance sits in each page's `## Evidence` list rather than in the pr
 - [JavaScript for skill scripts](architecture/skill-scripts.md) — the surface a generated skill's
   `scripts/*.js` is given, the portability subset that runs unchanged under both the in-JVM GraalJS
   engine and `node`, and the rules that stay on it.
-- [Containers](architecture/containers.md) — the two images and the pipeline that builds them, the
+- [Containers](architecture/containers.md) — the three images and the pipeline that builds them, the
   native binaries each runs, the packaging traps that follow from compiling rather than packaging, and
   the profile a container has to set.
 - [Skills or an authored flow](architecture/choosing-flow-vs-skills.md) — where the skill-first default
@@ -70,6 +73,8 @@ still open.
 - [Backlog](evidence/backlog.md) — every known open or deliberately-accepted gap, grouped by area, and
   §Re-creating a planning change, which says what remains of the purged planning trees and how to tell
   whether another purge is owed.
+- [Blockers](evidence/blockers.md) — the four things that need a human decision or an upstream release
+  instead of code, each with the check that shows it is still blocking.
 - [Spec-selection POCs](evidence/spec-selection-pocs.md) — the shared benchmark methodology behind
   POCs 17, 19 and 23, and the caveats that must travel with any number quoted from them.
 

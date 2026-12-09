@@ -12,6 +12,7 @@ import java.util.List;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.Budget;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
+import com.embabel.smith.common.model.Presentation;
 import com.embabel.smith.common.trace.TraceRecord;
 import com.embabel.smith.common.trace.TraceStore;
 import com.embabel.smith.runtime.core.GoalNotFoundException;
@@ -26,6 +27,8 @@ import com.embabel.smith.runtime.trace.JsonlTraceStore;
 import com.embabel.smith.runtime.trace.TraceRecorder;
 import com.embabel.smith.specsource.ResolvedSpecSource;
 import com.embabel.smith.specsource.SpecSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The product run service: source URI in, run outcome (plus its trace record) out.
@@ -35,6 +38,8 @@ import com.embabel.smith.specsource.SpecSource;
  * @author Ivan Rodriguez
  */
 public class AgentSpecRunService {
+
+	private static final Logger log = LoggerFactory.getLogger(AgentSpecRunService.class);
 
 	private final RuntimeCore core;
 
@@ -220,7 +225,24 @@ public class AgentSpecRunService {
 
 		TraceRecord record = safeRecord(sourceUri, resolved, ingested, effectiveGoal, effectiveInput, tier, outcome);
 		return new RunResult(outcome.success(), outcome.output(), outcome.error(), record,
-				reportLines(ingested, outcome));
+				reportLines(ingested, outcome), presentationFor(ingested, effectiveGoal));
+	}
+
+	// The pack's presentation declaration for the goal that ran, resolved from the
+	// ingested source rather than re-resolved by a host: a host rendering the run (the
+	// A2UI surface) renders the flow the pack declared. Null carries the default
+	// presentation — a goal no installed pack exports has no declaration, and the run's
+	// own trace still renders it.
+	private static Presentation presentationFor(IngestedSource ingested, String goal) {
+		if ((ingested == null) || (goal == null) || goal.isBlank()) {
+			return null;
+		}
+		try {
+			return ingested.packForGoal(goal).presentation();
+		}
+		catch (GoalNotFoundException ex) {
+			return null;
+		}
 	}
 
 	// Stderr so the goal's output stays the only thing on stdout. Before execution
@@ -255,6 +277,7 @@ public class AgentSpecRunService {
 			return this.recorder.record(sourceUri, resolved, ingested, goal, input, tier, outcome);
 		}
 		catch (RuntimeException ex) {
+			log.warn("Trace record for goal '{}' of {} was not written", goal, sourceUri, ex);
 			return null;
 		}
 	}
@@ -278,9 +301,13 @@ public class AgentSpecRunService {
 	 * @param notes what the ingest had to state — refused skill folders, references that
 	 * resolved to nothing, the script state in force — which the CLI prints apart from
 	 * the goal's own output
+	 * @param presentation the pack's presentation declaration for the goal that ran, or
+	 * {@code null} for the default presentation — a goal no installed pack exports, or
+	 * one whose pack declares nothing, carries no declaration
 	 * @author Ivan Rodriguez
 	 */
-	public record RunResult(boolean success, String output, String error, TraceRecord trace, List<String> notes) {
+	public record RunResult(boolean success, String output, String error, TraceRecord trace, List<String> notes,
+			Presentation presentation) {
 
 		public RunResult {
 			notes = List.copyOf(notes);
@@ -295,7 +322,7 @@ public class AgentSpecRunService {
 		 * @param trace the emitted trace record
 		 */
 		public RunResult(boolean success, String output, String error, TraceRecord trace) {
-			this(success, output, error, trace, List.of());
+			this(success, output, error, trace, List.of(), null);
 		}
 	}
 

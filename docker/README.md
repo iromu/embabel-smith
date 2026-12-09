@@ -1,12 +1,12 @@
 # Containers
 
-Two images from one Maven build, and the pipeline that builds, proves and publishes them.
+Three images from one Maven build, and the pipeline that builds, proves and publishes them.
 
 | file | what it is |
 | --- | --- |
-| `Dockerfile` | one build stage, two product targets: `studio` and `runner` |
+| `Dockerfile` | one build stage, three product targets: `studio`, `runner` and `a2ui` |
 | `smith-runner.sh` | the runner's entrypoint — the part that accepts agents and skills |
-| `docker-compose.yml` | the studio and the runtime as services, the runner as a one-shot proof, Postgres optional |
+| `docker-compose.yml` | the studio, the runtime and the A2UI surface as services, the runner as a one-shot proof, Postgres optional |
 | `docker-compose-infra.yml` | the developer Postgres the studio's `local` profile auto-starts (predates this directory's other files) |
 | `smoke.sh` | the check CI runs, runnable by hand: boots the studio and the runtime binary, probes the runner |
 
@@ -104,33 +104,36 @@ of the packs you mean to run beats a broad tier.
 ## Compose
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d                # studio on :8080, runtime on :18090
+docker compose -f docker/docker-compose.yml up -d                # studio on :8080, runtime on :18090, surface on :18029
 docker compose -f docker/docker-compose.yml up -d studio         # just the UI
 docker compose -f docker/docker-compose.yml --profile demo up --abort-on-container-exit
 docker compose -f docker/docker-compose.yml --profile storage up -d     # + Postgres
 ```
 
-The two long-lived services are the studio and the runtime — the same `bin/runtime` the runner image
-carries, run as itself, with its own published host port and a healthcheck on
-`GET /api/v1/platform-info`. `demo` runs the runner as a one-shot job against the same `agent-specs/`
-the UI is browsing, and it asks that `runtime` service to run the goal rather than forking a process,
-which is why it waits on the service's health check. The studio works with storage unbound, so
-Postgres is a profile and not a requirement. `SMITH_STUDIO_PORT` and `SMITH_RUNTIME_PORT` move the two
-published ports when either is taken.
+The long-lived services are the studio, the runtime — the same `bin/runtime` the runner image carries,
+run as itself, with its own published host port and a healthcheck on `GET /api/v1/platform-info` —
+and the A2UI surface, the `bin/a2ui` binary serving the browser surface over the same engine it runs
+in-process, with a healthcheck on its own `GET /api/status`. `demo` runs the runner as a one-shot job
+against the same `agent-specs/` the UI is browsing, and it asks that `runtime` service to run the goal
+rather than forking a process, which is why it waits on the service's health check. The studio works
+with storage unbound, so Postgres is a profile and not a requirement. `SMITH_STUDIO_PORT`,
+`SMITH_RUNTIME_PORT` and `SMITH_A2UI_PORT` move the published ports when any is taken.
 
 ## Variables
 
 | variable | image | meaning |
 | --- | --- | --- |
-| `SERVER_PORT` | studio, runtime | the port each binds inside its own container; the published host side is `SMITH_STUDIO_PORT` (8080) and `SMITH_RUNTIME_PORT` (18090) |
+| `SERVER_PORT` | studio, runtime, a2ui | the port each binds inside its own container; the published host side is `SMITH_STUDIO_PORT` (8080), `SMITH_RUNTIME_PORT` (18090) and `SMITH_A2UI_PORT` (18029) |
+| `SMITH_A2UI_SOURCE` | a2ui | the spec source the surface runs — a directory that *contains* pack directories, named the way `SMITH_AGENT_SOURCE` names one |
+| `SMITH_A2UI_TRUST_TIER` | a2ui | `high` (the surface's own default), because the gate is source-wide: a source holding a `shell` pack blocks every run in it at standard |
 | `SMITH_STUDIO_SOURCES` | studio | comma-separated `folder:<path>` / `git:<url>[@ref]` sources the panes offer |
 | `SMITH_STUDIO_IMPROVE_SOURCE` | studio | the source the improvement loop watches (defaults to the first of `sources`) |
 | `SMITH_STUDIO_TRACE_DIR` | studio | where the JSONL trace store lives |
 | `SMITH_TRACE_DIR` | runtime | the same for the runtime service, whose served runs write there |
-| `OPENAI_CUSTOM_BASE_URL` `_API_KEY` `_MODELS` | both | an OpenAI-compatible endpoint |
-| `EMBABEL_MODELS_DEFAULT_LLM` | both | which of those models is the default |
-| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | both | direct providers; nothing is baked into either image |
-| `SMITH_STUDIO_PORT` `SMITH_RUNTIME_PORT` | compose | the host ports the studio and the runtime publish (8080 and 18090) |
+| `OPENAI_CUSTOM_BASE_URL` `_API_KEY` `_MODELS` | all images | an OpenAI-compatible endpoint |
+| `EMBABEL_MODELS_DEFAULT_LLM` | all images | which of those models is the default |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | all images | direct providers; nothing is baked into any image |
+| `SMITH_STUDIO_PORT` `SMITH_RUNTIME_PORT` `SMITH_A2UI_PORT` | compose | the host ports the studio, the runtime and the surface publish (8080, 18090 and 18029) |
 | `SMITH_AGENT_SOURCE` | runner, runtime | the spec source a run reads — a directory that *contains* pack directories. Under Compose it belongs to the runtime service's environment, since that is the process that ingests the source |
 | `SMITH_AGENT_GOAL` | runner | which goal to run; empty means the source's single exported goal. It travels as `goal` in the request's metadata rather than as an argument |
 | `SMITH_AGENT_INPUT` | runner | the text bound to `UserInput`; it becomes the `message/send` text |
@@ -138,21 +141,22 @@ published ports when either is taken.
 | `SMITH_SKILL_DIR` | runner | a published skill directory: one folder per skill |
 | `SMITH_SKILL_REQUEST` | runner | the request `skill` answers |
 | `SMITH_TRUST_TIER` | runner, runtime | `standard` (default) or `high`. On the runtime service it is the deployment's answer rather than a field of the request, so a source containing a `shell` pack needs it set there |
-| `SPRING_PROFILES_ACTIVE` | both | defaults to `container`, a profile with no config file — see below |
+| `SPRING_PROFILES_ACTIVE` | all images | defaults to `container`, a profile with no config file — see below |
 
-Both images run as uid 10001 and write under `/home/smith/.smith` (traces, storage settings, git
+All images run as uid 10001 and write under `/home/smith/.smith` (traces, storage settings, git
 source cache). A read-only root filesystem needs that path mounted writable.
 
 `SPRING_PROFILES_ACTIVE` deserves a note. The studio's *default* profile is `local`, and
 `application-local.sample.yaml` turns on `spring.docker.compose` against the repo-relative path
 `./docker/docker-compose-infra.yml`. That path does not exist in an image, and a container
-starting a container is not what anyone wants, so both images default to a profile name that has
+starting a container is not what anyone wants, so all three images default to a profile name that has
 no config file anywhere in the repository. Override it and you own the consequences.
 
 ## How these images run
 
-Every program an image starts is a GraalVM native image: `/opt/smith/bin/studio`, and on the runner
-`/opt/smith/bin/runtime` and `/opt/smith/bin/builder`. There is no JVM in either image — no `java`, no
+Every program an image starts is a GraalVM native image: `/opt/smith/bin/studio`, on the runner
+`/opt/smith/bin/runtime` and `/opt/smith/bin/builder`, and on the a2ui surface
+`/opt/smith/bin/a2ui`. There is no JVM in any image — no `java`, no
 `CLASSPATH`, no `JAVA_OPTS` — so an entrypoint execs a binary rather than assembling a command line
 around one. The memory knob is the container's own limit: a native program sizes its heap from the
 cgroup, and a `-XX:` flag handed to it as a program argument is an argument it does not understand,
@@ -197,11 +201,13 @@ Three consequences worth knowing:
 
 ## CI
 
-`.github/workflows/docker.yml` builds both targets, runs `docker/smoke.sh`, scans the images and
-publishes to `ghcr.io/<owner>/embabel-smith-{studio,runner}` on a push to the default branch or a
-`v*` tag. Pull requests build and smoke-test but never publish. The smoke test makes no model
-call, so the model-backed legs are not covered there — those stay with the `@Tag("live")` tests and
-`examples/`.
+`.github/workflows/docker.yml` builds the studio and runner targets, runs `docker/smoke.sh`, scans
+the images and publishes to `ghcr.io/<owner>/embabel-smith-{studio,runner}` on a push to the default
+branch or a `v*` tag. Pull requests build and smoke-test but never publish. The workflow does not
+build or publish the `a2ui` target yet — the Dockerfile builds and boots it inside the build stage,
+but the publish matrix and `smoke.sh` still name only the two older images. The smoke test makes no
+model call, so the model-backed legs are not covered there — those stay with the `@Tag("live")`
+tests and `examples/`.
 
 ## Troubleshooting
 

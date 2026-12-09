@@ -10,7 +10,7 @@
  * field rename is caught by `vue-tsc --noEmit` (and the client tests) rather than at runtime.
  */
 
-import type { ComposePack } from '../compose/model'
+import type { ComposeAgentsPack, ComposePack } from '../compose/model'
 
 export interface StatusInfo {
   configured: boolean
@@ -181,12 +181,44 @@ export interface StoredPackResponse {
   pack: ComposePack | null
   error: string | null
 }
+
+/** A saved agents-pack's listing entry: its name, how many member agents it holds, and when it was saved. */
+export interface StoredAgentsPackInfo {
+  name: string
+  agentCount: number
+  savedAt: string | null
+}
+/** The load-a-saved-agents-pack response: the reloaded agents-pack, or a structured error. */
+export interface StoredAgentsPackResponse {
+  pack: ComposeAgentsPack | null
+  error: string | null
+}
 export interface SavePackRequest {
   pack: ComposePack
 }
 export interface SavePackResponse {
   ok: boolean
   name: string | null
+  error: string | null
+}
+
+/** One file a saved pack carries in its `skills/` folders, keyed by its path within the pack. */
+export interface SkillFile {
+  path: string
+  content: string
+}
+/**
+ * The skill-files response: every file the pack carries, or a structured error. An empty `files`
+ * list is a state the editor shows — "no files stored, re-import to capture" — not a failure.
+ */
+export interface SkillFilesResponse {
+  ok: boolean
+  files: SkillFile[]
+  error: string | null
+}
+/** The save-a-skill-file response: whether the file was stored, or the reason it was refused. */
+export interface SaveSkillFileResponse {
+  ok: boolean
   error: string | null
 }
 export interface DiscoveryRecord {
@@ -272,6 +304,8 @@ export interface ImportPackResponse {
 export interface ImportedPack {
   name: string
   path: string
+  /** True when the import is a multi-agent agents-pack rather than a single agent. */
+  agentsPack?: boolean
 }
 /** One file an upload could not use, and the backend's reason for it. */
 export interface FailedImport {

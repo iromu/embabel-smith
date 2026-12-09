@@ -11,7 +11,7 @@ source_paths:
   - "prod/embabel-smith-specsource/src/test/java/com/embabel/smith/specsource/FolderSpecSourceTest.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/lifecycle/SpecContentHash.java"
   - "prod/embabel-smith-specsource/README.md"
-updated_at: "2026-12-04"
+updated_at: "2026-12-09"
 ---
 
 # Spec sources (folder: and git:)
@@ -87,18 +87,19 @@ builder's separate write path ([[smith-builder]]).
 ## Content hash
 
 Each resolved pack carries a **SHA-256 content hash** computed over its format-owned files —
-`manifest.yml`, `goal.yml`, `references.yml`, and the YAML under `steps/` and `types/`
-(`PackContentHasher.java:60`). Files are fed in sorted relative-path order, so the hash is
+`manifest.yml`, `goal.yml`, `a2ui.yml`, `references.yml`, and the YAML under `steps/` and `types/`
+(`PackContentHasher.java:61`). Files are fed in sorted relative-path order, so the hash is
 order-independent, stable for identical content, and changes when any format-owned file changes.
 Non-format files (READMEs, scratch, `types/.gitkeep`) do not affect it. This is the quantity POC 18's
 drift detection consumes ([[spec-lifecycle]]).
 
 `references.yml` is in that list because the parsed model does not hold it (`PackContentHasher.java:27`):
-the other two root files are read by `smith-common` into the model, but the reference definitions are
-not — the runtime reads them at run time and they never reach an `AgentSpec`. So **this hash is the
-only drift detector that can see an edit confined to that file**. The builder's semantic
+the other root files — manifest, goal, and the optional `a2ui.yml` — are read by `smith-common` into
+the model, but the reference definitions are not — the runtime reads them at run time and they never
+reach an `AgentSpec`. So **this hash is the only drift detector that can see an edit confined to
+that file**. The builder's semantic
 `SpecContentHash` walks model fields and cannot see what the model never holds; it does carry a
-`|refs:` clause per declaring step (`SpecContentHash.java:58-72`, written only when a step declares
+`|refs:` clause per declaring step (`SpecContentHash.java:45-48`, written only when a step declares
 something, so a step with nothing to declare keeps the bytes its sidecar already records), which
 catches a changed *declaration* but not a retargeted path or a narrowed file list behind it.
 

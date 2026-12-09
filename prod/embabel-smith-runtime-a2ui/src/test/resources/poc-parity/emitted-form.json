@@ -1,0 +1,86 @@
+[ {
+  "version" : "1.0",
+  "createSurface" : {
+    "surfaceId" : "form-surface",
+    "catalogId" : "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  }
+}, {
+  "version" : "1.0",
+  "updateComponents" : {
+    "surfaceId" : "form-surface",
+    "components" : [ {
+      "id" : "root",
+      "component" : "Column",
+      "children" : [ "field_audience", "field_topic", "submit" ]
+    }, {
+      "id" : "field_audience",
+      "component" : "TextField",
+      "label" : "BriefRequest",
+      "value" : {
+        "@path" : "/form/audience"
+      },
+      "@checks" : [ {
+        "condition" : {
+          "@call" : "required",
+          "args" : {
+            "value" : {
+              "@path" : "/form/audience"
+            }
+          }
+        },
+        "message" : "BriefRequest is required"
+      } ]
+    }, {
+      "id" : "field_topic",
+      "component" : "TextField",
+      "label" : "BriefRequest",
+      "value" : {
+        "@path" : "/form/topic"
+      },
+      "@checks" : [ {
+        "condition" : {
+          "@call" : "required",
+          "args" : {
+            "value" : {
+              "@path" : "/form/topic"
+            }
+          }
+        },
+        "message" : "BriefRequest is required"
+      } ]
+    }, {
+      "id" : "submit",
+      "component" : "Button",
+      "child" : "submitLabel",
+      "variant" : "primary",
+      "action" : {
+        "event" : {
+          "name" : "submit",
+          "context" : {
+            "audience" : {
+              "@path" : "/form/audience"
+            },
+            "topic" : {
+              "@path" : "/form/topic"
+            }
+          }
+        }
+      }
+    }, {
+      "id" : "submitLabel",
+      "component" : "Text",
+      "text" : "Submit"
+    } ]
+  }
+}, {
+  "version" : "1.0",
+  "updateDataModel" : {
+    "surfaceId" : "form-surface",
+    "value" : {
+      "form" : {
+        "audience" : "",
+        "topic" : ""
+      }
+    }
+  }
+} ]

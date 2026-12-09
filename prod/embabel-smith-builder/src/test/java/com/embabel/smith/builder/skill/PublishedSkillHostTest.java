@@ -23,7 +23,7 @@ import com.embabel.smith.builder.publish.SkillPublishable;
 import com.embabel.smith.builder.security.AgentSpecSecurityScanner;
 import com.embabel.smith.builder.security.Finding;
 import com.embabel.smith.builder.security.ScanReport;
-import com.embabel.smith.builder.skill.script.GraalJsSkillScriptExecutionEngine;
+import com.embabel.smith.skill.script.GraalJsSkillScriptExecutionEngine;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

@@ -15,23 +15,23 @@ source_paths:
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/SmithRuntimeApplication.java"
   - "prod/embabel-smith-runtime/src/main/resources/application.yml"
   - "prod/embabel-smith-runtime/src/test/java/com/embabel/smith/a2a/SmithA2aEnvironmentPostProcessorTest.java"
-  - "prod/embabel-smith-runtime/src/test/java/com/embabel/smith/a2a/A2aAgentCardTest.java"
+  - "prod/embabel-smith-runtime/src/test/java/com/embabel/smith/a2a/A2aAgentCardIT.java"
   - "prod/embabel-smith-runtime/pom.xml"
   - "prod/embabel-smith-studio/pom.xml"
   - "prod/embabel-smith-studio/src/main/resources/application.yml"
-  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/NoA2aEndpointTest.java"
-  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/A2aEndpointWhenEnabledTest.java"
+  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/NoA2aEndpointIT.java"
+  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/A2aEndpointWhenEnabledIT.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/AgentSpecRunService.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/LifecycleBlockedException.java"
   - "docker/docker-compose.yml"
   - "docker/smith-runner.sh"
   - "docs/architecture/runtime.md"
   - "docs/evidence/backlog.md"
-  - "BLOCKERS.md"
+  - "docs/evidence/blockers.md"
   - "Makefile"
-  - "prod/embabel-smith-runtime/src/test/java/com/embabel/smith/runtime/web/PlatformEndpointsTest.java"
+  - "prod/embabel-smith-runtime/src/test/java/com/embabel/smith/runtime/web/PlatformEndpointsIT.java"
   - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/ServedRunConfiguration.java"
-updated_at: "2026-12-04"
+updated_at: "2026-12-09"
 ---
 
 # The A2A endpoint (`make run-a2a`)
@@ -64,11 +64,11 @@ at `/a2a/.well-known/agent.json`, not 1.0's `/.well-known/agent-card.json`, so a
 this endpoint by looking where its specification says; and dispatch keys off the 0.3 method names.
 Reaching 1.0 means `io.github.a2asdk` 1.0.0 leaving Alpha or hand-writing the binding, which the reuse
 ruling already rejected — so it is a **non-goal** that waits on an upstream release, not open work here
-(`BLOCKERS.md` §2, `docs/evidence/backlog.md`). `make run-a2a` first runs `install -DskipTests -pl
-prod/embabel-smith-runtime -am` (`Makefile:66`) — `spring-boot:run` cannot be given `-am`, because Maven
+(`docs/evidence/blockers.md` §2, `docs/evidence/backlog.md`). `make run-a2a` first runs
+`install -DskipTests -pl prod/embabel-smith-runtime -am` (`Makefile:67`) — `spring-boot:run` cannot be given `-am`, because Maven
 would then run the goal on the aggregator and every library too, so the reactor dependencies have to be
 installed for the boot to resolve them — and only then boots the runtime with `spring-boot:run`
-(`Makefile:69`) under `SERVER_PORT` (18090 by default), `SMITH_AGENT_SOURCE` and `SMITH_TRUST_TIER` —
+(`Makefile:70`) under `SERVER_PORT` (18090 by default), `SMITH_AGENT_SOURCE` and `SMITH_TRUST_TIER` —
 nothing baked. The runtime's `application.yml`
 reads those as `smith.a2a.source: ${SMITH_AGENT_SOURCE:}` and `smith.a2a.trust-tier:
 ${SMITH_TRUST_TIER:STANDARD}`; the surface's own keys (`SMITH_A2A_SOURCE`, `SMITH_A2A_TRUST_TIER`,
@@ -86,7 +86,8 @@ card. **Listing tasks is not one of them**: protocol 0.3 has no `tasks/list`, so
 rejects it before any handler runs and the client gets HTTP 500 reading
 `Method tasks/list is not supported`. That is a ruling, not a gap — the
 alternative was a route outside the reused library's dispatch, recorded as decided in
-`docs/evidence/backlog.md` — and a client does not need it: `message/send` returns the task and `tasks/get`
+`docs/architecture/runtime.md` §A2A surface's deviation table — and a client does not need it:
+`message/send` returns the task and `tasks/get`
 reads it back by id, and a caller that lost an id can read the trace file directly. Two more 0.3 artefacts
 travel with it: `historyLength` is **required** on `tasks/get` (omitting it answers HTTP 500 with
 `Cannot map null into type int`, inside the facade and before this module's code runs), and a method the
@@ -94,11 +95,11 @@ facade does not route answers HTTP 500 rather than one of the specification's §
 
 The **introspection half of the host** is not this module's code: the platform's
 `/api/v1/platform-info` and its `/agents /goals /actions /conditions /models /tool-groups` come from
-`embabel-agent-starter-webmvc` (`prod/embabel-smith-runtime/pom.xml:113`) plus `spring-boot-starter-web`,
+`embabel-agent-starter-webmvc` (`prod/embabel-smith-runtime/pom.xml:147`) plus `spring-boot-starter-web`,
 declared so that `docker/docker-compose.yml`'s healthcheck, `docker/smoke.sh` and the CI native-image check
 have something to probe. Nothing in `src/main` writes a controller, so the only thing between this module
 and a 404 on every one of those paths is a dependency line — invisible to a compile, and visible only as a
-request failing. `web/PlatformEndpointsTest` guards it: the introspection paths by their answers, the
+request failing. `web/PlatformEndpointsIT` guards it: the introspection paths by their answers, the
 process-status/kill/SSE trio by the registered handler mappings, because a 404 from `/api/v1/process/x`
 carries the same body an unmapped path does. The `POST /a2a` and the card are this module's own; the rest of
 the servlet host's surface is inherited.
@@ -144,15 +145,15 @@ advertise a goal the endpoint refuses.
   (default `true`, `SMITH_A2A_ENABLED` overrides) before the context reads its config, because serving
   runs is what this product is for. `SmithA2aAutoConfiguration` stays behind that flag with no
   `matchIfMissing`, so a host that merely *depends* on the runtime and never sets the flag — the studio
-  — registers nothing and opens no A2A endpoint; its own default is guarded by `NoA2aEndpointTest`, and
-  `A2aEndpointWhenEnabledTest` the opt-in. (The studio's SPA catch-all answers 200, 405 to a `POST`, to
+  — registers nothing and opens no A2A endpoint; its own default is guarded by `NoA2aEndpointIT`, and
+  `A2aEndpointWhenEnabledIT` the opt-in. (The studio's SPA catch-all answers 200, 405 to a `POST`, to
   any unmapped path, so those tests assert on the registered mappings rather than on a 404.) When the
   flag is `true`, `SmithA2aEnvironmentPostProcessor` adds one lowest-precedence source (`addLast`)
   carrying servlet mode and the `18090` default, so a host's own config files, `SERVER_PORT` and
   `SPRING_APPLICATION_JSON` all outrank it — and for a host that merely embeds the surface, one whose own
   file states `spring.main.web-application-type: none` keeps `none`. That reading holds for embedders
   only. It is **not** true of this product's own boot: `SmithRuntimeApplication.main` sets the same key as
-  a system property (`SmithRuntimeApplication.java:65`), and a system property outranks every config file,
+  a system property (`SmithRuntimeApplication.java:58`), and a system property outranks every config file,
   so the runtime serves whatever its own files say — which is why its `application.yml` states no web type
   at all and leaves a comment saying the launcher states it. The classes moved into the runtime — the
   process that serves runs — rather than staying in a separate starter that depended on it; that was a

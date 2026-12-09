@@ -1,0 +1,8 @@
+name: ResearchTopics
+description: "The research topics that will back the presentation"
+ownProperties:
+  - name: topics
+    type: string
+    description: "The research topics, one per line, each carrying the topic and the questions to research for it"
+parents: []
+creationPermitted: true

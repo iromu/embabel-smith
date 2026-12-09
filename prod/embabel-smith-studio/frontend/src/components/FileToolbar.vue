@@ -33,6 +33,16 @@
             </q-item-section>
           </q-item>
           <div v-if="!storedPacks.length" class="note" style="padding: 6px 12px">{{ liveError ?? 'The database holds no packs yet.' }}</div>
+          <div v-if="storedAgentsPacks.length" class="eyebrow" style="padding: 6px 12px 4px">Agents-packs</div>
+          <q-item v-for="p in storedAgentsPacks" :key="p.name" v-close-popup clickable :active="p.name === state.pack" @click="act(openStoredAgentsPack(p.name))">
+            <q-item-section avatar>
+              <q-icon :name="p.name === state.pack ? 'check_circle' : 'hub'" size="18px" />
+            </q-item-section>
+            <q-item-section>
+              <q-item-label>{{ p.name }}</q-item-label>
+              <q-item-label caption>{{ p.agentCount }} {{ p.agentCount === 1 ? 'agent' : 'agents' }} · multi-agent canvas</q-item-label>
+            </q-item-section>
+          </q-item>
         </q-list>
       </q-menu>
     </q-btn>
@@ -56,27 +66,38 @@
        makes it a folder rather than a file, and it is the only way a picked folder's files arrive with
        their paths — which is what lets one pick carry several agents. -->
   <input ref="folder" type="file" webkitdirectory multiple class="filetools__input" @change="onPicked" />
+
+  <ImportPreviewDialog :model-value="previewOpen" :preview="preview" @confirm="confirmImport" @cancel="cancelImport" />
 </template>
 
 <script setup lang="ts">
 import { useQuasar } from 'quasar'
-import { useTemplateRef } from 'vue'
+import { ref, shallowRef, useTemplateRef } from 'vue'
 
-import { loadStoredPacks, liveError, storedPacks } from '../composables/useStudioData'
+import { loadStoredAgentsPacks, loadStoredPacks, liveError, storedAgentsPacks, storedPacks } from '../composables/useStudioData'
 import {
   busy,
   exportLoadedPack,
   importFromFolder,
+  openStoredAgentsPack,
   openStoredPack,
   packLoaded,
   saveLoadedPack,
   type Report,
 } from '../composables/usePackFiles'
 import { state } from '../composables/useWorkspace'
+import { buildImportPreview, type ImportPreview } from '../workspace/importPreview'
+import ImportPreviewDialog from './ImportPreviewDialog.vue'
 
 const $q = useQuasar()
 const folderRef = useTemplateRef<HTMLInputElement>('folder')
 const nothingLoaded = 'Nothing loaded — open a pack from the database first.'
+
+const previewOpen = ref(false)
+// shallowRef: the picked list is replaced whole, and onPicked compares it by identity after the
+// await — a deep-wrapped reactive proxy would never compare equal to the array it was handed.
+const previewFiles = shallowRef<File[]>([])
+const preview = ref<ImportPreview | null>(null)
 
 /** The action reports; the notification is the shell's voice for a report. */
 function act(report: Promise<Report>): void {
@@ -91,17 +112,39 @@ function pickFolder(): void {
 
 /**
  * The picker hands over every file under the folder, each carrying its path relative to that folder.
- * The field is cleared afterwards so picking the same folder twice in a row still reads as a change —
- * the files already collected here are unaffected by that.
+ * Nothing is stored on the pick: the files go to the preview dialog, and the upload only happens if
+ * the user confirms there. The field is cleared afterwards so picking the same folder twice in a row
+ * still reads as a change — the files already collected here are unaffected by that.
  */
-function onPicked(event: Event): void {
+async function onPicked(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement
   const files = Array.from(input.files ?? [])
   input.value = ''
+  previewFiles.value = files
+  const built = await buildImportPreview(files)
+  // A newer pick can land while these files' specs are being read; only the last one may open the
+  // dialog, or the preview would describe files the toolbar no longer holds.
+  if (previewFiles.value !== files) return
+  preview.value = built
+  previewOpen.value = true
+}
+
+function confirmImport(): void {
+  const files = previewFiles.value
+  previewOpen.value = false
+  previewFiles.value = []
+  preview.value = null
   act(importFromFolder(files))
+}
+
+function cancelImport(): void {
+  previewOpen.value = false
+  previewFiles.value = []
+  preview.value = null
 }
 
 function refresh(): void {
   void loadStoredPacks()
+  void loadStoredAgentsPacks()
 }
 </script>

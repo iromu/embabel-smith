@@ -11,7 +11,7 @@
     <header class="shell__head">
       <div class="brand">
         <span class="brand__mark"></span>
-        <span class="brand__name">Smith</span>
+        <span class="brand__name">Embabel</span>
         <span class="brand__sub">studio</span>
       </div>
 
@@ -305,6 +305,7 @@ import { isTypingTarget } from './workspace/keys'
 import { moneyText, runMeta } from './workspace/format'
 import {
   AGENTS,
+  isFrameworkType,
   KIND_COLOR,
   MODEL_ROLES,
   NODE_GLYPH,
@@ -410,7 +411,15 @@ const groups = computed(() => {
         note: `${s.scripts} scripts`,
       })),
     },
-    { title: 'Domain types', items: Object.entries(TYPES).map(([name, t]) => ({ id: `type:${name}`, kind: 'type' as Kind, title: name, note: `produced by ${t.producer}` })) },
+    {
+      title: 'Domain types',
+      items: Object.entries(TYPES).map(([name, t]) => ({
+        id: `type:${name}`,
+        kind: (isFrameworkType(name) ? 'entry' : 'type') as Kind,
+        title: name,
+        note: `produced by ${t.producer}`,
+      })),
+    },
   ]
   return raw.map((g) => ({ ...g, items: g.items.filter(keep) })).filter((g) => g.items.length)
 })

@@ -1,0 +1,13 @@
+stepType: action
+name: identifyResearchTopics
+description: "Identify the topics that must be researched to make the presentation credible"
+inputTypeNames:
+  - PresentationRequest
+outputTypeName: ResearchTopics
+toolGroups:
+  - web
+prompt: |
+  Create a list of research topics for a presentation,
+  based on the given input:
+  {{presentationRequest.brief}}
+  About the presenter: {{presentationRequest.presenterBio}}

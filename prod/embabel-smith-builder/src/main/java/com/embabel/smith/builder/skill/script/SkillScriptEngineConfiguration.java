@@ -6,6 +6,7 @@
 package com.embabel.smith.builder.skill.script;
 
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
+import com.embabel.smith.skill.script.GraalJsSkillScriptExecutionEngine;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -29,7 +30,7 @@ import org.springframework.context.annotation.Configuration;
  * The engine is published under Embabel's own {@link SkillScriptExecutionEngine} type so
  * a consumer attaches it through the framework's seam —
  * {@code Skills.withScriptExecutionEngine
- * (engine)} — rather than against this module's class.
+ * (engine)} — rather than against the concrete engine class.
  *
  * @author Ivan Rodriguez
  */

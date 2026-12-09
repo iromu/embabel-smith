@@ -21,31 +21,18 @@ import com.embabel.smith.common.model.AgentSpecManifest;
  * The builder's own packs, and the one mutation this loop is allowed to make to one.
  *
  * <p>
- * Task 4.1 retargets the outer loop's second leg onto these packs: a candidate is a
- * builder pack with a step prompt rewritten, not a pack assembled in Java. That is why
- * the loop's subject and the product's shipped flow are now the same artifact — the
- * failure design D8 names, that a builder flow living only in Java forces a candidate to
- * be built by hand.
- *
- * <p>
- * The packs are read from disk with {@code smith-common}'s reader rather than restated as
- * Java. They are classpath resources of the builder module, under its
- * {@code src/main/resources/specs}, and this loop reads them from that directory on disk
- * rather than through a class loader. A directory on disk is addressable, so the
- * {@code Files.list} the reader runs over {@code steps/} and {@code types/} works here.
+ * A candidate is a builder pack with a step prompt rewritten, not a pack assembled in
+ * Java (design D8), so the loop's subject and the shipped flow are the same artifact. The
+ * packs are read from the builder's {@code src/main/resources/specs} directory on disk
+ * rather than through a class loader, because the reader's {@code Files.list} needs an
+ * addressable directory.
  *
  * @author Ivan Rodriguez
  */
 public final class BuilderPacks {
 
-	/**
-	 * Where the builder keeps its packs, below the repository root.
-	 */
 	private static final Path PACK_ROOT = Path.of("prod", "embabel-smith-builder", "src", "main", "resources", "specs");
 
-	/**
-	 * How many directories above the working directory the repository root is looked for.
-	 */
 	private static final int MAX_PARENTS = 8;
 
 	private BuilderPacks() {
@@ -55,9 +42,9 @@ public final class BuilderPacks {
 	 * Read one builder pack off disk, from the directory the builder ships it in.
 	 * @param packName the pack directory name, e.g. {@code builder-single-spec}
 	 * @return the pack as the builder's own files declare it.
-	 * @throws IllegalStateException when the pack is not where the builder keeps its
-	 * packs, naming every directory tried — a candidate cannot be built without it, so a
-	 * missing pack is a refusal and not a fallback to a pack assembled in Java.
+	 * @throws IllegalStateException when the pack is missing, naming every directory
+	 * tried — a candidate cannot be built without it, so this is a refusal, not a
+	 * fallback to a pack assembled in Java.
 	 */
 	public static AgentSpec load(String packName) {
 		Path dir = packsRoot().resolve(packName);
@@ -75,11 +62,10 @@ public final class BuilderPacks {
 	}
 
 	/**
-	 * The pack with one step's prompt replaced, and nothing else. Every other field of
-	 * that step is passed through, which is the discipline {@code Refiner.withPrompt}
-	 * encodes in the builder: that method is private, and the public {@code refine} needs
-	 * failure traces and a model call, so the pass-through is restated here rather than
-	 * written again as a second mutator with its own rules.
+	 * The pack with one step's prompt replaced, and nothing else. The pass-through is
+	 * restated here rather than reused, because the builder's own
+	 * {@code Refiner.withPrompt} is private and its public {@code refine} needs failure
+	 * traces and a model call.
 	 * @param pack the pack to mutate
 	 * @param stepName the step whose prompt changes
 	 * @param prompt the prompt to write into it
@@ -109,26 +95,21 @@ public final class BuilderPacks {
 	}
 
 	/**
-	 * The pack under a different name, which is what lets the archive and the answer
-	 * table tell two candidates apart: a variant's identifier is its pack name, and two
-	 * variants shipping one name would score the same pack twice.
+	 * The pack under a different name, which is what lets the archive tell two candidates
+	 * apart: a variant's identifier is its pack name, and two variants sharing one name
+	 * would score the same pack twice.
 	 * @param pack the pack to rename
 	 * @param name the name to carry
 	 * @return a pack whose manifest differs in its name and in nothing else.
 	 */
 	public static AgentSpec renamed(AgentSpec pack, String name) {
 		AgentSpecManifest manifest = pack.manifest();
-		return new AgentSpec(
-				new AgentSpecManifest(name, manifest.version(), manifest.defaultPlanner(), manifest.defaultModel()),
-				pack.goal(), pack.steps(), pack.types());
+		return new AgentSpec(new AgentSpecManifest(name, manifest.version(), manifest.defaultPlanner(),
+				manifest.defaultModel(), manifest.sampleInput()), pack.goal(), pack.steps(), pack.types());
 	}
 
-	/**
-	 * Locates the builder's pack directory by walking up from the working directory, the
-	 * way the other POCs locate {@code agent-specs/}: a fixed relative path breaks as
-	 * soon as the working directory is not the module.
-	 * @return the directory holding the builder packs.
-	 */
+	// Walks up from the working directory the way the other POCs locate agent-specs/.
+	// A fixed relative path breaks as soon as the working directory is not the module.
 	private static Path packsRoot() {
 		List<String> tried = new ArrayList<>();
 		for (Path dir = Path.of("").toAbsolutePath(); dir != null

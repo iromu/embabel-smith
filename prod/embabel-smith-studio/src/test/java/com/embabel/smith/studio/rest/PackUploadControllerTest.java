@@ -6,9 +6,11 @@
 package com.embabel.smith.studio.rest;
 
 import com.embabel.smith.common.io.AgentSpecWriter;
+import com.embabel.smith.common.io.AgentsPackWriter;
 import com.embabel.smith.common.model.ActionStepSpec;
 import com.embabel.smith.common.model.AgentSpec;
 import com.embabel.smith.common.model.AgentSpecManifest;
+import com.embabel.smith.common.model.AgentsPack;
 import com.embabel.smith.common.model.GoalStepSpec;
 import com.embabel.smith.studio.rest.dto.UploadPacksResponse;
 import com.embabel.smith.studio.store.ProcessStore;
@@ -129,6 +131,70 @@ class PackUploadControllerTest {
 			assertThat(response.error()).contains("manifest.yml");
 			assertThat(response.imported()).isEmpty();
 			verify(store, never()).savePack(any());
+		}
+
+	}
+
+	@Nested
+	class ImportingAnAgentsPack {
+
+		private void storeSavesAgentsPack() {
+			when(store.saveAgentsPack(any())).thenAnswer((invocation) -> {
+				AgentsPack saved = invocation.getArgument(0);
+				return new ProcessStore.AgentsPackRecord(saved.process(), saved.agents().size(),
+						"2026-12-06T00:00:00Z");
+			});
+		}
+
+		private void writeAgentsPack(Path dir, String process, AgentSpec... agents) throws IOException {
+			new AgentsPackWriter().write(new AgentsPack(process, List.of(agents)), dir);
+		}
+
+		/**
+		 * The ruling: a folder holding {@code process.yml} imports as one agents-pack,
+		 * and its member folders — each a complete agent with its own manifest — are not
+		 * imported separately.
+		 */
+		@Test
+		void importsAFolderHoldingProcessYmlAsOneAgentsPack() throws IOException {
+			storeSavesAgentsPack();
+			writeAgentsPack(sourceRoot.resolve("coding-agent"), "coding-agent", pack("survey"), pack("change"));
+
+			List<MockMultipartFile> parts = partsUnder(sourceRoot, sourceRoot.resolve("coding-agent"));
+			UploadPacksResponse response = upload(controller, parts, "coding-agent");
+
+			assertThat(response.ok()).isTrue();
+			assertThat(response.imported()).hasSize(1);
+			assertThat(response.imported().get(0).name()).isEqualTo("coding-agent");
+			assertThat(response.imported().get(0).agentsPack()).isTrue();
+			assertThat(response.failed()).isEmpty();
+			verify(store, times(1)).saveAgentsPack(any());
+			verify(store, never()).savePack(any());
+		}
+
+		/**
+		 * The catalog shape: an agents-pack subfolder beside standalone packs. The
+		 * agents-pack lands once; the standalone pack lands as an agent; the
+		 * agents-pack's members land nowhere.
+		 */
+		@Test
+		void importsAMixedFolderWithTheAgentsPackOnceAndItsMembersNotAtAll() throws IOException {
+			storeSaves();
+			storeSavesAgentsPack();
+			writeAgentsPack(sourceRoot.resolve("specs/coding-agent"), "coding-agent", pack("survey"), pack("change"));
+			writePack(sourceRoot.resolve("specs/standalone"), pack("standalone"));
+
+			List<MockMultipartFile> parts = partsUnder(sourceRoot, sourceRoot.resolve("specs"));
+			UploadPacksResponse response = upload(controller, parts, "specs");
+
+			assertThat(response.ok()).isTrue();
+			assertThat(response.imported()).extracting(UploadPacksResponse.Imported::name)
+				.containsExactlyInAnyOrder("coding-agent", "standalone");
+			assertThat(response.imported()).filteredOn(UploadPacksResponse.Imported::agentsPack)
+				.extracting(UploadPacksResponse.Imported::name)
+				.containsExactly("coding-agent");
+			verify(store, times(1)).saveAgentsPack(any());
+			verify(store, times(1)).savePack(any());
 		}
 
 	}

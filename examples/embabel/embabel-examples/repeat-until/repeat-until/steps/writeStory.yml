@@ -1,0 +1,10 @@
+---
+stepType: action
+name: writeStory
+description: "Write a story from the user input, the first attempt of the loop"
+inputTypeNames:
+  - UserInput
+outputTypeName: Story
+canRerun: true
+prompt: |
+  Write a creative story inspired by the user input: {{userInput.content}}

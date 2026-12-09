@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>embabel-smith-poc</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>poc-28-a2ui-generic-ui</artifactId>
+    <name>poc-28-a2ui-generic-ui</name>
+    <description>
+        POC 28: does a generic renderer present an arbitrary pack? The claim under test is that a
+        deterministic emitter turns a TraceRecord plus a pack's presentation declaration into A2UI
+        wire messages that the unmodified official renderer (0.17.0) presents without any
+        per-pack interface code. The emitter itself stays pure — its only Java dependency is
+        smith-common — but the module also hosts a Spring Boot web surface that serves an
+        interactive showcase of the whole Basic Catalog, turns a submitted action into the follow-up
+        run it starts, and exposes the platform's own introspection endpoints via the embabel-agent
+        webmvc starter. The frontend dependencies live under frontend/, verified by jsdom tests run
+        from the Maven build.
+    </description>
+    <properties>
+        <!-- The same plugin and Node the studio pins; the POC's frontend leg runs through it so
+             `mvn test` proves the renderer resolves and renders without a hand-run npm. -->
+        <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
+        <frontend-maven-plugin.nodeVersion>v26.13.1</frontend-maven-plugin.nodeVersion>
+    </properties>
+
+    <dependencies>
+        <!-- The emitter's only Java dependency: TraceRecord and the pack format records. The
+             POC's whole point is that the emitter needs the run's recorded data and nothing else. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>smith-common</artifactId>
+        </dependency>
+
+        <!-- The product run service: a submitted action executes the topic-brief AgentSpec
+             through the real platform instead of a composed record, so the detail surface
+             renders a real trace. The runtime jar's spring.factories keeps the Embabel
+             library's own A2A auto-configuration out of this host, so depending on it opens
+             no /a2a endpoint. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>embabel-smith-runtime</artifactId>
+        </dependency>
+
+        <!-- The web surface: a servlet host plus the embabel-agent webmvc starter, whose platform
+             introspection controllers (/api/v1/platform-info and friends) the showcase page reads.
+             The starter pulls the agent platform auto-configuration, so the controllers have the
+             AgentPlatform and ModelProvider beans they inject. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-starter-webmvc</artifactId>
+        </dependency>
+        <!-- The platform's ModelProvider hard-fails with zero models, so at least one provider
+             starter must be on the classpath. The custom OpenAI provider is the inert one: it loads
+             the well-formed-but-dead endpoint application.yml states, so the platform boots offline
+             and /api/v1/platform-info answers without a real model. -->
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-starter-openai-custom</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>com.github.eirslett</groupId>
+                <artifactId>frontend-maven-plugin</artifactId>
+                <version>${frontend-maven-plugin.version}</version>
+                <configuration>
+                    <workingDirectory>${basedir}/frontend</workingDirectory>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>install node</id>
+                        <goals>
+                            <goal>install-node-and-npm</goal>
+                        </goals>
+                        <configuration>
+                            <nodeVersion>${frontend-maven-plugin.nodeVersion}</nodeVersion>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>modules install</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <arguments>install</arguments>
+                        </configuration>
+                    </execution>
+                    <!-- Bundles the pinned renderer into the static resources the web surface
+                         serves, so the interactive page needs no hand-run npm. Runs after install
+                         so node_modules is present; process-resources then copies it with the rest
+                         of src/main/resources onto the classpath. -->
+                    <execution>
+                        <id>bundle renderer</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <arguments>run build:bundle</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>frontend tests</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>test</phase>
+                        <configuration>
+                            <arguments>test</arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Makes `mvn spring-boot:run` available for the web surface; the version comes from
+                 the parent's plugin management. -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

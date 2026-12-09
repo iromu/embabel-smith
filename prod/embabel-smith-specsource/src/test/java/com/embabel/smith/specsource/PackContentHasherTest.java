@@ -71,6 +71,23 @@ class PackContentHasherTest {
 	}
 
 	@Test
+	void hashChangesWhenThePresentationFileIsAddedEditedAndRemoved() throws IOException {
+		Path pack = writer.write(SampleAgentSpecs.singleStep(), temp.resolve("pack"));
+		String before = PackContentHasher.hash(pack);
+
+		Files.writeString(pack.resolve("a2ui.yml"), "flow: detail\n");
+		String declared = PackContentHasher.hash(pack);
+		assertThat(declared).as("a pack that grows an a2ui.yml is not the pack it was").isNotEqualTo(before);
+
+		Files.writeString(pack.resolve("a2ui.yml"), "flow: list\n");
+		assertThat(PackContentHasher.hash(pack)).as("an edit inside the file moves it too").isNotEqualTo(declared);
+
+		Files.delete(pack.resolve("a2ui.yml"));
+		assertThat(PackContentHasher.hash(pack)).as("losing the declaration returns the pack to what it was")
+			.isEqualTo(before);
+	}
+
+	@Test
 	void hashIgnoresNonFormatFiles() throws IOException {
 		Path pack = writer.write(SampleAgentSpecs.singleStep(), temp.resolve("pack"));
 		String before = PackContentHasher.hash(pack);

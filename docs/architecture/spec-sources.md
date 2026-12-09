@@ -58,8 +58,8 @@ and write races when the studio runs both sides of the loop in one process.
 
 `PackContentHasher` computes a SHA-256 over the pack's format-owned files in sorted order, so the hash is
 independent of directory listing order and changes only when content changes. The same value is exposed on
-`ResolvedSpec`. The files it counts are `manifest.yml`, `goal.yml`, `references.yml` and the YAML under `steps/`
-and `types/`.
+`ResolvedSpec`. The files it counts are `manifest.yml`, `goal.yml`, `a2ui.yml`, `references.yml` and the YAML
+under `steps/` and `types/`.
 
 The reference *definitions* never reach the parsed model — the model carries only which references a step
 declares — so this file-level hash is the only drift detector that sees an edit confined to them, such as a

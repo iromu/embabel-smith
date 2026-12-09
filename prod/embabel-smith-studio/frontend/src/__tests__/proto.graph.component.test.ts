@@ -3,8 +3,8 @@
 
 /**
  * The pack DTO -> proto canvas mapping, exercised as a pure function on a hand-built pack: the
- * ports a step carries, the handles the edges join through, which step the goal hangs off, and
- * which types never become nodes at all.
+ * ports a step carries, the handles the edges join through, which type the goal hangs off, which
+ * skills become nodes, and which types never become nodes at all.
  */
 
 import { describe, expect, it } from 'vitest'
@@ -58,6 +58,37 @@ function pack(): ComposePack {
   }
 }
 
+/** A two-step pack whose first step declares the skills it reads and the second declares none. */
+function packWithSkills(): ComposePack {
+  return {
+    manifest: { name: 'researcher', version: '1.0.0' },
+    goal: { stepType: 'goal', name: 'researched', description: '', outputTypeName: 'Report', export: true },
+    steps: [
+      {
+        stepType: 'action',
+        name: 'research',
+        description: 'Looks things up.',
+        inputTypeNames: ['UserInput'],
+        outputTypeName: 'Findings',
+        prompt: 'research {{userInput.content}}',
+        references: ['web-search', 'wikipedia'],
+      },
+      {
+        stepType: 'action',
+        name: 'write',
+        description: 'Writes the report.',
+        inputTypeNames: ['Findings'],
+        outputTypeName: 'Report',
+        prompt: 'write it',
+      },
+    ],
+    types: [
+      { name: 'Findings', description: '' },
+      { name: 'Report', description: '' },
+    ],
+  }
+}
+
 function nodeOf(g: Graph, id: string): SmithNode {
   const found = g.nodes.find((n) => n.id === id)
   if (!found) throw new Error(`no node ${id}; graph has ${g.nodes.map((n) => n.id).join(', ')}`)
@@ -71,7 +102,7 @@ function connected(g: Graph, source: string, sourceHandle: string, target: strin
 }
 
 describe('packToGraph', () => {
-  it('maps one node per step, one per domain type, and the goal', () => {
+  it('maps one node per step, one per domain type, the entry type and the goal', () => {
     const g = packToGraph(pack())
     expect(g.nodes.map((n) => n.id)).toEqual([
       'step:gather',
@@ -80,20 +111,18 @@ describe('packToGraph', () => {
       'type:Notes',
       'type:Draft',
       'type:Report',
+      'type:UserInput',
       'goal:reporter',
     ])
-    expect(g.nodes.length).toBe(7)
-    expect(g.edges.length).toBe(6)
+    expect(g.nodes.length).toBe(8)
+    expect(g.edges.length).toBe(8)
   })
 
   it('gives a step a TYPE in-port per input type and a typed out-port', () => {
     const g = packToGraph(pack())
     expect(nodeOf(g, 'step:gather').data.in).toEqual([{ id: 'in:UserInput', label: 'UserInput', kind: 'TYPE' }])
     expect(nodeOf(g, 'step:draft').data.in.map((p) => p.id)).toEqual(['in:UserInput', 'in:Notes'])
-    expect(nodeOf(g, 'step:gather').data.out).toEqual([
-      { id: 'out:Notes', label: 'Notes', kind: 'TYPE' },
-      { id: 'out:goal', label: 'goal', kind: 'GOAL' },
-    ])
+    expect(nodeOf(g, 'step:gather').data.out).toEqual([{ id: 'out:Notes', label: 'Notes', kind: 'TYPE' }])
   })
 
   it('carries inputs and output in meta the way the store builds a step node', () => {
@@ -108,10 +137,11 @@ describe('packToGraph', () => {
     ])
   })
 
-  it('links the goal from the step that produces its output type', () => {
+  it('hangs the goal off the type node that carries its output type', () => {
     const g = packToGraph(pack())
-    expect(connected(g, 'step:finalize', 'out:goal', 'goal:reporter', 'in:goal')).toBe(true)
-    expect(g.edges.filter((e) => e.target === 'goal:reporter').map((e) => e.source)).toEqual(['step:finalize'])
+    expect(nodeOf(g, 'goal:reporter').data.in).toEqual([{ id: 'in:Report', label: 'Report', kind: 'TYPE' }])
+    expect(connected(g, 'type:Report', 'out:Report', 'goal:reporter', 'in:Report')).toBe(true)
+    expect(g.edges.filter((e) => e.target === 'goal:reporter').map((e) => e.source)).toEqual(['type:Report'])
   })
 
   it('routes each type through its own node between producer and consumers', () => {
@@ -121,10 +151,42 @@ describe('packToGraph', () => {
     expect(connected(g, 'type:Draft', 'out:Draft', 'step:finalize', 'in:Draft')).toBe(true)
   })
 
-  it('draws no node for the initial type the runtime already knows', () => {
+  it('draws the initial type as an entry node the runtime supplies, feeding every step that reads it', () => {
     const g = packToGraph(pack())
-    expect(g.nodes.some((n) => n.id === 'type:UserInput')).toBe(false)
-    expect(g.edges.some((e) => e.sourceHandle === 'out:UserInput')).toBe(false)
+    const entry = nodeOf(g, 'type:UserInput')
+    expect(entry.data.kind).toBe('entry')
+    expect(entry.data.title).toBe('UserInput')
+    // Nothing produces an entry type, so the card carries no in-port — only its out-port.
+    expect(entry.data.in).toEqual([])
+    expect(entry.data.out).toEqual([{ id: 'out:UserInput', label: 'UserInput', kind: 'TYPE' }])
+    expect(connected(g, 'type:UserInput', 'out:UserInput', 'step:gather', 'in:UserInput')).toBe(true)
+    expect(connected(g, 'type:UserInput', 'out:UserInput', 'step:draft', 'in:UserInput')).toBe(true)
+    expect(g.edges.some((e) => e.target === 'type:UserInput')).toBe(false)
+  })
+
+  it('gives the UserInput entry a text box bound to the run request, editable on the card', () => {
+    const g = packToGraph(pack())
+    const field = nodeOf(g, 'type:UserInput').data.fields.find((f) => f.key === 'request')
+    expect(field).toEqual({ key: 'request', label: 'user input', kind: 'area', bind: 'request', inline: true })
+  })
+
+  it('renders a framework type named by its FQN under its short name, keeping the FQN in the handles', () => {
+    const fqnPack = pack()
+    fqnPack.steps[0].inputTypeNames = ['com.embabel.agent.domain.io.UserInput']
+    fqnPack.steps[1].inputTypeNames = ['com.embabel.agent.domain.io.UserInput', 'Notes']
+    const g = packToGraph(fqnPack)
+    const entry = nodeOf(g, 'type:com.embabel.agent.domain.io.UserInput')
+    expect(entry.data.kind).toBe('entry')
+    expect(entry.data.title).toBe('UserInput')
+    expect(entry.data.meta).toEqual([
+      ['type', 'com.embabel.agent.domain.io.UserInput'],
+      ['origin', 'embabel framework'],
+    ])
+    // The step's port keeps the FQN as its id so the edge stays type-compatible, but shows the short name.
+    expect(nodeOf(g, 'step:gather').data.in).toEqual([
+      { id: 'in:com.embabel.agent.domain.io.UserInput', label: 'UserInput', kind: 'TYPE' },
+    ])
+    expect(connected(g, 'type:com.embabel.agent.domain.io.UserInput', 'out:com.embabel.agent.domain.io.UserInput', 'step:draft', 'in:com.embabel.agent.domain.io.UserInput')).toBe(true)
   })
 
   it('joins every edge to a handle its node actually declares', () => {
@@ -140,11 +202,11 @@ describe('packToGraph', () => {
   })
 
   it('keeps every drawn edge type-compatible by the handle names', () => {
-    // The goal edge is the one the type check does not speak to; every other edge joins two handles
-    // carrying the same type name, which is what the editor enforces for a dragged connection.
-    const typed = packToGraph(pack()).edges.filter((e) => e.targetHandle !== 'in:goal')
-    expect(typed.length).toBe(5)
-    for (const e of typed) {
+    // Every edge — the goal edge included — joins two handles carrying the same type name, which is
+    // what the editor enforces for a dragged connection.
+    const drawn = packToGraph(pack()).edges
+    expect(drawn.length).toBe(8)
+    for (const e of drawn) {
       expect(isValidConnection(e.sourceHandle ?? null, e.targetHandle ?? null)).toBe(true)
     }
   })
@@ -165,7 +227,7 @@ describe('packToGraph', () => {
       ['produced by', 'gather'],
     ])
     expect(nodeOf(g, 'type:Notes').data.chips).toEqual(['1 consumer'])
-    expect(nodeOf(g, 'type:Report').data.chips).toEqual(['terminal'])
+    expect(nodeOf(g, 'type:Report').data.chips).toEqual(['goal output'])
   })
 
   it('carries the pack step prompt rather than the shared request', () => {
@@ -185,5 +247,43 @@ describe('packToGraph', () => {
     }
     const placed = new Set(at.map((p) => `${p.x},${p.y}`))
     expect(placed.size).toBe(g.nodes.length)
+  })
+})
+
+describe('packToGraph skills', () => {
+  it('draws one node per referenced skill and links it to the step that reads it', () => {
+    const g = packToGraph(packWithSkills())
+    expect(g.nodes.map((n) => n.id)).toContain('skill:web-search')
+    expect(g.nodes.map((n) => n.id)).toContain('skill:wikipedia')
+    expect(connected(g, 'skill:web-search', 'out:ref', 'step:research', 'in:refs')).toBe(true)
+    expect(connected(g, 'skill:wikipedia', 'out:ref', 'step:research', 'in:refs')).toBe(true)
+  })
+
+  it('gives a referencing step a references port and names the readers on the skill node', () => {
+    const g = packToGraph(packWithSkills())
+    expect(nodeOf(g, 'step:research').data.in).toContainEqual({ id: 'in:refs', label: 'references', kind: 'SKILL' })
+    expect(nodeOf(g, 'skill:web-search').data.meta).toEqual([['read by', 'research']])
+    expect(nodeOf(g, 'skill:web-search').data.out).toEqual([{ id: 'out:ref', label: 'read by', kind: 'SKILL' }])
+  })
+
+  it('leaves a step that declares no references without a references port', () => {
+    const g = packToGraph(packWithSkills())
+    expect(nodeOf(g, 'step:write').data.in.map((p) => p.id)).toEqual(['in:Findings'])
+  })
+
+  it('draws no skill node for a pack whose steps reference nothing', () => {
+    const g = packToGraph(pack())
+    expect(g.nodes.some((n) => n.id.startsWith('skill:'))).toBe(false)
+    expect(nodeOf(g, 'step:gather').data.in.every((p) => p.id !== 'in:refs')).toBe(true)
+  })
+
+  it('joins every skill edge to a handle its node declares', () => {
+    const g = packToGraph(packWithSkills())
+    for (const e of g.edges) {
+      const source = nodeOf(g, e.source)
+      const target = nodeOf(g, e.target)
+      expect(source.data.out.map((p) => p.id), `${e.id} source handle`).toContain(e.sourceHandle)
+      expect(target.data.in.map((p) => p.id), `${e.id} target handle`).toContain(e.targetHandle)
+    }
   })
 })

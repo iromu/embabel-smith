@@ -2,7 +2,7 @@ stepType: action
 name: compute
 description: "Work out the arithmetic the user asks for and state the answer"
 inputTypeNames:
-  - com.embabel.agent.domain.io.UserInput
+  - UserInput
 outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
 toolGroups:
   - math

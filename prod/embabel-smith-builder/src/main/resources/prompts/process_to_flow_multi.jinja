@@ -25,7 +25,11 @@ single responsibility across two agents.
   "process": "<snake_case_process_name>",
   "agents": [
     {
-      "manifest": { "name": "<snake_case_agent_name>", "version": "1.0.0" },
+      "manifest": {
+        "name": "<snake_case_agent_name>",
+        "version": "1.0.0",
+        "sampleInput": "<one realistic request this agent can handle>"
+      },
       "goal": {
         "stepType": "goal",
         "name": "<goal_name>",
@@ -57,23 +61,27 @@ single responsibility across two agents.
 2. Order `agents` in the order the process runs. The FIRST agent's first step(s) take
    `UserInput` (the operator's request) as their input. The LAST agent's goal is the
    process's final deliverable.
-3. Each agent is self-contained: its own goal MUST be produced by one of its own steps
+3. Each agent's `manifest.sampleInput` is a sample `UserInput`: one realistic request an
+   operator could type to exercise that agent end to end. Write the request itself —
+   concrete, in the domain the description names, matching that agent's goal. No
+   placeholders, no text about the agent or the process.
+4. Each agent is self-contained: its own goal MUST be produced by one of its own steps
    (reachable within the agent), and every step input it uses is either produced by one
    of its own steps, produced by an EARLIER agent's goal, or is `UserInput`.
-4. Agents connect by type name: an earlier agent's goal `outputTypeName` (or a step
+5. Agents connect by type name: an earlier agent's goal `outputTypeName` (or a step
    output) must appear as a later agent's step `inputTypeName`. This shared type is the
    hand-off between agents.
-5. Reuse the SAME type name for the same data across agents — do not invent duplicate
+6. Reuse the SAME type name for the same data across agents — do not invent duplicate
    names for the same artifact. List in each agent's `types` every type that agent
    produces or references that is not `UserInput`.
-6. Each step's `prompt` is a Jinja2 template. Reference each input EXACTLY by its
+7. Each step's `prompt` is a Jinja2 template. Reference each input EXACTLY by its
    decapitalized type name — first letter lower-cased, NO underscores and NO spaces
    ({% raw %}type `MarketReport` is `{{ marketReport }}`, type `UserInput` is `{{ userInput }}`{% endraw %}).
    Never use snake_case such as {% raw %}`{{ market_report }}`{% endraw %}.
-7. Use PascalCase type names and snake_case step/goal/agent names. Distinct roles are
+8. Use PascalCase type names and snake_case step/goal/agent names. Distinct roles are
    distinct steps; roles that run in parallel are separate steps that share the same
    input type.
-8. Give every agent a DISTINCT goal name (no two agents may share a goal name).
-9. Keep the process faithful to the described workflow: the decision points and
+9. Give every agent a DISTINCT goal name (no two agents may share a goal name).
+10. Keep the process faithful to the described workflow: the decision points and
    hand-offs between agents are made explicit as shared types.
-10. Output ONLY the JSON object. No markdown fences, no commentary before or after.
+11. Output ONLY the JSON object. No markdown fences, no commentary before or after.

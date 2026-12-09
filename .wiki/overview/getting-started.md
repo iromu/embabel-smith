@@ -17,7 +17,7 @@ source_paths:
   - "docs/architecture/model-layer.md"
   - "docs/guide/quickstart.md"
   - "docs/guide/rerun-a-poc.md"
-updated_at: "2026-12-03"
+updated_at: "2026-12-09"
 ---
 
 # Get started
@@ -52,7 +52,7 @@ knowing are `test`, `test-module`, `lint`, and `module`. **CI runs those targets
 differ from the bare command in that they interpolate `$(POC_FLAG)` and, for `test`, source
 `~/.config/env/llm.env` first. One more target is worth knowing before you go looking for it:
 `make native` builds the builder's native `smith` binary into
-`prod/embabel-smith-builder/target/smith` (`Makefile:72-73`), and needs a GraalVM JDK with
+`prod/embabel-smith-builder/target/smith` (`Makefile:73-74`), and needs a GraalVM JDK with
 `native-image` on `PATH` — `scripts/native.sh` is the sdkman variant, which prefers the **25.0.2** patch
 CI pins and warns when it falls back to a rolling candidate. The same build puts a `specs/` folder beside
 the binary, at `prod/embabel-smith-builder/target/specs`: an image carries its resources as a flat named
@@ -62,12 +62,13 @@ binary is for is on [[native-binary]]. The README names no target but `make buil
 `make help`, so `native` is a fact about the `Makefile`, not about the README.
 
 **The endpoint-gated tests are off by default, and `make test` does not change that.** The live group is
-excluded through the overridable `test.excludedGroups` property (default `live` in the root POM), so
-`make test` stays green with no endpoint configured — it sources `~/.config/env/llm.env` and exports the
-model variables, but the tag exclusion still applies. **`make test-live` is the only supported opt-in**
-(it clears the exclusion *and* selects the group; `mvn test -Dgroups=live` alone selects nothing, because
-the exclusion is still in force). An IDE launch that did not inherit your shell environment will skip
-them silently instead ([[model-endpoint]]). For one module:
+excluded through the overridable `test.excludedGroups` property (default `live` in the root POM, applied to
+surefire and failsafe alike), so `make test` stays green with no endpoint configured — it sources
+`~/.config/env/llm.env` and exports the model variables, but the tag exclusion still applies. **`make
+test-live` is the only supported opt-in**: the `live` Maven profile clears the exclusion *and* selects the
+group together (`mvn -Plive verify` — live tests are failsafe `*IT`s, so `test` alone would not reach
+them). An IDE launch that did not inherit your shell environment will skip them silently instead
+([[model-endpoint]]). For one module:
 `make test-module MODULE=prod/embabel-smith-studio` — that target passes `$(POC_FLAG)`, and a `poc/...`
 `MODULE` value switches the profile on by itself (`Makefile:12`), so
 `make test-module MODULE=poc/poc-1-no-code-runtime` needs no `POC=1`.

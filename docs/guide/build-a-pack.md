@@ -101,11 +101,12 @@ expensive per blueprint than it looks.
 grep -rn '@Tag("live")' prod/*/src/test | grep -v '\*'   # the live tests make test-live runs
 ```
 
-That list is the builder's `LiveBuildIntegrationTest`, `LiveExampleBuildTest`,
-`eval/DeployedBuilderPackCallsValidatePackTest` and one method of `eval/ToolGroupBindingTest`, the
-runtime's `LiveRunIntegrationTest` and `a2a/SmithA2aLiveTest`, and the studio's
-`improve/RestIntegrationTest`, `improve/LiveLoopIntegrationTest` and
-`storage/PacksKeyMigrationPostgresTest`. The `examples/` scripts are not part of it.
+That list is the builder's `LiveBuildIntegrationIT`, `LiveExampleBuildIT`,
+`eval/DeployedBuilderPackCallsValidatePackIT` and one method of `eval/ToolGroupBindingTest`, the
+runtime's `LiveRunIntegrationIT`, `LiveRunEndedByABoundIT`, `core/LiveSkillReferenceIT` and
+`a2a/SmithA2aLiveIT`, the a2ui surface's `LiveTopicBriefSurfaceRunIT`, and the studio's
+`improve/RestIntegrationIT`, `improve/LiveLoopIntegrationIT` and
+`storage/PacksKeyMigrationPostgresIT`. The `examples/` scripts are not part of it.
 
 ## If … then …
 

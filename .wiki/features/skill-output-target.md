@@ -34,7 +34,7 @@ source_paths:
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/PublishedSkillHost.java"
   - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/cli/SkillRunCommand.java"
-  - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/skill/PublishedSkillHostModelCallTest.java"
+  - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/skill/PublishedSkillHostModelCallIT.java"
   - "docs/architecture/skill-scripts.md"
   - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/BuildController.java"
   - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/skill/SkillInspectorTest.java"
@@ -44,7 +44,7 @@ source_paths:
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
   - "docs/guide/build-a-pack.md"
-updated_at: "2026-12-03"
+updated_at: "2026-12-09"
 ---
 
 # The skill output target (`--target skill`)
@@ -225,7 +225,7 @@ listing (`publish/PublishedSkillScriptToolSurfaceTest.java:73`, `skill/Published
 the tool's *own* name, not the name a model is offered: a reference-carrying call puts the reference's
 sanitized name in front of it, so what reaches the wire is
 `smith_published_skills_cold-store-goods-receipt_check-temperature` —
-`skill/PublishedSkillHostModelCallTest` asserts the prefixed form in the first request's tool list and the
+`skill/PublishedSkillHostModelCallIT` asserts the prefixed form in the first request's tool list and the
 script's stdout in the follow-up, which is what makes it a dispatch test rather than a listing one. The join
 thus has two halves with different hygiene, prefix sanitized and skill segment not, and a body naming the
 tool literally is wrong for any hyphenated skill — which is why the shipped instruction points at the path
@@ -245,11 +245,15 @@ its `a2a/SpecSourceSkills` publishes `io.a2a.spec.AgentSkill` card entries, whic
 rather than load one ([[a2a-endpoint]]). The consumer that does exist is in the builder, not the runtime:
 `skill/PublishedSkillHost` loads the folder `publish` wrote and `smith skill-run` is the one route that
 attaches it to a model call ([[smith-builder]]) — one route, not a readership, and this sentence stays true
-as written because it names the runtime module. Both stage-7 static gates, the script scan and the `references`
+as written because it names the runtime module. What the runtime does execute is a *pack's own* skill
+folders — `core/PackSkills` and `core/PackReferences` attach the selected engine when
+`smith.tools.scripts.engine` names one, `graaljs` (the in-JVM engine, now in the shared
+`prod/embabel-smith-skill-scripts` module) among them ([[skill-scripts-graaljs]]) — a different folder
+from anything this target writes. Both stage-7 static gates, the script scan and the `references`
 check, sit **after** the eval arms, so a skill that was never going to be publishable has already paid four
 model calls per scenario before anything reads what it wrote (`docs/evidence/backlog.md` §Builder — skill scripts).
 That a script tool is *offered* to a model is now proven offline on both routes: the with-skill eval arm's
 reference carries it (`skill/EvalRunnerScriptArmTest`), and a published folder's first request carries the
 prefixed name and gets the script's stdout back in the follow-up
-(`skill/PublishedSkillHostModelCallTest`, [[skill-scripts-graaljs]]). What has never been observed is a live
+(`skill/PublishedSkillHostModelCallIT`, [[skill-scripts-graaljs]]). What has never been observed is a live
 build emitting a script at all, so the offer has never been seen against a real endpoint.

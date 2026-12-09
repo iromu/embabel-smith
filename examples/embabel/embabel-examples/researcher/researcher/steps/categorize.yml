@@ -1,0 +1,12 @@
+---
+stepType: action
+name: categorize
+description: "Categorize the user input to determine the research approach"
+inputTypeNames:
+  - UserInput
+outputTypeName: Categorization
+prompt: |
+  Categorize the following user input:
+
+  Topic:
+  <{{userInput.content}}>

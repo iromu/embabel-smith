@@ -1,0 +1,4 @@
+name: prepper
+version: 1.0.0
+defaultPlanner: GOAP
+sampleInput: "Prepare a briefing for Thursday's pricing review with the finance team; we need to agree the Q1 discount policy."

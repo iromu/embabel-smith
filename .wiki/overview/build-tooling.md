@@ -22,7 +22,9 @@ source_paths:
   - "docs/evidence/backlog.md"
   - "docs/guide/quickstart.md"
   - "docs/guide/build-and-run-containers.md"
-updated_at: "2026-12-04"
+  - "scripts/lint-comments.py"
+  - "prod/embabel-smith-studio/frontend/scripts/e2e-journey.mjs"
+updated_at: "2026-12-09"
 ---
 
 # Build and contribution tooling
@@ -38,23 +40,29 @@ with the same Maven version.
 | Target | What it runs |
 | --- | --- |
 | `build` | `$(MVN) $(POC_FLAG) -q compile -DskipTests` |
-| `test` | `$(MVN) $(POC_FLAG) test`, **after sourcing the model-endpoint env** |
-| `test-live` | `$(MVN) $(POC_FLAG) test -Dtest.excludedGroups= -Dgroups=live` — the only opt-in to the `@Tag("live")` group; both flags are needed |
-| `test-module` | `$(MVN) $(POC_FLAG) test -pl $(MODULE) -am` |
-| `lint` / `checkstyle` | `$(MVN) $(POC_FLAG) checkstyle:check` (both are aliases) |
+| `test` | `$(MVN) $(POC_FLAG) verify` — surefire `*Test` units plus failsafe `*IT` integration tests, live group excluded, **after sourcing the model-endpoint env** |
+| `test-live` | `$(MVN) $(POC_FLAG) -Plive verify` — the only opt-in to the `@Tag("live")` group; the profile clears the exclusion and selects the group together |
+| `test-module` | `$(MVN) $(POC_FLAG) verify -pl $(MODULE) -am` |
+| `lint` | `$(MVN) $(POC_FLAG) checkstyle:check`, then `python3 scripts/lint-comments.py` — SpringChecks plus the comment-hygiene gate |
+| `checkstyle` | `$(MVN) $(POC_FLAG) checkstyle:check` — the pure style check; `lint` is no longer its alias |
 | `checkstyle-module` | `$(MVN) $(POC_FLAG) checkstyle:check -pl $(MODULE)` |
 | `module` | `$(MVN) $(POC_FLAG) $(GOAL) -pl $(MODULE) -am -DskipTests` |
-| `run-a2a` | installs the runtime (`$(MVN) -q install -DskipTests -pl prod/embabel-smith-runtime -am`), then `SMITH_AGENT_SOURCE=… SMITH_TRUST_TIER=… SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl prod/embabel-smith-runtime spring-boot:run` — the runtime serves the A2A surface; **the only target that opens a port** (18090 by default, unauthenticated; see [[a2a-endpoint]]) |
+| `run-a2a` | installs the runtime (`$(MVN) -q install -DskipTests -pl prod/embabel-smith-runtime -am`), then `SMITH_AGENT_SOURCE=… SMITH_TRUST_TIER=… SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl prod/embabel-smith-runtime spring-boot:run` — the runtime serves the A2A surface; **the only target that serves a fixed product port** (18090 by default, unauthenticated; see [[a2a-endpoint]]) |
 | `native` | `$(MVN) package -Pnative -DskipTests -pl :embabel-smith-builder -am` — the builder's `smith` binary; needs a GraalVM JDK with `native-image` on `PATH` ([[native-binary]]) |
 | `install` / `clean` | `$(MVN) $(POC_FLAG) install -DskipTests` / `$(MVN) $(POC_FLAG) clean` |
 | `setup` | `./setup.sh` |
 
-Five targets run no Maven at all: `docker-build`, `docker-smoke`, `docker-demo` and `docker-clean` drive
+Six targets run no Maven at all: `docker-build`, `docker-smoke`, `docker-demo` and `docker-clean` drive
 `docker/Dockerfile`, `docker/docker-compose.yml` and `docker/smoke.sh`
-([`docs/guide/build-and-run-containers.md`](../../docs/guide/build-and-run-containers.md)), and
-`layout-check` drives the studio's headless-Chrome layout contract through
-`prod/embabel-smith-studio/frontend/scripts/layout-contract.mjs` — Chrome is not provisioned in CI, so
-that one is a make target rather than a workflow.
+([`docs/guide/build-and-run-containers.md`](../../docs/guide/build-and-run-containers.md)), and two
+drive the studio's frontend under headless Chrome — `layout-check` through
+`prod/embabel-smith-studio/frontend/scripts/layout-contract.mjs`, and `e2e` through the sibling
+`scripts/e2e-journey.mjs`, a fixture-backed click-through journey with no Spring process, no database
+and no model endpoint. Chrome is not provisioned in CI, so both are make targets rather than
+workflows. Neither leaves a port open afterwards: `layout-check` starts the Vite dev server only when
+nothing is listening on `BASE` and stops only the one it started (`Makefile:114-132`), while the
+journey owns its fixture backend and headless Chrome as children and kills them by recorded pid
+(`Makefile:138-139`).
 
 `run-a2a` and `native` are the two Maven-running targets that leave `$(POC_FLAG)` off: both name one module
 outright rather than a slice of the reactor, so there is nothing for the profile flag to add.
@@ -108,7 +116,7 @@ A third workflow, `.github/workflows/docker.yml`, builds both images, proves eac
 them. Only its smoke step runs a repo script directly — `bash docker/smoke.sh` (`.github/workflows/docker.yml:136`);
 the image builds go through `docker/build-push-action@v6` with `target: studio` and `target: runner`
 (`:96`, `:114`), plus `docker/metadata-action` for the tags and `gha` cache scopes. A raw `docker build`
-appears only in the Makefile's `docker-build` target (`Makefile:80-81`) and in `docker/README.md`. The
+appears only in the Makefile's `docker-build` target (`Makefile:81-82`) and in `docker/README.md`. The
 workflow's header is explicit that it re-runs no part of the suite the other two already gate, makes no
 model call, and publishes nothing on a pull request. Locally the same script backs `make docker-smoke`, so
 a local pass and a CI pass mean one thing; `docs/guide/build-and-run-containers.md` is the task-shaped
@@ -116,13 +124,18 @@ version, and [[containers]] is the page for the images themselves.
 
 **What is newer than the rest of this page.** CI went from three workflows to four —
 `.github/workflows/docker.yml` is the addition — and the Makefile gained `docker-build`, `docker-smoke`,
-`docker-demo`, `docker-clean` and `layout-check`. The last of those runs
-`node scripts/layout-contract.mjs` against a Vite dev server it starts and stops itself when nothing is
-already listening (`Makefile:113-130`). `pom.xml` also grew by 13 lines below `pom.xml:173`, which shifted
-every cite under that point: the checkstyle plugin now sits at `pom.xml:395` (`includeTestSourceDirectory`
-false at `:413`, phase `validate` at `:418`, goal `check` at `:421`) and `spring-javaformat-maven-plugin`
-at `:382` (phase `process-sources` at `:386`, goal `apply` at `:388`). `pom.xml:25` and the
-native-plugin cites at `:47-50` and `:82-104` are above the insertion and unchanged.
+`docker-demo`, `docker-clean`, `layout-check` and `e2e`. `lint` gained a second command:
+`scripts/lint-comments.py`, a comment-hygiene gate with three decidable rules — comment banners and
+comment blocks over 120 lines fail the build, a dangling one-word line is advisory only. And the
+in-JVM GraalJS engine moved out of the builder into the shared `prod/embabel-smith-skill-scripts`
+module (`prod/pom.xml:28`), which the builder and the runtime both depend on — the two siblings meet
+only through the engine, never through each other — and the root pom declares that artifact in its
+`dependencyManagement` (`pom.xml:261-267`). That seven-line insertion shifted every cite below it
+again: the checkstyle plugin now sits at `pom.xml:400-432` (`includeTestSourceDirectory` false at
+`:420`, phase `validate`
+at `:425`, goal `check` at `:428`) and `spring-javaformat-maven-plugin` at `:387-399` (phase
+`process-sources` at `:393`, goal `apply` at `:395`). `pom.xml:25` and the native-plugin cites at
+`:47-50` and `:81-104` are unchanged.
 
 ## The parity harness is the one instrument that is not CI
 
@@ -207,19 +220,20 @@ install fails because `core.hooksPath` is set, it unsets it and retries.)
 
 The checkstyle plugin is bound to Maven's **`validate` phase** and `<inherited>true</inherited>`, so
 **every module build runs it** — a style violation fails the build before compilation
-(`pom.xml:393-425`; phase `:418`, goal `check` `:421`). Two details that trip people up:
+(`pom.xml:400-432`; phase `:425`, goal `check` `:428`). Two details that trip people up:
 
-- `includeTestSourceDirectory` is **false** (`pom.xml:413`) — tests are not style-checked, main sources are.
+- `includeTestSourceDirectory` is **false** (`pom.xml:420`) — tests are not style-checked, main sources are.
 - The plugin is configured at plugin level, not just in an execution, specifically so the bare
   `mvn checkstyle:check` CLI goal uses the project config instead of the plugin's `sun_checks.xml`
   default.
 
 A sibling binding in the same block is easy to miss: `spring-javaformat-maven-plugin` is bound to
-**`process-sources`** with the **`apply`** goal (`pom.xml:380-392`; phase `:386`, goal `:388`). Any
+**`process-sources`** with the **`apply`** goal (`pom.xml:387-399`; phase `:393`, goal `:395`). Any
 invocation that walks the lifecycle — `make build`, `make test`, `make install` — therefore
 **rewrites source formatting in
-place** before compiling, without reporting that it did. The check alone does not: `make lint` is a
-direct `checkstyle:check` goal, which runs no lifecycle phase and so only reports. A file that passes
+place** before compiling, without reporting that it did. The checks alone do not: `make lint` runs a
+direct `checkstyle:check` goal, which walks no lifecycle phase, and `scripts/lint-comments.py`, which
+reads comments without touching them — both only report. A file that passes
 `make lint` can still come back from `make build` with different whitespace.
 
 `checkstyle.xml` delegates to Spring's `SpringChecks` (from `spring-javaformat-checkstyle`, Checkstyle

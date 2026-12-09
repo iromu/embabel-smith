@@ -33,8 +33,8 @@ source_paths:
   - "prod/embabel-smith-studio/frontend/vite.config.ts"
   - "prod/embabel-smith-studio/frontend/src/composables/useStudioData.ts"
   - "prod/embabel-smith-studio/pom.xml"
-  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/NoA2aEndpointTest.java"
-  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/A2aEndpointWhenEnabledTest.java"
+  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/NoA2aEndpointIT.java"
+  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/A2aEndpointWhenEnabledIT.java"
   - "prod/embabel-smith-studio/README.md"
 updated_at: "2026-12-04"
 ---
@@ -52,7 +52,7 @@ rather than inferred from a dependency two hops away. So the A2A classes are on 
 endpoint is served: serving is gated on `smith.a2a.enabled` ([[a2a-endpoint]]), and with no flag set the
 runtime's A2A beans contribute no controller and no mapping. What keeps the surface shut is that flag plus
 the runtime's `SmithA2aEnvironmentPostProcessor`, registered from the runtime's `spring.factories`, which
-excludes Embabel's own A2A auto-configuration — not the classpath, and `NoA2aEndpointTest` names that
+excludes Embabel's own A2A auto-configuration — not the classpath, and `NoA2aEndpointIT` names that
 post-processor as the reason.
 
 ## Thin controllers, cores do the work
@@ -199,7 +199,7 @@ controller behind it. `config/SpaWebConfig.java:29-46` forwards unknown paths to
 `api/` deliberately **excluded**, so a mistyped endpoint still returns a real 404 instead of the
 index page. The other half of that rule matters to a guard rather than to a user: every unmapped path
 outside `api/` answers **200** with the shell (405 to a `POST`), so a status code cannot prove an
-endpoint is absent in this application — which is why `NoA2aEndpointTest` asks whether any request
+endpoint is absent in this application — which is why `NoA2aEndpointIT` asks whether any request
 mapping is registered under `/a2a` rather than asking for a 404 ([[a2a-endpoint]]). Separately,
 `SmithStudioApplication.main` forces `spring.main.web-application-type=SERVLET`
 as a *system property*; the reason is non-obvious enough that it is documented on the storage page
@@ -230,10 +230,10 @@ that re-evaluate) return a structured `MODEL_NOT_CONFIGURED` error the UI render
 
 **Tests:** controller tests
 (`Run/Build/Source/Trace/Improve/Eval/Security/Trust/Retrieve/Remote ControllerTest`)
-with faked cores, `LoopSchedulerTest` (fresh-start quiet / start / stop), `ModelNotConfiguredTest`
+with faked cores, `LoopSchedulerTest` (fresh-start quiet / start / stop), `ModelNotConfiguredIT`
 (full app boots without an endpoint, and the model-backed run, build and extract endpoints each
 return the structured error — `ExtractController` was the last one without such a test),
 `NoDirectModelRequestTest` (no production source calls the endpoint directly),
 `ApprovalQueueConcurrencyTest` + `ApprovalQueueTest`
-(publish-failure recovery), the endpoint-gated `RestIntegrationTest`, and the front-end Vitest
+(publish-failure recovery), the endpoint-gated `RestIntegrationIT`, and the front-end Vitest
 suite.

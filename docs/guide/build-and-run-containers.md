@@ -1,29 +1,30 @@
 # Build and run the containers
 
-Build the two images, check them the way CI checks them, and run the compose stack.
+Build the images, check them the way CI checks them, and run the compose stack.
 
 Mechanism: [`../architecture/containers.md`](../architecture/containers.md) — one Maven build making
-three binaries, the packaging traps, the profile both images set, the container leg.
+four binaries, the packaging traps, the profile all three images set, the container leg.
 
 ## Prerequisites
 
 - Docker with BuildKit. The reactor compiles *inside* the image, which is the point.
-- Disk and memory: three native compiles in one build stage peak past a 16 GB runner, which is why the
+- Disk and memory: the native compiles in one build stage peak past a 16 GB runner, which is why the
   Dockerfile carries `ARG NATIVE_IMAGE_OPTIONS=-J-Xmx14g` and the CI job adds a 6 GB swapfile.
 - A model endpoint only for the demo leg. Nothing else here calls a model.
 
 ## Build
 
 ```bash
-make docker-build          # both targets, from docker/Dockerfile
+make docker-build          # the studio and runner targets, from docker/Dockerfile
 ```
 
-or directly — the second build is mostly cache hits on the first, because both targets share one build
+or directly — the second build is mostly cache hits on the first, because all targets share one build
 stage:
 
 ```bash
 docker build -f docker/Dockerfile --target studio -t embabel-smith-studio .
 docker build -f docker/Dockerfile --target runner -t embabel-smith-runner .
+docker build -f docker/Dockerfile --target a2ui -t embabel-smith-a2ui .
 ```
 
 The build context is the repository root, and `.dockerignore` there is what trims it.
@@ -45,7 +46,7 @@ skills — with a control request to a path nothing registers answering 404. Stu
 ## Run the stack
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d                    # studio :8080, runtime :18090
+docker compose -f docker/docker-compose.yml up -d                    # studio :8080, runtime :18090, surface :18029
 docker compose -f docker/docker-compose.yml up -d studio             # just the UI
 docker compose -f docker/docker-compose.yml --profile demo up --abort-on-container-exit
 docker compose -f docker/docker-compose.yml --profile storage up -d  # + Postgres
@@ -56,10 +57,11 @@ make docker-demo                                                     # the same 
 | --- | --- | --- | --- |
 | `studio` | studio | `SMITH_STUDIO_PORT`, 8080 | the UI and its REST surface |
 | `runtime` | runner, entrypoint replaced by `/opt/smith/bin/runtime` | `SMITH_RUNTIME_PORT`, 18090 → container 8080 | the A2A surface and the platform's introspection |
+| `a2ui` | a2ui | `SMITH_A2UI_PORT`, 18029 → container 8080 | the browser surface over the runtime engine, in-process |
 | `demo` | runner | — | one-shot proof: a goal over the runtime plus a skill-attached request |
 | `postgres` | `postgres:16` | — | optional, under the `storage` profile |
 
-Both long-lived services take 90 seconds of start period before their healthchecks pass, and the
+All three long-lived services take 90 seconds of start period before their healthchecks pass, and the
 runtime service gets a 35 s stop grace so an accepted run finishes instead of being SIGKILLed.
 `--abort-on-container-exit` stops the long-lived services when `demo` exits, so that leg leaves a
 verdict in the log and nothing running — for services that stay up, run `up -d` and then
@@ -101,8 +103,10 @@ docker run --rm -v "$PWD/agent-specs:/opt/smith/specs:ro" \
 - **`linux/amd64` only.** No SBOM, no attestation, no multi-architecture manifest.
 - **Not the studio's Postgres path** — storage-unbound is the state tested.
 
-The leg compiles all three binaries itself, so it is also the container's native gate: reachability
-metadata or AOT hints that go missing fail the build rather than the smoke.
+The leg compiles the binaries itself, so it is also the container's native gate: reachability
+metadata or AOT hints that go missing fail the build rather than the smoke. The `a2ui` target is not
+in the workflow's matrix yet — the Dockerfile builds and boots it inside the build stage, but the
+publish matrix and `smoke.sh` still name only the studio and runner.
 
 ## If … then …
 
@@ -122,5 +126,5 @@ metadata or AOT hints that go missing fail the build rather than the smoke.
 - **The service crash-loops on `OpenAI Custom API key required`** — an endpoint variable was passed as
   *empty* rather than left unset. An empty value binds over the image's inert placeholder; pass-through
   keys in the compose file deliberately carry no value at all.
-- **A file write fails under a read-only root filesystem** — both images run as uid 10001 and write
+- **A file write fails under a read-only root filesystem** — all three images run as uid 10001 and write
   under `/home/smith/.smith`; mount that path writable.

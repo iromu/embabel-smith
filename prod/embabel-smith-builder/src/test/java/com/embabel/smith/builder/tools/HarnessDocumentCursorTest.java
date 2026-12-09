@@ -50,10 +50,10 @@ class HarnessDocumentCursorTest {
 	/**
 	 * The pack's steps ask for the cursor and nothing that could widen it: every step
 	 * declares {@code blueprint}, the survey step also declares {@code library}, and no
-	 * step declares a name the builder cannot resolve.
-	 * {@code tools/ExposedToolGroupsTest} pins the resolvable set from a booted context;
-	 * what is new here is that a shipped step of the harness pack would fail this
-	 * module's deploy if one of its roles stopped resolving.
+	 * step declares a name the builder cannot resolve. {@code tools/ExposedToolGroupsIT}
+	 * pins the resolvable set from a booted context; what is new here is that a shipped
+	 * step of the harness pack would fail this module's deploy if one of its roles
+	 * stopped resolving.
 	 */
 	@Test
 	void theHarnessStepsDeclareTheCursorRolesAndNothingElse() throws IOException {

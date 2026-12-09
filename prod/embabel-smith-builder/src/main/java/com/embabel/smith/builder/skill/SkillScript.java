@@ -18,9 +18,9 @@ import java.util.regex.Pattern;
  *
  * <p>
  * JavaScript only, because that is the language the builder's script engine implements
- * ({@code skill/script/GraalJsSkillScriptExecutionEngine} serves
- * {@code ScriptLanguage.JAVASCRIPT} and lets any other language fall through). A script
- * the reader cannot run is not a script the builder should be publishing.
+ * ({@code GraalJsSkillScriptExecutionEngine} in {@code embabel-smith-skill-scripts}
+ * serves {@code ScriptLanguage.JAVASCRIPT} and lets any other language fall through). A
+ * script the reader cannot run is not a script the builder should be publishing.
  *
  * @param path the path inside the skill folder, always {@code scripts/<name>.js}.
  * @param content the JavaScript source, written verbatim.

@@ -1,0 +1,20 @@
+stepType: action
+name: formulateMeetingStrategy
+description: "Develop the strategic talking points, questions and discussion angles for the meeting"
+inputTypeNames:
+  - Meeting
+  - Participants
+  - IndustryAnalysis
+outputTypeName: MeetingStrategy
+prompt: |
+  Develop strategic talking points, questions, and discussion angles for the
+  meeting based on the research and industry analysis conducted.
+
+  Participants: {{participants.profiles}}
+
+  Meeting:
+  Context: {{meeting.context}}
+  Objective: {{meeting.objective}}
+
+  Industry analysis:
+  {{industryAnalysis.analysis}}

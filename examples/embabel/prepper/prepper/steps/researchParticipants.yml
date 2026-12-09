@@ -1,0 +1,29 @@
+stepType: action
+name: researchParticipants
+description: "Research every participant and the companies they belong to"
+inputTypeNames:
+  - Meeting
+outputTypeName: Participants
+references:
+  - web-search
+  - wikipedia
+  - linkedin
+prompt: |
+  Conduct comprehensive research on each individual and company involved in
+  the upcoming meeting. Gather information on recent news, achievements,
+  professional background, and any relevant business activities. Do your
+  best to populate email address.
+
+  The web-search, wikipedia and linkedin skills are how you look things up.
+  Call their script tools when they are offered; a script that reports a
+  missing credential or no network is a fact to record for that participant,
+  not a reason to stop the research. When no script tool is offered at all,
+  say so and report what you gathered by other means.
+
+  For each participant, report their name, their email address where you
+  found one, and a writeup of what you found.
+
+  Meeting:
+  Context: {{meeting.context}}
+  Objective: {{meeting.objective}}
+  Participants: {{meeting.participants}}

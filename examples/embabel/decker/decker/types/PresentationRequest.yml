@@ -1,0 +1,29 @@
+name: PresentationRequest
+description: "The request for the presentation: the brief, the presenter and the deck's shape"
+ownProperties:
+  - name: slideCount
+    type: integer
+    description: "How many slides the deck should be"
+  - name: presenterBio
+    type: string
+    description: "The bio of the presenter"
+  - name: brief
+    type: string
+    description: "The content of the presentation. Can be short or detailed"
+  - name: researchReportMaxWords
+    type: integer
+    description: "The maximum words in a research report, excluding links"
+  - name: outputFile
+    type: string
+    description: "The file the deck markdown is written to"
+  - name: header
+    type: string
+    description: "The MARP header elements that start the deck"
+  - name: images
+    type: string
+    description: "The suggested images, one per line: the name, the url and when to use it"
+  - name: autoIllustrate
+    type: boolean
+    description: "Ask the LLM to provide illustrations. Not yet dependable"
+parents: []
+creationPermitted: true

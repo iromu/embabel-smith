@@ -1238,7 +1238,7 @@
       "allDeclaredConstructors": true
     },
     {
-      "type": "com.embabel.smith.runtime.LiveRunIntegrationTest",
+      "type": "com.embabel.smith.runtime.LiveRunIntegrationIT",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
       "allDeclaredConstructors": true
@@ -5204,7 +5204,7 @@
       ]
     },
     {
-      "type": "com.embabel.smith.runtime.core.RuntimeCoreTest",
+      "type": "com.embabel.smith.runtime.core.RuntimeCoreIT",
       "methods": [
         {
           "name": "<init>",
@@ -5308,7 +5308,7 @@
       ]
     },
     {
-      "type": "com.embabel.smith.runtime.AgentSpecRunServiceTest",
+      "type": "com.embabel.smith.runtime.AgentSpecRunServiceIT",
       "methods": [
         {
           "name": "<init>",
@@ -5346,7 +5346,7 @@
       ]
     },
     {
-      "type": "com.embabel.smith.runtime.trace.TraceRecorderTest",
+      "type": "com.embabel.smith.runtime.trace.TraceRecorderIT",
       "methods": [
         {
           "name": "<init>",
@@ -13510,7 +13510,7 @@
       "glob": "com/embabel/smith/runtime/AgentSpecRunService.class"
     },
     {
-      "glob": "com/embabel/smith/runtime/AgentSpecRunServiceTest-context.xml"
+      "glob": "com/embabel/smith/runtime/AgentSpecRunServiceIT-context.xml"
     },
     {
       "glob": "com/embabel/smith/runtime/AgentSpecRunServiceTestContext.groovy"
@@ -13525,7 +13525,7 @@
       "glob": "com/embabel/smith/runtime/core/LifecycleSidecar.class"
     },
     {
-      "glob": "com/embabel/smith/runtime/core/RuntimeCoreTest-context.xml"
+      "glob": "com/embabel/smith/runtime/core/RuntimeCoreIT-context.xml"
     },
     {
       "glob": "com/embabel/smith/runtime/core/RuntimeCoreTestContext.groovy"
@@ -13540,7 +13540,7 @@
       "glob": "com/embabel/smith/runtime/trace"
     },
     {
-      "glob": "com/embabel/smith/runtime/trace/TraceRecorderTest-context.xml"
+      "glob": "com/embabel/smith/runtime/trace/TraceRecorderIT-context.xml"
     },
     {
       "glob": "com/embabel/smith/runtime/trace/TraceRecorderTestContext.groovy"

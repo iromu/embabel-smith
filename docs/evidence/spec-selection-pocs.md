@@ -19,8 +19,9 @@ route is an explicit POC-only stub. The selector mechanisms remain unwired.
 One exception to the unwired status, and it is this page's own finding acted on rather than a fourth
 POC: the *mechanism these POCs were measured against* — POC 8's index-entry shape, POC 12's lexical
 scorer, POC 18's lifecycle curation rule — was **copied** into the builder's `retrieval/` package and is
-wired behind the studio's `/retrieve` pane. Copied, not depended on: `poc/` is frozen evidence. Gap
-recorded in [`backlog.md`](backlog.md).
+wired behind the studio's `/retrieve` pane. Copied, not depended on: `poc/` is frozen evidence. The
+wiring and the one gap that remains there are recorded in [`backlog.md`](backlog.md) §Product gaps
+proven in POCs.
 
 ## The scenario, and why it is hard
 

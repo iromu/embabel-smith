@@ -11,12 +11,18 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.function.Function;
 
 import com.embabel.smith.common.model.AgentSpec;
+import com.embabel.smith.common.model.AgentsPack;
 import com.embabel.smith.studio.storage.StorageBinding;
 import com.embabel.smith.studio.storage.StorageContext;
+import com.embabel.smith.studio.storage.entity.AgentsPackEntity;
 import com.embabel.smith.studio.storage.entity.DiscoveryEntity;
 import com.embabel.smith.studio.storage.entity.PackEntity;
+import com.embabel.smith.studio.storage.entity.PackFileEntity;
+import com.embabel.smith.studio.storage.entity.PackFileEntityId;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -89,7 +95,7 @@ public class ProcessStore {
 			return List.of();
 		}
 		List<PackEntity> entities = b.tx().execute((status) -> b.packs().findAll());
-		return highestPerName(entities).stream()
+		return highestPerName(entities, PackEntity::getName, PackEntity::getVersion).stream()
 			.map((e) -> new PackRecord(e.getName(), e.getGoal(), e.getSteps(),
 					(e.getSavedAt() == null) ? "" : e.getSavedAt().toString()))
 			.sorted(Comparator.comparing(ProcessStore.PackRecord::savedAt).reversed())
@@ -111,7 +117,149 @@ public class ProcessStore {
 		if (rows.isEmpty()) {
 			return null;
 		}
-		return fromJson(highestPerName(rows).get(0).getContent());
+		return fromJson(highestPerName(rows, PackEntity::getName, PackEntity::getVersion).get(0).getContent());
+	}
+
+	/**
+	 * Replaces every file stored for a pack with the given set. This is the import path's
+	 * write: a pack's {@code skills/} files are whatever the import captured, so a
+	 * re-import replaces the previous set rather than merging into it. A pack whose files
+	 * are keyed by name keeps them across pack versions, matching
+	 * {@link #loadPack(String)}'s bare-name rule.
+	 * @param packName the pack the files belong to.
+	 * @param files the files to store, each keyed by its path within the pack.
+	 */
+	public void savePackFiles(String packName, Map<String, String> files) {
+		String name = sanitize(packName);
+		StorageBinding b = this.storage.requireMain();
+		b.tx().executeWithoutResult((status) -> {
+			List<PackFileEntity> existing = b.packFiles()
+				.findAll()
+				.stream()
+				.filter((e) -> name.equals(e.getPackName()))
+				.toList();
+			if (!existing.isEmpty()) {
+				b.packFiles().deleteAll(existing);
+			}
+			for (Map.Entry<String, String> entry : files.entrySet()) {
+				b.packFiles().save(fileRow(name, entry.getKey(), entry.getValue()));
+			}
+		});
+	}
+
+	/**
+	 * The files stored for a pack, each keyed by its path within the pack, ordered by
+	 * path. An empty map means the pack carries no stored skill files — either it was
+	 * imported without a {@code skills/} folder or none was captured.
+	 * @param packName the pack to read.
+	 * @return the pack's files, path-ordered; empty when it has none.
+	 */
+	public Map<String, String> loadPackFiles(String packName) {
+		StorageBinding b = this.storage.requireMain();
+		String name = sanitize(packName);
+		List<PackFileEntity> rows = b.tx()
+			.execute((status) -> b.packFiles().findAll().stream().filter((e) -> name.equals(e.getPackName())).toList());
+		Map<String, String> files = new TreeMap<>();
+		for (PackFileEntity row : rows) {
+			files.put(row.getPath(), row.getContent());
+		}
+		return files;
+	}
+
+	/**
+	 * Stores one file for a pack, replacing any file already stored at that path. The
+	 * editor path's write: a single file edited in the studio is saved on its own,
+	 * leaving the rest of the pack's files untouched.
+	 * @param packName the pack the file belongs to.
+	 * @param path the file's path within the pack, e.g. {@code skills/repo-map/SKILL.md}.
+	 * @param content the file's new text.
+	 */
+	public void savePackFile(String packName, String path, String content) {
+		String name = sanitize(packName);
+		StorageBinding b = this.storage.requireMain();
+		b.tx().executeWithoutResult((status) -> {
+			PackFileEntity row = b.packFiles()
+				.findById(new PackFileEntityId(name, path))
+				.orElseGet(PackFileEntity::new);
+			row.setPackName(name);
+			row.setPath(path);
+			row.setContent(content);
+			row.setUpdatedAt(Instant.now());
+			b.packFiles().save(row);
+		});
+	}
+
+	private static PackFileEntity fileRow(String packName, String path, String content) {
+		PackFileEntity e = new PackFileEntity();
+		e.setPackName(packName);
+		e.setPath(path);
+		e.setContent(content);
+		e.setUpdatedAt(Instant.now());
+		return e;
+	}
+
+	/**
+	 * Saves the agents-pack at the version its manifest declares, as the row for that
+	 * {@code (name, version)}: republishing a version updates it, a new version adds a
+	 * row. An agents-pack declaring no version is stored at
+	 * {@link PackEntity#DEFAULT_VERSION}. Its name is the manifest's {@code process} key,
+	 * sanitized exactly like a pack name.
+	 * @param pack the agents-pack to save.
+	 * @return the saved agents-pack's listing record.
+	 */
+	public AgentsPackRecord saveAgentsPack(AgentsPack pack) {
+		String name = requireAgentsPackName(pack);
+		StorageBinding b = this.storage.requireMain();
+		return b.tx().execute((status) -> {
+			AgentsPackEntity e = new AgentsPackEntity();
+			e.setName(name);
+			e.setVersion(storedAgentsPackVersion(pack));
+			e.setAgentCount(pack.agents().size());
+			e.setSavedAt(Instant.now());
+			e.setContent(toJson(pack));
+			b.agentsPacks().save(e);
+			return new AgentsPackRecord(name, e.getAgentCount(), e.getSavedAt().toString());
+		});
+	}
+
+	/**
+	 * Loads a saved agents-pack by name, resolving the name to its highest version, or
+	 * {@code null} when no such agents-pack is stored.
+	 * @param name the agents-pack name to load.
+	 * @return the stored agents-pack, or {@code null} when no such agents-pack is stored.
+	 */
+	public AgentsPack loadAgentsPack(String name) {
+		StorageBinding b = this.storage.requireMain();
+		// No derived query: the ANTLR parser a finder would need is shadowed on this
+		// classpath (see AgentsPackRepository), so the rows are fetched and narrowed
+		// here.
+		List<AgentsPackEntity> rows = b.tx()
+			.execute((
+					status) -> b.agentsPacks().findAll().stream().filter((row) -> name.equals(row.getName())).toList());
+		if (rows.isEmpty()) {
+			return null;
+		}
+		return agentsPackFromJson(
+				highestPerName(rows, AgentsPackEntity::getName, AgentsPackEntity::getVersion).get(0).getContent());
+	}
+
+	/**
+	 * The saved agents-packs, most recently saved first. A name held at several versions
+	 * is listed once, by its highest version, so the listing agrees with
+	 * {@link #loadAgentsPack(String)}.
+	 * @return the saved agents-packs.
+	 */
+	public List<AgentsPackRecord> listAgentsPacks() {
+		StorageBinding b = this.storage.main();
+		if (b == null) {
+			return List.of();
+		}
+		List<AgentsPackEntity> entities = b.tx().execute((status) -> b.agentsPacks().findAll());
+		return highestPerName(entities, AgentsPackEntity::getName, AgentsPackEntity::getVersion).stream()
+			.map((e) -> new AgentsPackRecord(e.getName(), e.getAgentCount(),
+					(e.getSavedAt() == null) ? "" : e.getSavedAt().toString()))
+			.sorted(Comparator.comparing(AgentsPackRecord::savedAt).reversed())
+			.toList();
 	}
 
 	/**
@@ -177,22 +325,42 @@ public class ProcessStore {
 		return (version == null || version.isBlank()) ? PackEntity.DEFAULT_VERSION : version;
 	}
 
-	/**
-	 * Narrows stored rows to one per pack name, keeping the highest version of each. Both
-	 * name-keyed readers go through here so the rule is not reinvented per reader.
-	 * @param rows the rows to narrow.
-	 * @return the highest-version row of each name, in first-seen order.
-	 */
-	private static List<PackEntity> highestPerName(List<PackEntity> rows) {
-		Map<String, PackEntity> highest = new LinkedHashMap<>();
-		for (PackEntity row : rows) {
-			highest.merge(row.getName(), row, ProcessStore::keepHighest);
+	private static String requireAgentsPackName(AgentsPack pack) {
+		String name = pack.process();
+		if (name == null || name.isBlank()) {
+			throw new IllegalArgumentException("The agents-pack has no name to save");
 		}
-		return new ArrayList<>(highest.values());
+		return sanitize(name);
 	}
 
-	private static PackEntity keepHighest(PackEntity kept, PackEntity candidate) {
-		return (compareVersions(kept.getVersion(), candidate.getVersion()) >= 0) ? kept : candidate;
+	/**
+	 * The version an agents-pack is stored at: the one its manifest declares, or the
+	 * default when it declares none.
+	 * @param pack the agents-pack being stored.
+	 * @return the version to key the row on.
+	 */
+	private static String storedAgentsPackVersion(AgentsPack pack) {
+		String version = pack.version();
+		return (version == null || version.isBlank()) ? PackEntity.DEFAULT_VERSION : version;
+	}
+
+	/**
+	 * Narrows stored rows to one per name, keeping the highest version of each. Every
+	 * name-keyed reader goes through here so the rule is not reinvented per reader.
+	 * @param <T> the stored row type.
+	 * @param rows the rows to narrow.
+	 * @param nameOf the row's name.
+	 * @param versionOf the row's version.
+	 * @return the highest-version row of each name, in first-seen order.
+	 */
+	private static <T> List<T> highestPerName(List<T> rows, Function<T, String> nameOf, Function<T, String> versionOf) {
+		Map<String, T> highest = new LinkedHashMap<>();
+		for (T row : rows) {
+			highest.merge(nameOf.apply(row), row,
+					(kept, candidate) -> (compareVersions(versionOf.apply(kept), versionOf.apply(candidate)) >= 0)
+							? kept : candidate);
+		}
+		return new ArrayList<>(highest.values());
 	}
 
 	/**
@@ -266,6 +434,24 @@ public class ProcessStore {
 		}
 	}
 
+	private String toJson(AgentsPack pack) {
+		try {
+			return this.json.writeValueAsString(pack);
+		}
+		catch (Exception ex) {
+			throw new IllegalStateException("Failed to serialize agents-pack: " + ex.getMessage(), ex);
+		}
+	}
+
+	private AgentsPack agentsPackFromJson(String content) {
+		try {
+			return this.json.readValue(content, AgentsPack.class);
+		}
+		catch (Exception ex) {
+			throw new IllegalStateException("Failed to deserialize stored agents-pack: " + ex.getMessage(), ex);
+		}
+	}
+
 	/**
 	 * A saved pack's listing metadata.
 	 *
@@ -275,6 +461,16 @@ public class ProcessStore {
 	 * @param savedAt the save timestamp as a string.
 	 */
 	public record PackRecord(String name, String goal, int steps, String savedAt) {
+	}
+
+	/**
+	 * A saved agents-pack's listing metadata.
+	 *
+	 * @param name the agents-pack name.
+	 * @param agentCount the number of member agents.
+	 * @param savedAt the save timestamp as a string.
+	 */
+	public record AgentsPackRecord(String name, int agentCount, String savedAt) {
 	}
 
 	/**

@@ -78,8 +78,8 @@ class RefinerTest {
 	 */
 	private static AgentSpec packAtVersion(String version) {
 		AgentSpec base = TestFixtures.pack("extract", "s2");
-		return new AgentSpec(new AgentSpecManifest("extract", version, "GOAP", "gpt-4o"), base.goal(), base.steps(),
-				base.types());
+		return new AgentSpec(new AgentSpecManifest("extract", version, "GOAP", "gpt-4o", "extract the s2 clause"),
+				base.goal(), base.steps(), base.types());
 	}
 
 	private static Refiner.Refinement refine(AgentSpec pack) {
@@ -110,6 +110,7 @@ class RefinerTest {
 		assertThat(candidate.name()).isEqualTo("extract");
 		assertThat(candidate.defaultPlanner()).isEqualTo("GOAP");
 		assertThat(candidate.defaultModel()).isEqualTo("gpt-4o");
+		assertThat(candidate.sampleInput()).isEqualTo("extract the s2 clause");
 	}
 
 	@Test

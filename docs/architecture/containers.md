@@ -1,6 +1,6 @@
 # Containers
 
-Two images, built from one Maven build. The files are in `docker/`, and `docker/README.md` is the run guide.
+Three images, built from one Maven build. The files are in `docker/`, and `docker/README.md` is the run guide.
 Commands and the pipeline's run steps:
 [`../guide/build-and-run-containers.md`](../guide/build-and-run-containers.md); ports:
 [`modules.md`](modules.md) §Ports.
@@ -8,14 +8,18 @@ Commands and the pipeline's run steps:
 ```mermaid
 flowchart LR
     subgraph BUILD["one Maven build (docker/Dockerfile, stage build)\nGraalVM native-image, -Pnative"]
-        R["reactor: smith-common + prod\nstudio, runtime, builder\nthree native binaries"]
+        R["reactor: smith-common + prod\nstudio, runtime, builder, a2ui surface\nfour native binaries"]
     end
     S["target studio\ndebian:12-slim\nbin/studio\nuid 10001, :8080"]
     X["target runner\ndebian:12-slim\nbin/runtime + bin/builder\n+ samples/agents + samples/skills"]
+    A["target a2ui\ndebian:12-slim\nbin/a2ui\nuid 10001, :8080"]
     R --> S
     R --> X
+    R --> A
     UI["browser"] --> S
+    UIA["browser"] --> A
     S --> SRC["spec source\nfolder: / git:"]
+    A --> SRC
     X -->|"boots as a service"| RS["runtime service\nbin/runtime\nPOST /a2a · :18090"]
     RS --> SRC
     X -->|"smith skill-run"| SK["published skill directory"]
@@ -24,7 +28,7 @@ flowchart LR
     X -.-> DEMO
 ```
 
-## The two images
+## The three images
 
 **studio** runs `com.embabel.smith.studio.SmithStudioApplication` and serves the UI plus its REST routes on
 `SERVER_PORT` (8080).
@@ -47,19 +51,30 @@ flowchart LR
   as a long-lived service with its own published host port — so the proof exercises the surface a caller uses,
   not a route only the image could reach.
 
-Both run as uid 10001 and write under `/home/smith/.smith` — traces, storage settings, the git source cache —
+**a2ui** runs `com.embabel.smith.a2ui.A2uiSurfaceApplication` and serves the one browser surface that renders
+a run of any installed pack, over the engine it runs in-process.
+
+- It needs nothing to boot either: its `application.yml` carries the same inert placeholders, and its own
+  `/api/status` answers 200 with or without a model endpoint, naming whether the configured spec source
+  reads. A run needs the endpoint the runtime's needs.
+- `SMITH_A2UI_SOURCE` names the spec source and `SMITH_A2UI_TRUST_TIER` the tier every run executes under;
+  the tier defaults to HIGH because the gate is source-wide — a source holding the `shell-runner` pack
+  blocks every run in it at standard.
+
+All three run as uid 10001 and write under `/home/smith/.smith` — traces, storage settings, the git source cache —
 so a read-only root filesystem needs that path mounted writable.
 
-## How one build makes both
+## How one build makes all three
 
 Every process an image runs is a GraalVM native image, compiled by the same `-Pnative` profile `make native`
-uses. One reactor invocation produces three binaries — `smith-studio` from `prod/embabel-smith-studio`,
-`smith-runtime` from `prod/embabel-smith-runtime`, `smith` from `prod/embabel-smith-builder` — and the two
-final stages divide them: the studio image carries `/opt/smith/bin/studio`; the runner carries
-`/opt/smith/bin/runtime` and `/opt/smith/bin/builder`.
+uses. One reactor invocation produces four binaries — `smith-studio` from `prod/embabel-smith-studio`,
+`smith-runtime` from `prod/embabel-smith-runtime`, `smith` from `prod/embabel-smith-builder` and
+`smith-runtime-a2ui` from `prod/embabel-smith-runtime-a2ui` — and the three final stages divide them: the
+studio image carries `/opt/smith/bin/studio`; the runner carries `/opt/smith/bin/runtime` and
+`/opt/smith/bin/builder`; the a2ui image carries `/opt/smith/bin/a2ui`.
 
-- Both final stages are `debian:12-slim`, and the only package either installs is `curl`, for the healthcheck.
-- There is no JVM in either image: no `java`, no `CLASSPATH`, no `JAVA_OPTS`. A native program sizes its own
+- All three final stages are `debian:12-slim`, and the only package any of them installs is `curl`, for the healthcheck.
+- There is no JVM in any image: no `java`, no `CLASSPATH`, no `JAVA_OPTS`. A native program sizes its own
   memory from the container's cgroup and reads a `-XX:` flag handed to it as a program argument it does not
   understand.
 - A module joins that build only if its own pom declares the profile's three executions — Boot's
@@ -67,7 +82,7 @@ final stages divide them: the studio image carries `/opt/smith/bin/studio`; the 
   `native-maven-plugin:compile-no-fork` at `package`. The builder has carried the opt-in since `make native`
   existed; the mechanics, including the two hint directories under `META-INF/native-image/` and how they grow
   by failure rather than by guesswork, are in [`builder.md`](builder.md) §Native binary.
-- The root profile supplies what is common to all three — the GraalVM reachability-metadata repository and
+- The root profile supplies what is common to all four — the GraalVM reachability-metadata repository and
   `--no-fallback` — so an application that static analysis cannot close fails the build instead of shipping a
   fallback.
 - The compiler is downloaded because there is nothing to inherit from: `ghcr.io/graalvm/jdk-community:25`
@@ -141,17 +156,17 @@ Three consequences of compiling rather than packaging:
   a development surface, widened to a port anyone on the network can open — [`runtime.md`](runtime.md) §A2A
   surface keeps that posture and the deviations.
 
-## The profile both images set
+## The profile all three images set
 
-Both set `SPRING_PROFILES_ACTIVE=container` — a profile name with no config file anywhere in the repository.
+All three set `SPRING_PROFILES_ACTIVE=container` — a profile name with no config file anywhere in the repository.
 
 - The studio's *default* profile is `local`, and `application-local.sample.yaml` turns on
   `spring.docker.compose` against the repo-relative path `./docker/docker-compose-infra.yml`. That path is not
   inside an image, and a container starting a container is not what anyone wants.
 - Setting it to `local` inside a container asks the studio to run Compose; the base config keeps
   `required: false`, so the attempt is survivable rather than fatal.
-- The runner image carries the same setting although nothing in the runtime's own configuration names a
-  Compose file — for that process the value is symmetry rather than a fix.
+- The runner and a2ui images carry the same setting although neither module's own configuration names a
+  Compose file — for those processes the value is symmetry rather than a fix.
 
 ## Spec sources from a container
 
@@ -180,11 +195,13 @@ Sources are named by the same `folder:` / `git:` grammar the studio's own parser
 
 ## The container leg
 
-`.github/workflows/docker.yml` builds both targets with BuildKit cache scopes that each build reads both of —
-a `type=gha` cache is addressed by scope and the two targets share one build stage, so a build restricted to
-its own scope would rebuild the reactor — then runs `docker/smoke.sh`, scans the images with Trivy, and
-publishes `ghcr.io/<owner>/embabel-smith-{studio,runner}` on a push to `main`, the repository's default
-branch, or a `v*` tag. Pull requests build and smoke-test and do not publish.
+`.github/workflows/docker.yml` builds the studio and runner targets with BuildKit cache scopes that each
+build reads both of — a `type=gha` cache is addressed by scope and the targets share one build stage, so a
+build restricted to its own scope would rebuild the reactor — then runs `docker/smoke.sh`, scans the images
+with Trivy, and publishes `ghcr.io/<owner>/embabel-smith-{studio,runner}` on a push to `main`, the
+repository's default branch, or a `v*` tag. Pull requests build and smoke-test and do not publish. The
+`a2ui` target is not in the workflow's matrix yet: the Dockerfile builds and boots the binary inside the
+build stage, but the publish matrix and `smoke.sh` still name only the two older images.
 
 `docker/smoke.sh` is the gate, and it is the same script a developer runs, so a green CI run means the same
 thing as a local one. It asserts:
@@ -198,21 +215,21 @@ thing as a local one. It asserts:
   native build decided to serve: a JVM test evaluates the same conditions at startup and can be green while
   the compiled artifact answers 405.
 
-The leg compiles all three binaries itself, so it is also the container's native gate: reachability metadata
+The leg compiles the binaries itself, so it is also the container's native gate: reachability metadata
 or AOT hints that go missing fail the build rather than the smoke. The gap it cannot close is a native-only
 failure that needs a model call to surface.
 
 Two settings make the compile survivable on a hosted runner, and they travel together: the workflow adds a
-6 GB swapfile before building, and the Dockerfile carries `ARG NATIVE_IMAGE_OPTIONS=-J-Xmx14g` — three native
+6 GB swapfile before building, and the Dockerfile carries `ARG NATIVE_IMAGE_OPTIONS=-J-Xmx14g` — the native
 compiles in one build stage peak past a runner's 16 GB, and a cgroup kill arrives looking like a compiler
 crash rather than an out-of-memory error. `native-image.yml` uses the same pairing for the host build at a
 lower cap: it compiles the builder and then the runtime, each at a 10 GB heap, and the studio alone exhausted
 a 10 GB heap during analysis — so the ceiling here is set by the studio rather than by either of them.
 
-Publishing rebuilds rather than re-tagging, and the studio's frontend stage runs `npm install` followed by
-`npm update` (`prod/embabel-smith-studio/pom.xml`), which resolves against the registry rather than a
-lockfile: the Java half of a pushed image is a function of the commit, and the SPA bundle is reproducible to
-the precision `npm update` allows.
+Publishing rebuilds rather than re-tagging, and the studio's frontend stage runs `npm install` against
+`package-lock.json` (`prod/embabel-smith-studio/pom.xml`) with no `npm update` step — the lockfile is the
+source of truth, and dependencies are refreshed deliberately and committed with the lock change. The Java
+half of a pushed image is a function of the commit, and the SPA bundle a function of the committed lockfile.
 
 **What a green container run does not cover:**
 
@@ -249,5 +266,5 @@ the precision `npm update` allows.
 - The 404-at-`/` clean-build failure and its fix (`generate-resources`) — a packaging bug that applied to
   every artifact built from a clean checkout; **no test pins the phase binding**, so a rebind to `compile`
   reintroduces it silently and only `docker/smoke.sh` sees the result.
-- Reproducibility of the SPA bundle — **caveat**: bounded by `npm update` resolving against the registry, not
-  a lockfile.
+- Reproducibility of the SPA bundle — `npm install` resolves against the committed `package-lock.json`,
+  and there is no `npm update` step to rewrite it between builds.

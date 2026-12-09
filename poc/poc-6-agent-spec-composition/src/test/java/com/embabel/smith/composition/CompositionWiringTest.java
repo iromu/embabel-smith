@@ -76,7 +76,9 @@ class CompositionWiringTest {
 			.filter(s -> "TopicBrief".equals(s.outputTypeName()))
 			.findFirst()
 			.orElseThrow();
-		assertThat(source.inputTypeNames()).contains(SampleAgentSpecs.USER_INPUT);
+		// The pack names the entry type by its simple name; the validator treats
+		// "UserInput" and its FQN as the same framework type.
+		assertThat(source.inputTypeNames()).contains("UserInput");
 	}
 
 	@Test

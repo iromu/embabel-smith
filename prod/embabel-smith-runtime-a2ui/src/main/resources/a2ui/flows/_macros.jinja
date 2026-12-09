@@ -1,0 +1,34 @@
+{#- Component and envelope shapes of the A2UI Basic Catalog, keyed in the order the
+    emitter's wire contract fixes. Every dynamic value passes through | json. -#}
+{%- macro create_surface(surface_id, catalog_id) -%}
+{"version": "1.0", "createSurface": {"surfaceId": {{ surface_id | json }}, "catalogId": {{ catalog_id | json }}}}
+{%- endmacro -%}
+{%- macro column(id, children) -%}
+{"id": {{ id | json }}, "component": "Column", "children": [{% for child in children %}{{ child | json }}{% if not loop.last %}, {% endif %}{% endfor %}]}
+{%- endmacro -%}
+{%- macro row(id, children) -%}
+{"id": {{ id | json }}, "component": "Row", "children": [{% for child in children %}{{ child | json }}{% if not loop.last %}, {% endif %}{% endfor %}]}
+{%- endmacro -%}
+{%- macro text(id, content) -%}
+{"id": {{ id | json }}, "component": "Text", "text": {{ content | json }}}
+{%- endmacro -%}
+{%- macro bound_text(id, path) -%}
+{"id": {{ id | json }}, "component": "Text", "text": {"@path": {{ path | json }}}}
+{%- endmacro -%}
+{%- macro list_component(id, path, template_id) -%}
+{"id": {{ id | json }}, "component": "List", "children": {"path": {{ path | json }}, "componentId": {{ template_id | json }}}}
+{%- endmacro -%}
+{%- macro card(id, child_id) -%}
+{"id": {{ id | json }}, "component": "Card", "child": {{ child_id | json }}}
+{%- endmacro -%}
+{%- macro required_condition(field) -%}
+{"@call": "required", "args": {"value": {"@path": {{ ("/form/" ~ field) | json }}}}}
+{%- endmacro -%}
+{%- macro text_field(id, label, field) -%}
+{"id": {{ id | json }}, "component": "TextField", "label": {{ label | json }}, "value": {"@path": {{ ("/form/" ~ field) | json }}}, "@checks": [{"condition": {{ required_condition(field) }}, "message": {{ (label ~ " is required") | json }}}]}
+{%- endmacro -%}
+{#- The space before the closing braces after endfor: jinjava swallows a `}` run that
+    immediately follows a block tag, so the braces need a separator to survive. -#}
+{%- macro submit_button(fields) -%}
+{"id": "submit", "component": "Button", "child": "submitLabel", "variant": "primary", "@checks": [{% for field in fields %}{"condition": {{ required_condition(field) }}}{% if not loop.last %}, {% endif %}{% endfor %}], "action": {"event": {"name": "submit", "context": { {% for field in fields %}{{ field | json }}: {"@path": {{ ("/form/" ~ field) | json }}}{% if not loop.last %}, {% endif %}{% endfor %} }}}}
+{%- endmacro -%}

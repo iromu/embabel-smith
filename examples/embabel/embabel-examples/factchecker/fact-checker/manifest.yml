@@ -1,0 +1,4 @@
+name: fact-checker
+version: 1.0.0
+defaultPlanner: GOAP
+sampleInput: "The Great Wall of China is visible from the Moon with the naked eye, and the Eiffel Tower grows 15 cm taller in summer."

@@ -10,6 +10,8 @@ import com.embabel.smith.common.model.DynamicTypeDef;
 import com.embabel.smith.common.model.GoalStepSpec;
 import com.embabel.smith.common.model.AgentSpec;
 import com.embabel.smith.common.model.AgentSpecManifest;
+import com.embabel.smith.common.model.AgentsPack;
+import com.embabel.smith.common.model.AgentsPackManifest;
 import com.embabel.smith.runtime.trace.JsonlTraceStore;
 import com.embabel.smith.studio.storage.StorageContext;
 import com.embabel.smith.studio.storage.StorageSettings;
@@ -24,7 +26,9 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -188,7 +192,138 @@ class ProcessStoreTest {
 	void emptyStoreListsNoPacksAndNoDiscoveries() {
 		ProcessStore store = boundStore();
 		assertThat(store.listPacks()).isEmpty();
+		assertThat(store.listAgentsPacks()).isEmpty();
 		assertThat(store.discoveries()).isEmpty();
+	}
+
+	private AgentsPack agentsPack(String process, String version, AgentSpec... agents) {
+		List<String> memberNames = new ArrayList<>();
+		for (AgentSpec agent : agents) {
+			memberNames.add(agent.name());
+		}
+		return new AgentsPack(new AgentsPackManifest(process, version, memberNames), List.of(agents));
+	}
+
+	@Test
+	void saveAgentsPackRoundTripsWithAgentOrder() {
+		ProcessStore store = boundStore();
+		AgentsPack original = agentsPack("loan-intake", "1.0.0", pack("alpha", "alpha_goal"), pack("beta", "beta_goal"),
+				pack("gamma", "gamma_goal"));
+
+		store.saveAgentsPack(original);
+
+		AgentsPack loaded = store.loadAgentsPack("loan-intake");
+		assertThat(loaded).isNotNull();
+		assertThat(loaded.process()).isEqualTo("loan-intake");
+		assertThat(loaded.version()).isEqualTo("1.0.0");
+		assertThat(loaded.agents()).extracting(AgentSpec::name).containsExactly("alpha", "beta", "gamma");
+		assertThat(loaded.agents().get(1).step("beta_step").prompt())
+			.isEqualTo(original.agents().get(1).step("beta_step").prompt());
+	}
+
+	@Test
+	void listAgentsPacksReportsTheAgentCount() {
+		ProcessStore store = boundStore();
+		store
+			.saveAgentsPack(agentsPack("loan-intake", "1.0.0", pack("alpha", "alpha_goal"), pack("beta", "beta_goal")));
+
+		List<ProcessStore.AgentsPackRecord> records = store.listAgentsPacks();
+		assertThat(records).hasSize(1);
+		assertThat(records.get(0).name()).isEqualTo("loan-intake");
+		assertThat(records.get(0).agentCount()).isEqualTo(2);
+		assertThat(records.get(0).savedAt()).isNotBlank();
+	}
+
+	@Test
+	void highestVersionOfAnAgentsPackNameWins() {
+		ProcessStore store = boundStore();
+		// The higher version is saved first, so this also fails for an implementation
+		// that keeps the most recently saved row, and lexicographic order would rank
+		// the 1.9.0 above the 1.10.0.
+		store.saveAgentsPack(agentsPack("loan-intake", "1.10.0", pack("alpha", "alpha_goal")));
+		store.saveAgentsPack(agentsPack("loan-intake", "1.9.0", pack("beta", "beta_goal")));
+
+		AgentsPack loaded = store.loadAgentsPack("loan-intake");
+		assertThat(loaded.version()).isEqualTo("1.10.0");
+		assertThat(loaded.agents()).extracting(AgentSpec::name).containsExactly("alpha");
+		assertThat(store.listAgentsPacks()).extracting(ProcessStore.AgentsPackRecord::agentCount).containsExactly(1);
+	}
+
+	@Test
+	void loadAgentsPackReturnsNullForAnUnknownName() {
+		ProcessStore store = boundStore();
+		assertThat(store.loadAgentsPack("nope")).isNull();
+	}
+
+	@Test
+	void agentsPackDeclaringNoVersionIsStoredAtTheDefault() {
+		ProcessStore store = boundStore();
+		store.saveAgentsPack(agentsPack("gamma", "", pack("alpha", "alpha_goal")));
+
+		assertThat(store.loadAgentsPack("gamma")).isNotNull();
+	}
+
+	@Test
+	void agentsPackNameIsSanitized() {
+		ProcessStore store = boundStore();
+		store.saveAgentsPack(agentsPack("loan intake!", "1.0.0", pack("alpha", "alpha_goal")));
+
+		assertThat(store.loadAgentsPack("loan_intake_")).isNotNull();
+		assertThat(store.listAgentsPacks()).extracting(ProcessStore.AgentsPackRecord::name)
+			.containsExactly("loan_intake_");
+	}
+
+	@Test
+	void savePackFilesStoresAndLoadsThemPathOrdered() {
+		ProcessStore store = boundStore();
+		Map<String, String> files = new LinkedHashMap<>();
+		files.put("skills/b/SKILL.md", "# B");
+		files.put("skills/a/SKILL.md", "# A");
+		files.put("skills/a/scripts/run.js", "export default 1");
+
+		store.savePackFiles("alpha", files);
+
+		Map<String, String> loaded = store.loadPackFiles("alpha");
+		assertThat(loaded).containsOnlyKeys("skills/b/SKILL.md", "skills/a/SKILL.md", "skills/a/scripts/run.js");
+		// A path-ordered listing is stable regardless of insertion order.
+		assertThat(List.copyOf(loaded.keySet())).containsExactly("skills/a/SKILL.md", "skills/a/scripts/run.js",
+				"skills/b/SKILL.md");
+		assertThat(loaded.get("skills/a/scripts/run.js")).isEqualTo("export default 1");
+	}
+
+	@Test
+	void savePackFilesReplacesThePreviousSet() {
+		ProcessStore store = boundStore();
+		store.savePackFiles("alpha", Map.of("skills/old/SKILL.md", "# Old"));
+
+		// A re-import is the source of truth: the new set replaces the old, and an empty
+		// capture clears what was there rather than merging into it.
+		store.savePackFiles("alpha", Map.of("skills/new/SKILL.md", "# New"));
+		assertThat(store.loadPackFiles("alpha")).containsOnlyKeys("skills/new/SKILL.md");
+
+		store.savePackFiles("alpha", Map.of());
+		assertThat(store.loadPackFiles("alpha")).isEmpty();
+	}
+
+	@Test
+	void savePackFileUpsertsASingleFileWithoutTouchingTheRest() {
+		ProcessStore store = boundStore();
+		store.savePackFiles("alpha",
+				Map.of("skills/repo-map/SKILL.md", "# First", "skills/repo-map/scripts/lookup.js", "keep me"));
+
+		store.savePackFile("alpha", "skills/repo-map/SKILL.md", "# Edited");
+		assertThat(store.loadPackFiles("alpha").get("skills/repo-map/SKILL.md")).isEqualTo("# Edited");
+		assertThat(store.loadPackFiles("alpha").get("skills/repo-map/scripts/lookup.js")).isEqualTo("keep me");
+
+		// A path that was not stored before is added, not rejected.
+		store.savePackFile("alpha", "skills/repo-map/NOTES.md", "# Notes");
+		assertThat(store.loadPackFiles("alpha")).containsKey("skills/repo-map/NOTES.md");
+	}
+
+	@Test
+	void loadPackFilesIsEmptyForAPackWithNone() {
+		ProcessStore store = boundStore();
+		assertThat(store.loadPackFiles("no-such-pack")).isEmpty();
 	}
 
 	/** The versions stored for one pack name, read straight off the table. */

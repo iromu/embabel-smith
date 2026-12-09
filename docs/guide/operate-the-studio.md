@@ -17,7 +17,7 @@ Build the SPA into the app's `static/` directory, then run the app:
 
 ```bash
 cd prod/embabel-smith-studio/frontend && npm install && npm run build
-cd .. && mvn -pl prod/embabel-smith-studio spring-boot:run
+cd ../.. && mvn -pl prod/embabel-smith-studio spring-boot:run
 ```
 
 The Vite build emits into `src/main/resources/static`, so the app serves the UI at `/` and the API under
@@ -27,11 +27,11 @@ The Vite build emits into `src/main/resources/static`, so the app serves the UI 
 SERVER_PORT=18080 mvn -pl prod/embabel-smith-studio spring-boot:run
 ```
 
-For the hot-reload flow, run the app on 18080 (the dev server proxies `/api` there) and start Vite
-separately from `prod/embabel-smith-studio/frontend`:
+For the hot-reload flow, run the app on 18080 and start the Vite dev server with the same
+`SERVER_PORT` — its `/api` proxy follows that variable rather than assuming 8080:
 
 ```bash
-npm run dev            # http://localhost:5173
+SERVER_PORT=18080 npm run dev   # http://localhost:5173, proxying /api to 18080
 npm run typecheck      # vue-tsc --noEmit
 npm test               # vitest
 make layout-check      # the browser layout contract over five routes; BASE= defaults to :5173
@@ -46,7 +46,7 @@ port 8080 serves a stale prebuilt bundle.
 | Port | What |
 | --- | --- |
 | 8080 | the studio's default `SERVER_PORT` |
-| 18080 | the port the Vite dev server proxies `/api` to |
+| 18080 | the hot-reload flow's app port; the dev server's `/api` proxy follows its own `SERVER_PORT`, defaulting to 8080 |
 | 5173 | the Vite dev server |
 | 5433 | the development Postgres's host port |
 | 18090 | the A2A surface, when the studio is started with `SMITH_A2A_ENABLED=true` |
@@ -56,9 +56,10 @@ nothing about it, and a library must not open a port on a host that did not ask.
 
 ## The development Postgres
 
-The default profile is `local`, which turns on `spring.docker.compose` against
-`./docker/docker-compose-infra.yml`, so a plain dev run starts the database itself. Start it by hand the
-same way:
+The default profile is `local`, and the gitignored `application-local.yaml` — on a fresh clone, copy
+`application-local.sample.yaml` to it first — is what turns on `spring.docker.compose` against
+`./docker/docker-compose-infra.yml`, so with the file in place a plain dev run starts the database
+itself; without it, Boot comes up with storage unbound. Start it by hand the same way:
 
 ```bash
 docker compose -f docker/docker-compose-infra.yml up -d

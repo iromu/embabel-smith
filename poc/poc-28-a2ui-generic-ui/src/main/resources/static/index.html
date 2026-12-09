@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POC 28 — A2UI live showcase</title>
+<style>
+  /* The catalog's default sheet only defines variables and inherits the page's font stack, so a
+     host that sets nothing renders Times New Roman. Set it here, as a real host app would. */
+  :root { --a2ui-font-family-title: system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, sans-serif;
+    margin: 0;
+    padding: 32px 20px 64px;
+    background: #f4f4f5;
+    color: #18181b;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  header h1 { font-size: 22px; margin: 0 0 6px; }
+  header p { margin: 0 0 24px; color: #52525b; font-size: 14px; line-height: 1.5; max-width: 70ch; }
+  .panel {
+    background: var(--a2ui-color-surface, #fff);
+    border: 1px solid #e4e4e7;
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    margin-bottom: 22px;
+  }
+  .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #71717a; margin: 0 0 14px; }
+  .panel .hint { font-size: 12px; color: #a1a1aa; margin: 0 0 14px; }
+  #result:empty, #platform:empty { display: none; }
+  .platform-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .platform-grid .stat { background: #fafafa; border: 1px solid #e4e4e7; border-radius: 8px; padding: 12px; }
+  .platform-grid .stat b { display: block; font-size: 20px; }
+  .platform-grid .stat span { font-size: 12px; color: #71717a; }
+  .models { margin-top: 12px; font-size: 13px; color: #3f3f46; }
+  code { font-family: ui-monospace, monospace; font-size: 12px; background: #f4f4f5; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>POC 28 — A2UI live showcase</h1>
+    <p>
+      Every surface here is composed by a deterministic Java emitter from wire messages and rendered by
+      the unmodified official <code>@a2ui/lit@0.17.0</code> renderer. Fill in the brief below and submit:
+      the action starts a new run and its result renders back into the page.
+    </p>
+  </header>
+
+  <section class="panel">
+    <h2>Catalog showcase</h2>
+    <div id="surface"></div>
+  </section>
+
+  <section class="panel" id="result-panel">
+    <h2>Follow-up run</h2>
+    <p class="hint">Submit the brief above and the run it starts will appear here.</p>
+    <div id="result"></div>
+  </section>
+
+  <section class="panel" id="platform-panel">
+    <h2>Platform — from embabel-agent webmvc</h2>
+    <div id="platform"></div>
+  </section>
+</div>
+
+<script src="renderer-bundle.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

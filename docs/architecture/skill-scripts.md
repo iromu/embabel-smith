@@ -30,7 +30,8 @@ whose behaviour was not decided by an embedding accident.
 
 ## The surface a script is given
 
-`GraalJsSkillScriptExecutionEngine.PROLOGUE` evaluates a handful of globals into a fresh `Context`
+`GraalJsSkillScriptExecutionEngine`'s prologue — `BASE_PROLOGUE`, plus `FETCH_PROLOGUE` when the host hands
+it a non-empty allowed-domain list — evaluates a handful of globals into a fresh `Context`
 before the script body. `args` and `stdin` are bound as real guest values — a JS array, not a
 host-list proxy, so `args.join(',')` works — and the rest are defined guest-side, so the only host
 object reachable from a script is its `Bridge`.
@@ -48,11 +49,15 @@ object reachable from a script is its `Bridge`.
 
 Absent, all of it: `require`, `module`, `__dirname`, `Buffer`, `setTimeout`, `setInterval`,
 `queueMicrotask`, `performance`, `TextEncoder`, `TextDecoder`, `URL`, `URLSearchParams`,
-`structuredClone`, `AbortController`, `crypto`, `fetch`, `console.table`, `process.cwd`,
+`structuredClone`, `AbortController`, `crypto`, `console.table`, `process.cwd`,
 `process.platform`, `process.stdout`. Each is absent because the sandbox denies the capability behind
 it, not because GraalJS lacks it — the `Context` is built with `allowIO(false)`,
 `allowEnvironmentAccess(NONE)`, `allowCreateProcess(false)`, `allowCreateThread(false)`,
-`allowNativeAccess(false)`, `allowHostClassLookup(name -> false)` and `HostAccess.EXPLICIT`.
+`allowNativeAccess(false)`, `allowHostClassLookup(name -> false)` and `HostAccess.EXPLICIT`. The one
+capability the engine can add back is `fetch`, and only sandboxed: a non-empty allowed-domain list
+installs a guest-side `fetch` whose requests are refused for any host outside the list, under a per-request
+ceiling, while an empty list — what an ordinary build installs — defines no `fetch` at all, which a script
+sees as `typeof fetch !== "function"`.
 
 A script that reaches for a denied global fails with a `TypeError` naming it, which the model sees as
 tool output. No failure puts a Java stack into a prompt.
@@ -245,8 +250,9 @@ const pct = (part, whole) =>
 
 `setTimeout` and `setInterval` do not exist in an embedded `Context` — GraalVM's documented boundary
 between the `node` launcher and a Java embedding, not this engine's choice. Promises and `await` work;
-anything needing a timer queue does not. `fetch`, sockets, subprocesses and threads are denied
-outright. A script does one bounded piece of synchronous-ish work and returns; retry with backoff,
+anything needing a timer queue does not. Sockets, subprocesses and threads are denied outright, and `fetch`
+is absent unless the host installed an allowed-domain list (an ordinary build installs none). A script does
+one bounded piece of synchronous-ish work and returns; retry with backoff,
 polling and concurrency are the agent's problem.
 
 `Date.now()` exists and is the one source of nondeterminism left on the surface, and the improvement
@@ -428,7 +434,7 @@ java --class-path "$(cat /tmp/cp.txt)" Harness.java "$PWD/scripts/invoice_totals
 ```
 
 The engine arm needs no GraalVM, only the two artifacts on a classpath. A harness is fifteen lines of
-Java if it only mirrors the engine's `Context` builder and `PROLOGUE`; copy both from
+Java if it only mirrors the engine's `Context` builder and base prologue; copy both from
 `GraalJsSkillScriptExecutionEngine` rather than reinvent them, or the arm measures the harness. Compare
 stdout bytes and exit codes rather than pass/fail heuristics, because the divergences that bite —
 completion values, big integers, `Math.sumPrecise` — all show up as different bytes. Pack building:
@@ -450,12 +456,12 @@ ECMAScript, no Node API anywhere in 1 900 lines, and a `discover_assets.js` that
 
 | Thing | Where |
 | --- | --- |
-| the engine | `builder/skill/script/GraalJsSkillScriptExecutionEngine` |
-| enablement | `builder/skill/script/SkillScriptEngineConfiguration`, `smith.builder.skill-scripts.enabled`, off by default |
+| the engine | `skill/script/GraalJsSkillScriptExecutionEngine` in `prod/embabel-smith-skill-scripts` — the shared module the builder and the runtime both depend on |
+| enablement | builder: `builder/skill/script/SkillScriptEngineConfiguration`, `smith.builder.skill-scripts.enabled`, off by default; runtime: `core/ScriptEngineConfig` + `core/PackSkills`, `smith.tools.scripts.engine`, unset means `none` |
 | installed via | Embabel's `Skills.withScriptExecutionEngine(engine)` |
-| call sites | `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost` |
+| call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/PackSkills` and `core/PackReferences` over a pack's own skill folders, when `smith.tools.scripts.engine` selects one |
 | what the generator is told | `prompts/generate_skill.jinja` — the surface, *"Write plain ECMAScript against that surface: it runs in the reader's own JVM, not in Node and not in a browser"*, and the `{"path": "scripts/<name>.js"}` output contract |
-| GraalJS version | `graalvm.polyglot.version` = 25.0.2 in the builder pom; root `graalvm.version` = 25.4.4.1.1 |
+| GraalJS version | `graalvm.polyglot.version` = 25.0.2 in the `skill-scripts` module pom and the builder's; root `graalvm.version` = 25.4.4.1.1 |
 | native image | no GraalJS entry in the builder's `native-image/` config; the engine reaches a native image through the traced hints, and a script's own code is never AOT-compiled |
 | published tier | `security/AgentSpecSecurityScanner` reports `T3_PARTNER` for a skill that ships JavaScript and `T1_COMMUNITY` for the same skill scriptless |
 
@@ -474,14 +480,14 @@ enablement is pinned not to widen. Reasoning in [`trust-and-lifecycle.md`](trust
   Zulu OpenJDK 25 (a stock JDK, no GraalVM), Node v26.13.1, GraalJS `25.0.2` and `25.4.4.1.1` resolved
   from the builder's own runtime classpath.
 - The engine arm's fidelity — it reproduces `GraalJsSkillScriptExecutionEngine`'s `Context` builder,
-  `PROLOGUE`, module mode for `.mjs` and completion-value-as-exit-code. It ran through that
+  base prologue, module mode for `.mjs` and completion-value-as-exit-code. It ran through that
   reimplementation, not through `SkillRunCommand`; if the two drift, the tree wins.
 - The reference script's four scenarios — both arms, diffing stdout and exit code.
 - The CLI surface and each denial — `GraalJsSkillScriptExecutionEngineTest`
   (`givesTheScriptACliSurfaceRatherThanANodeOne` asserts `require`, `module` and `__dirname` are
   `undefined`, plus one denial per capability), `SkillScriptToolSurfaceTest`,
   `PublishedSkillScriptToolSurfaceTest`.
-- Enablement and wiring — `SkillScriptEngineBeanTest`, `SmithBuilderScriptEngineWiringTest`,
+- Enablement and wiring — `SkillScriptEngineBeanIT`, `SmithBuilderScriptEngineWiringTest`,
   `EvalRunnerScriptArmTest`.
 - `skill-card-generator`'s scripts run scriptless-clean — `SkillCardGeneratorScriptsTest`.
 - Statements about GraalJS itself — the ES2026 default and its per-version history,

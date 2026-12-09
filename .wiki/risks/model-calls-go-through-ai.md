@@ -72,7 +72,7 @@ fed them.
 The two behaviour changes are stated in `docs/architecture/model-layer.md`; the locks are here: the system prompt
 now goes through `PromptRunner.withSystemPrompt` and is skipped when blank, verified by
 `AiSpecPromptCallerTest` (`verify(runner).withSystemPrompt(...)`, and `never()` for a blank one); and no
-`prod` test asserts wire-level message text any more — `LiveBuildIntegrationTest` asserts the
+`prod` test asserts wire-level message text any more — `LiveBuildIntegrationIT` asserts the
 caller-visible outcome.
 
 ## A second interface, still one model layer

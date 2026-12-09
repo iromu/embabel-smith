@@ -10,8 +10,8 @@
 
 import { ref } from 'vue'
 
-import { getCostSettings, getStatus, listModels, listSkills, listSources, listStoredPacks, run, saveCostSettings, simulate, traces } from '../api/client'
-import type { CostSettingsSaveResponse, RunResponse, SimulateResponse, StoredPackInfo, TraceInfo } from '../api/types'
+import { getCostSettings, getStatus, listModels, listSkills, listSources, listStoredAgentsPacks, listStoredPacks, run, saveCostSettings, simulate, traces } from '../api/client'
+import type { CostSettingsSaveResponse, RunResponse, SimulateResponse, StoredAgentsPackInfo, StoredPackInfo, TraceInfo } from '../api/types'
 import type { ComposePack } from '../compose/model'
 import { state } from './useWorkspace'
 import type { QueueItem, Run, TranscriptLine } from '../workspace/model'
@@ -30,6 +30,9 @@ export const skills = ref<Array<{ name: string; description: string; scripts: nu
 
 /** Stored packs from /api/store/packs — the packs the studio can actually draw and run. */
 export const storedPacks = ref<Array<{ name: string; goal: string | null; steps: number }>>([])
+
+/** Stored agents-packs from /api/store/agents-packs — the multi-agent canvases the studio can draw. */
+export const storedAgentsPacks = ref<Array<{ name: string; agentCount: number }>>([])
 
 /** The source a run posts to /api/run; empty until a folder: or git: source is configured. */
 export const sourceUri = ref('')
@@ -227,6 +230,9 @@ export async function loadCatalog(): Promise<void> {
   } catch (e) {
     fail('catalog', e)
   }
+  // Agents-packs load on their own: a failed read — or an endpoint not deployed yet — must not
+  // blank the pack catalog beside it.
+  void loadStoredAgentsPacks()
 }
 
 /** The stored packs alone, after something just changed them — an upload, a save; not the sources. */
@@ -235,6 +241,20 @@ export async function loadStoredPacks(): Promise<void> {
     applyStoredPacks(await listStoredPacks())
   } catch (e) {
     fail('stored packs', e)
+  }
+}
+
+/**
+ * The stored agents-packs alone. An empty listing leaves the current list standing, the same rule
+ * {@link applyStoredPacks} follows: a store answering with nothing is likelier a failed read than an
+ * empty database.
+ */
+export async function loadStoredAgentsPacks(): Promise<void> {
+  try {
+    const packs = await listStoredAgentsPacks()
+    if (packs.length) storedAgentsPacks.value = packs.map((p) => ({ name: p.name, agentCount: p.agentCount }))
+  } catch (e) {
+    fail('agents-packs', e)
   }
 }
 

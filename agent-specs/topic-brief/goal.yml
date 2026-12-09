@@ -1,0 +1,5 @@
+stepType: goal
+name: topicBriefProduced
+description: "A short brief has been written for the topic a person asked about"
+outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
+export: true
