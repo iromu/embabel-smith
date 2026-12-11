@@ -50,7 +50,7 @@
         <!-- 1.1.x writes the new reachability-metadata schema, which GraalVM for JDK 25
              cannot read (no lib/svm/schemas in that distribution); 0.11.x hands the
              community hints to native-image in the form this JDK understands. -->
-        <native-maven-plugin.version>0.11.5</native-maven-plugin.version>
+        <native-maven-plugin.version>1.1.20</native-maven-plugin.version>
         <checkstyle.version>12.3.1</checkstyle.version>
         <io.spring.javaformat.version>0.0.48</io.spring.javaformat.version>
         <jacoco.version>0.8.13</jacoco.version>
