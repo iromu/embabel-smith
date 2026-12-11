@@ -5,6 +5,11 @@
 
 package org.iromu.embabel.smith.tui;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 import dev.tamboui.buffer.Buffer;
@@ -15,102 +20,150 @@ import dev.tamboui.toolkit.element.RenderContext;
 import dev.tamboui.widgets.input.TextInputState;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TuiRenderTest {
 
+	// The goldens were captured at this fixed canvas; a size change re-captures them.
+	private static final int WIDTH = 80;
+
+	private static final int HEIGHT = 24;
+
 	private static final List<TuiGoalListing.RunnableGoal> GOALS = List
 		.of(new TuiGoalListing.RunnableGoal("firstGoal", true), new TuiGoalListing.RunnableGoal("secondGoal", false));
 
-	@Test
-	void theGoalScreenRendersTheOfferedGoals() {
-		var session = sessionOver(stubRunService());
+	@Nested
+	class GoalScreen {
 
-		assertThat(renderToText(session)).contains("firstGoal").contains("secondGoal");
+		// The fixture covers both former assertions — offered goals and welcome banner —
+		// because they rendered the identical screen.
+		@Test
+		void theOfferedGoalsAndTheWelcomeBannerMatchTheGolden() throws IOException {
+			var session = sessionOver(stubRunService());
+
+			assertScreenMatchesGolden("goal-screen", session, TuiTheme.deepSpace());
+		}
+
 	}
 
-	@Test
-	void theInputScreenRendersTheGoalAndItsPrompt() {
-		var session = sessionOver(stubRunService());
-		session.openGoal();
+	@Nested
+	class InputScreen {
 
-		assertThat(renderToText(session)).contains("Goal: firstGoal").contains("Type the input this goal needs:");
+		@Test
+		void theGoalAndItsPromptMatchTheGolden() throws IOException {
+			var session = sessionOver(stubRunService());
+			session.openGoal();
+
+			assertScreenMatchesGolden("input-screen", session, TuiTheme.deepSpace());
+		}
+
+		@Test
+		void theFormErrorMatchesTheGolden() throws IOException {
+			var session = sessionOver(stubRunService());
+			session.openGoal();
+			session.submitInput("   ");
+
+			assertScreenMatchesGolden("input-error", session, TuiTheme.deepSpace());
+		}
+
 	}
 
-	@Test
-	void theInputScreenRendersTheFormErrorWhenInputIsMissing() {
-		var session = sessionOver(stubRunService());
-		session.openGoal();
-		session.submitInput("   ");
+	@Nested
+	class RunScreen {
 
-		assertThat(renderToText(session)).contains("needs input");
+		@Test
+		void theOutcomeMatchesTheGolden() throws IOException {
+			var session = sessionOver(
+					stubRunService(new AgentSpecRunService.RunResult(true, "the answer", null, null)));
+			session.openGoal();
+			session.submitInput("the input");
+			runToCompletion(session);
+
+			assertScreenMatchesGolden("run-success", session, TuiTheme.deepSpace());
+		}
+
+		@Test
+		void theFailureMatchesTheGolden() throws IOException {
+			var session = sessionOver(
+					stubRunService(new AgentSpecRunService.RunResult(false, null, "the engine blew up", null)));
+			session.openGoal();
+			session.submitInput("the input");
+			runToCompletion(session);
+
+			assertScreenMatchesGolden("run-failure", session, TuiTheme.deepSpace());
+		}
+
 	}
 
-	@Test
-	void theRunScreenRendersTheOutcome() {
-		var session = sessionOver(stubRunService(new AgentSpecRunService.RunResult(true, "the answer", null, null)));
-		session.openGoal();
-		session.submitInput("the input");
-		runToCompletion(session);
+	@Nested
+	class HistoryScreen {
 
-		assertThat(renderToText(session)).contains("firstGoal — succeeded").contains("the answer");
+		@Test
+		void theSessionRunsMatchTheGolden() throws IOException {
+			var session = sessionOver(
+					stubRunService(new AgentSpecRunService.RunResult(true, "the answer", null, null)));
+			session.openGoal();
+			session.submitInput("the input");
+			runToCompletion(session);
+			session.backToGoals();
+			session.openHistory();
+
+			assertScreenMatchesGolden("history", session, TuiTheme.deepSpace());
+		}
+
 	}
 
-	@Test
-	void theRunScreenRendersAFailureWithItsError() {
-		var session = sessionOver(
-				stubRunService(new AgentSpecRunService.RunResult(false, null, "the engine blew up", null)));
-		session.openGoal();
-		session.submitInput("the input");
-		runToCompletion(session);
+	@Nested
+	class Theme {
 
-		assertThat(renderToText(session)).contains("firstGoal — failed").contains("the engine blew up");
+		@Test
+		void aConfiguredThemeReplacesTheBannerTextAndCarriesItsPalette() throws IOException {
+			var session = sessionOver(stubRunService());
+			var theme = new TuiTheme("#ff0000", null, null, null, null, null, null, null, null, "The Forge",
+					"sparks fly");
+
+			assertScreenMatchesGolden("goal-screen-forge", session, theme);
+			// The palette is a style, not text: the fixture cannot carry it.
+			assertThat(anyCellHasForeground(renderToBuffer(session, theme), Color.hex("#ff0000")))
+				.as("the configured primary colours rendered text")
+				.isTrue();
+		}
+
+		@Test
+		void thePageColourIsPaintedOverTheFrameBelowTheScreens() {
+			var session = sessionOver(stubRunService());
+			var buffer = renderToBuffer(session, TuiTheme.deepSpace());
+
+			assertThat(buffer.get(0, HEIGHT - 1).style().bg())
+				.hasValueSatisfying(color -> assertThat(color.toRgb()).isEqualTo(Color.hex("#0a0e21").toRgb()));
+		}
+
 	}
 
-	@Test
-	void theHistoryScreenRendersTheSessionRuns() {
-		var session = sessionOver(stubRunService(new AgentSpecRunService.RunResult(true, "the answer", null, null)));
-		session.openGoal();
-		session.submitInput("the input");
-		runToCompletion(session);
-		session.backToGoals();
-		session.openHistory();
-
-		assertThat(renderToText(session)).contains("firstGoal — succeeded");
+	// The goldens hold the rendered lines with the right-hand padding stripped and
+	// trailing blank lines dropped — the repo's pre-commit hooks cannot carry either in
+	// a fixture — while the fixed canvas above still pins the frame's size.
+	private static void assertScreenMatchesGolden(String name, TuiSession session, TuiTheme theme) throws IOException {
+		assertThat(normalizedLines(session, theme)).isEqualTo(goldenLines(name));
 	}
 
-	@Test
-	void theGoalScreenWelcomesWithTheBanner() {
-		var session = sessionOver(stubRunService());
-
-		assertThat(renderToText(session)).contains("Embabel Smith")
-			.contains("the agent-spec engine, from the terminal");
+	private static List<String> goldenLines(String name) throws IOException {
+		var resource = TuiRenderTest.class.getResourceAsStream("/golden/" + name + ".txt");
+		assertThat(resource).as("the golden fixture %s.txt", name).isNotNull();
+		try (var reader = new BufferedReader(new InputStreamReader(resource, StandardCharsets.UTF_8))) {
+			return reader.lines().toList();
+		}
 	}
 
-	@Test
-	void aConfiguredThemeReplacesTheBannerTextAndCarriesItsPalette() {
-		var session = sessionOver(stubRunService());
-		var theme = new TuiTheme("#ff0000", null, null, null, null, null, null, null, null, "The Forge", "sparks fly");
-
-		assertThat(renderToText(session, theme)).contains("The Forge").contains("sparks fly");
-		assertThat(anyCellHasForeground(renderToBuffer(session, theme), Color.hex("#ff0000")))
-			.as("the configured primary colours rendered text")
-			.isTrue();
-	}
-
-	@Test
-	void thePageColourIsPaintedOverTheFrameBelowTheScreens() {
-		var session = sessionOver(stubRunService());
-		var buffer = renderToBuffer(session, TuiTheme.deepSpace());
-
-		assertThat(buffer.get(0, 23).style().bg())
-			.hasValueSatisfying(color -> assertThat(color.toRgb()).isEqualTo(Color.hex("#0a0e21").toRgb()));
-	}
-
-	private static String renderToText(TuiSession session) {
-		return renderToText(session, TuiTheme.deepSpace());
+	private static List<String> normalizedLines(TuiSession session, TuiTheme theme) {
+		var lines = new ArrayList<>(renderToText(session, theme).lines().map(String::stripTrailing).toList());
+		while (!lines.isEmpty() && lines.getLast().isEmpty()) {
+			lines.removeLast();
+		}
+		return lines;
 	}
 
 	private static String renderToText(TuiSession session, TuiTheme theme) {
@@ -126,7 +179,7 @@ class TuiRenderTest {
 	}
 
 	private static Buffer renderToBuffer(TuiSession session, TuiTheme theme) {
-		var buffer = Buffer.empty(new Rect(0, 0, 80, 24));
+		var buffer = Buffer.empty(new Rect(0, 0, WIDTH, HEIGHT));
 		var frame = Frame.forTesting(buffer);
 		TuiSurface.render(session, new TextInputState(), theme).render(frame, frame.area(), RenderContext.empty());
 		return buffer;

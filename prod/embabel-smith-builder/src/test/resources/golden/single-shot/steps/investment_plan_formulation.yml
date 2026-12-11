@@ -1,0 +1,17 @@
+---
+stepType: "action"
+name: "investment_plan_formulation"
+description: "Weighs the research debate and issues a structured investment plan with\
+  \ a five-level recommendation."
+inputTypeNames:
+- "ResearchDebateRecord"
+outputTypeName: "InvestmentPlan"
+prompt: "You are the Research Manager. Based on the Research Debate Record ({{researchDebateRecord}}),\
+  \ weigh the bull and bear arguments. Issue a structured investment plan that includes\
+  \ a five-level recommendation (Buy, Overweight, Hold, Underweight, Sell), a rationale\
+  \ explaining why one side is stronger, and concrete strategic actions. Commit to\
+  \ the stronger side; use Hold only if evidence is balanced or too thin."
+pre: []
+post: []
+toolGroups: []
+references: []

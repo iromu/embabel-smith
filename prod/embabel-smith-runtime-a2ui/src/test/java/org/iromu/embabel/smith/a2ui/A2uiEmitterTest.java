@@ -5,6 +5,7 @@
 
 package org.iromu.embabel.smith.a2ui;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -179,6 +180,19 @@ class A2uiEmitterTest {
 		return items;
 	}
 
+	// The emitter is deterministic (see the Determinism nested class), so the golden
+	// comparison is byte-for-byte, pinning key order alongside the structure.
+	private static void assertMatchesGolden(String name, ArrayNode messages) throws Exception {
+		var resource = A2uiEmitterTest.class.getResourceAsStream("/golden/" + name + ".json");
+		assertThat(resource).as("the golden rendering '%s' exists", name).isNotNull();
+		try (var stream = resource) {
+			var golden = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+			assertThat(MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(messages) + "\n")
+				.as("the %s flow's rendering is byte-identical to its golden", name)
+				.isEqualTo(golden);
+		}
+	}
+
 	// --- the flows every test exercises ------------------------------------------
 
 	private static List<ArrayNode> everyFlow() {
@@ -238,51 +252,28 @@ class A2uiEmitterTest {
 		}
 
 		@Test
-		void aSuccessfulRunRendersGoalStepsWithDurationAndOutput() {
-			var emitted = emitFallback(success("run-ok"), MAPPER.valueToTree("the brief"));
-			var components = emitted.get(1).get("updateComponents").get("components");
-			assertThat(componentIds(components)).contains("goal", "steps", "output").doesNotContain("reason");
-			var dataModel = emitted.get(2).get("updateDataModel").get("value");
-			assertThat(dataModel.get("goal").asText()).isEqualTo("explainerComplete");
-			var step = dataModel.get("steps").get(0);
-			assertThat(step.get("name").asText()).isEqualTo("writeExplainer");
-			assertThat(step.get("status").asText()).isEqualTo("completed");
-			assertThat(step.get("durationMs").asLong()).isEqualTo(10L);
-			assertThat(dataModel.get("output").asText()).isEqualTo("the brief");
-			assertThat(dataModel.has("error")).isFalse();
+		void aSuccessfulRunMatchesItsGoldenRendering() throws Exception {
+			assertMatchesGolden("default-success",
+					emitFallback(success("run-golden-success"), MAPPER.valueToTree("the brief")));
 		}
 
 		@Test
-		void aMidRunFailureRendersTheStepsThatRanAndTheReason() {
-			var emitted = emitFallback(midRunFailure("run-fail"), null);
-			var components = emitted.get(1).get("updateComponents").get("components");
-			assertThat(componentIds(components)).contains("reasonLabel", "reason");
-			var dataModel = emitted.get(2).get("updateDataModel").get("value");
-			assertThat(dataModel.get("steps")).hasSize(2);
-			assertThat(dataModel.get("steps").get(1).get("status").asText()).isEqualTo("failed");
-			assertThat(dataModel.get("error").asText()).isEqualTo("reviewBrief failed: the model refused");
+		void aMidRunFailureMatchesItsGoldenRendering() throws Exception {
+			assertMatchesGolden("default-mid-run-failure", emitFallback(midRunFailure("run-golden-failure"), null));
 		}
 
 		@Test
-		void aTierBlockRendersItsReason() {
+		void aTierBlockMatchesItsGoldenRendering() throws Exception {
 			var record = blocked("run-tier-block", new TraceRecord.PackRef("explainer", "hash-explainer"),
 					"explainerComplete", TIER_BLOCK);
-			var emitted = emitFallback(record, null);
-			var components = emitted.get(1).get("updateComponents").get("components");
-			assertThat(componentIds(components)).contains("reasonLabel", "reason");
-			var dataModel = emitted.get(2).get("updateDataModel").get("value");
-			assertThat(dataModel.get("error").asText()).isEqualTo(TIER_BLOCK);
+			assertMatchesGolden("default-tier-block", emitFallback(record, null));
 		}
 
 		@Test
-		void aLifecycleBlockRendersItsReason() {
+		void aLifecycleBlockMatchesItsGoldenRendering() throws Exception {
 			// The retired pack was never ingested, so the record carries no pack at all.
 			var record = blocked("run-lifecycle-block", null, "explainDone", LIFECYCLE_BLOCK);
-			var emitted = emitFallback(record, null);
-			var components = emitted.get(1).get("updateComponents").get("components");
-			assertThat(componentIds(components)).contains("reasonLabel", "reason");
-			var dataModel = emitted.get(2).get("updateDataModel").get("value");
-			assertThat(dataModel.get("error").asText()).isEqualTo(LIFECYCLE_BLOCK);
+			assertMatchesGolden("default-lifecycle-block", emitFallback(record, null));
 		}
 
 		@Test
@@ -295,15 +286,10 @@ class A2uiEmitterTest {
 		}
 
 		@Test
-		void aNoGoalRunStatesItsOutcomeRatherThanAnEmptyResult() {
+		void aNoGoalRunMatchesItsGoldenRendering() throws Exception {
 			var record = blocked("run-no-goal", null, "missingGoal",
 					"No goal named 'missingGoal' is exported by any " + "installed pack.");
-			var emitted = emitFallback(record, null);
-			var components = emitted.get(1).get("updateComponents").get("components");
-			assertThat(componentIds(components)).contains("reasonLabel", "reason");
-			var dataModel = emitted.get(2).get("updateDataModel").get("value");
-			assertThat(dataModel.get("steps")).isEmpty();
-			assertThat(dataModel.get("error").asText()).contains("No goal named");
+			assertMatchesGolden("default-no-goal", emitFallback(record, null));
 		}
 
 	}
@@ -332,16 +318,9 @@ class A2uiEmitterTest {
 		}
 
 		@Test
-		void theListFlowBindsOneTemplateToTheGoalOutputArray() {
-			var emitted = new A2uiEmitter().emit(success("run-list"),
-					new Presentation("list", Map.of("title", "Title", "body", "Body")), listOutput());
-			var components = emitted.get(1).get("updateComponents").get("components");
-			var list = componentById(components, "itemsList");
-			assertThat(list.get("component").asText()).isEqualTo("List");
-			assertThat(list.get("children").get("path").asText()).isEqualTo("/items");
-			assertThat(list.get("children").get("componentId").asText()).isEqualTo("itemRow");
-			var dataModel = emitted.get(2).get("updateDataModel").get("value");
-			assertThat(dataModel.get("items")).hasSize(2);
+		void theListFlowMatchesItsGoldenRendering() throws Exception {
+			assertMatchesGolden("list", new A2uiEmitter().emit(success("run-list"),
+					new Presentation("list", Map.of("title", "Title", "body", "Body")), listOutput()));
 		}
 
 		@Test
@@ -353,23 +332,9 @@ class A2uiEmitterTest {
 		}
 
 		@Test
-		void theCompareFlowBindsOneCellPerBindingPerItem() {
-			var emitted = new A2uiEmitter().emit(success("r-compare-patterns"),
-					new Presentation("compare", Map.of("title", "Title", "body", "Body")), listOutput());
-			var components = emitted.get(1).get("updateComponents").get("components");
-			assertThat(componentById(components, "fieldHeader").get("text").asText()).isEqualTo("Field");
-			assertThat(componentById(components, "itemHeader_1").get("text").asText()).isEqualTo("Item 1");
-			assertThat(componentById(components, "itemHeader_2").get("text").asText()).isEqualTo("Item 2");
-			assertThat(componentById(components, "label_title").get("text").asText()).isEqualTo("Title");
-			assertThat(componentById(components, "label_body").get("text").asText()).isEqualTo("Body");
-			assertThat(componentById(components, "cell_title_1").get("text").get("@path").asText())
-				.isEqualTo("/items/0/title");
-			assertThat(componentById(components, "cell_title_2").get("text").get("@path").asText())
-				.isEqualTo("/items/1/title");
-			assertThat(componentById(components, "cell_body_1").get("text").get("@path").asText())
-				.isEqualTo("/items/0/body");
-			assertThat(componentById(components, "cell_body_2").get("text").get("@path").asText())
-				.isEqualTo("/items/1/body");
+		void theCompareFlowMatchesItsGoldenRendering() throws Exception {
+			assertMatchesGolden("compare", new A2uiEmitter().emit(success("run-compare"),
+					new Presentation("compare", Map.of("title", "Title", "body", "Body")), listOutput()));
 		}
 
 		@Test
@@ -381,78 +346,30 @@ class A2uiEmitterTest {
 		}
 
 		@Test
-		void theTimelineFlowRendersEachStepAsACardCarryingItsOutputExcerpt() {
-			var emitted = new A2uiEmitter().emit(success("r-timeline-patterns"), new Presentation("timeline", Map.of()),
-					null);
-			var components = emitted.get(1).get("updateComponents").get("components");
-			var stepCard = componentById(components, "stepCard");
-			assertThat(stepCard.get("component").asText()).isEqualTo("Card");
-			assertThat(stepCard.get("child").asText()).isEqualTo("stepBody");
-			var stepExcerpt = componentById(components, "stepExcerpt");
-			assertThat(stepExcerpt.get("component").asText()).isEqualTo("Text");
-			assertThat(stepExcerpt.get("text").get("@path").asText()).isEqualTo("outputExcerpt");
-			var dataModel = emitted.get(2).get("updateDataModel").get("value");
-			assertThat(dataModel.get("steps").get(0).get("outputExcerpt").asText()).isEqualTo("wrote");
+		void theTimelineFlowMatchesItsGoldenRendering() throws Exception {
+			assertMatchesGolden("timeline",
+					new A2uiEmitter().emit(success("run-timeline"), new Presentation("timeline", Map.of()), null));
 		}
 
 		@Test
-		void theTimelineFlowRendersTheReasonOnAFailedRun() {
-			var emitted = new A2uiEmitter().emit(midRunFailure("r-timeline-fail"),
-					new Presentation("timeline", Map.of()), null);
-			var components = emitted.get(1).get("updateComponents").get("components");
-			assertThat(componentIds(components)).contains("reasonLabel", "reason");
-			var dataModel = emitted.get(2).get("updateDataModel").get("value");
-			assertThat(dataModel.get("error").asText()).isEqualTo("reviewBrief failed: the model refused");
+		void theTimelineFlowOnAFailedRunMatchesItsGoldenRendering() throws Exception {
+			assertMatchesGolden("timeline-failed", new A2uiEmitter().emit(midRunFailure("run-timeline-fail"),
+					new Presentation("timeline", Map.of()), null));
+		}
+
+		// The declaration's binding value names the pack-declared type (TopicBrief), not
+		// a
+		// label; the golden pins the field's label derived from the binding name instead.
+		@Test
+		void theFormFlowMatchesItsGoldenRendering() throws Exception {
+			assertMatchesGolden("form", new A2uiEmitter().emit(success("run-form"),
+					new Presentation("form", Map.of("topic", "TopicBrief")), null));
 		}
 
 		@Test
-		void theFormFlowRendersAFieldPerBindingWithALocalRequiredCheck() {
-			var emitted = new A2uiEmitter().emit(success("run-form"),
-					new Presentation("form", Map.of("topic", "TopicBrief")), null);
-			var components = emitted.get(1).get("updateComponents").get("components");
-			var field = componentById(components, "field_topic");
-			assertThat(field.get("component").asText()).isEqualTo("TextField");
-			assertThat(field.get("value").get("@path").asText()).isEqualTo("/form/topic");
-			var checks = field.get("@checks");
-			assertThat(checks).hasSize(1);
-			assertThat(checks.get(0).get("condition").get("@call").asText()).isEqualTo("required");
-		}
-
-		@Test
-		void theFormFlowLabelsAFieldFromItsBindingNameNotItsType() {
-			// The declaration's binding value names the pack-declared type (TopicBrief),
-			// not
-			// a label; the field's label is derived from the binding name instead.
-			var emitted = new A2uiEmitter().emit(success("run-form"),
-					new Presentation("form", Map.of("topic", "TopicBrief")), null);
-			var components = emitted.get(1).get("updateComponents").get("components");
-			assertThat(componentById(components, "field_topic").get("label").asText()).isEqualTo("Topic");
-		}
-
-		@Test
-		void theFormFlowGatesTheSubmitButtonOnEveryRequiredField() {
-			var emitted = new A2uiEmitter().emit(success("run-form-gated"),
-					new Presentation("form", Map.of("topic", "TopicBrief", "notes", "NotesBrief")), null);
-			var components = emitted.get(1).get("updateComponents").get("components");
-			var checks = componentById(components, "submit").get("@checks");
-			assertThat(checks).hasSize(2);
-			var calls = new ArrayList<String>();
-			var paths = new ArrayList<String>();
-			for (var check : checks) {
-				calls.add(check.get("condition").get("@call").asText());
-				paths.add(check.get("condition").get("args").get("value").get("@path").asText());
-			}
-			assertThat(calls).containsOnly("required");
-			assertThat(paths).containsExactlyInAnyOrder("/form/notes", "/form/topic");
-		}
-
-		private JsonNode componentById(JsonNode components, String id) {
-			for (var component : components) {
-				if (component.get("id").asText().equals(id)) {
-					return component;
-				}
-			}
-			throw new AssertionError("no component with id " + id);
+		void theFormFlowWithTwoFieldsMatchesItsGoldenRendering() throws Exception {
+			assertMatchesGolden("form-two-fields", new A2uiEmitter().emit(success("run-form-two-fields"),
+					new Presentation("form", Map.of("topic", "TopicBrief", "notes", "NotesBrief")), null));
 		}
 
 	}

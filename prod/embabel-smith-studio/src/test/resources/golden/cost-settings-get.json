@@ -1,0 +1,6 @@
+{
+  "prices" : {
+    "Qwen-instruct" : 0.01,
+    "Qwen-thinking" : 0.004
+  }
+}

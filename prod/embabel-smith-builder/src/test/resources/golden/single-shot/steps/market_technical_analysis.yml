@@ -1,0 +1,18 @@
+---
+stepType: "action"
+name: "market_technical_analysis"
+description: "Analyzes price action and technical indicators to produce a detailed\
+  \ technical report grounded in verified data."
+inputTypeNames:
+- "UserInput"
+outputTypeName: "TechnicalReport"
+prompt: "You are the Market/Technical Analyst. Based on the user's request for {{userInput}}\
+  \ (instrument, date, and configuration), analyze the price action and technical\
+  \ indicators. Produce a detailed technical report that includes exact price levels,\
+  \ trend, momentum, volatility, and volume claims. Ensure all claims are grounded\
+  \ in the verified price snapshot available for the specified date. If data is unavailable,\
+  \ state it explicitly rather than estimating."
+pre: []
+post: []
+toolGroups: []
+references: []

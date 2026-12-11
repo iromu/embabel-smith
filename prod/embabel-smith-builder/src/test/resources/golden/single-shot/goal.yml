@@ -1,0 +1,7 @@
+---
+stepType: "goal"
+name: "final_investment_decision"
+description: "The final investment rating, executive summary, and thesis for the instrument,\
+  \ produced by the Portfolio Manager after all analysis and debate stages are complete."
+outputTypeName: "FinalDecision"
+export: true

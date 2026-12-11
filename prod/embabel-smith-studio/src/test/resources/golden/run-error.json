@@ -1,0 +1,7 @@
+{
+  "success" : false,
+  "output" : null,
+  "error" : "No model endpoint is configured, so the goal cannot be run.",
+  "errorCode" : "MODEL_NOT_CONFIGURED",
+  "runId" : null
+}

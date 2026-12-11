@@ -1,0 +1,20 @@
+---
+stepType: "action"
+name: "transaction_proposal"
+description: "Converts the investment plan into a concrete transaction proposal with\
+  \ entry, stop-loss, and sizing."
+inputTypeNames:
+- "InvestmentPlan"
+- "TechnicalReport"
+- "UserInput"
+outputTypeName: "TransactionProposal"
+prompt: "You are the Trader. Convert the Investment Plan ({{investmentPlan}}) into\
+  \ a concrete transaction proposal. Use the Technical Report ({{technicalReport}})\
+  \ to ground entry prices and stop-losses in actual price structure. Consider the\
+  \ User Input ({{userInput}}) for any provided holdings to determine position sizing.\
+  \ Propose an action (Buy, Hold, Sell), reasoning, entry price, stop-loss, and position\
+  \ size. Ensure prices are absolute values, not percentages."
+pre: []
+post: []
+toolGroups: []
+references: []

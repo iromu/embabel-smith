@@ -1,0 +1,110 @@
+[ {
+  "version" : "1.0",
+  "createSurface" : {
+    "surfaceId" : "run-timeline",
+    "catalogId" : "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  }
+}, {
+  "version" : "1.0",
+  "updateComponents" : {
+    "surfaceId" : "run-timeline",
+    "components" : [ {
+      "id" : "root",
+      "component" : "Column",
+      "children" : [ "goalLabel", "goal", "inputLabel", "input", "stepsLabel", "steps", "outputLabel", "output" ]
+    }, {
+      "id" : "goalLabel",
+      "component" : "Text",
+      "text" : "Goal"
+    }, {
+      "id" : "goal",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/goal"
+      }
+    }, {
+      "id" : "inputLabel",
+      "component" : "Text",
+      "text" : "Asked for"
+    }, {
+      "id" : "input",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/input"
+      }
+    }, {
+      "id" : "stepsLabel",
+      "component" : "Text",
+      "text" : "Timeline"
+    }, {
+      "id" : "steps",
+      "component" : "List",
+      "children" : {
+        "path" : "/steps",
+        "componentId" : "stepCard"
+      }
+    }, {
+      "id" : "stepCard",
+      "component" : "Card",
+      "child" : "stepBody"
+    }, {
+      "id" : "stepBody",
+      "component" : "Column",
+      "children" : [ "stepName", "stepMeta", "stepExcerpt" ]
+    }, {
+      "id" : "stepName",
+      "component" : "Text",
+      "text" : {
+        "@path" : "name"
+      }
+    }, {
+      "id" : "stepMeta",
+      "component" : "Row",
+      "children" : [ "stepStatus", "stepDuration" ]
+    }, {
+      "id" : "stepStatus",
+      "component" : "Text",
+      "text" : {
+        "@path" : "status"
+      }
+    }, {
+      "id" : "stepDuration",
+      "component" : "Text",
+      "text" : {
+        "@path" : "durationMs"
+      }
+    }, {
+      "id" : "stepExcerpt",
+      "component" : "Text",
+      "text" : {
+        "@path" : "outputExcerpt"
+      }
+    }, {
+      "id" : "outputLabel",
+      "component" : "Text",
+      "text" : "Output"
+    }, {
+      "id" : "output",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/output"
+      }
+    } ]
+  }
+}, {
+  "version" : "1.0",
+  "updateDataModel" : {
+    "surfaceId" : "run-timeline",
+    "value" : {
+      "goal" : "explainerComplete",
+      "input" : "input",
+      "steps" : [ {
+        "name" : "writeExplainer",
+        "status" : "completed",
+        "durationMs" : 10,
+        "outputExcerpt" : "wrote"
+      } ],
+      "output" : "excerpt"
+    }
+  }
+} ]

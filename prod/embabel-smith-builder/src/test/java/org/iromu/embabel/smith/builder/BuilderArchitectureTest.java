@@ -33,4 +33,13 @@ class BuilderArchitectureTest {
 			.check(BUILDER);
 	}
 
+	// Every model call goes through the Embabel layer (docs/architecture/model-layer.md);
+	// the
+	// bytecode check also catches a fully-qualified use, which an import-text scan
+	// misses.
+	@Test
+	void noProductionClassDependsOnTheJdkHttpClient() {
+		noClasses().should().dependOnClassesThat().resideInAnyPackage("java.net.http..").check(BUILDER);
+	}
+
 }

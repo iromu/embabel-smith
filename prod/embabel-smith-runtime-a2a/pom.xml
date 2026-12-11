@@ -121,6 +121,16 @@
             <artifactId>assertj-core</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- The shared offering-contract fixture the agreement test compares the goal
+             listing against; the version is restated because the root's managed entry is
+             keyed on the default type, and Maven matches a managed dependency on type too. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>embabel-smith-common</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
         <!-- The surface is a servlet host that boots the platform and serves /a2a and the
              platform endpoints, so the integration tests boot it with @SpringBootTest and a real
              port, which this starter brings. -->

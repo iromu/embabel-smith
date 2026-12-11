@@ -1,0 +1,9 @@
+
+ Input
+ ╭────────────────────────────────────────────────────────────────────────────╮
+ │Goal: firstGoal                                                             │
+ │Type the input this goal needs:                                             │
+ │(waiting for input)                                                         │
+ │Goal 'firstGoal' needs input — the run was not started                      │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+ Enter run · Esc back · Ctrl+C quit

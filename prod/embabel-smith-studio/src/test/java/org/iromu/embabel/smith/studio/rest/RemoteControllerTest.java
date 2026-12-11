@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.iromu.embabel.smith.common.testsupport.SidecarStub;
 import org.iromu.embabel.smith.studio.rest.dto.RemoteExecuteRequest;
 import org.junit.jupiter.api.Test;
 
@@ -61,7 +62,7 @@ class RemoteControllerTest {
 
 	@Test
 	void listsAReachableBridgeWithExactlyTheTwoActionsItAdvertises() throws Exception {
-		try (StubSidecar sidecar = StubSidecar.start()) {
+		try (SidecarStub sidecar = SidecarStub.start()) {
 			sidecar.respondToCatalog(200, TWO_ACTION_CATALOG);
 
 			JsonNode body = bridges(mvc("digest@" + sidecar.baseUrl()));
@@ -87,7 +88,7 @@ class RemoteControllerTest {
 
 	@Test
 	void reportsABridgeThatIsNotRunningInsideASuccessfulResponse() throws Exception {
-		String dead = StubSidecar.closedBaseUrl();
+		String dead = SidecarStub.closedBaseUrl();
 
 		JsonNode bridge = bridges(mvc("gone@" + dead)).path("bridges").get(0);
 
@@ -115,7 +116,7 @@ class RemoteControllerTest {
 
 	@Test
 	void reportsTheConfiguredMcpEndpointWithoutEverMakingItABridge() throws Exception {
-		try (StubSidecar sidecar = StubSidecar.start()) {
+		try (SidecarStub sidecar = SidecarStub.start()) {
 			sidecar.respondToCatalog(200, "[]");
 
 			JsonNode body = bridges(mvc("digest@" + sidecar.baseUrl(), "http://127.0.0.1:8081/mcp"));
@@ -138,7 +139,7 @@ class RemoteControllerTest {
 
 	@Test
 	void runsAnActionAndReturnsTheContentTheSidecarProduced() throws Exception {
-		try (StubSidecar sidecar = StubSidecar.start()) {
+		try (SidecarStub sidecar = SidecarStub.start()) {
 			sidecar.respondToExecute(200,
 					"{\"content\":\"Digested on the stub: 3 words, 15 chars\",\"timestamp\":\"2026-11-19T00:00:00Z\"}");
 
@@ -157,7 +158,7 @@ class RemoteControllerTest {
 
 	@Test
 	void passesThroughASidecarDeclineWithItsStatusAndItsOwnBody() throws Exception {
-		try (StubSidecar sidecar = StubSidecar.start()) {
+		try (SidecarStub sidecar = SidecarStub.start()) {
 			sidecar.respondToExecute(400, "{\"error\":\"unknown action: nope\"}");
 
 			JsonNode body = execute(mvc("digest@" + sidecar.baseUrl()),
@@ -172,7 +173,7 @@ class RemoteControllerTest {
 
 	@Test
 	void anActionAgainstABridgeThatIsNotRunningIsAStateRatherThanAServerError() throws Exception {
-		JsonNode body = execute(mvc("gone@" + StubSidecar.closedBaseUrl()),
+		JsonNode body = execute(mvc("gone@" + SidecarStub.closedBaseUrl()),
 				new RemoteExecuteRequest("gone", "remoteDigest", "text"));
 
 		assertThat(body.path("error").isNull()).isTrue();
@@ -183,7 +184,7 @@ class RemoteControllerTest {
 
 	@Test
 	void refusesABridgeConfigurationDoesNotDefineWithoutContactingAnything() throws Exception {
-		try (StubSidecar sidecar = StubSidecar.start()) {
+		try (SidecarStub sidecar = SidecarStub.start()) {
 			MockMvc mvc = mvc("digest@" + sidecar.baseUrl());
 
 			// First prove the counter counts: the configured bridge does reach the stub.
@@ -205,7 +206,7 @@ class RemoteControllerTest {
 
 	@Test
 	void refusesAnActionThatNamesNothingBeforeContactingAnything() throws Exception {
-		try (StubSidecar sidecar = StubSidecar.start()) {
+		try (SidecarStub sidecar = SidecarStub.start()) {
 			JsonNode body = execute(mvc("digest@" + sidecar.baseUrl()),
 					new RemoteExecuteRequest("digest", "  ", "text"));
 

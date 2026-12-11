@@ -1,0 +1,28 @@
+{
+  "runId": "run-1",
+  "timestamp": "2026-11-05T12:00:00Z",
+  "source": {
+    "uri": "git:example.com/repo.git@main",
+    "ref": "main",
+    "resolvedAt": "abc123"
+  },
+  "pack": {
+    "name": "explainer",
+    "contentHash": "sha256:deadbeef"
+  },
+  "goal": "explainerDone",
+  "input": "Explain how a coffee machine works",
+  "planner": "GOAP",
+  "trustTier": "standard",
+  "steps": [
+    {
+      "name": "extractTopic",
+      "status": "completed",
+      "durationMs": 1234,
+      "outputExcerpt": "excerpt"
+    }
+  ],
+  "success": true,
+  "error": null,
+  "outputExcerpt": "output excerpt"
+}

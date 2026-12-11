@@ -218,9 +218,14 @@ class TuiSessionTest {
 		return new TuiSession("folder:stub-source", TrustTier.HIGH, GOALS, new TuiRunExecutor(service));
 	}
 
-	// Bounded so a real stall fails the exit assertion instead of hanging the test.
+	// Bounded so a real stall fails the exit assertion instead of hanging the test. The
+	// bound is a wall-clock deadline, not a spin count: the run finishes on the
+	// executor's
+	// thread, and a loaded machine (a -T reactor) can starve that thread past any spin
+	// budget.
 	private static void runToCompletion(TuiSession session) {
-		for (var i = 0; (i < 10_000) && session.isRunning(); i++) {
+		var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+		while (session.isRunning() && System.nanoTime() < deadline) {
 			session.pollRun();
 			Thread.onSpinWait();
 		}

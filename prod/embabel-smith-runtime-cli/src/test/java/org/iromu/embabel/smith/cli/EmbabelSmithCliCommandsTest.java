@@ -5,7 +5,10 @@
 
 package org.iromu.embabel.smith.cli;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -34,28 +37,27 @@ class EmbabelSmithCliCommandsTest {
 	class Run {
 
 		@Test
-		void aSuccessfulRunReturnsTheGoalOutput() {
+		void aSuccessfulRunMatchesTheRunSuccessGolden() throws IOException {
 			var commands = commandsOver(stubRunService(new AtomicReference<>(),
 					new AgentSpecRunService.RunResult(true, "the answer", null, null, List.of(), null)));
 
-			assertThat(commands.run(null, null, null, null, null)).isEqualTo("the answer");
+			assertOutputMatchesGolden("run-success", commands.run(null, null, null, null, null));
 		}
 
 		@Test
-		void theIngestNotesArePrintedApartFromTheGoalOutput() {
+		void theIngestNotesMatchTheRunIngestNotesGolden() throws IOException {
 			var commands = commandsOver(stubRunService(new AtomicReference<>(), new AgentSpecRunService.RunResult(true,
 					"the answer", null, null, List.of("the pack carries scripts, not executed"), null)));
 
-			assertThat(commands.run(null, null, null, null, null))
-				.isEqualTo("the pack carries scripts, not executed\n\nthe answer");
+			assertOutputMatchesGolden("run-ingest-notes", commands.run(null, null, null, null, null));
 		}
 
 		@Test
-		void aFailedRunReturnsTheError() {
+		void aFailedRunMatchesTheRunErrorGolden() throws IOException {
 			var commands = commandsOver(stubRunService(new AtomicReference<>(),
 					new AgentSpecRunService.RunResult(false, null, "the model refused", null, List.of(), null)));
 
-			assertThat(commands.run(null, null, null, null, null)).isEqualTo("the model refused");
+			assertOutputMatchesGolden("run-error", commands.run(null, null, null, null, null));
 		}
 
 		@Test
@@ -154,6 +156,16 @@ class EmbabelSmithCliCommandsTest {
 
 	private static EmbabelSmithCliCommands commandsOver(AgentSpecRunService runService) {
 		return new EmbabelSmithCliCommands(runService, DEFAULT_SOURCE, DEFAULT_TIER);
+	}
+
+	// Line-for-line so the blank line separating the ingest notes from the goal output
+	// stays visible in the fixture.
+	private static void assertOutputMatchesGolden(String name, String actual) throws IOException {
+		var resource = EmbabelSmithCliCommandsTest.class.getResourceAsStream("/golden/" + name + ".txt");
+		assertThat(resource).as("the golden fixture %s.txt", name).isNotNull();
+		try (var reader = new BufferedReader(new InputStreamReader(resource, StandardCharsets.UTF_8))) {
+			assertThat(actual.lines().toList()).isEqualTo(reader.lines().toList());
+		}
 	}
 
 	// A stub over the run service that records the call and answers with a fixed result.

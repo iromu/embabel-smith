@@ -138,6 +138,18 @@
             <artifactId>archunit-junit5</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- The sidecar stub the remote-action contract tests speak to, shared with the
+             studio so the two cannot drift into disagreeing about the endpoints. The version
+             is restated rather than managed because the root's managed entry for this
+             artifact is keyed on the default type, and Maven matches a managed dependency on
+             its type and classifier too. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>embabel-smith-common</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

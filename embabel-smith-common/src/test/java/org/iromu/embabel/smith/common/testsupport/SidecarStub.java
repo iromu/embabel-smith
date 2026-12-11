@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.common.testsupport;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -18,16 +18,16 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 /**
- * An in-process sidecar for the Remote endpoint tests, serving the three contract
- * endpoints with responses a test sets and counting what it received. The count is the
- * point: it is how a test proves a refusal sent nothing, rather than merely asserting
- * that the response looked like a refusal.
+ * An in-process sidecar for the remote-action contract tests: it records what it received,
+ * so a test asserts the request the client actually sent, and the count proves a refusal
+ * sent nothing rather than merely that the response looked like one. Shared by the modules
+ * whose clients speak this contract, so the two cannot drift about the endpoints.
  */
-final class StubSidecar implements AutoCloseable {
+public final class SidecarStub implements AutoCloseable {
 
-	private static final String ACTIONS_PATH = "/api/v1/actions";
+	public static final String ACTIONS_PATH = "/api/v1/actions";
 
-	private static final String EXECUTE_PATH = "/api/v1/actions/execute";
+	public static final String EXECUTE_PATH = "/api/v1/actions/execute";
 
 	private final HttpServer server;
 
@@ -45,51 +45,64 @@ final class StubSidecar implements AutoCloseable {
 
 	private volatile String lastExecuteRequestBody = "";
 
-	private StubSidecar(HttpServer server) {
+	private SidecarStub(HttpServer server) {
 		this.server = server;
 	}
 
-	static StubSidecar start() throws IOException {
+	/**
+	 * Starts the stub on an ephemeral port.
+	 * @return the stub
+	 * @throws IOException when the port cannot be bound
+	 */
+	public static SidecarStub start() throws IOException {
 		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-		StubSidecar sidecar = new StubSidecar(server);
+		SidecarStub sidecar = new SidecarStub(server);
 		server.createContext("/", sidecar::route);
 		server.start();
 		return sidecar;
 	}
 
-	String baseUrl() {
+	public String baseUrl() {
 		return "http://127.0.0.1:" + this.server.getAddress().getPort();
 	}
 
-	void respondToCatalog(int status, String body) {
+	public void respondToCatalog(int status, String body) {
 		this.catalogStatus = status;
 		this.catalogBody = body;
 	}
 
-	void respondToExecute(int status, String body) {
+	public void respondToExecute(int status, String body) {
 		this.executeStatus = status;
 		this.executeBody = body;
 	}
 
-	int requestCount() {
+	/**
+	 * How many requests the stub has answered, the assertion that nothing was sent to it.
+	 */
+	public int requestCount() {
 		return this.requestCount.get();
 	}
 
-	List<String> requestLines() {
+	/**
+	 * One line per request, {@code METHOD /path}, so a test can name the endpoint it
+	 * reached.
+	 */
+	public List<String> requestLines() {
 		synchronized (this.requestLines) {
 			return List.copyOf(this.requestLines);
 		}
 	}
 
-	String lastExecuteRequestBody() {
+	public String lastExecuteRequestBody() {
 		return this.lastExecuteRequestBody;
 	}
 
 	/**
-	 * A base URL bound by nobody, so a bridge pointed at it is a process that is not
-	 * running.
+	 * A URL whose port is bound by nobody, so connecting to it is refused rather than
+	 * slow — a process that is not running.
+	 * @return a base URL that will not answer
 	 */
-	static String closedBaseUrl() throws IOException {
+	public static String closedBaseUrl() throws IOException {
 		try (ServerSocket socket = new ServerSocket(0)) {
 			return "http://127.0.0.1:" + socket.getLocalPort();
 		}
@@ -97,8 +110,8 @@ final class StubSidecar implements AutoCloseable {
 
 	private void route(HttpExchange exchange) throws IOException {
 		this.requestCount.incrementAndGet();
-		String path = exchange.getRequestURI().getPath();
 		String method = exchange.getRequestMethod();
+		String path = exchange.getRequestURI().getPath();
 		synchronized (this.requestLines) {
 			this.requestLines.add(method + " " + path);
 		}

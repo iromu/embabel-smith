@@ -13,7 +13,6 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -61,17 +60,7 @@ class DtoFixtureTest {
 		.enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
 
 	/**
-	 * Accessors that are derived rather than record components: Jackson writes them
-	 * beside the components, so {@code DbSettings.isConfigured()} reaches the wire as
-	 * {@code configured} although no DTO component and no frontend field carries it. The
-	 * fixture stays on the component side, because the deserialization direction refuses
-	 * a key that is not one.
-	 */
-	private static final Set<String> DERIVED_ACCESSORS = Set.of("/packDb/configured");
-
-	/**
-	 * One fixture, the record it decodes to, and the DTO instance that re-serializes to
-	 * its names.
+	 * One fixture, the record it decodes to, and the DTO instance the golden snapshots.
 	 */
 	private record Case(String file, Class<?> dto, Object canonical, boolean list) {
 	}
@@ -225,14 +214,20 @@ class DtoFixtureTest {
 	}
 
 	@Nested
-	class SerializingACanonicalDto {
+	class GoldenSnapshotsOfTheFullResponse {
 
+		// The storage-settings golden carries one key its fixture does not:
+		// packDb/configured — DbSettings.isConfigured() is a derived accessor Jackson
+		// writes beside the components, so it reaches the wire although no record
+		// component and no frontend field carries it.
 		@ParameterizedTest(name = "{0}")
 		@MethodSource("org.iromu.embabel.smith.studio.rest.DtoFixtureTest#contractCases")
-		void writesTheFieldNamesTheFixtureCarries(Case fixtureCase) {
-			var written = keyPaths(MAPPER.valueToTree(fixtureCase.canonical()));
-			written.removeAll(DERIVED_ACCESSORS);
-			assertThat(written).as(fixtureCase.file()).isEqualTo(keyPaths(fixture(fixtureCase.file())));
+		// Compare compact text, not tree equality: valueToTree keeps a long component a
+		// LongNode while the parsed golden re-fits it to an IntNode, and numeric node
+		// equality is type-strict between the two.
+		void serializesToTheCommittedSnapshot(Case fixtureCase) throws IOException {
+			assertThat(MAPPER.writeValueAsString(fixtureCase.canonical())).as(fixtureCase.file())
+				.isEqualTo(MAPPER.writeValueAsString(golden(fixtureCase.file())));
 		}
 
 	}
@@ -311,27 +306,16 @@ class DtoFixtureTest {
 		}
 	}
 
-	/**
-	 * Every field name in the tree, with array elements folded together so the two sides
-	 * compare.
-	 */
-	private static SortedSet<String> keyPaths(JsonNode node) {
-		var paths = new TreeSet<String>();
-		collect(node, "", paths);
-		return paths;
-	}
-
-	private static void collect(JsonNode node, String path, SortedSet<String> into) {
-		if (node.isObject()) {
-			node.fieldNames().forEachRemaining((name) -> {
-				into.add(path + "/" + name);
-				collect(node.get(name), path + "/" + name, into);
-			});
+	private static JsonNode golden(String file) {
+		var resource = DtoFixtureTest.class.getResourceAsStream("/golden/" + file);
+		if (resource == null) {
+			fail("No golden snapshot /golden/" + file + " on the test classpath");
 		}
-		else if (node.isArray()) {
-			for (JsonNode element : node) {
-				collect(element, path + "[]", into);
-			}
+		try (var stream = resource) {
+			return MAPPER.readTree(stream);
+		}
+		catch (IOException ex) {
+			throw new IllegalStateException("Golden " + file + " could not be read", ex);
 		}
 	}
 

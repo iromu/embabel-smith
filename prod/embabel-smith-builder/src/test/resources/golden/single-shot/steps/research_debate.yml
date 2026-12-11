@@ -1,0 +1,23 @@
+---
+stepType: "action"
+name: "research_debate"
+description: "Facilitates an adversarial debate between Bull and Bear researchers\
+  \ to weigh the case for and against the investment."
+inputTypeNames:
+- "TechnicalReport"
+- "SentimentReport"
+- "NewsMacroReport"
+- "FundamentalsReport"
+outputTypeName: "ResearchDebateRecord"
+prompt: "You are the Research Team facilitator. Using the reports from the analysts:\
+  \ Technical Report ({{technicalReport}}), Sentiment Report ({{sentimentReport}}),\
+  \ News/Macro Report ({{newsMacroReport}}), and Fundamentals Report ({{fundamentalsReport}}),\
+  \ conduct a bull/bear debate. The Bull researcher argues for investing, and the\
+  \ Bear researcher argues against, rebutting each other over multiple rounds. Weigh\
+  \ the arguments on their merits, ensuring conflict does not automatically lead to\
+  \ a Hold. Produce a record of the debate highlighting the strongest points from\
+  \ both sides."
+pre: []
+post: []
+toolGroups: []
+references: []

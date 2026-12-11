@@ -1,0 +1,87 @@
+[ {
+  "version" : "1.0",
+  "createSurface" : {
+    "surfaceId" : "run-compare",
+    "catalogId" : "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  }
+}, {
+  "version" : "1.0",
+  "updateComponents" : {
+    "surfaceId" : "run-compare",
+    "components" : [ {
+      "id" : "root",
+      "component" : "Column",
+      "children" : [ "headerRow", "row_body", "row_title" ]
+    }, {
+      "id" : "headerRow",
+      "component" : "Row",
+      "children" : [ "fieldHeader", "itemHeader_1", "itemHeader_2" ]
+    }, {
+      "id" : "fieldHeader",
+      "component" : "Text",
+      "text" : "Field"
+    }, {
+      "id" : "itemHeader_1",
+      "component" : "Text",
+      "text" : "Item 1"
+    }, {
+      "id" : "itemHeader_2",
+      "component" : "Text",
+      "text" : "Item 2"
+    }, {
+      "id" : "row_body",
+      "component" : "Row",
+      "children" : [ "label_body", "cell_body_1", "cell_body_2" ]
+    }, {
+      "id" : "label_body",
+      "component" : "Text",
+      "text" : "Body"
+    }, {
+      "id" : "cell_body_1",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/items/0/body"
+      }
+    }, {
+      "id" : "cell_body_2",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/items/1/body"
+      }
+    }, {
+      "id" : "row_title",
+      "component" : "Row",
+      "children" : [ "label_title", "cell_title_1", "cell_title_2" ]
+    }, {
+      "id" : "label_title",
+      "component" : "Text",
+      "text" : "Title"
+    }, {
+      "id" : "cell_title_1",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/items/0/title"
+      }
+    }, {
+      "id" : "cell_title_2",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/items/1/title"
+      }
+    } ]
+  }
+}, {
+  "version" : "1.0",
+  "updateDataModel" : {
+    "surfaceId" : "run-compare",
+    "value" : {
+      "items" : [ {
+        "title" : "First",
+        "body" : "First body"
+      }, {
+        "title" : "Second",
+        "body" : "Second body"
+      } ]
+    }
+  }
+} ]

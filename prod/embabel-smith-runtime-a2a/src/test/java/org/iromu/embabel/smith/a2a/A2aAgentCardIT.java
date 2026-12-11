@@ -14,7 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.embabel.agent.a2a.server.AgentCardHandler;
-import com.embabel.agent.core.AgentPlatform;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -47,9 +46,6 @@ class A2aAgentCardIT {
 	private int port;
 
 	@Autowired
-	private AgentPlatform platform;
-
-	@Autowired
 	private ApplicationContext context;
 
 	@DynamicPropertySource
@@ -66,25 +62,22 @@ class A2aAgentCardIT {
 			.satisfies((name) -> assertThat(name).isEqualTo("sourceDerivedAgentCardHandler"));
 	}
 
+	/**
+	 * The card's structural claims in one golden document: the goal list, the skill
+	 * shape, the protocol version and the library's defaults. Compared as trees, not
+	 * bytes: the contract is fields and values, not whitespace or key order. The
+	 * ephemeral port is the document's only non-deterministic part; both sides normalize
+	 * it to a placeholder. What the golden records is deliberate, not dropped: a no-code
+	 * goal's tags and examples are empty (they belong to @Agent on a Java class), and
+	 * protocolVersion is the library's 0.3.0 while the specification has moved to 1.0.
+	 */
 	@Test
 	@Order(1)
-	void theCardListsEveryGoalOfTheConfiguredSourceBeforeAnythingHasRun() {
-		JsonNode card = card();
+	void theCardDocumentMatchesTheGoldenFixture() throws Exception {
+		String live = cardBody().replace("127.0.0.1:" + this.port, "127.0.0.1:<port>");
+		Path golden = Path.of(A2aAgentCardIT.class.getResource("/golden/agent-card.json").toURI());
 
-		assertThat(card.path("skills")).hasSize(2);
-		assertThat(advertisedNames(card)).containsExactlyInAnyOrder("briefDone", "explainDone");
-	}
-
-	@Test
-	void theCardSkillCarriesTheGoalItAdvertises() {
-		JsonNode skill = card().path("skills").get(0);
-
-		// A no-code goal has no tags and no examples — those belong to @Agent on a Java
-		// class — so both are present and empty rather than invented.
-		assertThat(skill.path("id").asText()).isEqualTo(skill.path("name").asText());
-		assertThat(skill.path("description").asText()).isNotBlank();
-		assertThat(skill.path("tags")).isEmpty();
-		assertThat(skill.path("examples")).isEmpty();
+		assertThat(A2aClient.json(live)).as("agent-card.json").isEqualTo(A2aClient.json(Files.readString(golden)));
 	}
 
 	@Test
@@ -97,34 +90,6 @@ class A2aAgentCardIT {
 				{"jsonrpc":"2.0","id":1,"method":"tasks/get","params":{"id":"no-such-run","historyLength":0}}""");
 		assertThat(response.statusCode()).isEqualTo(200);
 		assertThat(response.body()).contains("-32001");
-	}
-
-	/**
-	 * The claims a client reads before it decides how to talk to this endpoint. Each
-	 * value is the one section 1 recorded from {@code embabel-agent-a2a:1.5.4}; only
-	 * {@code skills} is assembled by this module, and it is asserted elsewhere.
-	 */
-	@Test
-	void theCardDocumentCarriesTheProtocolVersionAndDefaultsTheLibraryIsKnownFor() {
-		JsonNode card = card();
-
-		assertThat(card.path("name").asText()).isEqualTo(this.platform.getName());
-		assertThat(card.path("version").asText()).isEqualTo("0.1.0-SNAPSHOT");
-		assertThat(card.path("documentationUrl").asText()).isEqualTo("https://embabel.com/docs");
-		assertThat(card.path("provider").path("organization").asText()).isEqualTo("Embabel");
-		assertThat(card.path("capabilities").path("streaming").asBoolean()).isTrue();
-		assertThat(card.path("capabilities").path("pushNotifications").asBoolean()).isFalse();
-		assertThat(card.path("capabilities").path("stateTransitionHistory").asBoolean()).isFalse();
-		assertThat(card.path("capabilities").path("extensions")).isEmpty();
-		assertThat(A2aClient.textList(card.path("defaultInputModes"))).containsExactly("application/json",
-				"text/plain");
-		assertThat(A2aClient.textList(card.path("defaultOutputModes"))).containsExactly("application/json",
-				"text/plain");
-		assertThat(card.path("supportsAuthenticatedExtendedCard").asBoolean()).isFalse();
-		// The claim that tells a client which protocol this endpoint speaks. Section 1
-		// recorded 0.3.0 from the card the library serves; the current specification is
-		// 1.0.
-		assertThat(card.path("protocolVersion").asText()).isEqualTo("0.3.0");
 	}
 
 	@Test
@@ -168,10 +133,14 @@ class A2aAgentCardIT {
 	}
 
 	private JsonNode card() {
+		return A2aClient.json(cardBody());
+	}
+
+	private String cardBody() {
 		HttpResponse<String> response = new A2aClient(this.port)
 			.get("/" + A2aConfiguration.ENDPOINT_PATH + "/.well-known/agent.json");
 		assertThat(response.statusCode()).isEqualTo(200);
-		return A2aClient.json(response.body());
+		return response.body();
 	}
 
 	private static Path createTempDir(String prefix) {

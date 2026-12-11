@@ -2,10 +2,19 @@
 # Stable entry points for building and checking this repo.
 # Agents: use these targets instead of inventing mvn invocations.
 
-# Prefer the Maven wrapper if present, fall back to the system Maven.
-MVN ?= $(shell test -x ./mvnw && echo ./mvnw || echo mvn)
+# Prefer the Maven wrapper if present, fall back to the system Maven. -T 1C runs
+# independent modules concurrently; the 43-module reactor is dependency-chain shaped
+# (common first, then wide siblings), so wall time is set by the longest module.
+MVN ?= $(shell test -x ./mvnw && echo ./mvnw || echo mvn) -T 1C
 MODULE ?=
 GOAL ?= compile
+
+# The three frontend trees are hashed by scripts/frontend-skip.sh; when nothing changed,
+# -Dfrontend.skip=true stops frontend-maven-plugin from paying for npm again. The bundles
+# land in src/main/resources/static (the source tree), so a skipped build serves the
+# assets the previous build left there.
+FE_FLAG := $(if $(filter skip,$(shell scripts/frontend-skip.sh check 2>/dev/null)),-Dfrontend.skip=true,)
+FE_RECORD := scripts/frontend-skip.sh record
 
 # The POC reactor sits behind the `poc` Maven profile and is OFF by default.
 # Set POC=1 to include it (`make test POC=1`); a poc/ MODULE implies it.
@@ -17,7 +26,7 @@ help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
 
 build: ## Compile the default reactor (POCs: POC=1), skip tests
-	$(MVN) $(POC_FLAG) -q compile -DskipTests
+	$(MVN) $(POC_FLAG) -q compile -DskipTests $(FE_FLAG) && $(FE_RECORD)
 
 # The split is physical, not nominal: surefire runs the *Test units (no endpoint, no model),
 # failsafe runs the *IT integration tests at the integration-test phase, and `mvn verify` runs
@@ -28,15 +37,15 @@ build: ## Compile the default reactor (POCs: POC=1), skip tests
 # bare `mvn -Plive verify` behaves exactly like `make test-live`.
 test: ## Run all offline tests — units + integration, live group excluded (POCs: POC=1)
 	@[ -f "$$HOME/.config/env/llm.env" ] && . "$$HOME/.config/env/llm.env" && export OPENAI_CUSTOM_BASE_URL OPENAI_CUSTOM_API_KEY OPENAI_CUSTOM_MODELS OPENAI_API_KEY ANTHROPIC_API_KEY EMBABEL_MODELS_DEFAULT_LLM; \
-	$(MVN) $(POC_FLAG) verify
+	$(MVN) $(POC_FLAG) verify $(FE_FLAG) && $(FE_RECORD)
 
 test-live: ## Run ONLY the live, endpoint-driven tests (needs ~/.config/env/llm.env)
 	@[ -f "$$HOME/.config/env/llm.env" ] && . "$$HOME/.config/env/llm.env" && export OPENAI_CUSTOM_BASE_URL OPENAI_CUSTOM_API_KEY OPENAI_CUSTOM_MODELS OPENAI_API_KEY ANTHROPIC_API_KEY EMBABEL_MODELS_DEFAULT_LLM; \
-	$(MVN) $(POC_FLAG) -Plive verify
+	$(MVN) $(POC_FLAG) -Plive verify $(FE_FLAG) && $(FE_RECORD)
 
 test-module: ## Test one module + its upstream deps (MODULE=prod/embabel-smith-studio)
 	@[ -f "$$HOME/.config/env/llm.env" ] && . "$$HOME/.config/env/llm.env" && export OPENAI_CUSTOM_BASE_URL OPENAI_CUSTOM_API_KEY OPENAI_CUSTOM_MODELS OPENAI_API_KEY ANTHROPIC_API_KEY EMBABEL_MODELS_DEFAULT_LLM; \
-	$(MVN) $(POC_FLAG) verify -pl $(MODULE) -am
+	$(MVN) $(POC_FLAG) verify $(FE_FLAG) -pl $(MODULE) -am && $(FE_RECORD)
 
 # Vitest is not bound to a Maven phase: -DskipTests does not skip phase-bound npm executions,
 # so a binding would run this suite inside every hermetic image build. Invoking vitest.mjs
@@ -48,7 +57,7 @@ test-frontend: ## Run the studio frontend's Vitest suite offline
 	"$$node_bin" node_modules/vitest/vitest.mjs run
 
 coverage: ## Measure per-module coverage (POCs: POC=1; reports under target/site/jacoco)
-	$(MVN) $(POC_FLAG) -Pcoverage verify
+	$(MVN) $(POC_FLAG) -Pcoverage verify $(FE_FLAG) && $(FE_RECORD)
 
 # PIT re-runs every test against mutated bytecode — far too slow to sit in `make test`. The
 # version and the JUnit 5 platform support come from the root pom's pluginManagement.
@@ -189,7 +198,7 @@ clean: ## Remove build output
 	$(MVN) $(POC_FLAG) clean
 
 install: ## Install all modules to the local repo, skip tests
-	$(MVN) $(POC_FLAG) install -DskipTests
+	$(MVN) $(POC_FLAG) install -DskipTests $(FE_FLAG) && $(FE_RECORD)
 
 setup: ## Developer setup: pre-commit hooks, project skills, OpenSpec CLI
 	./setup.sh

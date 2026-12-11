@@ -7,12 +7,13 @@ package org.iromu.embabel.smith.runtime.remote;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.iromu.embabel.smith.common.testsupport.SidecarStub;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Offline tests of the bridge client against {@link StubSidecar}, an in-process server
+ * Offline tests of the bridge client against {@link SidecarStub}, an in-process server
  * that speaks the three-endpoint contract. Every case names the response shape that
  * decides the state, because the rule under test is that reachability comes from the
  * answer and not from the absence of an exception: a 200 whose body is not a catalog is
@@ -36,13 +37,23 @@ class RemoteActionBridgeTest {
 			]
 			""".formatted(USER_INPUT, USER_INPUT);
 
-	private static RemoteActionBridge bridge(StubSidecar sidecar) {
+	private static RemoteActionBridge bridge(SidecarStub sidecar) {
 		return new RemoteActionBridge(new RemoteBridge("digest", sidecar.baseUrl()));
 	}
 
 	@Test
+	void theStubSpeaksThePathsTheClientActuallyCalls() {
+		// The stub is shared, so without this it could keep answering its own copy of the
+		// literals while the client moved: every stub-backed test would then pass against
+		// a
+		// 404 for a path production never uses.
+		assertThat(SidecarStub.ACTIONS_PATH).isEqualTo(RemoteActionBridge.ACTIONS_PATH);
+		assertThat(SidecarStub.EXECUTE_PATH).isEqualTo(RemoteActionBridge.EXECUTE_PATH);
+	}
+
+	@Test
 	void aCatalogAnswerMakesTheBridgeReachableWithExactlyTheAdvertisedActions() throws Exception {
-		try (StubSidecar sidecar = StubSidecar.start()) {
+		try (SidecarStub sidecar = SidecarStub.start()) {
 			sidecar.respondToCatalog(200, TWO_ACTION_CATALOG);
 
 			BridgeState state = bridge(sidecar).probe();
@@ -62,7 +73,7 @@ class RemoteActionBridgeTest {
 
 	@Test
 	void onlyASingleUserInputActionIsRunnableFromTheTextInputPane() throws Exception {
-		try (StubSidecar sidecar = StubSidecar.start()) {
+		try (SidecarStub sidecar = SidecarStub.start()) {
 			sidecar.respondToCatalog(200, TWO_ACTION_CATALOG);
 
 			BridgeState state = bridge(sidecar).probe();
@@ -76,7 +87,7 @@ class RemoteActionBridgeTest {
 
 	@Test
 	void anEmptyCatalogIsReachableWithNothingToOffer() throws Exception {
-		try (StubSidecar sidecar = StubSidecar.start()) {
+		try (SidecarStub sidecar = SidecarStub.start()) {
 			sidecar.respondToCatalog(200, "[]");
 
 			BridgeState state = bridge(sidecar).probe();
@@ -88,7 +99,7 @@ class RemoteActionBridgeTest {
 
 	@Test
 	void aServerErrorIsUnreachableCarryingTheStatusItAnsweredWith() throws Exception {
-		try (StubSidecar sidecar = StubSidecar.start()) {
+		try (SidecarStub sidecar = SidecarStub.start()) {
 			sidecar.respondToCatalog(500, "{\"error\":\"boom\"}");
 
 			BridgeState state = bridge(sidecar).probe();
@@ -104,7 +115,7 @@ class RemoteActionBridgeTest {
 		// The case a client decides from the exception alone gets wrong: a process is
 		// answering, so nothing throws, yet it did not serve a catalog and must not
 		// be reported as working.
-		try (StubSidecar sidecar = StubSidecar.start()) {
+		try (SidecarStub sidecar = SidecarStub.start()) {
 			sidecar.respondToCatalog(200, "{\"actions\":[{\"name\":\"remoteDigest\"}]}");
 
 			BridgeState state = bridge(sidecar).probe();
@@ -116,7 +127,7 @@ class RemoteActionBridgeTest {
 
 	@Test
 	void aRefusedConnectionIsUnreachableWithTheUrlThatWasProbed() throws Exception {
-		String dead = StubSidecar.closedBaseUrl();
+		String dead = SidecarStub.closedBaseUrl();
 
 		BridgeState state = new RemoteActionBridge(new RemoteBridge("gone", dead)).probe();
 
@@ -127,7 +138,7 @@ class RemoteActionBridgeTest {
 
 	@Test
 	void anActionRunReturnsTheContentTheSidecarProduced() throws Exception {
-		try (StubSidecar sidecar = StubSidecar.start()) {
+		try (SidecarStub sidecar = SidecarStub.start()) {
 			sidecar.respondToExecute(200,
 					"{\"content\":\"Digested on the stub: 3 words, 15 chars\",\"timestamp\":\"2026-11-19T00:00:00Z\"}");
 
@@ -147,7 +158,7 @@ class RemoteActionBridgeTest {
 
 	@Test
 	void quotesAndNewlinesInTheInputStayInsideTheContentTheyWereSentAs() throws Exception {
-		try (StubSidecar sidecar = StubSidecar.start()) {
+		try (SidecarStub sidecar = SidecarStub.start()) {
 			sidecar.respondToExecute(200, "{\"content\":\"ok\"}");
 
 			bridge(sidecar).execute("remoteDigest", "he said \"hi\"\nthen left");
@@ -161,7 +172,7 @@ class RemoteActionBridgeTest {
 
 	@Test
 	void aRefusedActionKeepsTheSidecarStatusAndBodyInsteadOfInventingAResult() throws Exception {
-		try (StubSidecar sidecar = StubSidecar.start()) {
+		try (SidecarStub sidecar = SidecarStub.start()) {
 			sidecar.respondToExecute(400, "{\"error\":\"unknown action: nope\"}");
 
 			ExecuteResult result = bridge(sidecar).execute("nope", "text");
@@ -175,7 +186,7 @@ class RemoteActionBridgeTest {
 
 	@Test
 	void anActionRunAgainstADeadBridgeIsUnreachableNotAResult() throws Exception {
-		String dead = StubSidecar.closedBaseUrl();
+		String dead = SidecarStub.closedBaseUrl();
 
 		ExecuteResult result = new RemoteActionBridge(new RemoteBridge("gone", dead)).execute("remoteDigest", "text");
 

@@ -1,0 +1,5 @@
+{
+  "ok" : false,
+  "settings" : null,
+  "error" : "'gpt-4o-mini' has no non-negative price; the studio kept its previous prices."
+}
