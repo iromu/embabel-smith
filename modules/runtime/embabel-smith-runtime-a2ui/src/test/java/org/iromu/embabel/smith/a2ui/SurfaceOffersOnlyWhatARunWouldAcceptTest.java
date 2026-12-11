@@ -65,7 +65,7 @@ class SurfaceOffersOnlyWhatARunWouldAcceptTest {
 		// arithmetic's math and shell-runner's shell travel with the rest. The catalog's
 		// folders of definitions (coding-agent/, skill-first-agent/) are not flat packs,
 		// and a folder source passes them by without a word.
-		var offered = offered(controllerOver("folder:../../agent-specs", "HIGH"));
+		var offered = offered(controllerOver("folder:../../../agent-specs", "HIGH"));
 		assertThat(offered).containsExactlyInAnyOrder("arithmeticAnswered", "cliDone", "domainAnswer",
 				"explainerComplete", "explainerDone", "topicBriefProduced", "topicExtracted");
 	}

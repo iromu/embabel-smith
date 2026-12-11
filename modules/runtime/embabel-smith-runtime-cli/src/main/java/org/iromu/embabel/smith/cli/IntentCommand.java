@@ -48,7 +48,7 @@ public class IntentCommand implements Command {
 	private final TrustTier tier;
 
 	public IntentCommand(AgentSpecRunService runService, Autonomy autonomy,
-			@Value("${embabel-smith.cli.source:folder:../../agent-specs}") String sourceUri,
+			@Value("${embabel-smith.cli.source:folder:../../../agent-specs}") String sourceUri,
 			@Value("${embabel-smith.cli.trust-tier:HIGH}") String configuredTier) {
 		this.runService = runService;
 		this.autonomy = autonomy;

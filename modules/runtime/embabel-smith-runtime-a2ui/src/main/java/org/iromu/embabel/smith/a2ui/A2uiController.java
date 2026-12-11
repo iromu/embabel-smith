@@ -62,7 +62,7 @@ public class A2uiController {
 	// The default source is relative: folder: resolves against the working directory,
 	// which is this module's.
 	public A2uiController(AgentSpecRunService runService,
-			@Value("${embabel-smith.a2ui.source:folder:../../agent-specs}") String sourceUri,
+			@Value("${embabel-smith.a2ui.source:folder:../../../agent-specs}") String sourceUri,
 			@Value("${embabel-smith.a2ui.trust-tier:HIGH}") String trustTier) {
 		this.runService = runService;
 		this.sourceUri = sourceUri;

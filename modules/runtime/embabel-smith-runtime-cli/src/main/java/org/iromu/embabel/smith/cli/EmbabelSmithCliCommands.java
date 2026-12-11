@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 public record EmbabelSmithCliCommands(AgentSpecRunService runService,
-		@Value("${embabel-smith.cli.source:folder:../../agent-specs}") String sourceUri,
+		@Value("${embabel-smith.cli.source:folder:../../../agent-specs}") String sourceUri,
 		@Value("${embabel-smith.cli.trust-tier:HIGH}") String configuredTier) {
 
 	// Stateless, so one instance serves the record's whole life.

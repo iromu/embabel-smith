@@ -40,7 +40,7 @@ class DeclaredPresentationReachesTheEmitterTest {
 			.thenReturn(new AgentSpecRunService.RunResult(true, "the brief", null, trace("run-the-declared-flow"),
 					List.of(), new Presentation("form", Map.of("topic", "TopicBrief"))));
 
-		var controller = new A2uiController(runService, "folder:../../agent-specs", "HIGH");
+		var controller = new A2uiController(runService, "folder:../../../agent-specs", "HIGH");
 		var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
 		var result = mvc

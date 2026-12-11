@@ -129,7 +129,7 @@ class EmbabelSmithCliCommandsTest {
 			// The catalog the module runs by default: the flat packs, whose goals are the
 			// whole exported set under HIGH — the tier allows every tool group, so
 			// arithmetic's math and shell-runner's shell travel with the rest.
-			var offered = commandsOver(null).goals("folder:../../agent-specs");
+			var offered = commandsOver(null).goals("folder:../../../agent-specs");
 			assertThat(offered).contains("cliDone", "explainerComplete", "topicExtracted");
 		}
 

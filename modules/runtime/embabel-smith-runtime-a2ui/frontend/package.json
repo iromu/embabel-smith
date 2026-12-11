@@ -5,7 +5,7 @@
   "type": "module",
   "description": "The A2UI surface's frontend leg: the pinned official A2UI renderers at 0.17.0, bundled into the static resources the module serves.",
   "scripts": {
-    "build": "node ../../../scripts/frontend-gate.mjs build:bundle ../src/main/resources/static/renderer-bundle.js",
+    "build": "node ../../../../scripts/frontend-gate.mjs build:bundle ../src/main/resources/static/renderer-bundle.js",
     "build:bundle": "node scripts/build-bundle.mjs",
     "test": "vitest run"
   },

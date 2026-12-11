@@ -38,7 +38,7 @@ class FinishedRunIsNeverResumedTest {
 		when(runService.run(any(), any(), any(), any(), any())).thenReturn(new AgentSpecRunService.RunResult(true,
 				"the brief", null, trace("run-the-action-starts"), List.of(), null));
 
-		var controller = new A2uiController(runService, "folder:../../agent-specs", "HIGH");
+		var controller = new A2uiController(runService, "folder:../../../agent-specs", "HIGH");
 		var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
 		// An action arrives after the run that produced the surface has finished. The
@@ -55,7 +55,7 @@ class FinishedRunIsNeverResumedTest {
 
 		// The continuation travels the existing request shape: the goal and the planner
 		// under the keys the handler reads, the message and the selections as the input.
-		verify(runService).run("folder:../../agent-specs", "explainerComplete",
+		verify(runService).run("folder:../../../agent-specs", "explainerComplete",
 				"explain the widget\ntopic: quantum-widget", "GOAP", TrustTier.HIGH);
 		// Nothing else is touched: the one ask of the engine is a fresh run — no resume
 		// is attempted, and there is no resume to attempt.

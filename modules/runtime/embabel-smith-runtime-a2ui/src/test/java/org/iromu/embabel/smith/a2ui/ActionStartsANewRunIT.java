@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 				// boot
 				// pins it: the runs must fail at this test's endpoint, not at source
 				// resolution.
-				"embabel-smith.a2ui.source=folder:../../agent-specs",
+				"embabel-smith.a2ui.source=folder:../../../agent-specs",
 				// Action execution retries failures (ActionQos default: 5 attempts, 10s
 				// backoff x5); the fake 404 endpoint must fail fast instead.
 				"embabel.agent.platform.action-qos.default.max-attempts=1" })

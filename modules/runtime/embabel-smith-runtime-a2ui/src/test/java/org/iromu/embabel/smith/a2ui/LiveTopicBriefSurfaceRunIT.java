@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // Pinned so no machine-local profile file can redirect the run off the catalog it executes against.
-@SpringBootTest(properties = { "embabel-smith.a2ui.source=folder:../../agent-specs" })
+@SpringBootTest(properties = { "embabel-smith.a2ui.source=folder:../../../agent-specs" })
 @Tag("live")
 @EnabledIfEnvironmentVariable(named = "OPENAI_CUSTOM_BASE_URL", matches = ".+")
 class LiveTopicBriefSurfaceRunIT {
