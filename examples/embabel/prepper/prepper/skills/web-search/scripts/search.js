@@ -1,14 +1,4 @@
-/*
- * Brave web search for the prepper pack — the same service the upstream
- * meeting-prep agent reached through its MCP gateway. Prints the results as
- * JSON on stdout; a missing query, a missing key or an unreachable API goes to
- * stderr with a non-zero exit.
- *
- * Needs fetch, so it runs under the process script engine's node and refuses
- * under the in-JVM GraalJS engine, which denies network. The API key comes
- * from BRAVE_API_KEY in the script environment only — never from an argument,
- * so the key never enters the model's context.
- */
+// The API key comes from BRAVE_API_KEY in the script environment only — never from an argument, so the key never enters the model's context.
 
 const SEARCH_URL = 'https://api.search.brave.com/res/v1/web/search';
 const DEFAULT_COUNT = 5;
@@ -71,7 +61,7 @@ function truncate(text, max) {
 
 async function main() {
   if (typeof fetch !== 'function') {
-    fail('this host has no fetch — the in-JVM script engine denies network, so run the script under node (smith.tools.scripts.engine=process)', 3);
+    fail('this host has no fetch — the in-JVM script engine denies network, so run the script under node (embabel-smith.tools.scripts.engine=process)', 3);
   }
   const { flags, positional } = parseArgs(argv());
   let query = positional.join(' ').trim();

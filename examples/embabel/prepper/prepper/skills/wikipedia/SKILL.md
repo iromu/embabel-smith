@@ -17,7 +17,7 @@ the script printed. No credential is needed — the API is public.
 ## What this skill needs from the host
 
 The script needs a script engine that executes it —
-`smith.tools.scripts.engine=process` is the selection that runs scripts as a
+`embabel-smith.tools.scripts.engine=process` is the selection that runs scripts as a
 spawned `node` — and network access from the host it runs in. The in-JVM
 GraalJS engine denies network, so the script refuses there with a named
 reason. Nothing else: no key, no account.

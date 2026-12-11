@@ -140,7 +140,7 @@ Guardrails (three orthogonal mechanisms, all verified in the 1.5.4 sources jar):
 | Status | `1.5.4-SNAPSHOT`, built against `embabel-agent` **1.5.3** | living draft, actively edited (HEAD 2026-11-13) |
 | Format | YAML only | `realm.ts` preferred; **YAML is legacy** |
 | Planning | Embabel GOAP/Utility/Hybrid/Supervisor | host planner over typed graph + signals |
-| Builder today | this project (`smith-common` AgentSpec) | nothing here |
+| Builder today | this project (`embabel-smith-common` AgentSpec) | nothing here |
 
 They are not competitors and they do not subsume each other. `embabel-agent-spec` is the ingestion
 engine for an agent **you run**; a realm is a capability pack **a host installs**. A builder aimed
@@ -684,7 +684,7 @@ wrapper and the eval loop are shared. Only the emitter forks:
 
   * **Target J — JVM step pack.** `embabel-agent-spec` YAML + project-owned `types/`, ingested by
     `YmlStepSpecRepository` + `StepSpecAgentScopeBuilder` into a fixed launcher. Runs today. This
-    is what `smith-common` already owns.
+    is what `embabel-smith-common` already owns.
   * **Target R — realm pack.** `defineRealm({...})` in `realm.ts` (YAML only as an explicit
     legacy toggle), installed into an Embabel host. Cannot run on this project's JVM runtime; it is
     the export path for "put this agent in a world".
@@ -942,7 +942,7 @@ Risks:
 * Local Maven repository state for `embabel-agent-spec` — 1.5.3 jar present, 1.5.4 directory
   contains only `.lastUpdated` markers, 1.5.4-SNAPSHOT builds current to 2026-11-13.
 * `github.com/embabel/vaadin-components`, `agent-gen`, `project-creator`, `me.embabel.com`.
-* This project: `../architecture/spec-format.md` (the `smith-common` format),
+* This project: `../architecture/spec-format.md` (the `embabel-smith-common` format),
   `poc/poc-1-no-code-runtime` (working DynamicType injection), `04-poc-run-results.md`
   (the end-to-end proof upstream does not have).
 

@@ -52,7 +52,7 @@ regenerate the whole pack.
   builder's six packs under `prod/embabel-smith-builder/src/main/resources/specs/` is a valid subject
   because its step prompts are a transcription of the instructions the builder's generators read off the
   classpath. The default flow still calls the Java generators, so no such candidate alters what an
-  ordinary `smith build` does.
+  ordinary `embabel-smith build` does.
 
 ## Gate
 
@@ -109,12 +109,12 @@ human revives it with an explicit rebuild.
 
 - **The loop obeys the commit-never-push rule; pushing is configuration.** The documented invariant is
   *commit, never push* without an explicit `--push` ([`modules.md`](modules.md),
-  [`spec-sources.md`](spec-sources.md)), and the loop matches it: `smith.studio.loop.push` decides whether
+  [`spec-sources.md`](spec-sources.md)), and the loop matches it: `embabel-smith.studio.loop.push` decides whether
   a published candidate is pushed — its value and why it cannot be changed at runtime are in
   [`studio.md`](studio.md) §Loop settings — so an unattended loop cannot write to a shared remote.
 - **A `git:` improve source with pushing off is refused rather than published.** `GitPublisher` commits
   inside a temporary clone that `close()` deletes, so a commit made there would vanish silently and the
-  publish is not attempted. The refusal names `smith.studio.loop.push`, the candidate stays in the
+  publish is not attempted. The refusal names `embabel-smith.studio.loop.push`, the candidate stays in the
   `ApprovalQueue`, and an auto-publishing iteration records that it published nothing
   (`IterationInfo.errorCode` = `PUSH_DISABLED`). A `folder:` source is unaffected — a local write is already
   durable and the folder publisher ignores the flag. Both write paths (`ImprovementLoop.publishCandidate`,
@@ -165,7 +165,7 @@ never published.
 
 ## Scheduling and idempotency
 
-`LoopScheduler` is a `@Scheduled` task on `smith.studio.loop.interval` (default 60 s) that acts only when
+`LoopScheduler` is a `@Scheduled` task on `embabel-smith.studio.loop.interval` (default 60 s) that acts only when
 `LoopSchedulerState` says the interval is running — **off by default**, started and stopped from the UI. An
 on-demand trigger calls `runOnce()` directly and does not touch the schedule. Two properties make repeated
 runs safe: a **watermark** advances over the trace window, so an iteration does not re-read history; and
@@ -191,12 +191,12 @@ if the UI needs durability across restarts.
   rather than injected.
 - Scoring prompts outside the mutable surface — `skill/ScorerPromptBoundaryTest`.
 - Skill-script mutability is narrow in practice: the in-JVM engine is raised for a build only behind
-  `smith.builder.skill-scripts.enabled`, and for the runtime only behind `smith.tools.scripts.engine=graaljs`
+  `embabel-smith.builder.skill-scripts.enabled`, and for the runtime only behind `embabel-smith.tools.scripts.engine=graaljs`
   (unset means `none`), so an ordinary build offers no script tool at all; and the two `Skills` the builder
   raises sit behind the builder switch — `skill/SkillScriptHost` for the skill under build,
-  `skill/PublishedSkillHost` built from the folder `publish` wrote, which `smith skill-run` is the only route
+  `skill/PublishedSkillHost` built from the folder `publish` wrote, which `embabel-smith skill-run` is the only route
   that attaches. An ordinary build and a runtime left at the default stay instruction-only.
-- Comparability — **caveat**: a lift measured with `smith.builder.skill-scripts.enabled` on is not
+- Comparability — **caveat**: a lift measured with `embabel-smith.builder.skill-scripts.enabled` on is not
   comparable with one measured with it off.
 - Agentic-route build success and per-arm numbers, the POC 27 verdict, its noise floor, judge disagreement,
   headroom arithmetic and generation counts — **live-only, in `docs/evidence/` and

@@ -4,11 +4,11 @@ type: "flow"
 status: "active"
 language: "default"
 source_paths:
-  - "poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/NoCodeRuntime.java"
-  - "poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/SpecRunner.java"
-  - "poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/PlannerResolver.java"
-  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/AgentSpecRunService.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/com/embabel/smith/a2ui/A2uiController.java"
+  - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/NoCodeRuntime.java"
+  - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/SpecRunner.java"
+  - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/PlannerResolver.java"
+  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
+  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiController.java"
 updated_at: "2026-12-09"
 ---
 
@@ -17,7 +17,7 @@ updated_at: "2026-12-09"
 POC 1 is the **keystone**: the fixed no-code runtime ingests an agent spec from YAML with zero
 compilation and runs a plan over its exported goal. `NoCodeRuntime` is the Spring Boot launcher;
 `SpecRunner` does the work. Entry point:
-`poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/SpecRunner.java`.
+`poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/SpecRunner.java`.
 
 ## Step by step
 
@@ -58,7 +58,7 @@ uses. See [[exported-goal-as-spec]] and [[builder-pipeline]].
 ## The product path: what a run result now carries
 
 The product's flow is the same eight steps behind `prod/embabel-smith-runtime`'s
-`AgentSpecRunService` (see [[smith-runtime]]), and three of its properties are worth knowing before
+`AgentSpecRunService` (see [[embabel-smith-runtime]]), and three of its properties are worth knowing before
 you read a run result or a surface:
 
 - **The result carries the declaring pack's presentation.** `RunResult` gained a sixth component,

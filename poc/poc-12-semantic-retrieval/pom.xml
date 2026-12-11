@@ -46,7 +46,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.1.0</version>
                 <configuration>
-                    <mainClass>com.embabel.smith.retrieval.scale.ScaleRetrievalApp</mainClass>
+                    <mainClass>org.iromu.embabel.smith.retrieval.scale.ScaleRetrievalApp</mainClass>
                 </configuration>
             </plugin>
         </plugins>

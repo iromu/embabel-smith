@@ -1,20 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
-//
-// Viewport matrix: the frame invariants of layout-contract.mjs, re-run at every viewport the shell
-// is expected to survive. One script, one Chrome, one tab — the matrix walks
-// viewport → route → check, and the only thing that changes between runs is the emulated window.
-//
-// Two things this reports that the single-viewport contract cannot:
-//   - an invariant that holds at 1440 and breaks at 390. Those are listed in EXCEPTIONS below with a
-//     reason, because an unexplained skip is how a real defect becomes invisible; an entry whose
-//     check now PASSES is reported as a stale exception, so the table cannot rot.
-//   - horizontal fit. The 9 invariants are all vertical (document scroll, chrome pinned, canvas
-//     inside the frame), so a shell whose header is simply wider than the window passes every one of
-//     them. `fit` measures it and the run prints it as a FINDINGS table — measurements, not a verdict,
-//     because fixing a small-width layout is a ruling, not a script's decision.
-//
-// Nothing here starts, restarts or kills the dev server; it is read-only against BASE.
 
 import { BASE, CHECKS, ROUTES, launchChrome, measureRoute, openPage, probeBase, probeTarget } from './layout-harness.mjs'
 

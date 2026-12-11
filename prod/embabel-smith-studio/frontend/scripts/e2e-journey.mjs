@@ -2,30 +2,6 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
- *
- * The studio click-through, end to end, with no Spring process, no database and no model endpoint.
- *
- *   node scripts/e2e-journey.mjs            # starts its own fixture backend on a free port
- *   KEEP=1 node scripts/e2e-journey.mjs     # leaves the backend up and prints its URL
- *   W=1600 H=1000 node scripts/e2e-journey.mjs
- *
- * Two children, both owned by this process and killed by pid: `mock-backend.mjs` (which answers every
- * /api call from test-fixtures/api and serves a built bundle from outside the checkout) and one
- * headless Chrome. Nothing here starts, restarts or stops the Vite dev server or a Spring Boot
- * server: the journey runs against a port nothing else holds, which is the only way it can be run
- * while someone else is working.
- *
- * The Chrome machinery — launch, CDP socket, viewport, evaluate — is layout-harness.mjs, the same
- * harness the layout scripts use. What this script adds is the interaction: clicks go through
- * Input.dispatchMouseEvent at the element's centre, so the browser's own hit testing decides whether
- * a control is reachable, and keys go through Input.dispatchKeyEvent, so the shell's window-level
- * shortcut sees a key the way a user produces one. A page-side `el.click()` would pass over a
- * control that is covered, and a dispatched KeyboardEvent would skip the guard the R shortcut is
- * there to prove.
- *
- * Each step says what it proved in network terms as well as on screen: the mock logs every call, so
- * "the dialog loaded the pack" is a GET that arrived after the click, not a canvas that was already
- * drawn by boot.
  */
 
 import { spawn } from 'node:child_process'
@@ -441,12 +417,7 @@ await step('R shortcut', 'window R runs; the same letter typed into a field does
 })
 
 await step('overlays', 'the header popovers open as overlays and close again (toggle for the queue, Escape for the menu)', async () => {
-  // The queue popover is the shell's own floating surface (a v-if .float, not a q-menu); the
-  // shortcuts menu is a real Quasar q-menu. Both are surfaces jsdom cannot lay out, which is why
-  // they are checked here. Truth of open/close is the button's aria-expanded — the .float count is
-  // secondary because the run-complete popover comes and goes on its own after a run.
-  // The R step's run left a verdict toast in the top-right, exactly where the header's queue button
-  // is; a click there would honestly report the toast as the cover, so let the toasts drain first.
+  // The R step's verdict toast sits over the header's queue button — drain toasts before clicking.
   await until(`document.querySelectorAll('.q-notification').length === 0`, 10000)
   // A run opens the queue itself (start() sets queueOpen), so the popover may already be open here.
   // Normalise to closed first, otherwise the next honest click is a close, not an open.

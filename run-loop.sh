@@ -1,17 +1,4 @@
 #!/usr/bin/env bash
-#
-# run-loop.sh — the full build→run loop (task 7.1).
-#
-#   [1/2] poc-3-builder-agent : a natural-language description → a validated agent spec on disk
-#   [2/2] poc-1-no-code-runtime: run that produced agent spec over an input and print the goal output
-#
-# Requires a LIVE model endpoint (any OpenAI-compatible backend) via env vars — see README "Model endpoint":
-#   OPENAI_CUSTOM_BASE_URL, OPENAI_CUSTOM_API_KEY, OPENAI_CUSTOM_MODELS, EMBABEL_MODELS_DEFAULT_LLM
-#
-# Usage:
-#   ./run-loop.sh [description] [input]
-#   PLANNER=UTILITY BUILDER_OUTPUT_DIR=./built-specs ./run-loop.sh
-#
 set -euo pipefail
 cd "$(dirname "$0")"
 

@@ -2,19 +2,6 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
- *
- * Drives one interaction on a running studio page and reports where the result landed, so a canvas
- * behaviour can be judged by looking at it: which element appears, and whether it floats over the
- * canvas or pushes the page down. The screenshot harness walks routes; this one clicks inside a
- * route, which is the part that used to be verified by reading the diff.
- *
- *   CHROME_BIN=/usr/bin/google-chrome-stable node scripts/ui-probe.mjs \
- *     [--base http://localhost:5173] [--route /process] [--click .vue-flow__node] \
- *     [--panel '[data-test="pw-inspector"]'] [--out /tmp/probe] [--label click]
- *
- * Prints the panel box relative to the canvas it should sit inside and exits non-zero if the panel
- * is missing, lands outside the canvas, or grows the document — the three ways "a panel over the
- * canvas" regresses into "a form under it".
  */
 import { spawn } from 'node:child_process'
 import net from 'node:net'

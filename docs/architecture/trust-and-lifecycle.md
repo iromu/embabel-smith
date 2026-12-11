@@ -16,8 +16,8 @@ Two gates decide whether a pack may run at all: the **trust tier**, which reads 
   needed; against the generic pack, `skill-first-act` is why nothing ran, and `act` was never going to run.
   Whether the gate should instead consider only the planned steps is open —
   [`../evidence/backlog.md`](../evidence/backlog.md).
-- A high-trust pack needs an explicit tier: a served run takes it from `smith.a2a.trust-tier`
-  (`SMITH_TRUST_TIER`), and an embedder passes it as the `tier` argument of `AgentSpecRunService.run`.
+- A high-trust pack needs an explicit tier: a served run takes it from `embabel-smith.a2a.trust-tier`
+  (`EMBABEL_SMITH_TRUST_TIER`), and an embedder passes it as the `tier` argument of `AgentSpecRunService.run`.
 - The refusal: `Run blocked by trust tier: pack '<pack>' declares tool group(s) [group] that require a higher
   trust tier (granted: <tier>)`. Nothing executes.
 
@@ -37,12 +37,12 @@ property is involved in either tier's outcome for that pack.
 An operator disabling a tool group is deliberately not shaped like a tier, or like a failure: the run reports
 itself as having succeeded and answers through another surface rather than the disabled group, so the
 degradation shows in the boot line
-(`ours disabled by configuration [file], … decided by {file=switch 'smith.tools.file.enabled'}`) and in the
+(`ours disabled by configuration [file], … decided by {file=switch 'embabel-smith.tools.file.enabled'}`) and in the
 answer's own payload, not in the exit code. The switches this repo's examples name are
-`smith.tools.file.enabled`, `smith.tools.shell.enabled` (the shell group, which also needs a tier that grants
-it) and `smith.tools.coding.writes` (the write switch a run that edits files is started with); the
+`embabel-smith.tools.file.enabled`, `embabel-smith.tools.shell.enabled` (the shell group, which also needs a tier that grants
+it) and `embabel-smith.tools.coding.writes` (the write switch a run that edits files is started with); the
 `math` group a pack such as `arithmetic` declares registers from upstream and has no switch here. The addon's
-boot line — the `[smith-tools]` line — is what names the property that decided it. The three are still
+boot line — the `[embabel-smith-tools]` line — is what names the property that decided it. The three are still
 distinguishable from the report alone:
 
 | Finding | What names it |
@@ -112,7 +112,7 @@ The builder owns it — `lifecycle/LifecycleState` is the four-valued enum and `
 writes it — while the runtime reads `state` **as a string** and compares it only against its own local
 `RETIRED` constant, so the reader side never depends on the writer side. The loop's `Detector` on the builder
 side likewise matches `LifecycleBlockedException`'s message prefix instead of importing the class. The settled
-plan is to move these types down into `smith-common` *when a second reader appears*, not to add a
+plan is to move these types down into `embabel-smith-common` *when a second reader appears*, not to add a
 builder-to-runtime edge in the meantime — which leaves the contract between the two modules as one state string
 and one message prefix, so renaming either is a change in both places.
 
@@ -180,7 +180,7 @@ rather than a demo.
 - **Live-only:** that a group switched off still achieves its goal and shows the degradation only on the boot
   line and in the answer's payload (one leg, 2026-11-28, `goal codebaseMapped achieved in PT2M16.1S`, boot line
   `ours by default [none], ours switched on [none], ours disabled by configuration [file], … decided by
-  {file=switch 'smith.tools.file.enabled'}`, payload
+  {file=switch 'embabel-smith.tools.file.enabled'}`, payload
   `paths=Unable to determine — no file-listing or shell execution tool is available in this environment, so the
   working directory could not be listed or inspected.`).
 - The unmet-precondition failure names the unmet condition in world-state form —

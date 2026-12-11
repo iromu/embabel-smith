@@ -4,12 +4,12 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-specsource/src/main/java/com/embabel/smith/specsource/SpecSource.java"
-  - "prod/embabel-smith-specsource/src/main/java/com/embabel/smith/specsource/FolderSpecSource.java"
-  - "prod/embabel-smith-specsource/src/main/java/com/embabel/smith/specsource/GitSpecSource.java"
-  - "prod/embabel-smith-specsource/src/main/java/com/embabel/smith/specsource/PackContentHasher.java"
-  - "prod/embabel-smith-specsource/src/test/java/com/embabel/smith/specsource/FolderSpecSourceTest.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/lifecycle/SpecContentHash.java"
+  - "prod/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/SpecSource.java"
+  - "prod/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/FolderSpecSource.java"
+  - "prod/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/GitSpecSource.java"
+  - "prod/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/PackContentHasher.java"
+  - "prod/embabel-smith-specsource/src/test/java/org/iromu/embabel/smith/specsource/FolderSpecSourceTest.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/lifecycle/SpecContentHash.java"
   - "prod/embabel-smith-specsource/README.md"
 updated_at: "2026-12-09"
 ---
@@ -64,7 +64,7 @@ resolved.warnings(); // non-fatal findings (invalid packs, empty source)
 ```
 
 `packs()` holds only packs that pass `AgentSpecValidator` structure validation (from
-`smith-common`); candidates that fail are excluded and named in `warnings`. A source with no valid
+`embabel-smith-common`); candidates that fail are excluded and named in `warnings`. A source with no valid
 packs resolves to an **empty** pack set plus a warning, not an error. Materialization failures
 (missing folder, unreachable remote, unknown ref, non-git directory) throw
 `SpecSourceException` naming the source and the underlying failure.
@@ -72,7 +72,7 @@ packs resolves to an **empty** pack set plus a warning, not an error. Materializ
 ## Git materialization + cache
 
 `GitSpecSource` materializes the repository in a local cache — one directory per source, keyed by
-the SHA-256 of the full source URI, under `~/.smith/spec-sources/` (constructor-overridable):
+the SHA-256 of the full source URI, under `~/.embabel-smith/spec-sources/` (constructor-overridable):
 
 ```
 <cacheRoot>/<sha-256 of the URI>/.git + worktree at the checked-out ref
@@ -82,7 +82,7 @@ First resolution clones; re-resolution fetches and re-checks-out the pinned ref 
 the remote tip; tag and SHA pins are immutable). A missing or corrupt cache directory (no `.git`)
 is replaced by a fresh clone. All git runs non-interactively against the system `git` CLI
 (`GIT_TERMINAL_PROMPT=0`). The source is read-only here — publishing into a git source is the
-builder's separate write path ([[smith-builder]]).
+builder's separate write path ([[embabel-smith-builder]]).
 
 ## Content hash
 
@@ -94,7 +94,7 @@ Non-format files (READMEs, scratch, `types/.gitkeep`) do not affect it. This is 
 drift detection consumes ([[spec-lifecycle]]).
 
 `references.yml` is in that list because the parsed model does not hold it (`PackContentHasher.java:27`):
-the other root files — manifest, goal, and the optional `a2ui.yml` — are read by `smith-common` into
+the other root files — manifest, goal, and the optional `a2ui.yml` — are read by `embabel-smith-common` into
 the model, but the reference definitions are not — the runtime reads them at run time and they never
 reach an `AgentSpec`. So **this hash is the only drift detector that can see an edit confined to
 that file**. The builder's semantic

@@ -4,10 +4,10 @@ type: "flow"
 status: "active"
 language: "default"
 source_paths:
-  - "poc/poc-9-quality-refinement/src/main/java/com/embabel/smith/refinement/RefinementRunner.java"
-  - "poc/poc-9-quality-refinement/src/main/java/com/embabel/smith/refinement/PromptRewriter.java"
-  - "poc/poc-9-quality-refinement/src/main/java/com/embabel/smith/refinement/TaglineSpec.java"
-  - "poc/poc-9-quality-refinement/src/main/java/com/embabel/smith/refinement/RefinementScorer.java"
+  - "poc/poc-9-quality-refinement/src/main/java/org/iromu/embabel/smith/refinement/RefinementRunner.java"
+  - "poc/poc-9-quality-refinement/src/main/java/org/iromu/embabel/smith/refinement/PromptRewriter.java"
+  - "poc/poc-9-quality-refinement/src/main/java/org/iromu/embabel/smith/refinement/TaglineSpec.java"
+  - "poc/poc-9-quality-refinement/src/main/java/org/iromu/embabel/smith/refinement/RefinementScorer.java"
 updated_at: "2026-11-01"
 ---
 

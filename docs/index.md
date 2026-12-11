@@ -12,7 +12,7 @@ and a reference page disagree, the reference page and the code win.
 Imperative and task-shaped: prerequisites, the command, what you should see, what to check when it fails.
 
 - [Quickstart](guide/quickstart.md) — build, test and first run, including the opt-in live test group.
-- [Build a pack](guide/build-a-pack.md) — `smith build`, its targets and techniques, and how to check
+- [Build a pack](guide/build-a-pack.md) — `embabel-smith build`, its targets and techniques, and how to check
   the output against a real model.
 - [Run a pack](guide/run-a-pack.md) — boot the runtime, run an exported goal, and the two trust-tier
   paths through the same request.

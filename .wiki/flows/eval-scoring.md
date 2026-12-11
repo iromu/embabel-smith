@@ -4,11 +4,11 @@ type: "flow"
 status: "active"
 language: "default"
 source_paths:
-  - "poc/poc-5-eval/src/main/java/com/embabel/smith/eval/GoalSpecEvaluator.java"
-  - "poc/poc-5-eval/src/main/java/com/embabel/smith/eval/SpecEvalScorer.java"
-  - "poc/poc-5-eval/src/main/java/com/embabel/smith/eval/AgentInvocationSpecInvoker.java"
-  - "poc/poc-5-eval/src/main/java/com/embabel/smith/eval/PromptRewriteLoop.java"
-  - "poc/poc-5-eval/src/test/java/com/embabel/smith/eval/ScoreStabilityTest.java"
+  - "poc/poc-5-eval/src/main/java/org/iromu/embabel/smith/eval/GoalSpecEvaluator.java"
+  - "poc/poc-5-eval/src/main/java/org/iromu/embabel/smith/eval/SpecEvalScorer.java"
+  - "poc/poc-5-eval/src/main/java/org/iromu/embabel/smith/eval/AgentInvocationSpecInvoker.java"
+  - "poc/poc-5-eval/src/main/java/org/iromu/embabel/smith/eval/PromptRewriteLoop.java"
+  - "poc/poc-5-eval/src/test/java/org/iromu/embabel/smith/eval/ScoreStabilityTest.java"
 updated_at: "2026-12-04"
 ---
 

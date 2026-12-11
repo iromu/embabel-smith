@@ -129,7 +129,7 @@ shape `publish` writes ([`spec-sources.md`](spec-sources.md)).
 - `SkillController` constructs the builder's `PublishedSkillHost` over that directory and reports what its
   loader accepted, so a folder Embabel's own reader refuses is absent from the response as well; the
   studio parses no `SKILL.md` itself.
-- The directory arrives as `smith.studio.skills-dir` (`SMITH_STUDIO_SKILLS_DIR`). No module names a default
+- The directory arrives as `embabel-smith.studio.skills-dir` (`EMBABEL_SMITH_STUDIO_SKILLS_DIR`). No module names a default
   location, so an unconfigured studio answers `[]`.
 - The publish panel lists them beside the saved-pack library. Listing is the whole of it: the compose flow
   model's node types stay `step` and `goal`, and no published skill becomes a canvas node. The workspace
@@ -150,7 +150,7 @@ each advertises, and returns the output of running one.
   Docker a product dependency. An absent sidecar is *reported*, with the URL that was probed, and the pane
   carries no start affordance.
 - **A request names a bridge; it never supplies an address.** `POST /api/remote/execute` carries the
-  configured *name*, and a name `smith.studio.remote-bridges` does not define is refused before anything
+  configured *name*, and a name `embabel-smith.studio.remote-bridges` does not define is refused before anything
   is contacted. Without that rule the pane is an open proxy: any client that can reach it could make this
   host send arbitrary requests to arbitrary URLs.
 - **The controller holds no HTTP.** `RemoteController` reads configuration, selects a bridge and shapes
@@ -235,7 +235,7 @@ reason once, in one shared value, so the UI shows an empty state rather than a s
 | `POST /api/simulate` | runs of the pack on screen — step statuses, durations, output excerpts | real |
 | `POST /api/run` | a goal over a configured `folder:`/`git:` source | real when a source is configured |
 | `GET /api/sources` | the source URI `/api/run` needs | empty until one is configured |
-| `GET /api/skills` | published skills beside the packs | empty unless `SMITH_STUDIO_SKILLS_DIR` is set |
+| `GET /api/skills` | published skills beside the packs | empty unless `EMBABEL_SMITH_STUDIO_SKILLS_DIR` is set |
 | `POST /api/trust` | checks one named tier; it enumerates none | the canvas keeps its own tier list |
 
 Running requires either a stored pack or a configured source with an exported goal. With neither, the run
@@ -292,22 +292,22 @@ the provider the environment resolved to and the variables still outstanding.
 
 ## Loop settings
 
-The `smith.studio.loop.*` properties below, together with the source they publish to, are bound in
+The `embabel-smith.studio.loop.*` properties below, together with the source they publish to, are bound in
 `StudioConfiguration` and decide what the Auto-improve pane may do on its own; what they govern is in
 [`self-improvement-loop.md`](self-improvement-loop.md).
 
-- `smith.studio.loop.auto-publish` (default `false`) — whether an iteration publishes the candidates it
+- `embabel-smith.studio.loop.auto-publish` (default `false`) — whether an iteration publishes the candidates it
   gates instead of holding them for approval. Toggleable at runtime from the pane.
-- `smith.studio.loop.push` (default `false`) — whether a published candidate is pushed to the improve
+- `embabel-smith.studio.loop.push` (default `false`) — whether a published candidate is pushed to the improve
   source's git remote. Deliberately **not** toggleable at runtime: pushing is the credential-and-intent
   decision the commit-never-push rule protects ([`modules.md`](modules.md)). A `git:` improve source with
   pushing off is refused rather than committed into a clone the publisher deletes, and the candidate stays
   pending.
-- `smith.studio.loop.interval` — the scheduler's period; its value and the schedule's default state are in
+- `embabel-smith.studio.loop.interval` — the scheduler's period; its value and the schedule's default state are in
   [`self-improvement-loop.md`](self-improvement-loop.md) §Scheduling.
-- `smith.studio.improve-source` (default empty) — the source the loop watches and, when it names one,
+- `embabel-smith.studio.improve-source` (default empty) — the source the loop watches and, when it names one,
   where an approved candidate is written: a `folder:` or `git:` destination, falling back to the first
-  configured `smith.studio.sources` entry. Empty with no sources configured, the loop **refuses to
+  configured `embabel-smith.studio.sources` entry. Empty with no sources configured, the loop **refuses to
   publish** and names this setting rather than defaulting to the system temporary directory — a folder
   there is overwritten by the next iteration and may be discarded by the operating system. The candidate
   stays pending.
@@ -329,8 +329,8 @@ endpoint must be rebindable at runtime**.
   factory → atomic swap → destroy the previous. Verification happens *before* the factory exists, so a bad
   endpoint closes the half-built pool and throws, and the caller keeps its previous binding.
   `ProcessStore`'s public API never changed, so no controller ever sees a binding.
-- **Settings live in a local document, not the database** — `~/.smith/studio/storage.json`, mode `0600`;
-  the settings configure the database. Startup resolution order is document → `smith.studio.storage.url`
+- **Settings live in a local document, not the database** — `~/.embabel-smith/studio/storage.json`, mode `0600`;
+  the settings configure the database. Startup resolution order is document → `embabel-smith.studio.storage.url`
   property → unbound.
 - **A pack is stored as one serialized JSON blob, not one row per step** — reconstructing a deployable
   directory from normalized rows duplicates structure the YAML already carries.

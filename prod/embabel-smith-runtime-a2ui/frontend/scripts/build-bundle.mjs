@@ -1,10 +1,5 @@
 #!/usr/bin/env node
-//
-// Bundles the pinned official A2UI renderers (frontend/src/renderer-entry.js) into the static
-// resources the web surface serves, so the interactive page needs no hand-run npm and no network at
-// runtime. The Maven build runs this at generate-resources; it can also be run by hand.
-//
-//   node scripts/build-bundle.mjs
+// Bundled at generate-resources: the served page must need no hand-run npm and no network at runtime.
 import { build } from 'esbuild'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'

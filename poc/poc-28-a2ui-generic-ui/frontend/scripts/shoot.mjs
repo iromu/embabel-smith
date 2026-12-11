@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-//
-// Screenshots the POC's A2UI surfaces in a real browser, so the generated UI can be judged by
-// eye rather than by reading the wire messages. The jsdom tests prove each surface renders; this
-// records what it looks like — the evidence the POC's verdict is judged against.
-//
-//   node scripts/shoot.mjs [--out <dir>] [--width <px>] [--height <px>]
-//
-// It bundles the pinned official renderer with esbuild, renders every emitted fixture in
-// target/a2ui/ through it in a headless Chrome page, and writes one PNG per fixture. A page that
-// throws or renders nothing exits non-zero, because a blank screenshot is not evidence.
-//
-// The fixtures are written by the Java tests (target/a2ui/), so run the Maven build first.
 import { build } from 'esbuild'
 import { spawn } from 'node:child_process'
 import net from 'node:net'

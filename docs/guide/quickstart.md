@@ -34,6 +34,7 @@ make setup          # pre-commit hooks, project skills, OpenSpec CLI
 make help           # list the entry points
 make build          # compile the reactor, tests skipped
 make test           # the offline suite — no endpoint needed
+make test-frontend  # the studio's Vitest suite
 make lint           # the project's SpringChecks
 ```
 
@@ -53,6 +54,15 @@ the group together. Run them through the documented entry point:
 
 ```bash
 make test-live      # needs ~/.config/env/llm.env; on a bare mvn: -Plive verify
+```
+
+Four measurement gates sit outside the everyday loop, each a manual target:
+
+```bash
+make coverage       # JaCoCo reports per module under target/site/jacoco — the opt-in coverage profile, like poc and live
+make mutation       # PIT mutation analysis of common and specsource
+make bugs           # SpotBugs over the product modules, gated at High priority
+make dead           # PMD unused-code scan over the product modules, report-only
 ```
 
 ## Run the first loop

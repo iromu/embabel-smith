@@ -1,17 +1,3 @@
-/*
- * LinkedIn profile lookup for the prepper pack. LinkedIn publishes no public
- * read API: the upstream agent reached LinkedIn through an MCP server that
- * drove a browser with the operator's session. This script reads the profile
- * page the way a browser would — the JSON-LD block LinkedIn embeds, falling
- * back to the page title and description — with the operator's session cookie
- * from LINKEDIN_COOKIE (the li_at value) when one is set. Prints what it found
- * as JSON on stdout; a blocked or unreachable page goes to stderr with a
- * non-zero exit.
- *
- * Needs fetch, so it runs under the process script engine's node and refuses
- * under the in-JVM GraalJS engine, which denies network.
- */
-
 const PROFILE_BASE = 'https://www.linkedin.com/in/';
 const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36';
 const NOTE = 'LinkedIn publishes no public read API; this reads the profile page as a browser would. Gated sections need the operator session cookie in LINKEDIN_COOKIE.';
@@ -104,7 +90,7 @@ function profileJsonLd(page) {
 
 async function main() {
   if (typeof fetch !== 'function') {
-    fail('this host has no fetch — the in-JVM script engine denies network, so run the script under node (smith.tools.scripts.engine=process)', 3);
+    fail('this host has no fetch — the in-JVM script engine denies network, so run the script under node (embabel-smith.tools.scripts.engine=process)', 3);
   }
   const { positional } = parseArgs(argv());
   let target = positional.join(' ').trim();

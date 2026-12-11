@@ -3,21 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/**
- * The file toolbar's four actions: bring agents in from the local computer, open a pack from the
- * database, save the loaded pack back to it, export it as a zip.
- *
- * Module-level state, the way the rest of the shell's composables are: the header's cluster and any
- * other surface that asks for a file action are looking at the same loaded pack and the same in-flight
- * flag. Nothing here notifies — an action returns the {@link Report} it wants said, so the reporting
- * stays in the view that owns Quasar and a failing backend can be asserted without one.
- *
- * Two rules hold throughout. An action never throws: a file action that failed is a state the toolbar
- * shows, not an exception escaping a loader. And an action never acts on an empty state silently —
- * {@link packLoaded} is what the buttons disable on, and each action says the same thing when called
- * anyway.
- */
-
 import { computed, ref } from 'vue'
 
 import { downloadPackZip, savePack, uploadPackFiles } from '../api/client'
@@ -149,12 +134,6 @@ export function saveToDisk(filename: string, blob: Blob): void {
   URL.revokeObjectURL(url)
 }
 
-/**
- * Upload a folder picked on the local computer. One pick can hold several agents, and the backend
- * reports each one it brought in plus every path it could not use, so the counts here are the
- * backend's: nothing is claimed that the response did not confirm. The first pack that landed is the
- * one opened, because the point of importing is to look at what arrived.
- */
 export async function importFromFolder(files: File[]): Promise<Report> {
   if (!files.length) return { tone: 'info', message: 'No folder picked', caption: 'Pick a folder holding one or more agent specs.' }
   busy.value = 'import'

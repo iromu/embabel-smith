@@ -27,7 +27,7 @@ flowchart LR
 
 `BuilderAgent`'s actions: `compileFromDescription` wraps the NL compiler (POC 2) into a
 `CompiledDraft`; `validateDraft` deploys it to a throwaway platform and checks bindings/schemas,
-producing a `ValidatedDraft`; `writeAgentSpec` emits via `smith-common` (`DraftToAgentSpec`) only if
+producing a `ValidatedDraft`; `writeAgentSpec` emits via `embabel-smith-common` (`DraftToAgentSpec`) only if
 validation passes.
 
 ## Run it

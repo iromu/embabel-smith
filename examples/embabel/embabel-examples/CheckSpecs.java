@@ -3,12 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import com.embabel.smith.common.io.AgentSpecReader;
-import com.embabel.smith.common.model.ActionStepSpec;
-import com.embabel.smith.common.model.AgentSpec;
-import com.embabel.smith.common.validation.AgentSpecValidator;
-import com.embabel.smith.common.validation.ValidationIssue;
-import com.embabel.smith.common.validation.ValidationResult;
+import org.iromu.embabel.smith.common.io.AgentSpecReader;
+import org.iromu.embabel.smith.common.model.ActionStepSpec;
+import org.iromu.embabel.smith.common.model.AgentSpec;
+import org.iromu.embabel.smith.common.validation.AgentSpecValidator;
+import org.iromu.embabel.smith.common.validation.ValidationIssue;
+import org.iromu.embabel.smith.common.validation.ValidationResult;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -20,20 +20,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/**
- * Checks every pack under a directory two ways: with the project's own
- * {@link AgentSpecValidator}, which decides whether a pack is well-formed, and with a
- * forward reachability pass, which decides whether a run could plan a path from
- * {@code UserInput} to the goal's output through the pack's own steps.
- * <p>
- * The second pass exists because the two verdicts differ exactly where a pack dropped a
- * deterministic action. A step that declares an input nothing in the pack produces is
- * well-formed — the type resolves, its prompt binds — yet the planner can never fire it,
- * so a pack that reads VALID has no plan. That gap is a fact about the pack, not a format
- * violation, so it is reported beside the validator's verdict rather than folded into it.
- * <p>
- * Exit code is the number of packs with at least one error, capped at 125.
- */
 public final class CheckSpecs {
 
 	public static void main(String[] args) throws IOException {

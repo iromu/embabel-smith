@@ -21,7 +21,7 @@
     <dependencies>
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>smith-common</artifactId>
+            <artifactId>embabel-smith-common</artifactId>
         </dependency>
 
         <dependency>

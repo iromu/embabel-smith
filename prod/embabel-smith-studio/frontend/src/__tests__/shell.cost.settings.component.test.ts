@@ -1,21 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-/**
- * The settings rail: what a step costs, per model.
- *
- * The rail entry used to be a disabled button that said so; it now opens a fourth rail panel through
- * the same mechanism as the pack/runs/model panels. What this pins down:
- *
- * 1. The panel loads the price map from /api/cost-settings and shows one row per model the platform
- *    can run. A model with no price shows an EMPTY box — a `0` in that box would read as "this model
- *    is free", which is a different claim from "nobody priced it".
- * 2. Saving PUTs the whole map, keyed by model, dropping the models whose boxes were left empty. The
- *    map the runs price themselves against afterwards is the one the save response carries under
- *    `settings`, not the one that was sent; a refusal (a 200 with ok:false) changes nothing at all.
- * 3. The panel says what the prices are attributed to. The backend stamps every listed run with this
- *    boot's default model at read time, so the panel must not read as per-run pricing precision.
- */
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

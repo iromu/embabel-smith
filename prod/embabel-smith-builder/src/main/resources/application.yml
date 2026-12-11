@@ -4,13 +4,13 @@ embabel:
     platform:
       models:
         openai:
-          api-key: ${OPENAI_API_KEY:sk-smith-no-endpoint}
+          api-key: ${OPENAI_API_KEY:sk-embabel-smith-no-endpoint}
           custom:
-            api-key: ${OPENAI_CUSTOM_API_KEY:sk-smith-no-endpoint}
+            api-key: ${OPENAI_CUSTOM_API_KEY:sk-embabel-smith-no-endpoint}
             base-url: ${OPENAI_CUSTOM_BASE_URL:http://127.0.0.1:9/v1}
-            models: ${OPENAI_CUSTOM_MODELS:smith-no-endpoint}
+            models: ${OPENAI_CUSTOM_MODELS:embabel-smith-no-endpoint}
         anthropic:
-          api-key: ${ANTHROPIC_API_KEY:sk-smith-no-endpoint}
+          api-key: ${ANTHROPIC_API_KEY:sk-embabel-smith-no-endpoint}
 spring:
   main:
     web-application-type: none

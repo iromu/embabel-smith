@@ -4,9 +4,9 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "poc/poc-4-agent-spec-format/src/main/java/com/embabel/smith/agentspecformat/SpecSurface.java"
-  - "poc/poc-4-agent-spec-format/src/main/java/com/embabel/smith/agentspecformat/OnDemandAssembler.java"
-  - "poc/poc-4-agent-spec-format/src/main/java/com/embabel/smith/agentspecformat/SpecFormatApp.java"
+  - "poc/poc-4-agent-spec-format/src/main/java/org/iromu/embabel/smith/agentspecformat/SpecSurface.java"
+  - "poc/poc-4-agent-spec-format/src/main/java/org/iromu/embabel/smith/agentspecformat/OnDemandAssembler.java"
+  - "poc/poc-4-agent-spec-format/src/main/java/org/iromu/embabel/smith/agentspecformat/SpecFormatApp.java"
 updated_at: "2026-11-01"
 ---
 

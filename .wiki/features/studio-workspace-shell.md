@@ -38,7 +38,7 @@ updated_at: "2026-12-09"
 is a pass-through, and the standalone prototype this design was modeled on is gone — `frontend/proto.html`
 and `frontend/proto/` were deleted in `19f68c2`, on the ruling that the prototype had to be integrated,
 not duplicated. The only `proto` name left is the test that pins the graph it became
-(`src/__tests__/proto.graph.component.test.ts`). See [[smith-studio-web]] for the REST surface behind the
+(`src/__tests__/proto.graph.component.test.ts`). See [[embabel-smith-studio-web]] for the REST surface behind the
 same screen.
 
 ## What changed
@@ -136,7 +136,7 @@ What the dev box actually serves shapes the UI:
 | `POST /api/simulate` | runs of the pack on screen — step statuses, durations, excerpts | real |
 | `POST /api/run` | a goal over a configured `folder:`/`git:` source | real when a source is configured |
 | `GET /api/sources` | the source URI `/api/run` needs | empty until one is configured |
-| `GET /api/skills` | published skills, see [[studio-process-workspace]] | empty unless `SMITH_STUDIO_SKILLS_DIR` is set |
+| `GET /api/skills` | published skills, see [[studio-process-workspace]] | empty unless `EMBABEL_SMITH_STUDIO_SKILLS_DIR` is set |
 | `POST /api/trust` | checks one named tier; it enumerates none | the canvas keeps its own tier list |
 
 Nothing fabricates numbers. No DTO carries token or cost counts, so the UI omits them rather than
@@ -145,4 +145,4 @@ checker. A loader that fails records the reason in one shared `liveError` ref, s
 empty state instead of a stale fixture. Running requires either a stored pack or a configured source with
 an exported goal; with neither, the run says so.
 
-Related: [[smith-studio-web]], [[studio-process-workspace]], [[studio-compose-editor]].
+Related: [[embabel-smith-studio-web]], [[studio-process-workspace]], [[studio-compose-editor]].

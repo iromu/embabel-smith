@@ -1,0 +1,23 @@
+# Inert placeholders: the platform hard-fails with zero models, and the anthropic starter refuses to boot without a key.
+embabel:
+  models:
+    default-llm: ${EMBABEL_MODELS_DEFAULT_LLM:embabel-smith-tui-no-endpoint}
+  agent:
+    platform:
+      models:
+        openai:
+          api-key: ${OPENAI_API_KEY:sk-embabel-smith-no-endpoint}
+          custom:
+            api-key: ${OPENAI_CUSTOM_API_KEY:sk-embabel-smith-no-endpoint}
+            base-url: ${OPENAI_CUSTOM_BASE_URL:http://127.0.0.1:9/v1}
+            models: ${OPENAI_CUSTOM_MODELS:embabel-smith-tui-no-endpoint}
+        anthropic:
+          api-key: ${ANTHROPIC_API_KEY:sk-embabel-smith-no-endpoint}
+embabel-smith:
+  tui:
+    source: ${EMBABEL_SMITH_TUI_SOURCE:folder:./agent-specs}
+    # HIGH: the tier gate is source-wide, so sibling packs' tool groups block the whole folder under STANDARD.
+    trust-tier: ${EMBABEL_SMITH_TUI_TRUST_TIER:HIGH}
+spring:
+  main:
+    banner-mode: off

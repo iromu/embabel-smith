@@ -180,10 +180,10 @@ through `arithmetic`.
 ## What ships, and what is evidence
 
 <p align="center">
-  <img src="docs/assets/readme-repository.svg" width="100%" alt="The shipped product: smith-common plus six modules under prod/, against 27 frozen POC modules under poc/ that no product module depends on." />
+  <img src="docs/assets/readme-repository.svg" width="100%" alt="The shipped product: embabel-smith-common plus six modules under prod/, against 27 frozen POC modules under poc/ that no product module depends on." />
 </p>
 
-`prod/` holds the product — the format in `smith-common`, spec sources and publishing in
+`prod/` holds the product — the format in `embabel-smith-common`, spec sources and publishing in
 `embabel-smith-specsource`, generation in `embabel-smith-builder` (with
 `embabel-smith-skillevaluator` as its static inspection gate), execution in `embabel-smith-runtime`, and
 two surfaces: the browser UI in `embabel-smith-studio` and the A2A protocol served by
@@ -210,7 +210,7 @@ export OPENAI_CUSTOM_BASE_URL=http://localhost:4000 OPENAI_CUSTOM_API_KEY=sk-...
 ```
 
 That is description → built spec → goal output. The same capabilities are available as
-`smith build`, `smith blueprint` and `smith skill-run`, and in the studio UI. Running a goal over a
+`embabel-smith build`, `embabel-smith blueprint` and `embabel-smith skill-run`, and in the studio UI. Running a goal over a
 spec source is the one thing that is not a command: the runtime has no `run` subcommand, so a run is
 either a `message/send` to its A2A surface or a call into `AgentSpecRunService` from a process that
 embeds it. `make help` lists the entry points.

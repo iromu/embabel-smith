@@ -1,19 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
-//
-// Layout contract for the studio-as-workspace-shell change.
-//
-// Drives headless Chrome over the DevTools Protocol and reports window geometry on the five routes
-// the change's frame invariants are judged on, at one window size (1440x900 unless W/H say
-// otherwise). The frontend's only other harness is vitest on jsdom, which has no layout engine
-// (getBoundingClientRect returns zeros there), so every assertion here is a geometric fact jsdom
-// cannot decide.
-//
-// The assertions live in the harness's CHECKS list as DATA — a named predicate over the measured
-// values — so the same list can be aimed at a deliberately broken build to prove the checks are not
-// vacuous (tasks.md 6.1) and is reused by the viewport matrix (layout-viewports.mjs). The multi-
-// viewport run, the geometry snapshots and the overlay surfaces are siblings of this script; the
-// launch, CDP and measuring machinery they share is layout-harness.mjs.
 
 import { existsSync } from 'node:fs'
 import { BASE, CHROME, CHECKS, ROUTES, launchChrome, measureRoute, openPage, probeBase, probeTarget, setViewport } from './layout-harness.mjs'

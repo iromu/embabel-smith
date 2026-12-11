@@ -2,30 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Author: Ivan Rodriguez
 
-/*
- * validate_submission.js — fail if a rendered skill card still carries unresolved
- * VERIFY or SELECT markers.
- *
- * This is the engineering substitute for a review UI. A rendered card leaves the
- * generator with:
- *   - Red <span style="color:#d73a49"> wrappers + VERIFY comments
- *     around inferred or defaulted fields (owner, license).
- *   - Blue <span style="color:#0366d6"> intro lines + SELECT / /SELECT wrappers
- *     around canned catalog entries.
- *
- * The human reviewer is expected to:
- *   1. Confirm or edit each VERIFY field, then delete the red span and its comment.
- *   2. Inside each SELECT block, delete the canned entries that do not apply, add any
- *      skill-specific custom entries, then delete both the SELECT comments.
- *
- * This is a single-pass sweep over the rendered markdown that exits non-zero if any
- * marker, visual or machine-readable, remains. Run it as the pre-submission gate.
- *
- * Input: the card on stdin, or one file name as an argument (a file staged for the run
- * or inside this skill's own folder), e.g. --file <card>.md.
- *
- * Exit codes: 0 clean; 1 markers present, reviewer not done; 2 usage error.
- */
 
 var CHECKS = [
   {

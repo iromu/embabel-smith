@@ -20,26 +20,11 @@ export function metric(value: number | undefined, format: (v: number) => string)
   return value === undefined || Number.isNaN(value) ? '' : format(value)
 }
 
-/**
- * Money, one way for every site: `$` and three decimals. Three decimals because a step costs
- * thousandths of a dollar, and a run that reads `$0.01` is a run whose cost was rounded away.
- * This is the only money formatter the studio has — the shell's runs rail, the simplified panel's
- * meta line and its run bar all print through it, so the same cost cannot read two ways.
- */
+// Three decimals: a step costs thousandths of a dollar, so $0.01 would read as a cost rounded away.
 export function moneyText(value: number): string {
   return `$${value.toFixed(3)}`
 }
 
-/**
- * The meta line under a run: elapsed, tokens, cost, clock time — each figure only when the run
- * carries it. Tokens stay absent on the runs the studio builds (no DTO reports them); cost is now
- * computed from the configured price per step, and an unpriced model leaves it absent as well. A
- * missing figure prints nothing rather than `undefined` or a `toFixed` call on nothing.
- *
- * The cost formatter is a parameter rather than a call to {@link moneyText} so the mapping stays
- * independent of how the frontend happens to render money today. Both call sites pass
- * {@link moneyText} — that is the unification, and the parameter is what is left of the design.
- */
 export function runMeta(r: Run, cost: (v: number) => string): string {
   return [
     `${(r.ms / 1000).toFixed(1)}s`,

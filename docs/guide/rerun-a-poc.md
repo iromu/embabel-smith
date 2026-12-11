@@ -54,7 +54,7 @@ mvn -Ppoc -pl poc/poc-14-composer exec:java                 # spec Composer (can
 mvn -Ppoc -pl poc/poc-21-agent-spec-security exec:java      # install-time spec security scanning
 mvn -Ppoc -pl poc/poc-26-graaljs-skill-scripts spring-boot:run
 mvn -Ppoc -pl poc/poc-27-recursive-self-improvement spring-boot:run \
-  -Dspring-boot.run.main-class=com.embabel.smith.selfimprove.innerloop.InnerLoopMain
+  -Dspring-boot.run.main-class=org.iromu.embabel.smith.selfimprove.innerloop.InnerLoopMain
 ```
 
 POC 26's sections 1–5 print before Spring starts, so they need no endpoint; section 6 — the model calling
@@ -176,7 +176,7 @@ BUILDER_INPUT="Explain how a coffee machine works" \
 | `BUILDER_EVAL_RUNS` | POC 5 — scoring repetitions, default 5 |
 | `BUILDER_MCP_URL` / `BUILDER_TOPIC` | POC 13's client |
 | `SERVER_PORT` | the web launchers — 8080 is taken on this machine, so 18080 is the documented choice |
-| `SMITH_AGENT_SOURCE` | the A2A surface's source, not a POC launcher's — see [`run-a-pack.md`](run-a-pack.md) |
+| `EMBABEL_SMITH_AGENT_SOURCE` | the A2A surface's source, not a POC launcher's — see [`run-a-pack.md`](run-a-pack.md) |
 
 ## If … then …
 

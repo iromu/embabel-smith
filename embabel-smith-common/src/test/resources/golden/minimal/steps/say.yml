@@ -1,0 +1,12 @@
+---
+stepType: "action"
+name: "say"
+description: "Say the input back"
+inputTypeNames:
+- "com.embabel.agent.domain.io.UserInput"
+outputTypeName: "com.embabel.agent.spec.model.BackgroundMessage"
+prompt: "Repeat: {{userInput.content}}"
+pre: []
+post: []
+toolGroups: []
+references: []

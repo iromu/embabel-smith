@@ -8,11 +8,11 @@ Commands and the pipeline's run steps:
 ```mermaid
 flowchart LR
     subgraph BUILD["one Maven build (docker/Dockerfile, stage build)\nGraalVM native-image, -Pnative"]
-        R["reactor: smith-common + prod\nstudio, runtime, builder, a2ui surface\nfour native binaries"]
+        R["reactor: embabel-smith-common + prod\nstudio, runtime-a2a, builder, a2ui surface\nfour native binaries"]
     end
-    S["target studio\ndebian:12-slim\nbin/studio\nuid 10001, :8080"]
-    X["target runner\ndebian:12-slim\nbin/runtime + bin/builder\n+ samples/agents + samples/skills"]
-    A["target a2ui\ndebian:12-slim\nbin/a2ui\nuid 10001, :8080"]
+    S["target studio\nwolfi-base\nbin/studio\nuid 10001, :8080"]
+    X["target runner\nwolfi-base\nbin/runtime + bin/builder\n+ samples/agents + samples/skills"]
+    A["target a2ui\nwolfi-base\nbin/a2ui\nuid 10001, :8080"]
     R --> S
     R --> X
     R --> A
@@ -22,7 +22,7 @@ flowchart LR
     A --> SRC
     X -->|"boots as a service"| RS["runtime service\nbin/runtime\nPOST /a2a · :18090"]
     RS --> SRC
-    X -->|"smith skill-run"| SK["published skill directory"]
+    X -->|"embabel-smith skill-run"| SK["published skill directory"]
     SVC["studio :8080 (healthy)"] -.-> DEMO["runner one-shot\nprove -> verdict"]
     RS -.->|"message/send"| DEMO
     X -.-> DEMO
@@ -30,50 +30,54 @@ flowchart LR
 
 ## The three images
 
-**studio** runs `com.embabel.smith.studio.SmithStudioApplication` and serves the UI plus its REST routes on
+**studio** runs `org.iromu.embabel.smith.studio.EmbabelSmithStudioApplication` and serves the UI plus its REST routes on
 `SERVER_PORT` (8080).
 
 - It needs nothing to boot: no database, no model endpoint, no key. Its `application.yml` feeds inert
   placeholders (`sk-studio-no-endpoint`, base URL `http://127.0.0.1:9/v1`) so that a container with no secrets
   reaches a serving state and `/api/status` answers `configured: false`.
-- Storage resolves from a settings document, then from `smith.studio.storage.url`, and otherwise stays
+- Storage resolves from a settings document, then from `embabel-smith.studio.storage.url`, and otherwise stays
   unbound — the studio runs without a database rather than failing without one. Postgres is an optional
   Compose service, not a dependency.
 
 **runner** carries the product's two programs and a sample of the repository's own artifacts.
 
-- `bin/runtime`, from `prod/embabel-smith-runtime`, is a service and not a command: it boots a servlet host,
+- `bin/runtime`, from `prod/embabel-smith-runtime-a2a`, is a service and not a command: it boots a servlet host,
   answers `POST /a2a` and the platform's own introspection endpoints, and stays up, reading no arguments.
-- `smith skill-run`, from `prod/embabel-smith-builder`, is a command line.
+- `embabel-smith skill-run`, from `prod/embabel-smith-builder`, is a command line.
 - Together they are the end-to-end demonstration that the pieces fit: an agent-spec source in, a goal out, a
   skill folder in, an answer out, with no compiler anywhere in the loop.
 - The agents leg asks the runtime over HTTP rather than invoking the binary, and Compose runs that same binary
   as a long-lived service with its own published host port — so the proof exercises the surface a caller uses,
   not a route only the image could reach.
 
-**a2ui** runs `com.embabel.smith.a2ui.A2uiSurfaceApplication` and serves the one browser surface that renders
+**a2ui** runs `org.iromu.embabel.smith.a2ui.A2uiSurfaceApplication` and serves the one browser surface that renders
 a run of any installed pack, over the engine it runs in-process.
 
 - It needs nothing to boot either: its `application.yml` carries the same inert placeholders, and its own
   `/api/status` answers 200 with or without a model endpoint, naming whether the configured spec source
   reads. A run needs the endpoint the runtime's needs.
-- `SMITH_A2UI_SOURCE` names the spec source and `SMITH_A2UI_TRUST_TIER` the tier every run executes under;
+- `EMBABEL_SMITH_A2UI_SOURCE` names the spec source and `EMBABEL_SMITH_A2UI_TRUST_TIER` the tier every run executes under;
   the tier defaults to HIGH because the gate is source-wide — a source holding the `shell-runner` pack
   blocks every run in it at standard.
 
-All three run as uid 10001 and write under `/home/smith/.smith` — traces, storage settings, the git source cache —
+All three run as uid 10001 and write under `/home/smith/.embabel-smith` — traces, storage settings, the git source cache —
 so a read-only root filesystem needs that path mounted writable.
 
 ## How one build makes all three
 
 Every process an image runs is a GraalVM native image, compiled by the same `-Pnative` profile `make native`
-uses. One reactor invocation produces four binaries — `smith-studio` from `prod/embabel-smith-studio`,
-`smith-runtime` from `prod/embabel-smith-runtime`, `smith` from `prod/embabel-smith-builder` and
-`smith-runtime-a2ui` from `prod/embabel-smith-runtime-a2ui` — and the three final stages divide them: the
+uses. One reactor invocation produces four binaries — `embabel-smith-studio` from `prod/embabel-smith-studio`,
+`embabel-smith-runtime-a2a` from `prod/embabel-smith-runtime-a2a`, `embabel-smith` from
+`prod/embabel-smith-builder` and `embabel-smith-runtime-a2ui` from `prod/embabel-smith-runtime-a2ui` — and the
+three final stages divide them: the
 studio image carries `/opt/smith/bin/studio`; the runner carries `/opt/smith/bin/runtime` and
 `/opt/smith/bin/builder`; the a2ui image carries `/opt/smith/bin/a2ui`.
 
-- All three final stages are `debian:12-slim`, and the only package any of them installs is `curl`, for the healthcheck.
+- All three final stages are `cgr.dev/chainguard/wolfi-base` — a glibc base of around 18 MB, in which the
+  native binaries need only `libc.so.6` and `libz.so.1`, both present. The only package any of them installs
+  is `curl`, for the healthcheck; Wolfi ships no `useradd`, so the `smith` uid is a hand-written
+  `/etc/passwd` entry.
 - There is no JVM in any image: no `java`, no `CLASSPATH`, no `JAVA_OPTS`. A native program sizes its own
   memory from the container's cgroup and reads a `-XX:` flag handed to it as a program argument it does not
   understand.
@@ -88,23 +92,23 @@ studio image carries `/opt/smith/bin/studio`; the runner carries `/opt/smith/bin
 - The compiler is downloaded because there is nothing to inherit from: `ghcr.io/graalvm/jdk-community:25`
   ships no `native-image`, and there is no `native-community` tag for 25. The build stage is `debian:12-slim`
   with `build-essential`, `zlib1g-dev`, `ca-certificates`, `curl` and `libatomic1`, plus GraalVM Community
-  `jdk-25.0.2` from the graalvm-ce-builds release — the same artifact `native-image.yml` downloads, which
+  `jdk-25.0.2` from the graalvm-ce-builds release — the same artifact `binary.yml` downloads, which
   keeps the container's compiler and the CI's on one version.
 - `build-essential` and `zlib1g-dev` are there only to finish the link: GraalVM's analysis runs to completion
   and the last step shells out to `gcc`. A slim stage then fails in two ways that both read as a broken
   GraalVM: no compiler → `Default native-compiler executable 'gcc' not found`; compiler but no zlib
   development symlink → `/usr/bin/ld: cannot find -lz`. GitHub runners ship both packages, so the CI path
   never shows either. Neither belongs in a final image — a native binary is self-contained.
-- The `repackage` executions with the `exec` classifier stay in the studio's and the runtime's poms, where
-  they serve a host rather than a container. `mvn package` leaves each module two artifacts: the thin jar its
-  library consumers keep compiling against, and `target/<module>-<version>-exec.jar` with `Main-Class` set to
-  Boot's `JarLauncher`, `Start-Class` set and `BOOT-INF/` inside — the one a standalone `java -jar` run uses.
-  The classifier remains load-bearing: `embabel-smith-runtime` is a compile dependency of
-  `embabel-smith-studio` (the module that used to sit between them, `embabel-smith-a2a-starter`, is deleted
-  and the runtime hosts that surface itself), `embabel-smith-studio` is a library dependency of
+- The `repackage` execution with the `exec` classifier stays in the studio's pom, where it serves a host
+  rather than a container. `mvn package` leaves two artifacts there: the thin jar its library consumers keep
+  compiling against, and `target/embabel-smith-studio-<version>-exec.jar` with `Main-Class` set to Boot's
+  `JarLauncher`, `Start-Class` set and `BOOT-INF/` inside — the one a standalone `java -jar` run uses. The
+  classifier remains load-bearing: `embabel-smith-studio` is a library dependency of
   `poc/poc-27-recursive-self-improvement`, and a repackaged jar keeps its classes under `BOOT-INF/classes`,
-  where an ordinary classpath cannot see them — so repackaging *in place* would have left two modules
-  compiling against a jar they cannot read. What changed is only that the images stopped reading the artifact
+  where an ordinary classpath cannot see them — so repackaging *in place* would have left that module
+  compiling against a jar it cannot read. The runtime module no longer repackages at all: it is a library
+  now, its plain jar the whole of its artifact, and the served surface it once hosted ships as the
+  runtime-a2a module's native binary. What changed is only that the images stopped reading the artifact
   that motivated it.
 - The runner's two legs stay two programs, as they were two mechanisms, and were never merged into one
   classpath: both modules ship an `application.yml` at their classpath root, so one merged artifact would let
@@ -137,20 +141,20 @@ Three consequences of compiling rather than packaging:
   compiles, so a property flipped at run time chooses between beans the binary already contains and cannot
   introduce one it was not built with. For those, what a deployment was *told* is the wrong question; the
   answer is in what the image was compiled from.
-  The case that matters here is `/a2a`: the surface's beans — this repository's `SmithA2aAutoConfiguration`
-  and the library configuration it imports — are gated on `smith.a2a.enabled`, which has no default, so an
+  The case that matters here is `/a2a`: the surface's beans — this repository's `EmbabelSmithA2aAutoConfiguration`
+  and the library configuration it imports — are gated on `embabel-smith.a2a.enabled`, which has no default, so an
   image compiled with the flag absent contains not merely disabled beans but the routes nowhere: dead-code
   analysis removes the classes, and what is left of the resolver is an `@Import` string on a configuration
-  that was never registered. The studio image demonstrates it — with `SMITH_A2A_ENABLED=true` it boots Tomcat
-  and answers `/api/status`, while `GET /a2a/.well-known/agent.json` returns the SPA's `index.html` and
-  `POST /a2a` answers 405 with the body an unknown path gets, because the decision was taken at the build and
-  no environment variable reopens it.
-  The runtime does not have that problem: its `main` sets `smith.a2a.enabled` as a system property before the
-  context reads its config, which is what makes the compiled binary and a JVM boot agree about a surface that
-  is the product's rather than an opt-in.
+  that was never registered. The studio image is the negative side of the same coin — with A2A hosting
+  retired from it, its classpath carries no surface class at all, and `GET /a2a/.well-known/agent.json`
+  returns the SPA's `index.html` while `POST /a2a` answers 405 with the body an unknown path gets, whatever
+  `EMBABEL_SMITH_A2A_ENABLED` says.
+  The surface's own image does not have that problem: its launcher's `main` sets `embabel-smith.a2a.enabled`
+  as a system property before the context reads its config, which is what makes the compiled binary and a
+  JVM boot agree about a surface that is the product's rather than an opt-in.
   What the freeze demands is a check only an image can make, and the build makes it twice:
   `docker/Dockerfile` boots the runtime binary and requires an HTTP answer from it plus a card naming skills —
-  the assertion that replaced the `smith-runtime run --help` grep the retired command left behind — and
+  the assertion that replaced the `embabel-smith-runtime run --help` grep the retired command left behind — and
   `docker/smoke.sh` asks the running image for both halves of the surface. A green `@SpringBootTest` and a
   binary that answers 405 are compatible outcomes, which is why neither check is optional. The surface stays
   a development surface, widened to a port anyone on the network can open — [`runtime.md`](runtime.md) §A2A
@@ -171,8 +175,8 @@ All three set `SPRING_PROFILES_ACTIVE=container` — a profile name with no conf
 ## Spec sources from a container
 
 Sources are named by the same `folder:` / `git:` grammar the studio's own parser accepts —
-[`spec-sources.md`](spec-sources.md). `SMITH_STUDIO_SOURCES` takes a comma-separated list; the runner's
-`SMITH_AGENT_SOURCE` takes one URI.
+[`spec-sources.md`](spec-sources.md). `EMBABEL_SMITH_STUDIO_SOURCES` takes a comma-separated list; the runner's
+`EMBABEL_SMITH_AGENT_SOURCE` takes one URI.
 
 - `folder:` names a directory that *contains* pack directories, not a pack: pointing it at
   `agent-specs/explainer` itself answers `contains no agent specs`, and the pack belongs one level down.
@@ -190,7 +194,7 @@ Sources are named by the same `folder:` / `git:` grammar the studio's own parser
   ```
 
   The refusal happens before any model call, which makes it the cheapest available proof that the gate is
-  live. `SMITH_TRUST_TIER=high` is the answer when the pack is meant to run —
+  live. `EMBABEL_SMITH_TRUST_TIER=high` is the answer when the pack is meant to run —
   [`trust-and-lifecycle.md`](trust-and-lifecycle.md) §Trust tiers.
 
 ## The container leg
@@ -222,9 +226,9 @@ failure that needs a model call to surface.
 Two settings make the compile survivable on a hosted runner, and they travel together: the workflow adds a
 6 GB swapfile before building, and the Dockerfile carries `ARG NATIVE_IMAGE_OPTIONS=-J-Xmx14g` — the native
 compiles in one build stage peak past a runner's 16 GB, and a cgroup kill arrives looking like a compiler
-crash rather than an out-of-memory error. `native-image.yml` uses the same pairing for the host build at a
-lower cap: it compiles the builder and then the runtime, each at a 10 GB heap, and the studio alone exhausted
-a 10 GB heap during analysis — so the ceiling here is set by the studio rather than by either of them.
+crash rather than an out-of-memory error. `binary.yml` uses the same pairing for the host build: it
+compiles the builder and then the runtime-a2a surface's binary, each at the same 14 GB cap the Dockerfile
+carries — the number the studio's analysis, which died at 10g inside the image, set.
 
 Publishing rebuilds rather than re-tagging, and the studio's frontend stage runs `npm install` against
 `package-lock.json` (`prod/embabel-smith-studio/pom.xml`) with no `npm update` step — the lockfile is the
@@ -240,24 +244,26 @@ half of a pushed image is a function of the commit, and the SPA bundle a functio
   `@Tag("live")` tests and `examples/`.
 - **No publish from a pull request**, matching the rule that publishing commits and never pushes —
   [`modules.md`](modules.md) §Cross-cutting invariants.
-- **The scan reports and does not gate.** What ships is a slim Debian userland around a compiled binary, and
+- **The scan reports and does not gate.** What ships is a slim Wolfi userland around a compiled binary, and
   the advisories that remain are in layers this repository does not control; failing pull requests on them
   trains people to ignore the report.
 - **linux/amd64 only.** No SBOM, no attestation, no multi-architecture manifest.
 - **Not the studio's Postgres path** — storage-unbound is the state tested.
-- The reactor is gated by `offline-verification.yml`, and `native-image.yml` compiles the builder's binary as
-  a command and the runtime's as a service — booting the latter and asking it both halves of its surface, the
-  host-side twin of the container's assertion. This leg does not re-run either, though it compiles the same
-  three binaries from the same commit.
+- The reactor is gated by `offline-verification.yml`, and `binary.yml` compiles the builder's binary as
+  a command and the runtime-a2a surface's as a service — booting the latter and asking it both halves of its
+  surface, the host-side twin of the container's assertion. This leg does not re-run either, though it
+  compiles the same three binaries from the same commit.
 
 ## Evidence
 
 - Image contents, healthcheck behaviour, the SPA at `/`, `probe`, and the runtime service's two halves with a
   404 control — `docker/smoke.sh`, run identically in CI and by a developer.
 - The native build deciding to serve — the `docker/Dockerfile` boot assertion of an HTTP answer plus a card
-  naming skills, and the same pair in `native-image.yml` on the host.
+  naming skills, and the same pair in `binary.yml` on the host.
 - The `/a2a` freeze — the studio image's `GET /a2a/.well-known/agent.json` returning `index.html` and
-  `POST /a2a` answering 405 with `SMITH_A2A_ENABLED=true` set.
+  `POST /a2a` answering 405. Measured with `EMBABEL_SMITH_A2A_ENABLED=true` set, when the studio image
+  still carried the surface; since A2A hosting left the studio with it, the same answers hold with no
+  surface class on the classpath at all.
 - The trust refusal before any model call — observed in a container run; the tiers themselves are pinned by
   the runtime's tests, [`trust-and-lifecycle.md`](trust-and-lifecycle.md) §Evidence.
 - A leg that does reach the model — **measured, not gated**: it sends the request to api.openai.com carrying

@@ -578,7 +578,7 @@ describe('ComposePane (GOAP flow editor)', () => {
 describe('StoragePane', () => {
   it('prefills the form from the stored settings and saves a new endpoint', async () => {
     getStorageSettings.mockResolvedValue({
-      packDb: { url: 'jdbc:postgresql://localhost:5432/smith_studio', user: 'smith', password: 'smith' },
+      packDb: { url: 'jdbc:postgresql://localhost:5432/embabel_smith', user: 'embabel_smith', password: 'embabel_smith' },
       trace: { type: 'jsonl', url: null, user: null, password: null },
     })
     saveStorageSettings.mockResolvedValue({ ok: true, settings: null, error: null })
@@ -589,13 +589,13 @@ describe('StoragePane', () => {
     const urlInput = wrapper.find('[data-test="storage-url"]') as unknown as {
       element: HTMLInputElement
     }
-    expect(urlInput.element.value).toBe('jdbc:postgresql://localhost:5432/smith_studio')
+    expect(urlInput.element.value).toBe('jdbc:postgresql://localhost:5432/embabel_smith')
 
     await wrapper.find('[data-test="storage-save"]').trigger('click')
     await flushPromises()
 
     expect(saveStorageSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ url: 'jdbc:postgresql://localhost:5432/smith_studio', traceType: 'jsonl' }),
+      expect.objectContaining({ url: 'jdbc:postgresql://localhost:5432/embabel_smith', traceType: 'jsonl' }),
     )
     expect(wrapper.find('[data-test="storage-error"]').exists()).toBe(false)
   })

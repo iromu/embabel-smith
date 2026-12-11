@@ -1,0 +1,4 @@
+---
+flow: "detail"
+bindings:
+  report: "GoldenReport"

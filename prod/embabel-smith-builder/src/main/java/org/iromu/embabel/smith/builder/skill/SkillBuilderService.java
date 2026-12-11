@@ -1,0 +1,293 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package org.iromu.embabel.smith.builder.skill;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.iromu.embabel.smith.builder.BuildOptions;
+import org.iromu.embabel.smith.builder.core.PackName;
+import org.iromu.embabel.smith.builder.core.SpecPromptCaller;
+import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
+import org.iromu.embabel.smith.builder.lifecycle.LifecycleStamper;
+import org.iromu.embabel.smith.builder.publish.CollisionException;
+import org.iromu.embabel.smith.builder.publish.FolderPublisher;
+import org.iromu.embabel.smith.builder.publish.GitPublisher;
+import org.iromu.embabel.smith.builder.publish.PublishResult;
+import org.iromu.embabel.smith.builder.publish.PublishTarget;
+import org.iromu.embabel.smith.builder.publish.Publisher;
+import org.iromu.embabel.smith.builder.publish.SkillPublishable;
+import org.iromu.embabel.smith.builder.security.AgentSpecSecurityScanner;
+import org.iromu.embabel.smith.builder.security.ScanReport;
+import org.iromu.embabel.smith.builder.security.ScanVerdict;
+import org.iromu.embabel.smith.common.model.ActionStepSpec;
+import org.iromu.embabel.smith.common.model.AgentSpec;
+import org.iromu.embabel.smith.common.model.AgentsPack;
+
+public class SkillBuilderService {
+
+	private final SpecPromptCaller caller;
+
+	private final SkillGenerator generator;
+
+	private final String evalsPrompt;
+
+	private final EvalRunner runner;
+
+	private final AgentSpecSecurityScanner scanner = new AgentSpecSecurityScanner();
+
+	private final LifecycleStamper stamper = new LifecycleStamper();
+
+	private final SkillInspector inspector = new SkillInspector();
+
+	public SkillBuilderService(SpecPromptCaller caller) {
+		this(caller, SkillPrompts.generateSkill(), SkillPrompts.generateEvals(), SkillPrompts.gradeEval(),
+				SkillPrompts.agentWithSkill(), SkillPrompts.agentBaseline());
+	}
+
+	/**
+	 * The wiring {@code BuildCommand} uses; a null host is an ordinary build.
+	 * @param caller the builder's model layer.
+	 * @param scriptHost the host to run the skill's scripts with, or null.
+	 */
+	public SkillBuilderService(SpecPromptCaller caller, SkillScriptHost scriptHost) {
+		this(caller, SkillPrompts.generateSkill(), SkillPrompts.generateEvals(), SkillPrompts.gradeEval(),
+				SkillPrompts.agentWithSkill(), SkillPrompts.agentBaseline(), scriptHost);
+	}
+
+	public SkillBuilderService(SpecPromptCaller caller, String skillPrompt, String evalsPrompt, String gradePrompt,
+			String withSkillPrompt, String baselinePrompt) {
+		this(caller, skillPrompt, evalsPrompt, gradePrompt, withSkillPrompt, baselinePrompt, null);
+	}
+
+	public SkillBuilderService(SpecPromptCaller caller, String skillPrompt, String evalsPrompt, String gradePrompt,
+			String withSkillPrompt, String baselinePrompt, SkillScriptHost scriptHost) {
+		this.caller = caller;
+		this.generator = new SkillGenerator(caller, skillPrompt);
+		this.evalsPrompt = evalsPrompt;
+		this.runner = new EvalRunner(caller, new SkillGrader(caller, gradePrompt), withSkillPrompt, baselinePrompt,
+				scriptHost);
+	}
+
+	/**
+	 * Builds one skill per stage of a process specification, through the same
+	 * {@link #build(String, PublishTarget, BuildOptions)} gates a hand-written
+	 * description meets; this method adds none of its own.
+	 * @param agentsPack the decomposition to build skills from.
+	 * @param target the destination each stage's skill publishes to.
+	 * @param options the per-build knobs, applied to every stage alike.
+	 * @return the first blocked stage, or the final stage's result when all of them
+	 * built.
+	 */
+	public SkillBuildResult buildFromAgentsPack(AgentsPack agentsPack, PublishTarget target, BuildOptions options) {
+		List<AgentSpec> stages = agentsPack.agents();
+		if (stages.isEmpty()) {
+			return SkillBuildResult.blocked("decompose", agentsPack.process(),
+					List.of("the process declares no stages, so there is no skill to build"), null, null);
+		}
+		SkillBuildResult result = null;
+		for (AgentSpec stage : stages) {
+			result = build(stageDescription(stage), target, options);
+			if (!result.isBuilt()) {
+				return result;
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * The stage's description, assembled from the fields the pack already carries — no
+	 * model call.
+	 * @param stage the member agent to describe.
+	 * @return the stage description.
+	 */
+	private static String stageDescription(AgentSpec stage) {
+		StringBuilder description = new StringBuilder("Stage ").append(stage.name()).append(". ");
+		for (ActionStepSpec step : stage.steps()) {
+			description.append(step.name()).append(": ").append(step.description());
+			if (!step.inputTypeNames().isEmpty()) {
+				description.append(" (from ").append(String.join(", ", step.inputTypeNames())).append(')');
+			}
+			description.append(" produces ").append(step.outputTypeName()).append(". ");
+		}
+		return description.toString().trim();
+	}
+
+	/**
+	 * Builds a skill from a description and publishes it when every gate passes.
+	 * @param description the business-process description to compile.
+	 * @param target the destination to publish to.
+	 * @param options the per-build knobs; the skill gate reads
+	 * {@link BuildOptions#minLift()}, and the inspection gate reads
+	 * {@link BuildOptions#maxInspect()} and {@link BuildOptions#fullInspection()}.
+	 * @return the build outcome, including the lift it was gated on.
+	 */
+	public SkillBuildResult build(String description, PublishTarget target, BuildOptions options) {
+		// 1–3. Generate, frontmatter, inspect — redrafting while the inspection still
+		// refuses,
+		// with the loop's last round as an explicit break: the skill that leaves it is
+		// the one
+		// that was inspected, and no redraft is paid for after the verdict is known.
+		String skillName = PackName.slug(description);
+		int maxInspect = Math.max(0, options.maxInspect());
+		Skill skill = null;
+		SkillInspector.Inspection inspection = null;
+		int drafts = 0;
+		for (int round = 0; round <= maxInspect; round++) {
+			drafts++;
+			try {
+				skill = (inspection != null)
+						? this.generator.generate(skillName, description, inspection.blockingFindings())
+						: this.generator.generate(skillName, description);
+			}
+			catch (IllegalStateException ex) {
+				return SkillBuildResult.blocked("generate", skillName, List.of(ex.getMessage()), null, null);
+			}
+
+			// 2. Frontmatter gate: a redraft is not asked to fix one, because the record
+			// itself is wrong rather than the writing.
+			List<String> frontmatter = SkillMdValidator.validate(skill.name(), skill.description());
+			if (!frontmatter.isEmpty()) {
+				return SkillBuildResult.blocked("validate", skillName, frontmatter, null, null);
+			}
+
+			// 3. Inspection gate, before any eval scenario is drafted: it costs no model
+			// calls. Only the blocking findings go back to the model.
+			inspection = this.inspector.inspect(skill, options.fullInspection());
+			if (inspection.passed()) {
+				break;
+			}
+			if (round == maxInspect) {
+				return SkillBuildResult.blocked("inspect", skillName, inspection.blockingFindings(), null, null,
+						inspectionReport(inspection, drafts, options.fullInspection()));
+			}
+		}
+		SkillBuildResult.InspectionReport inspected = inspectionReport(inspection, drafts, options.fullInspection());
+
+		// 4–6. Both arms, and the lift between them.
+		EvalSuite evals;
+		try {
+			evals = EvalSource.generate(this.caller, this.evalsPrompt, skillName, description);
+		}
+		catch (IllegalStateException ex) {
+			return SkillBuildResult.blocked("eval", skillName, List.of(ex.getMessage()), null, null, inspected);
+		}
+		if (evals.evals().isEmpty()) {
+			return SkillBuildResult.blocked("eval", skillName,
+					List.of("the model drafted no eval scenarios, so the skill cannot be validated"), null, null,
+					inspected);
+		}
+		List<Integer> unmeasurable = evals.evals()
+			.stream()
+			.filter((eval) -> eval.expectations().isEmpty())
+			.map(EvalSuite.Eval::id)
+			.toList();
+		if (!unmeasurable.isEmpty()) {
+			return SkillBuildResult.blocked("eval", skillName,
+					List.of("the model drafted eval scenarios with no expectations (scenario "
+							+ unmeasurable.stream().map(String::valueOf).collect(Collectors.joining(", "))
+							+ "), so they measure nothing; every scenario must state at least one expectation"),
+					null, null, inspected);
+		}
+		Benchmark.Summary summary = Benchmark.aggregate(this.runner.run(skill, evals));
+		if (summary.lift() <= options.minLift()) {
+			return SkillBuildResult.blocked("eval", skillName, liftIssues(summary, options.minLift()), summary, null,
+					inspected);
+		}
+
+		// 7. Security gate (static, offline) over the two model-authored documents and
+		// any
+		// scripts. A script is the one part of a published skill that executes, so it is
+		// scanned as code, not as text alone.
+		ScanReport scan = this.scanner.scanSkill(skillName, List.of(skill.toSkillMd(), evals.toJson()),
+				skill.scriptSources());
+		if (scan.verdict() == ScanVerdict.BLOCK) {
+			List<String> findings = scan.findings()
+				.stream()
+				.map((f) -> f.severity() + " " + f.category() + ": " + f.message() + " [" + f.evidence() + "]")
+				.toList();
+			return SkillBuildResult.blocked("security", skillName, findings, summary, scan, inspected);
+		}
+
+		// 7b. Reference gate, static like the scan and for the same reason: what it
+		// refuses
+		// is an artifact that cannot do what it says, and the reader's loader refuses the
+		// whole skill silently. See SkillFileReferences.
+		List<String> dangling = SkillFileReferences.missing(skill);
+		if (!dangling.isEmpty()) {
+			return SkillBuildResult.blocked("references", skillName,
+					List.of("the SKILL.md names " + String.join(", ", dangling)
+							+ ", which the published folder does not contain; a reader's loader refuses the whole"
+							+ " skill on a missing reference, so the skill would publish unreadable — either emit the"
+							+ " script it names or stop pointing at it"),
+					summary, scan, inspected);
+		}
+
+		// 8. Lifecycle stamp: the with-skill pass rate is the baseline the library later
+		// compares against.
+		LifecycleMetadata lifecycle = this.stamper.stamp(SkillContentHash.of(skill, evals), summary.withPassRate());
+
+		// 9. Publish (collision gate; no push by default)
+		try (Publisher publisher = publisherFor(target)) {
+			PublishResult published = publisher.publish(new SkillPublishable(skill, evals, lifecycle),
+					options.overwrite(), options.push());
+			return SkillBuildResult.built(skillName, summary, scan, lifecycle, published, inspected);
+		}
+		catch (CollisionException ex) {
+			return SkillBuildResult.blocked("publish", skillName, List.of(ex.getMessage()), summary, scan, inspected);
+		}
+		catch (IOException ex) {
+			throw new IllegalStateException("Failed to publish skill '" + skillName + "': " + ex.getMessage(), ex);
+		}
+	}
+
+	/**
+	 * What the gate did, in the form the build report carries. The checks it requested
+	 * are quoted so a reader can see the lineup was the binary-free one.
+	 * @param inspection the gate's verdict
+	 * @param drafts the number of drafts the gate consumed
+	 * @param fullInspection whether the operator asked for the binary-backed checks
+	 * @return the report's inspection section
+	 */
+	private static SkillBuildResult.InspectionReport inspectionReport(SkillInspector.Inspection inspection, int drafts,
+			boolean fullInspection) {
+		return new SkillBuildResult.InspectionReport(SkillInspector.requestedChecks(fullInspection).size(),
+				inspection.qualityScore(), drafts, inspection.advisoryFindings(), inspection.incompleteScans(),
+				inspection.checksNotRun());
+	}
+
+	/**
+	 * Why the lift gate stopped the build: the margin required, and the scenarios that
+	 * did not move.
+	 * @param summary the benchmark summary.
+	 * @param minLift the lift the gate required.
+	 * @return the issues to report.
+	 */
+	private static List<String> liftIssues(Benchmark.Summary summary, double minLift) {
+		List<String> issues = new ArrayList<>();
+		issues.add("skill lift " + String.format("%+.3f", summary.lift()) + " does not exceed the required "
+				+ String.format("%+.3f", minLift) + " (with-skill " + String.format("%.3f", summary.withPassRate())
+				+ " vs no-skill baseline " + String.format("%.3f", summary.withoutPassRate()) + ")");
+		for (Benchmark.EvalScore score : summary.perEval()) {
+			if (score.withPassed() <= score.withoutPassed()) {
+				issues
+					.add("eval " + score.evalId() + " did not improve with the skill: with " + score.withPassed() + "/"
+							+ score.withTotal() + " vs without " + score.withoutPassed() + "/" + score.withoutTotal());
+			}
+		}
+		return issues;
+	}
+
+	private static Publisher publisherFor(PublishTarget target) {
+		return switch (target.type()) {
+			case FOLDER -> new FolderPublisher(target);
+			case GIT -> new GitPublisher(target);
+		};
+	}
+
+}

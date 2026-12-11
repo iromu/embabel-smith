@@ -3,12 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/**
- * The TypeScript side of the TypeScript ↔ backend DTO contract for the studio (change 06).
- *
- * Each interface mirrors a `com.embabel.smith.studio.rest.dto` record field-for-field, so a backend
- * field rename is caught by `vue-tsc --noEmit` (and the client tests) rather than at runtime.
- */
+// Each interface mirrors a rest/dto record field-for-field, so a backend rename fails vue-tsc, not runtime.
 
 import type { ComposeAgentsPack, ComposePack } from '../compose/model'
 

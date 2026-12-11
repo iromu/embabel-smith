@@ -18,18 +18,6 @@ import org.iromu.embabel.smith.skillevaluator.model.Finding;
 import org.iromu.embabel.smith.skillevaluator.model.Severity;
 import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 
-/**
- * Unit tests for the Gitleaks report->Finding conversion and the generated config, ported
- * from the secrets expectations in {@code tests/validators/test_secrets_structured.py},
- * {@code tests/validators/test_security_validators.py::TestSecretsValidator::test_severity_mapping}
- * and {@code tests/validators/test_artifact_dir_exclusion.py}
- * ({@code TestGitleaksArtifactExclusion}, {@code TestGitleaksTestPathAllowlist}).
- *
- * <p>
- * These live in the scanner's own package because the conversion mirrors Python private
- * methods and stays package-private here; the validator-facing behaviour is covered by
- * {@code SecretsValidatorTest}.
- */
 class GitleaksSecretsScannerTest {
 
 	static final String AWS_KEY = "AKIA" + "IOSFODNN7EXAMPLE";

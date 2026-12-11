@@ -4,21 +4,23 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/com/embabel/smith/a2ui/A2uiController.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/com/embabel/smith/a2ui/A2uiEmitter.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/com/embabel/smith/a2ui/ActionRequest.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/com/embabel/smith/a2ui/A2uiSurfaceApplication.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/com/embabel/smith/a2ui/A2uiRunConfiguration.java"
+  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiController.java"
+  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiEmitter.java"
+  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/ActionRequest.java"
+  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiSurfaceApplication.java"
+  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiRunConfiguration.java"
+  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiTheme.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/theme/SmithPalette.java"
   - "prod/embabel-smith-runtime-a2ui/src/main/resources/application.yml"
   - "prod/embabel-smith-runtime-a2ui/src/main/resources/static/app.js"
   - "prod/embabel-smith-runtime-a2ui/pom.xml"
   - "prod/embabel-smith-runtime-a2ui/src/test/resources/poc-parity/emitted-detail.json"
-  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/AgentSpecRunService.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/model/Presentation.java"
+  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/Presentation.java"
   - "agent-specs/topic-brief/a2ui.yml"
   - "docs/architecture/presentation-declaration.md"
   - "docs/architecture/runtime.md"
-updated_at: "2026-12-09"
+updated_at: "2026-12-11"
 ---
 
 # The A2UI surface
@@ -38,19 +40,25 @@ and no second service.
 `A2uiSurfaceApplication` boots a servlet host (web type stated as a system property, the same route the
 runtime's and the studio's launchers take) and serves `static/index.html` plus the three endpoints
 the controller registers. Its `application.yml` decides three things: the spec source
-(`smith.a2ui.source`, default `folder:../../agent-specs` — a `folder:` source resolves against the
-process's working directory, which is the module's directory under `spring-boot:run` and the test JVM),
-the tier every run executes under (`smith.a2ui.trust-tier`, default **HIGH** — because the tier gate is
+(`embabel-smith.a2ui.source`, default `folder:./agent-specs` — a `folder:` source resolves against the
+process's working directory, so the committed default reads the packs only from a repo-root CWD; under
+`spring-boot:run` or the test JVM the CWD is the module's directory, where that default fails with
+`folder source root does not exist`, which is why the source-dependent ITs pin `folder:../../agent-specs`,
+the module-directory form, in their own `@SpringBootTest` properties),
+the tier every run executes under (`embabel-smith.a2ui.trust-tier`, default **HIGH** — because the tier gate is
 source-wide, sibling packs in the same folder such as `arithmetic`'s math or `shell-runner`'s shell
 block the whole run under STANDARD even when the pack being run declares no tool groups), and the port
 (**18029** by default, `SERVER_PORT` overrides — 18090 belongs to the A2A surface). There is no `make`
 target and no CI leg for this module; the run book is `spring-boot:run` on the module or the module's
 native binary (see below). It carries **no authentication and no TLS**: anyone who can reach the port
 can start a real run and pay for its model calls, so exposure is a deployment decision, not something
-the module opens on its own.
+the module opens on its own. The surface also carries a theme that is not in the file: `A2uiTheme`
+(prefix `embabel-smith.a2ui.theme`) is a configuration record — the palette and the welcome banner,
+each key defaulting to the deep-space palette `embabel-smith-common`'s `SmithPalette` holds, the same
+one the TUI surface mirrors and the studio frontend's `tokens.css` defines.
 
 Traces of surface runs land under the module's `target/a2ui-traces/runs.jsonl`, not the shared
-`~/.smith` default (`A2uiRunConfiguration`): a surface run is evidence for this module, not a record
+`~/.embabel-smith` default (`A2uiRunConfiguration`): a surface run is evidence for this module, not a record
 of the machine's runs. The configuration also shows the seam the whole module hangs on — the runtime
 ships no `AgentSpecRunService` bean of its own (its `ServedRunConfiguration` is imported by the
 runtime's launcher and never component-scanned), so a host that depends on the runtime wires its own.
@@ -96,7 +104,7 @@ registry: the module's own package registers exactly those endpoints, and the on
 context is Spring MVC's own introspection machinery — a grant of nothing, with
 `SurfaceIsServedSameOriginIT` proving a preflight is granted nothing behaviourally.
 
-One Jackson seam is worth knowing: the emitter composes **Jackson 2** nodes (smith-common's line),
+One Jackson seam is worth knowing: the emitter composes **Jackson 2** nodes (embabel-smith-common's line),
 but Spring Boot 4 renders responses with Jackson 3, which would serialize a Jackson 2 node as a bean;
 the controller's `convertValue` hands Jackson 3 a plain structure it serializes natively.
 
@@ -171,8 +179,8 @@ asserted positive and rendered on the surface.
 ## The native binary leg
 
 The module declares the same `native` opt-in the runtime uses — the three executions
-(`process-aot`, the `fold-aot-output` copy, `native-image` with `imageName` `smith-runtime-a2ui` and
-`mainClass com.embabel.smith.a2ui.A2uiSurfaceApplication`) — and carries one reflection entry of its
+(`process-aot`, the `fold-aot-output` copy, `native-image` with `imageName` `embabel-smith-runtime-a2ui` and
+`mainClass org.iromu.embabel.smith.a2ui.A2uiSurfaceApplication`) — and carries one reflection entry of its
 own: the `Presentation` record. That entry exists because the image's boot proved the gap: the
 catalog's declaring pack is the only one carrying an `a2ui.yml`, and without the record's
 constructor registered the image fails to parse exactly that pack — the validator answers

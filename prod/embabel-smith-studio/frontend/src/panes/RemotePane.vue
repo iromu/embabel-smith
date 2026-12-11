@@ -78,7 +78,7 @@
           v-if="bridges.length === 0 && malformed.length === 0"
           icon="lan"
           title="No bridge configured"
-          hint="Set smith.studio.remote-bridges to a comma-separated name@url list. Sidecars are started by hand — this pane only reports and invokes them."
+          hint="Set embabel-smith.studio.remote-bridges to a comma-separated name@url list. Sidecars are started by hand — this pane only reports and invokes them."
           data-test="bridges-empty"
         />
       </SectionCard>

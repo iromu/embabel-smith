@@ -50,7 +50,7 @@ The POCs were scoped to the feasibility core, not the full spec-first product.
 |---|--------------|--------|-----|--------|
 | C1 | YAML spec ingested at runtime, no compilation | doc01 §2.1 | 1, full loop | PROVEN |
 | C2 | An exported goal is a callable spec; one agent plans over it via GOAP | doc03 §1, doc01 §3.6 | 1, 4, full loop | PROVEN |
-| C3 | A spec is a portable, versioned, lossless YAML folder | doc02 §0 idea 2, doc01 §2.2 | 4, `smith-common` | PROVEN |
+| C3 | A spec is a portable, versioned, lossless YAML folder | doc02 §0 idea 2, doc01 §2.2 | 4, `embabel-smith-common` | PROVEN |
 | C4 | A spec can be authored from a natural-language description | doc01 §2.1, doc03 §1 | 2, 3, full loop | PROVEN (draft quality low — C9) |
 | C5 | The end-to-end loop (describe → compile → validate → run) works | doc01 §3.2, doc03 §4.1 | full loop | PROVEN |
 | C6 | An LLM eval harness scores a goal-type spec, stably | doc01 §2.3, §5, doc03 §5 | 5 | PROVEN (composite produced; 5-run range 0.0) |
@@ -452,17 +452,17 @@ POC 26 proved the engine seam in a JVM harness; the product question is narrower
 offer a pack's skill script as a tool, call it, and report what it did — with the switch off by
 default. Measured 2026-11-28 against the configured endpoint (`spark.local:4000`, `Qwen-instruct`):
 one run of the generic skill-first pack's `script` definition (`--goal figuresFromScript`,
-`SMITH_TOOLS_SCRIPTS_ENGINE=process`, `--trust-tier high`) from a scratch directory holding five `.md`
+`EMBABEL_SMITH_TOOLS_SCRIPTS_ENGINE=process`, `--trust-tier high`) from a scratch directory holding five `.md`
 files with known figures (347 bytes, 16 lines, `c.md`≡`d.md`).
 
 ```bash
-cd /tmp/66run && SMITH_TOOLS_SCRIPTS_ENGINE=process SMITH_TOOLS_CODING_ROOT=/tmp/66run \
+cd /tmp/66run && EMBABEL_SMITH_TOOLS_SCRIPTS_ENGINE=process EMBABEL_SMITH_TOOLS_CODING_ROOT=/tmp/66run \
   java -jar prod/embabel-smith-runtime/target/embabel-smith-runtime-0.1.0-SNAPSHOT-exec.jar run \
     --source folder:…/agent-specs/skill-first-agent --goal figuresFromScript \
     --input "How many .md files … are any two of them identical?" --trust-tier high
 ```
 
-The exec jar was rebuilt at 18:57 from `1490755` with its four modules (`smith-common`, `specsource`,
+The exec jar was rebuilt at 18:57 from `1490755` with its four modules (`embabel-smith-common`, `specsource`,
 `tools-coding`, `runtime`) — the previous jar predated ten `src/main` commits the same day, including
 the script-call log itself. The planner chose `orient → select → plan → script`; the script tool was
 offered under the reference's wire prefix, `shared_skills_workspace-inventory_inventory`, in the two

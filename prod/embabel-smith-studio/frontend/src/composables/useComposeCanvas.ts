@@ -3,18 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/**
- * The canvas mechanics the two flow editors (ComposePane, ProcessWorkspace) shared as duplicated
- * function bodies. They were byte-identical except for the step-category ramp, which had drifted:
- * the compose pane emitted `var(--k-step-N)` and the process pane a bare index. global.css consumes
- * `--cat` directly (`background: var(--cat, ...)`), so only the var form resolves against the
- * --k-step-1..6 ramp it defines; the bare index made every consumer invalid at computed-value time
- * and the cards rendered colorless. This is the resolving variant.
- *
- * What stays in each pane is what is genuinely its own: the node-card templates, the drop handling,
- * the Escape semantics (the panes close different things), and the panel lists (different keys).
- */
-
 import { computed, onMounted, onUnmounted, ref, type Ref } from 'vue'
 import { useVueFlow } from '@vue-flow/core'
 import type { Connection } from '@vue-flow/core'
@@ -97,12 +85,7 @@ export function useComposeCanvas(nodes: Ref<any[]>, edges: Ref<any[]>, selected:
   }
 }
 
-/**
- * The floating-panel mechanism: one of the pane's panels shows over the canvas, and pressing its
- * tab again retracts it. The panel list itself stays in the pane — the keys are its own business.
- * The panel is hidden with v-show and never v-if: the fields inside it are the controls a focused
- * node is bound to, and unmounting them would drop the bindings along with them.
- */
+// Hidden with v-show, never v-if: unmounting the panel drops the focused node's control bindings.
 export function useSurfacePanels() {
   const panel = ref<string | null>(null)
 
@@ -113,15 +96,7 @@ export function useSurfacePanels() {
   return { panel, openPanel }
 }
 
-/**
- * Maximising hands the canvas the whole window. The pane keeps its layout underneath, so restoring
- * returns the flow to the region it came from.
- *
- * Nothing refits when the canvas's box changes size on its own: Vue Flow's resize handler only
- * updates the store's dimensions, and a fitView issued in the same frame measures the old ones.
- * Two frames clears the observer that notices the change — the wait both the maximise swap and a
- * window resize need before reframing is honest.
- */
+// Two frames before refitting: a fit issued in the same frame measures the pre-resize box.
 export function useCanvasMaximise() {
   const { fitView } = useVueFlow()
   const maximised = ref(false)
@@ -139,12 +114,6 @@ export function useCanvasMaximise() {
   return { maximised, refit, setMaximised }
 }
 
-/**
- * The window listeners a floating canvas surface answers to: Escape, the dismissal a full-window
- * surface is expected to honor (the buttons stay for pointer users and for the case where focus
- * sits inside the canvas), and resize, the only way the region ever changes size. What each key
- * means is the pane's — the registration and its unmount counterpart are the shared part.
- */
 export function useCanvasSurface(handlers: {
   onEscape: (e: KeyboardEvent) => void
   onResize: () => void

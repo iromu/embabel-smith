@@ -30,10 +30,6 @@ import org.iromu.embabel.smith.skillevaluator.model.Severity;
 import org.iromu.embabel.smith.skillevaluator.model.SuccessDetail;
 import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 
-/**
- * Ports of the highest-value cases from {@code tests/validators/test_quality_score.py}.
- * Scores and findings were cross-checked against the upstream Python validator.
- */
 class QualityScoreValidatorTest {
 
 	@TempDir
@@ -321,12 +317,8 @@ class QualityScoreValidatorTest {
 				result.getGateFailures());
 	}
 
-	/**
-	 * A directory holding no manifest is not a skill directory, so validate() routes it
-	 * to the folder branch. Upstream's "SKILL.md not found" finding in
-	 * _validate_single_skill is only reachable if a manifest disappears between the two
-	 * lookups, so it stays untested here.
-	 */
+	// A manifest-less directory is not a skill directory, so it routes to the folder
+	// branch.
 	@Test
 	void directoryWithoutAManifestIsFolderDiscovery() throws IOException {
 		Path empty = skillDir("empty-skill");
@@ -785,12 +777,7 @@ class QualityScoreValidatorTest {
 				messages(result).toString());
 	}
 
-	/**
-	 * Escapes a value for a YAML double-quoted scalar the way {@code yaml.safe_dump}
-	 * does: a raw control character is not legal there, so it goes out as a {@code \xHH}
-	 * escape. Written with character codes to keep backslashes out of this file's own
-	 * string literals.
-	 */
+	// Escapes control characters as \xHH the way yaml.safe_dump does.
 	private static String yamlScalar(String hint) {
 		final char bs = 92;
 		final char qt = 34;

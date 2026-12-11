@@ -31,7 +31,7 @@ Which provider a run uses is decided once, by `ModelEndpointConfig.detect`, in a
 
 ## The gate and the bridge
 
-`ModelEndpointConfig` (in `smith-common`) survives as two things, and neither is the product's source of
+`ModelEndpointConfig` (in `embabel-smith-common`) survives as two things, and neither is the product's source of
 model names:
 
 - the **endpoint gate** controllers consult — `configError()` → `MODEL_NOT_CONFIGURED`;
@@ -64,7 +64,7 @@ Both came with moving onto `Ai`, and both are intended:
 - No `prod/` production source imports `java.net.http.` — `builder/NoDirectModelRequestTest`,
   `studio/NoDirectModelRequestTest`; the import walk is offline.
 - Provider detection order, the `NONE` refusal, and `configError()` naming only the missing variables —
-  `smith-common`'s `ModelEndpointConfig` tests.
+  `embabel-smith-common`'s `ModelEndpointConfig` tests.
 - The absence of a guard in `runtime`, `specsource` and `skillevaluator` rests on those modules holding no
   model call — an **absence asserted by module, not by test**; no check fails if one of them later imports a
   client.

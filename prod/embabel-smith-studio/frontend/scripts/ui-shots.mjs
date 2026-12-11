@@ -2,16 +2,6 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
- *
- * Screenshots every route of the running studio at a fixed viewport, so a UI change can be judged
- * by looking at it rather than by reading the diff. It walks the app's own navigation, so a route
- * that only exists in the router and not in the nav still gets shot from the router table.
- *
- *   CHROME_BIN=/usr/bin/google-chrome-stable node scripts/ui-shots.mjs [--out docs/studio-ui] \
- *     [--base http://localhost:5173] [--label loop-1] [--view canvas|app]
- *
- * Writes <out>/<label>/<route-slug>.png plus a console.json of any errors, and prints one line per
- * shot. Exits non-zero if a page threw, because a screenshot of a broken page is not evidence.
  */
 import { spawn } from 'node:child_process'
 import net from 'node:net'

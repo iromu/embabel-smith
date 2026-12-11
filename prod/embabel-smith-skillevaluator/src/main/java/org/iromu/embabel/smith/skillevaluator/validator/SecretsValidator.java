@@ -13,29 +13,6 @@ import org.iromu.embabel.smith.skillevaluator.spi.GitleaksSecretsScanner;
 import org.iromu.embabel.smith.skillevaluator.spi.ScannerRegistry;
 import org.iromu.embabel.smith.skillevaluator.spi.SecretsScanner;
 
-/**
- * Secrets detection, ported from the Python {@code validators/secrets.py}.
- * <p>
- * Upstream entropy-detects hardcoded secrets, API keys, tokens and credentials with 200+
- * pre-built Gitleaks patterns; this class is the validator shell — the
- * folder/single-skill expansion plus the delegation to a pluggable engine — and the
- * detection itself lives in {@link GitleaksSecretsScanner} (or whatever engine is
- * injected).
- * <h2>Deviations from upstream</h2>
- * <ul>
- * <li><b>Engine injection.</b> Python has no injection seam; it calls
- * {@code Tools.gitleaks} directly and its tests monkeypatch that object. Here the engine
- * is an injected {@link SecretsScanner} (default: a {@link GitleaksSecretsScanner} after
- * any {@link ServiceLoader} registration), which is what lets the tests run without the
- * binary.</li>
- * <li><b>{@code scan_git_history}.</b> Python takes it on the validator constructor; here
- * it belongs to the engine, so it is selected with
- * {@code new SecretsValidator(new GitleaksSecretsScanner(true))}. The validator's own
- * default is the Python default: no git-history scanning.</li>
- * </ul>
- *
- * @author Ivan Rodriguez
- */
 public class SecretsValidator extends ValidatorBase {
 
 	private final SecretsScanner scanner;

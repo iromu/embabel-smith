@@ -3,8 +3,8 @@
 An **agent spec** is the on-disk unit of capability: a directory of pure YAML, no compiled code, no build
 step. The builder emits one; the no-code runtime ingests one with zero compilation.
 
-`smith-common` owns the format — `com.embabel.smith.common.model` (data model), `com.embabel.smith.common.io`
-(YAML I/O), `com.embabel.smith.common.validation` (checks). The POC modules map the format onto Embabel's
+`embabel-smith-common` owns the format — `org.iromu.embabel.smith.common.model` (data model), `org.iromu.embabel.smith.common.io`
+(YAML I/O), `org.iromu.embabel.smith.common.validation` (checks). The POC modules map the format onto Embabel's
 runtime types; the format itself is framework-free. Ingest and run behaviour is in
 [`runtime.md`](runtime.md), generation in [`builder.md`](builder.md); the run commands live in `docs/guide/`.
 

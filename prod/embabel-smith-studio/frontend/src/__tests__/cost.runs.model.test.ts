@@ -1,23 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-/**
- * What a run costs, computed rather than invented.
- *
- * The studio has no token or cost figure from the backend — no run or trace DTO reports money. What
- * it does have is a step count, the model the run is attributed to, and a price map the user
- * configures, so the honest cost is steps x price and nothing else. Two claims matter here:
- *
- * 1. With a price configured, a run carries that product — the money the shell prints is arithmetic,
- *    not a placeholder.
- * 2. Without one, the run carries NO cost at all. A `$0.000` that came from nothing being configured
- *    would be the same kind of lie as the `0 tok` the shell used to print, so `cost` stays undefined
- *    and the row prints no money, exactly as an absent token count does.
- *
- * Attribution caveat, from the backend: a trace row's model is the boot's current default, applied at
- * read time, because the trace record names no model. That is a pricing input, not a claim that the
- * studio knows which model each historical run used — see the note the settings panel prints.
- */
+// No backend DTO reports money: a run's cost is steps x the configured price, or undefined — never $0.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

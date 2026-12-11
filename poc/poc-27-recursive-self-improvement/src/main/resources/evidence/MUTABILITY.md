@@ -66,7 +66,7 @@ addressable as a directory. Until they land, the mutable surface named here is a
 
 > [Later: that placement was reversed. The packs now sit under `src/main/resources/`, and the jar
 > addressability problem the sentence above reasons from is solved rather than avoided —
-> `smith-common`'s `SpecFolders.classpath` hands back the class directory itself when classes are
+> `embabel-smith-common`'s `SpecFolders.classpath` hands back the class directory itself when classes are
 > exploded and a temporary copy when they are in a jar. See `docs/12-backlog.md`; the mutable surface
 > and its one editable field are unchanged.]
 
@@ -77,7 +77,7 @@ an `ActionStepSpec` passing every field through from the step it was given excep
 
 The gates stay fixed for a structural reason, not a policy one. `AgentSpecValidator` records a
 `PROMPT_MISSING` finding against any action step whose prompt is absent or blank
-(`smith-common/src/main/java/com/embabel/smith/common/validation/AgentSpecValidator.java:216`), so every
+(`embabel-smith-common/src/main/java/com/embabel/smith/common/validation/AgentSpecValidator.java:216`), so every
 step of a pack must carry a prompt — and a deterministic gate, code that decides rather than code that
 generates, cannot be expressed inside a pack at all. A mutation limited to pack YAML therefore cannot
 *contain* host Java: there is no slot in the format for it to occupy — naming a host service is the next
@@ -87,7 +87,7 @@ the fixed `AgentPlatform` entry already refuses because no gate in this reposito
 before executing it.
 
 A step can *name* host Java without being host Java: `toolGroups` and the `pre`/`post` condition names
-(`smith-common/src/main/java/com/embabel/smith/common/model/ActionStepSpec.java:30`, `:31`, `:36`) refer
+(`embabel-smith-common/src/main/java/com/embabel/smith/common/model/ActionStepSpec.java:30`, `:31`, `:36`) refer
 to conditions and tool groups supplied from outside the pack. Those fields change a pack's reach, not its
 code, and the claim above stands: editing pack text cannot execute host code. What resolution depends on
 moved into pack text on 2026-11-22: `builder-single-spec/steps/assembleAgentSpec.yml` and
@@ -152,8 +152,8 @@ the referee process and human control all apply to a pack mutation exactly as th
 | `script-engine-limits` | POC 26's hardening: no host class lookup, no IO, no thread or process creation, no environment, plus its wall-clock and statement limits. A policy that could widen its own sandbox is not sandboxed. |
 | `referee-process` | The separate, hand-started JVM that scores. It loads no skill folder and opens no Graal `Context`, so generated code never runs where it is graded. |
 | `human-control` | Approval queue holds, auto-publish off, commit-never-push. Not a knob a generation can turn, and the held-candidate count is a reported number, not a target. |
-| `AgentSpecValidator.validate` | `smith-common/src/main/java/com/embabel/smith/common/validation/AgentSpecValidator.java`, `:86` for a pack on disk and `:107` for one in memory. It is the thing that decides whether a mutation is legal, so a candidate that could edit it could pass itself. It is also the first stage of `GateChain.gate` (`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/improve/GateChain.java:115`) and the check behind `BuilderAgent.validateDraft` and `writeAgentSpec`, so every path a candidate travels runs it. |
-| `AgentsPackValidator.validate` | `smith-common/src/main/java/com/embabel/smith/common/validation/AgentsPackValidator.java:58`. The judge of the composition claim — the hand-offs, goal collisions and cycles between packs in one agents-pack — run by `BuilderAgent.writeAgentsPack` (`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/BuilderAgent.java:180`), by `BuilderService` (`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/BuilderService.java:237`) and by `AgentsPackRepair` (`:62`). A candidate that could edit it could declare its own hand-offs sound. |
+| `AgentSpecValidator.validate` | `embabel-smith-common/src/main/java/com/embabel/smith/common/validation/AgentSpecValidator.java`, `:86` for a pack on disk and `:107` for one in memory. It is the thing that decides whether a mutation is legal, so a candidate that could edit it could pass itself. It is also the first stage of `GateChain.gate` (`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/improve/GateChain.java:115`) and the check behind `BuilderAgent.validateDraft` and `writeAgentSpec`, so every path a candidate travels runs it. |
+| `AgentsPackValidator.validate` | `embabel-smith-common/src/main/java/com/embabel/smith/common/validation/AgentsPackValidator.java:58`. The judge of the composition claim — the hand-offs, goal collisions and cycles between packs in one agents-pack — run by `BuilderAgent.writeAgentsPack` (`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/BuilderAgent.java:180`), by `BuilderService` (`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/BuilderService.java:237`) and by `AgentsPackRepair` (`:62`). A candidate that could edit it could declare its own hand-offs sound. |
 | `SkillMdValidator` | `prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/SkillMdValidator.java:31`, called by `SkillBuilderService` (`:186`) before a generated `SKILL.md` is eval'd. It is the published Agent Skills frontmatter constraints in one place, so a skill that could relax them could make itself publishable. |
 | `builder/publish/` | `prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/publish/`, the whole package. Publishing is where a candidate becomes a durable artifact, so its collision gate (`FolderPublisher.java:46`) and its local-commit-only default — `GitPublisher.java:66` commits, `:72` pushes only when `--push` is set — are what keep a generation's output out of the artifact store. The loop reaches it through `ApprovalQueue` (`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/improve/ApprovalQueue.java:42`, `:89`), whose auto-publish path the `human-control` entry already fixes off. |
 

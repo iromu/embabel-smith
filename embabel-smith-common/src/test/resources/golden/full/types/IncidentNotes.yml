@@ -1,0 +1,8 @@
+---
+name: "IncidentNotes"
+description: "The raw incident notes"
+ownProperties:
+- name: "content"
+  type: "string"
+  description: "The collected notes"
+parents: []

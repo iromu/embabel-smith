@@ -5,4 +5,6 @@
 <suppressions>
     <!-- The project does not use package-info.java files. -->
     <suppress checks="JavadocPackage" files=".*"/>
+    <!-- Javadoc is optional: the project's comment rule keeps only the non-obvious why. -->
+    <suppress checks="JavadocType|JavadocMethod|JavadocVariable" files=".*"/>
 </suppressions>

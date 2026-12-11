@@ -5,7 +5,7 @@ name: embabel-smith-infra
 services:
   postgres:
     image: postgres:16
-    container_name: smith-studio-postgres
+    container_name: embabel-smith-studio-postgres
     environment:
       POSTGRES_USER: embabel_smith
       POSTGRES_PASSWORD: embabel_smith

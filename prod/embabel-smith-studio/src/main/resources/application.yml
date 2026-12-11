@@ -1,6 +1,5 @@
 server:
   port: ${SERVER_PORT:8080}
-
 spring:
   # Default profile so a plain dev run picks up the gitignored application-local.yaml; a packaged run sets its own
   # profile, so that file and the container it starts never apply there.
@@ -14,10 +13,8 @@ spring:
       required: false
   servlet:
     multipart:
-      # The Import toolbar uploads whole agent-spec folders — dozens of YAML files — so Boot's
-      # single-attachment defaults run out first. Sized for spec YAML, not media.
-      max-file-size: 2MB
-      max-request-size: 50MB
+      max-file-size: 100MB
+      max-request-size: 100MB
   main:
     web-application-type: SERVLET
     banner-mode: off
@@ -41,19 +38,19 @@ embabel:
         anthropic:
           api-key: ${ANTHROPIC_API_KEY:sk-studio-no-endpoint}
 
-smith:
+embabel-smith:
   studio:
-    sources: ${SMITH_STUDIO_SOURCES:}
-    improve-source: ${SMITH_STUDIO_IMPROVE_SOURCE:}
-    trace-dir: ${SMITH_STUDIO_TRACE_DIR:}
-    source-cache-dir: ${SMITH_STUDIO_SOURCE_CACHE_DIR:}
+    sources: ${EMBABEL_SMITH_STUDIO_SOURCES:}
+    improve-source: ${EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE:}
+    trace-dir: ${EMBABEL_SMITH_STUDIO_TRACE_DIR:}
+    source-cache-dir: ${EMBABEL_SMITH_STUDIO_SOURCE_CACHE_DIR:}
     # No default anywhere, so unset lists nothing: the studio publishes skills nowhere by default, and whoever
     # does the publishing sets this.
-    skills-dir: ${SMITH_STUDIO_SKILLS_DIR:}
+    skills-dir: ${EMBABEL_SMITH_STUDIO_SKILLS_DIR:}
     # Sidecars are started by hand: the studio lists and probes them, never starts one.
-    remote-bridges: ${SMITH_STUDIO_REMOTE_BRIDGES:}
+    remote-bridges: ${EMBABEL_SMITH_STUDIO_REMOTE_BRIDGES:}
     # Reported only, never probed — the product is not an MCP client, so there is no reachability signal to show.
-    mcp-endpoint: ${SMITH_STUDIO_MCP_ENDPOINT:}
+    mcp-endpoint: ${EMBABEL_SMITH_STUDIO_MCP_ENDPOINT:}
     loop:
-      interval: ${SMITH_STUDIO_LOOP_INTERVAL:60000}
-      auto-publish: ${SMITH_STUDIO_LOOP_AUTO_PUBLISH:false}
+      interval: ${EMBABEL_SMITH_STUDIO_LOOP_INTERVAL:60000}
+      auto-publish: ${EMBABEL_SMITH_STUDIO_LOOP_AUTO_PUBLISH:false}

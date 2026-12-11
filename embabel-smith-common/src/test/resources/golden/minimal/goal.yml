@@ -1,0 +1,6 @@
+---
+stepType: "goal"
+name: "done"
+description: "A single-step agent spec"
+outputTypeName: "com.embabel.agent.spec.model.BackgroundMessage"
+export: true

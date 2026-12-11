@@ -1,0 +1,19 @@
+---
+stepType: "action"
+name: "gather"
+description: "Gather the raw incident notes"
+inputTypeNames:
+- "com.embabel.agent.domain.io.UserInput"
+outputTypeName: "IncidentNotes"
+prompt: "Collect the incident notes for: {{userInput.content}}"
+pre: []
+post:
+- "notesGathered"
+cost: 0.5
+value: 2.0
+canRerun: true
+nullable: false
+toolGroups:
+- "file"
+references:
+- "release-notes"

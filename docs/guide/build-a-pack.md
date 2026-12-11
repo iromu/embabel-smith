@@ -16,12 +16,12 @@ the `--flow` drivers, evaluation bounds.
 ## The command
 
 ```
-smith build ("<description>" | --docs <path>) --out <folder:…|git:…>
+embabel-smith build ("<description>" | --docs <path>) --out <folder:…|git:…>
             [--extract] [--target agent-spec|skill]
             [--technique single-shot|embabel] [--flow java|pack|agentic|harness] [--max-refine <n>]
             [--min-lift <n>] [--max-inspect <n>] [--full-inspection] [--overwrite] [--push]
 
-smith blueprint (--repo <git-url> | --zip <archive> | --path <dir>) --out <dir>
+embabel-smith blueprint (--repo <git-url> | --zip <archive> | --path <dir>) --out <dir>
                 [--subdir <directory-in-the-repo>] [--overwrite]
 ```
 
@@ -40,9 +40,9 @@ Name exactly one of `<description>` and `--docs`; naming neither or both is a us
 | `--overwrite` / `--push` | replace an existing destination / push a `git:` publish |
 
 `--extract` over a blueprint is the wrong direction: a blueprint already *is* the discovery output, and
-`smith blueprint` over a repository is the job that prompt was written for.
+`embabel-smith blueprint` over a repository is the job that prompt was written for.
 
-`smith blueprint` ends in documents, not a published capability: it writes the seven discovery
+`embabel-smith blueprint` ends in documents, not a published capability: it writes the seven discovery
 deliverables plus an index, which is exactly what `--docs` reads. Its one check is completeness — an
 answer carrying four of seven writes those four, names the three it missed, and exits 1.
 
@@ -63,16 +63,16 @@ for b in Aurora Sentinel TradingAgents; do
 done
 ```
 
-Those scripts source `examples/smith-cli.sh`, which starts the CLI as a plain `java -cp` of the module's
-classes plus a Maven-resolved classpath. `SMITH_LLM_ENV` points it at a different endpoint env file;
-`SMITH_CP` supplies a pre-resolved classpath; `SMITH_JAVA_OPTS` passes JVM arguments ahead of `-cp`,
-which is the route for a builder switch with no CLI flag (`SMITH_JAVA_OPTS=-Dsmith.builder.skill-scripts.enabled=true`).
+Those scripts source `examples/embabel-smith-cli.sh`, which starts the CLI as a plain `java -cp` of the module's
+classes plus a Maven-resolved classpath. `EMBABEL_SMITH_LLM_ENV` points it at a different endpoint env file;
+`EMBABEL_SMITH_CP` supplies a pre-resolved classpath; `EMBABEL_SMITH_JAVA_OPTS` passes JVM arguments ahead of `-cp`,
+which is the route for a builder switch with no CLI flag (`EMBABEL_SMITH_JAVA_OPTS=-Dembabel-smith.builder.skill-scripts.enabled=true`).
 
 Or compile the binary and run it directly:
 
 ```bash
 make native                                     # GraalVM JDK with native-image required
-prod/embabel-smith-builder/target/smith build --help
+prod/embabel-smith-builder/target/embabel-smith build --help
 scripts/native.sh                               # same build, sdkman-selected GraalVM
 ```
 
@@ -104,7 +104,7 @@ grep -rn '@Tag("live")' prod/*/src/test | grep -v '\*'   # the live tests make t
 That list is the builder's `LiveBuildIntegrationIT`, `LiveExampleBuildIT`,
 `eval/DeployedBuilderPackCallsValidatePackIT` and one method of `eval/ToolGroupBindingTest`, the
 runtime's `LiveRunIntegrationIT`, `LiveRunEndedByABoundIT`, `core/LiveSkillReferenceIT` and
-`a2a/SmithA2aLiveIT`, the a2ui surface's `LiveTopicBriefSurfaceRunIT`, and the studio's
+`a2a/EmbabelSmithA2aLiveIT`, the a2ui surface's `LiveTopicBriefSurfaceRunIT`, and the studio's
 `improve/RestIntegrationIT`, `improve/LiveLoopIntegrationIT` and
 `storage/PacksKeyMigrationPostgresIT`. The `examples/` scripts are not part of it.
 
@@ -112,7 +112,7 @@ runtime's `LiveRunIntegrationIT`, `LiveRunEndedByABoundIT`, `core/LiveSkillRefer
 
 - **`Unmatched argument at index 0`** — the CLI was started through `spring-boot:run` arguments. Use a
   script, `java -cp`, or the native binary.
-- **`No model endpoint env file at …`** — point `SMITH_LLM_ENV` at a file exporting
+- **`No model endpoint env file at …`** — point `EMBABEL_SMITH_LLM_ENV` at a file exporting
   `OPENAI_CUSTOM_BASE_URL` and `OPENAI_CUSTOM_API_KEY`.
 - **`NO REPORT: the CLI printed no verdict line`** — the run never reached a gate. `report.md` carries
   the CLI's last twenty untimestamped lines; `build.log` has the rest.

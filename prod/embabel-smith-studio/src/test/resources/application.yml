@@ -27,19 +27,19 @@ embabel:
         anthropic:
           api-key: ${ANTHROPIC_API_KEY:sk-studio-no-endpoint}
 
-smith:
+embabel-smith:
   studio:
-    sources: ${SMITH_STUDIO_SOURCES:}
-    improve-source: ${SMITH_STUDIO_IMPROVE_SOURCE:}
-    trace-dir: ${SMITH_STUDIO_TRACE_DIR:}
-    source-cache-dir: ${SMITH_STUDIO_SOURCE_CACHE_DIR:}
+    sources: ${EMBABEL_SMITH_STUDIO_SOURCES:}
+    improve-source: ${EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE:}
+    trace-dir: ${EMBABEL_SMITH_STUDIO_TRACE_DIR:}
+    source-cache-dir: ${EMBABEL_SMITH_STUDIO_SOURCE_CACHE_DIR:}
     # In-memory H2 so the database-backed paths run with no docker.
     storage:
-      url: jdbc:h2:mem:smith-studio-test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+      url: jdbc:h2:mem:embabel-smith-studio-test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
       user: sa
       password: ""
-    # Temp dir, so a developer's real ~/.smith/studio/storage.json is never loaded.
-    storage-dir: ${java.io.tmpdir}/smith-studio-test-storage
+    # Temp dir, so a developer's real ~/.embabel-smith/studio/storage.json is never loaded.
+    storage-dir: ${java.io.tmpdir}/embabel-smith-studio-test-storage
     loop:
-      interval: ${SMITH_STUDIO_LOOP_INTERVAL:60000}
-      auto-publish: ${SMITH_STUDIO_LOOP_AUTO_PUBLISH:false}
+      interval: ${EMBABEL_SMITH_STUDIO_LOOP_INTERVAL:60000}
+      auto-publish: ${EMBABEL_SMITH_STUDIO_LOOP_AUTO_PUBLISH:false}

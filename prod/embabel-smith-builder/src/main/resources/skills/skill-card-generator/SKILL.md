@@ -39,7 +39,7 @@ Do NOT use for:
 
 ## Prerequisites
 
-- JavaScript scripts are executable in this skill. On the Embabel builder that means `smith.builder.skill-scripts.enabled=true`, which installs the in-JVM GraalJS engine; without it the scripts are listed as text and never run.
+- JavaScript scripts are executable in this skill. On the Embabel builder that means `embabel-smith.builder.skill-scripts.enabled=true`, which installs the in-JVM GraalJS engine; without it the scripts are listed as text and never run.
 - The agent can list the target directory's files, stage them for a script call, and write files itself. The scripts do no directory walking and run no commands: a script only sees files the agent staged for that call.
 - The target path is a skill directory containing `SKILL.md` or `skill.md`.
 - The agent can hold the context JSON and the rendered card as text (they pass through stdin and stdout, not through a temp file).
@@ -124,7 +124,7 @@ skill-card-generator_validate_submission(stdin="<the reviewed card text>")
 
 | Error | Cause | Solution |
 | --- | --- | --- |
-| `no script tool offered` | The script engine is not installed in the host — on the builder, `smith.builder.skill-scripts.enabled` is off, so the scripts are listed as text only. | Turn the engine on, or do the discovery reads yourself and fill the context by hand. |
+| `no script tool offered` | The script engine is not installed in the host — on the builder, `embabel-smith.builder.skill-scripts.enabled` is off, so the scripts are listed as text only. | Turn the engine on, or do the discovery reads yourself and fill the context by hand. |
 | `readFile: '<name>' is neither staged for this run ... nor inside the skill's own folder` | A file the manifest names was not staged as an `inputFile` of that call. | Re-run with the full file list staged; a script sees nothing but what it was handed. |
 | `directory not found` | The target path is wrong or not mounted in the workspace. | Re-run discovery with the absolute path to the skill directory. |
 | `Context validation failed` | Required fields are missing or typed incorrectly. | Fix the context JSON using `references/style-guide.md`. |

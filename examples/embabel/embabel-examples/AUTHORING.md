@@ -109,7 +109,7 @@ construct, each naming the source line and why the format cannot hold it:
 - **Programmatic agents** (`agent { flow { aggregate(…) } }`, `AgentScopeBuilder.fromInstance`) —
   the declaration itself is code. Fan-out (`aggregate`), a supervisor scope, and any non-GOAP
   planner have no form: the spec module names no planner at all, and the manifest's
-  `defaultPlanner` is the smith format's, not upstream's.
+  `defaultPlanner` is the embabel-smith format's, not upstream's.
 
 ## BLUEPRINT.md shape
 

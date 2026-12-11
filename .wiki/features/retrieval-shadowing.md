@@ -4,12 +4,12 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "poc/poc-8-retrieval/src/main/java/com/embabel/smith/retrieval/SpecRegistry.java"
-  - "poc/poc-8-retrieval/src/main/java/com/embabel/smith/retrieval/RetrievalRunner.java"
-  - "poc/poc-8-retrieval/src/main/java/com/embabel/smith/retrieval/LexicalSimilarity.java"
-  - "poc/poc-8-retrieval/src/main/java/com/embabel/smith/retrieval/SampleSpecLibrary.java"
-  - "poc/poc-12-semantic-retrieval/src/main/java/com/embabel/smith/retrieval/scale/ScaleRetrievalRunner.java"
-  - "poc/poc-12-semantic-retrieval/src/main/java/com/embabel/smith/retrieval/scale/SpecScorer.java"
+  - "poc/poc-8-retrieval/src/main/java/org/iromu/embabel/smith/retrieval/SpecRegistry.java"
+  - "poc/poc-8-retrieval/src/main/java/org/iromu/embabel/smith/retrieval/RetrievalRunner.java"
+  - "poc/poc-8-retrieval/src/main/java/org/iromu/embabel/smith/retrieval/LexicalSimilarity.java"
+  - "poc/poc-8-retrieval/src/main/java/org/iromu/embabel/smith/retrieval/SampleSpecLibrary.java"
+  - "poc/poc-12-semantic-retrieval/src/main/java/org/iromu/embabel/smith/retrieval/scale/ScaleRetrievalRunner.java"
+  - "poc/poc-12-semantic-retrieval/src/main/java/org/iromu/embabel/smith/retrieval/scale/SpecScorer.java"
 updated_at: "2026-11-04"
 ---
 

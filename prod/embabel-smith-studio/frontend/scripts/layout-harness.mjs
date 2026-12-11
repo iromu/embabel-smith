@@ -1,18 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
-//
-// Shared harness for the studio's browser-layout scripts. It owns the parts that are not an
-// assertion: launching headless Chrome, talking CDP to one page, navigating a route, and the single
-// MEASURE expression that turns the live DOM into numbers.
-//
-// The assertion lists stay with the script that runs them (layout-contract.mjs owns the frame
-// invariants, layout-viewports.mjs the matrix and its exceptions, layout-snapshots.mjs the geometry
-// baselines, layout-overlays.mjs the popup/tooltip surfaces) so a check's meaning lives beside its
-// report. What must NOT be duplicated is the measuring: two MEASURE copies drift, and the drift
-// reads as a layout regression.
-//
-// jsdom has no layout engine (getBoundingClientRect returns zeros), which is the whole reason this
-// harness exists.
 
 import { spawn } from 'node:child_process'
 import net from 'node:net'
@@ -171,12 +158,6 @@ export const MEASURE = `(() => {
       // box can resolve to the element that contains it. Only something that is neither the canvas,
       // its contents, nor its own ancestry covers it.
       if (hit === canvasEl || canvasEl.contains(hit) || hit.contains(canvasEl)) continue
-      // Surface chrome is designed to float: the panel toggles and the progress strip sit on the
-      // surface by ruling, and a panel covers a corner while it is open. Anything else that reaches
-      // this far is page furniture that escaped the stack, which is what the check is for. The
-      // workspace shell floats its own chrome over a canvas that spans the window — the icon rail,
-      // the tool cluster, the inspector, the queue overlay and the legend — so those are declared
-      // here rather than treated as escaped page furniture. Anything else is the real finding.
       if (hit.closest('.studio-tabs, .studio-strip, .studio-panel, .studio-canvas-tools, .rail, .float, .insp, .panel, .legend')) continue
       const cls = typeof hit.className === 'string' ? hit.className : (hit.className && hit.className.baseVal) || ''
       offenders.push({ corner: name, tag: hit.tagName.toLowerCase(), cls: cls.split(/\\s+/)[0] || '' })
@@ -259,12 +240,7 @@ function freePort() {
   })
 }
 
-/**
- * Launch Chrome with a profile dir only this process could have named, and kill exactly the child
- * this process spawned. No pattern kill: a `pkill -f` over a profile path is a kill of every Chrome
- * whose command line happens to contain that string, which in a shared checkout is someone else's
- * browser. Renderer children die with the parent's process group on Linux.
- */
+// Never pattern-kill: a pkill over the profile path would kill every Chrome in a shared checkout.
 export async function launchChrome(label = 'layout') {
   const port = await freePort()
   const userDataDir = `/tmp/${label}-${process.pid}-${Date.now()}`

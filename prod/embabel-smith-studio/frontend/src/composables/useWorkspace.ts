@@ -1,23 +1,12 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
- *
- * The single workspace both views read from, in the shape of the thing the app actually loads: a
- * pack of agents, each with steps whose inputs and outputs are domain types, plus the skills
- * those steps reference. One graph — the canvas view and the simplified view are two projections
- * of the same state, so a control moved in either one moves the other. Runs are not simulated
- * here: `composables/useStudioData` drives them from the backend, and no timed stand-in for a
- * model call survives in this module.
- *
- * The state is module-level rather than per-call because the views share one workspace across route
- * changes, the way `useModelCatalog` shares a catalog: two components calling into this module must
- * see the same graph. The pure vocabulary those nodes are built from lives in `workspace/model`.
  */
 
 import { reactive, ref } from 'vue'
 
 import { MODEL_ROLES, PLANNERS, SKILLS, TYPES, link } from '../workspace/model'
-import type { BindKey, NodeState, PortKind, QueueItem, Run, SmithEdge, SmithNode } from '../workspace/model'
+import type { BindKey, NodeState, PortKind, QueueItem, Run, EmbabelSmithEdge, EmbabelSmithNode } from '../workspace/model'
 
 export const state = reactive({
   view: 'canvas' as 'canvas' | 'app',
@@ -53,10 +42,10 @@ export const state = reactive({
   draggingType: '',
 })
 
-function stepNode(id: string, name: string, desc: string, ins: string[], out: string, groups: string[], refs: string[], prompt: string): SmithNode {
+function stepNode(id: string, name: string, desc: string, ins: string[], out: string, groups: string[], refs: string[], prompt: string): EmbabelSmithNode {
   return {
     id: `step:${id}`,
-    type: 'smith',
+    type: 'embabel-smith',
     position: { x: 0, y: 0 },
     data: {
       kind: 'step',
@@ -89,10 +78,10 @@ function stepNode(id: string, name: string, desc: string, ins: string[], out: st
   }
 }
 
-function agentNode(id: string, desc: string, steps: string[], goal: string): SmithNode {
+function agentNode(id: string, desc: string, steps: string[], goal: string): EmbabelSmithNode {
   return {
     id: `agent:${id}`,
-    type: 'smith',
+    type: 'embabel-smith',
     position: { x: 0, y: 0 },
     data: {
       kind: 'agent',
@@ -116,14 +105,14 @@ function agentNode(id: string, desc: string, steps: string[], goal: string): Smi
   }
 }
 
-function typeNode(id: string, label?: string): SmithNode {
+function typeNode(id: string, label?: string): EmbabelSmithNode {
   const info = TYPES[id]
   // UserInput is the runtime's entry point, not a type the pack produces — it wears the entry kind
   // and carries the run's text box on the card, the same way a loaded pack's entry node does.
   const entry = id === 'UserInput'
   return {
     id: `type:${id}`,
-    type: 'smith',
+    type: 'embabel-smith',
     position: { x: 0, y: 0 },
     data: {
       kind: entry ? 'entry' : 'type',
@@ -140,11 +129,11 @@ function typeNode(id: string, label?: string): SmithNode {
   }
 }
 
-function skillNode(id: string): SmithNode {
+function skillNode(id: string): EmbabelSmithNode {
   const s = SKILLS[id]
   return {
     id: `skill:${id}`,
-    type: 'smith',
+    type: 'embabel-smith',
     position: { x: 0, y: 0 },
     data: {
       kind: 'skill',
@@ -164,10 +153,10 @@ function skillNode(id: string): SmithNode {
   }
 }
 
-function goalNode(id: string, desc: string, typeName: string): SmithNode {
+function goalNode(id: string, desc: string, typeName: string): EmbabelSmithNode {
   return {
     id: `goal:${id}`,
-    type: 'smith',
+    type: 'embabel-smith',
     position: { x: 0, y: 0 },
     data: {
       kind: 'goal',
@@ -206,7 +195,7 @@ to run from the request itself: if it names a check command, run that; if it nam
 conventional check for the toolchain the request implies. State the command run, whether it passed,
 and the first line that explains a failure. Run nothing else.`
 
-export const nodes = ref<SmithNode[]>([
+export const nodes = ref<EmbabelSmithNode[]>([
   agentNode('survey', 'Finds the files a request bears on, and names them', ['locate'], 'codebaseMapped'),
   agentNode('change', 'Makes the asked-for change in the working directory', ['patch'], 'codeChangeApplied'),
   agentNode('verify', "Runs the working directory's own check once", ['check'], 'buildVerified'),
@@ -224,7 +213,7 @@ export const nodes = ref<SmithNode[]>([
   skillNode('patch-notes'),
 ])
 
-export const edges = ref<SmithEdge[]>([
+export const edges = ref<EmbabelSmithEdge[]>([
   link('agent:survey', 'out:plan', 'step:locate', 'in:refs', 'PLAN', true),
   link('agent:change', 'out:plan', 'step:patch', 'in:refs', 'PLAN', true),
   link('agent:verify', 'out:plan', 'step:check', 'in:refs', 'PLAN', true),
@@ -261,7 +250,7 @@ export function layout(): void {
 }
 layout()
 
-export function findNode(id: string | null): SmithNode | undefined {
+export function findNode(id: string | null): EmbabelSmithNode | undefined {
   return id ? nodes.value.find((n) => n.id === id) : undefined
 }
 
@@ -296,10 +285,10 @@ export function planFor(agent: string): string[] {
 }
 
 /** A node dropped onto the canvas arrives as an orphan, so it is cloned rather than moved. */
-export function cloneNode(id: string, position: { x: number; y: number }): SmithNode | undefined {
+export function cloneNode(id: string, position: { x: number; y: number }): EmbabelSmithNode | undefined {
   const src = findNode(id)
   if (!src) return undefined
-  const copy: SmithNode = JSON.parse(JSON.stringify(src))
+  const copy: EmbabelSmithNode = JSON.parse(JSON.stringify(src))
   copy.id = `${id}~${Date.now().toString(36).slice(-4)}`
   copy.position = position
   copy.data.title = `${src.data.title} · copy`

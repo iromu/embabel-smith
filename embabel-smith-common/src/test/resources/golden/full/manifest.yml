@@ -1,0 +1,6 @@
+---
+name: "golden-reporter"
+version: "2.1.0"
+defaultPlanner: "GOAP"
+defaultModel: "gpt-4o-mini"
+sampleInput: "Summarise this quarter's incidents."

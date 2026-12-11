@@ -3,15 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/**
- * What a picked folder will store, before anything is stored. Pure — no Vue, no fetch — so the
- * routing the preview shows is assertable without a component or a browser.
- *
- * The routing mirrors the upload endpoint exactly: a directory holding `process.yml` directly is an
- * agents-pack and imports as one multi-agent pack; a directory holding `manifest.yml` directly is a
- * single agent — unless it is the agents-pack directory itself or sits under one, because a member
- * of an agents-pack imports with it and never on its own.
- */
+// This routing must mirror the upload endpoint exactly — a divergence makes the preview lie about what Import stores.
 
 import { folderPrefix, relativePath } from './upload'
 

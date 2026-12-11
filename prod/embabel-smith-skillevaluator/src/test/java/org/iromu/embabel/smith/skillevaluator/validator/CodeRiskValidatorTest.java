@@ -26,18 +26,6 @@ import org.iromu.embabel.smith.skillevaluator.model.Severity;
 import org.iromu.embabel.smith.skillevaluator.model.SuccessDetail;
 import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 
-/**
- * Ports of the CodeRisk cases from {@code tests/validators/test_security_validators.py}
- * ({@code TestCodeRiskValidator}) and
- * {@code tests/validators/test_code_risk_structured.py}.
- *
- * <p>
- * The Python suite patches {@code Tools.bandit}/{@code Tools.semgrep}; the Java port
- * injects fakes through the package-private {@link CodeRiskValidator} seam instead.
- * Environment-variable behaviour that Python exercises with monkeypatch
- * ({@code SKILLEVALUATOR_REQUIRE_SEMGREP}) is covered through the extracted
- * {@link CodeRiskValidator#requireSemgrep(String)} predicate.
- */
 class CodeRiskValidatorTest {
 
 	@TempDir

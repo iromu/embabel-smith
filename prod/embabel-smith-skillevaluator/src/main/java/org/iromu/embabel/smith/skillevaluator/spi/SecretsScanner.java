@@ -9,17 +9,7 @@ import java.nio.file.Path;
 
 import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 
-/**
- * Pluggable secrets detection (the {@code secrets} Tier 1 check).
- * <p>
- * Upstream SkillEvaluator shells out to Gitleaks; this port keeps that behaviour as the
- * built-in default while letting callers register their own engine through
- * {@link java.util.ServiceLoader}. Implementations must degrade gracefully: when the
- * backing tool is unavailable, return a result carrying
- * {@link ValidationResult#markScanIncomplete(String)} rather than throwing.
- *
- * @author Ivan Rodriguez
- */
+// Unavailable engines must mark the scan incomplete rather than throw.
 public interface SecretsScanner {
 
 	/**
@@ -34,12 +24,6 @@ public interface SecretsScanner {
 	 */
 	boolean isAvailable();
 
-	/**
-	 * Scan a single skill directory (folder expansion is handled by the validator).
-	 * @param skillPath the skill directory to scan
-	 * @return the scan result; an unavailable engine marks the scan incomplete rather
-	 * than throwing
-	 */
 	ValidationResult scan(Path skillPath);
 
 }

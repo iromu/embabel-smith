@@ -30,7 +30,7 @@
           @drop="onDrop"
           @drag-over.prevent="() => {}"
         >
-          <template #node-smith="{ data }">
+          <template #node-embabel-smith="{ data }">
             <flow-node-card :data="data" />
           </template>
         </VueFlow>
@@ -125,7 +125,7 @@
             :width="miniLen(NODE_W)"
             :height="miniLen(NODE_H)"
             rx="1.5"
-            :fill="selected?.id === n.id ? 'rgba(91,140,255,.85)' : kindColor(n.data.kind)"
+            :fill="selected?.id === n.id ? 'rgba(56,189,248,.85)' : kindColor(n.data.kind)"
             :opacity="selected?.id === n.id ? 0.95 : 0.45"
           />
           <rect class="doc" :x="docRect.x" :y="docRect.y" :width="docRect.w" :height="docRect.h" rx="2" />
@@ -191,12 +191,6 @@ function togglePlan(): void {
   })
 }
 
-/**
- * Contracts the graph around the domain types: they come off, the paths that ran through them are
- * reconnected step to step, and dagre re-lays-out the remainder — the canvas reads as steps, skills,
- * entry and goal in a flow that closes its own gaps. The flag lives in the workspace state because a
- * pack loaded under it arrives projected too.
- */
 function toggleTypes(): void {
   toggleHideTypes()
   // The inspector describes the selected node; a type that is no longer on the canvas has nothing to describe.
@@ -225,7 +219,7 @@ function rearrange(): void {
 
 /* A library entry dropped on the pane lands where it was released, as an orphan copy. */
 function onDrop(event: DragEvent): void {
-  const id = event.dataTransfer?.getData('application/x-smith-node') || state.draggingType
+  const id = event.dataTransfer?.getData('application/x-embabel-smith-node') || state.draggingType
   state.draggingType = ''
   if (!id) return
   const at = screenToFlowCoordinate({ x: event.clientX, y: event.clientY })

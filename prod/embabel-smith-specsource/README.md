@@ -32,7 +32,7 @@ resolved.warnings(); // non-fatal findings (invalid packs, empty source)
 ```
 
 `ResolvedSpecSource.packs()` holds only packs that pass `AgentSpecValidator` structure
-validation (from `smith-common`); candidates that fail are excluded and named in `warnings`.
+validation (from `embabel-smith-common`); candidates that fail are excluded and named in `warnings`.
 A source with no valid packs resolves to an empty pack set plus a warning, not an error.
 
 Materialization failures (missing folder, unreachable remote, unknown ref, non-git directory)
@@ -54,7 +54,7 @@ failure.
     <worktree at the checked-out ref>
 ```
 
-The cache root defaults to `~/.smith/spec-sources/` and is overridable via the constructor.
+The cache root defaults to `~/.embabel-smith/spec-sources/` and is overridable via the constructor.
 First resolution clones; re-resolution fetches and re-checks-out the pinned ref (branch pins
 follow the remote branch tip; tag and SHA pins are immutable). A missing or corrupt cache
 directory (no `.git`) is replaced by a fresh clone. All git commands run non-interactively
@@ -67,7 +67,7 @@ path (change 04).
 
 Each resolved pack carries a SHA-256 content hash computed over its format-owned files —
 `manifest.yml`, `goal.yml`, and the YAML files under `steps/` and `types/` (the same files
-`smith-common` reads). Files are fed in sorted relative-path order, so the hash is
+`embabel-smith-common` reads). Files are fed in sorted relative-path order, so the hash is
 order-independent, stable for identical content, and changes when any format-owned file
 changes. Non-format files (READMEs, scratch files, `types/.gitkeep`) do not affect it. This is
 the quantity POC 18's drift detection consumes.

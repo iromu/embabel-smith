@@ -32,7 +32,7 @@ corpus is shaped like real traffic:
 
 | Field | Where it comes from |
 | --- | --- |
-| `runId`, `timestamp`, `source`, `pack`, `goal`, `input`, `planner`, `trustTier`, `steps`, `success`, `error`, `outputExcerpt` | `smith-common/src/main/java/com/embabel/smith/common/trace/TraceRecord.java:36` |
+| `runId`, `timestamp`, `source`, `pack`, `goal`, `input`, `planner`, `trustTier`, `steps`, `success`, `error`, `outputExcerpt` | `embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/trace/TraceRecord.java:36` |
 | `source.uri`, `source.ref`, `source.resolvedAt` | `TraceRecord.java:39` — `ref`/`resolvedAt` are null for a `folder:` source |
 | `pack.name`, `pack.contentHash` | `TraceRecord.java:42` — the whole `pack` is null when no pack exports the goal |
 | `steps[].name`, `.status`, `.durationMs`, `.outputExcerpt` | `TraceRecord.java:54` |

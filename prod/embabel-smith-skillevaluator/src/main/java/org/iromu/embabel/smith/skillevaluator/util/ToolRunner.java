@@ -15,22 +15,11 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
-/**
- * Minimal external-CLI runner for the shell-out scanners (gitleaks, skillspector).
- *
- * @author Ivan Rodriguez
- */
 public final class ToolRunner {
 
 	private ToolRunner() {
 	}
 
-	/**
-	 * Whether the named executable can be found on {@code PATH}.
-	 * @param executable bare executable name, without a directory
-	 * @return {@code true} when some {@code PATH} directory holds it as an executable
-	 * file
-	 */
 	public static boolean isAvailable(String executable) {
 		String pathEnv = System.getenv("PATH");
 		if (pathEnv == null) {
@@ -44,16 +33,6 @@ public final class ToolRunner {
 		return false;
 	}
 
-	/**
-	 * Run {@code command} with {@code cwd}, capturing stdout/stderr, killing the process
-	 * after {@code timeoutSeconds}.
-	 * @param command the executable followed by its arguments
-	 * @param cwd working directory for the process, or {@code null} to inherit this one
-	 * @param timeoutSeconds how long to wait before killing the process
-	 * @return the exit code with both captured streams; a timeout reports {@code -1}, an
-	 * unrunnable command {@code 127}, and an interrupted or stream-failed run
-	 * {@code 124}, each with the reason on stderr
-	 */
 	public static ToolResult run(List<String> command, Path cwd, long timeoutSeconds) {
 		ProcessBuilder builder = new ProcessBuilder(command);
 		if (cwd != null) {
@@ -100,16 +79,6 @@ public final class ToolRunner {
 		});
 	}
 
-	/**
-	 * Outcome of one CLI invocation.
-	 *
-	 * @param exitCode the process exit code, or the runner's own code when the process
-	 * never reported one
-	 * @param stdout captured standard output
-	 * @param stderr captured standard error, which also carries the reason for a
-	 * synthetic exit code
-	 * @author Ivan Rodriguez
-	 */
 	public record ToolResult(int exitCode, String stdout, String stderr) {
 		public boolean isSuccess() {
 			return this.exitCode == 0;

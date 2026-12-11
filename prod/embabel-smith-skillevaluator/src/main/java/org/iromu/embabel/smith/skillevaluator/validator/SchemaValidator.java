@@ -36,19 +36,6 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 import org.yaml.snakeyaml.error.Mark;
 import org.yaml.snakeyaml.error.MarkedYAMLException;
 
-/**
- * Validates skill schema and repository structure per the SkillEvaluator spec.
- * <p>
- * Checks: frontmatter schema, folder hierarchy, naming conventions, directory-name
- * consistency, required/forbidden fields.
- * <p>
- * Port of {@code validators/schema.py}. Author attribution and {@code metadata.id} are
- * policy-driven: the active {@link SchemaPolicy} decides whether a missing author, a name
- * without an email, or a missing ID blocks, and may restrict the author email domain.
- * Malformed or unsafe author values and invalid IDs are always reported.
- *
- * @author Ivan Rodriguez
- */
 public class SchemaValidator extends ValidatorBase {
 
 	/** Same shape as the Python FRONTMATTER_PATTERN (DOTALL). */
@@ -158,16 +145,7 @@ public class SchemaValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Report {@code metadata.id} values declared by more than one skill in this
-	 * collection. Uniqueness is evaluated only across the skills discovered together in
-	 * one run; it does not consult a registry or a saved catalog.
-	 * @param declaredIds the declared ``metadata.id`` values, each mapped to its
-	 * declaring skill directories
-	 * @param root the collection root the reported labels are made relative to
-	 * @return findings for each duplicated ID, or the uniqueness success when there are
-	 * none
-	 */
+	// Uniqueness only covers skills discovered in this run; no registry is consulted.
 	private ValidationResult validateMetadataIdUniqueness(Map<String, List<Path>> declaredIds, Path root) {
 		ValidationResult result = new ValidationResult();
 		if (declaredIds.isEmpty()) {
@@ -193,26 +171,12 @@ public class SchemaValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Severity of a duplicate {@code metadata.id} (HIGH only when IDs are required).
-	 * @return ``HIGH`` when IDs are required, else the policy's severity for
-	 * ``metadata_id_duplicate`` (default ``MEDIUM``)
-	 */
 	private Severity metadataIdDuplicateSeverity() {
 		Severity defaultSeverity = "require".equals(this.policy.getMetadataIdRequirement()) ? Severity.HIGH
 				: Severity.MEDIUM;
 		return this.policy.severityFor(CATEGORY, "metadata_id_duplicate", defaultSeverity);
 	}
 
-	/**
-	 * Maps each {@code metadata.id} declared by more than one skill to sorted skill
-	 * labels under {@code root}.
-	 * @param declaredIds the declared ``metadata.id`` values, each mapped to its skill
-	 * directories
-	 * @param root the root the labels are made relative to
-	 * @return each duplicated ID mapped to its sorted skill labels, keyed in sorted ID
-	 * order
-	 */
 	private static Map<String, List<String>> duplicateMetadataIds(Map<String, List<Path>> declaredIds, Path root) {
 		Map<String, List<String>> out = new LinkedHashMap<>();
 		List<String> keys = new ArrayList<>(declaredIds.keySet());
@@ -240,11 +204,6 @@ public class SchemaValidator extends ValidatorBase {
 		return path.toString().replace(java.io.File.separatorChar, '/');
 	}
 
-	/**
-	 * Runs all schema validation checks on a single skill directory.
-	 * @param skillPath the skill directory to validate
-	 * @return the combined result of every schema and structure check
-	 */
 	private ValidationResult validateSingleSkill(Path skillPath) {
 		ValidationResult result = new ValidationResult();
 		Path skillMd = findSkillManifest(skillPath);
@@ -292,11 +251,6 @@ public class SchemaValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * True when the manifest exists only under the non-canonical lowercase name.
-	 * @param skillPath the skill directory to inspect
-	 * @return ``true`` when ``skill.md`` is present and ``SKILL.md`` is not
-	 */
 	private boolean isLowercaseManifest(Path skillPath) {
 		Path canonical = ScanPaths.findExactChild(skillPath, "SKILL.md");
 		Path lowercase = ScanPaths.findExactChild(skillPath, "skill.md");
@@ -305,12 +259,6 @@ public class SchemaValidator extends ValidatorBase {
 
 	// Frontmatter
 
-	/**
-	 * Parses SKILL.md and validates its YAML frontmatter against the schema.
-	 * @param skillMd the SKILL.md to parse and validate
-	 * @return the frontmatter result, carrying the parsed frontmatter in metadata when
-	 * valid
-	 */
 	private ValidationResult validateFrontmatter(Path skillMd) {
 		ValidationResult result = new ValidationResult();
 		String filePath = skillMd.toString();
@@ -403,11 +351,6 @@ public class SchemaValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * The 1-based frontmatter line a YAML parse error names, or 2 when it does not say.
-	 * @param e the caught YAML parse exception
-	 * @return the 1-based frontmatter line, or ``2`` when the exception names no mark
-	 */
 	private static Integer problemLine(MarkedYAMLException e) {
 		Mark mark = e.getProblemMark();
 		if (mark == null) {
@@ -425,11 +368,6 @@ public class SchemaValidator extends ValidatorBase {
 
 	// Structure and naming
 
-	/**
-	 * Verifies the skill sits in a valid folder hierarchy (skills/ or team-skills/).
-	 * @param skillPath the skill directory to check
-	 * @return the folder-hierarchy findings and successes
-	 */
 	private ValidationResult validateFolderStructure(Path skillPath) {
 		ValidationResult result = new ValidationResult();
 		List<String> parts = pathParts(skillPath);
@@ -484,11 +422,6 @@ public class SchemaValidator extends ValidatorBase {
 		return parts;
 	}
 
-	/**
-	 * Verifies the folder name follows the kebab-case convention (1-64 chars).
-	 * @param skillPath the skill directory whose folder name is checked
-	 * @return the naming-convention finding or success
-	 */
 	private ValidationResult validateNamingConventions(Path skillPath) {
 		ValidationResult result = new ValidationResult();
 		String name = skillPath.getFileName().toString();
@@ -523,12 +456,6 @@ public class SchemaValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Ensures the directory name matches the frontmatter {@code name} field.
-	 * @param skillPath the skill directory
-	 * @param frontmatter the parsed frontmatter whose ``name`` is compared
-	 * @return the consistency finding or success
-	 */
 	private ValidationResult validateNameMatchesDirectory(Path skillPath, SchemaFrontmatter frontmatter) {
 		ValidationResult result = new ValidationResult();
 		String dirName = skillPath.getFileName().toString();
@@ -549,11 +476,6 @@ public class SchemaValidator extends ValidatorBase {
 
 	// Body content
 
-	/**
-	 * Warns when SKILL.md exceeds the recommended line count.
-	 * @param skillMd the SKILL.md whose line count is measured
-	 * @return the line-count finding or success
-	 */
 	private ValidationResult validateLineCount(Path skillMd) {
 		ValidationResult result = new ValidationResult();
 		String filePath = skillMd.toString();
@@ -586,16 +508,8 @@ public class SchemaValidator extends ValidatorBase {
 
 	private static final List<String> INSTRUCTIONS_ALTERNATIVES = List.of("## Instructions", "## Usage");
 
-	/**
-	 * Validates the SKILL.md body has a top-level heading and the recommended sections.
-	 *
-	 * <p>
-	 * Per agentskills.io the body has no format restrictions, so only a missing top-level
-	 * title hard-fails. Section headings are convention nudges: {@code ## Instructions}
-	 * (or {@code ## Usage}) and {@code ## Examples} are MEDIUM.
-	 * @param skillMd the SKILL.md whose body is checked
-	 * @return the body findings and successes
-	 */
+	// Per agentskills.io the body has no format rules; only a missing top-level title
+	// hard-fails.
 	private ValidationResult validateBodyContent(Path skillMd) {
 		ValidationResult result = new ValidationResult();
 		String filePath = skillMd.toString();
@@ -653,15 +567,8 @@ public class SchemaValidator extends ValidatorBase {
 
 	// Author and stable id
 
-	/**
-	 * Classifies {@code metadata.author} and applies the active policy. Four outcomes,
-	 * each with its own check name so a policy can set its severity independently:
-	 * {@code author_missing}, {@code author_without_email}, {@code author_format}
-	 * (malformed, unsafe, or outside the policy's email domain), or success.
-	 * @param frontmatter the parsed frontmatter whose ``metadata.author`` is classified
-	 * @param filePath the manifest path reported with any finding
-	 * @return the author finding or success
-	 */
+	// Each author outcome has its own check name so a policy can set its severity
+	// independently.
 	private ValidationResult validateAuthor(SchemaFrontmatter frontmatter, String filePath) {
 		ValidationResult result = new ValidationResult();
 		Map<String, Object> metadata = frontmatter.getMetadata();
@@ -718,15 +625,8 @@ public class SchemaValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Validates the optional {@code metadata.id} against the stable-ID contract. A
-	 * present ID must be an exact 1-64 character lowercase ASCII slug in every policy
-	 * mode; {@code metadata_id_requirement} decides whether absence is ignored,
-	 * recommended (LOW) or required (HIGH), and whether an invalid ID blocks.
-	 * @param frontmatter the parsed frontmatter whose ``metadata.id`` is checked
-	 * @param filePath the manifest path reported with any finding
-	 * @return the ID finding or success, storing a valid ID in metadata
-	 */
+	// The slug contract is policy-independent; metadata_id_requirement only decides how
+	// absence and invalidity are treated.
 	private ValidationResult validateMetadataId(SchemaFrontmatter frontmatter, String filePath) {
 		ValidationResult result = new ValidationResult();
 		String requirement = this.policy.getMetadataIdRequirement();
@@ -770,11 +670,6 @@ public class SchemaValidator extends ValidatorBase {
 
 	// Folder compliance and optional files
 
-	/**
-	 * Checks whether the folder carries the standard skills/ or team-skills/ directories.
-	 * @param folderPath the folder checked for ``skills/`` or ``team-skills/``
-	 * @return the folder-structure findings and successes
-	 */
 	private ValidationResult validateFolderCompliance(Path folderPath) {
 		ValidationResult result = new ValidationResult();
 		Path skillsDir = folderPath.resolve("skills");
@@ -820,12 +715,7 @@ public class SchemaValidator extends ValidatorBase {
 		}
 	}
 
-	/**
-	 * Allowed skill-root subdirectories: the built-in defaults plus per-repo extras from
-	 * {@code SKILLEVALUATOR_SCHEMA_ALLOWED_DIRS} (comma- or whitespace-separated), which
-	 * can extend but never shrink the set.
-	 * @return the built-in defaults plus any configured extras, as a sorted set
-	 */
+	// SKILLEVALUATOR_SCHEMA_ALLOWED_DIRS can extend the defaults, never shrink them.
 	private static Set<String> allowedSkillDirs() {
 		Set<String> dirs = new TreeSet<>(Constants.DEFAULT_ALLOWED_SKILL_DIRS);
 		String extra = System.getenv(SCHEMA_ALLOWED_DIRS_ENV);
@@ -839,11 +729,6 @@ public class SchemaValidator extends ValidatorBase {
 		return dirs;
 	}
 
-	/**
-	 * Checks for optional supporting files and warns about unexpected items.
-	 * @param skillPath the skill directory whose root entries are listed
-	 * @return the optional-file successes and the unexpected-item advisories
-	 */
 	private ValidationResult validateOptionalFiles(Path skillPath) {
 		ValidationResult result = new ValidationResult();
 		Set<String> allowedDirs = allowedSkillDirs();
@@ -896,15 +781,6 @@ public class SchemaValidator extends ValidatorBase {
 
 	// Portability
 
-	/**
-	 * Flags spec-valid patterns that common agent harnesses load differently or not at
-	 * all.
-	 * @param skillPath the skill directory, searched for nested manifests
-	 * @param skillMd the manifest checked for symlink, BOM, size and description issues
-	 * @param frontmatter the parsed frontmatter supplying the description and extra
-	 * fields
-	 * @return the portability advisories
-	 */
 	private ValidationResult validatePortability(Path skillPath, Path skillMd, SchemaFrontmatter frontmatter) {
 		ValidationResult result = new ValidationResult();
 		String filePath = skillMd.toString();
@@ -992,11 +868,6 @@ public class SchemaValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Manifest variants found below the skill root, excluding non-shipped directories.
-	 * @param skillPath the skill root walked for manifests
-	 * @return nested manifest paths, sorted; empty when the walk fails
-	 */
 	private static List<Path> nestedManifests(Path skillPath) {
 		List<Path> found = new ArrayList<>();
 		try {
@@ -1060,22 +931,11 @@ public class SchemaValidator extends ValidatorBase {
 		return map;
 	}
 
-	/**
-	 * Reads a file as UTF-8 with a leading byte-order mark removed (Python's utf-8-sig
-	 * read).
-	 * @param path the file to read
-	 * @return the file's text without a leading byte-order mark
-	 */
 	private static String readUtf8Stripped(Path path) throws IOException {
 		String text = Files.readString(path, StandardCharsets.UTF_8);
 		return text.startsWith("\uFEFF") ? text.substring(1) : text;
 	}
 
-	/**
-	 * Python's {@code len(text.splitlines())} for \n, \r\n and \r breaks.
-	 * @param text the text to count
-	 * @return the number of lines, as Python's ``str.splitlines()`` counts them
-	 */
 	static int pySplitLinesCount(String text) {
 		int breaks = 0;
 		boolean trailingContent = false;
@@ -1103,12 +963,6 @@ public class SchemaValidator extends ValidatorBase {
 		return breaks + (trailingContent ? 1 : 0);
 	}
 
-	/**
-	 * Python's {@code str.rstrip(chars)} for a single character.
-	 * @param value the string to trim
-	 * @param ch the character to strip from the end
-	 * @return the value with all trailing ``ch`` characters removed
-	 */
 	private static String trimTrailing(String value, char ch) {
 		int end = value.length();
 		while (end > 0 && value.charAt(end - 1) == ch) {
@@ -1129,25 +983,10 @@ public class SchemaValidator extends ValidatorBase {
 		return true;
 	}
 
-	/**
-	 * Python's {@code f"{value:,}"} thousands formatting.
-	 * @param value the number to format
-	 * @return the value with US-style thousands separators
-	 */
 	private static String formatThousands(long value) {
 		return String.format(java.util.Locale.US, "%,d", value);
 	}
 
-	/**
-	 * The parsed manifest, mirroring the Python {@code SkillManifest} stored in result
-	 * metadata.
-	 *
-	 * @param frontmatter the parsed frontmatter
-	 * @param content the markdown body after the frontmatter
-	 * @param filePath the manifest's path
-	 * @param lineCount the Python ``splitlines()`` count of the whole file
-	 * @author Ivan Rodriguez
-	 */
 	record SchemaManifest(SchemaFrontmatter frontmatter, String content, String filePath, int lineCount) {
 	}
 

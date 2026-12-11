@@ -26,7 +26,7 @@ Two roles, one contract:
 
 - **Producer** — `poc/poc-3-builder-agent` (POC 3) writes the agent spec.
 - **Consumer** — `poc/poc-1-no-code-runtime` (POC 1) reads it and runs it.
-- **Shared contract** — `smith-common` owns the agent spec format so both sides are checked
+- **Shared contract** — `embabel-smith-common` owns the agent spec format so both sides are checked
   against the same schema. See [[agent-spec-format]] and [[agent-spec-model]].
 
 ## The core idea: "specs, not agents"
@@ -108,6 +108,6 @@ logic without any model: `.github/workflows/offline-verification.yml` runs the M
 live group by tag.
 
 Two things that trip people up: the POCs sit **outside the default reactor** (they build with `-Ppoc`,
-so a plain `mvn verify` covers `smith-common` + `prod/` only), and the endpoint-gated tests are
+so a plain `mvn verify` covers `embabel-smith-common` + `prod/` only), and the endpoint-gated tests are
 excluded by tag by default — `make test-live` is the opt-in, not `make test`. See
 [[getting-started]] and [[build-tooling]].

@@ -29,8 +29,16 @@
         <!-- The tool addons, themselves an aggregator of one submodule per capability family. -->
         <module>embabel-smith-tools</module>
         <module>embabel-smith-runtime</module>
+        <!-- The runtime's served surface: A2A and the platform's webmvc endpoints over the same
+             engine; depends on the runtime, so it builds after it. -->
+        <module>embabel-smith-runtime-a2a</module>
         <!-- The A2UI surface over the runtime engine; depends on the runtime, so it builds after. -->
         <module>embabel-smith-runtime-a2ui</module>
+        <!-- The Spring Shell surface over the same engine; depends on the runtime, so it
+             builds after it, like the A2UI surface. -->
+        <module>embabel-smith-runtime-cli</module>
+        <!-- The terminal-UI surface over the same engine; builds after the runtime. -->
+        <module>embabel-smith-runtime-tui</module>
         <module>embabel-smith-builder</module>
         <module>embabel-smith-studio</module>
     </modules>

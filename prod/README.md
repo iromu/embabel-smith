@@ -2,12 +2,12 @@
 
 The product. The modules here do what the project claims: generate an agent spec from a
 description, publish it into a spec source, ingest that source with zero compilation and run a GOAP
-plan to an exported goal, and operate the trace-driven loop that improves the pack — with a browser UI
-and an A2A endpoint as the two surfaces over all of it.
+plan to an exported goal, and operate the trace-driven loop that improves the pack — with a browser UI,
+a terminal shell and an A2A endpoint as the surfaces over all of it.
 
 `prod/` is an aggregator POM (`embabel-smith-prod`), so it builds as one reactor and carries the one
 rule that holds the product apart from the POCs. The agent-spec format itself is not here: it is
-[`../smith-common`](../smith-common), the framework-free data model and validator that both the
+[`../embabel-smith-common`](../embabel-smith-common), the framework-free data model and validator that both the
 producer and the consumer depend on.
 
 ## Modules
@@ -15,7 +15,9 @@ producer and the consumer depend on.
 | Module | What it is | Its own page | The detail |
 | --- | --- | --- | --- |
 | `embabel-smith-specsource` | `folder:` and `git:` spec sources — discovery, ref pinning, local cache, content hashes | [README](embabel-smith-specsource/README.md) | [`docs/architecture/spec-sources.md`](../docs/architecture/spec-sources.md) |
-| `embabel-smith-runtime` | the no-code runner: ingest a source, deploy its step definitions, plan, execute, write a JSONL trace. It is a long-lived web application rather than a command, and it is where the A2A surface lives — A2A 0.3 behind `smith.a2a.enabled`, which its own launcher sets and no dependent's configuration does | [README](embabel-smith-runtime/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) |
+| `embabel-smith-runtime` | the no-code engine: ingest a source, deploy its step definitions, plan, execute, write a JSONL trace. It is a library, not an application — every served surface runs it in-process | [README](embabel-smith-runtime/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) |
+| `embabel-smith-runtime-a2a` | the runtime's served surface: it runs the engine in-process and serves the runs it performs over A2A 0.3 at `/a2a` and over the platform's own webmvc endpoints. A long-lived web application whose own launcher sets `embabel-smith.a2a.enabled` | — | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §Served surface |
+| `embabel-smith-runtime-cli` | the runtime's terminal surface: it runs the engine in-process and puts its goals at a person's command line — bare text routes itself to the goal that fits, with `run` and `goals` commands beside it. It has no web layer and binds no port | [README](embabel-smith-runtime-cli/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
 | `embabel-smith-builder` | generation and the gates after it: two candidates, validate, eval and refine, security scan, lifecycle stamp, publish | [README](embabel-smith-builder/README.md) | [`docs/architecture/builder.md`](../docs/architecture/builder.md) |
 | `embabel-smith-skillevaluator` | the Tier 1 static skill validator — a port of a Python `tier1` pipeline; no model call, and SnakeYAML and Jackson are its only dependencies | — | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
 | `embabel-smith-studio` | one Spring Boot app and a Vue 3 + Quasar SPA: run, build, inspect, govern, operate, configure | [README](embabel-smith-studio/README.md) | [`docs/architecture/studio.md`](../docs/architecture/studio.md) |
@@ -23,30 +25,29 @@ producer and the consumer depend on.
 
 ## The dependency shape
 
-Everything here depends on `smith-common`. Above that the graph is deliberately sparse:
+Everything here depends on `embabel-smith-common`. Above that the graph is deliberately sparse:
 
 - `specsource` is the only module with more than one consumer — the runtime reads it, the builder
   publishes into it, the studio browses it. It holds no Embabel agent code, which is what keeps it
   offline-testable.
 - **The runtime and the builder do not depend on each other, in either direction.** They are siblings.
-  Where they need to share a type, the type moves down to `smith-common` rather than an edge appearing
+  Where they need to share a type, the type moves down to `embabel-smith-common` rather than an edge appearing
   between them — that is why `TraceRecord` and `TraceStore` live there.
 - The studio depends on the runtime and the builder, and implements neither; the code it owns is
-  persistence and view glue. It also declares `embabel-agent-starter-a2a` on its own pom, which is how
-  its boot can serve `/a2a` when asked.
-- The A2A surface is code inside the runtime, not a module of its own: its request handler calls
-  `AgentSpecRunService`, and doing that from a separate module would have needed a runtime-to-starter
-  edge — a Maven cycle that neither `provided` nor `optional` hides, which is what the deleted
-  `embabel-smith-a2a-starter` eventually proved. Living in the module that owns those services is what
-  removed the cycle, and the gate stayed a property rather than becoming a classpath accident:
-  `smith.a2a.enabled` has no `matchIfMissing`, so a host that merely depends on the runtime opens
-  nothing until it says so.
+  persistence and view glue. It declares no A2A starter: A2A hosting moved out to runtime-a2a, and the
+  studio serves none of the surface.
+- The A2A surface is its own module — `embabel-smith-runtime-a2a` — a sibling that depends on the
+  runtime and runs it in-process, the same shape the A2UI and CLI surfaces carry. Its request handler
+  calls `AgentSpecRunService`, and because the edge points down at the engine there is no
+  runtime-to-surface edge that could cycle, which is what the deleted `embabel-smith-a2a-starter`
+  eventually proved cannot be hidden by `provided` or `optional`. The gate stayed a property rather
+  than becoming a classpath accident: `embabel-smith.a2a.enabled` has no `matchIfMissing`, and the
+  surface's own launcher is the only configuration that sets it.
 - A tool addon depends on **no** product module, so one can be added to or removed from a deployment
-  without host code. The runtime declares the coding addon at `provided` scope: the runtime's own boot —
-  which is also the process that serves A2A — gets the `file` role, while the studio, which reaches the
-  runtime as a dependency, resolves neither role, because a provided edge stops at the module that
-  declares it. `provided` rather than `optional` because the runtime ships as a repackaged jar and the
-  Boot plugin leaves optional dependencies out of `BOOT-INF/lib`.
+  without host code. runtime-a2a declares the coding addon at `provided` scope: the served boot —
+  the one process that serves A2A — gets the `file` role, while the studio, which reaches the runtime
+  as a dependency, resolves neither role, because a provided edge stops at the module that declares
+  it. The runtime itself carries the addon at `test` scope only.
 
 ## What this POM enforces
 
@@ -81,10 +82,10 @@ local repo.
 
 From the repository root, `make help` lists the targets; `make build`, `make test` and `make lint` are
 the three that CI runs on every pull request, with no endpoint and no secrets. `make test-live` is the
-only supported opt-in to the live group. `make native` builds the builder's `smith` binary and
+only supported opt-in to the live group. `make native` builds the builder's `embabel-smith` binary and
 `make docker-build` the two container images, both documented in
 [`docs/architecture/containers.md`](../docs/architecture/containers.md).
 
 The whole design rationale — the module map, the freeze, the gating taxonomy, the model layer, and
-where each module keeps its local state under `~/.smith/` — is
+where each module keeps its local state under `~/.embabel-smith/` — is
 [`docs/architecture/modules.md`](../docs/architecture/modules.md).

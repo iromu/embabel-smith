@@ -287,7 +287,7 @@ mvn test -pl poc/poc-26-graaljs-skill-scripts
 ```
 
 Sections 1–5 print **before** Spring is started, because Embabel's model configuration fails to
-instantiate without an endpoint and none of that evidence needs a model. `smith.skill-scripts.dir`
+instantiate without an endpoint and none of that evidence needs a model. `embabel-smith.skill-scripts.dir`
 overrides which skill pack is installed.
 
 ## Conclusion

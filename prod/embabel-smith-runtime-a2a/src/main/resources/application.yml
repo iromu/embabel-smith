@@ -1,0 +1,52 @@
+# Providers the environment leaves unconfigured are fed an inert but well-formed endpoint, so the app always boots.
+embabel:
+  agent:
+    platform:
+      models:
+        openai:
+          api-key: ${OPENAI_API_KEY:sk-embabel-smith-no-endpoint}
+          custom:
+            api-key: ${OPENAI_CUSTOM_API_KEY:sk-embabel-smith-no-endpoint}
+            base-url: ${OPENAI_CUSTOM_BASE_URL:http://127.0.0.1:9/v1}
+            models: ${OPENAI_CUSTOM_MODELS:embabel-smith-no-endpoint}
+        anthropic:
+          api-key: ${ANTHROPIC_API_KEY:sk-embabel-smith-no-endpoint}
+      # max-iterations is unread on the platform's classpath; tool-not-found.max-retries is the live knob.
+      toolloop:
+        max-iterations: 20
+        tool-not-found:
+          max-retries: 3
+    # The registry is component-scanned, so naming a class here is the whole install: with these
+    # three lines removed the boot has no guardrails at all, not a default set.
+    guardrails:
+      # Instantiated reflectively, so it needs a no-argument constructor and takes nothing from the context.
+      user-input: org.iromu.embabel.smith.runtime.guardrails.PromptInjectionGuardRail
+      # Deliberately empty: nothing checks the model's output.
+      assistant-message: ""
+      # Without this, an unloadable class is logged and the run carries on checking nothing.
+      fail-on-error: true
+server:
+  # A served run is an in-flight request (message/send blocks until the run ends), so a stop must drain
+  # the work already under way rather than abandon it.
+  shutdown: graceful
+spring:
+  main:
+    # No web-application-type here: EmbabelSmithA2aApplication.main states servlet mode for JVM and AOT alike.
+    banner-mode: off
+  # Boot's default written down; docker-compose.yml's stop_grace_period is set against this number.
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+embabel-smith:
+  a2a:
+    # `enabled` is deliberately absent: EmbabelSmithA2aApplication.main sets it, because the native build decides the
+    # surface from it at build time, and a value only this file carried reads there as a host with no opinion.
+    source: ${EMBABEL_SMITH_AGENT_SOURCE:folder:./agent-specs}
+    trust-tier: ${EMBABEL_SMITH_TRUST_TIER:STANDARD}
+  # The surface's own key; a host with a trace store of its own ignores embabel-smith.a2a.trace-dir.
+  trace-dir: ${EMBABEL_SMITH_TRACE_DIR:}
+  # Budget.DEFAULT's own values, written down: a host that never boots this launcher runs under the same numbers.
+  runs:
+    budget:
+      cost: 2.0
+      actions: 50
+      tokens: 1000000

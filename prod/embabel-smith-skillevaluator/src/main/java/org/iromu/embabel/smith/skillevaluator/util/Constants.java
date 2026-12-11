@@ -9,12 +9,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Skill-related constants, ported from the Python {@code constants.py}. Only Tier 1
- * skill-validation entries are carried over.
- *
- * @author Ivan Rodriguez
- */
 public final class Constants {
 
 	private Constants() {

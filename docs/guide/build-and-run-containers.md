@@ -55,9 +55,9 @@ make docker-demo                                                     # the same 
 
 | Service | Image | Host port | Role |
 | --- | --- | --- | --- |
-| `studio` | studio | `SMITH_STUDIO_PORT`, 8080 | the UI and its REST surface |
-| `runtime` | runner, entrypoint replaced by `/opt/smith/bin/runtime` | `SMITH_RUNTIME_PORT`, 18090 → container 8080 | the A2A surface and the platform's introspection |
-| `a2ui` | a2ui | `SMITH_A2UI_PORT`, 18029 → container 8080 | the browser surface over the runtime engine, in-process |
+| `studio` | studio | `EMBABEL_SMITH_STUDIO_PORT`, 8080 | the UI and its REST surface |
+| `runtime` | runner, entrypoint replaced by `/opt/smith/bin/runtime` | `EMBABEL_SMITH_RUNTIME_PORT`, 18090 → container 8080 | the A2A surface and the platform's introspection |
+| `a2ui` | a2ui | `EMBABEL_SMITH_A2UI_PORT`, 18029 → container 8080 | the browser surface over the runtime engine, in-process |
 | `demo` | runner | — | one-shot proof: a goal over the runtime plus a skill-attached request |
 | `postgres` | `postgres:16` | — | optional, under the `storage` profile |
 
@@ -68,7 +68,7 @@ verdict in the log and nothing running — for services that stay up, run `up -d
 `docker compose -f docker/docker-compose.yml run --rm demo prove`.
 
 Bringing the `storage` profile up does not point the studio at it. Wiring the studio to that service
-means naming `smith.studio.storage.url` yourself on the studio service.
+means naming `embabel-smith.studio.storage.url` yourself on the studio service.
 
 ## Run the runner image alone
 
@@ -83,14 +83,14 @@ docker run --rm -e OPENAI_CUSTOM_BASE_URL=... -e OPENAI_CUSTOM_API_KEY=... \
 Modes: `prove` (default), `agents [INPUT]`, `skill [REQUEST]`, `probe`, `run`, plus pass-through for
 `skill-run`, `build` and `blueprint`. `probe` needs neither an endpoint nor a peer, which is why it is
 what CI runs. Standalone, the `agents` leg names the URL it asked and fails there — under Compose that
-peer is the `runtime` service, and `SMITH_RUNTIME_URL` defaults to `http://runtime:8080`.
+peer is the `runtime` service, and `EMBABEL_SMITH_RUNTIME_URL` defaults to `http://runtime:8080`.
 
 Mount the repository's packs as the source:
 
 ```bash
 docker run --rm -v "$PWD/agent-specs:/opt/smith/specs:ro" \
-  -e SMITH_AGENT_SOURCE=folder:/opt/smith/specs \
-  -e SMITH_RUNTIME_URL=http://127.0.0.1:18090 ... embabel-smith-runner agents
+  -e EMBABEL_SMITH_AGENT_SOURCE=folder:/opt/smith/specs \
+  -e EMBABEL_SMITH_RUNTIME_URL=http://127.0.0.1:18090 ... embabel-smith-runner agents
 ```
 
 ## What the container leg does not gate
@@ -114,17 +114,17 @@ publish matrix and `smoke.sh` still name only the studio and runner.
   container, and `--network host` does not fix it. Give the endpoint an IP address, or add
   `--add-host spark.local:<ip>` (an `extra_hosts` entry on the `demo` service under Compose).
 - **The studio boots and exits with a `BuilderPackSurface` refusal** — `improveSource` refuses to run
-  the loop without a checkout to rewrite. Set `SMITH_STUDIO_SOURCES` (or
-  `SMITH_STUDIO_IMPROVE_SOURCE`) to a source URI.
+  the loop without a checkout to rewrite. Set `EMBABEL_SMITH_STUDIO_SOURCES` (or
+  `EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE`) to a source URI.
 - **The studio serves `/api` and 404s at `/`** — the frontend stage of the build stopped doing its job;
   the bundle never reached the binary.
 - **`npm install` fails with exit 127 and `libatomic.so.1`** — the build stage needs the `libatomic1`
   package the downloaded Node binary is linked against.
 - **A run against the mounted `agent-specs/` is refused at the default tier** — that source contains
-  `shell-runner`. `SMITH_TRUST_TIER=high` on the runtime service is the answer when you mean it; a
+  `shell-runner`. `EMBABEL_SMITH_TRUST_TIER=high` on the runtime service is the answer when you mean it; a
   curated source beats a broad tier.
 - **The service crash-loops on `OpenAI Custom API key required`** — an endpoint variable was passed as
   *empty* rather than left unset. An empty value binds over the image's inert placeholder; pass-through
   keys in the compose file deliberately carry no value at all.
 - **A file write fails under a read-only root filesystem** — all three images run as uid 10001 and write
-  under `/home/smith/.smith`; mount that path writable.
+  under `/home/smith/.embabel-smith`; mount that path writable.

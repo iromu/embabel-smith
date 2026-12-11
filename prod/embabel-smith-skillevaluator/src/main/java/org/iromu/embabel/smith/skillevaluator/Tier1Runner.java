@@ -32,29 +32,6 @@ import org.iromu.embabel.smith.skillevaluator.validator.UnicodeSmuggleValidator;
 import org.iromu.embabel.smith.skillevaluator.validator.ValidatorBase;
 import org.iromu.embabel.smith.skillevaluator.validator.VersionValidator;
 
-/**
- * Tier 1 validation pipeline: runs the selected static checks over a skill (or a folder
- * of skills) and returns one {@link ValidationResult} per validator, in canonical
- * pipeline order.
- * <p>
- * Port of {@code tier1/commands.py#run_validation}, scoped to skill content. Deviations
- * from upstream, by design:
- * <ul>
- * <li>{@code harness} (advisory, profile-driven) and {@code dependency} (network CVE
- * audit) checks are not implemented; requesting them is an unknown-check error.</li>
- * <li>Publication evidence stamping ({@code stamp_publication_evidence} and the NVIDIA
- * Verified Skills lineup contract) is upstream CI plumbing and is not ported.</li>
- * <li>Content-type auto-detection (rules/workflows/plugins) is not ported; non-skill
- * targets simply produce no skill findings.</li>
- * </ul>
- * <p>
- * The {@code security} and {@code secrets} checks delegate to pluggable scanner engines
- * ({@link SecurityScanner} / {@link SecretsScanner}); the built-in defaults shell out to
- * the same external CLIs upstream uses and mark their scan incomplete when the tool is
- * missing.
- *
- * @author Ivan Rodriguez
- */
 public final class Tier1Runner {
 
 	/** Canonical check names run by default, in pipeline order. */
@@ -105,32 +82,14 @@ public final class Tier1Runner {
 		return out;
 	}
 
-	/**
-	 * Resolve skip names (aliases included) to canonical check names.
-	 * @param skip comma-separated check names, or {@code null} for none
-	 * @return the canonical names to skip, empty when {@code skip} is blank
-	 */
 	public static Set<String> skippedChecks(String skip) {
 		return (skip == null || skip.isBlank()) ? Set.of() : parse(skip);
 	}
 
-	/**
-	 * Resolve a comma-separated check list to canonical names; empty input yields the
-	 * default lineup.
-	 * @param checks comma-separated check names, or {@code null} for the defaults
-	 * @return the canonical names to run, in pipeline order
-	 */
 	public static Set<String> enabledChecks(String checks) {
 		return (checks == null || checks.isBlank()) ? new LinkedHashSet<>(DEFAULT_CHECKS) : parse(checks);
 	}
 
-	/**
-	 * Run the selected Tier 1 checks over {@code targetPath}.
-	 * @param targetPath the skill file or folder of skills to validate
-	 * @param options the run configuration from {@link #builder()}
-	 * @return one result per validator (skipped checks included as skipped results), in
-	 * canonical pipeline order
-	 */
 	public List<ValidationResult> run(Path targetPath, Options options) {
 		Set<String> enabled = options.checks.isEmpty() ? new LinkedHashSet<>(DEFAULT_CHECKS) : options.checks;
 		Set<String> skipped = options.skip;
@@ -216,7 +175,11 @@ public final class Tier1Runner {
 			results.add(0, optionResult);
 		}
 
-		try (AutoCloseable scope = ValidatorBase.continueOnFailureScope(options.continueOnFailure)) {
+		try (AutoCloseable scope = ValidatorBase.continueOnFailureScope(options.continueOnFailure)) { // NOPMD:
+																										// binding
+																										// only
+																										// feeds
+																										// close()
 			for (Step step : active) {
 				List<ValidationResult> stepResults = step.build().get();
 				results.addAll(stepResults);
@@ -234,11 +197,6 @@ public final class Tier1Runner {
 		return results;
 	}
 
-	/**
-	 * Convenience: run the default lineup with default options.
-	 * @param targetPath the skill file or folder of skills to validate
-	 * @return one result per validator, in canonical pipeline order
-	 */
 	public List<ValidationResult> run(Path targetPath) {
 		return run(targetPath, builder().build());
 	}
@@ -331,23 +289,12 @@ public final class Tier1Runner {
 
 		private SecurityScanner securityScanner;
 
-		/**
-		 * Restrict the run to these check names (aliases accepted). Empty means the
-		 * default lineup.
-		 * @param names check names, comma-separated or as separate arguments
-		 * @return this builder
-		 */
 		public Builder checks(String... names) {
 			this.checks = parse(names);
 			return this;
 		}
 
-		/**
-		 * Skip these checks (aliases accepted; {@code secrets} alone skips only the
-		 * Gitleaks scan).
-		 * @param names check names, comma-separated or as separate arguments
-		 * @return this builder
-		 */
+		// "secrets" alone skips only the Gitleaks scan, not the code-integrity check.
 		public Builder skip(String... names) {
 			this.skip = parse(names);
 			return this;
@@ -368,11 +315,6 @@ public final class Tier1Runner {
 			return this;
 		}
 
-		/**
-		 * Scan every skill past a CRITICAL finding instead of stopping the folder early.
-		 * @param value {@code true} to keep scanning after a CRITICAL finding
-		 * @return this builder
-		 */
 		public Builder continueOnFailure(boolean value) {
 			this.continueOnFailure = value;
 			return this;

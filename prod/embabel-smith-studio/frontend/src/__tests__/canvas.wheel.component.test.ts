@@ -46,13 +46,7 @@ const getStatus = api.getStatus as Mock
 const listModels = api.listModels as Mock
 const listStoredPacks = api.listStoredPacks as Mock
 
-/**
- * The two wheel flags are mutually exclusive in the library: its wheel handler takes the pan branch
- * whenever panOnScroll is set and reads zoomOnScroll only to decide preventDefault, so a canvas that
- * asks for both pans and never scales. The wheel gesture itself is not decidable here — d3-zoom
- * needs a laid-out element box, which jsdom does not give it — so this reads the pair of flags the
- * handler would consult, off both the rendered binding and the store it feeds.
- */
+// The library's wheel handler takes the pan branch whenever panOnScroll is set, so both flags together pan and never scale.
 function wheelFlags(wrapper: VueWrapper) {
   const flow = wrapper.findComponent(VueFlow)
   expect(flow.exists(), 'the shell renders its canvas').toBe(true)

@@ -237,12 +237,7 @@ export const downloadPackZip = (name: string): Promise<Blob> =>
 /** Import a valid agent-spec directory from the server filesystem into the database. */
 export const importPack = (req: ImportPackRequest): Promise<ImportPackResponse> =>
   post<ImportPackResponse>('/api/store/packs/import', req)
-/**
- * Upload a folder picked on the local computer into the database. Each `files` part carries the file's
- * path relative to the picked folder as its filename, and `prefix` names the leading segment to strip,
- * so the backend can group the files into packs. No `Content-Type` is set: the boundary belongs to the
- * browser. A non-2xx throws like every other call here, and the caller that reports it is the loader.
- */
+// No Content-Type is set — the multipart boundary belongs to the browser.
 export const uploadPackFiles = (form: FormData): Promise<UploadPackResponse> =>
   request<UploadPackResponse>('/api/store/packs/upload', { method: 'POST', body: form })
 

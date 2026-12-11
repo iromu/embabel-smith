@@ -1,0 +1,32 @@
+# Inert on purpose: the platform hard-fails with zero models, and the anthropic starter without a key.
+embabel:
+  models:
+    default-llm: ${EMBABEL_MODELS_DEFAULT_LLM:embabel-smith-cli-no-endpoint}
+  agent:
+    platform:
+      models:
+        openai:
+          api-key: ${OPENAI_API_KEY:sk-embabel-smith-no-endpoint}
+          custom:
+            api-key: ${OPENAI_CUSTOM_API_KEY:sk-embabel-smith-no-endpoint}
+            base-url: ${OPENAI_CUSTOM_BASE_URL:http://127.0.0.1:9/v1}
+            models: ${OPENAI_CUSTOM_MODELS:embabel-smith-cli-no-endpoint}
+        anthropic:
+          api-key: ${ANTHROPIC_API_KEY:sk-embabel-smith-no-endpoint}
+embabel-smith:
+  cli:
+    # The spec source the shell runs: a folder whose immediate subdirectories are the packs,
+    # resolved against the process's working directory — this module's directory under both
+    # spring-boot:run and the test JVM.
+    source: ${EMBABEL_SMITH_CLI_SOURCE:folder:./agent-specs}
+    # HIGH because the gate is source-wide: sibling packs in the same folder (arithmetic's math,
+    # shell-runner's shell) block the whole run under STANDARD, even though a pack the shell runs
+    # may declare no tool groups.
+    trust-tier: ${EMBABEL_SMITH_CLI_TRUST_TIER:HIGH}
+spring:
+  main:
+    banner-mode: off
+# Logging lives in logback-spring.xml: the platform's logging post-processor yields to an
+# app-owned logback-spring.xml, so the file appender there controls the whole logging surface.
+# No web section: the shell starter's environment post-processor pins the web application type
+# to none, and this module serves no endpoint and binds no port.

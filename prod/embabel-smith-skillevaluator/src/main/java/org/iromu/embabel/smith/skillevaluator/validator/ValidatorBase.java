@@ -15,12 +15,6 @@ import org.iromu.embabel.smith.skillevaluator.model.Severity;
 import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 import org.iromu.embabel.smith.skillevaluator.util.ScanPaths;
 
-/**
- * Abstract base for Tier 1 validators: manifest discovery plus the folder-or-single-skill
- * template method, ported from Python {@code validators/base.py}.
- *
- * @author Ivan Rodriguez
- */
 public abstract class ValidatorBase {
 
 	/**
@@ -77,20 +71,6 @@ public abstract class ValidatorBase {
 		return ScanPaths.findAllSkills(rootPath);
 	}
 
-	/**
-	 * Template method: run {@code singleSkillValidator} on a single skill, or on every
-	 * skill discovered under a folder, aggregating results.
-	 * @param skillPath skill directory or folder to validate
-	 * @param singleSkillValidator validator applied to each skill on its own
-	 * @param actionDescription verb phrase naming this validation in the folder-level
-	 * messages
-	 * @param noSkillsFallback treat the folder as one skill when it holds none instead of
-	 * reporting an error
-	 * @param continueOnFailure keep scanning past a CRITICAL finding instead of returning
-	 * early
-	 * @return the single skill's result, or the folder result aggregating every skill
-	 * scanned
-	 */
 	protected ValidationResult validateFolderOrSkill(Path skillPath,
 			Function<Path, ValidationResult> singleSkillValidator, String actionDescription, boolean noSkillsFallback,
 			boolean continueOnFailure) {

@@ -20,57 +20,6 @@ import org.iromu.embabel.smith.skillevaluator.model.Severity;
 import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 import org.iromu.embabel.smith.skillevaluator.util.ToolRunner;
 
-/**
- * The built-in {@link SecurityScanner}: run the SkillSpector CLI and turn its JSON report
- * into findings.
- * <p>
- * Command: {@code skillspector scan <absolute path> --format json --no-llm}, the
- * deterministic stage upstream always runs first. {@code --no-llm} is unconditional here
- * because this port has no LLM stage at all; upstream's second LLM-enrichment pass, its
- * {@code --baseline} suppression file, and its artifact-dir staging (copying the skill to
- * a temp dir that drops {@code evals/}/{@code results/} snapshots before the scan) are
- * not implemented. The watchdog is the same 1200 seconds upstream defaults to,
- * overridable through {@code SKILLEVALUATOR_SKILLSPECTOR_TIMEOUT_SECONDS}. Exit codes 0
- * and 1 are the scanner's policy codes (clean and findings); anything else fails the
- * stage.
- * <h2>This engine is deliberately minimal — and replaceable</h2>
- * <p>
- * Upstream does a great deal between "skillspector printed JSON" and "findings exist":
- * generated-artifact/SPDX-comment/passwd-mount issue filters, content-type control-path
- * scoping, an {@code AE1} referenced-artifact diagnostic index, report path normalization
- * and redaction, finding-identity reconciliation against the report's own risk score,
- * unverified-hook gate failures, and baseline suppression accounting. <b>None of that is
- * ported.</b> What is kept is the contract every consumer of this check actually reads:
- * each {@code issues[]} entry becomes one finding with the same category, severity, check
- * name, message, location and metadata keys as upstream's
- * {@code _convert_skillspector_issue}; the aggregate risk-score gate stays; and a scan
- * that cannot be trusted says so through {@code addError} plus
- * {@code markScanIncomplete}.
- * <p>
- * That gap is why the scanner sits behind an SPI rather than inside the validator: an
- * integrator who needs the full triage layer — or a different scanner entirely —
- * implements {@link SecurityScanner} and registers it (ServiceLoader, or
- * {@code SecurityValidator(SecurityScanner)}) instead of patching this class. Treat the
- * class below as the reference engine, not as parity.
- * <h2>Documented deviations</h2>
- * <ul>
- * <li><b>Scanner version source.</b> Upstream records the version of the installed binary
- * (probed once at tool detection). Here {@code recordScanner} gets the report's
- * {@code metadata.skillspector_version} when the scanner emits one, and nothing otherwise
- * — no extra {@code --version} subprocess per scan.</li>
- * <li><b>Redacted diagnostics.</b> A non-policy exit code reports the code and says the
- * diagnostics were redacted, as upstream does. SkillSpector's stderr can quote the
- * scanned content, so it is not forwarded into the result.</li>
- * <li><b>Install hint.</b> Upstream's hint points at the wheel URL pinned by the
- * SkillEvaluator release this port follows; the URL names that version, so it goes stale
- * when the pin moves.</li>
- * <li><b>Paths.</b> Reported paths are whatever SkillSpector printed for the absolute
- * scan root. Upstream rewrites staged-copy prefixes back to the original skill, which
- * only matters with staging (not implemented).</li>
- * </ul>
- *
- * @author Ivan Rodriguez
- */
 public final class SkillspectorSecurityScanner implements SecurityScanner {
 
 	/** Tool name as upstream's tool registry knows it. */
@@ -108,9 +57,6 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 		return ToolRunner.isAvailable(TOOL_NAME);
 	}
 
-	/**
-	 * Port of {@code _run_skillspector_once} without the LLM stage, baseline or staging.
-	 */
 	@Override
 	public ValidationResult scanSecurity(Path skillPath) {
 		ValidationResult result = new ValidationResult();
@@ -150,12 +96,6 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 		return result;
 	}
 
-	/**
-	 * Python's {@code _process_skillspector_cli_result}, minus its filtering and scoring
-	 * layers.
-	 * @param data the parsed report object
-	 * @param result the result each issue becomes a finding in, plus the risk-score gate
-	 */
 	private void convertIssues(JsonNode data, ValidationResult result) {
 		int issueCount = 0;
 		boolean hasCriticalOrHigh = false;
@@ -188,12 +128,6 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 		summarize(issueCount, hasCriticalOrHigh, result);
 	}
 
-	/**
-	 * Python {@code _convert_skillspector_issue}.
-	 * @param issue one {@code issues[]} entry of the report
-	 * @return its SECURITY finding, with the snippet truncated to 200 code points and the
-	 * snippet and suggestion dropped when empty
-	 */
 	static Finding toFinding(JsonNode issue) {
 		String severity = text(issue, "severity", "UNKNOWN").toUpperCase(Locale.ROOT);
 		String explanation = text(issue, "explanation", "");
@@ -216,12 +150,6 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 				issueMetadata(issue));
 	}
 
-	/**
-	 * Python {@code _build_issue_metadata}.
-	 * @param issue one {@code issues[]} entry of the report
-	 * @return the confidence when the report carries one, plus the intent when it is not
-	 * empty
-	 */
 	static Map<String, Object> issueMetadata(JsonNode issue) {
 		Map<String, Object> metadata = new LinkedHashMap<>();
 		JsonNode confidence = issue.get("confidence");
@@ -235,15 +163,6 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 		return metadata;
 	}
 
-	/**
-	 * Python {@code _build_issue_message}.
-	 * @param category the issue category, prefixed to the text when not empty
-	 * @param findingText the issue's own finding, preferred over the explanation
-	 * @param explanation the explanation, clipped to 120 code points and used only when
-	 * {@code findingText} is empty
-	 * @param patternName the pattern name, the answer when neither of the others is set
-	 * @return the message to report for the issue
-	 */
 	static String buildIssueMessage(String category, String findingText, String explanation, String patternName) {
 		if (!findingText.isEmpty()) {
 			return category.isEmpty() ? findingText : category + ": " + findingText;
@@ -255,13 +174,6 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 		return patternName;
 	}
 
-	/**
-	 * Python {@code _summarize_skillspector_results}, without the baseline/applicability
-	 * branches.
-	 * @param issueCount the number of issues converted from the report
-	 * @param hasCriticalOrHigh whether any of them was critical or high severity
-	 * @param result the result the success or message entry is added to
-	 */
 	private static void summarize(int issueCount, boolean hasCriticalOrHigh, ValidationResult result) {
 		if (issueCount == 0) {
 			result.addSuccess(TOOL_NAME, "No security vulnerabilities detected (secrets, API keys, credentials)");
@@ -276,11 +188,6 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 		}
 	}
 
-	/**
-	 * Upstream's {@code _skillspector_timeout_seconds}: the operator override when it
-	 * parses as a positive integer, else the 1200-second default.
-	 * @return the watchdog, in seconds, for one CLI invocation
-	 */
 	static long timeoutSeconds() {
 		String raw = System.getenv(TIMEOUT_ENV_VAR);
 		if (raw != null) {
@@ -297,11 +204,6 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 		return DEFAULT_TIMEOUT_SECONDS;
 	}
 
-	/**
-	 * Python {@code parse_json_output}: null on anything but a well-formed JSON value.
-	 * @param stdout the raw output of the CLI run
-	 * @return the parsed tree, or {@code null} for blank or malformed output
-	 */
 	private static JsonNode parseJson(String stdout) {
 		if (stdout == null || stdout.isBlank()) {
 			return null;
@@ -319,45 +221,23 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 		return (version == null || version.isNull() || version.asText().isEmpty()) ? null : version.asText();
 	}
 
-	/**
-	 * {@code data["risk_assessment"]["score"]} when the report carries an integer score.
-	 * @param data the parsed report
-	 * @return the aggregate score, or {@code null} when the report has no numeric one
-	 */
 	private static Integer riskScore(JsonNode data) {
 		JsonNode assessment = object(data.get("risk_assessment"));
 		JsonNode score = assessment.get("score");
 		return (score != null && score.isNumber()) ? score.asInt() : null;
 	}
 
-	/**
-	 * {@code (data.get("skill") or {}).get("source") or "SKILL.md"}.
-	 * @param data the parsed report
-	 * @return the scanned skill's source, or {@code SKILL.md} when the report omits it
-	 */
 	private static String skillSource(JsonNode data) {
 		String source = text(object(data.get("skill")), "source", "");
 		return source.isEmpty() ? "SKILL.md" : source;
 	}
 
-	/**
-	 * Python's {@code issue.get(key) or default}: a falsy JSON value takes the fallback.
-	 * @param node the object to read a field from
-	 * @param key the field name
-	 * @param fallback the value to use when the field is absent or falsy
-	 * @return the field as text, or {@code fallback}
-	 */
+	// Python's "x or default": a falsy value takes the fallback, not just a missing key.
 	private static String text(JsonNode node, String key, String fallback) {
 		JsonNode value = node.get(key);
 		return (value == null || falsy(value)) ? fallback : value.isTextual() ? value.asText() : value.toString();
 	}
 
-	/**
-	 * Python truthiness over a JSON value: null, {@code false}, 0, {@code ""} and empty
-	 * containers.
-	 * @param value the JSON value to test
-	 * @return {@code true} when Python would treat {@code value} as false
-	 */
 	private static boolean falsy(JsonNode value) {
 		if (value.isNull() || value.isBoolean() && !value.asBoolean()) {
 			return true;
@@ -368,13 +248,6 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 		return value.isTextual() ? value.textValue().isEmpty() : value.isContainerNode() && value.isEmpty();
 	}
 
-	/**
-	 * {@code loc.get("start_line") or loc.get("line")}: first truthy integer-ish value.
-	 * @param node the object to read, typically an issue location
-	 * @param first the preferred field name
-	 * @param second the field tried when {@code first} is absent or not a number
-	 * @return the first non-zero numeric field, or {@code null} when neither is one
-	 */
 	private static Integer firstInt(JsonNode node, String first, String second) {
 		for (String key : List.of(first, second)) {
 			JsonNode value = node.get(key);
@@ -395,11 +268,6 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 		return node.asText();
 	}
 
-	/**
-	 * Python's {@code x if isinstance(x, dict) else {}}.
-	 * @param node the value to read as an object, possibly {@code null}
-	 * @return {@code node} when it is a JSON object, else the missing node
-	 */
 	private static JsonNode object(JsonNode node) {
 		return (node == null || !node.isObject()) ? MissingNode.getInstance() : node;
 	}
@@ -408,12 +276,6 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 		return (node != null && node.isArray()) ? node : List.of();
 	}
 
-	/**
-	 * Python's {@code value[:200]}: a code-point bound, not a UTF-16 one.
-	 * @param value the text to shorten
-	 * @param maxCodePoints the code points to keep
-	 * @return {@code value}, cut at {@code maxCodePoints} when it is longer
-	 */
 	static String truncate(String value, int maxCodePoints) {
 		int count = value.codePointCount(0, value.length());
 		return (count <= maxCodePoints) ? value : value.substring(0, value.offsetByCodePoints(0, maxCodePoints));

@@ -25,12 +25,6 @@ import org.iromu.embabel.smith.skillevaluator.model.Finding;
 import org.iromu.embabel.smith.skillevaluator.model.SuccessDetail;
 import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 
-/**
- * Ports of the highest-value cases from {@code tests/validators/test_license.py}: the
- * three detection tiers, the SPDX expression grammar (allowed, blocked variants,
- * malformed values), the fail-closed conflict rules between frontmatter and license
- * files, and the folder scan.
- */
 class LicenseValidatorTest {
 
 	@TempDir

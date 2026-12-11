@@ -1,25 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
-//
-// Overlay layout checks: the surfaces Quasar floats outside the shell — a select's option menu, a
-// run row's detail popup, a rail button's tooltip.
-//
-// These are exactly what the geometry snapshots and the frame invariants cannot see. A Quasar popup
-// is portalled out of the app root into body, so it is not part of any route's box tree, and jsdom
-// (where the shell tests live) has no layout engine to place it. Whether a popup lands inside the
-// window is therefore undecidable by anything except a real browser driving the real app: click the
-// real control, let Quasar position the real element, measure it.
-//
-// Four assertions per opened surface, all geometric:
-//   portal  — the element hangs off body, not off the app root (a popup inside .frame would be
-//             clipped by its overflow:hidden and could never reach the window's edge);
-//   inside  — its box is within the viewport rect;
-//   sized   — it has non-zero width and height (an unpositioned portal sits at 0,0 sized 0x0);
-//   visible — nothing in its ancestor chain hides it (opacity/visibility).
-//
-// Every surface is attempted in both shell views. Where a control does not exist in a view the run
-// says so from the EXCEPTIONS table below, with the reason, rather than skipping quietly. Read-only
-// against the dev server: nothing here starts, restarts or stops it.
 
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -91,15 +71,6 @@ const EXCEPTIONS = [
   },
 ]
 
-/**
- * A run row only exists once a pack is open: App.vue opens one at mount and openStoredPack calls
- * loadRuns, the only thing that fills the run list. With no studio backend behind vite's /api proxy
- * (it targets :8080, which is not the studio) both calls fail and the simplified view says "No run
- * yet" — no row, so no popup to measure. The answers come from the repo's own contract fixtures,
- * the files the contract tests assert, so their shapes cannot drift from the API without a test
- * noticing first. Everything downstream — packToNodes, runFromTrace, the row, its info button, the
- * popup and where Quasar places it — stays the app's own code, which is the point of the check.
- */
 const FIXTURES = [
   // Ordered: the one-pack endpoint before the pack list, whose URL is a prefix of it.
   { match: '/api/store/packs/', file: 'stored-pack.coding.json' },

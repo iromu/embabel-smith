@@ -36,7 +36,7 @@ sequenceDiagram
     participant C as ShowcaseController (REST)
     participant E as A2uiEmitter<br/>(pure function)
     participant S as CatalogShowcase<br/>(full Basic Catalog)
-    participant T as TraceRecord<br/>(smith-common)
+    participant T as TraceRecord<br/>(embabel-smith-common)
     participant RS as AgentSpecRunService<br/>(product run service)
     participant L as Model endpoint<br/>Qwen-instruct (live)
     participant P as AgentPlatform<br/>(webmvc starter introspection)
@@ -66,7 +66,7 @@ sequenceDiagram
   presentation declaration and the goal output that composes A2UI v1.0 wire messages. No model
   call, no pack-specific branch: the flow name selects one of the fixed patterns (`detail`,
   `list`, `form`), and the pack's data enters only through the data model, never through the
-  component graph. Its only Java dependency is `smith-common`. A run that did not succeed
+  component graph. Its only Java dependency is `embabel-smith-common`. A run that did not succeed
   renders its reason — the block or failure message the trace carries — instead of an empty
   surface.
 - **`CatalogShowcase`** — one surface exercising every component of the Basic Catalog: Text,
@@ -82,7 +82,7 @@ sequenceDiagram
   showcase's wire messages, and `POST /api/action` resolves a dispatched action into the follow-up
   run it starts and executes it for real — the `topic-brief` AgentSpec through the product's
   `AgentSpecRunService` against the configured model endpoint — then emits that run's real trace.
-  The emitter composes Jackson 2 nodes (smith-common's line) while Spring Boot 4
+  The emitter composes Jackson 2 nodes (embabel-smith-common's line) while Spring Boot 4
   renders responses with Jackson 3, so the controller bridges via `convertValue(..., Object.class)`
   at the boundary.
 - **`ShowcaseApplication`** — boots the surface offline by default: the inert custom OpenAI

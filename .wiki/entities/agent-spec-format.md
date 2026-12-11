@@ -6,10 +6,10 @@ language: "default"
 source_paths:
   - "docs/architecture/spec-format.md"
   - "docs/architecture/presentation-declaration.md"
-  - "smith-common/src/main/java/com/embabel/smith/common/model/AgentSpec.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/model/ActionStepSpec.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/model/Presentation.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/validation/AgentSpecValidator.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/AgentSpec.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/ActionStepSpec.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/Presentation.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentSpecValidator.java"
   - "agent-specs/explainer/manifest.yml"
   - "agent-specs/explainer/goal.yml"
   - "agent-specs/topic-brief/goal.yml"
@@ -43,7 +43,7 @@ around it. See [[exported-goal-as-spec]].
 
 `types/` may be empty (`AgentSpecWriter` writes a `.gitkeep` so the layout still validates), and a pack
 carrying no `skills/` is a complete agent spec. The
-format is owned by `smith-common` (`com.embabel.smith.common.model` for the data model, `.io` for
+format is owned by `embabel-smith-common` (`org.iromu.embabel.smith.common.model` for the data model, `.io` for
 YAML I/O, `.validation` for the checks). See [[agent-spec-model]].
 
 ## `manifest.yml`
@@ -89,7 +89,7 @@ The catalog's one declaring pack is `agent-specs/topic-brief`, and it declares t
 `flow: detail` and no bindings: the surface renders the brief from the run's own trace
 ([[a2ui-surface]]).
 
-`smith-common` owns it: `Presentation` is the record and `AgentSpec` carries it as a component — the
+`embabel-smith-common` owns it: `Presentation` is the record and `AgentSpec` carries it as a component — the
 canonical five-arg form, with a four-arg convenience constructor that keeps callers that declare
 nothing compiling. `AgentSpecReader` reads the optional file; `AgentSpecWriter` owns it the way it
 owns `steps/`: it writes the file when the pack carries a declaration and deletes it when the pack

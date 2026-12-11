@@ -15,15 +15,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Structured validation issue with full context for CI reporting.
- * <p>
- * Mirrors the Python {@code Finding} dataclass, including the deterministic semantic
- * identity ({@code SEF-…}) and occurrence identity ({@code SEO-…}) used by reporters to
- * reconcile findings across runs.
- *
- * @author Ivan Rodriguez
- */
 public final class Finding {
 
 	private final String category;
@@ -122,15 +113,6 @@ public final class Finding {
 		return getTag() + " " + this.message + " in " + getLocation();
 	}
 
-	/**
-	 * Copy this finding with {@code [prefix]} applied to every location it names.
-	 * @param prefix bundle label prepended, in brackets, to the file path and to the
-	 * {@code file} entry of each {@code occurrences} and {@code skillspector_occurrences}
-	 * item
-	 * @param extraMetadata metadata merged into the copy, overriding same-named keys;
-	 * {@code null} leaves the copy's metadata as this finding's
-	 * @return a new finding with prefixed locations and a fresh metadata map
-	 */
 	public Finding withPrefix(String prefix, Map<String, Object> extraMetadata) {
 		Map<String, Object> newMetadata = new LinkedHashMap<>(this.metadata);
 		for (String key : List.of("occurrences", "skillspector_occurrences")) {
@@ -175,15 +157,6 @@ public final class Finding {
 		return "SEF-" + sha256Prefix(identity);
 	}
 
-	/**
-	 * Deterministic identity for a concrete location: {@code SEO-<20 hex>}.
-	 * @param path occurrence file path; backslashes count as separators and {@code null}
-	 * reads as empty
-	 * @param line occurrence line number, stringified as given or empty when {@code null}
-	 * @param content matched line text, normalized like the identity fields
-	 * @return the digest of this finding's semantic identity with the given location,
-	 * prefixed {@code SEO-}
-	 */
 	public String locationOccurrenceId(String path, Object line, String content) {
 		String identity = String.join("\u001f", getFindingId(), ((path != null) ? path : "").replace('\\', '/'),
 				(line != null) ? String.valueOf(line) : "", normalizeIdentityText(content));
@@ -232,12 +205,6 @@ public final class Finding {
 		return sb.toString();
 	}
 
-	/**
-	 * {@code file_path} plus the shorter paths a message may name it by, longest first.
-	 * @param path the finding's file path, possibly {@code [bundle] }-prefixed
-	 * @return the path as given, then its unbracketed forms and every suffix that follows
-	 * a path separator
-	 */
 	private static List<String> locationPaths(String path) {
 		List<String> paths = new ArrayList<>();
 		paths.add(path);

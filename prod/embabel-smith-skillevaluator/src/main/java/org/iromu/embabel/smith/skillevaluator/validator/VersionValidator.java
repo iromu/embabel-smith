@@ -15,25 +15,13 @@ import org.iromu.embabel.smith.skillevaluator.model.Severity;
 import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 import org.iromu.embabel.smith.skillevaluator.util.Frontmatter;
 
-/**
- * Semantic version validation for skills. Port of {@code validators/version.py}.
- * <p>
- * The previous-version bound is supplied via the {@code previousVersion} constructor
- * argument or the {@value #PREVIOUS_VERSION_ENV} environment variable.
- *
- * @author Ivan Rodriguez
- */
 public class VersionValidator extends ValidatorBase {
 
 	/** Environment variable consulted when no explicit previous version is supplied. */
 	public static final String PREVIOUS_VERSION_ENV = "SKILLEVALUATOR_PREVIOUS_VERSION";
 
-	/**
-	 * Port of {@code models/skill.py}: {@code _SEMVER_COMPONENT} and the compiled
-	 * {@code SEMVER_RE}. The Python pattern is compiled with {@code re.ASCII}, so the
-	 * {@code [0-9]} classes stay ASCII-only and non-ASCII digits such as U+FF11 fail.
-	 * Kept private to this class by design: the schema helpers own their own copies.
-	 */
+	// Compiled ASCII-only like Python's re.ASCII: non-ASCII digits such as U+FF11 must
+	// fail.
 	private static final String SEMVER_COMPONENT = "(?:0|[1-9][0-9]{0,8})";
 
 	private static final Pattern SEMVER_RE = Pattern
@@ -41,11 +29,6 @@ public class VersionValidator extends ValidatorBase {
 
 	private final String previousVersion;
 
-	/**
-	 * Validate against an explicitly supplied previous-version bound.
-	 * @param previousVersion the bound to require a strict bump against; {@code null}
-	 * falls back to {@value #PREVIOUS_VERSION_ENV}
-	 */
 	public VersionValidator(String previousVersion) {
 		this.previousVersion = (previousVersion != null) ? previousVersion : System.getenv(PREVIOUS_VERSION_ENV);
 	}
@@ -54,11 +37,6 @@ public class VersionValidator extends ValidatorBase {
 		this(null);
 	}
 
-	/**
-	 * The bound this validator will compare against, or {@code null} when unset.
-	 * @return the constructor's bound when one was given, else the environment variable's
-	 * value
-	 */
 	public String getPreviousVersion() {
 		return this.previousVersion;
 	}
@@ -79,20 +57,8 @@ public class VersionValidator extends ValidatorBase {
 				false);
 	}
 
-	/**
-	 * Return {@code metadata.version} only.
-	 *
-	 * <p>
-	 * The legacy top-level {@code version} field is intentionally ignored: prior to the
-	 * optional-version proposal, {@code quality_score.py} recommended a top-level
-	 * {@code version} without enforcing strict semver, so existing skills may carry
-	 * values like {@code "1.0"} or {@code 1} that would now produce HIGH findings.
-	 * Scoping extraction to {@code metadata.version} keeps the label itself optional and
-	 * avoids breaking those skills when the validator runs by default.
-	 * @param frontmatter the parsed frontmatter of one skill
-	 * @return the trimmed {@code metadata.version} label, empty when the skill carries
-	 * none or it renders as blank
-	 */
+	// Only metadata.version: a legacy top-level "1.0" would now fail strict semver on old
+	// skills.
 	private static String extractVersion(Map<String, Object> frontmatter) {
 		Object metadata = frontmatter.get("metadata");
 		if (metadata instanceof Map<?, ?> map && map.containsKey("version")) {
@@ -108,14 +74,6 @@ public class VersionValidator extends ValidatorBase {
 		return "";
 	}
 
-	/**
-	 * Render a YAML scalar the way Python's {@code str()} would for the values a
-	 * frontmatter can carry. Numbers keep their plain form, so an unquoted {@code 1.0}
-	 * still stringifies without a patch component and fails strict semver.
-	 * @param value the scalar as the YAML parser constructed it
-	 * @return {@code True} or {@code False} for a boolean, plain decimal text for a
-	 * number, {@code String.valueOf} for anything else
-	 */
 	private static String pythonStr(Object value) {
 		if (value instanceof Boolean bool) {
 			return bool ? "True" : "False";
@@ -132,12 +90,6 @@ public class VersionValidator extends ValidatorBase {
 		return String.valueOf(value);
 	}
 
-	/**
-	 * Parse a prevalidated version without allowing conversion failures to escape.
-	 * @param version version text expected to hold three components
-	 * @return the {@code (major, minor, patch)} triple, or {@code null} when the text is
-	 * not three integers once stripped of surrounding whitespace
-	 */
 	private static int[] versionTuple(String version) {
 		String[] parts = version.split("\\.", -1);
 		if (parts.length != 3) {
@@ -156,13 +108,6 @@ public class VersionValidator extends ValidatorBase {
 		return SEMVER_RE.matcher(value).matches();
 	}
 
-	/**
-	 * Validate the optional previous version bound.
-	 * @param current the skill's own version label, possibly empty
-	 * @param manifest file the findings are attributed to
-	 * @param result collects the findings raised against the bound
-	 * @return {@code true} when validation can continue
-	 */
 	private boolean validatePreviousVersion(String current, Path manifest, ValidationResult result) {
 		if (this.previousVersion == null || this.previousVersion.isEmpty()) {
 			return true;
@@ -207,13 +152,6 @@ public class VersionValidator extends ValidatorBase {
 		return true;
 	}
 
-	/**
-	 * Python tuple comparison: lexicographic over (major, minor, patch).
-	 * @param left first tuple
-	 * @param right second tuple, of the same length
-	 * @return negative, zero or positive as {@code left} is below, equal to or above
-	 * {@code right}
-	 */
 	private static int compareTuples(int[] left, int[] right) {
 		for (int i = 0; i < left.length; i++) {
 			int cmp = Integer.compare(left[i], right[i]);
@@ -224,12 +162,6 @@ public class VersionValidator extends ValidatorBase {
 		return 0;
 	}
 
-	/**
-	 * Validate one skill's optional {@code metadata.version} label.
-	 * @param skillPath the skill file or directory to validate
-	 * @return the version findings for that skill, merged with any frontmatter parse
-	 * errors
-	 */
 	private ValidationResult validateSingleSkill(Path skillPath) {
 		ValidationResult result = new ValidationResult();
 		result.setValidatorName(getName());

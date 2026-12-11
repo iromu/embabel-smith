@@ -20,13 +20,13 @@ that happens to depend on the runtime.
 
 | Role | Switch | With nothing configured | What it offers |
 | --- | --- | --- | --- |
-| `file` | `smith.tools.file.enabled` | **on** | `readFile`, `listFiles`, `findFiles` inside the run root. No write or edit tool at all. |
-| `shell` | `smith.tools.shell.enabled` | **off** | nothing — the group is not registered, so the role resolves to nothing and the run says so |
+| `file` | `embabel-smith.tools.file.enabled` | **on** | `readFile`, `listFiles`, `findFiles` inside the run root. No write or edit tool at all. |
+| `shell` | `embabel-smith.tools.shell.enabled` | **off** | nothing — the group is not registered, so the role resolves to nothing and the run says so |
 
 `file` registers by default because it is a role the runtime's default trust tier already
 names and the platform ships the tools behind it. `shell` does not, because it is a role of
 the trust vocabulary's highest band: an addon arriving by itself must not start offering a
-process-spawning tool. Setting `smith.tools.shell.enabled=true` registers `runCommand`, which
+process-spawning tool. Setting `embabel-smith.tools.shell.enabled=true` registers `runCommand`, which
 runs a command with the run root as its working directory and reports its exit code and
 captured output. What is confined is that directory, not the command string — see *What gets
 refused* — and a pack naming `shell` still has to pass the tier gate.
@@ -34,15 +34,15 @@ refused* — and a pack naming `shell` still has to pass the tier gate.
 Turning a switch off is not the same as the group being unknown, and the boot report says
 which of the two it is.
 
-## Setting them together: `smith.tools.preset`
+## Setting them together: `embabel-smith.tools.preset`
 
 ```properties
-smith.tools.preset=coding
-smith.tools.file.enabled=true   # beats the preset; the boot line names which one decided
+embabel-smith.tools.preset=coding
+embabel-smith.tools.file.enabled=true   # beats the preset; the boot line names which one decided
 ```
 
 A preset is shorthand for the switches, not a third gate beside them. Selecting one writes
-`smith.tools.<group>.enabled` for **every** group this module contains, into a property
+`embabel-smith.tools.<group>.enabled` for **every** group this module contains, into a property
 source placed below the deployment's own — and that placement is the whole of the precedence.
 An explicit switch resolves ahead of the entry sitting under it, so nothing in this addon
 compares a preset with a switch and there is no second rule to keep in step with the first.
@@ -53,7 +53,7 @@ documented defaults.
 `coding` is the only preset here, and it names both groups. A name this module does not define
 is reported and applies nothing at all — not the matching part of it — listed beside the
 presets it does define, which is the same sentence the stray-switch list says about a switch
-for an addon that is not on the classpath. So `smith.tools.preset=video` in a boot carrying
+for an addon that is not on the classpath. So `embabel-smith.tools.preset=video` in a boot carrying
 only this module says there was nothing here to enable, and the boot keeps the untouched
 default. A second tool family adds presets to its own submodule's vocabulary; selecting a
 preset is never a way to reach a module that is not there.
@@ -67,22 +67,22 @@ group asks for it through the same build-time route the switches use.
 
 | Property | Default | Meaning |
 | --- | --- | --- |
-| `smith.tools.coding.root` | the process working directory | The single directory every tool works inside, for the life of the process. A boot-time value, not a per-run one: the platform resolves tools from beans. |
-| `smith.tools.coding.writes` | `false` | Whether the group that registers by default is allowed to hold a writer. Off means no writer is *built* — not one built and hidden — so `createFile`, `writeFile`, `editFile`, `appendFile` and `delete` are absent rather than refused. On builds the platform's read-write file tools at the run root, plus this addon's edit tool. |
-| `smith.tools.coding.command-timeout` | `60s` | How long a command may run before it and its whole process tree are terminated and the result reports a timeout. |
-| `smith.tools.coding.max-output-chars` | `20000` | How many characters of each of a command's stdout and stderr the result keeps. Past it the remainder is dropped and the result states the truncation with the kept and total counts. |
+| `embabel-smith.tools.coding.root` | the process working directory | The single directory every tool works inside, for the life of the process. A boot-time value, not a per-run one: the platform resolves tools from beans. |
+| `embabel-smith.tools.coding.writes` | `false` | Whether the group that registers by default is allowed to hold a writer. Off means no writer is *built* — not one built and hidden — so `createFile`, `writeFile`, `editFile`, `appendFile` and `delete` are absent rather than refused. On builds the platform's read-write file tools at the run root, plus this addon's edit tool. |
+| `embabel-smith.tools.coding.command-timeout` | `60s` | How long a command may run before it and its whole process tree are terminated and the result reports a timeout. |
+| `embabel-smith.tools.coding.max-output-chars` | `20000` | How many characters of each of a command's stdout and stderr the result keeps. Past it the remainder is dropped and the result states the truncation with the kept and total counts. |
 
-The settings above are read under `smith.tools.coding.*`, while the switches that register the two groups are `smith.tools.<group>.enabled` — one shared `smith.tools` prefix, two key families, so a setting changes what the tools do and a switch changes whether the group is there at all.
+The settings above are read under `embabel-smith.tools.coding.*`, while the switches that register the two groups are `embabel-smith.tools.<group>.enabled` — one shared `embabel-smith.tools` prefix, two key families, so a setting changes what the tools do and a switch changes whether the group is there at all.
 
 The edit tool is this addon's own, and it replaces the platform's `editFile`: a match that
 appears more than once is refused rather than rewritten everywhere. It is offered only when
 writes are on, since it writes.
 
-## Composing a role: `smith.tools.expose.<role>`
+## Composing a role: `embabel-smith.tools.expose.<role>`
 
 ```properties
-smith.tools.expose.review=file-read,search
-smith.tools.expose.builder=file-write
+embabel-smith.tools.expose.review=file-read,search
+embabel-smith.tools.expose.builder=file-write
 ```
 
 Each key becomes a tool-group role a step can name; each value is built from a closed
@@ -123,7 +123,7 @@ against, so `ResolvedToolGroupsIT` (in `prod/embabel-smith-runtime`) is the test
   is refused with an error naming both the path asked for and the root. Every composed and
   published tool that takes a path argument goes through that check: read, write, edit,
   search, list — and that list is of tools a deployment actually has, because with
-  `smith.tools.coding.writes` at its documented default of off there is no write or edit
+  `embabel-smith.tools.coding.writes` at its documented default of off there is no write or edit
   entry built to check, which `DefaultBootStateIT` pins. `runCommand` is confined by its
   working directory alone — the directory is resolved against the root and nothing inside
   the command string is inspected, so `cd /etc && cat shadow` is not refused. That residue
@@ -144,7 +144,7 @@ against, so `ResolvedToolGroupsIT` (in `prod/embabel-smith-runtime`) is the test
 One line, whatever the switches say:
 
 ```
-[smith-tools] coding addon: ours by default [file], ours switched on [none], ours disabled by
+[embabel-smith-tools] coding addon: ours by default [file], ours switched on [none], ours disabled by
 configuration [none], ours off by default [shell], registered nothing from [shell: off by
 default, nothing asked for it], not ours [none], ours shadowing {}, decided by {file=no
 switch set (documented default), shell=no switch set (documented default)}
@@ -152,7 +152,7 @@ switch set (documented default), shell=no switch set (documented default)}
 
 Each of the addon's two groups lands in exactly one of the first four categories, so "off"
 never reads as "unknown" and a group the deployment switched off is distinguishable from one
-the addon never heard of. A `smith.tools.<group>.enabled` naming a group this module has no
+the addon never heard of. A `embabel-smith.tools.<group>.enabled` naming a group this module has no
 recipe for is listed by name — a typo'd switch that silently registers nothing is the same
 invisible failure this addon exists to remove for steps.
 

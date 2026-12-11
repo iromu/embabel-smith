@@ -98,7 +98,7 @@ deploys `src/main/resources/specs/builder-spec-one-shot` through the eval invoke
 generator, so a published candidate to that pack would change what such a run does. Reach moved on
 2026-11-22, and it moved into the packs. `builder-single-spec/steps/assembleAgentSpec.yml` and
 `builder-spec-one-shot/steps/draftAgentSpec.yml` declare `toolGroups: [validate]`, and
-`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/tools/ValidationToolGroup.java`
+`prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/ValidationToolGroup.java`
 registers that role as a `ToolGroup` bean, so a candidate built from either pack is **offered** the
 builder's validator where it was offered nothing: the loop now logs
 `starting tool loop [validatePack]` instead of `starting tool loop []` behind the platform's
@@ -318,19 +318,19 @@ grows a short-answer task.
 
 # Inner loop: free, deterministic, prints the table above
 ./mvnw -Ppoc -pl poc/poc-27-recursive-self-improvement spring-boot:run \
-  -Dspring-boot.run.main-class=com.embabel.smith.selfimprove.innerloop.InnerLoopMain
+  -Dspring-boot.run.main-class=org.iromu.embabel.smith.selfimprove.innerloop.InnerLoopMain
 
 # Baseline + noise floor: 18 paid calls, declared first, writes both artifacts
 ./mvnw -Ppoc -pl poc/poc-27-recursive-self-improvement spring-boot:run \
-  -Dspring-boot.run.main-class=com.embabel.smith.selfimprove.baseline.BaselineProcess
+  -Dspring-boot.run.main-class=org.iromu.embabel.smith.selfimprove.baseline.BaselineProcess
 
 # Outer loop: refuses to start unless both artifacts are recorded AND say there is headroom
 ./mvnw -Ppoc -pl poc/poc-27-recursive-self-improvement spring-boot:run \
-  -Dspring-boot.run.main-class=com.embabel.smith.selfimprove.outerloop.OuterLoopProcess
+  -Dspring-boot.run.main-class=org.iromu.embabel.smith.selfimprove.outerloop.OuterLoopProcess
 ```
 
 This module has five `main` classes, so `-Dspring-boot.run.main-class` is mandatory. Paths resolve from
-`-Dsmith.self-improve.dir` (default `src/main/resources`) and `-Dsmith.self-improve.out`. The launcher
+`-Dembabel-smith.self-improve.dir` (default `src/main/resources`) and `-Dembabel-smith.self-improve.out`. The launcher
 parses `baseline.json` and refuses on its **contents** — `Referee.assertOuterLoopMayStart()` is only a
 presence check, so a recorded `headroom: false` would otherwise wave a paid run through.
 

@@ -1,0 +1,406 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package org.iromu.embabel.smith.studio.config;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+import com.embabel.agent.api.common.Ai;
+import com.embabel.agent.core.AgentPlatform;
+import com.embabel.common.ai.model.LlmOptions;
+import org.iromu.embabel.smith.builder.BuildOptions;
+import org.iromu.embabel.smith.builder.BuilderService;
+import org.iromu.embabel.smith.builder.blueprint.BlueprintLoader;
+import org.iromu.embabel.smith.builder.blueprint.BusinessProcessDiscovery;
+import org.iromu.embabel.smith.builder.blueprint.ProcessExtractor;
+import org.iromu.embabel.smith.builder.core.AgentSpecGenerator;
+import org.iromu.embabel.smith.builder.core.AgentSpecGenerators;
+import org.iromu.embabel.smith.builder.core.AiSpecPromptCaller;
+import org.iromu.embabel.smith.builder.core.BuilderAgent;
+import org.iromu.embabel.smith.builder.core.GenerationTechnique;
+import org.iromu.embabel.smith.builder.core.SingleShotAgentsPackGenerator;
+import org.iromu.embabel.smith.builder.core.SpecPromptCaller;
+import org.iromu.embabel.smith.builder.eval.AgentSpecInvokerFactory;
+import org.iromu.embabel.smith.builder.eval.AiPromptRewriter;
+import org.iromu.embabel.smith.builder.eval.EvalTask;
+import org.iromu.embabel.smith.builder.eval.InvokerFactory;
+import org.iromu.embabel.smith.builder.eval.PromptRewriter;
+import org.iromu.embabel.smith.builder.eval.RefinementLoop;
+import org.iromu.embabel.smith.builder.improve.BuilderPackSurface;
+import org.iromu.embabel.smith.builder.improve.ImprovementLoop;
+import org.iromu.embabel.smith.builder.improve.LoopPublishPolicy;
+import org.iromu.embabel.smith.builder.improve.LoopPushDisabledException;
+import org.iromu.embabel.smith.builder.publish.FolderPublisher;
+import org.iromu.embabel.smith.builder.publish.GitPublisher;
+import org.iromu.embabel.smith.builder.publish.PublishTarget;
+import org.iromu.embabel.smith.builder.publish.Publisher;
+import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.common.io.AgentSpecWriter;
+import org.iromu.embabel.smith.common.model.AgentSpec;
+import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.runtime.core.TrustTier;
+import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
+import org.iromu.embabel.smith.specsource.GitSpecSource;
+import org.iromu.embabel.smith.specsource.SpecSource;
+import org.iromu.embabel.smith.studio.generate.FlowValidator;
+import org.iromu.embabel.smith.studio.loop.LoopSchedulerState;
+import org.iromu.embabel.smith.studio.rest.BuildController;
+import org.iromu.embabel.smith.studio.rest.EvalController;
+import org.iromu.embabel.smith.studio.rest.ExtractController;
+import org.iromu.embabel.smith.studio.rest.GenerateController;
+import org.iromu.embabel.smith.studio.rest.RunController;
+import org.iromu.embabel.smith.studio.rest.SimulateController;
+import org.iromu.embabel.smith.studio.rest.Sources;
+import org.iromu.embabel.smith.studio.rest.dto.GenerateResponse;
+import org.iromu.embabel.smith.studio.rest.dto.SimulateResponse;
+import org.iromu.embabel.smith.studio.storage.CostSettingsService;
+import org.iromu.embabel.smith.studio.storage.StorageContext;
+import org.iromu.embabel.smith.studio.storage.StorageNotConfiguredException;
+import org.iromu.embabel.smith.studio.storage.StorageSettingsService;
+import org.iromu.embabel.smith.studio.store.PackSkillFiles;
+import org.iromu.embabel.smith.studio.store.ProcessStore;
+import org.iromu.embabel.smith.studio.store.ProcessStoreCandidateStore;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
+
+@Configuration
+@EnableScheduling
+public class StudioConfiguration {
+
+	private static final String IMPROVE_SOURCE_SETTING = "embabel-smith.studio.improve-source";
+
+	// The default LLM comes from its env var, not embabel.models.default-llm — a
+	// no-endpoint boot's placeholder must not read as an operator-chosen model.
+	@Bean
+	public ModelEndpointConfig modelEndpointConfig(@Value("${OPENAI_CUSTOM_BASE_URL:}") String customBaseUrl,
+			@Value("${OPENAI_CUSTOM_API_KEY:}") String customApiKey,
+			@Value("${OPENAI_CUSTOM_MODELS:}") String customModels, @Value("${OPENAI_API_KEY:}") String openAiApiKey,
+			@Value("${ANTHROPIC_API_KEY:}") String anthropicApiKey,
+			@Value("${EMBABEL_MODELS_DEFAULT_LLM:}") String defaultLlm) {
+		return ModelEndpointConfig.detect(customBaseUrl, customApiKey, customModels, openAiApiKey, anthropicApiKey,
+				defaultLlm);
+	}
+
+	@Bean
+	public JsonlTraceStore jsonlTraceStore(@Value("${embabel-smith.studio.trace-dir:}") String traceDir) {
+		return new JsonlTraceStore(traceFile(traceDir));
+	}
+
+	/**
+	 * The local settings document for storage.
+	 * @param storageDir the configured storage directory, or empty for the default.
+	 * @return the local storage settings document.
+	 */
+	@Bean
+	public StorageSettingsService storageSettingsService(
+			@Value("${embabel-smith.studio.storage-dir:}") String storageDir) {
+		return new StorageSettingsService(storageRoot(storageDir));
+	}
+
+	@Bean
+	public CostSettingsService costSettingsService(@Value("${embabel-smith.studio.cost-dir:}") String costDir) {
+		return new CostSettingsService(storageRoot(costDir));
+	}
+
+	@Bean
+	public StorageContext storageContext(StorageSettingsService settingsService, JsonlTraceStore jsonlTraceStore,
+			@Value("${embabel-smith.studio.storage.url:}") String url,
+			@Value("${embabel-smith.studio.storage.user:}") String user,
+			@Value("${embabel-smith.studio.storage.password:}") String password) {
+		return new StorageContext(settingsService, jsonlTraceStore, url, user, password);
+	}
+
+	@Bean
+	public AgentSpecRunService agentSpecRunService(AgentPlatform platform, StorageContext storageContext) {
+		return new AgentSpecRunService(platform, storageContext.traceStore());
+	}
+
+	@Bean
+	public BuilderService builderService(AgentPlatform platform, Ai ai, PromptRewriter promptRewriter)
+			throws IOException {
+		Path scratch = Files.createTempDirectory("embabel-smith-studio-builder-scratch-");
+		BuilderAgent agent = new BuilderAgent(AgentSpecGenerators.production(ai, platform), scratch.toString());
+		AgentSpecInvokerFactory invokers = new AgentSpecInvokerFactory(platform);
+		return new BuilderService(agent, invokers, invokers, new SingleShotAgentsPackGenerator(ai), promptRewriter,
+				defaultEvalTasks());
+	}
+
+	// 12000 is the budget a full-spec answer needs, so neither generation nor extraction
+	// truncates.
+	@Bean
+	public SpecPromptCaller specPromptCaller(Ai ai) {
+		LlmOptions budget = LlmOptions.withDefaults().withTemperature(0.2).withMaxTokens(12000);
+		return new AiSpecPromptCaller(ai, budget);
+	}
+
+	/**
+	 * The eval refiner's model call, on the same model layer as generation.
+	 * @param ai the Embabel AI service the rewriter calls through.
+	 * @return the prompt rewriter.
+	 */
+	@Bean
+	public PromptRewriter promptRewriter(Ai ai) {
+		return new AiPromptRewriter(ai);
+	}
+
+	/**
+	 * The Run pane's model-dependent run.
+	 * @param runService the run service to back the Run pane with.
+	 * @return the model-dependent run for the Run pane.
+	 */
+	@Bean
+	public RunController.RunFn runFn(AgentSpecRunService runService) {
+		return runService::run;
+	}
+
+	/**
+	 * The Author pane's model-dependent build.
+	 * @param builderService the builder service to back the Author pane with.
+	 * @return the model-dependent build for the Author pane.
+	 */
+	@Bean
+	public BuildController.BuildFn buildFn(BuilderService builderService) {
+		return builderService::build;
+	}
+
+	/**
+	 * Resolves a generate blueprint from a description or a path to business-process
+	 * docs.
+	 * @return the blueprint resolver.
+	 */
+	@Bean
+	public BlueprintLoader blueprintLoader() {
+		return new BlueprintLoader();
+	}
+
+	@Bean
+	public GenerateController.GenerateFn generateFn(Ai ai, AgentPlatform platform) {
+		return generateFn(AgentSpecGenerators.production(ai, platform));
+	}
+
+	static GenerateController.GenerateFn generateFn(Map<GenerationTechnique, AgentSpecGenerator> generators) {
+		return (blueprint, technique, model) -> {
+			try {
+				AgentSpec pack = generators.get(GenerationTechnique.from(technique)).generate(blueprint, model).pack();
+				return GenerateResponse.of(pack, FlowValidator.issues(pack));
+			}
+			catch (Exception ex) {
+				String message = (ex.getMessage() == null) ? ex.toString() : ex.getMessage();
+				return GenerateResponse.failed("Generation failed: " + message);
+			}
+		};
+	}
+
+	/**
+	 * The durable store for generated packs and discovery history.
+	 * @param storageContext the storage binding to back the store with.
+	 * @return the durable process store.
+	 */
+	@Bean
+	public ProcessStore processStore(StorageContext storageContext) {
+		return new ProcessStore(storageContext);
+	}
+
+	@Bean
+	public ProcessExtractor processExtractor(SpecPromptCaller specPromptCaller) {
+		return new ProcessExtractor(specPromptCaller);
+	}
+
+	@Bean
+	public ExtractController.ExtractFn extractFn(ProcessExtractor extractor) {
+		return extractor::extract;
+	}
+
+	@Bean
+	public SimulateController.SimulateFn simulateFn(AgentSpecRunService runService, ProcessStore store) {
+		return simulateFn(runService, store, new AgentSpecWriter());
+	}
+
+	// The in-memory model carries no skills: without restoring the studio's stored skill
+	// files the rewritten pack declares references it carries nothing for, and the folder
+	// source refuses it.
+	static SimulateController.SimulateFn simulateFn(AgentSpecRunService runService, ProcessStore store,
+			AgentSpecWriter writer) {
+		return (pack, input, model) -> {
+			try {
+				// A folder source scans immediate subdirectories for packs, so the pack
+				// must live in its own named subdirectory, not at the folder root.
+				Path tmp = Files.createTempDirectory("embabel-smith-simulate-");
+				String name = (pack.name() == null || pack.name().isBlank()) ? "pack" : pack.name();
+				Path packDir = writer.write(pack, tmp.resolve(name));
+				restoreStoredSkillFiles(store, pack.name(), packDir);
+				AgentSpecRunService.RunResult result = runService.run("folder:" + tmp, pack.goal().name(), input,
+						"GOAP", TrustTier.STANDARD, model);
+				return SimulateResponse.of(result);
+			}
+			catch (IOException ex) {
+				throw new IllegalStateException("Simulate setup failed: " + ex.getMessage(), ex);
+			}
+		};
+	}
+
+	private static void restoreStoredSkillFiles(ProcessStore store, String packName, Path packDir) throws IOException {
+		if ((packName == null) || packName.isBlank()) {
+			return;
+		}
+		Map<String, String> files;
+		try {
+			files = store.loadPackFiles(packName);
+		}
+		catch (StorageNotConfiguredException ex) {
+			return;
+		}
+		PackSkillFiles.restore(files, packDir);
+	}
+
+	/**
+	 * Loads business-process docs from a path or repo URL for the discovery/ingest step.
+	 * @return the business-process docs loader.
+	 */
+	@Bean
+	public BusinessProcessDiscovery businessProcessDiscovery() {
+		return new BusinessProcessDiscovery();
+	}
+
+	@Bean
+	public EvalController.EvalFn evalFn(AgentPlatform platform, PromptRewriter promptRewriter) {
+		InvokerFactory invokerFactory = new AgentSpecInvokerFactory(platform);
+		return (pack, tasks, model) -> new RefinementLoop(invokerFactory, promptRewriter, tasks,
+				BuildOptions.DEFAULT_SCORE_GATE, BuildOptions.DEFAULT_MAX_REFINE, model)
+			.refine(pack);
+	}
+
+	@Bean
+	public SpecSource improveSource(@Value("${embabel-smith.studio.improve-source:}") String improveSource,
+			@Value("${embabel-smith.studio.sources:}") String sources,
+			@Value("${embabel-smith.studio.source-cache-dir:}") String cacheDir) throws IOException {
+		String uri = improveSource;
+		if (uri == null || uri.isBlank()) {
+			uri = firstSource(sources);
+		}
+		if (uri == null || uri.isBlank()) {
+			// Not SpecFolders: it honours a read-only specs dir, and the loop rewrites
+			// the pack it holds — its surface must be writable. Do not "fix" the
+			// difference.
+			return BuilderPackSurface.specSource();
+		}
+		return Sources.parse(uri, cacheRoot(cacheDir));
+	}
+
+	// The read source bean is deliberately not consulted: defaulting the destination to
+	// it would let an unattended loop overwrite the working checkout.
+	@Bean
+	public Publisher loopPublisher(SpecSource improveSource,
+			@Value("${embabel-smith.studio.improve-source:}") String improveSourceUri,
+			@Value("${embabel-smith.studio.sources:}") String sources,
+			@Value("${embabel-smith.studio.source-cache-dir:}") String cacheDir) {
+		String uri = improveSourceUri(improveSourceUri, sources);
+		if (uri == null || uri.isBlank()) {
+			// The destination is a decision, not a default.
+			return (unit, overwrite, push) -> {
+				throw new LoopPushDisabledException("Candidate for '" + unit.name()
+						+ "' was not published: no improve source is configured, so the loop has no durable "
+						+ "destination to write it to. Set " + IMPROVE_SOURCE_SETTING
+						+ " to a folder: or git: destination. The candidate stays pending.");
+			};
+		}
+		return publisherFor(uri, cacheRoot(cacheDir));
+	}
+
+	@Bean
+	public ImprovementLoop improvementLoop(SpecSource improveSource, StorageContext storageContext,
+			PromptRewriter promptRewriter, AgentPlatform platform, Publisher loopPublisher,
+			LoopPublishPolicy loopPublishPolicy,
+			@Value("${embabel-smith.studio.loop.auto-publish:false}") boolean autoPublish) {
+		InvokerFactory invokerFactory = new AgentSpecInvokerFactory(platform);
+		// Always hold: auto-publish is applied at the LoopService layer so the toggle is
+		// live.
+		return new ImprovementLoop(improveSource, storageContext.traceStore(), promptRewriter, invokerFactory,
+				defaultEvalTasks(), loopPublisher, loopPublishPolicy, false);
+	}
+
+	// Push is deliberately not runtime-toggleable; the store keeps the version the
+	// destination replaced.
+	@Bean
+	public LoopPublishPolicy loopPublishPolicy(@Value("${embabel-smith.studio.loop.push:false}") boolean push,
+			@Value("${embabel-smith.studio.improve-source:}") String improveSourceUri,
+			@Value("${embabel-smith.studio.sources:}") String sources, ProcessStore packStore) {
+		return new LoopPublishPolicy(push, improveSourceUri(improveSourceUri, sources),
+				new ProcessStoreCandidateStore(packStore));
+	}
+
+	@Bean
+	public LoopSchedulerState loopSchedulerState(
+			@Value("${embabel-smith.studio.loop.auto-publish:false}") boolean autoPublish) {
+		return new LoopSchedulerState(autoPublish);
+	}
+
+	private static Publisher publisherFor(String uri, Path cacheRoot) {
+		PublishTarget target = PublishTarget.parse(uri);
+		return switch (target.type()) {
+			case FOLDER -> new FolderPublisher(target);
+			case GIT -> new GitPublisher(target);
+		};
+	}
+
+	private static List<EvalTask> defaultEvalTasks() {
+		return EvalTask.smokeDefault();
+	}
+
+	private static String improveSourceUri(String improveSourceUri, String sources) {
+		return (improveSourceUri != null && !improveSourceUri.isBlank()) ? improveSourceUri : firstSource(sources);
+	}
+
+	private static String firstSource(String sources) {
+		if (sources == null) {
+			return null;
+		}
+		for (String s : sources.split(",")) {
+			if (!s.isBlank()) {
+				return s.trim();
+			}
+		}
+		return null;
+	}
+
+	private static Path traceFile(String traceDir) {
+		if (traceDir == null || traceDir.isBlank()) {
+			return JsonlTraceStore.defaultPath();
+		}
+		return expandHome(traceDir.trim()).resolve("runs.jsonl");
+	}
+
+	private static Path cacheRoot(String configured) {
+		if (configured == null || configured.isBlank()) {
+			return GitSpecSource.defaultCacheRoot();
+		}
+		return expandHome(configured.trim());
+	}
+
+	private static Path storageRoot(String configured) {
+		if (configured != null && !configured.isBlank()) {
+			return expandHome(configured.trim());
+		}
+		return Path.of(System.getProperty("user.home"), ".embabel-smith", "studio");
+	}
+
+	private static Path expandHome(String p) {
+		if (p.equals("~")) {
+			return Path.of(System.getProperty("user.home"));
+		}
+		if (p.startsWith("~/")) {
+			return Path.of(System.getProperty("user.home"), p.substring(2));
+		}
+		return Path.of(p);
+	}
+
+}

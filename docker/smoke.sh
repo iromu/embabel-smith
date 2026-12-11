@@ -1,32 +1,5 @@
 #!/usr/bin/env bash
 # Author: Ivan Rodriguez
-#
-# smoke.sh — proves a built pair of images is actually usable, with no model endpoint and no
-# secrets. This is the gate .github/workflows/docker.yml runs; running it by hand after a
-# `docker build` is the same check.
-#
-#   STUDIO_IMAGE=embabel-smith-studio:local RUNNER_IMAGE=embabel-smith-runner:local docker/smoke.sh
-#
-# What it proves, and what it deliberately does not:
-#
-#   * the studio boots to a SERVING state as a container — not merely that the JVM started, but
-#     that /api/status answers and / returns the SPA. That catches the two failures a Dockerfile
-#     can hide: a missing frontend bundle (the studio would serve 404 at / while booting fine) and
-#     a profile that makes the container try to start a container.
-#   * the runtime binary, from the runner image, boots as a service and answers BOTH halves of its
-#     surface. This is the check that proves the native build decided to serve: Spring's AOT pass
-#     evaluates the web-application type and the surface's conditions while compiling, so a binary
-#     that starts happily can still 404 at /a2a — which is what an environment variable could not
-#     fix in the studio image. Nothing short of asking the compiled artifact says which way the
-#     build went, and a native image has no resource listing a script could grep instead.
-#   * the runner sees both kinds of input it exists to accept — an agent-spec source and a skill
-#     directory — through its own probe, which makes no model call and contacts no peer.
-#   * nothing about a model-backed path. There is no endpoint on a runner and no key in this
-#     script, so `demo prove` is not exercised here; that stays a live check, the same one
-#     examples/ and the @Tag("live") tests cover.
-#
-# Failures print the container logs, because a Spring boot failure sits in the middle of them and
-# not on the last line.
 
 set -uo pipefail
 
@@ -52,8 +25,8 @@ check() {
 }
 
 # Suffixed with the pid so two smoke runs on one machine cannot read each other's log.
-LOG_FILE="${TMPDIR:-/tmp}/smith-studio-smoke-$$.log"
-RUNTIME_LOG_FILE="${TMPDIR:-/tmp}/smith-runtime-smoke-$$.log"
+LOG_FILE="${TMPDIR:-/tmp}/embabel-smith-studio-smoke-$$.log"
+RUNTIME_LOG_FILE="${TMPDIR:-/tmp}/embabel-smith-runtime-smoke-$$.log"
 
 capture_log() {
 	[ -n "$studio_cid" ] && docker logs "$studio_cid" > "$LOG_FILE" 2>&1 || true
@@ -84,7 +57,7 @@ echo "images: studio=$STUDIO_IMAGE runner=$RUNNER_IMAGE"
 # reached its goal, a tier block, an ambiguity refusal, a JSON-RPC error), which the leg reports
 # without re-deciding any of them.
 echo "== runner script: the agents leg scores the body it got"
-runner_script="$(dirname "$0")/smith-runner.sh"
+runner_script="$(dirname "$0")/embabel-smith-runner.sh"
 
 score_case() {
 	local label="$1" want="$2" body="$3" got=0 verdict=ran
@@ -139,7 +112,7 @@ if [ "$ready" = "0" ]; then
 		;;
 	esac
 
-	# /api/sources is the spec-source seam. The image names a source (its SMITH_STUDIO_SOURCES
+	# /api/sources is the spec-source seam. The image names a source (its EMBABEL_SMITH_STUDIO_SOURCES
 	# default), so an empty list here means an empty directory, which is inert; a non-JSON answer
 	# means the route is not there. A studio with no source named at all would not boot — see the
 	# BuilderPackSurface note in docker/README.md.
@@ -171,7 +144,7 @@ fi
 echo "== runtime: boot as a service and serve both halves"
 # The container's own port, named once and used on both sides of the mapping. The runner image's ENV
 # block sets no SERVER_PORT, so with nothing passed the binary takes its port from
-# SmithA2aEnvironmentPostProcessor's default — 18090 — while the mapping above would publish 8080,
+# EmbabelSmithA2aEnvironmentPostProcessor's default — 18090 — while the mapping above would publish 8080,
 # and the probe below could never connect to a port nothing binds. That is a port disagreement, not a
 # boot failure, and it used to read as one. SERVER_PORT is what docker-compose.yml sets for this same
 # service, so passing it here is also what makes "run as the service docker-compose.yml runs it"
@@ -207,22 +180,22 @@ if [ "$runtime_ready" = "0" ]; then
 	# with a skills list is the compiled surface reading a real source. An unreadable source answers
 	# 500 by design rather than publishing an empty card, so a 200 here is also the statement that
 	# the source mount and the tier filter work in the binary.
-	card=$(curl -sS -o /tmp/smith-smoke-card-"$$".json -w '%{http_code}' \
+	card=$(curl -sS -o /tmp/embabel-smith-smoke-card-"$$".json -w '%{http_code}' \
 		"http://127.0.0.1:$RUNTIME_PORT/a2a/.well-known/agent.json" 2>/dev/null)
 	card_code=$?
 	if [ "$card_code" -ne 0 ] || [ "$card" != "200" ]; then
 		check "serves its agent card at /a2a/.well-known/agent.json" 1
 		printf '        got HTTP %s\n' "${card:-no answer}"
 	else
-		case "$(cat "/tmp/smith-smoke-card-$$.json")" in
+		case "$(cat "/tmp/embabel-smith-smoke-card-$$.json")" in
 		*'"skills"'*) check "serves an agent card that lists skills" 0 ;;
 		*)
 			check "serves an agent card that lists skills" 1
-			printf '        got: %s\n' "$(head -c 120 "/tmp/smith-smoke-card-$$.json")"
+			printf '        got: %s\n' "$(head -c 120 "/tmp/embabel-smith-smoke-card-$$.json")"
 			;;
 		esac
 	fi
-	rm -f "/tmp/smith-smoke-card-$$.json"
+	rm -f "/tmp/embabel-smith-smoke-card-$$.json"
 
 	# The platform's introspection sub-paths ride with the host rather than with the surface, and a
 	# container's readiness probe leans on them, so they are checked rather than assumed.

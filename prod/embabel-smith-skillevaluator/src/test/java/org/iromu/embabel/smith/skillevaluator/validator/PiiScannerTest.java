@@ -32,27 +32,6 @@ import org.iromu.embabel.smith.skillevaluator.model.Severity;
 import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 import org.iromu.embabel.smith.skillevaluator.util.Constants;
 
-/**
- * Ports of the deterministic PII cases from {@code tests/validators/}
- * {@code test_pii_grouping.py}, {@code test_pii_ownership.py} and the PII half of
- * {@code test_security.py} (home paths, email and card false-positive guards).
- *
- * <p>
- * Two seams replace the Python suite's monkeypatching:
- * {@link PiiScanner#PiiScanner(java.util.Collection)} stands in for
- * {@code SecurityValidator(submitter_usernames=…)} so a result never depends on who runs
- * the suite, and {@link PiiScanner#PiiScanner(java.util.function.Function)} stands in for
- * {@code monkeypatch.setenv("SKILLEVALUATOR_SUBMITTER", …)} because the JVM cannot
- * rewrite its own environment.
- *
- * <p>
- * Waiver and policy expectations ({@code test_pii_waivers.py}, the
- * {@code apply_policy(result, PII.ownership_emails=info)} half of
- * {@code test_pii_ownership.py}) are not ported: this build has no waiver matcher or
- * severity-override layer, so the assertions below are the pre-policy ones — which
- * finding is reported, under which check name, at what severity, with what value. The
- * Tier 1 CLI cases in that file belong to the runner.
- */
 class PiiScannerTest {
 
 	@TempDir

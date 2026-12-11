@@ -26,27 +26,6 @@ import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 import org.iromu.embabel.smith.skillevaluator.spi.SecurityScanner;
 import org.iromu.embabel.smith.skillevaluator.spi.SkillspectorSecurityScanner;
 
-/**
- * The {@code security} check's folder-or-skill shell, ported from the skillspector-stage
- * cases in {@code tests/validators/test_security.py} ({@code TestSecurityValidator} — the
- * ones that describe what {@code validate_security_only} does with an engine's report
- * rather than how the CLI report is parsed).
- *
- * <p>
- * The Python suite patches {@code Tools.skillspector}; here a {@link SecurityScanner}
- * engine is injected, so no SkillSpector binary is needed and no test can shell out. What
- * the built-in engine itself does with a report — issue conversion, the policy exit
- * codes, the risk-score gate, the fail-closed JSON/exit-code handling behind
- * {@code test_invalid_skillspector_json_fails_closed} and
- * {@code test_unexpected_skillspector_exit_fails_closed} — is the engine's contract and
- * lives with it in {@code SkillspectorSecurityScannerTest}.
- *
- * <p>
- * Upstream cases that need the layers this port leaves out are not mirrored: baseline
- * suppression, partial/{@code analysis_completeness} reporting, the
- * {@code skillspector_hook_unverified} gate, content-type scoping, LLM verification, and
- * report normalization.
- */
 class SecurityValidatorTest {
 
 	@TempDir

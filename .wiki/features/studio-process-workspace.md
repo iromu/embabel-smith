@@ -5,18 +5,18 @@ status: "active"
 language: "default"
 source_paths:
   - "prod/embabel-smith-studio/frontend/src/panes/ProcessWorkspace.vue"
-  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/GenerateController.java"
-  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/SimulateController.java"
-  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/DiscoverController.java"
-  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/ExtractController.java"
-  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/SkillController.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/PublishedSkillHost.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/blueprint/BlueprintLoader.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/SpecPromptCaller.java"
-  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/generate/FlowValidator.java"
-  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/store/PackSkillFiles.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/blueprint/ProcessExtractor.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/blueprint/BusinessProcessDiscovery.java"
+  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/GenerateController.java"
+  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/SimulateController.java"
+  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/DiscoverController.java"
+  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/ExtractController.java"
+  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/SkillController.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/blueprint/BlueprintLoader.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/SpecPromptCaller.java"
+  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/generate/FlowValidator.java"
+  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/PackSkillFiles.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/blueprint/ProcessExtractor.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/blueprint/BusinessProcessDiscovery.java"
   - "prod/embabel-smith-builder/src/main/resources/prompts/business_process_discovery.jinja"
   - "examples/blueprints"
 updated_at: "2026-12-09"
@@ -27,7 +27,7 @@ updated_at: "2026-12-09"
 The studio's **home page** (`/`, aliased `/process`) is not a dashboard — it is a four-stage
 wizard that takes you from a pile of business documents to a published agent spec
 ([[agent-spec-format]]). It is the product counterpart of the POC 2 / POC 3 NL-authoring path,
-re-pointed at the production cores ([[smith-builder]], [[smith-runtime]]).
+re-pointed at the production cores ([[embabel-smith-builder]], [[embabel-smith-runtime]]).
 
 The wizard does not own the frame it renders in: `App.vue` is the workspace shell, and this stage flow
 sits inside it with its own canvas and corner controls ([[studio-workspace-shell]]). It keeps its own
@@ -85,16 +85,16 @@ and runs it through the run service. One thing it does before the run that is ea
 throwaway copy, declare references it carries nothing for and the folder source would refuse it. The
 skill files the studio stored for the pack therefore go back under the copy first
 (`store/PackSkillFiles.java`'s `restore`, from the store's `pack_files` rows — see
-[[smith-studio-storage]]); unbound storage restores nothing and lets the source's own message explain
+[[embabel-smith-studio-storage]]); unbound storage restores nothing and lets the source's own message explain
 the refusal. Pinned by `StudioConfigurationSimulateFnTest` and `PackSkillFilesTest`.
 
 `Publish` sends the pack to a chosen source
 (`folder:` or `git:`) through the builder's publishers — the same `builder.publish.*` classes the CLI
-uses ([[smith-builder]], [[spec-sources]]). Saving a pack to the durable store goes through
-`POST /api/store/packs` ([[smith-studio-storage]]).
+uses ([[embabel-smith-builder]], [[spec-sources]]). Saving a pack to the durable store goes through
+`POST /api/store/packs` ([[embabel-smith-studio-storage]]).
 
 The publish panel also lists **published skills** (`rest/SkillController.java` → the builder's
-`skill/PublishedSkillHost.java`), read from the directory at `smith.studio.skills-dir` and listed only
+`skill/PublishedSkillHost.java`), read from the directory at `embabel-smith.studio.skills-dir` and listed only
 as name, description and script count — the flow model knows steps and a goal, so a skill is never a
 node. The two catalogs share no entries: `builder-skill-from-process` is a spec-pack manifest,
 `interpreter-escalate` exists only in the durable store, and `skill-card-generator` is a shipped skill
@@ -111,4 +111,4 @@ states, workflows, exceptions). Feed one of these directories to Discover as a d
 `StudioConfigurationSimulateFnTest` (the simulate seam restores stored skill files, and runs on anyway
 with unbound storage), `PackSkillFilesTest` (the capture/restore round-trip),
 plus the front-end Vitest suite. Related: [[studio-compose-editor]], [[studio-workspace-shell]],
-[[smith-studio-web]].
+[[embabel-smith-studio-web]].

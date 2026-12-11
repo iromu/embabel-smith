@@ -1,0 +1,154 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package org.iromu.embabel.smith.builder.eval;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+import com.embabel.agent.core.Agent;
+import com.embabel.agent.core.AgentPlatform;
+import com.embabel.agent.core.AgentProcess;
+import com.embabel.agent.core.AgentProcessStatusCode;
+import com.embabel.agent.core.DataDictionary;
+import com.embabel.agent.core.Goal;
+import com.embabel.agent.core.ProcessOptions;
+import com.embabel.agent.domain.io.UserInput;
+import com.embabel.agent.spec.StepSpecAgentScopeBuilder;
+import com.embabel.agent.spec.model.BackgroundMessage;
+import com.embabel.agent.spec.yml.YmlStepSpecRepository;
+import org.iromu.embabel.smith.common.io.AgentSpecWriter;
+import org.iromu.embabel.smith.common.model.AgentSpec;
+import org.iromu.embabel.smith.common.model.AgentsPack;
+
+public class AgentSpecInvokerFactory implements InvokerFactory, AgentsPackInvokerFactory {
+
+	private final AgentPlatform platform;
+
+	private final AgentSpecTypeMapper typeMapper = new AgentSpecTypeMapper();
+
+	private final StepSpecAssembler assembler = new StepSpecAssembler();
+
+	private final AgentSpecWriter writer = new AgentSpecWriter();
+
+	public AgentSpecInvokerFactory(AgentPlatform platform) {
+		this.platform = platform;
+	}
+
+	@Override
+	public AgentSpecInvoker invokerFor(AgentSpec pack) {
+		// A lone pack exports one goal, so the deployed agent already runs the right one.
+		return invokerFor(List.of(pack), null, null);
+	}
+
+	@Override
+	public AgentSpecInvoker invokerFor(AgentSpec pack, String model) {
+		return invokerFor(List.of(pack), null, model);
+	}
+
+	@Override
+	public AgentSpecInvoker invokerFor(AgentsPack agentsPack) {
+		return invokerFor(agentsPack.agents(), entryGoalName(agentsPack), null);
+	}
+
+	@Override
+	public AgentSpecInvoker invokerFor(AgentsPack agentsPack, String model) {
+		return invokerFor(agentsPack.agents(), entryGoalName(agentsPack), model);
+	}
+
+	private AgentSpecInvoker invokerFor(List<AgentSpec> packs, String goalName, String model) {
+		List<Path> packDirs = packs.stream().map(this::writeTempPack).toList();
+		DataDictionary types = this.platform
+			.plus(DataDictionary.fromDomainTypes("builder-eval-types", this.typeMapper.allRuntimeTypes(packs)));
+		Path stepsDir;
+		try {
+			stepsDir = this.assembler.assemble(packDirs, Files.createTempDirectory("builder-eval-steps-"), model);
+		}
+		catch (IOException ex) {
+			throw new IllegalStateException("Failed to assemble step specs for eval: " + ex.getMessage(), ex);
+		}
+		String suffix = Long.toHexString(System.nanoTime());
+		// The last argument is the scope's tool list, and it stays empty: a step selects
+		// from it by a `tools:` name ActionStepSpec cannot express, so a wired tool is
+		// unreachable. The validator arrives as the `validate` group instead — see
+		// tools/ValidationToolGroup. The fifth argument, the scope's own
+		// ToolGroupDescription list, is unchanged.
+		StepSpecAgentScopeBuilder builder = new StepSpecAgentScopeBuilder("builder-eval-scope-" + suffix, this.platform,
+				new YmlStepSpecRepository(stepsDir.toString(), List.of()), types, List.of(), List.of());
+		Agent agent = builder.deploy()
+			.createAgent("builder-eval-agent-" + suffix, "eval-spec", "Builder eval: " + packs.get(0).name());
+		Agent goalAgent = (null != goalName) ? withGoal(agent, goalName) : agent;
+		this.platform.deploy(goalAgent);
+		return (input) -> {
+			// Run the entry goal, whatever its output type is — a spec's goal output is
+			// the deliverable it was generated to produce (a domain type), so looking
+			// the agent up by a fixed output class would never find it.
+			AgentProcess process = this.platform.runAgentFrom(goalAgent, ProcessOptions.DEFAULT,
+					Map.of("userInput", new UserInput(input)));
+			if (process.getStatus() != AgentProcessStatusCode.COMPLETED) {
+				// The goal was not achieved: no output, so the eval task fails and the
+				// refinement loop gets the chance to fix it.
+				return null;
+			}
+			Object last = process.lastResult();
+			if (last == null) {
+				return null;
+			}
+			return goalOutputText(last);
+		};
+	}
+
+	// A DynamicType output arrives as {json=<text>}; stringifying it would render an
+	// unquoted key the spec parse trips on.
+	private static String goalOutputText(Object last) {
+		if (last instanceof BackgroundMessage message) {
+			return message.getContent();
+		}
+		if (last instanceof Map<?, ?> properties && properties.size() == 1) {
+			Object only = properties.values().iterator().next();
+			if (only instanceof String text) {
+				return text;
+			}
+		}
+		return String.valueOf(last);
+	}
+
+	// Without narrowing, the planner would be free to stop at any of the process's goals,
+	// not just the entry one.
+	private static Agent withGoal(Agent agent, String goalName) {
+		Goal goal = agent.getGoals()
+			.stream()
+			.filter((g) -> goalName.equals(g.getName()))
+			.findFirst()
+			.orElseThrow(() -> new IllegalStateException("No pack of the candidate exports the goal '" + goalName
+					+ "'; goals are " + agent.getGoals().stream().map(Goal::getName).toList()));
+		return agent.withSingleGoal(goal);
+	}
+
+	// The entry goal is the last agent's: the process's final deliverable, not an
+	// intermediate hand-off.
+	private static String entryGoalName(AgentsPack agentsPack) {
+		if (agentsPack.agents().isEmpty()) {
+			return null;
+		}
+		AgentSpec last = agentsPack.agents().get(agentsPack.agents().size() - 1);
+		return (last.goal() != null) ? last.goal().name() : null;
+	}
+
+	private Path writeTempPack(AgentSpec pack) {
+		try {
+			Path dir = Files.createTempDirectory("builder-eval-pack-");
+			this.writer.write(pack, dir);
+			return dir;
+		}
+		catch (IOException ex) {
+			throw new IllegalStateException("Failed to write pack for eval: " + ex.getMessage(), ex);
+		}
+	}
+
+}

@@ -13,32 +13,6 @@ import java.util.regex.Pattern;
 
 import org.iromu.embabel.smith.skillevaluator.util.ToolRunner;
 
-/**
- * Default {@link SecretsScannerTool}: the Gitleaks CLI.
- * <p>
- * Executable resolution, version probing and error text follow the Python
- * {@code ExternalTool} that backs {@code Tools.gitleaks}. Two documented deviations from
- * that Python wrapper:
- * <ul>
- * <li><b>Managed provisioning.</b> Upstream can download a pinned Gitleaks binary when
- * none is on {@code PATH} ({@code skillevaluator.utils.scanner_install}). This port has
- * no provisioning layer, so a missing binary simply reports unavailable and the scan is
- * marked incomplete — the same end state the Python port reaches when provisioning is
- * unavailable.</li>
- * <li><b>No interpreter-sibling or env override.</b> Python's Gitleaks entry takes no
- * {@code override_env} and uses plain {@code PATH} precedence, so nothing is lost by
- * resolving through {@link ToolRunner#isAvailable}.</li>
- * <li><b>Report-to-stdout support is version dependent.</b> The upstream argv asks for
- * the JSON report on stdout with {@code --report-path -}. Gitleaks 8.16.0 (the Ubuntu
- * package installed here) does not honour that: it writes a file literally named
- * {@code -} into the working directory, stdout stays empty, and the scan ends up
- * "Gitleaks findings exit did not return a valid nonempty JSON report" →
- * {@code incomplete}. The Python upstream behaves the same way with the same binary, so
- * the argv was left untouched rather than adapted.</li>
- * </ul>
- *
- * @author Ivan Rodriguez
- */
 public final class SecretsGitleaksCli implements SecretsScannerTool {
 
 	/** Executable name looked up on {@code PATH}. */

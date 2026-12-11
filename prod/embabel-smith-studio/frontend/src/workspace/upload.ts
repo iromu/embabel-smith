@@ -3,15 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/**
- * The multipart body a picked folder becomes. Pure — no Vue, no fetch — so the shape the upload
- * endpoint is judged by is assertable without a component or a browser.
- *
- * The contract is path-shaped: every part is named `files` and carries the file's path *relative to
- * the picked folder* as its filename, because that relative path is what groups the files into packs
- * (one directory per agent). `prefix` names the leading segment so the backend can strip the folder
- * the user clicked on rather than guessing it from the first entry.
- */
+// Every part is named `files` with its path relative to the picked folder — that path is what groups the files into packs.
 
 /** The path a folder picker reports for a file; empty when the input was not a folder picker. */
 export function relativePath(file: File): string {

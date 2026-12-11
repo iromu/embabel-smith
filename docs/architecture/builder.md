@@ -94,7 +94,7 @@ types`, followed by seven dangling references.
 ## Who issues the generation call: `--flow`
 
 `--flow` decides *who* asks; `--technique` decides *how* a description becomes a spec. It is a CLI flag
-with one branch in `cli/BuildCommand.generators()` and nothing behind it: no `smith.builder.flow`
+with one branch in `cli/BuildCommand.generators()` and nothing behind it: no `embabel-smith.builder.flow`
 property, no field in `BuildOptions`.
 
 | Flow | Default | Generation call | Who runs the deterministic checks |
@@ -113,7 +113,7 @@ property, no field in `BuildOptions`.
   flows — each pack restates the single-shot prompt, and there is no pack for the NL compiler.
 - Pack flows address classpath resources under
   `prod/embabel-smith-builder/src/main/resources/specs/` through `core/BuilderPackPaths` (`ROOT` =
-  `specs`) over `smith-common`'s `SpecFolders.classpath`, which returns the class directory when
+  `specs`) over `embabel-smith-common`'s `SpecFolders.classpath`, which returns the class directory when
   classes are exploded and a temporary copy when they sit inside a jar, so the directory a build
   starts in decides nothing about whether its pack loads. What the native binary does with them is
   open in the backlog.
@@ -132,7 +132,7 @@ here applies to both. The reachable set is a closed list:
 | `blueprint` | `list_docs`, `read_doc`, `assemble_corpus` | the documents `--docs` opened, `.md`/`.markdown` only | any path outside those roots, or a directory of its own choosing |
 | `library` | `list_packs`, `rank_packs` | the `folder:` library the build publishes to | a `git:` source — resolving one spawns git and writes a cache |
 | `security` | `scan_spec` | the spec text, statically | `recommendedTier()`, which is suppressed in the tool |
-| `traces` | `trace_window`, `detect_regressions` | the trace store the driver wired, if any | a path to `~/.smith/traces` it invented — with no store it says so |
+| `traces` | `trace_window`, `detect_regressions` | the trace store the driver wired, if any | a path to `~/.embabel-smith/traces` it invented — with no store it says so |
 | `process` | `validateProcess` | the process document a step is about to return | a directory to guess at |
 
 - **The driver, not the model, chooses what is read.** `tools/ToolSurface` holds the roots the command
@@ -268,7 +268,7 @@ the pack and `runAgentFrom`s the goal it declares — the runtime's path — rat
   outside its pattern set can slip through, and a capability smuggled through a bundled script is
   beyond a static YAML scan.
 - `lifecycle.yml` is a sidecar rather than a manifest field because the manifest is format-owned by
-  `smith-common` and shared with the frozen POCs; the sidecar carries the lifecycle contract without
+  `embabel-smith-common` and shared with the frozen POCs; the sidecar carries the lifecycle contract without
   touching the format. Lifecycle state and trust tiers: [trust and lifecycle](trust-and-lifecycle.md).
 - The pack name is a deterministic slug of the **whole** description — lowercased, non-alphanumerics
   collapsed to hyphens, trimmed to 40 characters, falling back to `built-spec`. No noun-phrase
@@ -386,7 +386,7 @@ running.
   `skill/script/GraalJsSkillScriptExecutionEngine` in the shared `prod/embabel-smith-skill-scripts` module
   implements Embabel's `SkillScriptExecutionEngine` seam
   with an embedded GraalJS (host access denied, files confined to the skill folder, statement and time
-  limits), published as a bean in the builder only under `smith.builder.skill-scripts.enabled`, **off by default**.
+  limits), published as a bean in the builder only under `embabel-smith.builder.skill-scripts.enabled`, **off by default**.
 - The builder has two callers of that seam. `skill/SkillScriptHost` writes the skill *under build*
   out as an Agent Skill folder, loads it through `Skills` with the engine installed, and
   `skill/EvalRunner` hands it to the with-skill arm — which is why the arms are prompt substitution on an
@@ -394,13 +394,13 @@ running.
   `publish` wrote — the real folder, not a re-derived copy — installs the engine only when the
   launcher's bean provider offered one, and reports which folders loaded and which the loader refused.
   The runtime assembles its own `Skills` over a pack's skill folders through `core/PackSkills` and
-  `core/PackReferences`, selecting the engine by `smith.tools.scripts.engine`
+  `core/PackReferences`, selecting the engine by `embabel-smith.tools.scripts.engine`
   ([`skill-scripts.md`](skill-scripts.md) §Where this is wired).
-- `cli/SkillRunCommand` (`smith skill-run --skill-dir <dir> <request>`) is the route that attaches a
+- `cli/SkillRunCommand` (`embabel-smith skill-run --skill-dir <dir> <request>`) is the route that attaches a
   published script to a model call, so a published script does execute in `prod/`.
-- Neither `smith build` nor `smith skill-run` takes a flag for the engine — it is a JVM property — and
-  `examples/smith-cli.sh` passes `SMITH_JAVA_OPTS` ahead of `-cp`, so
-  `SMITH_JAVA_OPTS=-Dsmith.builder.skill-scripts.enabled=true examples/generate-skill.sh X` is the
+- Neither `embabel-smith build` nor `embabel-smith skill-run` takes a flag for the engine — it is a JVM property — and
+  `examples/embabel-smith-cli.sh` passes `EMBABEL_SMITH_JAVA_OPTS` ahead of `-cp`, so
+  `EMBABEL_SMITH_JAVA_OPTS=-Dembabel-smith.builder.skill-scripts.enabled=true examples/generate-skill.sh X` is the
   documented way to turn it on for an example run. The ambient `JAVA_TOOL_OPTIONS` reaches the builder
   too, and cannot be seen in the script or from `--help`.
 - `security/AgentSpecSecurityScanner.scanSkill` reports `T3_PARTNER` for a skill that ships JavaScript
@@ -437,17 +437,17 @@ reorder-only, never branch restructuring.
   stage rather than publishing nothing silently.
 - The seam lives in the builder, so a caller needs the builder and nothing that binds a port or opens a
   database. Its only invocations are in its own offline test: no CLI flag, studio route or
-  `smith skill-run` asks for a pack-to-skill build today. Open in the backlog.
+  `embabel-smith skill-run` asks for a pack-to-skill build today. Open in the backlog.
 
 ## CLI
 
 ```
-smith build ("<description>" | --docs <path>) --out <folder:…|git:…>
+embabel-smith build ("<description>" | --docs <path>) --out <folder:…|git:…>
             [--extract] [--target agent-spec|skill]
             [--technique single-shot|embabel] [--flow java|pack|agentic|harness] [--max-refine <n>]
             [--min-lift <n>] [--max-inspect <n>] [--full-inspection] [--overwrite] [--push]
 
-smith blueprint (--repo <git-url> | --zip <archive> | --path <dir>) --out <dir>
+embabel-smith blueprint (--repo <git-url> | --zip <archive> | --path <dir>) --out <dir>
                 [--subdir <directory-in-the-repo>] [--overwrite]
 ```
 
@@ -459,7 +459,7 @@ Runnable commands: [build a pack](../guide/build-a-pack.md).
 - `--extract` is a modifier on `--docs`: without it the assembled corpus goes to the build as the
   description; with it the discovery prompt runs first and the build gets the extracted business-process
   description. It is opt-in because extracting costs a model call, doubling the cost of a docs build.
-- `smith blueprint` ends in **documents** rather than a published capability: it reconstructs the
+- `embabel-smith blueprint` ends in **documents** rather than a published capability: it reconstructs the
   business process a repository implements and writes the seven discovery deliverables plus an index,
   which is the input `--docs` reads. It shares nothing with the build pipeline — no eval, no refinement,
   no publish — because an artifact a human reads has no gate to belong to. Its one check is completeness:
@@ -467,7 +467,7 @@ Runnable commands: [build a pack](../guide/build-a-pack.md).
   exits 1. The stages live in `blueprint/BlueprintGenerator` (fetch → corpus → extract → split, where a
   fetch is a shallow clone or an archive extraction), and `cli/BlueprintCommand` holds no more logic than
   `BuildCommand` does.
-- `cli/SmithBuilderCommand` is the root (`smith`); `cli/BuildCommand` is `build`; `cli/BlueprintCommand`
+- `cli/EmbabelSmithBuilderCommand` is the root (`embabel-smith`); `cli/BuildCommand` is `build`; `cli/BlueprintCommand`
   is `blueprint`. As in the runtime, the CLI wraps `BuilderService` and holds no build logic — what it
   holds is the choice of input and of driver, plus the refusals it makes before anything is spent.
 - `--flow pack` does not move the pipeline order either: the pack it runs has a single step, so there is
@@ -475,11 +475,11 @@ Runnable commands: [build a pack](../guide/build-a-pack.md).
 
 ## Native binary
 
-`make native` produces `prod/embabel-smith-builder/target/smith`: the same CLI, AOT-processed and compiled
+`make native` produces `prod/embabel-smith-builder/target/embabel-smith`: the same CLI, AOT-processed and compiled
 `--no-fallback`, so it starts without a JVM and needs no runtime on the machine.
 
 - `scripts/native.sh` is the same command with a GraalVM JDK (with `native-image`) selected through
-  sdkman at the patch `native-image.yml` pins as `GRAAL_VERSION` — 25.0.2, the patch the polyglot
+  sdkman at the patch `binary.yml` pins as `GRAAL_VERSION` — 25.0.2, the patch the polyglot
   artifacts are pinned to — falling back to the rolling `25-graalce` with a printed note when that
   candidate is not installed locally, because asking sdkman for a version it lacks hangs a build script
   with no network.
@@ -488,31 +488,31 @@ Runnable commands: [build a pack](../guide/build-a-pack.md).
   profile is opt-in per shipped module rather than builder-only; the studio and runtime declare the same
   wiring for their own binaries.
 - What static analysis cannot see is carried in two directories under
-  `src/main/resources/META-INF/native-image/com.embabel.smith/`. `builder-native-hints/` is hand-written:
+  `src/main/resources/META-INF/native-image/org.iromu.embabel.smith/`. `builder-native-hints/` is hand-written:
   the classpath resources Embabel opens by name (provider model catalogs, the bundled prompts) and the
   `@ConfigurationProperties` types it binds through Kotlin reflection. `builder-traced-hints/` is
   generated, and `scripts/native-hints.sh` regenerates it by running the CLI and the offline suite under
   the GraalVM tracing agent. A binary that dies with `MissingReflectionRegistrationError` names the entry
   to add, so the pair grows by failure rather than by guesswork.
-- **A green native CI is not evidence a subcommand works.** `native-image.yml`'s smoke step runs the
+- **A green native CI is not evidence a subcommand works.** `binary.yml`'s smoke step runs the
   binary with **no** subcommand and greps for the usage banner, and the root path never builds a
   subcommand's `ArgSpec`s. Proving the binary means invoking a real subcommand.
 - Picocli's `ArgSpec.applyInitialValue` reads *every* `@Option` field of a subcommand whether or not the
   caller passed it, so each option field needs a reflection entry. `BuildCommand.flow` is the case that
   was open: measured on a `-Pnative` build, the binary booted its AOT context in 0.15 s and printed
-  `Usage: smith`, `smith blueprint
-  --help` parsed, and every `smith build` invocation died naming
-  `com.embabel.smith.builder.cli.BuildCommand.flow`. The entry is the field beside the converter the
+  `Usage: embabel-smith`, `embabel-smith blueprint
+  --help` parsed, and every `embabel-smith build` invocation died naming
+  `org.iromu.embabel.smith.builder.cli.BuildCommand.flow`. The entry is the field beside the converter the
   hand-written file already registers —
-  `{"type": "com.embabel.smith.builder.cli.BuildCommand", "fields": [{"name": "flow"}]}`. Proven on a
-  rebuilt binary: `smith build --help` prints the banner with `--flow` listing java, pack and agentic,
-  and `smith build --flow bogus` fails as a *usage* error out of `BuildCommand.FlowConverter` rather
+  `{"type": "org.iromu.embabel.smith.builder.cli.BuildCommand", "fields": [{"name": "flow"}]}`. Proven on a
+  rebuilt binary: `embabel-smith build --help` prints the banner with `--flow` listing java, pack and agentic,
+  and `embabel-smith build --flow bogus` fails as a *usage* error out of `BuildCommand.FlowConverter` rather
   than a reflection error. `harness` needs
   no entry of its own — it is a value of the same enum, reached by `BuildFlow.parse` through that field
   and converter — and no binary has been rebuilt since it landed, so the standing check is unchanged.
   `builder-traced-hints` lists the other eleven `BuildCommand` option fields because the tracing run that
   produced it predates `--flow`.
-- `smith skill-run` needed three entries: `skills.spec.SkillDefinition` and `SkillMetadata`, the
+- `embabel-smith skill-run` needed three entries: `skills.spec.SkillDefinition` and `SkillMetadata`, the
   deserialization target the loader hands to Jackson; then `com.embabel.agent.skills.Skills` itself,
   because `PromptRunner.withReference` calls `Skills.tools()`, which hands the reference to
   `MethodToolFactory.fromInstance`, and that enumerates its declared members — with only the first entry
@@ -536,11 +536,11 @@ runner spends four calls per scenario.
 
 | Script | Command it drives | Leaves |
 | --- | --- | --- |
-| `generate-blueprint.sh <codebase>` | `smith blueprint --repo\|--zip\|--path …` | `examples/blueprints/<name>/` and `examples/out/<name>/blueprint/` |
-| `generate-spec.sh <blueprint>` | `smith build --docs … --target agent-spec` | `examples/out/<blueprint>/agent-spec-<technique>/` |
-| `generate-skill.sh <blueprint>` | `smith build --docs … --target skill` | `examples/out/<blueprint>/skill/` |
-| `smith-cli.sh` | the shared "how to start the CLI" bootstrap the three source | — |
-| `parity-agentic.sh [blueprint…]` | the same build on a pack flow — `SMITH_PARITY_FLOW` picks `agentic` (default) or `harness` — over `parcel-claims`, `Sentinel`, `TradingAgents` | `examples/out/<blueprint>/<flow>/`, plus a `built N of 3` line against the java arm's 2-of-3 bar |
+| `generate-blueprint.sh <codebase>` | `embabel-smith blueprint --repo\|--zip\|--path …` | `examples/blueprints/<name>/` and `examples/out/<name>/blueprint/` |
+| `generate-spec.sh <blueprint>` | `embabel-smith build --docs … --target agent-spec` | `examples/out/<blueprint>/agent-spec-<technique>/` |
+| `generate-skill.sh <blueprint>` | `embabel-smith build --docs … --target skill` | `examples/out/<blueprint>/skill/` |
+| `embabel-smith-cli.sh` | the shared "how to start the CLI" bootstrap the three source | — |
+| `parity-agentic.sh [blueprint…]` | the same build on a pack flow — `EMBABEL_SMITH_PARITY_FLOW` picks `agentic` (default) or `harness` — over `parcel-claims`, `Sentinel`, `TradingAgents` | `examples/out/<blueprint>/<flow>/`, plus a `built N of 3` line against the java arm's 2-of-3 bar |
 
 - A blueprint is a directory. `examples/blueprints/<Name>/` holds the documents, and that is the whole
   registry: a new example is a new directory, and a script takes its slug case- and hyphen-insensitively.
@@ -573,7 +573,7 @@ runner spends four calls per scenario.
 - Skill editing at runtime, a skill self-improvement loop, and a process-level improvement loop are out
   of scope for their respective targets.
 - The studio's process workspace delegates generation here rather than growing its own generator.
-- No CLI flag, studio route or `smith skill-run` asks for a pack-to-skill build.
+- No CLI flag, studio route or `embabel-smith skill-run` asks for a pack-to-skill build.
 - Nothing on the default path executes a skill's scripts, scans for secrets, or runs a third-party
   code-risk analyzer.
 - A rejected draft is not written anywhere. `BuilderService.build` validates the single-agent candidate
@@ -630,7 +630,7 @@ runner spends four calls per scenario.
   `RuntimeException: LLM call for interaction action:surveyBlueprint timed out after 60,000ms`
   (`Caused by: java.util.concurrent.TimeoutException`) out of `core/BuilderAgent.compileFromDescription`
   (`BuilderAgent.java:116`, via `BuilderService.build` at `BuilderService.java:119`), so no
-  `SMITH_PARITY_TIMEOUT` was the binding constraint, and the two runs agree to the counter across a
+  `EMBABEL_SMITH_PARITY_TIMEOUT` was the binding constraint, and the two runs agree to the counter across a
   window in which the endpoint's throughput moved tenfold. Each `report.md` begins
   `NO REPORT: the CLI printed no verdict line, so nothing was built or blocked at a gate.`
 - Live-only: the throughput probe behind that ceiling, same endpoint and date. A 16-token completion

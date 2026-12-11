@@ -17,7 +17,7 @@
         deterministic emitter turns a TraceRecord plus a pack's presentation declaration into A2UI
         wire messages that the unmodified official renderer (0.17.0) presents without any
         per-pack interface code. The emitter itself stays pure — its only Java dependency is
-        smith-common — but the module also hosts a Spring Boot web surface that serves an
+        embabel-smith-common — but the module also hosts a Spring Boot web surface that serves an
         interactive showcase of the whole Basic Catalog, turns a submitted action into the follow-up
         run it starts, and exposes the platform's own introspection endpoints via the embabel-agent
         webmvc starter. The frontend dependencies live under frontend/, verified by jsdom tests run
@@ -35,7 +35,7 @@
              POC's whole point is that the emitter needs the run's recorded data and nothing else. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>smith-common</artifactId>
+            <artifactId>embabel-smith-common</artifactId>
         </dependency>
 
         <!-- The product run service: a submitted action executes the topic-brief AgentSpec

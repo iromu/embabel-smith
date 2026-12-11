@@ -110,12 +110,7 @@ function pickFolder(): void {
   folderRef.value?.click()
 }
 
-/**
- * The picker hands over every file under the folder, each carrying its path relative to that folder.
- * Nothing is stored on the pick: the files go to the preview dialog, and the upload only happens if
- * the user confirms there. The field is cleared afterwards so picking the same folder twice in a row
- * still reads as a change — the files already collected here are unaffected by that.
- */
+// Clearing the field makes re-picking the same folder still fire a change event.
 async function onPicked(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement
   const files = Array.from(input.files ?? [])

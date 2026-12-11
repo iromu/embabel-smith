@@ -9,14 +9,14 @@ source_paths:
   - "agent-specs/explainer/steps/extractTopic.yml"
   - "agent-specs/explainer/steps/writeExplainer.yml"
   - "agent-specs/explainer/types/TopicBrief.yml"
-  - "smith-common/src/main/java/com/embabel/smith/common/samples/SampleAgentSpecs.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/samples/SampleAgentSpecs.java"
 updated_at: "2026-11-01"
 ---
 
 # The explainer sample pack
 
 `agent-specs/explainer/` is the canonical, well-formed agent spec that the whole project is checked
-against. It is the on-disk twin of `SampleAgentSpecs.explainer()` in `smith-common`. See
+against. It is the on-disk twin of `SampleAgentSpecs.explainer()` in `embabel-smith-common`. See
 [[agent-spec-format]] for the general shape and [[agent-spec-model]] for the model records.
 
 ## The chain
@@ -42,7 +42,7 @@ Two actions, one intermediate type, one exported goal. Read it top to bottom:
 
 ## Why it is useful to read
 
-- It is the **fixture** for offline tests across `smith-common`, the builder, and the runtime, so
+- It is the **fixture** for offline tests across `embabel-smith-common`, the builder, and the runtime, so
   every module is checked against the same sample.
 - It is the default `builder.pack-dir` for POC 1, POC 4, and POC 5, so it is the pack those run
   commands execute. See [[runtime-run]], [[spec-format-on-demand]], and [[eval-scoring]].

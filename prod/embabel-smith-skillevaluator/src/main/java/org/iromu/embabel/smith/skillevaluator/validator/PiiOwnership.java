@@ -31,22 +31,7 @@ import org.yaml.snakeyaml.nodes.ScalarNode;
 import org.yaml.snakeyaml.nodes.SequenceNode;
 import org.yaml.snakeyaml.nodes.Tag;
 
-/**
- * Port of {@code validators/pii_ownership.py}: locate the contact address a skill
- * explicitly declares as its owner, without granting it an exemption.
- *
- * <p>
- * Ownership is a check, not a suppression: the address found here is reported as
- * {@code ownership_emails} (still blocking) instead of {@code emails}, so a repository
- * can decide by policy what to do with declared contacts while an ordinary address
- * sitting next to it on the same line stays independently blocking. Only literal,
- * unambiguous YAML scalars qualify — invalid or oversized YAML, anchors, aliases, merged
- * keys, block scalars and prose keep the ordinary email policy. Spans (not whole lines or
- * whole values) are returned so adjacent fields on one flow-mapping line stay
- * independent.
- *
- * @author Ivan Rodriguez
- */
+// Ownership is a check, not a suppression: declared contacts land in ownership_emails and stay blocking.
 final class PiiOwnership {
 
 	/**
@@ -77,15 +62,6 @@ final class PiiOwnership {
 	private PiiOwnership() {
 	}
 
-	/**
-	 * Python {@code ownership_email_spans}: 1-based file line to the source spans of the
-	 * single-line {@code metadata.pic}/{@code metadata.email} contact values.
-	 * @param filePath file being scanned; a name outside
-	 * {@link Constants#SKILL_MANIFEST_VARIANTS} declares no owner
-	 * @param content full text of that file, whose frontmatter is inspected
-	 * @return file line number to the {@code [start, end)} character spans of the
-	 * declared addresses, empty when no address qualifies as a declared owner
-	 */
 	static Map<Integer, List<int[]>> ownershipEmailSpans(Path filePath, String content) {
 		Map<Integer, List<int[]>> spans = new LinkedHashMap<>();
 		if (!Constants.SKILL_MANIFEST_VARIANTS.contains(filePath.getFileName().toString())) {
@@ -158,24 +134,8 @@ final class PiiOwnership {
 		}
 	}
 
-	/**
-	 * Python {@code _UniqueKeySafeLoader.flatten_mapping}: a mapping that repeats one of
-	 * its own keys is a syntax error for {@code load_bounded_yaml}, so an ambiguous
-	 * {@code metadata.pic}/{@code metadata.email} claims no ownership and both addresses
-	 * keep ordinary email policy. Merged keys ({@code <<}) are not duplicates — as in
-	 * YAML 1.1 a mapping's own keys override merged ones — and a non-scalar key is
-	 * unhashable, which upstream raises on as well and so likewise refuses the ownership
-	 * claim.
-	 *
-	 * <p>
-	 * Keys are identified by their scalar text rather than by constructed values, so two
-	 * spellings of one Python value ({@code 1} next to {@code 1.0}, or {@code true} next
-	 * to {@code True}) are not seen as a repeat here; quoted and unquoted forms of the
-	 * same text do match, as they do upstream.
-	 * @param node node to walk, from the document root down through sequences
-	 * @return {@code true} when some mapping repeats a key or holds a non-scalar key,
-	 * both of which upstream's loader rejects
-	 */
+	// A repeated or non-scalar key makes the mapping ambiguous, so no ownership is
+	// claimed.
 	private static boolean hasDuplicateMappingKey(Node node) {
 		if (node instanceof SequenceNode sequence) {
 			for (Node child : sequence.getValue()) {
@@ -212,11 +172,6 @@ final class PiiOwnership {
 				&& !nodeEvent.getAnchor().isEmpty();
 	}
 
-	/**
-	 * Python's {@code style in ('|', '>')}: a block scalar, whose value may span lines.
-	 * @param style scalar style SnakeYAML assigned to the value
-	 * @return {@code true} for a literal or folded block style
-	 */
 	private static boolean isMultilineStyle(org.yaml.snakeyaml.DumperOptions.ScalarStyle style) {
 		return style == org.yaml.snakeyaml.DumperOptions.ScalarStyle.LITERAL
 				|| style == org.yaml.snakeyaml.DumperOptions.ScalarStyle.FOLDED;

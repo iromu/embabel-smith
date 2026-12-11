@@ -1,19 +1,6 @@
 # Author: Ivan Rodriguez
 #
-# Studio, runtime and the A2UI surface as long-running services, `demo` as a one-shot proof over
-# the runtime's surface.
-#
-#   docker compose -f docker/docker-compose.yml up -d
-#   docker compose -f docker/docker-compose.yml --profile demo up --abort-on-container-exit
-#
-# That flag also stops the long-lived services once demo exits; `run --rm demo prove` leaves them up.
-#
-# `context` is the parent directory because the build needs the reactor; .dockerignore there trims it.
-# All images set SPRING_PROFILES_ACTIVE=container, a name with no config file, which stops the studio
-# starting a Postgres container from inside a container against a repo-relative path not in the image.
-# No model endpoint is baked in: the runtime, demo and a2ui pass the OPENAI_CUSTOM_* /
-# EMBABEL_MODELS_DEFAULT_LLM keys through, the studio declares none, so its model-backed panes report
-# "not configured" by design.
+# The build context is the reactor root on purpose — the images build from the whole repo.
 
 name: embabel-smith
 
@@ -27,15 +14,15 @@ services:
     restart: unless-stopped
     ports:
       # 8080 is a contested port on a developer machine.
-      - "${SMITH_STUDIO_PORT:-8080}:8080"
+      - "${EMBABEL_SMITH_STUDIO_PORT:-8080}:8080"
     environment:
-      SMITH_STUDIO_SOURCES: "folder:/opt/smith/specs"
-      SMITH_STUDIO_TRACE_DIR: /home/smith/.smith/traces
+      EMBABEL_SMITH_STUDIO_SOURCES: "folder:/opt/smith/specs"
+      EMBABEL_SMITH_STUDIO_TRACE_DIR: /home/smith/.embabel-smith/traces
     volumes:
       # Mounting the whole source means shell-runner is in it, and the gate checks every pack in a source:
       # a standard-tier run against it is refused before any model call. Browsing is unaffected.
       - ../agent-specs:/opt/smith/specs:ro
-      - smith-home:/home/smith/.smith
+      - smith-home:/home/smith/.embabel-smith
     healthcheck:
       # /api/status answers 200 with no endpoint and no key; $$ defers the port to the container's own env.
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$$SERVER_PORT/api/status"]
@@ -44,7 +31,7 @@ services:
       retries: 10
       start_period: 90s
 
-  # The tier is a property of the deployment, not of the request: raising it is SMITH_TRUST_TIER=high on
+  # The tier is a property of the deployment, not of the request: raising it is EMBABEL_SMITH_TRUST_TIER=high on
   # this service, and the agent card advertises only the goals a run under it can reach.
   runtime:
     build:
@@ -59,12 +46,12 @@ services:
     stop_grace_period: 35s
     ports:
       # 18090 is the A2A surface's conventional port and may be taken.
-      - "${SMITH_RUNTIME_PORT:-18090}:8080"
+      - "${EMBABEL_SMITH_RUNTIME_PORT:-18090}:8080"
     environment:
       SERVER_PORT: "8080"
-      SMITH_AGENT_SOURCE: "folder:/opt/smith/specs"
-      SMITH_TRUST_TIER: "${SMITH_TRUST_TIER:-standard}"
-      SMITH_TRACE_DIR: /home/smith/.smith/traces
+      EMBABEL_SMITH_AGENT_SOURCE: "folder:/opt/smith/specs"
+      EMBABEL_SMITH_TRUST_TIER: "${EMBABEL_SMITH_TRUST_TIER:-standard}"
+      EMBABEL_SMITH_TRACE_DIR: /home/smith/.embabel-smith/traces
       # Valueless on purpose — Compose's pass-through form. Do not "tidy" these into `${VAR:-}`: an empty
       # value binds over the image's inert placeholder and the service crash-loops on "OpenAI Custom API
       # key required" on a host that configured nothing.
@@ -74,7 +61,7 @@ services:
       EMBABEL_MODELS_DEFAULT_LLM:
     volumes:
       - ../agent-specs:/opt/smith/specs:ro
-      - smith-home:/home/smith/.smith
+      - smith-home:/home/smith/.embabel-smith
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$$SERVER_PORT/api/v1/platform-info"]
       interval: 15s
@@ -96,11 +83,11 @@ services:
     restart: unless-stopped
     ports:
       # 18029 is the surface's own default port and may be taken.
-      - "${SMITH_A2UI_PORT:-18029}:8080"
+      - "${EMBABEL_SMITH_A2UI_PORT:-18029}:8080"
     environment:
       SERVER_PORT: "8080"
-      SMITH_A2UI_SOURCE: "folder:/opt/smith/specs"
-      SMITH_A2UI_TRUST_TIER: "${SMITH_A2UI_TRUST_TIER:-high}"
+      EMBABEL_SMITH_A2UI_SOURCE: "folder:/opt/smith/specs"
+      EMBABEL_SMITH_A2UI_TRUST_TIER: "${EMBABEL_SMITH_A2UI_TRUST_TIER:-high}"
       # Valueless on purpose — Compose's pass-through form; see the note on the runtime service.
       OPENAI_CUSTOM_BASE_URL:
       OPENAI_CUSTOM_API_KEY:
@@ -108,7 +95,7 @@ services:
       EMBABEL_MODELS_DEFAULT_LLM:
     volumes:
       - ../agent-specs:/opt/smith/specs:ro
-      - smith-home:/home/smith/.smith
+      - smith-home:/home/smith/.embabel-smith
     healthcheck:
       # /api/status answers 200 with no endpoint and no key and reports whether the source reads;
       # $$ defers the port to the container's own env.
@@ -134,10 +121,10 @@ services:
       OPENAI_CUSTOM_API_KEY:
       OPENAI_CUSTOM_MODELS:
       EMBABEL_MODELS_DEFAULT_LLM:
-      SMITH_AGENT_SOURCE: "folder:/opt/smith/specs"
-      SMITH_RUNTIME_URL: "http://runtime:8080"
-      SMITH_AGENT_INPUT: "${SMITH_AGENT_INPUT:-Explain how a coffee machine works}"
-      SMITH_SKILL_REQUEST: "${SMITH_SKILL_REQUEST:-What can this skill do for me?}"
+      EMBABEL_SMITH_AGENT_SOURCE: "folder:/opt/smith/specs"
+      EMBABEL_SMITH_RUNTIME_URL: "http://runtime:8080"
+      EMBABEL_SMITH_AGENT_INPUT: "${EMBABEL_SMITH_AGENT_INPUT:-Explain how a coffee machine works}"
+      EMBABEL_SMITH_SKILL_REQUEST: "${EMBABEL_SMITH_SKILL_REQUEST:-What can this skill do for me?}"
     volumes:
       # One level down: `folder:` names a directory that contains packs, not a pack.
       - ../agent-specs/explainer:/opt/smith/specs/explainer:ro
@@ -152,7 +139,7 @@ services:
     mem_limit: 1g
 
   # Optional: the studio runs storage-unbound. Bringing this up does not point the studio at it — that needs
-  # smith.studio.storage.url set on the studio service by hand.
+  # embabel-smith.studio.storage.url set on the studio service by hand.
   postgres:
     image: postgres:16
     profiles: ["storage"]

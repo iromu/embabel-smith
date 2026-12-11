@@ -2,20 +2,6 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
- *
- * Proves the header file toolbar against the running studio, in a real browser, over the DevTools
- * Protocol. Vitest on jsdom has no layout engine and no download manager, so everything decided here
- * is something jsdom cannot decide: that the cluster sits inside a 46px header rather than floating,
- * that Open lists the packs the database really holds, that Export produces a real zip on disk, that
- * Save is a real POST with a notification behind it.
- *
- *   CHROME_BIN=/usr/bin/google-chrome-stable node scripts/file-toolbar-proof.mjs \
- *     [--base http://localhost:5173] [--route /] [--downloads /tmp/dir]
- *
- * The native folder picker cannot be driven headlessly, so the import half is proven one step short
- * of the picker: the input is there with `webkitdirectory`, and handing it the files the picker would
- * hand it makes it post the body the upload endpoint expects. The picker itself stays unproven, and
- * the last line says so.
  */
 import { spawn } from 'node:child_process'
 import net from 'node:net'

@@ -7,22 +7,22 @@ source_paths:
   - "docs/architecture/skill-scripts.md"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
-  - "prod/embabel-smith-skill-scripts/src/main/java/com/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
+  - "prod/embabel-smith-skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
   - "prod/embabel-smith-skill-scripts/pom.xml"
-  - "prod/embabel-smith-skill-scripts/src/test/java/com/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngineFetchTest.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/PublishedSkillHost.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/cli/SkillRunCommand.java"
+  - "prod/embabel-smith-skill-scripts/src/test/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngineFetchTest.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
   - "prod/embabel-smith-builder/src/main/resources/prompts/generate_skill.jinja"
   - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
   - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/render_card.js"
   - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/validate_submission.js"
-  - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/skill/script/SkillCardGeneratorScriptsTest.java"
+  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillCardGeneratorScriptsTest.java"
   - "prod/embabel-smith-builder/pom.xml"
   - "prod/embabel-smith-studio/pom.xml"
-  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/ScriptEngineConfig.java"
+  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java"
   - "pom.xml"
-  - "poc/poc-26-graaljs-skill-scripts/src/main/java/com/embabel/smith/skillscripts/Es2026Conformance.java"
+  - "poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/Es2026Conformance.java"
 updated_at: "2026-12-09"
 ---
 
@@ -43,20 +43,20 @@ summary and its wiring.
 | `node` on a reader's machine | the ordinary way to run a `.js` file | `require`, `module`, `__dirname`, `Buffer`, timers, `fetch`, the whole npm ecosystem |
 
 The engine is off by default, and so is every other script host. `SkillScriptEngineConfiguration.ENABLED_PROPERTY`
-is `smith.builder.skill-scripts.enabled`, gated with `@ConditionalOnProperty(havingValue = "true")` and no
+is `embabel-smith.builder.skill-scripts.enabled`, gated with `@ConditionalOnProperty(havingValue = "true")` and no
 `matchIfMissing`, so an unset property leaves Embabel's own default engine in place — one that claims no
 language and therefore offers no script tool at all. It is switched on with a JVM system property rather
-than a CLI flag — `SMITH_JAVA_OPTS=-Dsmith.builder.skill-scripts.enabled=true` — so `--help` cannot show it
+than a CLI flag — `EMBABEL_SMITH_JAVA_OPTS=-Dembabel-smith.builder.skill-scripts.enabled=true` — so `--help` cannot show it
 (`docs/architecture/skill-scripts.md`). A *served run* chooses its engine a different way:
-`smith.tools.scripts.engine`, read by the runtime's `core/ScriptEngineConfig`, is `none` when unset and
+`embabel-smith.tools.scripts.engine`, read by the runtime's `core/ScriptEngineConfig`, is `none` when unset and
 otherwise one of `process`, `docker`, `podman` — the three engines `embabel-agent-skills` ships — or
 **`graaljs`, which installs the very engine of the table above**: since 2026-12-08 it lives in the shared
 module `prod/embabel-smith-skill-scripts` that builder and runtime both depend on, and the runtime
 selects it like any other value. A value that is none of the five is refused at start-up rather than read
 as `none`, and `graaljs` additionally takes its `fetch` allowlist from
-`smith.tools.scripts.fetch-domains` (comma-separated; unset installs no `fetch`). Whichever of the four
+`embabel-smith.tools.scripts.fetch-domains` (comma-separated; unset installs no `fetch`). Whichever of the four
 a served run picks, the engine is confined to the run root the file tools already share
-(`smith.tools.coding.root`), its calls are recorded and its output capped; [[skill-scripts-graaljs]]
+(`embabel-smith.tools.coding.root`), its calls are recorded and its output capped; [[skill-scripts-graaljs]]
 carries that half. Both switches exist for one reason: installing an engine *adds* tools to a run, because
 Embabel offers a script as a callable only
 when an installed engine claims its language. Who installs what is [[skill-scripts-graaljs]]'s.
@@ -245,9 +245,9 @@ switched on, and without it they are listed as text and never run.
 | Thing | Where |
 | --- | --- |
 | the engine | `skill/script/GraalJsSkillScriptExecutionEngine` in `prod/embabel-smith-skill-scripts` — the shared module the builder and the runtime both depend on |
-| enablement | builder: `builder/skill/script/SkillScriptEngineConfiguration`, `smith.builder.skill-scripts.enabled`, off by default, set as a JVM system property (`SMITH_JAVA_OPTS`); runtime: `core/ScriptEngineConfig`, `smith.tools.scripts.engine`, unset means `none`, `graaljs` selects this engine, `smith.tools.scripts.fetch-domains` is its fetch allowlist |
+| enablement | builder: `builder/skill/script/SkillScriptEngineConfiguration`, `embabel-smith.builder.skill-scripts.enabled`, off by default, set as a JVM system property (`EMBABEL_SMITH_JAVA_OPTS`); runtime: `core/ScriptEngineConfig`, `embabel-smith.tools.scripts.engine`, unset means `none`, `graaljs` selects this engine, `embabel-smith.tools.scripts.fetch-domains` is its fetch allowlist |
 | installed via | Embabel's `Skills.withScriptExecutionEngine(engine)` |
-| call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/PackSkills` and `core/PackReferences` over a pack's own skill folders, when `smith.tools.scripts.engine` selects one |
+| call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/PackSkills` and `core/PackReferences` over a pack's own skill folders, when `embabel-smith.tools.scripts.engine` selects one |
 | what the generator is told | `prompts/generate_skill.jinja` — the surface, *"Write plain ECMAScript against that surface: it runs in the reader's own JVM, not in Node and not in a browser"*, and the `{"path": "scripts/<name>.js"}` contract |
 | the rules around the surface | `docs/architecture/builder.md` states them in prose — a published folder has a host (`skill/PublishedSkillHost`, reached by `cli/SkillRunCommand`), the engine is off by default, a script's reach is stated by the scanner and the sandbox rather than by a tier, and a folder the loader refuses is *named* by `loading()`; `docs/evidence/backlog.md` §Builder — skill scripts carries what still stays open |
 | GraalJS version | `graalvm.polyglot.version` = 25.0.2 in the skill-scripts module pom and the builder's, restated in the runtime's and the studio's poms (`prod/embabel-smith-studio/pom.xml:31`); root `graalvm.version` = 25.4.4.1.1 |
@@ -266,5 +266,5 @@ silently widen. The gate is bought at a worse price than it is worth when the sc
 dangerous scripts and the sandbox already denies the host.
 
 Related: [[skill-scripts-graaljs]] (the engine and the POC 26 SPI story), [[skill-output-target]] (the target
-that writes the folder), [[smith-builder]] (the CLI routes), [[trust-tiers]] (why a tier cannot gate a
+that writes the folder), [[embabel-smith-builder]] (the CLI routes), [[trust-tiers]] (why a tier cannot gate a
 script), [[model-endpoint]] (the endpoint the live runs use).

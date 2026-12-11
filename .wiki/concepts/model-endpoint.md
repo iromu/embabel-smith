@@ -4,15 +4,15 @@ type: "concept"
 status: "active"
 language: "default"
 source_paths:
-  - "smith-common/src/main/java/com/embabel/smith/common/config/ModelEndpointConfig.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/config/ModelEndpointConfig.java"
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
   - "prod/embabel-smith-studio/README.md"
-  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/StatusController.java"
-  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/config/StudioConfiguration.java"
+  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/StatusController.java"
+  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
   - "docs/architecture/builder.md"
   - "poc/poc-1-no-code-runtime/src/main/resources/application.yml"
-  - "poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/NoCodeRuntime.java"
+  - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/NoCodeRuntime.java"
 updated_at: "2026-12-03"
 ---
 
@@ -25,7 +25,7 @@ The settled wording of the detection order, the gate, and what enforces the mode
 
 ## Detection order
 
-`ModelEndpointConfig.detect(...)` (in `smith-common`) decides the provider once, from the six values a
+`ModelEndpointConfig.detect(...)` (in `embabel-smith-common`) decides the provider once, from the six values a
 run resolves: the three `OPENAI_CUSTOM_*` variables, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` and the default
 LLM. First match wins — any one of the three `OPENAI_CUSTOM_*` set selects the OpenAI-compatible endpoint,
 else `OPENAI_API_KEY` selects the bundled OpenAI catalog, else `ANTHROPIC_API_KEY` selects Anthropic's,
@@ -74,7 +74,7 @@ do `models.split(",")[0]` themselves. See [[model-calls-go-through-ai]].
 Two places do look at *which* provider won: `config/StudioConfiguration.java`, which builds the bean
 with `detect(...)`, and `rest/ModelsController.java`, which offers the endpoint's own model list for
 `OPENAI_CUSTOM` but Embabel's resolved list for the catalog providers. Each `prod/` module's
-`application.yml` binds the key variables to a placeholder default (`sk-smith-no-endpoint`; the studio's
+`application.yml` binds the key variables to a placeholder default (`sk-embabel-smith-no-endpoint`; the studio's
 is `sk-studio-no-endpoint`) — Embabel's provider starters refuse to boot without a key at all, so the
 placeholder lets a module start and fail at the gate rather than at context startup.
 
@@ -87,7 +87,7 @@ Whether an endpoint exists is configuration; what it can service is measured, an
 record in `docs/architecture/builder.md`. Builder live runs die on Embabel's 60-second interaction ceiling, not on
 a builder setting: the recorded runs end on `LLM call for interaction action:surveyBlueprint timed out
 after 60,000ms`, and the two runs given a ninety-minute budget each stopped itself at about 53 minutes —
-inside its own cap, so `docs/architecture/builder.md` states that **no value of `SMITH_PARITY_TIMEOUT` is the
+inside its own cap, so `docs/architecture/builder.md` states that **no value of `EMBABEL_SMITH_PARITY_TIMEOUT` is the
 binding constraint** (that variable is the parity script's own wall-clock cap, 2700 s by default in
 `examples/parity-agentic.sh`). Throughput behind it is measured, not assumed: roughly **2.96 tokens/s**
 on a contended probe, against 8.5–30.7 tokens/s at quieter hours — so a spec-sized answer needs several
