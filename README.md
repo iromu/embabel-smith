@@ -14,6 +14,37 @@ The consequence is the point of the project: an agent is a folder, not a binary.
 a model, validated before it is written, diffed in git, published to a source, and re-run by a process
 that never invokes a compiler.
 
+### **Dependency direction**
+
+```mermaid
+flowchart LR
+    COMMON["embabel-smith-common<br/>spec format · validation · trace SPI"]
+    SOURCE["embabel-smith-specsource<br/>folder: and git: sources · publish"]
+    EVAL["embabel-smith-skillevaluator<br/>static Tier 1 inspection"]
+    SCRIPTS["embabel-smith-skill-scripts<br/>GraalJS skill scripts"]
+    BUILDER["embabel-smith-builder<br/>generate · validate · eval · publish"]
+    RUNTIME["embabel-smith-runtime-common<br/>the no-code engine"]
+    SURFACES["runtime-a2a · runtime-a2ui<br/>runtime-cli · runtime-tui"]
+    STUDIO["embabel-smith-studio<br/>authoring and operating UI"]
+
+    COMMON --> SOURCE
+    SOURCE --> BUILDER
+    EVAL --> BUILDER
+    SCRIPTS --> BUILDER
+    COMMON --> BUILDER
+    COMMON --> RUNTIME
+    SOURCE --> RUNTIME
+    SCRIPTS --> RUNTIME
+    RUNTIME --> SURFACES
+    BUILDER --> STUDIO
+    COMMON --> STUDIO
+    SOURCE --> STUDIO
+    RUNTIME --> STUDIO
+```
+
+Arrows are Maven dependencies. Two absences are load-bearing and enforced: no runtime module depends
+on the builder (ADR 0002), and no product module depends on anything under `poc/`.
+
 ## The shape of it
 
 ```mermaid
@@ -63,7 +94,7 @@ flowchart LR
     TR[("Traces<br/>one record per run,<br/>pass or fail")]
     LOOP["Auto-improve<br/>detect failure and drift<br/>refine · re-gate · transition state"]
     SIDE["Remote action bridge<br/>a sidecar action, started by hand"]
-    A2A["A2A 0.3 endpoint<br/>opt-in, hosted by the studio"]
+    A2A["A2A 0.3 endpoint<br/>served by runtime-a2a of its own"]
     DB[("Studio store<br/>saved packs · discoveries<br/>traces once rebound")]
 
     D --> G
@@ -183,17 +214,20 @@ through `arithmetic`.
   <img src="docs/assets/readme-repository.svg" width="100%" alt="The shipped product: embabel-smith-common plus the product modules under modules/, against the frozen POC modules under poc/ that no product module depends on." />
 </p>
 
-`modules/` holds the product — the format in `embabel-smith-common`, spec sources and publishing in
-`embabel-smith-specsource`, generation in `embabel-smith-builder` (with
-`embabel-smith-skillevaluator` as its static inspection gate), execution in `embabel-smith-runtime-common`, and
-the surfaces over it: the browser UI in `embabel-smith-studio` and the runtime's served surfaces —
-`embabel-smith-runtime-a2a`, which stays shut in any other host until that host enables it,
-`embabel-smith-runtime-a2ui`, `embabel-smith-runtime-cli` and `embabel-smith-runtime-tui`.
-The 28 modules under `poc/` are
-frozen evidence: they sit behind the `poc` Maven profile, and a build-enforcer rule stops any product
-module from depending on one.
+`modules/` holds the product: the format in `embabel-smith-common`, sources and publishing in
+`embabel-smith-specsource`, generation and its static gates in `embabel-smith-builder` (with
+`embabel-smith-skillevaluator`), execution in `embabel-smith-runtime-common` and the served surfaces
+over it, and the studio in `embabel-smith-studio`. The 28 modules under `poc/` are frozen evidence:
+they sit behind the `poc` Maven profile, and a build-enforcer rule stops any product module from
+depending on one.
 
 ## Run it
+
+The shipped form is the container images: `docker/docker-compose.yml` brings the studio, the runtime's
+A2A and A2UI surfaces, and their Postgres up together —
+[`docs/guides/build-and-run-containers.md`](docs/guides/build-and-run-containers.md) is the guide.
+
+From source, the whole product builds and tests offline, with no model endpoint:
 
 ```bash
 make build && make test      # the whole product, offline, no model endpoint
@@ -220,6 +254,10 @@ embeds it. `make help` lists the entry points.
 
 - [`docs/index.md`](docs/index.md) — the durable reference: how the system works now, the design
   history behind it, and the measured POC results.
+- [`docs/guides/quickstart.md`](docs/guides/quickstart.md) — the two-command start;
+  [`docs/guides/run-a-pack.md`](docs/guides/run-a-pack.md) and
+  [`docs/guides/operate-the-studio.md`](docs/guides/operate-the-studio.md) for the everyday paths.
+- [`agent-specs/`](agent-specs/) — the pack catalog, each pack exercising one feature.
 - [`.wiki/index.md`](.wiki/index.md) — the orientation map of cross-linked pages, also published at
   <https://iromu.github.io/embabel-smith/>.
 - [`AGENTS.md`](AGENTS.md) — the working conventions for AI agents editing this repository.
