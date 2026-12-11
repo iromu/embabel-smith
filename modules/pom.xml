@@ -21,16 +21,12 @@
     </description>
 
     <modules>
-        <module>embabel-smith-specsource</module>
-        <module>embabel-smith-skillevaluator</module>
-        <!-- The in-JVM GraalJS engine for skill scripts; the builder and the runtime both
-             depend on it, so it builds before either. -->
-        <module>embabel-smith-skill-scripts</module>
+        <!-- The agent builder and its supporting modules (specsource, skillevaluator, skill-scripts). -->
+        <module>builder</module>
         <!-- The tool addons, themselves an aggregator of one submodule per capability family. -->
         <module>embabel-smith-tools</module>
         <!-- The no-code execution engine and its served surfaces (A2A, A2UI, CLI, TUI). -->
         <module>runtime</module>
-        <module>embabel-smith-builder</module>
         <module>embabel-smith-studio</module>
     </modules>
 
