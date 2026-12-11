@@ -4,15 +4,15 @@ type: "risk"
 status: "active"
 language: "default"
 source_paths:
-  - "modules/builder/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/NoDirectModelRequestTest.java"
-  - "modules/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/NoDirectModelRequestTest.java"
+  - "modules/builder/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/BuilderArchitectureTest.java"
+  - "modules/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/StudioArchitectureTest.java"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/AiSpecPromptCaller.java"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
   - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
-updated_at: "2026-12-10"
+updated_at: "2026-12-11"
 ---
 
 # Production model calls go through `Ai`, never the open endpoint
@@ -34,18 +34,21 @@ modules/*/src/main/java` is empty at HEAD, which is what that claim rests on.
 
 ## How it is enforced
 
-Two offline tests walk the source tree and fail on a forbidden import — one per module that talks to a
-model, `builder/NoDirectModelRequestTest` and `studio/NoDirectModelRequestTest`:
+Two ArchUnit rules over compiled bytecode — one per module that talks to a model,
+`builder/BuilderArchitectureTest.noProductionClassDependsOnTheJdkHttpClient` and
+`studio/StudioArchitectureTest.noProductionClassDependsOnTheJdkHttpClient`:
 
 ```java
-offenders = files.filter(p -> p.toString().endsWith(".java"))
-                 .filter(this::importsHttpClient)   // contains "import java.net.http."
+noClasses().should().dependOnClassesThat().resideInAnyPackage("java.net.http..").check(BUILDER);
 ```
 
-Each is the same walk in its own module's package — the two files differ only in the `package` line — so
-each module pins its own copy, and each walks that module's `src/main/java` (`Path.of("src","main","java")`)
-with no `@Tag`, so `make test` catches a violation with no endpoint needed. A module that carries no copy
-is asserting nothing: `modules/runtime/embabel-smith-runtime-common` is the only `modules/` module that imports `java.net.http`
+Each imports its own module's production classes only (`ImportOption.Predefined.DO_NOT_INCLUDE_TESTS`),
+so the check reads bytecode rather than source text — which also catches a fully-qualified
+`java.net.http` use, something the import-text scan these replaced (`NoDirectModelRequestTest`, deleted
+in the testing wave) missed. Neither rule carries a `@Tag`, so `make test` catches a violation with no
+endpoint needed. The builder's test additionally holds a layering rule (core depends on no feature
+package). A module that carries no such rule is asserting nothing:
+`modules/runtime/embabel-smith-runtime-common` is the only `modules/` module that imports `java.net.http`
 in production sources at all, and it has **no** guard: its
 `remote/RemoteActionBridge.java` legitimately calls a remote-action sidecar's catalog and execute
 endpoints — a different endpoint, not a model call. `specsource`, `skillevaluator` and the `tools` addons

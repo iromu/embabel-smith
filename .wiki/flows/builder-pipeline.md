@@ -38,17 +38,18 @@ Java, so the pipeline order is deterministic (GOAP matches the typed pre/postcon
 offline behaviour is testable. The emitted *prompts*, however, remain model-generated.
 
 That is a claim about the *stage*, not about the call count. In the product builder the stage delegates to
-whichever `AgentSpecGenerator` the build wires (`modules/builder/embabel-smith-builder/.../core/BuilderAgent.java:115-121`),
+whichever `AgentSpecGenerator` the build wires (`modules/builder/embabel-smith-builder/.../core/BuilderAgent.java:65-71`),
 and under `embabel-smith build --flow pack` that generator is a deployed pack whose own tool loop can spend several
 calls. The measurement that used to sit here — one input spending 6 validator calls "because repeats on an
 unchanged draft are not deduped" (the parity record in `docs/architecture/builder.md` §Who issues the generation call: `--flow` issues the generation call)
 — is no longer true: every tool
 body now answers an identical repeat from the first call, the validator's included
-(`eval/BuilderPackTools.java:117`, through `ToolSurface.remembered` at `tools/ToolSurface.java:141-158`,
+(`eval/BuilderPackTools.java:53`, through `ToolSurface.remembered` at `tools/ToolSurface.java:109-119`,
 bounded at 128 entries and emptied by `startRun()` so a second build in one process cannot be answered from
-the first build's files). What makes that safe rather than stale is stated where the memo lives: the
-deterministic services behind these tools are pure functions of their argument over one run
-(`tools/ToolSurface.java:45-53`). See [[embabel-smith-builder]].
+the first build's files). What makes that safe rather than stale is stated where the memo lives —
+`docs/architecture/builder.md` §Tool surface, which the class javadoc points at: the deterministic
+services behind these tools are pure functions of their argument over one run. See
+[[embabel-smith-builder]].
 
 ## The three steps
 
@@ -62,7 +63,7 @@ deterministic services behind these tools are pure functions of their argument o
    `DraftToAgentSpec`, whose `normalizeGoalOutput` repairs degenerate void/no-op/scalar goals — while
    the default `single-shot` generator asks for the whole spec in one call and never reaches the
    compiler. That mapping is also why the `embabel` technique cannot publish a multi-step pack:
-   `DraftToAgentSpec` fills `types/` from `getIntermediateTypes()` alone (`core/DraftToAgentSpec.java:39`),
+   `DraftToAgentSpec` fills `types/` from `getIntermediateTypes()` alone (`core/DraftToAgentSpec.java:31`),
    and the compiler reports a type as intermediate only when no step outputs it, so a normal multi-step
    draft arrives with undeclared step outputs and the validator blocks with one `DANGLING_TYPE_REF` per
    reference. Upstream behaviour, carried as deferred in `docs/evidence/backlog.md` §Builder — generation.
@@ -84,10 +85,12 @@ deterministic services behind these tools are pure functions of their argument o
 The three actions above are the front of the product pipeline, not all of it. What ships is the
 sequence `docs/architecture/builder.md` §Pipeline states in eight stages — generate, validate, write,
 evaluate, inspect, security scan, lifecycle stamp, publish — and `BuilderService.build` holds them in
-that order (`BuilderService.java:132-199`, one numbered comment block per stage). The ordering is a
-tested fact rather than a documentation nicety: `BuilderPipelineStages` (POC 27) lists the same eight
-ids in the same order, and `BuilderPipelineStagesTest` asserts that each stage's docs anchor — a phrase
-quoted from that page — is still present in it, so the page and the builder cannot quietly disagree.
+that order (`BuilderService.java:89-151`; the numbered stage comments the docs' account mirrors were
+condensed away by the comment-hygiene sweep, but the sequence they named is what the method holds).
+The ordering is a tested fact rather than a documentation nicety: `BuilderPipelineStages` (POC 27)
+lists the same eight ids in the same order, and `BuilderPipelineStagesTest` asserts that each stage's
+docs anchor — a phrase quoted from that page — is still present in it, so the page and the builder
+cannot quietly disagree.
 The POC's three actions are that list's first three stages; the product adds the eval/refine loop, the
 second candidate and its recommendation, the score gate, the security scan, the lifecycle stamp and the
 publish, with the skill `inspect` gate belonging to the skill target rather than to this path. The

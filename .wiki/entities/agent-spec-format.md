@@ -133,7 +133,7 @@ Three keys sit between implemented and refused: `llm`, `tools` and `export` are 
 `PromptedActionSpec` fields. The runtime stages step YAML verbatim, so all three reach the upstream
 reader and are **honored at deploy**; the writer serializes `ActionStepSpec`, so they are **dropped on
 rewrite**. The validator says precisely that, as the advisory `KEY_NOT_PRESERVED_ON_REWRITE`
-(`AgentSpecValidator.java:679`, the key sets at `:118-136`). It is a report about a pack that deploys,
+(`AgentSpecValidator.java:566`, the key sets at `:86-120`). It is a report about a pack that deploys,
 not a refusal.
 
 ### Prompt references
@@ -170,7 +170,7 @@ The file has **no representation in the parsed model**: the runtime reads it at 
 ever reaches an `AgentSpec`. The consequence is that a pack carrying it survives a deploy but not a
 save — a studio save or a builder repair rewrites the pack from the model, and `references.yml` goes
 with it, taking the references it declares. The validator states this once per pack as the advisory
-`REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` (`AgentSpecValidator.java:578-586`), and it fires on the
+`REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` (`AgentSpecValidator.java:482-490`), and it fires on the
 file being there rather than on a step using it, because the drop happens either way. The pack-level
 content hash does include the file, which is the only drift detector that can see an edit confined to
 it — see [[spec-sources]].

@@ -5,11 +5,11 @@ status: "active"
 language: "default"
 source_paths:
   - "modules/embabel-smith-studio/frontend/src/panes/ProcessWorkspace.vue"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/GenerateController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/SimulateController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/DiscoverController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/ExtractController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/SkillController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/GenerateController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/SimulateController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/DiscoverController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/extract/ExtractController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/skill/SkillController.java"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/blueprint/BlueprintLoader.java"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/SpecPromptCaller.java"
@@ -19,7 +19,7 @@ source_paths:
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/blueprint/BusinessProcessDiscovery.java"
   - "modules/builder/embabel-smith-builder/src/main/resources/prompts/business_process_discovery.jinja"
   - "examples/blueprints"
-updated_at: "2026-12-09"
+updated_at: "2026-12-11"
 ---
 
 # The studio's process workspace
@@ -31,7 +31,7 @@ re-pointed at the production cores ([[embabel-smith-builder]], [[embabel-smith-r
 
 The wizard does not own the frame it renders in: `App.vue` is the workspace shell, and this stage flow
 sits inside it with its own canvas and corner controls ([[studio-workspace-shell]]). It keeps its own
-**Download** and **import** for the pack on screen (`ProcessWorkspace.vue:891,955,1599,1655`) — those now sit
+**Download** and **import** for the pack on screen (`ProcessWorkspace.vue:891,955,1576,1625`) — those now sit
 beside the header's file cluster rather than replacing it, which is the difference a pane makes to a
 wizard that used to draw the whole page. (Its import field takes a **filesystem path** — the shell's
 toolbar Import is a different route: a browser folder pick with a preview first,
@@ -41,15 +41,15 @@ The stages: **Discover → Generate → Simulate → Publish**.
 
 ## Discover — find the processes in your documents
 
-`POST /api/discover` (`rest/DiscoverController.java:38`) runs
+`POST /api/discover` (`store/DiscoverController.java:26`) runs
 `builder/blueprint/BusinessProcessDiscovery.java` over a **docs path** or a **repo URL** (cloned) —
 the UI's third source mode, pasted **text**, is carried into Generate as a blueprint rather than
-sent to Discover (`ProcessWorkspace.vue:515-520,700`). It uses the
+sent to Discover (`ProcessWorkspace.vue:1050-1055,1465-1470`). It uses the
 `prompts/business_process_discovery.jinja` prompt and returns the business processes it found. The
 controller is **offline-safe** and records each run to the discovery history best-effort, so a
 history-write failure never fails the request. History is readable at `GET /api/store/discoveries`.
 
-`POST /api/extract` (`rest/ExtractController.java:43`,
+`POST /api/extract` (`extract/ExtractController.java:32`,
 `builder/blueprint/ProcessExtractor.java`) is the
 adjacent step: run the same discovery prompt over the documents and pull the process *detail* out as
 markdown, which is the blueprint Generate consumes. It calls the model through the builder's
@@ -59,7 +59,7 @@ and, like Generate, returns the structured `MODEL_NOT_CONFIGURED` error with no 
 
 ## Generate — documents to a GOAP flow
 
-`POST /api/generate` (`rest/GenerateController.java:44`) is **endpoint-gated**: without
+`POST /api/generate` (`store/GenerateController.java:30`) is **endpoint-gated**: without
 `OPENAI_CUSTOM_*` it returns the structured `MODEL_NOT_CONFIGURED` error rather than failing
 ([[model-endpoint]]). It reaches the model through a narrow `GenerateFn` seam, so the controller is
 offline-testable.
@@ -70,14 +70,14 @@ checks the produced flow before the UI ever renders it (`config/StudioConfigurat
 `generateFn`).
 
 **The technique selector matters.** The request carries `technique`, and the UI offers
-*Single-shot* and *Embabel NL compiler* (`ProcessWorkspace.vue:521-525`). `StudioConfiguration`
+*Single-shot* and *Embabel NL compiler* (`ProcessWorkspace.vue:1056-1059`). `StudioConfiguration`
 dispatches over the builder's `Map<GenerationTechnique, AgentSpecGenerator>`, built with
 `AgentSpecGenerators.production(ai, platform)`. The studio owns **no** generator of its own. The two
 techniques are what POC 24 measured head to head; see [[generation-approaches]].
 
 ## Simulate and Publish
 
-`POST /api/simulate` (`rest/SimulateController.java:38`, a `SimulateFn` seam) dry-runs the flow so
+`POST /api/simulate` (`store/SimulateController.java:27`, a `SimulateFn` seam) dry-runs the flow so
 you see the plan before committing it. The seam (`config/StudioConfiguration.java`) writes the pack to
 a fresh named subdirectory of a throwaway temp dir — the folder source scans immediate subdirectories —
 and runs it through the run service. One thing it does before the run that is easy to miss
@@ -93,7 +93,7 @@ the refusal. Pinned by `StudioConfigurationSimulateFnTest` and `PackSkillFilesTe
 uses ([[embabel-smith-builder]], [[spec-sources]]). Saving a pack to the durable store goes through
 `POST /api/store/packs` ([[embabel-smith-studio-storage]]).
 
-The publish panel also lists **published skills** (`rest/SkillController.java` → the builder's
+The publish panel also lists **published skills** (`skill/SkillController.java` → the builder's
 `skill/PublishedSkillHost.java`), read from the directory at `embabel-smith.studio.skills-dir` and listed only
 as name, description and script count — the flow model knows steps and a goal, so a skill is never a
 node. The two catalogs share no entries: `builder-skill-from-process` is a spec-pack manifest,

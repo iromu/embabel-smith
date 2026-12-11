@@ -3,7 +3,7 @@ title: "Embabel Smith Wiki"
 type: "index"
 status: "active"
 language: "default"
-last_commit: "57f95804e615292bc24022aaa6400764aa90f8a3"
+last_commit: "04c5c2b4839365f18fa5d99a54274a0fc573671f"
 updated_at: "2026-12-11"
 ---
 # Embabel Smith
@@ -262,7 +262,7 @@ Three entry points matter:
 | How does the build choose between a single agent and an agents-pack? | [[two-candidate-build]] · `builder/core/CandidateRecommender.java` |
 | How do I build a `SKILL.md` instead of a pack? | [[skill-output-target]] · `builder/skill/` |
 | How is a drafted skill vetted before the eval is paid for? | [[skill-output-target]] · `builder/skill/SkillInspector.java` |
-| How does a spec self-improve from its traces? | [[embabel-smith-builder]] · `builder/improve/` · control surface in [[embabel-smith-studio-web]] (`studio/loop/`) |
+| How does a spec self-improve from its traces? | [[embabel-smith-builder]] · `builder/improve/` · control surface in [[embabel-smith-studio-web]] (`studio/improve/`) |
 | How is the studio exposed as a web product (REST + UI + loop control)? | [[embabel-smith-studio-web]] |
 | How does the studio store packs/traces in Postgres (hot-swap + pluggable traces)? | [[embabel-smith-studio-storage]] |
 | How do I author a process from business documents in the studio? | [[studio-process-workspace]] · `examples/blueprints/` |
@@ -326,6 +326,7 @@ the rest was found clean, and a held checkpoint is why a full ingest is owed.
 
 | Date | Pass | Scope | `last_commit` |
 | --- | --- | --- | --- |
+| 2026-12-11 | Full | 1146 files changed since `57f9580`: 1011 renames (951 R100, 60 non-R100), 46 modified, 81 added, 8 deleted. The repo restructure wave moved `prod/` → `modules/` with nested aggregators (`builder/`, `runtime/`), renamed runtime-common, and split docs into task-oriented folders. This pass verified all java/ts-file line citations across ~20+ pages against HEAD and corrected stale package-path references: controllers cited under `rest/` actually live in functional packages (`store/`, `extract/`, `compose/`, `status/`, `source/`, `run/`, `remote/`, `skill/`, `build/`, `retrieve/`). Comment-hygiene sweeps condensed javadoc blocks shifting many declarations upward; formatter auto-apply re-wrapped long comment lines. Fixed usePackFiles.ts function lines, upload.ts, client.ts, SpaWebConfig.java, LoopPublishPolicy.java, ValidationToolGroup.java, BuildCommand.java, PackSkills twin block, stageDescription brief assembly. All edits applied cleanly after reading files first | advanced to `04c5c2b4` |
 | 2026-12-11 | Full | The checkpoint `316d464` is off-lineage (it sits on `poc/iteration-5_backup`), so a whole-corpus verification rather than an incremental diff. The package rename (`com.embabel.smith` → `org.iromu.embabel.smith`) had already reconciled the pages' source paths and inline citations at `244cd244`; this pass closed the content coverage — three images and five compose services, the manual-only binary/docker workflows with wiki-pages as the fourth workflow, the `exports`/`run-tui`/`run-cli` targets, dependabot and its runtime-tui gap, the ArchUnit invariant and golden-fixture gates, the a2ui default-source correction and the runtime seam invariants — and added the TUI surface page. Every page's `source_paths` resolve at HEAD; the only broken links are dated ingest-log entries naming pre-rename pages, left as history | advanced to `57f9580` |
 | 2026-12-09 | Verification | Two commits since `9034a22`: the Test→IT split and the live Maven profile — its wiki half landed inside that commit, 18 pages — then the three deferred `modules.md` corrections. Corpus verified against both: zero stale test citations, no stale counts or attributions, Makefile and pom agree with the pages' new wording, lint clean after a non-vacuity injection | advanced to `316d464` |
 | 2026-12-09 | Full | 100 files, 25 commits since `aa3d77e` (the true content baseline — the saved checkpoint `152d1c5` is off-lineage), six areas: A2UI surface, shared skill-scripts module, studio import preview, decker example + guides, evidence docs, architecture docs. 21 pages corrected, 1 added | advanced to `9034a22` |

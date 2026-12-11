@@ -68,7 +68,7 @@ path: pointing `process-aot` at `target/classes` **deletes the module's compiled
 `prepare-package` execution, `pack-specs-beside-binary`, is described below. Then
 `native-image` runs `compile-no-fork` at `package` with `imageName` `embabel-smith`.
 
-`make native` is `package -Pnative -DskipTests -pl :embabel-smith-builder -am` (`Makefile:120-121`);
+`make native` is `package -Pnative -DskipTests -pl :embabel-smith-builder -am` (`Makefile:125-126`);
 `scripts/native.sh` is that same call behind an sdkman selection that prefers the **25.0.2** patch the CI
 workflow pins (`GRAAL_VERSION` overrides it) and falls back to the rolling `25-graalce` with a printed
 warning when that candidate is not installed locally — asking sdkman for a version it does not have would

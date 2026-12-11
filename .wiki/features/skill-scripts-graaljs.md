@@ -80,20 +80,20 @@ tool list: `[activate, listResources, readResource]` becomes
 basename joined **without sanitizing either** — so a hyphenated skill gives
 `cold-store-goods-receipt_check-temperature`, at the listing — on a reference-carrying call the reference's
 own sanitized name sits in front of that whole join, which [[skill-output-target]] keeps
-(`publish/PublishedSkillScriptToolSurfaceTest.java:73`).
+(`publish/PublishedSkillScriptToolSurfaceTest.java:35`).
 
 ## Why in-JVM is the point
 
 Because the engine is a library rather than a subprocess, the host can enforce things a spawned
 interpreter will not: `HostAccess.EXPLICIT` and no host-class lookup
-(`skill/script/GraalJsSkillScriptExecutionEngine.java:287-288`), no IO, no environment, no threads,
-no native access, no child processes (`:287-293`) — plus a statement budget, a wall-clock watchdog, and
-capped output. Defaults (`:93-108`): `DEFAULT_TIMEOUT_MILLIS` 5 000 ms, `DEFAULT_STATEMENT_LIMIT`
+(`skill/script/GraalJsSkillScriptExecutionEngine.java:224-225`), no IO, no environment, no threads,
+no native access, no child processes (`:222-231`) — plus a statement budget, a wall-clock watchdog, and
+capped output. Defaults (`:51-70`): `DEFAULT_TIMEOUT_MILLIS` 5 000 ms, `DEFAULT_STATEMENT_LIMIT`
 25 000 000 statements, `DEFAULT_MAX_OUTPUT_CHARS` 100 000 chars, `DEFAULT_MAX_SCRIPT_BYTES` 512 000
 (512 KB). Those four are **unchanged from the POC**
-  (`poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/GraalJsSkillScriptExecutionEngine.java:64-75`
+  (`poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/GraalJsSkillScriptExecutionEngine.java:46-57`
 — the port moved the citation, not the number), as are the engine's identity `NAME = "graaljs-in-jvm"`
-(`:90`) and `SUPPORTED = {JAVASCRIPT}` (`:166`).
+(`:52`) and `SUPPORTED = {JAVASCRIPT}` (`:121`).
 
 **The one capability the engine can add back is `fetch`, and it is sandboxed.** A non-empty
 allowed-domain list installs a guest-side `fetch` (`FETCH_PROLOGUE`) whose requests are serialised to
@@ -115,7 +115,7 @@ global, budget by budget — is [[skill-script-javascript]]'s, and this page doe
 
 ## The gate, and who installs it in the product
 
-Nothing installs the engine implicitly. The builder's `skill/script/SkillScriptEngineConfiguration.java:47-48`
+Nothing installs the engine implicitly. The builder's `skill/script/SkillScriptEngineConfiguration.java:28`
 publishes it as a `SkillScriptExecutionEngine` bean under
 `@ConditionalOnProperty(name = "embabel-smith.builder.skill-scripts.enabled", havingValue = "true")` with **no
 `matchIfMissing`**: unset means absent, which is Embabel's default engine claiming no language. The reason
@@ -130,8 +130,8 @@ selects a script engine with `embabel-smith.tools.scripts.engine`
 rather than through `@ConditionalOnProperty` — a native image would freeze a condition at whatever the
 build saw, which would end the switch. Unset is `none`; the other four values are `process`, `docker`
 and `podman` — the three engines `embabel-agent-skills` ships — plus **`graaljs`, which installs this
-very engine** (`ScriptEngineConfig.graaljsEngine`, `:268`), confined to the run root like the others and
-given its fetch allowlist from `embabel-smith.tools.scripts.fetch-domains` (`:89`, comma-separated, unset means
+very engine** (`ScriptEngineConfig.graaljsEngine`, `:195`), confined to the run root like the others and
+given its fetch allowlist from `embabel-smith.tools.scripts.fetch-domains` (`:78`, comma-separated, unset means
 no `fetch`). A value that is none of the five is refused at start-up rather than read as `none`, because
 the isolation is the reason a container choice was made. So the in-JVM GraalJS engine runs JavaScript
 inside a *build* (and inside `cli/SkillRunCommand`), and a served run runs it in the runtime's own JVM
@@ -140,21 +140,21 @@ reads `process`, and nowhere when it reads nothing ([[skill-script-javascript]],
 
 All four executable choices are confined, and to a single root: `embabel-smith.tools.coding.root`, the property
 the file tools take their root from, read as a key rather than a bound field
-(`ScriptEngineConfig.java:75`, resolved at `:290-292`, handed to each engine at `:241` and `:268`), so a
+(`ScriptEngineConfig.java:64`, resolved at `:211-215`, handed to each engine at `:105-108` and `:165`), so a
 script reaches no further than the files a run can already open. Every served script call is also
 written down: the boot hands out the engine it chose wrapped in `RecordingScriptExecutionEngine`
-(`:128`), which appends a `ScriptCallLog.Call(skill, callable, engine, status, elapsedMs)` per call
-(the record at `core/ScriptCallLog.java:88`, written from
-`core/RecordingScriptExecutionEngine.java:107`). The no-op engine is the one value left unwrapped — it
+(`:120-123`), which appends a `ScriptCallLog.Call(skill, callable, engine, status, elapsedMs)` per call
+(the record at `core/ScriptCallLog.java:59`, written from
+`core/RecordingScriptExecutionEngine.java:83`). The no-op engine is the one value left unwrapped — it
 claims no language, so there is no call to record. What one call may hand back is bounded by
-`embabel-smith.tools.scripts.output-cap` (`:82`), whose default of 16 000 characters is unchanged; zero or less
+`embabel-smith.tools.scripts.output-cap` (`:71`), whose default of 16 000 characters is unchanged; zero or less
 leaves output uncapped, which is Embabel's own behaviour and is said rather than implied.
 
 Four call sites in `modules/` main install it, across two modules and different folders. The builder's two:
-`skill/SkillScriptHost.java:90-91` writes the skill *under
+`skill/SkillScriptHost.java:48-49` writes the skill *under
 build* out as an Agent Skill folder under a temporary directory and hands back a `Skills` built with
 `withLocalSkills(root().toString())` then `withScriptExecutionEngine(engine)`;
-`skill/EvalRunner.java:116-118` attaches
+`skill/EvalRunner.java:95` attaches
 that reference to the **with-skill arm only**, which is why the two arms are still one prompt substitution
 each with the switch off — the default — and why the lift numbers taken with it off still mean what they
 measured. The scratch folder is registered for removal at JVM exit rather than deleted when the call ends
@@ -166,12 +166,12 @@ offering no script tool at all.
 **A published folder now has a host.** The builder's other call site: `skill/PublishedSkillHost` takes a
 directory as `publish` wrote it, loads it through Embabel's own `Skills.withLocalSkills(root)`, and
 attaches the engine only when one was
-handed in (`skill/PublishedSkillHost.java:104`); `cli/SkillRunCommand --skill-dir` is the route that hands the
+handed in (`skill/PublishedSkillHost.java:74`); `cli/SkillRunCommand --skill-dir` is the route that hands the
 resulting tools to a model call. The runtime's two attach it over **a pack's own skill folders** —
-`core/PackSkills` (`PackSkills.java:194`, over a definition's `skills/` and its parent's shared `skills/`)
-and `core/PackReferences` (`PackReferences.java:367`, for a `skills`-kind declaration pointing outside
+`core/PackSkills` (`PackSkills.java:149`, over a definition's `skills/` and its parent's shared `skills/`)
+and `core/PackReferences` (`PackReferences.java:280`, for a `skills`-kind declaration pointing outside
 those two folders) — and only when the boot selected an engine. With one selected, `PackSkills` also
-builds a scriptless twin of every container under the platform's no-op engine (`PackSkills.java:214-220`),
+builds a scriptless twin of every container under the platform's no-op engine (`PackSkills.java:174-176`),
 the only way this version of `Skills` offers a skill without offering its scripts while keeping the
 reference name — and so the wire prefix — unchanged. Neither runtime route reads a folder `publish`
 wrote. `a2a/SpecSourceSkills` (now in `modules/runtime/embabel-smith-runtime-a2a`) still publishes
@@ -193,7 +193,7 @@ the host, which is what `skill/PublishedSkillHostTest` pins.
 
 The pin now lives where the engine lives: `modules/builder/embabel-smith-skill-scripts/pom.xml:29` sets
 `graalvm.polyglot.version` to **25.0.2**, the builder's pom (`:34`) and the runtime's pom (`:30`) each
-restate the same value, and the root `pom.xml:38` keeps `graalvm.version` at 25.4.4.1.1. That is not
+restate the same value, and the root `pom.xml:41` keeps `graalvm.version` at 25.4.4.1.1. That is not
 drift: at 25.4.4.1.1 the native-image build dies inside `TruffleBaseFeature` with a `NoSuchMethodError`,
 because the distributions this repo builds the shipped artifacts with — `scripts/native.sh` on sdkman
 25-graalce, `.github/workflows/binary.yml` on `GRAAL_VERSION` 25.0.2 — are both on the 25.0.x line,

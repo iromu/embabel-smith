@@ -128,8 +128,8 @@ enforcement that actually bites is the engine's — host access denied, files co
 statement and time limits enforced. The engine sits behind `embabel-smith.builder.skill-scripts.enabled`, and the
 property really does default it off: the bean is `@ConditionalOnProperty(name = ENABLED_PROPERTY,
 havingValue = "true")` with no `matchIfMissing`
-(`modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java:47-48`).
-Why it is a switch and not a default is that class's own argument (`:18-27`): Embabel offers a skill's
+(`modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java:28`).
+Why it is a switch and not a default is that class's own argument (`:15-16`): Embabel offers a skill's
 script as a tool only when an engine claiming that script's language is installed, and its default engine
 claims nothing, so installing one *adds* tools to a build — a script that was inert text a run ago becomes
 callable. That changes what a build can reach, and the repo's rule for that is somebody's explicit
@@ -144,14 +144,14 @@ the runtime has two of its own over a pack's folders ([[skill-scripts-graaljs]])
 of this seam. The build-internal one is
 `skill/SkillScriptHost.skillsFor`, which writes the skill *under build* out as an Agent Skill folder and
 attaches the engine
-(`modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java:90-91`),
-reached from `cli/BuildCommand.java:270`; `skill/EvalRunner.java:116-118` hands that reference to the
+(`modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java:48-49`),
+reached from `cli/BuildCommand.java:188`; `skill/EvalRunner.java:95` hands that reference to the
 with-skill arm (`docs/architecture/builder.md:382-385`). The reader-side one is `skill/PublishedSkillHost`, which
 points the same `withLocalSkills` at the directory `publish` wrote — the real folder, not a re-derived copy
 of it — and installs the engine only when the launcher's bean provider offered one, at
-`skill/PublishedSkillHost.java:104`; `cli/SkillRunCommand` (`embabel-smith skill-run --skill-dir <dir>
+`skill/PublishedSkillHost.java:74`; `cli/SkillRunCommand` (`embabel-smith skill-run --skill-dir <dir>
 <request>`) is the route that attaches it to a model call. Both subcommands take the engine from the *one*
-lookup at `EmbabelSmithBuilderApplication.java:57` (`scriptEngine`, `:81-83`), so what
+lookup at `EmbabelSmithBuilderApplication.java:47` (`scriptEngine`, `:66-68`), so what
 `EmbabelSmithBuilderScriptEngineWiringTest` guards is the pair rather than the bean: with the property unset that
 path constructs no engine and offers no script tool, with it set exactly one script tool appears — the name
 it appears under, and the prefix a reference-carrying call puts in front of it, are
@@ -165,7 +165,7 @@ script is still a file nothing executes — the half of the old sentence that ho
 One tier statement did move, and it is the scanner's, not the runtime's.
 `security/AgentSpecSecurityScanner.scanSkill` reported `T1_COMMUNITY` for every skill, executable or not,
 and now reports `T3_PARTNER` for one that ships JavaScript, with the scriptless skill the case that still
-reads `T1_COMMUNITY` (`security/AgentSpecSecurityScanner.java:199,221`). That is a report about what a
+reads `T1_COMMUNITY` (`security/AgentSpecSecurityScanner.java:132,151-153`). That is a report about what a
 folder contains rather than a gate on what runs: a trust tier is a set of tool-group role names, a script
 declares no role, so neither host consults a tier on the way to executing a script, and the test that holds
 that is a type check with the scan report as its control case. The allowlists are unchanged, so every

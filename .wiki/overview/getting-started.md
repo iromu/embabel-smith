@@ -52,7 +52,7 @@ knowing are `test`, `test-module`, `lint`, and `module`. **CI runs those targets
 differ from the bare command in that they interpolate `$(POC_FLAG)` and, for `test`, source
 `~/.config/env/llm.env` first. One more target is worth knowing before you go looking for it:
 `make native` builds the builder's native `embabel-smith` binary into
-`modules/builder/embabel-smith-builder/target/embabel-smith` (`Makefile:103-104`), and needs a GraalVM JDK with
+`modules/builder/embabel-smith-builder/target/embabel-smith` (`Makefile:125-126`), and needs a GraalVM JDK with
 `native-image` on `PATH` — `scripts/native.sh` is the sdkman variant, which prefers the **25.0.2** patch
 CI pins and warns when it falls back to a rolling candidate. The same build puts a `specs/` folder beside
 the binary, at `modules/builder/embabel-smith-builder/target/specs`: an image carries its resources as a flat named
@@ -70,7 +70,7 @@ group together (`mvn -Plive verify` — live tests are failsafe `*IT`s, so `test
 them). An IDE launch that did not inherit your shell environment will skip them silently instead
 ([[model-endpoint]]). For one module:
 `make test-module MODULE=modules/embabel-smith-studio` — that target passes `$(POC_FLAG)`, and a `poc/...`
-`MODULE` value switches the profile on by itself (`Makefile:12`), so
+`MODULE` value switches the profile on by itself (`Makefile:17`), so
 `make test-module MODULE=poc/poc-1-no-code-runtime` needs no `POC=1`.
 
 Before your first commit, run `make setup` once — it installs the pre-commit hooks (gitleaks,

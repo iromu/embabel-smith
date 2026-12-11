@@ -31,7 +31,7 @@ presented by the unmodified official A2UI renderers. The runtime stays **surface
 browser-facing endpoint of its own, and every browser-facing endpoint lives in this module (the module
 pom's own description says so, and `docs/architecture/runtime.md` §A2UI surface is the durable
 statement). The A2A surface is JSON-RPC for programs ([[a2a-endpoint]]); this is the surface for a
-person, and it rides the same engine: the module depends on `embabel-smith-runtime` and runs the
+person, and it rides the same engine: the module depends on `embabel-smith-runtime-common` and runs the
 engine in-process, so the page and its run request are same-origin and need no cross-origin grant
 and no second service.
 
@@ -81,7 +81,9 @@ wiring from declaration to rendered flow is one link long:
    pack-specific branch. The flow name selects one of the fixed patterns; a null declaration selects
    the surface's own default, `detail`. The pack's data enters only
    through the data model, never through the component graph. Rendering adds no cost beyond the run
-   it renders, and one run rendered twice presents byte-identical messages.
+   it renders, and one run rendered twice presents byte-identical messages — which
+   `A2uiEmitterTest` pins by comparing each rendering whole against a golden JSON under
+   `src/test/resources/golden/`, the determinism claim included.
 
 `agent-specs/topic-brief` is the catalog's one declaring pack: its `a2ui.yml` declares the `detail`
 flow (`agent-specs/topic-brief/a2ui.yml`). `DeclaringPackSharesTheSurfacePathIT` walks it through the
@@ -94,7 +96,10 @@ one.
 `GET /api/goals` answers with the goals **this deployment would accept**, filtered by the same
 per-pack checks a run applies: the lifecycle exclusion `RuntimeCore.ingest` makes before a pack is
 ever read, and the tier predicate on declared tool groups. The page therefore cannot offer a goal
-whose run the module would refuse (`SurfaceOffersOnlyWhatARunWouldAcceptTest`). The source is
+whose run the module would refuse (`SurfaceOffersOnlyWhatARunWouldAcceptTest`, and
+`OfferingAgreementTest` diffs the offering against the canonical `OfferingContract` library in
+`embabel-smith-common`'s test-jar at both tiers, so this surface cannot drift into disagreeing with
+[[cli-surface]]). The source is
 resolved lazily on the first call — not in the constructor, or an unreachable source at startup would
 fail a boot that has nothing to do with it, and not per request, or a `git:` source would re-clone on
 every page load — and only a successful read is cached, so a source that arrives later is offered.

@@ -8,12 +8,12 @@ source_paths:
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
   - "modules/embabel-smith-studio/README.md"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/StatusController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/status/StatusController.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
   - "docs/architecture/builder.md"
   - "poc/poc-1-no-code-runtime/src/main/resources/application.yml"
   - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/NoCodeRuntime.java"
-updated_at: "2026-12-03"
+updated_at: "2026-12-11"
 ---
 
 # Model endpoint and endpoint-gating

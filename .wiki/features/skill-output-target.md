@@ -36,7 +36,7 @@ source_paths:
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
   - "modules/builder/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHostModelCallIT.java"
   - "docs/concepts/skill-scripts.md"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/BuildController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/build/BuildController.java"
   - "modules/builder/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/SkillInspectorTest.java"
   - "modules/builder/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/SkillInspectionGateTest.java"
   - "modules/builder/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/publish/PublishedSkillScriptToolSurfaceTest.java"
@@ -44,7 +44,7 @@ source_paths:
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
   - "docs/guides/build-a-pack.md"
-updated_at: "2026-12-09"
+updated_at: "2026-12-11"
 ---
 
 # The skill output target (`--target skill`)
@@ -78,7 +78,7 @@ exception to that split: shared code reads it **before** the target dispatch, so
 (`cli/BuildCommand.java#call`, ahead of the `BuildTarget.SKILL` dispatch in the same method). `--flow` itself reaches
 `BuildOptions` on neither path — the flow is a `BuildCommand` field, not an option the pipeline sees —
 so on this target it is accepted and ignored: no pack sits behind a skill build ([[embabel-smith-builder]]). The studio's Author pane cannot select this target —
-`rest/BuildController.java` hardcodes `BuildTarget.AGENT_SPEC`. Endpoint as usual ([[model-endpoint]]).
+`build/BuildController.java` hardcodes `BuildTarget.AGENT_SPEC`. Endpoint as usual ([[model-endpoint]]).
 
 ## Pipeline
 
@@ -100,20 +100,20 @@ so on this target it is accepted and ignored: no pack sits behind a skill build 
 5. **Run both arms** (`EvalRunner`) — each scenario twice through one `SpecPromptCaller`: skill text
    spliced into `agent_with_skill.jinja` at `{skill}`, versus plain `agent_baseline.jinja`. With the script
    engine installed the with-skill call additionally carries a `Skills` reference built from the skill by
-   `skill/SkillScriptHost` (`skill/EvalRunner.java:116-118`) — see *The lift gate*.
+   `skill/SkillScriptHost` (`skill/EvalRunner.java:95`, built at `:115-123`) — see *The lift gate*.
 6. **Grade and compare** (`SkillGrader`, `Benchmark`) — an LLM judge returns
    `{expectations:[{text,passed,evidence}]}`; pass rate is expectations passed / graded, per arm;
    `lift = with − without`.
 7. **Security → references → lifecycle → publish** — `AgentSpecSecurityScanner.scanSkill(skillName, texts,
    scriptsByPath)` over **both** model-authored documents the skill publishes — `SKILL.md` *and* the
-   rendered `evals.json` — plus every script source (`skill/SkillBuilderService.java:281`); the text-only
+   rendered `evals.json` — plus every script source (`skill/SkillBuilderService.java:207`); the text-only
    `scanText` is what the pack paths still call. A script is scanned as code rather than as text, so one
    reaching for the host, the network or a path above its own folder blocks the build, and a scriptless
    skill scans to the report the text-only call produced (the generated `lifecycle.yml` is not scanned)
    ([[spec-security-scanning]]). Beside it a second static gate, new with scripts:
    `skill/SkillFileReferences.missing(skill)` compares the paths the body itself claims against the files
    the publisher is about to write and blocks with `SkillBuildResult.blocked("references", …)`
-   (`skill/SkillBuilderService.java:301`). It asks Embabel's own `InstructionFileReferenceExtractor`, the
+   (`skill/SkillBuilderService.java:221-229`). It asks Embabel's own `InstructionFileReferenceExtractor`, the
    object the reader's loader validates with, so markdown link targets count and paths inside fenced code
    blocks do not — a body that *teaches* a path is not a body that claims one. It exists because the
    reader's alternative is silent: `DefaultDirectorySkillDefinitionLoader.validateFileReferences` drops the
@@ -202,9 +202,9 @@ skill.
 
 A published skill folder is no longer three files. `<out>/<name>/` still carries `SKILL.md`, `evals.json`
 and `lifecycle.yml`, and a scripted skill also writes `scripts/<name>.js` beside them
-(`publish/SkillPublishable.java:25,59-68`); a scriptless skill writes exactly the tree it always wrote. The
+(`publish/SkillPublishable.java:46,49-54`); a scriptless skill writes exactly the tree it always wrote. The
 content hash is SHA-256 over `SKILL.md`, `evals.json` **and the source of every script, in path order**
-(`skill/SkillContentHash.java:21-22,32-43`), so a scriptless skill's digest is the string it was before
+(`skill/SkillContentHash.java:23-28`), so a scriptless skill's digest is the string it was before
 scripts existed and a script that drifted from the procedure written beside it is precisely the drift the
 hash exists to catch. Scripts are not only generator output: the builder's own jar ships one scripted skill,
 `src/main/resources/skills/skill-card-generator/`, whose three `.js` files were ported off Python precisely so
@@ -215,13 +215,13 @@ What the model is asked to write is on the mutable side of the prompt split, and
 `prompts/generate_skill.jinja:32-57` tells it to "write a script instead of describing the arithmetic" — one
 small script per computed step, none when the responsibility is all judgement, no `fetch`, no XHR, no
 sockets — and adds a `scripts: [{path, content}]` member to the JSON contract (`:56`).
-`skill/SkillGenerator.java:105-120` parses that list, skipping a blank `content` and deduplicating by path,
-and `skill/SkillScript.java:40,60` reduces a declared path to its basename and re-places it under
+`skill/SkillGenerator.java:69-90` parses that list, skipping a blank `content` and deduplicating by path,
+and `skill/SkillScript.java:30,40` reduces a declared path to its basename and re-places it under
 `scripts/`, so nothing the model names can land outside the folder.
 
 **The script's tool name is not sanitized.** Embabel joins the skill name and the script's basename
 verbatim, so a hyphenated skill's script tool is `cold-store-goods-receipt_check-temperature` at the
-listing (`publish/PublishedSkillScriptToolSurfaceTest.java:73`, `skill/PublishedSkillHostTest`). That is
+listing (`publish/PublishedSkillScriptToolSurfaceTest.java:35`, `skill/PublishedSkillHostTest`). That is
 the tool's *own* name, not the name a model is offered: a reference-carrying call puts the reference's
 sanitized name in front of it, so what reaches the wire is
 `embabel_smith_published_skills_cold-store-goods-receipt_check-temperature` —

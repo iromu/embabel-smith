@@ -21,8 +21,9 @@ the checks mean and [[validate-before-write]] for why the builder depends on it.
 
 ## What it checks
 
-`validate(Path)` runs nine check groups — the list is the class javadoc
-(`AgentSpecValidator.java:38-66`):
+`validate(Path)` runs nine check groups — the sequence is the method body itself
+(`AgentSpecValidator.java:163-184`; the class javadoc was condensed to one line by the
+comment-hygiene sweep, but the checks it named are what the two `validate` overloads hold):
 
 1. **Layout** — `manifest.yml`, `goal.yml`, a non-empty `steps/`, and a `types/` directory.
 2. **Skill folders** — an optional `skills/`, each entry a folder carrying `SKILL.md`.
@@ -41,9 +42,9 @@ the checks mean and [[validate-before-write]] for why the builder depends on it.
 ## Severity: what blocks and what only reports
 
 A `ValidationIssue` is a 4-component record `(code, message, location, severity)`
-(`ValidationIssue.java:21-38`); `Severity` is `ERROR` or `ADVISORY`, defaulting to `ERROR`.
+(`ValidationIssue.java:13-30`); `Severity` is `ERROR` or `ADVISORY`, defaulting to `ERROR`.
 `ValidationResult.isValid()` is the **absence of errors**, not the absence of findings
-(`ValidationResult.java:16,33-35`), with `errors()` and `advisories()` at `:45-57`. An advisory does
+(`ValidationResult.java:15,25-27`), with `errors()` and `advisories()` at `:37-47`. An advisory does
 not block a build: the pack deploys unchanged and the statement is there for a reader asking why
 something did not happen.
 
@@ -92,7 +93,7 @@ the A2UI surface renders — [[a2ui-surface]]; the format's statement is
 beyond the code list:
 
 - **The accepted flow set is the set the surface renders.** `PRESENTATION_FLOWS`
-  (`AgentSpecValidator.java:157`) is `{detail, list, compare, form, timeline}` — a pack naming a
+  (`AgentSpecValidator.java:125`) is `{detail, list, compare, form, timeline}` — a pack naming a
   flow the emitter does not render is refused at validation instead of deploying into a run-time
   failure. The set is centrally owned: a pack names one and never defines one.
 - **`a2ui.yml` is read as written for the unknown-key check.** The databind layer drops an unknown
@@ -120,7 +121,7 @@ durable statement is `docs/reference/spec-format.md` §Validation.
 
 Wherever a type is resolved — a step's input/output, a goal's output, a presentation binding — the
 validator accepts the **short name** as well as the fully-qualified one: `resolves()`
-(`AgentSpecValidator.java:843`, with `shortName()` at `:935`) matches a declared type by its
+(`AgentSpecValidator.java:716`, with `shortName()` at `:808`) matches a declared type by its
 simple name, so a binding or step written `TopicBrief` resolves the pack's declared `TopicBrief`,
 and the two spellings of a framework type — `UserInput` and
 `com.embabel.agent.domain.io.UserInput` — are the same framework type. A pack that names its entry

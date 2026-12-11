@@ -33,7 +33,7 @@ Both are driven by `GenerationComparisonApp` over the blueprints in `examples/bl
 modes — `flat` (one agent) and `multi` (a decomposed team) — and the report lands in
 `results/comparison.md`. The directory now holds six corpora (Aurora, Sentinel, TradingAgents,
 agentic-software-factory, deer-flow, `user-guide-validator`); the committed run covers the first three,
-which are the `cmp.blueprints` default (`GenerationComparisonApp.java:65`).
+which are the `cmp.blueprints` default (`GenerationComparisonApp.java:57`).
 
 ## What each side actually does
 
@@ -42,7 +42,7 @@ model's output into the POC-local `ProcessSpec` (process name + its agents). Bec
 the whole process at once, it is *able* to make sibling agents agree on shared type names.
 
 **embabel** calls `DefaultNaturalLanguageCompiler` (`com.embabel.agent.spec.compile`, built with
-`LlmOptions.withDefaultLlm()` and a `StepSpecContext` from the platform, `EmbabelGenerator.java:95-97`)
+`LlmOptions.withDefaultLlm()` and a `StepSpecContext` from the platform, `EmbabelGenerator.java:94-97`)
 once per agent, and `CompilationResultToAgentSpec` maps each `AgentCompilationResult` back into the
 project's own `AgentSpec` ([[agent-spec-model]]). The compiler never sees the sibling agents.
 

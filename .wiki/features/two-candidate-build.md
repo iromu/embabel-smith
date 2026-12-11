@@ -31,7 +31,7 @@ validator already vouched for. See [[embabel-smith-builder]] for the pipeline th
 
 Nothing selects the multi-agent shape. `core/BuildTarget` declares `AGENT_SPEC` and `SKILL` and nothing
 else, so `--target process` is a usage error; and `BuilderService.build` generates the second candidate
-on every `agent-spec` build whatever the caller asked for (`BuilderService.java:149-151`). That is a
+on every `agent-spec` build whatever the caller asked for (`BuilderService.java:106`). That is a
 second set of model calls per build, and it is not surfaced in `--help`: the agents-pack is a candidate
 the recommendation may pick, never a target, which is why `docs/architecture/builder.md` files it under
 *Agents-pack output — not a target* rather than beside the two targets.
@@ -43,11 +43,11 @@ both scores exist with `process.score() > single.score()`. Strictly greater: a t
 single agent, as does an invalid pack or a missing candidate.
 
 The word `process` in that signature is the method's **own parameter name**
-(`core/CandidateRecommender.java:31`) and nothing user-facing prints it — the rename to *agents-pack*
+(`core/CandidateRecommender.java:13`) and nothing user-facing prints it — the rename to *agents-pack*
 did not miss it. What a reader sees comes from elsewhere: `CandidateShape.MULTI_AGENT` carries the
-label `"agents-pack"` (`core/CandidateShape.java:20`), `Recommendation`'s fields are `agentsPack` and
-`agentsPackNote` (`core/Recommendation.java:22`), and the failure note reads "the agents-pack
-'<name>' did not validate" (`core/CandidateRecommender.java:53`). `Recommendation` keeps all three
+label `"agents-pack"` (`core/CandidateShape.java:14`), `Recommendation`'s fields are `agentsPack` and
+`agentsPackNote` (`core/Recommendation.java:8`), and the failure note reads "the agents-pack
+'<name>' did not validate" (`core/CandidateRecommender.java:28`). `Recommendation` keeps all three
 candidates (chosen, single, agentsPack) plus the note, because the rejected candidate is the evidence
 that the choice was made rather than assumed.
 
@@ -85,7 +85,7 @@ directory ingests the multi-pack world the runtime composes ([[spec-sources]]).
 
 The report carries the decision: `candidate:` is the recommendation's `reason()` (scores plus the
 note, if any), and `candidates:` lists both scores as `candidates:  single X, agents-pack Y`
-(`BuildResult.java:99-104`), with `not scored` for a candidate that never got a model call.
+(`BuildResult.java:71-75`), with `not scored` (`:129`) for a candidate that never got a model call.
 
 ## Known residual
 

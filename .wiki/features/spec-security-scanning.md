@@ -50,21 +50,21 @@ with two criticals. Eleven offline tests pin every rule.
 
 This scanner vets documents. The prod scanner vets one artifact this POC never saw: the JavaScript a skill
 publishes. `security/AgentSpecSecurityScanner.scanSkill(name, texts, scriptsByPath)`
-(`modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java:194`)
-takes the scripts keyed by the path each publishes to, iterates them through a `TreeMap` (`:196`) so two
+(`modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java:135`)
+takes the scripts keyed by the path each publishes to, iterates them through a `TreeMap` (`:137`) so two
 identical builds print the same report, and reads each as code rather than as text. Three CRITICAL codes
 carry it — `SCRIPT_HOST_ACCESS`, `SCRIPT_NETWORK`, `SCRIPT_PATH_ESCAPE`
-(`modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/Finding.java:49,56,63`) —
+(`modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/Finding.java:38,45,52`) —
 fired by marker lists for the module loader and host namespaces (`java.type(`, `require(`, `child_process`,
 `globalthis.`, `eval(`), for network APIs (`fetch(`, `xmlhttprequest`, `websocket`, `http.request`) and
-for the parent-directory path (`../`) (`AgentSpecSecurityScanner.java:79-91`), emitted per script inside
-`scriptFindings` (`:307-312`) with the evidence naming the file and the marker that hit (`:333`). Matching
+for the parent-directory path (`../`) (`AgentSpecSecurityScanner.java:42-65`), emitted per script inside
+`scriptFindings` (`:235-244`) with the evidence naming the file and the marker that hit (`:253`). Matching
 there is lowercased
 but deliberately *not* normalized the way prompt text is, on the ground that these are API names: an
 obfuscated `f e t c h` is not a call the engine can make either.
 
-The call site is `skill/SkillBuilderService.java:281`, at stage 7 of the skill build — after the two eval
-arms and the lift between them (`:238`) and before the lifecycle stamp and the publish (`:312`, `:316`) —
+The call site is `skill/SkillBuilderService.java:207`, at stage 7 of the skill build — after the two eval
+arms and the lift between them (`:197`) and before the lifecycle stamp and the publish (`:233`, `:237`) —
 so a script reaching for the host, for the network, or for a path above the skill's own folder blocks the
 build inside the builder rather than being discovered by the reader's runtime
 (`docs/architecture/builder.md:362-366,373-377`). A scriptless skill scans to exactly the report the text-only call

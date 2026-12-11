@@ -36,7 +36,7 @@ four modules and has since grown to **eight**. The POCs are not deleted; they ar
 
 Product modules **copy and generalize** proven POC logic; they must never depend on a `poc-*`
 artifact. This is enforced live by a Maven enforcer `bannedDependencies` rule in `modules/pom.xml`
-(execution `ban-poc-dependencies`, excluding `org.iromu.embabel.smith:poc-*` — `modules/pom.xml:47`),
+(execution `ban-poc-dependencies`, excluding `org.iromu.embabel.smith:poc-*` — `modules/pom.xml:48`),
 inherited by every child. A product module that imports a POC fails the build. The POCs keep working
 exactly as before; the product is a clean re-derivation of their logic against `embabel-smith-common` (the
 format owner) and Embabel directly.
@@ -144,8 +144,8 @@ Embabel's `Ai`, deleting the hand-rolled OpenAI-compatible callers the POC-era c
 `modules/`. The rule is now stated in
 [`docs/architecture/model-layer.md`](../../docs/architecture/model-layer.md)
 ("Every model call under `modules/` goes through Embabel's `Ai` layer"), enforced by two
-`NoDirectModelRequestTest` guards — one in the builder, one in the studio, each module pinning its own
-copy. See [[model-calls-go-through-ai]].
+ArchUnit rules — `BuilderArchitectureTest` and `StudioArchitectureTest`, each module pinning its own
+bytecode check over its production classes. See [[model-calls-go-through-ai]].
 
 ## What the contract looks like now
 

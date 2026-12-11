@@ -41,7 +41,8 @@ URI.
 ## Two ways a folder source comes up empty
 
 Both are the reading rather than a bug, and `FolderSpecSourceTest` pins each direction
-(`FolderSpecSource.java:28`, `:41`):
+(`FolderSpecSourceTest.java:107`, `:90`; the rule itself is `FolderSpecSource.java:22`'s javadoc and
+the one-level scan at `:57-59`):
 
 - **A folder pointed at directly yields nothing.** Being a library is the root's only role, so the
   root's own `manifest.yml` is never consulted — only its children are listed. A source addressed
@@ -88,12 +89,12 @@ builder's separate write path ([[embabel-smith-builder]]).
 
 Each resolved pack carries a **SHA-256 content hash** computed over its format-owned files —
 `manifest.yml`, `goal.yml`, `a2ui.yml`, `references.yml`, and the YAML under `steps/` and `types/`
-(`PackContentHasher.java:61`). Files are fed in sorted relative-path order, so the hash is
+(`PackContentHasher.java:30-43`). Files are fed in sorted relative-path order, so the hash is
 order-independent, stable for identical content, and changes when any format-owned file changes.
 Non-format files (READMEs, scratch, `types/.gitkeep`) do not affect it. This is the quantity POC 18's
 drift detection consumes ([[spec-lifecycle]]).
 
-`references.yml` is in that list because the parsed model does not hold it (`PackContentHasher.java:27`):
+`references.yml` is in that list because the parsed model does not hold it (`PackContentHasher.java:43`):
 the other root files — manifest, goal, and the optional `a2ui.yml` — are read by `embabel-smith-common` into
 the model, but the reference definitions are not — the runtime reads them at run time and they never
 reach an `AgentSpec`. So **this hash is the only drift detector that can see an edit confined to

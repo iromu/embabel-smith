@@ -15,11 +15,11 @@ source_paths:
   - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeCore.java"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/BuilderPackSurface.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/loop/LoopService.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/loop/LoopScheduler.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/improve/LoopService.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/improve/LoopScheduler.java"
   - "modules/embabel-smith-studio/pom.xml"
   - "modules/embabel-smith-studio/README.md"
-updated_at: "2026-11-26"
+updated_at: "2026-12-11"
 ---
 
 # The embabel-smith studio: the self-improvement loop
@@ -28,7 +28,7 @@ updated_at: "2026-11-26"
 `Refiner`, `GateChain`, `ApprovalQueue`, `LifecycleTransitions`, `TraceWindowReader` — moved from
 `modules/embabel-smith-studio` into `modules/builder/embabel-smith-builder` (`builder/improve`), because building
 agents is the builder's concern and the studio is a frontend. What the studio keeps is the driving:
-`studio/loop/LoopService` and `LoopScheduler`, the REST surface, and the Vue UI. Everything this page
+`studio/improve/LoopService` and `LoopScheduler`, the REST surface, and the Vue UI. Everything this page
 says about **what the loop does** still holds; read "the studio" below as "the loop", and see
 [[embabel-smith-builder]] for its new home. The studio is also the repo's only long-lived servlet process, which
 is why it — and not the builder or the runtime — is where the A2A surface gets switched on
@@ -80,7 +80,7 @@ For each pack in the source, in one pass:
    proven improvement, `active → degraded` on regression, `degraded → retired` on sustained
    regression. **Retired packs are excluded** from automatic refinement. A publish against a `git:`
    source is refused unless `embabel-smith.studio.loop.push` is enabled
-   (`builder/improve/LoopPublishPolicy.java:45`): the commit would live only in the publisher's
+   (`builder/improve/LoopPublishPolicy.java:74`): the commit would live only in the publisher's
    temporary clone and be deleted with it, so the candidate is held in the queue instead.
 
 ## Approval
@@ -101,7 +101,7 @@ publishes nothing.
 
 In-memory queue and watermarks (a restart reprocesses the window from the start); lifecycle state
 advisory **except for retirement** — the runtime drops a pack its sidecar marks `retired` at ingest
-(`runtime/core/RuntimeCore.java:113`) and refuses a goal only a retired pack exported
+(`runtime/core/RuntimeCore.java:108`) and refuses a goal only a retired pack exported
 (`LifecycleBlockedException`, same package) — while its trust tiers stay binding for every pack; and
 no per-spec error isolation (a failure in one spec aborts the pass — that spec retries on the next
 run). Scheduling is provided by the web layer ([[embabel-smith-studio-web]]). The model endpoint is

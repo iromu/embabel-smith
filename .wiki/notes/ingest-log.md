@@ -15,6 +15,18 @@ numbering of the day they were written. They record what each ingest pass covere
 believe, and why it did or did not move `last_commit`. They are not current state — for that read
 [[what-is-embabel-smith]] and the pages it links.
 
+<!-- Full ingest 2026-12-11 (the iteration-7 restructure wave). The diff since `57f9580` was 1146 files:
+1011 renames (951 R100, 60 non-R100), 46 modified, 81 added, 8 deleted. The repo restructure moved
+`prod/` → `modules/` with nested aggregators (`builder/`, `runtime/`), renamed runtime-common, and split
+docs into task-oriented folders. This pass verified all java/ts-file line citations across ~20+ pages
+against HEAD and corrected stale package-path references: controllers cited under `rest/` actually live
+in functional packages (`store/`, `extract/`, `compose/`, `status/`, `source/`, `run/`, `remote/`,
+`skill/`, `build/`, `retrieve/`). Comment-hygiene sweeps condensed javadoc blocks shifting many
+declarations upward; formatter auto-apply re-wrapped long comment lines. Fixed usePackFiles.ts function
+lines, upload.ts, client.ts, SpaWebConfig.java, LoopPublishPolicy.java, ValidationToolGroup.java,
+BuildCommand.java, PackSkills twin block, stageDescription brief assembly. All edits applied cleanly
+after reading files first. No refusals; full coverage achieved. -->
+
 <!-- Full ingest 2026-12-11 (the iteration-6 whole-corpus pass; the saved checkpoint `316d464` is
 off-lineage — it sits on `poc/iteration-5_backup`, not an ancestor of HEAD — so the drift was
 verified as a tree-diff over the whole corpus rather than an incremental log). Two facts shaped it:

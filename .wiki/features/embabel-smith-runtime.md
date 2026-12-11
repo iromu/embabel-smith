@@ -31,8 +31,8 @@ source_paths:
   - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/BridgeState.java"
   - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/ExecuteResult.java"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/StepSpecAssembler.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RunController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RemoteController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/run/RunController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/remote/RemoteController.java"
   - "modules/runtime/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aApplication.java"
   - "modules/runtime/embabel-smith-runtime-a2a/src/main/resources/application.yml"
   - "modules/runtime/embabel-smith-runtime-a2a/pom.xml"
@@ -75,7 +75,7 @@ used to pass as flags it now expresses as a request against the served surface, 
   its `/agents /goals /actions /conditions /models /tool-groups`, and the process-status and SSE
   routes behind the platform's `embabel.agent.platform.rest.process-*-enabled` switches).
 - **In-process** — call `AgentSpecRunService` directly from anything that embeds this module (the
-  studio's `rest/RunController` does exactly that).
+  studio's `run/RunController` does exactly that).
 
 There is no `smith run` command anywhere. The runtime's `cli/` package (`SmithCommand`, `RunCommand`)
 was retired, not relocated, because one artifact cannot both run-and-exit and serve-and-stay-up:
@@ -206,7 +206,7 @@ an `llm` block keeps its other keys with only `model` replaced. A blank model le
 model its own YAML names, which is what the served surface does — the A2A handler calls the
 five-argument overload, so a served run pins no model and each step keeps its own. The studio is the
 caller that pins:
-`rest/RunController` passes `request.model()`. The builder keeps its own copy of the assembler
+`run/RunController` passes `request.model()`. The builder keeps its own copy of the assembler
 (`builder/eval/StepSpecAssembler.java`) with the same model argument.
 
 ## The remote-action client
@@ -233,11 +233,13 @@ or a host; `RemoteBridge`, `AdvertisedAction` and `BridgeState` are the shapes. 
 compact constructor refuses the two corrupted shapes at the seam: a reachable state carries no failure
 reason, an unreachable one no advertised actions, and either violation throws at construction rather
 than rendering — a pane would otherwise display a bridge that is both failing and advertising. The
-tests are offline, against a stub sidecar.
+tests are offline, against the unified `SidecarStub` fixture in `embabel-smith-common`'s test-jar —
+the one the studio's Remote controller test drives too, so both sides of the seam agree on the
+stub's paths.
 
-Its only consumer is the studio's `rest/RemoteController`, which holds no HTTP of its own — the
-studio's `NoDirectModelRequestTest` fails the build when a studio production source imports
-`java.net.http.`, which is why the client lives in this module. That controller never starts a
+Its only consumer is the studio's `remote/RemoteController`, which holds no HTTP of its own — the
+studio's `StudioArchitectureTest` ArchUnit rule fails the build when any studio production class
+depends on `java.net.http`, which is why the client lives in this module. That controller never starts a
 sidecar and never accepts an address from a request: a request names a configured bridge, and a name
 configuration does not define is refused before anything is contacted.
 
@@ -284,12 +286,12 @@ serves lands where the binary's environment points, which is the same file the s
 ## Budgets that stop a run
 
 A budget that is only reported is decorative, and on the platform's 1.5.4 classpath nothing reads a
-`Budget` to decide whether a run continues. `core/RunBounds.terminationPolicy` (`core/RunBounds.java:109`)
+`Budget` to decide whether a run continues. `core/RunBounds.terminationPolicy` (`core/RunBounds.java:56`)
 is the enforcement half: when the budget in force differs from `Budget.DEFAULT` it returns
-`EarlyTerminationPolicy.firstOf(maxActions, maxTokens, hardBudgetLimit)` (`:117-119`), composed with the
+`EarlyTerminationPolicy.firstOf(maxActions, maxTokens, hardBudgetLimit)` (`:64-66`), composed with the
 platform's own stuck policy rather than replacing it. `RuntimeCore.boundClause` then appends which bound
 fired to the failure message, so a run ended by a ceiling reads as that rather than as a planning failure.
-An untouched boot gets `Budget.DEFAULT` by identity and installs **no** policy (`:110-112`) — adding the
+An untouched boot gets `Budget.DEFAULT` by identity and installs **no** policy (`:57-59`) — adding the
 platform's own default numbers as bounds would start stopping runs that were never promised a ceiling, so
 only an operator who moved a knob gets one.
 
@@ -361,10 +363,12 @@ is an unauthenticated local development endpoint on port 18090, serving five ope
 failures still emit a trace; a trace-write failure leaves the outcome unchanged and logs the failure at
 WARN), and the trace tests (`JsonlTraceStoreTest`, `TraceRecordJsonTest`, `TraceRecorderIT`,
 `TraceRecorderTest`) — offline, using test packs under `src/test/resources/test-packs/`. The seam
-invariants are pinned by `BridgeStateTest` and the trace tests' null/limit cases. `LiveRunIntegrationIT` is the endpoint-gated
+invariants are pinned by `RemoteBridgeShapesTest` (the record-guard shapes, which replaced the deleted
+`BridgeStateTest`) and the trace tests' null/limit cases. `LiveRunIntegrationIT` is the endpoint-gated
 live run. The script surface is covered by `core/PackSkillsScriptToolTest` (no script tool with the
 switch unset), `core/ScriptEngineConfigTest` (the boot states of `embabel-smith.tools.scripts.engine`, and a
 value that is none of the five), `core/ScriptExecutionTest` and `core/ScriptOutputCapTest`. The served
-surface's tests live with runtime-a2a — `A2aEndpointOverHttpIT`, `A2aAgentCardIT` (the card's
-`protocolVersion` and the discovery path it is served at), `A2aDeviationRecordIT`,
+surface's tests live with runtime-a2a — `A2aEndpointOverHttpIT`, `A2aAgentCardIT` (the card compared
+whole against a golden `agent-card.json`, pinning `additionalInterfaces`, `preferredTransport`,
+`protocolVersion` and skill order), `A2aDeviationRecordIT`,
 `A2aSurfaceDisabledByDefaultIT` and `PlatformEndpointsIT`; see [[a2a-endpoint]].

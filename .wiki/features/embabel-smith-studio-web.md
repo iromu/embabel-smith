@@ -4,24 +4,24 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RunController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/ImproveController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/loop/LoopService.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/loop/LoopScheduler.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/run/RunController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/improve/ImproveController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/improve/LoopService.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/improve/LoopScheduler.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
-  - "modules/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/NoDirectModelRequestTest.java"
+  - "modules/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/StudioArchitectureTest.java"
   - "modules/embabel-smith-studio/frontend/src/api/client.ts"
   - "modules/embabel-smith-studio/frontend/src/panes/AutoImprovePane.vue"
   - "modules/embabel-smith-studio/frontend/src/panes/RetrievePane.vue"
   - "modules/embabel-smith-studio/frontend/src/panes/StoragePane.vue"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/StorageSettingsController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/BuildController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/StatusController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageSettingsController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/build/BuildController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/status/StatusController.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/SpaWebConfig.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RetrieveController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RemoteController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/SkillController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/dto/RetrieveResponse.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/retrieve/RetrieveController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/remote/RemoteController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/skill/SkillController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/retrieve/RetrieveResponse.java"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecScorer.java"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/LexicalScorer.java"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecRanker.java"
@@ -34,7 +34,7 @@ source_paths:
   - "modules/embabel-smith-studio/frontend/src/composables/useStudioData.ts"
   - "modules/embabel-smith-studio/pom.xml"
   - "modules/embabel-smith-studio/README.md"
-updated_at: "2026-12-10"
+updated_at: "2026-12-11"
 ---
 
 # The embabel-smith studio web product
@@ -63,7 +63,7 @@ the authoring surface added `/api/discover`, `/api/generate`, `/api/simulate`, `
 `/api/compose`, `/api/store/*`, `/api/goals`, `/api/status` and `/api/skills` — see
 [[studio-process-workspace]] and [[studio-compose-editor]].
 
-`GET /api/skills` (`rest/SkillController.java`) is the newest of those and the smallest: it lists the
+`GET /api/skills` (`skill/SkillController.java`) is the newest of those and the smallest: it lists the
 published skills shown in the workspace's publish panel by delegating to the builder's
 `PublishedSkillHost`, which reads a directory named by `embabel-smith.studio.skills-dir`
 (`EMBABEL_SMITH_STUDIO_SKILLS_DIR`) and defaults to nothing configured, so the list answers empty rather than
@@ -89,7 +89,7 @@ call ([[model-calls-go-through-ai]]).
 Both were POC-only capabilities that are now wired, and neither pane holds any of its own logic —
 which is the point of listing them next to the cores.
 
-**Retrieve** (`/retrieve`, `POST /api/retrieve`). `rest/RetrieveController` lists a source's packs,
+**Retrieve** (`/retrieve`, `POST /api/retrieve`). `retrieve/RetrieveController` lists a source's packs,
 reads each into a lightweight index entry (`retrieval/SpecEntries.of`), ranks them against the task
 query, and only then returns the top-k. Before that it curates the ranking with each pack's recorded
 lifecycle state, applying the two rules POC 18 measured (`builder/retrieval/RetrievalCuration.java`):
@@ -127,8 +127,9 @@ request names — every line of the wire protocol is the runtime's `remote/` pac
   but never probed — this product is not an MCP client, so a reachable badge on it would lie. The
   product also does not *plan* over a remote action; the three reasons are on [[embabel-smith-runtime]].
 
-That last split is enforced, not stylistic: the module-wide `NoDirectModelRequestTest` fails the build
-if any studio production source imports `java.net.http.`, which is why neither controller talks to
+That last split is enforced, not stylistic: the module-wide ArchUnit rule
+(`StudioArchitectureTest.noProductionClassDependsOnTheJdkHttpClient`) fails the build
+if any studio production class depends on `java.net.http`, which is why neither controller talks to
 anything itself.
 
 ## The front end
@@ -168,18 +169,18 @@ pane), of which **thirteen are backed** and one is a stub:
   trace backend; save validates the connection and rebinds live, keeping the old binding on failure
   ([[embabel-smith-studio-storage]]).
 - **Retrieve** — before you search it lists the source's packs **unranked** (`panes/RetrievePane.vue`
-  keeps `searched`/`rows` with `score: null`), over `GET /api/packs?source=` (`api/client.ts:183`); a task
+  keeps `searched`/`rows` with `score: null`), over `GET /api/packs?source=` (`api/client.ts:186-187`); a task
   query then ranks them by lexical score with lifecycle curation, offline, through `POST /api/retrieve`
-  (`rest/RetrieveController.java`).
+  (`retrieve/RetrieveController.java`).
 - **Remote** — lists the sidecars this installation configured, whether each answers, and the output
   of running one of its actions, over `GET /api/remote/bridges` and `POST /api/remote/execute`
-  (`rest/RemoteController.java`).
+  (`remote/RemoteController.java`).
 - **Scale** — the one POC-only pane: a wrapper around `PocOnlyPane.vue` (POC 12), carried as a
   disabled reference stub because the production core has no such feature.
 
 Two small endpoints feed the chrome rather than a pane: `GET /api/status`
-(`rest/StatusController.java:31`) reports model-endpoint readiness, and `GET /api/goals?source=`
-(`rest/SourceController.java:57`) lists the exported goals so the Run pane can pick one and auto-select
+(`status/StatusController.java:22`) reports model-endpoint readiness, and `GET /api/goals?source=`
+(`source/SourceController.java:47`) lists the exported goals so the Run pane can pick one and auto-select
 it when exactly one exists (`panes/RunPane.vue:115-133`). The status read lands in the shell's header and
 status bar ([[studio-workspace-shell]]).
 
@@ -193,7 +194,7 @@ a request.
 ## Serving an SPA from Spring
 
 The router uses HTML5 history mode, so a deep link like `/improve` arrives at Spring with no
-controller behind it. `config/SpaWebConfig.java:29-46` forwards unknown paths to the SPA shell — with
+controller behind it. `config/SpaWebConfig.java:20-36` forwards unknown paths to the SPA shell — with
 `api/` deliberately **excluded**, so a mistyped endpoint still returns a real 404 instead of the
 index page. The other half of that rule matters to a guard rather than to a user: every unmapped path
 outside `api/` answers **200** with the shell (405 to a `POST`), so a status code cannot prove an
@@ -228,10 +229,12 @@ that re-evaluate) return a structured `MODEL_NOT_CONFIGURED` error the UI render
 
 **Tests:** controller tests
 (`Run/Build/Source/Trace/Improve/Eval/Security/Trust/Retrieve/Remote ControllerTest`)
-with faked cores, `LoopSchedulerTest` (fresh-start quiet / start / stop), `ModelNotConfiguredIT`
+with faked cores — the Remote one against the unified `SidecarStub` fixture from
+`embabel-smith-common`'s test-jar — `DtoFixtureTest` (every REST DTO round-trips and its response
+matches a golden JSON under `src/test/resources/golden/`), `LoopSchedulerTest` (fresh-start quiet / start / stop), `ModelNotConfiguredIT`
 (full app boots without an endpoint, and the model-backed run, build and extract endpoints each
 return the structured error — `ExtractController` was the last one without such a test),
-`NoDirectModelRequestTest` (no production source calls the endpoint directly),
+`StudioArchitectureTest` (no production class depends on `java.net.http`),
 `ApprovalQueueConcurrencyTest` + `ApprovalQueueTest`
 (publish-failure recovery), the endpoint-gated `RestIntegrationIT`, and the front-end Vitest
 suite.

@@ -97,16 +97,16 @@ scenarios. Ceiling compression, not weak skills.
 
 POC 25 asks the model how many skills a process needs (*The pipeline* above); the builder's seam asks
 nothing. `SkillBuilderService.buildFromAgentsPack(AgentsPack, PublishTarget, BuildOptions)`
-(`skill/SkillBuilderService.java:151`) takes a decomposed agents-pack and reads each member `AgentSpec` as
-one stage — the only place `AgentsPack` reaches `skill/` at all (import `:31`, signature `:151`). Each
-brief is assembled in Java at `:173` from fields the pack already declares: `Stage <name>`, then per
+(`skill/SkillBuilderService.java:87`) takes a decomposed agents-pack and reads each member `AgentSpec` as
+one stage — the only place `AgentsPack` reaches `skill/` at all (import `:30`, signature `:87`). Each
+brief is assembled in Java at `:109` from fields the pack already declares: `Stage <name>`, then per
 step its name, its description, the types it consumes and the type it produces — no model call. Each
-brief then runs the same `build(String, …)` (`:194`) that a typed description takes, so the frontmatter,
+brief then runs the same `build(String, …)` (`:130`) that a typed description takes, so the frontmatter,
 inspection and lift gates of [[skill-output-target]] apply and the seam adds none of its own. The first
 stage a gate refuses ends the run and is the report, with no aggregate.
 
-What it does **not** do: no shortlisting — every stage buys a skill (`:151`) — and no caller. The CLI's
-`--target skill` still hands `build` free text (`cli/BuildCommand.java:346-347`), so the only caller is the
+What it does **not** do: no shortlisting — every stage buys a skill (`:87`) — and no caller. The CLI's
+`--target skill` still hands `build` free text (`cli/BuildCommand.java:236-237`), so the only caller is the
 offline test with a stand-in `SpecPromptCaller` (`skill/SkillBuilderServiceFromAgentsPackTest`). The
 `builder-skill-from-process` pack named after the seam is inventory-only: no builder main source names
 it, no JVM code parses its `SkillBriefs`. **Status: implemented, offline-tested, unwired** —

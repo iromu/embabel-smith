@@ -33,7 +33,7 @@ updated_at: "2026-12-11"
 the same goals the other surfaces run in front of a person at the terminal, built on
 [Tamboui](https://github.com/tamboui/tamboui) — its fluent retained-mode toolkit layer over its JLine 3
 backend, pinned to GA 0.7.0 by the root POM's `tamboui-bom` import (`pom.xml:38`, `:376-378`). It is the
-fourth sibling over the engine: the module depends on `embabel-smith-runtime` and runs it in-process, so
+fourth sibling over the engine: the module depends on `embabel-smith-runtime-common` and runs it in-process, so
 the runtime stays surfaceless, and the runs it drives go through the same `AgentSpecRunService` the
 shell and web surfaces wire ([[cli-surface]], [[a2ui-surface]], [[runtime-run]]). There is no web layer
 and no port. The module's own `README.md` is the terminal-facing map of all of it: the screens, the run
@@ -42,13 +42,13 @@ thread, configuration, where traces and logs go, and what the surface deliberate
 ## How you run it
 
 `make run-tui` installs the module and runs the `-exec` jar
-(`Makefile:111-113`). The jar is the artifact: the module declares the same `repackage`-with-classifier
+(`Makefile:116-118`). The jar is the artifact: the module declares the same `repackage`-with-classifier
 pattern the shell surface uses and **no `native` opt-in and no container image** — unlike the a2ui
 sibling, nothing builds this module into a binary ([[native-binary]] covers why that opt-in exists where
 it does). The `java` line rides `--enable-native-access=ALL-UNNAMED`: both terminal surfaces drive
 JLine, whose FFM terminal provider draws the JEP 472 warning on JDK 25 without it, and the flag rides
 per-command rather than through a global `JDK_JAVA_OPTIONS`, which would add a "Picked up" note to every
-java and Maven call (`Makefile:108-110`).
+java and Maven call (`Makefile:113-115`).
 
 The launcher refuses a process with no attached console before Spring starts: a TUI can neither draw to
 nor read keys from pipes, so an IDE Run console or piped stdio gets a message naming both routes and
@@ -97,8 +97,9 @@ cancellation seam and nothing to navigate through mid-run. The session's state �
 the in-flight run, the history — lives in plain Java (`TuiSession`, "free of terminal types so the
 screens test without a terminal"), which is what lets the whole behavior be unit-tested without a
 terminal (`TuiSessionTest`); the screens themselves are drawn through Tamboui's toolkit and verified
-headlessly by rendering them into a buffer (`TuiRenderTest` asserts the goal, input, form-error,
-outcome and welcome-banner text out of a Tamboui `Buffer`).
+headlessly by rendering them into a buffer (`TuiRenderTest` compares each screen whole against a
+golden fixture under `src/test/resources/golden/` — the goal, input, form-error, outcome and
+welcome-banner screens at a fixed canvas).
 
 ## Configuration
 

@@ -113,17 +113,17 @@ the runtime ([[spec-composer]]), the build-time use in [[two-candidate-build]].
 ## Validation severity and the reference checks
 
 `AgentSpecValidator` is the single-pack validator, and its issues now carry a `Severity` — `ERROR` or
-`ADVISORY` (`validation/ValidationIssue.java:26`) — with `ValidationIssue.advisory(code, message,
+`ADVISORY` (`validation/ValidationIssue.java:18-27`) — with `ValidationIssue.advisory(code, message,
 location)` as the factory for the soft kind and `isError()` as the discriminator. `ValidationResult`
 follows: an advisory is reported without failing the pack, so a check that names a smell rather than a
 break no longer blocks a build.
 
 Four of its check families exist because a pack now carries files beyond YAML, all over `references.yml`
-and `skills/SKILL.md`: `checkSkillFolders` (`AgentSpecValidator.java:310`) on the skills the pack ships,
-`checkPackReferences` (`:427`) on the `references:` a step names — including that each names a kind the
-runtime can actually construct from a path, which is `skills`, `directory`, `document` or `brief` (`:96`)
-— `checkReferencesFilePreserved` (`:578`) that a rewrite did not drop the file, and `checkStepFileKeys`
-(`:607`) on the step files' own keys. These are the checks a runtime that silently served nothing would
+and `skills/SKILL.md`: `checkSkillFolders` (`AgentSpecValidator.java:265`) on the skills the pack ships,
+`checkPackReferences` (`:356`) on the `references:` a step names — including that each names a kind the
+runtime can actually construct from a path, which is `skills`, `directory`, `document` or `brief` (`:64`)
+— `checkReferencesFilePreserved` (`:482`) that a rewrite did not drop the file, and `checkStepFileKeys`
+(`:494`) on the step files' own keys. These are the checks a runtime that silently served nothing would
 never surface, which is why they sit on the format side.
 
 ## Canonical samples (`SampleAgentSpecs`)
