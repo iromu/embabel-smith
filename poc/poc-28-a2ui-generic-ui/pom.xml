@@ -45,7 +45,7 @@
              no /a2a endpoint. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>embabel-smith-runtime</artifactId>
+            <artifactId>embabel-smith-runtime-common</artifactId>
         </dependency>
 
         <!-- The web surface: a servlet host plus the embabel-agent webmvc starter, whose platform

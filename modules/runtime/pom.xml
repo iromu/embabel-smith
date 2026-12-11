@@ -20,7 +20,7 @@
 
     <modules>
         <!-- The core no-code execution engine. -->
-        <module>embabel-smith-runtime</module>
+        <module>embabel-smith-runtime-common</module>
         <!-- The runtime's served surface: A2A and the platform's webmvc endpoints over the same
              engine; depends on the runtime, so it builds after it. -->
         <module>embabel-smith-runtime-a2a</module>

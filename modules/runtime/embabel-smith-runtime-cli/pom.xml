@@ -27,7 +27,7 @@
              them through AgentSpecRunService directly, the way the A2UI surface does. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>embabel-smith-runtime</artifactId>
+            <artifactId>embabel-smith-runtime-common</artifactId>
         </dependency>
         <!-- The shell itself: the starter the Embabel examples carry for a command-line
              agent. It brings spring-shell with JLine, and its environment post-processor

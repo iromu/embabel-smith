@@ -10,7 +10,7 @@
         <version>0.1.0-SNAPSHOT</version>
     </parent>
 
-    <artifactId>embabel-smith-runtime</artifactId>
+    <artifactId>embabel-smith-runtime-common</artifactId>
     <name>No-code execution engine</name>
     <description>
         The runtime product's engine: it ingests agent specs from a source, runs multi-pack

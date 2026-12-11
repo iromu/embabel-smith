@@ -39,7 +39,7 @@
              engine and the model starters with it. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>embabel-smith-runtime</artifactId>
+            <artifactId>embabel-smith-runtime-common</artifactId>
         </dependency>
         <!-- Named rather than left to arrive through the runtime: the trace records the served
              runs append and the pack records the agent card is built from live here, so this
