@@ -3,7 +3,7 @@
 *Compiled 2026-10-30; annotated after 2026-11-04 against the POC run. Design history — read it with
 [`04-poc-run-results.md`](04-poc-run-results.md), which records which of these gaps closed. Where this
 page names files or modules, it is a design-time sketch, not the shipped layout:
-[`../architecture/spec-format.md`](../architecture/spec-format.md) and
+[`../architecture/spec-format.md`](../reference/spec-format.md) and
 [`../architecture/modules.md`](../architecture/modules.md) are the current contract.*
 
 ---

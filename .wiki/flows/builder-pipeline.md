@@ -12,7 +12,7 @@ source_paths:
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/BuilderPackTools.java"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
-  - "docs/guide/build-a-pack.md"
+  - "docs/guides/build-a-pack.md"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/DraftToAgentSpec.java"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
@@ -91,7 +91,7 @@ quoted from that page — is still present in it, so the page and the builder ca
 The POC's three actions are that list's first three stages; the product adds the eval/refine loop, the
 second candidate and its recommendation, the score gate, the security scan, the lifecycle stamp and the
 publish, with the skill `inspect` gate belonging to the skill target rather than to this path. The
-commands that run it are in `docs/guide/build-a-pack.md`.
+commands that run it are in `docs/guides/build-a-pack.md`.
 
 ## Where it writes
 

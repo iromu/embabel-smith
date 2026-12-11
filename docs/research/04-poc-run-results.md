@@ -10,7 +10,7 @@ hypothesis of [doc 01](01-embabel-agent-builder-research.md), [doc 02](02-skill-
 [doc 03](03-embabel-spec-agent-builder-design.md). POC 23 (§7.1), POC 26 (§7.4), POC 27 (§7.5) and the
 `skill-first-agent-example` run (§7.6) contribute later results; POC 22, POC 24 and POC 25 are not
 covered here — their measured results live in their own `poc/poc-N-*/README.md` files. Re-run commands:
-[`../guide/rerun-a-poc.md`](../guide/rerun-a-poc.md). Open gaps:
+[`../guide/rerun-a-poc.md`](../guides/rerun-a-poc.md). Open gaps:
 [`../evidence/backlog.md`](../evidence/backlog.md). Per-POC verdicts are in each module's README
 "Conclusion".
 
@@ -535,7 +535,7 @@ needs them. Full verdict and numbers in [`../../poc/poc-28-a2ui-generic-ui/READM
 ## Re-run
 
 Reproducing any of these numbers is a task-shaped page of its own:
-[`../guide/rerun-a-poc.md`](../guide/rerun-a-poc.md) — the `mvn -Ppoc` requirement, the endpoint
+[`../guide/rerun-a-poc.md`](../guides/rerun-a-poc.md) — the `mvn -Ppoc` requirement, the endpoint
 variables, the offline, local-model, Docker and web launchers, and the failure modes.
 
 ## Where this connects

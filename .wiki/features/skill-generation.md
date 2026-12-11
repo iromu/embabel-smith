@@ -18,9 +18,9 @@ source_paths:
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
   - "modules/builder/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/SkillBuilderServiceFromAgentsPackTest.java"
   - "modules/builder/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
-  - "docs/architecture/skill-scripts.md"
+  - "docs/concepts/skill-scripts.md"
   - "docs/architecture/builder.md"
-  - "docs/guide/rerun-a-poc.md"
+  - "docs/guides/rerun-a-poc.md"
 updated_at: "2026-12-09"
 ---
 
@@ -58,7 +58,7 @@ Per blueprint, every model-backed step is labelled with the prompt file it uses 
 Output: `results/<blueprint>/<skill>/SKILL.md` + `evals.json`, and `results/comparison.md`. Offline it is
 `mvn -Ppoc -pl poc/poc-25-skill-generation test`; the endpoint-gated arm runs the module directly. The
 `-Ppoc` switch and the general command form belong to
-[`docs/guide/rerun-a-poc.md`](../../docs/guide/rerun-a-poc.md), which names the POCs it lists rather than
+[`docs/guides/rerun-a-poc.md`](../../docs/guides/rerun-a-poc.md), which names the POCs it lists rather than
 every module; the per-POC write-up is `docs/research/04-poc-run-results.md` §8. All runs
 use `Qwen-instruct` at the same temperature, so the delta is the skill's presence, not the model.
 

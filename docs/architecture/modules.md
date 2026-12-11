@@ -2,8 +2,8 @@
 
 The module map and the structural rules every module follows. Per-module contracts:
 [`runtime.md`](runtime.md), [`builder.md`](builder.md), [`studio.md`](studio.md),
-[`spec-sources.md`](spec-sources.md), [`trust-and-lifecycle.md`](trust-and-lifecycle.md).
-Commands: [`../guide/quickstart.md`](../guide/quickstart.md).
+[`spec-sources.md`](../reference/spec-sources.md), [`trust-and-lifecycle.md`](trust-and-lifecycle.md).
+Commands: [`../guide/quickstart.md`](../guides/quickstart.md).
 
 ## Module map
 
@@ -97,7 +97,7 @@ The root POM (`pom.xml`) aggregates two trees by default and a third behind the 
   GraalVM distribution. The builder and the runtime both depend on it; the builder publishes the bean under
   `embabel-smith.builder.skill-scripts.enabled` (off by default), the runtime selects it through
   `embabel-smith.tools.scripts.engine`, `graaljs` being one of five selectable values. The surface a script is
-  written against: [`skill-scripts.md`](skill-scripts.md).
+  written against: [`skill-scripts.md`](../concepts/skill-scripts.md).
 
 ### The coding tool addon
 
@@ -208,7 +208,7 @@ no model.
   entry point; on a bare Maven the whole opt-in is `-Plive verify` — failsafe runs the `*IT`s at `verify`, so
   `-Plive test` alone runs nothing. Do not reach for the two properties by hand — clearing the exclusion alone
   would let live tests join every run, and selecting the group alone selects nothing while the exclusion still
-  applies. Commands: [`../guide/rerun-a-poc.md`](../guide/rerun-a-poc.md).
+  applies. Commands: [`../guide/rerun-a-poc.md`](../guides/rerun-a-poc.md).
 
 ## Cross-cutting invariants
 
@@ -222,14 +222,14 @@ no model.
   [`trust-and-lifecycle.md`](trust-and-lifecycle.md).
 - **Publishing commits; it never pushes.** Pushing is a shared-state action needing credentials and intent,
   so it takes an explicit `--push`; name collisions need `--overwrite` —
-  [`spec-sources.md`](spec-sources.md) §Publishing.
+  [`spec-sources.md`](../reference/spec-sources.md) §Publishing.
 - **Every run emits a trace record.** The improvement loop has no other evidence source.
 
 ## Local state
 
 | Path | Owner | Notes |
 | --- | --- | --- |
-| `~/.embabel-smith/spec-sources/<uri-hash>` | `GitSpecSource` | one subdirectory per source, so two repositories cannot collide; re-resolve is `fetch` + `checkout`; a cache with no `.git` is replaced by a fresh clone — [`spec-sources.md`](spec-sources.md) |
+| `~/.embabel-smith/spec-sources/<uri-hash>` | `GitSpecSource` | one subdirectory per source, so two repositories cannot collide; re-resolve is `fetch` + `checkout`; a cache with no `.git` is replaced by a fresh clone — [`spec-sources.md`](../reference/spec-sources.md) |
 | `~/.embabel-smith/traces/runs.jsonl` | `JsonlTraceStore` | default trace file; `--trace-dir` overrides the directory |
 | `~/.embabel-smith/studio/` | `StorageSettingsService` | holds `storage.json` at mode `0600` — [`studio.md`](studio.md) §Storage |
 
@@ -255,7 +255,7 @@ one of the two moved.
   hides every module behind it — read the *first* error, not the last.
 - The pre-commit hook installed by `make setup` runs `make lint`; a clone without it commits unchecked.
 - `make lint` runs the project's SpringChecks across the reactor; `make checkstyle-module MODULE=…` runs the
-  same checks against one module. Entry points: [`../guide/quickstart.md`](../guide/quickstart.md).
+  same checks against one module. Entry points: [`../guide/quickstart.md`](../guides/quickstart.md).
 - `make module` appends `-DskipTests`, so `make module … GOAL=test` compiles without running anything —
   running a POC module's tests needs `make test-module MODULE=poc/poc-1-no-code-runtime` instead.
 - Three architecture invariants run under `make test` as `*Test` units: the runtime never touches the

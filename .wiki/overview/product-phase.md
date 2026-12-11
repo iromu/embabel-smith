@@ -13,8 +13,8 @@ source_paths:
   - "modules/builder/embabel-smith-builder/README.md"
   - "modules/embabel-smith-studio/README.md"
   - "docs/architecture/modules.md"
-  - "docs/architecture/presentation-declaration.md"
-  - "docs/architecture/spec-sources.md"
+  - "docs/concepts/presentation-declaration.md"
+  - "docs/reference/spec-sources.md"
   - "docs/architecture/runtime.md"
   - "docs/architecture/builder.md"
   - "docs/architecture/studio.md"
@@ -80,7 +80,7 @@ statement of each is the linked documentation page:
 1. **01-product-module-foundation** — the `modules/` aggregator + the four skeleton modules + the
    enforcer ban. POCs frozen. **Archived 2026-11-08**; now [`docs/architecture/modules.md`](../../docs/architecture/modules.md).
 2. **02-spec-sources-git-folder** — the `specsource` module (folder + git sources, content hash).
-   **Archived 2026-11-08**; now [`docs/architecture/spec-sources.md`](../../docs/architecture/spec-sources.md) ([[spec-sources]]).
+   **Archived 2026-11-08**; now [`docs/reference/spec-sources.md`](../../docs/reference/spec-sources.md) ([[spec-sources]]).
 3. **03-smith-runtime-product** — the runtime: multi-pack ingest, per-run planner, trust tiers,
    JSONL trace. **Archived 2026-11-09**; now [`docs/architecture/runtime.md`](../../docs/architecture/runtime.md) ([[embabel-smith-runtime]]).
 4. **04-smith-builder-product** — the builder: the full build pipeline and publish to a source.
@@ -155,7 +155,7 @@ the trees had refilled to 140 files — 25 capability specs and 20 archived fold
 `docs/` absorbed and deleted them a second time on 2026-11-25. The most recent instance is
 `a2ui-generic-ui`: archived 2026-12-09 with its fourteen requirements as two capability specs
 (`pack-presentation` and `runtime-ui-surface`), then folded the same day — the presentation contract
-was already carried by [`docs/architecture/presentation-declaration.md`](../../docs/architecture/presentation-declaration.md),
+was already carried by [`docs/concepts/presentation-declaration.md`](../../docs/concepts/presentation-declaration.md),
 and the surface contract joined [`docs/architecture/runtime.md`](../../docs/architecture/runtime.md) §A2A
 surface — leaving `openspec/` at the same three files. At HEAD `openspec/` holds only
 `config.yaml` and two `.gitkeep` placeholders; the check for whether another purge is owed is

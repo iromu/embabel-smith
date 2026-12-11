@@ -4,8 +4,8 @@ type: "entity"
 status: "active"
 language: "default"
 source_paths:
-  - "docs/architecture/spec-format.md"
-  - "docs/architecture/presentation-declaration.md"
+  - "docs/reference/spec-format.md"
+  - "docs/concepts/presentation-declaration.md"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/AgentSpec.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/ActionStepSpec.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/Presentation.java"
@@ -23,7 +23,7 @@ An **agent spec** is the on-disk unit of capability. It is a *directory*, not a 
 is **pure data** (YAML) — no compiled code, no build step. The builder emits one; the no-code
 runtime ingests one with zero compilation. A pack exposes **exactly one** callable spec, and that
 spec *is* the exported goal. The format's settled statement — layout, per-file contract, validation
-codes, and the mapping to Embabel — is `docs/architecture/spec-format.md`; this page is the orientation
+codes, and the mapping to Embabel — is `docs/reference/spec-format.md`; this page is the orientation
 around it. See [[exported-goal-as-spec]].
 
 ## Layout
@@ -102,7 +102,7 @@ validation (`PRESENTATION_UNKNOWN_FLOW`), as is any top-level key beyond `flow` 
 otherwise drop keys in silence), and a binding that resolves nowhere is refused
 (`PRESENTATION_DANGLING_BINDING`). A `presentation` key written in `goal.yml` or in any step file is
 refused as `UNKNOWN_STEP_KEY` — the format has no presentation key anywhere. The full contract is
-`docs/architecture/presentation-declaration.md`; the codes are in [[validation-codes]]; the surface
+`docs/concepts/presentation-declaration.md`; the codes are in [[validation-codes]]; the surface
 that renders the declaration is [[a2ui-surface]].
 
 ## `steps/<name>.yml` — an action
@@ -127,7 +127,7 @@ that resolves nowhere (`DANGLING_TYPE_REF`), a declared reference that names not
 their own. A non-empty `toolGroups` list (e.g. `[shell]`) marks the action as tool-backed rather than
 LLM-only — see [[runtime-adapter]] and [[trust-tiers]]. `references` names what the step asks to be in
 play for its model call — a request for a capability, not a grant of reach and not a tool group. See
-`docs/architecture/spec-format.md` §References.
+`docs/reference/spec-format.md` §References.
 
 Three keys sit between implemented and refused: `llm`, `tools` and `export` are upstream's own
 `PromptedActionSpec` fields. The runtime stages step YAML verbatim, so all three reach the upstream
@@ -153,7 +153,7 @@ The converse also binds: a prompt is a literal template, so a step that declares
 never names is refused (`PROMPT_IGNORES_DECLARED_INPUT`) — the binding would be a blackboard write
 the model never sees, and the step would answer every distinct request with the same call. The check
 fires only when *none* of the declared inputs is named, so a step ignoring one of several still
-validates. See `docs/architecture/spec-format.md` §Validation (the group-1 checks) for the POC 27 failure it exists to catch.
+validates. See `docs/reference/spec-format.md` §Validation (the group-1 checks) for the POC 27 failure it exists to catch.
 
 ## `references.yml` — optional, and outside the model
 
@@ -200,12 +200,12 @@ format has; that a `references.yml` is flagged as one the writer will drop; and 
 actually reaches its step's prompt. It also checks the pack's optional `a2ui.yml` declaration — the
 flow must be one the system owns, every binding must resolve like a prompt variable, and a
 `presentation` key written in `goal.yml` or a step file is refused as `UNKNOWN_STEP_KEY` — though the
-class javadoc's nine-group list does not name it; `docs/architecture/spec-format.md` §Validation is
+class javadoc's nine-group list does not name it; `docs/reference/spec-format.md` §Validation is
 where the group is written down. Some codes are *advisory* — recorded against a pack that still
 validates and deploys — so `isValid()` means no error finding, not no finding. The full issue-code
 list, with which codes block and which only report, is in [[validation-codes]].
 
-**Well-formed is not the same as runnable.** `docs/architecture/spec-format.md` §What the format
+**Well-formed is not the same as runnable.** `docs/reference/spec-format.md` §What the format
 cannot express lists twelve constructs that have a form in annotated Embabel code and none in a spec —
 deterministic actions, subagents, `@Condition`, a planner choice, `aggregate` / `parallelMap` /
 consensus, `WaitFor.formSubmission`, remote `@Export`, `@SecureAgentTool`, `@Tool`, per-step

@@ -12,7 +12,7 @@ source_paths:
   - examples/embabel/decker/BLUEPRINT.md
   - examples/embabel/decker/decker/goal.yml
   - examples/embabel/prepper/BLUEPRINT.md
-  - docs/architecture/spec-format.md
+  - docs/reference/spec-format.md
   - agent-specs/explainer
   - examples/blueprints
 updated_at: "2026-12-09"
@@ -58,7 +58,7 @@ honest about it: there is no chain, so there is no plan.
 
 The temptation this documents is the wrong fix: adding a step that "produces" the missing type by
 asserting it. That would make the planner happy by inventing an API response or a DNS lookup. The
-corpus records the gap instead. `docs/architecture/spec-format.md` carries the fuller
+corpus records the gap instead. `docs/reference/spec-format.md` carries the fuller
 expressiveness-ceiling list, including the constructs with no YAML key at all — subagents,
 `@Condition`, planner choice, `WaitFor` forms, aggregation, remote exports, per-step model options.
 

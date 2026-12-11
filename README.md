@@ -140,7 +140,7 @@ prompt: |
 
 The planner links actions through their types rather than their names:
 `UserInput → TopicBrief → … → BackgroundMessage`. No two steps call each other; the chain is decided at
-run time. [`docs/architecture/spec-format.md`](docs/architecture/spec-format.md) is the format and its nine invariants.
+run time. [`docs/reference/spec-format.md`](docs/reference/spec-format.md) is the format and its nine invariants.
 
 
 ## The example packs

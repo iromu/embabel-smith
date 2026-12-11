@@ -3,7 +3,7 @@
 The pack catalog. Every directory here is an agent spec or a skill folder — YAML and Markdown, nothing
 compiled, nothing generated at build time — and it is what a `folder:` spec source points at: the builder
 reads it, the runtime deploys it with zero compilation, and the studio lists it. The format itself, and
-its nine invariants, are in [`docs/architecture/spec-format.md`](../docs/architecture/spec-format.md); the run commands
+its nine invariants, are in [`docs/reference/spec-format.md`](../docs/reference/spec-format.md); the run commands
 are in [`docs/architecture/runtime.md`](../docs/architecture/runtime.md).
 
 ## Two shapes, and one thing that is not a pack
@@ -47,7 +47,7 @@ Every goal below is exported, and every pack asks for `defaultPlanner: GOAP`.
   submitted topic as `UserInput` and writing the brief, plus the named type `BriefRequest` — topic and
   audience — that a form submission carries into the run. The pack POC 28's live leg runs for real, and
   the catalog's one declaring pack: its goal declares the `detail` presentation flow documented in
-  [`docs/architecture/presentation-declaration.md`](../docs/architecture/presentation-declaration.md),
+  [`docs/concepts/presentation-declaration.md`](../docs/concepts/presentation-declaration.md),
   rendered through the same surface path as every undeclared pack.
 - [`coding-agent`](coding-agent/) — `codebaseMapped`, `codeChangeApplied`, `buildVerified`. Three
   definitions in one folder, with a `skills/` folder shared by the folder and a second skill local to one

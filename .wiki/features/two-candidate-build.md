@@ -17,7 +17,7 @@ source_paths:
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentsPackValidator.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentsPackValidationResult.java"
   - "docs/architecture/builder.md"
-  - "docs/guide/build-a-pack.md"
+  - "docs/guides/build-a-pack.md"
 updated_at: "2026-12-04"
 ---
 

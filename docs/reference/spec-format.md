@@ -6,7 +6,7 @@ step. The builder emits one; the no-code runtime ingests one with zero compilati
 `embabel-smith-common` owns the format — `org.iromu.embabel.smith.common.model` (data model), `org.iromu.embabel.smith.common.io`
 (YAML I/O), `org.iromu.embabel.smith.common.validation` (checks). The POC modules map the format onto Embabel's
 runtime types; the format itself is framework-free. Ingest and run behaviour is in
-[`runtime.md`](runtime.md), generation in [`builder.md`](builder.md); the run commands live in `docs/guide/`.
+[`runtime.md`](../architecture/runtime.md), generation in [`builder.md`](../architecture/builder.md); the run commands live in `docs/guides/`.
 
 ## Layout
 
@@ -97,7 +97,7 @@ bindings:                   # optional — binding name to a type the flow prese
 The pack's presentation declaration: the flow that renders its run, and the bindings naming the pack's
 data the flow presents. The file is optional — a pack without it is valid, and the surface renders it
 through its own default, the `detail` flow. The full schema, with every field, its allowed values and the
-codes that refuse it, is in [`presentation-declaration.md`](presentation-declaration.md).
+codes that refuse it, is in [`presentation-declaration.md`](../concepts/presentation-declaration.md).
 
 ## `steps/<name>.yml` — `ActionStepSpec`
 
@@ -279,7 +279,7 @@ from the filesystem would not be the order the model produced — an agents-pack
 pack, goal uniqueness across members, connectivity from `UserInput` to the final goal, cycle detection — and
 re-checks per-member basics (each member exports a goal, has steps, produces its own goal output). An
 agents-pack that fails is never stored; a stored one is something someone could ingest. The builder's
-repair pass is reorder-only: [`builder.md`](builder.md) §Agents-pack output.
+repair pass is reorder-only: [`builder.md`](../architecture/builder.md) §Agents-pack output.
 
 ## What the format cannot express
 
@@ -325,7 +325,7 @@ member plans alone, which is how `agent-specs/skill-first-agent` is designed.
 - Skill-folder and skill-name resolution — `AgentSpecSkillReferenceTest`.
 - Unknown step keys and inert keys — `AgentSpecStepKeyTest`.
 - The presentation declaration — `AgentSpecPresentationTest`, and the schema page it pins —
-  [`presentation-declaration.md`](presentation-declaration.md).
+  [`presentation-declaration.md`](../concepts/presentation-declaration.md).
 - Agents-pack checks and round-trip — `AgentsPackValidatorTest`, `AgentsPackRoundTripTest`.
 - Check 5's motivation — POC 27's outer loop: its `detect` step interpolated no input, so six frozen tasks sent
   six byte-identical requests and no score could separate two candidates —

@@ -20,7 +20,7 @@ time; the emitted prompts are model-generated.
 | 5 | inspect | The skill `inspect` gate runs the skill writing guidelines before any eval call is paid for. |
 | 6 | security scan | `security/AgentSpecSecurityScanner` is the install-time static scan proven in POC 21. A `CRITICAL` finding blocks publication; `WARN` findings force review without blocking. |
 | 7 | lifecycle stamp | `lifecycle/LifecycleStamper` writes a `lifecycle.yml` sidecar carrying content hash, baseline pass-rate, state `incubating`. |
-| 8 | publish | A build stores both candidates and publishes only the recommended one, through the source grammar owned by [spec sources](spec-sources.md). |
+| 8 | publish | A build stores both candidates and publishes only the recommended one, through the source grammar owned by [spec sources](../reference/spec-sources.md). |
 
 An unachieved goal yields no output and fails the eval task, so the refinement loop acts rather than
 the build aborting. The pass-rate that clears the gate becomes the pack's recorded **baseline**, which
@@ -243,7 +243,7 @@ alone.
   stayed in Java.
 - A step that declares an input its prompt never interpolates is refused
   (`PROMPT_IGNORES_DECLARED_INPUT`) — a prompt is a literal template, and an input it never names is
-  never sent to the model. See [spec format](spec-format.md) §Validation.
+  never sent to the model. See [spec format](../reference/spec-format.md) §Validation.
 
 ## Evaluation and refinement
 
@@ -285,7 +285,7 @@ for — a second set of model calls per build, not surfaced in `--help`.
 
 ### `agent-spec` (default)
 
-The pipeline above, publishing through the grammar in [spec sources](spec-sources.md).
+The pipeline above, publishing through the grammar in [spec sources](../reference/spec-sources.md).
 
 ### `skill`
 
@@ -395,7 +395,7 @@ running.
   launcher's bean provider offered one, and reports which folders loaded and which the loader refused.
   The runtime assembles its own `Skills` over a pack's skill folders through `core/PackSkills` and
   `core/PackReferences`, selecting the engine by `embabel-smith.tools.scripts.engine`
-  ([`skill-scripts.md`](skill-scripts.md) §Where this is wired).
+  ([`skill-scripts.md`](../concepts/skill-scripts.md) §Where this is wired).
 - `cli/SkillRunCommand` (`embabel-smith skill-run --skill-dir <dir> <request>`) is the route that attaches a
   published script to a model call, so a published script does execute in `modules/`.
 - Neither `embabel-smith build` nor `embabel-smith skill-run` takes a flag for the engine — it is a JVM property — and
@@ -451,7 +451,7 @@ embabel-smith blueprint (--repo <git-url> | --zip <archive> | --path <dir>) --ou
                 [--subdir <directory-in-the-repo>] [--overwrite]
 ```
 
-Runnable commands: [build a pack](../guide/build-a-pack.md).
+Runnable commands: [build a pack](../guides/build-a-pack.md).
 
 - Exactly one of `<description>` and `--docs` is required; naming neither, or naming both, is a usage
   error. `--docs` reads `.md`/`.markdown`/`.txt` only, so what belongs behind it is a repository's

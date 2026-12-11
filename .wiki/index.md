@@ -53,9 +53,9 @@ capability that the builder emits and the runtime ingests. See [[agent-spec-form
   `EMBABEL_MODELS_DEFAULT_LLM` naming the model. Without any of them, endpoint-gated POCs fail with a
   **clear configuration error**, not an opaque model error — see [[model-endpoint]].
 - **First files to read:** `README.md`, `docs/index.md` (the map of `docs/`),
-  `docs/architecture/spec-format.md`, `agent-specs/explainer/` (the sample pack), then
+  `docs/reference/spec-format.md`, `agent-specs/explainer/` (the sample pack), then
   `poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/SpecRunner.java`.
-  To run something rather than read it, `docs/guide/` is the task-shaped half of the docs: one page
+  To run something rather than read it, `docs/guides/` is the task-shaped half of the docs: one page
   per thing you do, each with prerequisites, the command, what you should see, and what to check when
   it fails.
 - **One safe first change:** edit a prompt in `agent-specs/explainer/steps/writeExplainer.yml` and
@@ -232,9 +232,9 @@ Three entry points matter:
 
 | Question | Start here |
 | --- | --- |
-| How do I actually do a thing (build a pack, run one, start the studio, run the loop, re-run a POC)? | `docs/guide/` — `quickstart`, `build-a-pack`, `run-a-pack`, `operate-the-studio`, `run-the-loop`, `build-and-run-containers`, `rerun-a-poc` |
+| How do I actually do a thing (build a pack, run one, start the studio, run the loop, re-run a POC)? | `docs/guides/` — `quickstart`, `build-a-pack`, `run-a-pack`, `operate-the-studio`, `run-the-loop`, `build-and-run-containers`, `rerun-a-poc` |
 | What did the POCs actually prove? | [[what-the-pocs-prove]] · `docs/research/04-poc-run-results.md` |
-| How is an agent spec laid out? | [[agent-spec-format]] · `docs/architecture/spec-format.md` |
+| How is an agent spec laid out? | [[agent-spec-format]] · `docs/reference/spec-format.md` |
 | What are the data classes? | [[agent-spec-model]] · `embabel-smith-common/.../model/` |
 | How does a spec run? | [[runtime-run]] · `SpecRunner.java` |
 | How is a spec built? | [[builder-pipeline]] · `BuilderAgent.java` |
@@ -278,7 +278,7 @@ Three entry points matter:
 | How do I get a `embabel-smith` binary with no JVM, and what does its CI prove? | [[native-binary]] · `make native` |
 | Can the portable unit be a `SKILL.md` instead of a YAML spec? | [[skill-generation]] (POC 25) |
 | How does a skill's JavaScript run inside the agent? | [[skill-scripts-graaljs]] (POC 26) |
-| How do I write a skill script that runs on both hosts? | [[skill-script-javascript]] · `docs/architecture/skill-scripts.md` |
+| How do I write a skill script that runs on both hosts? | [[skill-script-javascript]] · `docs/concepts/skill-scripts.md` |
 | What build commands should I use? | [[build-tooling]] · `Makefile` |
 | How do I run the product in containers, and what does CI prove there? | [[containers]] · `docker/docker-compose.yml` · `.github/workflows/docker.yml` |
 | How does a step borrow another pack's skills, documents, or brief? | [[pack-references]] · `runtime/core/ReferenceAwareStepSpecRepository.java` |
@@ -314,7 +314,7 @@ Never a wiki source: not selected for ingest, not the basis of a page, never lis
 
 - `docs/research/**` — the research and design history (`01`–`03`) and the POC record read against it
   (`04`). Inquiry and argument, kept in the register they were written in. Current state lives in
-  `docs/architecture/`, `docs/guide/` and `docs/evidence/`.
+  `docs/architecture/`, `docs/guides/` and `docs/evidence/`.
 
 When exporting a bundle, pass the folder names here to `--ignored-folders` as well.
 

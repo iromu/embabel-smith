@@ -6,7 +6,7 @@ language: "default"
 source_paths:
   - "poc/poc-4-agent-spec-format/src/main/java/org/iromu/embabel/smith/agentspecformat/SpecSurface.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/GoalStepSpec.java"
-  - "docs/architecture/spec-format.md"
+  - "docs/reference/spec-format.md"
 updated_at: "2026-12-04"
 ---
 
@@ -46,16 +46,16 @@ Two consequences are worth internalizing:
 ## What "exported" does not buy
 
 Two limits follow from the same shape, and both bite on converted code rather than on authored packs
-(`docs/architecture/spec-format.md` §What the format cannot express):
+(`docs/reference/spec-format.md` §What the format cannot express):
 
 - **The entry type is fixed.** The emitted `GoalSpec` exports locally from `UserInput`
-  (`docs/architecture/spec-format.md:276`). A goal whose annotated form took a domain argument has no
+  (`docs/reference/spec-format.md:276`). A goal whose annotated form took a domain argument has no
   spec entry point: no key declares a goal that starts from a type other than `UserInput`.
 - **A valid pack can have no plan.** `AgentSpecValidator` checks well-formedness — layout, export,
   resolution, prompt binding. Nothing asks whether the pack's own steps can carry `UserInput` to the
   goal's output. Connectivity from `UserInput` to the final goal is an `AgentsPackValidator` check,
   and it runs **across an agents-pack's members, never inside a single pack**
-  (`docs/architecture/spec-format.md:284-292`). So a pack that dropped a deterministic producer — a
+  (`docs/reference/spec-format.md:284-292`). So a pack that dropped a deterministic producer — a
   repository lookup, an HTTP call, a domain-typed goal input — validates, deploys, and then has no
   path to plan. The failure surfaces at plan time, not as a validation finding.
 

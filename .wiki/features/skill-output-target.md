@@ -35,7 +35,7 @@ source_paths:
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
   - "modules/builder/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHostModelCallIT.java"
-  - "docs/architecture/skill-scripts.md"
+  - "docs/concepts/skill-scripts.md"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/BuildController.java"
   - "modules/builder/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/SkillInspectorTest.java"
   - "modules/builder/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/SkillInspectionGateTest.java"
@@ -43,7 +43,7 @@ source_paths:
   - "modules/builder/embabel-smith-builder/README.md"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
-  - "docs/guide/build-a-pack.md"
+  - "docs/guides/build-a-pack.md"
 updated_at: "2026-12-09"
 ---
 
@@ -65,7 +65,7 @@ embabel-smith build "<description>" --target skill --out <source-uri>
 ```
 
 Flags, not a recipe — the runnable form of a skill build, and the documented route for the script-engine
-switch, are in [`docs/guide/build-a-pack.md`](../../docs/guide/build-a-pack.md).
+switch, are in [`docs/guides/build-a-pack.md`](../../docs/guides/build-a-pack.md).
 
 `--target` takes `agent-spec` (default) or `skill`; `BuildTarget.parse` is strict, so a typo exits 2.
 `BuildCommand.call()` dispatches on it: `SKILL` goes to `newSkillService()`, otherwise to
@@ -208,7 +208,7 @@ content hash is SHA-256 over `SKILL.md`, `evals.json` **and the source of every 
 scripts existed and a script that drifted from the procedure written beside it is precisely the drift the
 hash exists to catch. Scripts are not only generator output: the builder's own jar ships one scripted skill,
 `src/main/resources/skills/skill-card-generator/`, whose three `.js` files were ported off Python precisely so
-the in-JVM engine could be offered them at all (`docs/architecture/skill-scripts.md`,
+the in-JVM engine could be offered them at all (`docs/concepts/skill-scripts.md`,
 [[skill-script-javascript]]).
 
 What the model is asked to write is on the mutable side of the prompt split, and it now asks for code:

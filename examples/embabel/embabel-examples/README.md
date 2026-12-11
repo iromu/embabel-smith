@@ -3,7 +3,7 @@
 Every directory here converts one example from
 [`embabel/embabel-agent-examples`](https://github.com/embabel/embabel-agent-examples) — at
 `origin/main` `311ec52` (2026-11-19) — into a blueprint that can seed generation, and an
-[agent spec](../../../docs/architecture/spec-format.md) that the no-code runtime ingests without compiling.
+[agent spec](../../../docs/reference/spec-format.md) that the no-code runtime ingests without compiling.
 The conversion rules the packs were written to are in [`AUTHORING.md`](AUTHORING.md).
 
 19 agent declarations, 15 distinct agents, 15 packs. The 19 count an `@Agent`-annotation sweep

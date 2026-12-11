@@ -16,9 +16,9 @@ is where the default stops paying.
 ## The flow alternative is an agents-pack
 
 The second column is not a different framework. The multi-agent artifact on this tree is an **agents-pack** —
-`process.yml` beside N unchanged agent specs (format: [`spec-format.md`](spec-format.md) §Process specs) — and
+`process.yml` beside N unchanged agent specs (format: [`spec-format.md`](../reference/spec-format.md) §Process specs) — and
 the builder generates one for every `agent-spec` build and takes it only when it validates *and* strictly
-out-scores the single-agent pack ([`builder.md`](builder.md) §Agents-pack output). Graduating to a flow is a
+out-scores the single-agent pack ([`builder.md`](../architecture/builder.md) §Agents-pack output). Graduating to a flow is a
 scoring outcome here, not a rewrite in another language or an orchestration library.
 
 ## Where the skill route holds
@@ -26,7 +26,7 @@ scoring outcome here, not a rewrite in another language or an orchestration libr
 A capability arrives as data. `agent-specs/skill-first-agent/` is seven definitions whose prompts name no subject
 matter at all; it carried out a task using a skill it was never written for — `select` activated the skill by
 name, read its reference file and its script, and the run terminated, with the step files byte-identical to the
-shipped ones (leg dated in [`runtime.md`](runtime.md) §The generic pack, run live).
+shipped ones (leg dated in [`runtime.md`](../architecture/runtime.md) §The generic pack, run live).
 
 That generalises without an edit because a step's `references:` entry attaches the *container* that answers the
 declared name, and that container sees every skill beside it. Adding a skill is an addition to the source rather
@@ -42,13 +42,13 @@ not have a minute ago.
   says more than a prompt that hopes for it.
 - **Authority is source-wide.** `--trust-tier` gates on tool-group role names, so it cannot restrict one step's
   reach, and one pack declaring a forbidden role aborts a run whose goal never touches it
-  ([`runtime.md`](runtime.md) §Trust tiers). An authored flow buys nothing here: the tier is the same mechanism on
+  ([`runtime.md`](../architecture/runtime.md) §Trust tiers). An authored flow buys nothing here: the tier is the same mechanism on
   both routes, and the boundary that matters is which roles a deployment registers.
 - **Planning sees the whole source**, so a broad source can route an unrelated pack's step into a run asked for
   something else. Run one pack when that is the run you mean.
 - **Convergence belongs to the prompt.** The same pack and the same staging can terminate on one leg and hit the
   cap inside `select`'s tool loop on another. The attribution rule in
-  [`runtime.md`](runtime.md) §The generic pack and the concrete instance keeps that reading off the channel's
+  [`runtime.md`](../architecture/runtime.md) §The generic pack and the concrete instance keeps that reading off the channel's
   account: the channel reached an unseen skill, the prompt failed to converge on that endpoint.
 
 ## Deciding
@@ -70,9 +70,9 @@ Both are statements about the format; every claim above is about this tree and i
 ## Evidence
 
 - Skill-first pack carrying a task through a skill it was not written for, step files byte-identical — live leg in
-  [`runtime.md`](runtime.md) §The generic pack, run live; pack at `agent-specs/skill-first-agent/`.
+  [`runtime.md`](../architecture/runtime.md) §The generic pack, run live; pack at `agent-specs/skill-first-agent/`.
 - Non-convergence on one leg: the same pack and staging terminated in 149 s on one leg and hit a 420 s cap inside
   `select`'s tool loop on another — live-only, same section.
-- Flow-side determinism: two of the four legs in [`runtime.md`](runtime.md)'s planner comparison form no plan at
+- Flow-side determinism: two of the four legs in [`runtime.md`](../architecture/runtime.md)'s planner comparison form no plan at
   all offline and end `STUCK` in seconds — live-only.
-- Agents-pack taken only on a strict out-score — [`builder.md`](builder.md) §Agents-pack output.
+- Agents-pack taken only on a strict out-score — [`builder.md`](../architecture/builder.md) §Agents-pack output.

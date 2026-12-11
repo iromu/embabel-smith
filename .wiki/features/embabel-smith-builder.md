@@ -75,9 +75,9 @@ source_paths:
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/ProcessStore.java"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuildResult.java"
   - "docs/architecture/builder.md"
-  - "docs/architecture/spec-sources.md"
+  - "docs/reference/spec-sources.md"
   - "docs/architecture/self-improvement-loop.md"
-  - "docs/guide/build-a-pack.md"
+  - "docs/guides/build-a-pack.md"
   - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/DraftToAgentSpec.java"
   - "modules/builder/embabel-smith-builder/README.md"
 updated_at: "2026-12-09"
@@ -108,7 +108,7 @@ embabel-smith build ("<description>" | --docs <dir>) --out <source-uri>
 ```
 
 The option surface, not a recipe: the commands to run, what each leaves behind and what each costs are
-in [`docs/guide/build-a-pack.md`](../../docs/guide/build-a-pack.md).
+in [`docs/guides/build-a-pack.md`](../../docs/guides/build-a-pack.md).
 
 - `<description>` **or** `--docs <dir>` — an exclusive `ArgGroup` of multiplicity 1: exactly one of
   the natural-language description of the artifact, or a directory of business-process documents
@@ -534,7 +534,7 @@ instead of carrying its own publisher.
   directory is named from `Publishable.name()` alone, so a publish that passes the flag replaces it in
   place. That collision rule is folder-only and understates the system rule: publishing a name the store
   already holds **adds a version** rather than replacing what is there
-  (`docs/architecture/spec-sources.md`), a bare pack name reads back as its highest version
+  (`docs/reference/spec-sources.md`), a bare pack name reads back as its highest version
   (`studio/store/ProcessStore`), and the improvement loop's candidate is published one patch above the pack
   it improved while the version it replaced stays stored and addressable
   (`improve/Refiner.nextVersion`, `improve/LoopPublishPolicy.publish`; `publish/PackVersion` is the version

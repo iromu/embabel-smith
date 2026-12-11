@@ -4,7 +4,7 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "docs/architecture/skill-scripts.md"
+  - "docs/concepts/skill-scripts.md"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
   - "modules/builder/embabel-smith-skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
@@ -32,7 +32,7 @@ A generated skill may carry `scripts/*.js` beside its `SKILL.md`. Those scripts 
 host JVM on embedded GraalJS — the builder's or the runtime's ([[skill-scripts-graaljs]]) — and — once a
 reader copies the published folder out — under whatever `node` that reader already has. A script written for
 only one of the two works until it does not: the in-JVM engine has no `require`, and Node has no `args`
-global. The durable statement of the shared surface is `docs/architecture/skill-scripts.md`; this page is its
+global. The durable statement of the shared surface is `docs/concepts/skill-scripts.md`; this page is its
 summary and its wiring.
 
 ## The two hosts
@@ -47,7 +47,7 @@ is `embabel-smith.builder.skill-scripts.enabled`, gated with `@ConditionalOnProp
 `matchIfMissing`, so an unset property leaves Embabel's own default engine in place — one that claims no
 language and therefore offers no script tool at all. It is switched on with a JVM system property rather
 than a CLI flag — `EMBABEL_SMITH_JAVA_OPTS=-Dembabel-smith.builder.skill-scripts.enabled=true` — so `--help` cannot show it
-(`docs/architecture/skill-scripts.md`). A *served run* chooses its engine a different way:
+(`docs/concepts/skill-scripts.md`). A *served run* chooses its engine a different way:
 `embabel-smith.tools.scripts.engine`, read by the runtime's `core/ScriptEngineConfig`, is `none` when unset and
 otherwise one of `process`, `docker`, `podman` — the three engines `embabel-agent-skills` ships — or
 **`graaljs`, which installs the very engine of the table above**: since 2026-12-08 it lives in the shared
@@ -208,7 +208,7 @@ configuration rather than through `SkillRunCommand`, so if the two ever drift th
    non-zero exit is intelligible and never to tell the agent to work the figures out itself; a script that
    dies with `TypeError: undefined is not an object` invites exactly that fallback.
 
-The reference instance is `docs/architecture/skill-scripts.md`'s invoice script: it produced byte-identical stdout and identical exit
+The reference instance is `docs/concepts/skill-scripts.md`'s invoice script: it produced byte-identical stdout and identical exit
 codes under Node 26 and under the engine on both version arms across four scenarios, including two rule
 refusals (exit 4 for an unapproved discount, exit 3 for an unknown category). The rounding is the point of
 the exercise — `[0.1, 0.2, 0.3]` sums to `0.6000000000000001` by `reduce` on every arm and to `0.6` through
@@ -258,7 +258,7 @@ switched on, and without it they are listed as text and never run.
 The tier row needs a qualifier so it is not read as a gate: it is a **report**. A trust tier is a set of
 tool-group roles a pack declares and a script declares none, so no loader consults a tier about a `.js` file
 ([[trust-tiers]]). Nothing in the tier machinery stops, or permits, the engine. Two ways of turning the tier
-into a gate were tried and refused (`docs/architecture/skill-scripts.md`): making the loader refuse an
+into a gate were tried and refused (`docs/concepts/skill-scripts.md`): making the loader refuse an
 executable skill is empty, because the check would be a predicate that never sees its subject; and
 registering a tool group so the tier has something to read does make the check real, which is still the wrong
 move — it retracts the pinned fact that installing the engine adds no tool group, so the surface cannot

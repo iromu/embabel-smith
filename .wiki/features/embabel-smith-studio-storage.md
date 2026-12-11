@@ -67,7 +67,7 @@ rebind.
 would map to Postgres' non-portable `oid` large-object type): `packs` (**`(name, version)` primary
 key**, so every version of a pack is its own row; denormalized goal/steps/saved_at, content = the
 `AgentSpec` as JSON; a bare name read back means that pack's highest version, compared in Java rather
-than in a query — see [[embabel-smith-studio]] and `docs/architecture/spec-sources.md`), `discovery_history`,
+than in a query — see [[embabel-smith-studio]] and `docs/reference/spec-sources.md`), `discovery_history`,
 `traces` (the scalar fields of a run trace; per-step records as a JSON array in `steps_json`), and
 `pack_files` (**`(pack name, path within the pack)` primary key**, `LONGVARCHAR` content): the text files
 a pack carries in its `skills/` folders, captured at import through `store/PackSkillFiles` so the

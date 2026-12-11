@@ -16,7 +16,7 @@ source_paths:
   - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteBridges.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RemoteController.java"
   - "docs/architecture/runtime.md"
-  - "docs/guide/rerun-a-poc.md"
+  - "docs/guides/rerun-a-poc.md"
 updated_at: "2026-11-26"
 ---
 
@@ -31,7 +31,7 @@ network. POC 16 covers the **remote-action bridge**: a GOAP plan plans over, and
 HTTP, an action running in a separate sidecar process. All three bridges are now exercised (see
 [[what-the-pocs-prove]]).
 
-**Where to launch them:** `docs/guide/rerun-a-poc.md` holds the per-POC commands (POC 7 with
+**Where to launch them:** `docs/guides/rerun-a-poc.md` holds the per-POC commands (POC 7 with
 `BUILDER_PACK_DIR=…/agent-specs/shell-runner`, POC 13 with `SERVER_PORT=` plus `BUILDER_MCP_URL=`, POC 16
 with `spring-boot:run`), and it opens by saying what the README no longer does — every `mvn -pl poc/…`
 needs `-Ppoc`, because the POC reactor sits behind that profile and Maven can only select a module that

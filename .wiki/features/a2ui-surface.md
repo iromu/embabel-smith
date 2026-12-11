@@ -18,7 +18,7 @@ source_paths:
   - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/Presentation.java"
   - "agent-specs/topic-brief/a2ui.yml"
-  - "docs/architecture/presentation-declaration.md"
+  - "docs/concepts/presentation-declaration.md"
   - "docs/architecture/runtime.md"
 updated_at: "2026-12-11"
 ---
@@ -68,7 +68,7 @@ runtime's launcher and never component-scanned), so a host that depends on the r
 A pack declares how its result is presented in its own `a2ui.yml` — flat top-level keys: a `flow`
 (`detail`, `list`, `compare`, `form` or `timeline`) and `bindings` from binding names to types the
 flow presents
-([[agent-spec-format]]; the full contract is `docs/architecture/presentation-declaration.md`). The
+([[agent-spec-format]]; the full contract is `docs/concepts/presentation-declaration.md`). The
 wiring from declaration to rendered flow is one link long:
 
 1. `AgentSpecRunService.run(...)` resolves the goal's pack from the ingested source and carries that

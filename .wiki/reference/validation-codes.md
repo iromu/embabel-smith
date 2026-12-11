@@ -9,7 +9,7 @@ source_paths:
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/ValidationResult.java"
   - "embabel-smith-common/src/test/java/org/iromu/embabel/smith/common/validation/AgentSpecValidatorTest.java"
   - "embabel-smith-common/src/test/java/org/iromu/embabel/smith/common/validation/AgentSpecPresentationTest.java"
-  - "docs/architecture/presentation-declaration.md"
+  - "docs/concepts/presentation-declaration.md"
 updated_at: "2026-12-09"
 ---
 
@@ -88,7 +88,7 @@ These built-in Embabel types need not be declared in `types/` (from
 
 The three `PRESENTATION_*` error codes above check the pack's optional `a2ui.yml` (the declaration
 the A2UI surface renders — [[a2ui-surface]]; the format's statement is
-`docs/architecture/presentation-declaration.md`). Three properties of the checks are worth knowing
+`docs/concepts/presentation-declaration.md`). Three properties of the checks are worth knowing
 beyond the code list:
 
 - **The accepted flow set is the set the surface renders.** `PRESENTATION_FLOWS`
@@ -114,7 +114,7 @@ the rewrite dropping a declaration the pack no longer carries, each refusal with
 (including `compare` and `timeline` by name), the unknown-key refusal against the file, and the
 refusal of a `presentation` key left in `goal.yml` or written on a step. Note that the validator's
 class javadoc still lists nine check groups and does not name the presentation check — the group's
-durable statement is `docs/architecture/spec-format.md` §Validation.
+durable statement is `docs/reference/spec-format.md` §Validation.
 
 ## Type names are compared by short name
 

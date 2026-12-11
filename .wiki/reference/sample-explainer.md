@@ -49,5 +49,5 @@ Two actions, one intermediate type, one exported goal. Read it top to bottom:
 - It is the **safe first change** in [[getting-started]]: editing `writeExplainer.yml`'s prompt
   changes data only and keeps validation green, because the referenced properties are unchanged.
 
-If you are learning the format, read this directory first, then `docs/architecture/spec-format.md`, then
+If you are learning the format, read this directory first, then `docs/reference/spec-format.md`, then
 `SpecRunner.java`.

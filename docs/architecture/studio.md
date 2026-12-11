@@ -3,7 +3,7 @@
 `modules/embabel-smith-studio` is one web application over the runtime and builder: a Vue 3 SPA and a
 Spring Boot REST surface. It holds **no capability of its own** — every controller delegates to a proven
 class from the runtime or builder. Module map: [`modules.md`](modules.md); commands:
-[`../guide/operate-the-studio.md`](../guide/operate-the-studio.md).
+[`../guide/operate-the-studio.md`](../guides/operate-the-studio.md).
 
 ## Two rules the module is built on
 
@@ -124,7 +124,7 @@ the Compose pane's editable flow.
 ## Published skills are listed, not built
 
 `/api/skills` returns the skills sitting in a directory of published skills — one folder per skill, the
-shape `publish` writes ([`spec-sources.md`](spec-sources.md)).
+shape `publish` writes ([`spec-sources.md`](../reference/spec-sources.md)).
 
 - `SkillController` constructs the builder's `PublishedSkillHost` over that directory and reports what its
   loader accepted, so a folder Embabel's own reader refuses is absent from the response as well; the

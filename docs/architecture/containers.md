@@ -2,7 +2,7 @@
 
 Three images, built from one Maven build. The files are in `docker/`, and `docker/README.md` is the run guide.
 Commands and the pipeline's run steps:
-[`../guide/build-and-run-containers.md`](../guide/build-and-run-containers.md); ports:
+[`../guide/build-and-run-containers.md`](../guides/build-and-run-containers.md); ports:
 [`modules.md`](modules.md) §Ports.
 
 ```mermaid
@@ -176,7 +176,7 @@ All three set `SPRING_PROFILES_ACTIVE=container` — a profile name with no conf
 ## Spec sources from a container
 
 Sources are named by the same `folder:` / `git:` grammar the studio's own parser accepts —
-[`spec-sources.md`](spec-sources.md). `EMBABEL_SMITH_STUDIO_SOURCES` takes a comma-separated list; the runner's
+[`spec-sources.md`](../reference/spec-sources.md). `EMBABEL_SMITH_STUDIO_SOURCES` takes a comma-separated list; the runner's
 `EMBABEL_SMITH_AGENT_SOURCE` takes one URI.
 
 - `folder:` names a directory that *contains* pack directories, not a pack: pointing it at

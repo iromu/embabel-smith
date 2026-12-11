@@ -3,7 +3,7 @@
 A **spec source** is where agent specs are read from and written to. Reads live in
 `modules/builder/embabel-smith-specsource` (`org.iromu.embabel.smith.specsource`); writes live in the builder's `publish/`
 package. What a source resolves is an agent spec — format in [`spec-format.md`](spec-format.md); consumers in
-[`runtime.md`](runtime.md) and [`builder.md`](builder.md).
+[`runtime.md`](../architecture/runtime.md) and [`builder.md`](../architecture/builder.md).
 
 ## URI grammar
 

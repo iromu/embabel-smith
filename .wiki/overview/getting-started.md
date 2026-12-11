@@ -15,8 +15,8 @@ source_paths:
   - ".github/workflows/offline-verification.yml"
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
-  - "docs/guide/quickstart.md"
-  - "docs/guide/rerun-a-poc.md"
+  - "docs/guides/quickstart.md"
+  - "docs/guides/rerun-a-poc.md"
 updated_at: "2026-12-09"
 ---
 
@@ -24,9 +24,9 @@ updated_at: "2026-12-09"
 
 A smart newcomer's first ten minutes. `README.md` is an overview — two diagrams, the sample pack, and
 pointers to `docs/index.md` and `.wiki/index.md` — and holds no command reference, so the run book this
-page summarizes lives in [`docs/guide/`](../../docs/guide/):
-[`docs/guide/quickstart.md`](../../docs/guide/quickstart.md) for the build, test and live-opt-in commands,
-[`docs/guide/rerun-a-poc.md`](../../docs/guide/rerun-a-poc.md) for the per-POC launchers. The mechanism
+page summarizes lives in [`docs/guides/`](../../docs/guides/):
+[`docs/guides/quickstart.md`](../../docs/guides/quickstart.md) for the build, test and live-opt-in commands,
+[`docs/guides/rerun-a-poc.md`](../../docs/guides/rerun-a-poc.md) for the per-POC launchers. The mechanism
 those commands rest on — module map, gating taxonomy, ports — is
 [`docs/architecture/modules.md`](../../docs/architecture/modules.md), and the verdicts a POC launcher
 reproduces are in `docs/research/04-poc-run-results.md`.
@@ -132,9 +132,9 @@ output if the built draft fails validation (design D5 — an invalid spec is nev
 ## First files to read (in order)
 
 1. `README.md` — the short overview: what the project does and one command to run it. The commands that
-   build, test and re-run a POC are in `docs/guide/quickstart.md` and `docs/guide/rerun-a-poc.md`; what
+   build, test and re-run a POC are in `docs/guides/quickstart.md` and `docs/guides/rerun-a-poc.md`; what
    makes them behave that way is in `docs/architecture/modules.md`.
-2. `docs/architecture/spec-format.md` — the on-disk contract. See [[agent-spec-format]].
+2. `docs/reference/spec-format.md` — the on-disk contract. See [[agent-spec-format]].
 3. `agent-specs/explainer/` — the concrete sample pack (manifest, goal, two steps, one type).
 4. `poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/SpecRunner.java` — the
    keystone run path. See [[runtime-run]].

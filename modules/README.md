@@ -15,7 +15,7 @@ producer and the consumer depend on.
 
 | Module | What it is | Its own page | The detail |
 | --- | --- | --- | --- |
-| `embabel-smith-specsource` | `folder:` and `git:` spec sources — discovery, ref pinning, local cache, content hashes | [README](builder/embabel-smith-specsource/README.md) | [`docs/architecture/spec-sources.md`](../docs/architecture/spec-sources.md) |
+| `embabel-smith-specsource` | `folder:` and `git:` spec sources — discovery, ref pinning, local cache, content hashes | [README](builder/embabel-smith-specsource/README.md) | [`docs/reference/spec-sources.md`](../docs/reference/spec-sources.md) |
 | `embabel-smith-runtime-common` | the no-code engine: ingest a source, deploy its step definitions, plan, execute, write a JSONL trace. It is a library, not an application — every served surface runs it in-process | [README](runtime/embabel-smith-runtime-common/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) |
 | `embabel-smith-runtime-a2a` | the runtime's served surface: it runs the engine in-process and serves the runs it performs over A2A 0.3 at `/a2a` and over the platform's own webmvc endpoints. A long-lived web application whose own launcher sets `embabel-smith.a2a.enabled` | [README](runtime/embabel-smith-runtime-a2a/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §Served surface |
 | `embabel-smith-runtime-a2ui` | the runtime's browser surface: it runs the engine in-process and renders a run of any installed pack as a generated UI | — | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §A2UI surface |

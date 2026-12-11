@@ -25,7 +25,7 @@ Two gates decide whether a pack may run at all: the **trust tier**, which reads 
 
 A tier is a set of tool-group role names and nothing else, so it cannot restrict a capability that registers no
 role — a script, a reference, or any tool that does not answer to a role
-([`skill-scripts.md`](skill-scripts.md) §Where this is wired: the security scanner *reports* a script-bearing
+([`skill-scripts.md`](../concepts/skill-scripts.md) §Where this is wired: the security scanner *reports* a script-bearing
 skill at a higher tier, and no loader consults a tier about a `.js` file). A group may also register from
 upstream rather than from this project's switches, which the tier still gates: `arithmetic`'s single step
 declares `math`, and at the default tier the run refuses before execution —

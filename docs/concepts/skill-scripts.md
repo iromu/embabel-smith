@@ -19,7 +19,7 @@ The engine is off by default. `SkillScriptEngineConfiguration.ENABLED_PROPERTY` 
 `embabel-smith.builder.skill-scripts.enabled`, and `@ConditionalOnProperty(havingValue = "true")` means an
 unset property leaves Embabel's default engine in place — it claims no language and offers no script
 tool at all. Installing the engine *adds* tools to a build, so it is an explicit decision rather than
-a classpath accident ([`builder.md`](builder.md) §Build targets). It is switched on with a JVM system
+a classpath accident ([`builder.md`](../architecture/builder.md) §Build targets). It is switched on with a JVM system
 property, not a flag — `EMBABEL_SMITH_JAVA_OPTS=-Dembabel-smith.builder.skill-scripts.enabled=true` — so `--help` cannot
 show it.
 
@@ -438,7 +438,7 @@ Java if it only mirrors the engine's `Context` builder and base prologue; copy b
 `GraalJsSkillScriptExecutionEngine` rather than reinvent them, or the arm measures the harness. Compare
 stdout bytes and exit codes rather than pass/fail heuristics, because the divergences that bite —
 completion values, big integers, `Math.sumPrecise` — all show up as different bytes. Pack building:
-[`../guide/build-a-pack.md`](../guide/build-a-pack.md).
+[`../guide/build-a-pack.md`](../guides/build-a-pack.md).
 
 ## When neutrality is the wrong goal
 
@@ -470,7 +470,7 @@ script declares none, so no loader consults a tier about a `.js` file, and nothi
 stops or permits the engine — the scanner refuses the dangerous scripts and the sandbox denies the host.
 Two gate designs were rejected: a load-time refusal reads a role the script never contributes, and
 registering a tool group to give the check a subject would widen the set of exposed roles that
-enablement is pinned not to widen. Reasoning in [`trust-and-lifecycle.md`](trust-and-lifecycle.md).
+enablement is pinned not to widen. Reasoning in [`trust-and-lifecycle.md`](../architecture/trust-and-lifecycle.md).
 
 ## Evidence
 

@@ -29,7 +29,7 @@ source_paths:
   - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackReferences.java"
   - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RecordingScriptExecutionEngine.java"
   - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptCallLog.java"
-  - "docs/architecture/skill-scripts.md"
+  - "docs/concepts/skill-scripts.md"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
   - "modules/builder/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
@@ -317,7 +317,7 @@ conformance, comparison) — the `-Ppoc` is not optional, because the POC reacto
 Maven can only select a module already in the reactor. The launcher is
 `mvn -pl poc/poc-26-graaljs-skill-scripts spring-boot:run` (its sections 1–5 print before Spring starts and
 need no endpoint; section 6, the model calling the script through the tool loop, is
-**endpoint-gated** ([[model-endpoint]])) — `docs/guide/rerun-a-poc.md` is the run book. The product half
+**endpoint-gated** ([[model-endpoint]])) — `docs/guides/rerun-a-poc.md` is the run book. The product half
 runs with the shared module's own tests (`mvn -pl modules/builder/embabel-smith-skill-scripts test`) and the
 builder module's (`mvn -pl modules/builder/embabel-smith-builder test`). Related: [[skill-generation]] and [[skill-output-target]] —
 the skills whose scripts this engine executes, and the target that writes the folder it reads — plus

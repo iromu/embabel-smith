@@ -109,6 +109,6 @@ This is the project's central split:
 
 In `modules/` the marker is the JUnit `live` tag — excluded by the build's default `test.excludedGroups`,
 selected only by `make test-live` — and in the POCs it is the launcher's endpoint check. Which of them were
-actually run is recorded in `docs/research/04-poc-run-results.md`, and `docs/guide/rerun-a-poc.md` carries the
+actually run is recorded in `docs/research/04-poc-run-results.md`, and `docs/guides/rerun-a-poc.md` carries the
 commands that reproduce them. See [[what-is-embabel-smith]] and
 [[getting-started]].

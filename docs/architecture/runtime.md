@@ -7,10 +7,10 @@ The served surface — A2A plus the platform's webmvc endpoints — is the sibli
 the browser surface `embabel-smith-runtime-a2ui` does the same (§A2UI surface below), and the shell
 `embabel-smith-runtime-cli` and the full-screen TUI `embabel-smith-runtime-tui` run it for a person at
 a terminal (§Terminal surface below). The format is in
-[`spec-format.md`](spec-format.md), where specs come from in [`spec-sources.md`](spec-sources.md), the
+[`spec-format.md`](../reference/spec-format.md), where specs come from in [`spec-sources.md`](../reference/spec-sources.md), the
 module map and ports in [`modules.md`](modules.md), the trust and lifecycle gates in
 [`trust-and-lifecycle.md`](trust-and-lifecycle.md), and the commands in
-[`../guide/run-a-pack.md`](../guide/run-a-pack.md).
+[`../guide/run-a-pack.md`](../guides/run-a-pack.md).
 
 ## How a run happens
 
@@ -25,7 +25,7 @@ every pack into one platform, selects the goal, and executes a plan.
 - **An ingest that resolves to nothing says why.** A `folder:` source resolves the *children* of the directory
   it names, so pointing it at one pack rather than at a directory of packs yields
   `spec source '…' contains no agent specs` — a correct read of nothing, not a failure
-  ([`spec-sources.md`](spec-sources.md) §Discovery). An ingest that resolves to nothing appends the warnings
+  ([`spec-sources.md`](../reference/spec-sources.md) §Discovery). An ingest that resolves to nothing appends the warnings
   the source reported to the message that ends the run, so a pack the validator turned away is named together
   with the rule that refused it: `refused by the source: pack '…' failed validation: [action '…' declares
   reference 'repo-map' …]`. A root holding no candidate at all leaves only
@@ -63,7 +63,7 @@ every pack into one platform, selects the goal, and executes a plan.
 
 ## Re-planning
 
-The spec format has no loop construct — [`spec-format.md`](spec-format.md) lists a step's fields and none of
+The spec format has no loop construct — [`spec-format.md`](../reference/spec-format.md) lists a step's fields and none of
 them iterate — so a step appearing twice in one run comes from the planner being asked to plan again, not
 from anything the pack wrote.
 
@@ -148,7 +148,7 @@ the addon's `role: reason` shape); and the script state in force.
 ## References and skills
 
 A step's `references:` entry names something its definition carries — a skill of its folders, or an entry its
-`references.yml` declares. Kinds and format: [`spec-format.md`](spec-format.md).
+`references.yml` declares. Kinds and format: [`spec-format.md`](../reference/spec-format.md).
 
 - `core/PackReferences` reads both kinds for one definition, and `core/RuntimeCore` hands the scope builder a
   `core/ReferenceAwareStepSpecRepository` over the step repository. The scope builder takes tool groups and
@@ -181,7 +181,7 @@ A step's `references:` entry names something its definition carries — a skill 
   and names the switch — `embabel-smith.tools.scripts.engine` — rather than leaving the absence to be mistaken for a
   tier refusal. Installing `embabel-agent-skills` changes none of this: the jar ships no auto-configuration,
   so a `Skills` reference exists only where this module constructs one. Surface and authoring rules:
-  [`skill-scripts.md`](skill-scripts.md).
+  [`skill-scripts.md`](../concepts/skill-scripts.md).
 - **Marking, not filtering, decides which step gets the script-bearing surface.** `SkillFilter.WITHOUT_SCRIPTS`
   filters nothing on 1.5.4 — `Skills.tools()` never calls `SkillFilter.accept`, it walks every loaded skill and
   asks each for its script tools, which is also why scripts of a skill nobody activated are in the list. What
@@ -414,7 +414,7 @@ own run would refuse.
   which steps ran, which one failed and the failure reason, a run that found no goal states that outcome —
   never as an empty or successful result.
 
-The declaration the surface renders and the flows it owns: [`presentation-declaration.md`](presentation-declaration.md).
+The declaration the surface renders and the flows it owns: [`presentation-declaration.md`](../concepts/presentation-declaration.md).
 
 ## Terminal surface
 
@@ -506,7 +506,7 @@ value. The model-touching cases are endpoint-gated.
 - That the event-listener fan-out is live in a booted platform, and the `@Import` registration —
   `RePlanEventRecordingIT`'s counting listener.
 - Script output cap and its placement — `ScriptOutputCapTest`. Script surface and engine wiring —
-  [`skill-scripts.md`](skill-scripts.md) §Evidence.
+  [`skill-scripts.md`](../concepts/skill-scripts.md) §Evidence.
 - A2A deviations, each posted over HTTP and asserted as answered:
   - `tasks/list` not served — `A2aEndpointOverHttpIT.aMethodTheFacadeDoesNotDispatchIsAFiftyHundredRatherThanAProtocolErrorCode`
   - `historyLength` required on `tasks/get` — `A2aEndpointOverHttpIT.omittingThePrimitiveBackedHistoryLengthFailsInsideTheFacadeBeforeTheHandlerRuns`
@@ -523,7 +523,7 @@ value. The model-touching cases are endpoint-gated.
   hosting; `CodingToolGroupsAbsentIT` remains as the studio's side of the coding addon's provided edge.
 - The callable names a skill's tools reach the model under are pinned by test; the validator's refusals of
   unresolvable and unbuildable references are pinned in
-  [`spec-format.md`](spec-format.md) §Evidence. No test is named in the source for the container naming
+  [`spec-format.md`](../reference/spec-format.md) §Evidence. No test is named in the source for the container naming
   (`<agent>-skills`, `shared-skills`) itself.
 - **Live-only run receipts, measured by hand 2026-11-28 against the executable jar and the run command this
   module has since retired** (same five arguments now go to a boot whose `EMBABEL_SMITH_AGENT_SOURCE` and
@@ -535,7 +535,7 @@ value. The model-touching cases are endpoint-gated.
   `runCommand` called three times and the report reading `ours switched on [shell]`, and the same command at
   the default tier refusing and running nothing; `arithmeticAnswered` at the high tier in PT2.8S with no tool
   property set, and the default tier refusing first. Commands and expected output:
-  [`../guide/run-a-pack.md`](../guide/run-a-pack.md).
+  [`../guide/run-a-pack.md`](../guides/run-a-pack.md).
 - **Live-only, one leg each, 2026-11-28:** the four-planner sweep on the staged generic pack — `GOAP` and
   `SUPERVISOR` selected `orient` then `select` and were killed at a 420s cap after 419 s wall, at 101 model calls
   (44 `listResources`, 32 `activate`, 24 `readResource`, 1 `listFiles`) and 77 (42 / 18 / 16 / 1) respectively;
@@ -588,7 +588,7 @@ value. The model-touching cases are endpoint-gated.
   runtime.
 - A pack needs a `types/` directory to survive validation at all, even an empty one, which is why
   `agent-specs/arithmetic` carries a `types/.gitkeep` no step reads — the rule is `embabel-smith-common`'s
-  `LAYOUT_MISSING_TYPES` ([`spec-format.md`](spec-format.md) §Validation), measured 2026-11-28 against two
+  `LAYOUT_MISSING_TYPES` ([`spec-format.md`](../reference/spec-format.md) §Validation), measured 2026-11-28 against two
   staging directories differing in that one directory alone: the one with `types/` deployed the pack, the one
   without printed the empty-source line.
 - Whether the tier gate should consider only the planned steps — open,

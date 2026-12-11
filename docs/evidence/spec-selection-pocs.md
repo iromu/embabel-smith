@@ -77,5 +77,5 @@ library.
 | Large model artifacts are gitignored | CAVEAT | Acquired by a documented one-time command; a fresh clone has no model to score with until that runs. |
 | Offline coverage | PROVEN | Each POC's offline tests stay green with the gated dependency stubbed, so the harness runs without an endpoint, a container or a bundle. |
 
-Re-run commands: [`../guide/rerun-a-poc.md`](../guide/rerun-a-poc.md). Deferred selector directions are
+Re-run commands: [`../guide/rerun-a-poc.md`](../guides/rerun-a-poc.md). Deferred selector directions are
 themselves backlog entries — [`backlog.md`](backlog.md) §Spec selection.
