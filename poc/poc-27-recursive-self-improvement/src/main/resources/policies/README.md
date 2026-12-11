@@ -46,7 +46,7 @@ silently scored as a correct rejection.
 ## The three triggers
 
 The hand-written policy is the human baseline the generated ones are compared to, and it
-reproduces `prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/Detector.java`
+reproduces `modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/Detector.java`
 exactly: a failed run that is neither policy block (matched by **message prefix**, not keyword), a
 pack whose content hash no longer matches the sidecar's, and a re-eval below the recorded baseline.
 

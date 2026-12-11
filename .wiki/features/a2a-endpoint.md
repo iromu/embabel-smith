@@ -4,25 +4,25 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aApplication.java"
-  - "prod/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aAutoConfiguration.java"
-  - "prod/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aEnvironmentPostProcessor.java"
-  - "prod/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/RunBackedA2ARequestHandler.java"
-  - "prod/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/SourceDerivedAgentCardHandler.java"
-  - "prod/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/SpecSourceSkills.java"
-  - "prod/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/A2aConfiguration.java"
-  - "prod/embabel-smith-runtime-a2a/src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
-  - "prod/embabel-smith-runtime-a2a/src/main/resources/META-INF/spring.factories"
-  - "prod/embabel-smith-runtime-a2a/src/main/resources/application.yml"
-  - "prod/embabel-smith-runtime-a2a/README.md"
-  - "prod/embabel-smith-runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aEnvironmentPostProcessorTest.java"
-  - "prod/embabel-smith-runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/A2aAgentCardIT.java"
-  - "prod/embabel-smith-runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/A2aSurfaceDisabledByDefaultIT.java"
-  - "prod/embabel-smith-runtime-a2a/pom.xml"
-  - "prod/embabel-smith-studio/pom.xml"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleBlockedException.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ServedRunConfiguration.java"
+  - "modules/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aApplication.java"
+  - "modules/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aAutoConfiguration.java"
+  - "modules/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aEnvironmentPostProcessor.java"
+  - "modules/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/RunBackedA2ARequestHandler.java"
+  - "modules/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/SourceDerivedAgentCardHandler.java"
+  - "modules/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/SpecSourceSkills.java"
+  - "modules/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/A2aConfiguration.java"
+  - "modules/embabel-smith-runtime-a2a/src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
+  - "modules/embabel-smith-runtime-a2a/src/main/resources/META-INF/spring.factories"
+  - "modules/embabel-smith-runtime-a2a/src/main/resources/application.yml"
+  - "modules/embabel-smith-runtime-a2a/README.md"
+  - "modules/embabel-smith-runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aEnvironmentPostProcessorTest.java"
+  - "modules/embabel-smith-runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/A2aAgentCardIT.java"
+  - "modules/embabel-smith-runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/A2aSurfaceDisabledByDefaultIT.java"
+  - "modules/embabel-smith-runtime-a2a/pom.xml"
+  - "modules/embabel-smith-studio/pom.xml"
+  - "modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
+  - "modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleBlockedException.java"
+  - "modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ServedRunConfiguration.java"
   - "docker/docker-compose.yml"
   - "docker/embabel-smith-runner.sh"
   - "docs/architecture/runtime.md"
@@ -34,7 +34,7 @@ updated_at: "2026-12-11"
 
 # The A2A endpoint (`make run-a2a`)
 
-The served surface is `prod/embabel-smith-runtime-a2a`: a sibling module that depends on the engine
+The served surface is `modules/embabel-smith-runtime-a2a`: a sibling module that depends on the engine
 ([[embabel-smith-runtime]]) and runs it in-process, another front door onto the same run the product
 makes in-process — an agent-to-agent endpoint so a *different process* can ask this product to run one
 of a spec's goals. The module **hosts** the surface: the `org.iromu.embabel.smith.a2a` classes live there, and
@@ -45,7 +45,7 @@ names `spring-boot-starter-web` beside the starter. On runtime-a2a's own boot th
 default**: `EmbabelSmithA2aApplication.main` sets `embabel-smith.a2a.enabled` as a system property, default
 `true`, and `EMBABEL_SMITH_A2A_ENABLED` overrides it. The studio serves no part of the surface at all:
 it declares no A2A starter, so the flag has nothing to open there. The old
-`prod/embabel-smith-a2a-starter` module is gone — its classes moved into the runtime, and then into
+`modules/embabel-smith-a2a-starter` module is gone — its classes moved into the runtime, and then into
 runtime-a2a when the runtime became the engine alone. The surface holds no model call of its own
 ([[model-calls-go-through-ai]]).
 
@@ -63,7 +63,7 @@ this endpoint by looking where its specification says; and dispatch keys off the
 Reaching 1.0 means `io.github.a2asdk` 1.0.0 leaving Alpha or hand-writing the binding, which the reuse
 ruling already rejected — so it is a **non-goal** that waits on an upstream release, not open work here
 (`docs/evidence/blockers.md` §2, `docs/evidence/backlog.md`). `make run-a2a` first runs
-`install -DskipTests -pl prod/embabel-smith-runtime-a2a -am` — `spring-boot:run` cannot be given `-am`, because Maven
+`install -DskipTests -pl modules/embabel-smith-runtime-a2a -am` — `spring-boot:run` cannot be given `-am`, because Maven
 would then run the goal on the aggregator and every library too, so the reactor dependencies have to be
 installed for the boot to resolve them — and only then boots runtime-a2a with `spring-boot:run` under
 `SERVER_PORT` (18090 by default), `EMBABEL_SMITH_AGENT_SOURCE` and `EMBABEL_SMITH_TRUST_TIER` —
@@ -98,7 +98,7 @@ facade does not route answers HTTP 500 rather than one of the specification's §
 
 The **introspection half of the host** is not this module's code: the platform's
 `/api/v1/platform-info` and its `/agents /goals /actions /conditions /models /tool-groups` come from
-`embabel-agent-starter-webmvc`, which `prod/embabel-smith-runtime-a2a`'s pom names beside
+`embabel-agent-starter-webmvc`, which `modules/embabel-smith-runtime-a2a`'s pom names beside
 `spring-boot-starter-web`, declared so that `docker/docker-compose.yml`'s healthcheck, `docker/smoke.sh`
 and the CI native check have something to probe. Nothing in `src/main` writes a controller, so the only
 thing between this module and a 404 on every one of those paths is a dependency line — invisible to a

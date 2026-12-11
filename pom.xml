@@ -74,7 +74,7 @@
 
     <modules>
         <module>embabel-smith-common</module>
-        <module>prod</module>
+        <module>modules</module>
     </modules>
 
     <profiles>
@@ -131,7 +131,7 @@
         </profile>
 
         <!-- GraalVM native images. A shipped module opts in by declaring both plugins WITH
-             their executions (see prod/embabel-smith-builder); the shared defaults live here
+             their executions (see modules/embabel-smith-builder); the shared defaults live here
              so a second module need not repeat them. A module that declares neither is
              untouched by -Pnative. -->
         <profile>
@@ -230,7 +230,7 @@
                 <artifactId>embabel-agent-starter-mcpserver</artifactId>
                 <version>${embabel-agent.version}</version>
             </dependency>
-            <!-- A2A server (protocol 0.3): the Embabel A2A starter, declared by the two prod
+            <!-- A2A server (protocol 0.3): the Embabel A2A starter, declared by the two modules
                  modules that serve the surface — embabel-smith-runtime, which hosts it, and
                  embabel-smith-studio, which names it as part of what it serves. It brings
                  spring-boot-starter-web, so a module that declares it gains a servlet engine. -->

@@ -8,15 +8,15 @@ source_paths:
   - "poc/poc-3-builder-agent/src/main/java/org/iromu/embabel/smith/builder/DraftToAgentSpec.java"
   - "poc/poc-3-builder-agent/src/main/java/org/iromu/embabel/smith/builder/BuilderApp.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/DraftQuality.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/BuilderPackTools.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/BuilderPackTools.java"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
   - "docs/guide/build-a-pack.md"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/DraftToAgentSpec.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/core/BuildCoreTest.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/DraftToAgentSpec.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/core/BuildCoreTest.java"
   - "poc/poc-27-recursive-self-improvement/src/main/java/org/iromu/embabel/smith/selfimprove/process/BuilderPipelineStages.java"
 updated_at: "2026-12-03"
 ---
@@ -38,7 +38,7 @@ Java, so the pipeline order is deterministic (GOAP matches the typed pre/postcon
 offline behaviour is testable. The emitted *prompts*, however, remain model-generated.
 
 That is a claim about the *stage*, not about the call count. In the product builder the stage delegates to
-whichever `AgentSpecGenerator` the build wires (`prod/embabel-smith-builder/.../core/BuilderAgent.java:115-121`),
+whichever `AgentSpecGenerator` the build wires (`modules/embabel-smith-builder/.../core/BuilderAgent.java:115-121`),
 and under `embabel-smith build --flow pack` that generator is a deployed pack whose own tool loop can spend several
 calls. The measurement that used to sit here — one input spending 6 validator calls "because repeats on an
 unchanged draft are not deduped" (the parity record in `docs/architecture/builder.md` §Who issues the generation call: `--flow` issues the generation call)
@@ -102,7 +102,7 @@ and reports the produced `AgentSpecRef`, or "No agent spec produced" with the pr
 That property is POC-only. The product's `writeAgentSpec` writes into a scratch directory the CLI
 creates per build (`Files.createTempDirectory("embabel-smith-builder-scratch-")`, deleted once the report has
 printed — `cli/BuildCommand#call`), and nothing there is published: what ships goes through the publish
-seam to a `folder:` or `git:` source ([[spec-sources]]). `git grep -n "new BuilderAgent(" prod/` returns
+seam to a `folder:` or `git:` source ([[spec-sources]]). `git grep -n "new BuilderAgent(" modules/` returns
 the CLI, the studio's `StudioConfiguration` and the tests, each passing a scratch path; no prod source
 reads `builder.output-dir`.
 

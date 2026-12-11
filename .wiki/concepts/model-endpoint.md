@@ -7,9 +7,9 @@ source_paths:
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/config/ModelEndpointConfig.java"
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
-  - "prod/embabel-smith-studio/README.md"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/StatusController.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
+  - "modules/embabel-smith-studio/README.md"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/StatusController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
   - "docs/architecture/builder.md"
   - "poc/poc-1-no-code-runtime/src/main/resources/application.yml"
   - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/NoCodeRuntime.java"
@@ -47,7 +47,7 @@ The custom form feeds Embabel's `openai.custom` config, declared in each POC's `
 `poc/poc-1-no-code-runtime/src/main/resources/application.yml`). The two catalog providers need no model
 list, since Embabel registers its own bundled catalog; their base URL comes from Embabel's defaults and
 is overridable by `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL` (the full env-and-property table is
-`prod/embabel-smith-studio/README.md`). The POC launchers read the same bridge but are OpenAI-compatible
+`modules/embabel-smith-studio/README.md`). The POC launchers read the same bridge but are OpenAI-compatible
 only.
 
 ## The "clear configuration error" contract
@@ -62,24 +62,24 @@ Every POC launcher checks it in `run()` before doing anything else, so starting 
 without the variables fails fast (`poc/poc-1-no-code-runtime/.../NoCodeRuntime.java`, covered by
 `ModelEndpointConfigTest`).
 
-## In `prod/`: the gate only, never the model name
+## In `modules/`: the gate only, never the model name
 
-`prod/` classes hold `ModelEndpointConfig` for exactly two reasons: asking **whether** a model-backed
+`modules/` classes hold `ModelEndpointConfig` for exactly two reasons: asking **whether** a model-backed
 call can run (`isConfigured()` / `configError()`, which is how the REST endpoints produce the structured
 `MODEL_NOT_CONFIGURED` response) and, in `rest/StatusController.java`, reporting the configured default
-LLM for the UI's readiness chip. Nothing in `prod/` picks a model to call — the platform's configuration
+LLM for the UI's readiness chip. Nothing in `modules/` picks a model to call — the platform's configuration
 selects it, which is what makes per-role model choices possible at all. The deleted raw callers used to
 do `models.split(",")[0]` themselves. See [[model-calls-go-through-ai]].
 
 Two places do look at *which* provider won: `config/StudioConfiguration.java`, which builds the bean
 with `detect(...)`, and `rest/ModelsController.java`, which offers the endpoint's own model list for
-`OPENAI_CUSTOM` but Embabel's resolved list for the catalog providers. Each `prod/` module's
+`OPENAI_CUSTOM` but Embabel's resolved list for the catalog providers. Each `modules/` module's
 `application.yml` binds the key variables to a placeholder default (`sk-embabel-smith-no-endpoint`; the studio's
 is `sk-studio-no-endpoint`) — Embabel's provider starters refuse to boot without a key at all, so the
 placeholder lets a module start and fail at the gate rather than at context startup.
 
 The POC launchers differ: several build their own OpenAI-compatible HTTP caller, because that raw arm is
-what POC 24 and POC 25 are measuring. Deliberate — the guard tests are `prod/`-only.
+what POC 24 and POC 25 are measuring. Deliberate — the guard tests are `modules/`-only.
 
 ## The measured ceiling
 
@@ -107,7 +107,7 @@ This is the project's central split:
   `compileFromDescription`, the runtime's goal run, the NL-compile, the eval invocation, the full
   build→run loop.
 
-In `prod/` the marker is the JUnit `live` tag — excluded by the build's default `test.excludedGroups`,
+In `modules/` the marker is the JUnit `live` tag — excluded by the build's default `test.excludedGroups`,
 selected only by `make test-live` — and in the POCs it is the launcher's endpoint check. Which of them were
 actually run is recorded in `docs/research/04-poc-run-results.md`, and `docs/guide/rerun-a-poc.md` carries the
 commands that reproduce them. See [[what-is-embabel-smith]] and

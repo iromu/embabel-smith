@@ -4,43 +4,43 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/BuildTarget.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuildOptions.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuilderService.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/Skill.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillGenerator.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillMdValidator.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillInspector.java"
-  - "prod/embabel-smith-skillevaluator/src/main/java/org/iromu/embabel/smith/skillevaluator/Tier1Runner.java"
-  - "prod/embabel-smith-skillevaluator/src/main/java/org/iromu/embabel/smith/skillevaluator/util/Constants.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/EvalSource.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/EvalSuite.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/EvalRunner.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillGrader.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/Benchmark.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillContentHash.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuildResult.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/LlmJson.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillPrompts.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillFileReferences.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScript.java"
-  - "prod/embabel-smith-builder/src/main/resources/prompts/generate_skill.jinja"
-  - "prod/embabel-smith-builder/src/main/resources/prompts/agent_with_skill.jinja"
-  - "prod/embabel-smith-builder/src/main/resources/prompts/agent_baseline.jinja"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/publish/SkillPublishable.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/publish/GitPublisher.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHostModelCallIT.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/BuildTarget.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuildOptions.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuilderService.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/Skill.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillGenerator.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillMdValidator.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillInspector.java"
+  - "modules/embabel-smith-skillevaluator/src/main/java/org/iromu/embabel/smith/skillevaluator/Tier1Runner.java"
+  - "modules/embabel-smith-skillevaluator/src/main/java/org/iromu/embabel/smith/skillevaluator/util/Constants.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/EvalSource.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/EvalSuite.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/EvalRunner.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillGrader.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/Benchmark.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillContentHash.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuildResult.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/LlmJson.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillPrompts.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillFileReferences.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScript.java"
+  - "modules/embabel-smith-builder/src/main/resources/prompts/generate_skill.jinja"
+  - "modules/embabel-smith-builder/src/main/resources/prompts/agent_with_skill.jinja"
+  - "modules/embabel-smith-builder/src/main/resources/prompts/agent_baseline.jinja"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/publish/SkillPublishable.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/publish/GitPublisher.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHostModelCallIT.java"
   - "docs/architecture/skill-scripts.md"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/BuildController.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/SkillInspectorTest.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/SkillInspectionGateTest.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/publish/PublishedSkillScriptToolSurfaceTest.java"
-  - "prod/embabel-smith-builder/README.md"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/BuildController.java"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/SkillInspectorTest.java"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/SkillInspectionGateTest.java"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/publish/PublishedSkillScriptToolSurfaceTest.java"
+  - "modules/embabel-smith-builder/README.md"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
   - "docs/guide/build-a-pack.md"
@@ -166,9 +166,9 @@ module**.
 **It is a writing-quality gate.** Nothing in it looks for injection markers, secrets or risky code; the
 builder's security gate remains `AgentSpecSecurityScanner` (step 7, [[spec-security-scanning]]).
 `Check:` `grep -n 'BINARY_FREE_CHECKS = '
-prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillInspector.java` for the
+modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillInspector.java` for the
 seven, and `grep -n 'QUALITY_DEFAULT_MIN_SCORE = '
-prod/embabel-smith-skillevaluator/src/main/java/org/iromu/embabel/smith/skillevaluator/util/Constants.java`
+modules/embabel-smith-skillevaluator/src/main/java/org/iromu/embabel/smith/skillevaluator/util/Constants.java`
 for the 70.
 
 ## The lift gate
@@ -240,8 +240,8 @@ calls could not resolve however healthy the folder was (`docs/evidence/backlog.m
 The inspection lineup is hardcoded in `SkillInspector`: `--full-inspection` is the only choice a caller
 gets, with no way to request or drop one named check. There is no `--score-gate` flag at all, and the
 skill path never reads `scoreGate()`. `GitPublisher` reports a `published:` path inside the work tree its
-`close()` deletes. Nothing in `prod/embabel-smith-runtime` *loads* a published skill's scripts —
-`a2a/SpecSourceSkills`, in the served surface module `prod/embabel-smith-runtime-a2a`, publishes
+`close()` deletes. Nothing in `modules/embabel-smith-runtime` *loads* a published skill's scripts —
+`a2a/SpecSourceSkills`, in the served surface module `modules/embabel-smith-runtime-a2a`, publishes
 `io.a2a.spec.AgentSkill` card entries, which describe a capability
 rather than load one ([[a2a-endpoint]]). The consumer that does exist is in the builder, not the runtime:
 `skill/PublishedSkillHost` loads the folder `publish` wrote and `embabel-smith skill-run` is the one route that
@@ -249,7 +249,7 @@ attaches it to a model call ([[embabel-smith-builder]]) — one route, not a rea
 as written because it names the runtime module. What the runtime does execute is a *pack's own* skill
 folders — `core/PackSkills` and `core/PackReferences` attach the selected engine when
 `embabel-smith.tools.scripts.engine` names one, `graaljs` (the in-JVM engine, now in the shared
-`prod/embabel-smith-skill-scripts` module) among them ([[skill-scripts-graaljs]]) — a different folder
+`modules/embabel-smith-skill-scripts` module) among them ([[skill-scripts-graaljs]]) — a different folder
 from anything this target writes. Both stage-7 static gates, the script scan and the `references`
 check, sit **after** the eval arms, so a skill that was never going to be publishable has already paid four
 model calls per scenario before anything reads what it wrote (`docs/evidence/backlog.md` §Builder — skill scripts).

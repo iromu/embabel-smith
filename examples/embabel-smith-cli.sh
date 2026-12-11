@@ -3,7 +3,7 @@
 set -euo pipefail
 
 EMBABEL_SMITH_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BUILDER_MODULE="prod/embabel-smith-builder"
+BUILDER_MODULE="modules/embabel-smith-builder"
 BUILDER_MAIN="org.iromu.embabel.smith.builder.EmbabelSmithBuilderApplication"
 
 # The endpoint the builder talks to. These live in ~/.config/env/llm.env on this machine and

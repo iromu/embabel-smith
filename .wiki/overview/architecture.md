@@ -6,7 +6,7 @@ language: "default"
 source_paths:
   - "pom.xml"
   - "poc/pom.xml"
-  - "prod/pom.xml"
+  - "modules/pom.xml"
   - "docs/architecture/modules.md"
 updated_at: "2026-12-09"
 ---
@@ -17,7 +17,7 @@ Embabel Smith is a Maven **multi-module** project (design D1). The parent POM (`
 centralizes the Embabel version (1.5.4), the `repo.embabel.com` repository, the Spring Boot BOM,
 and the test dependencies. There are two trees: the POCs under a `poc/` aggregator
 (`poc/pom.xml`) — each independently buildable and runnable, so a failure isolates to one claim —
-and the product under a `prod/` aggregator (`prod/pom.xml`) — **eight** product modules that extract
+and the product under a `modules/` aggregator (`modules/pom.xml`) — **eight** product modules that extract
 proven POC logic (see [[product-phase]] for the six changes that built the first six). The durable module map is
 [`docs/architecture/modules.md`](../../docs/architecture/modules.md); `README.md` carries only prose about what
 ships, no table.
@@ -30,7 +30,7 @@ the same flag. The POCs are frozen evidence, so keeping them out of the default 
 ```
 embabel-smith/            parent POM (pom packaging; default reactor = embabel-smith-common + prod)
 ├── embabel-smith-common/         the agent spec FORMAT owner — shared by everyone
-├── prod/                 aggregator for the product modules (extract, never depend on POCs)
+├── modules/                 aggregator for the product modules (extract, never depend on POCs)
 │   ├── embabel-smith-specsource    folder:/git: spec sources + content hash (change 02)
 │   ├── embabel-smith-skillevaluator Tier 1 static skill checks; the builder's inspect gate is its only prod consumer
 │   ├── embabel-smith-skill-scripts  the in-JVM GraalJS skill-script engine — a shared module; the builder and the runtime both depend on it
@@ -111,9 +111,9 @@ verdict there is *not proven* ([[what-the-pocs-prove]]). POC 28 goes on to the p
 one generic renderer presenting arbitrary packs through an unmodified official renderer, its live leg
 running a real agent ([[a2ui-surface]]). See [[what-the-pocs-prove]] for the per-POC verdicts.
 
-**The product modules** (`prod/`) are a *second* set of consumers of the same format, but with a
+**The product modules** (`modules/`) are a *second* set of consumers of the same format, but with a
 harder rule: they depend on `embabel-smith-common` and Embabel directly, **never** on a `poc-*` artifact
-(enforced by the enforcer ban in `prod/pom.xml`). `specsource` is framework-free like
+(enforced by the enforcer ban in `modules/pom.xml`). `specsource` is framework-free like
 `embabel-smith-common`; `runtime` and `builder` are Spring Boot CLI apps that reuse the same ingest/build
 seams the POCs proved. See [[product-phase]] for the six changes that build them.
 

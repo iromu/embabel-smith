@@ -45,10 +45,10 @@ generation that rewrites everything cannot be attributed to anything.
 ## Mutable — the builder's own AgentSpec packs
 
 The surface the reframe names is the builder's own packs, four directories under
-`prod/embabel-smith-builder/builder-agent-specs/`:
+`modules/embabel-smith-builder/builder-agent-specs/`:
 
 > [Later, as of the current tree: **six** directories, and the folder has moved to
-> `prod/embabel-smith-builder/src/main/resources/specs/`. The count and the placement above are as this
+> `modules/embabel-smith-builder/src/main/resources/specs/`. The count and the placement above are as this
 > run recorded them; the move is what `docs/12-backlog.md` tracks. What these packs are *on* the
 > mutable surface — step `prompt:` text and nothing else — is unchanged.]
 
@@ -72,7 +72,7 @@ addressable as a directory. Until they land, the mutable surface named here is a
 
 What a generation changes inside a pack is the `prompt:` text of its steps, and nothing else. The
 mutation primitive already draws that line in code: `Refiner.withPrompt`
-(`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/improve/Refiner.java:157`) rebuilds
+(`modules/embabel-smith-builder/src/main/java/com/embabel/smith/builder/improve/Refiner.java:157`) rebuilds
 an `ActionStepSpec` passing every field through from the step it was given except the sixth, the prompt.
 
 The gates stay fixed for a structural reason, not a policy one. `AgentSpecValidator` records a
@@ -92,7 +92,7 @@ to conditions and tool groups supplied from outside the pack. Those fields chang
 code, and the claim above stands: editing pack text cannot execute host code. What resolution depends on
 moved into pack text on 2026-11-22: `builder-single-spec/steps/assembleAgentSpec.yml` and
 `builder-spec-one-shot/steps/draftAgentSpec.yml` declare `toolGroups: [validate]`, and
-`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/tools/ValidationToolGroup.java`
+`modules/embabel-smith-builder/src/main/java/com/embabel/smith/builder/tools/ValidationToolGroup.java`
 registers that role as a `ToolGroup` bean, so a candidate built from either pack is *offered* the
 builder's validator where it was previously offered nothing — `starting tool loop [validatePack]` against
 the earlier `starting tool loop []` and its unresolved-role warning. The two measurements of *use* name
@@ -117,7 +117,7 @@ free — `Refiner.withPrompt` copies the field rather than rebuilding it, and th
 `pre: []` and `post: []` on all thirteen steps (four packs and thirteen steps as this run counted them;
 six packs and eighteen steps now, the two packs added afterwards unchanged in these two fields —
 `docs/12-backlog.md`), so there is nothing on the surface to lose.
-`prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/eval/CollaborationStructureIsFixedByConstructionTest`
+`modules/embabel-smith-builder/src/test/java/com/embabel/smith/builder/eval/CollaborationStructureIsFixedByConstructionTest`
 pins both halves on a pack that does name conditions, so the guard is not an absence of evidence.
 
 The same test closes the one structural claim this section does not otherwise reach: an operator cannot
@@ -127,7 +127,7 @@ imports `AgentsPack` at all — `Refiner.refine` is handed a pack, and a pack ha
 "the loop improves collaboration structure" is false by signature, not by discipline.
 
 `BuilderAgent` is not mutable, including where a pack mirrors it. `compileFromDescription`
-(`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/BuilderAgent.java:91`,
+(`modules/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/BuilderAgent.java:91`,
 overloads at `:103` and `:116`) is the cognitive stage a pack may restate as prompt-backed steps.
 `validateDraft` (`:131`) and `writeAgentSpec` (`:144`) are the same pipeline's gates and remain host
 Java: the first calls `AgentSpecValidator.validate`, the second refuses an invalid draft and re-validates
@@ -143,7 +143,7 @@ the referee process and human control all apply to a pack mutation exactly as th
 | --- | --- |
 | `AgentPlatform` | The Embabel platform and the no-code runtime are the interpreter the claim is relative to. Fix it and "improved" stops meaning anything; there is also no gate in this repository that reviews generated Java before executing it. |
 | `EvalScorer` | Called statically inside `GateChain.reeval`, and `docs/10-self-improvement.md` records that seam as not injectable. For this POC that limitation is the referee's tenure, not a defect to fix: an improver that could score itself optimises its scorer, not its work. |
-| `GateChain` | Prod code, and `prod/` is not modified by this POC. It is *configured* — its two-argument constructor takes the frozen task list and an invoker factory — which is construction with fixed arguments, not mutation of it. |
+| `GateChain` | Prod code, and `modules/` is not modified by this POC. It is *configured* — its two-argument constructor takes the frozen task list and an invoker factory — which is construction with fixed arguments, not mutation of it. |
 | `benchmark-task-set` | `src/main/resources/benchmark/tasks/`. Authored by hand and checked in before any tuning; a candidate that could add a task could choose which work counts, which is the exact hazard this design exists to close. |
 | `trace-corpus` | `src/main/resources/corpus/traces/`, including which lines are the held-out split. The detector's judge, so it cannot be the detector's output. |
 | `generation-archive` | Every variant, its parent and its score. The archive is what makes archive-versus-greedy comparable; an improver that could edit history could manufacture the derivative. |
@@ -152,10 +152,10 @@ the referee process and human control all apply to a pack mutation exactly as th
 | `script-engine-limits` | POC 26's hardening: no host class lookup, no IO, no thread or process creation, no environment, plus its wall-clock and statement limits. A policy that could widen its own sandbox is not sandboxed. |
 | `referee-process` | The separate, hand-started JVM that scores. It loads no skill folder and opens no Graal `Context`, so generated code never runs where it is graded. |
 | `human-control` | Approval queue holds, auto-publish off, commit-never-push. Not a knob a generation can turn, and the held-candidate count is a reported number, not a target. |
-| `AgentSpecValidator.validate` | `embabel-smith-common/src/main/java/com/embabel/smith/common/validation/AgentSpecValidator.java`, `:86` for a pack on disk and `:107` for one in memory. It is the thing that decides whether a mutation is legal, so a candidate that could edit it could pass itself. It is also the first stage of `GateChain.gate` (`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/improve/GateChain.java:115`) and the check behind `BuilderAgent.validateDraft` and `writeAgentSpec`, so every path a candidate travels runs it. |
-| `AgentsPackValidator.validate` | `embabel-smith-common/src/main/java/com/embabel/smith/common/validation/AgentsPackValidator.java:58`. The judge of the composition claim — the hand-offs, goal collisions and cycles between packs in one agents-pack — run by `BuilderAgent.writeAgentsPack` (`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/BuilderAgent.java:180`), by `BuilderService` (`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/BuilderService.java:237`) and by `AgentsPackRepair` (`:62`). A candidate that could edit it could declare its own hand-offs sound. |
-| `SkillMdValidator` | `prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/SkillMdValidator.java:31`, called by `SkillBuilderService` (`:186`) before a generated `SKILL.md` is eval'd. It is the published Agent Skills frontmatter constraints in one place, so a skill that could relax them could make itself publishable. |
-| `builder/publish/` | `prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/publish/`, the whole package. Publishing is where a candidate becomes a durable artifact, so its collision gate (`FolderPublisher.java:46`) and its local-commit-only default — `GitPublisher.java:66` commits, `:72` pushes only when `--push` is set — are what keep a generation's output out of the artifact store. The loop reaches it through `ApprovalQueue` (`prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/improve/ApprovalQueue.java:42`, `:89`), whose auto-publish path the `human-control` entry already fixes off. |
+| `AgentSpecValidator.validate` | `embabel-smith-common/src/main/java/com/embabel/smith/common/validation/AgentSpecValidator.java`, `:86` for a pack on disk and `:107` for one in memory. It is the thing that decides whether a mutation is legal, so a candidate that could edit it could pass itself. It is also the first stage of `GateChain.gate` (`modules/embabel-smith-builder/src/main/java/com/embabel/smith/builder/improve/GateChain.java:115`) and the check behind `BuilderAgent.validateDraft` and `writeAgentSpec`, so every path a candidate travels runs it. |
+| `AgentsPackValidator.validate` | `embabel-smith-common/src/main/java/com/embabel/smith/common/validation/AgentsPackValidator.java:58`. The judge of the composition claim — the hand-offs, goal collisions and cycles between packs in one agents-pack — run by `BuilderAgent.writeAgentsPack` (`modules/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/BuilderAgent.java:180`), by `BuilderService` (`modules/embabel-smith-builder/src/main/java/com/embabel/smith/builder/BuilderService.java:237`) and by `AgentsPackRepair` (`:62`). A candidate that could edit it could declare its own hand-offs sound. |
+| `SkillMdValidator` | `modules/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/SkillMdValidator.java:31`, called by `SkillBuilderService` (`:186`) before a generated `SKILL.md` is eval'd. It is the published Agent Skills frontmatter constraints in one place, so a skill that could relax them could make itself publishable. |
+| `builder/publish/` | `modules/embabel-smith-builder/src/main/java/com/embabel/smith/builder/publish/`, the whole package. Publishing is where a candidate becomes a durable artifact, so its collision gate (`FolderPublisher.java:46`) and its local-commit-only default — `GitPublisher.java:66` commits, `:72` pushes only when `--push` is set — are what keep a generation's output out of the artifact store. The loop reaches it through `ApprovalQueue` (`modules/embabel-smith-builder/src/main/java/com/embabel/smith/builder/improve/ApprovalQueue.java:42`, `:89`), whose auto-publish path the `human-control` entry already fixes off. |
 
 ## What counts as a mutation
 

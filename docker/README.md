@@ -65,13 +65,13 @@ the list.
 
 What it runs is not a container-only harness. `agents` is a `message/send` posted to
 `$EMBABEL_SMITH_RUNTIME_URL/a2a` — the request a caller on the host makes of
-`prod/embabel-smith-runtime-a2a`, whose deploy-the-specs-in-a-source, plan-a-GOAP-chain-over-their-types,
-execute half of the product lives behind that endpoint, over the engine of `prod/embabel-smith-runtime`
+`modules/embabel-smith-runtime-a2a`, whose deploy-the-specs-in-a-source, plan-a-GOAP-chain-over-their-types,
+execute half of the product lives behind that endpoint, over the engine of `modules/embabel-smith-runtime`
 — and `skill` is `embabel-smith skill-run` from
-`prod/embabel-smith-builder`, which attaches a published skill folder's tools to one request.
+`modules/embabel-smith-builder`, which attaches a published skill folder's tools to one request.
 
 The baked sample is one agent pack (`agent-specs/explainer`) and the builder's own shipped skill
-(`prod/embabel-smith-builder/src/main/resources/skills/`). One pack in the source means the served run
+(`modules/embabel-smith-builder/src/main/resources/skills/`). One pack in the source means the served run
 resolves its single exported goal with no `goal` in the request's metadata, so the default needs no
 arguments; `EMBABEL_SMITH_AGENT_GOAL` is what puts one there when the source exports several. The repo's
 other packs mount in the same way:
@@ -166,13 +166,13 @@ milliseconds rather than a JVM boot; the studio's healthcheck still waits, becau
 scans packages and builds its decision registry before the context is ready.
 
 The modules still build jars, and two of them are how you would run one on a host.
-`prod/embabel-smith-studio` and `prod/embabel-smith-runtime-cli` are packaged with `repackage` under
+`modules/embabel-smith-studio` and `modules/embabel-smith-runtime-cli` are packaged with `repackage` under
 `<classifier>exec</classifier>`, so `mvn package` leaves each module with both the plain jar and a
 `-exec.jar` that boots on its own:
 
 ```bash
-mvn -DskipTests package -pl prod/embabel-smith-studio
-java -jar prod/embabel-smith-studio/target/embabel-smith-studio-0.1.0-SNAPSHOT-exec.jar
+mvn -DskipTests package -pl modules/embabel-smith-studio
+java -jar modules/embabel-smith-studio/target/embabel-smith-studio-0.1.0-SNAPSHOT-exec.jar
 ```
 
 That is a host command, and it is the whole of it: the program reads no run arguments, so `java -jar`

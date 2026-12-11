@@ -1,6 +1,6 @@
 # No-code runtime
 
-`prod/embabel-smith-runtime` ingests agent specs from a source and runs an exported goal over them with
+`modules/embabel-smith-runtime` ingests agent specs from a source and runs an exported goal over them with
 **zero compilation**. It is the engine, and nothing more: it ships no launcher and serves nothing itself.
 The served surface — A2A plus the platform's webmvc endpoints — is the sibling module
 `embabel-smith-runtime-a2a`, which depends on this one and runs it in-process (§Served surface below);
@@ -69,7 +69,7 @@ from anything the pack wrote.
 
 - The machinery is the platform's: `ReplanRequestedEvent`, `ConditionalReplanningTool`, `ReplanContext`,
   `ReplanDecider` and `ReplanDecision` are `embabel-agent-api` types, and no declaration in `agent-specs/`
-  asks for any of them. What this module does is listen — the only `replan` names in `prod/` are
+  asks for any of them. What this module does is listen — the only `replan` names in `modules/` are
   `core/RePlanEvents` and the wiring that puts it in the context, which record the platform's event rather
   than request one.
 - A step's `canRerun` field decides whether it is eligible to run a second time at all. No checked-in pack
@@ -244,7 +244,7 @@ the goal output. The run's `input` is stored **verbatim** — only outputs are e
 
 `trace/TraceStore` is the seam; `trace/JsonlTraceStore` is the default implementation at
 `~/.embabel-smith/traces/runs.jsonl` (directory created on first use; `embabel-smith.trace-dir`, `EMBABEL_SMITH_TRACE_DIR`, overrides).
-`prod/embabel-smith-studio` contributes `storage/JpaTraceStore` implementing the same interface.
+`modules/embabel-smith-studio` contributes `storage/JpaTraceStore` implementing the same interface.
 
 - The SPI lives in **embabel-smith-common** (`common/trace/`) and is record-shaped — `TraceRecord` in, nothing
   storage-specific out — so a future backend drops in without reworking the Postgres one; the runtime module
@@ -302,7 +302,7 @@ switches, all three on unless the surface's host turns one off, are the only lev
 
 ## A2A surface
 
-`org.iromu.embabel.smith.a2a` classes live in `prod/embabel-smith-runtime-a2a`, served by that module's own
+`org.iromu.embabel.smith.a2a` classes live in `modules/embabel-smith-runtime-a2a`, served by that module's own
 launcher. The studio hosts no part of it: it never named the starter itself — the A2A classes reached it
 through the runtime's declaration, which moved out of the runtime — so `embabel-smith.a2a.enabled` on a
 studio boot opens nothing. The surface is
@@ -422,7 +422,7 @@ The terminal surface is `embabel-smith-runtime-tui`, the engine's fourth sibling
 surface's: it depends on this module, runs the engine in-process, and adds presentation only — no new
 run path and no engine seam. The screens, their keys, the environment-driven source and tier, and the
 launch command live in the module's own
-[README](../../prod/embabel-smith-runtime-tui/README.md); what this page states is the contract.
+[README](../../modules/embabel-smith-runtime-tui/README.md); what this page states is the contract.
 
 - **No web layer.** The launcher pins `spring.main.web-application-type` to `none` as a system
   property, the way the shell's does, and `TuiBootsWithoutAWebLayerIT` proves the booted context holds
@@ -466,7 +466,7 @@ The endpoint is pluggable and env-driven (`OPENAI_CUSTOM_*`). **The runtime appl
 `…:http://127.0.0.1:9/v1`) so the app boots with nothing set, and an unconfigured endpoint surfaces as a
 *failed run* — a `RunOutcome.failed` — not a named configuration error. The `MODEL_NOT_CONFIGURED` gate is a
 studio-layer concern (`embabel-smith-common`'s `ModelEndpointConfig`, consulted by its controllers). Provider detection
-and role resolution: [`model-layer.md`](model-layer.md), including the rule that no model call in `prod/`
+and role resolution: [`model-layer.md`](model-layer.md), including the rule that no model call in `modules/`
 bypasses Embabel's `Ai` layer.
 
 Offline tests cover the core with the endpoint pointed at an inert local target — an in-process 404
@@ -597,8 +597,8 @@ value. The model-touching cases are endpoint-gated.
   re-render, the no-model-call emitter, the approved-catalog check, the offering filter and the same-origin
   serving — pinned by `A2uiEmitterTest`, `ActionStartsANewRunIT`,
   `SurfaceOffersOnlyWhatARunWouldAcceptTest`, `SurfaceIsServedSameOriginIT` and
-  `ServesNothingBeyondTheSurfaceIT` in `prod/embabel-smith-runtime-a2ui`.
+  `ServesNothingBeyondTheSurfaceIT` in `modules/embabel-smith-runtime-a2ui`.
 - The terminal surface's contracts — the source-wide tier gate in the listing, the retired-pack
   exclusion, the input gate, the liveness-until-completion presentation, the session history, the async
   run and its trace record — pinned by `TuiGoalListingTest`, `TuiSessionTest`, `TuiRunExecutorTest`,
-  `TuiRenderTest` and `TuiBootsWithoutAWebLayerIT` in `prod/embabel-smith-runtime-tui`.
+  `TuiRenderTest` and `TuiBootsWithoutAWebLayerIT` in `modules/embabel-smith-runtime-tui`.

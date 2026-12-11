@@ -4,25 +4,25 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-runtime-cli/src/main/java/org/iromu/embabel/smith/cli/EmbabelSmithCliCommands.java"
-  - "prod/embabel-smith-runtime-cli/src/main/java/org/iromu/embabel/smith/cli/EmbabelSmithCliApplication.java"
-  - "prod/embabel-smith-runtime-cli/src/main/java/org/iromu/embabel/smith/cli/IntentCommand.java"
-  - "prod/embabel-smith-runtime-cli/src/main/java/org/iromu/embabel/smith/cli/IntentRoutingCommandParser.java"
-  - "prod/embabel-smith-runtime-cli/src/main/java/org/iromu/embabel/smith/cli/CliRunConfiguration.java"
-  - "prod/embabel-smith-runtime-cli/src/main/resources/application.yml"
-  - "prod/embabel-smith-runtime-cli/README.md"
-  - "prod/embabel-smith-runtime-cli/src/test/java/org/iromu/embabel/smith/cli/EmbabelSmithCliCommandsTest.java"
-  - "prod/embabel-smith-runtime-cli/src/test/java/org/iromu/embabel/smith/cli/IntentCommandTest.java"
-  - "prod/embabel-smith-runtime-cli/src/test/java/org/iromu/embabel/smith/cli/IntentRoutingCommandParserTest.java"
-  - "prod/embabel-smith-runtime-cli/src/test/java/org/iromu/embabel/smith/cli/CliBootsWithoutAWebLayerIT.java"
-  - "prod/embabel-smith-runtime-cli/pom.xml"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
+  - "modules/embabel-smith-runtime-cli/src/main/java/org/iromu/embabel/smith/cli/EmbabelSmithCliCommands.java"
+  - "modules/embabel-smith-runtime-cli/src/main/java/org/iromu/embabel/smith/cli/EmbabelSmithCliApplication.java"
+  - "modules/embabel-smith-runtime-cli/src/main/java/org/iromu/embabel/smith/cli/IntentCommand.java"
+  - "modules/embabel-smith-runtime-cli/src/main/java/org/iromu/embabel/smith/cli/IntentRoutingCommandParser.java"
+  - "modules/embabel-smith-runtime-cli/src/main/java/org/iromu/embabel/smith/cli/CliRunConfiguration.java"
+  - "modules/embabel-smith-runtime-cli/src/main/resources/application.yml"
+  - "modules/embabel-smith-runtime-cli/README.md"
+  - "modules/embabel-smith-runtime-cli/src/test/java/org/iromu/embabel/smith/cli/EmbabelSmithCliCommandsTest.java"
+  - "modules/embabel-smith-runtime-cli/src/test/java/org/iromu/embabel/smith/cli/IntentCommandTest.java"
+  - "modules/embabel-smith-runtime-cli/src/test/java/org/iromu/embabel/smith/cli/IntentRoutingCommandParserTest.java"
+  - "modules/embabel-smith-runtime-cli/src/test/java/org/iromu/embabel/smith/cli/CliBootsWithoutAWebLayerIT.java"
+  - "modules/embabel-smith-runtime-cli/pom.xml"
+  - "modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
 updated_at: "2026-12-11"
 ---
 
 # The CLI surface
 
-`prod/embabel-smith-runtime-cli` is the product's terminal surface: a Spring Shell REPL that puts the
+`modules/embabel-smith-runtime-cli` is the product's terminal surface: a Spring Shell REPL that puts the
 same goals [[a2ui-surface]] renders in front of a person at the command line. It is the A2UI surface's
 sibling over the same engine — the module depends on `embabel-smith-runtime` and runs it in-process, so
 the runtime stays surfaceless — and it is the shape the Embabel examples carry for a command-line

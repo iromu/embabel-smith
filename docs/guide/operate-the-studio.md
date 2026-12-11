@@ -16,15 +16,15 @@ table's backing classes, storage rebinding, the layout contract.
 Build the SPA into the app's `static/` directory, then run the app:
 
 ```bash
-cd prod/embabel-smith-studio/frontend && npm install && npm run build
-cd ../.. && mvn -pl prod/embabel-smith-studio spring-boot:run
+cd modules/embabel-smith-studio/frontend && npm install && npm run build
+cd ../.. && mvn -pl modules/embabel-smith-studio spring-boot:run
 ```
 
 The Vite build emits into `src/main/resources/static`, so the app serves the UI at `/` and the API under
 `/api`. With 8080 taken by another local service:
 
 ```bash
-SERVER_PORT=18080 mvn -pl prod/embabel-smith-studio spring-boot:run
+SERVER_PORT=18080 mvn -pl modules/embabel-smith-studio spring-boot:run
 ```
 
 For the hot-reload flow, run the app on 18080 and start the Vite dev server with the same
@@ -122,7 +122,7 @@ curl -s http://localhost:8080/api/models    # the names the model pickers offer
 ## If … then …
 
 - **`/` serves 404 while `/api` works** — the frontend was never built into the app. Run
-  `npm run build` in `prod/embabel-smith-studio/frontend`.
+  `npm run build` in `modules/embabel-smith-studio/frontend`.
 - **A model-backed pane shows the banner although you set a key** — an ambient `OPENAI_API_KEY` or
   `ANTHROPIC_API_KEY` registers that provider too, and a leftover `OPENAI_CUSTOM_*` wins the gate while
   hiding the gateway's other models. Unset, don't empty: an empty value reaches the SDK as an empty key

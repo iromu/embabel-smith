@@ -180,10 +180,10 @@ through `arithmetic`.
 ## What ships, and what is evidence
 
 <p align="center">
-  <img src="docs/assets/readme-repository.svg" width="100%" alt="The shipped product: embabel-smith-common plus six modules under prod/, against 27 frozen POC modules under poc/ that no product module depends on." />
+  <img src="docs/assets/readme-repository.svg" width="100%" alt="The shipped product: embabel-smith-common plus six modules under modules/, against 27 frozen POC modules under poc/ that no product module depends on." />
 </p>
 
-`prod/` holds the product — the format in `embabel-smith-common`, spec sources and publishing in
+`modules/` holds the product — the format in `embabel-smith-common`, spec sources and publishing in
 `embabel-smith-specsource`, generation in `embabel-smith-builder` (with
 `embabel-smith-skillevaluator` as its static inspection gate), execution in `embabel-smith-runtime`, and
 two surfaces: the browser UI in `embabel-smith-studio` and the A2A protocol served by

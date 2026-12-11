@@ -5,7 +5,7 @@ pick?** Measured verdicts live in [`../research/04-poc-run-results.md`](../resea
 scenario, the methodology, the design reasoning per mechanism, and the caveats that must travel with any
 number quoted from them.
 
-Status of all three: **POC-only** — no module here is a dependency of `prod/`, and the studio's `/scale`
+Status of all three: **POC-only** — no module here is a dependency of `modules/`, and the studio's `/scale`
 route is an explicit POC-only stub. The selector mechanisms remain unwired.
 
 ## The three mechanisms

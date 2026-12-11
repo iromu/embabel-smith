@@ -72,7 +72,7 @@ Or compile the binary and run it directly:
 
 ```bash
 make native                                     # GraalVM JDK with native-image required
-prod/embabel-smith-builder/target/embabel-smith build --help
+modules/embabel-smith-builder/target/embabel-smith build --help
 scripts/native.sh                               # same build, sdkman-selected GraalVM
 ```
 
@@ -98,7 +98,7 @@ Each script states its own cost in its header; `generate-skill.sh` is roughly fi
 expensive per blueprint than it looks.
 
 ```bash
-grep -rn '@Tag("live")' prod/*/src/test | grep -v '\*'   # the live tests make test-live runs
+grep -rn '@Tag("live")' modules/*/src/test | grep -v '\*'   # the live tests make test-live runs
 ```
 
 That list is the builder's `LiveBuildIntegrationIT`, `LiveExampleBuildIT`,

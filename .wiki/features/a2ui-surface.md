@@ -4,18 +4,18 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiController.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiEmitter.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/ActionRequest.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiSurfaceApplication.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiRunConfiguration.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiTheme.java"
+  - "modules/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiController.java"
+  - "modules/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiEmitter.java"
+  - "modules/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/ActionRequest.java"
+  - "modules/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiSurfaceApplication.java"
+  - "modules/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiRunConfiguration.java"
+  - "modules/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiTheme.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/theme/SmithPalette.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/resources/application.yml"
-  - "prod/embabel-smith-runtime-a2ui/src/main/resources/static/app.js"
-  - "prod/embabel-smith-runtime-a2ui/pom.xml"
-  - "prod/embabel-smith-runtime-a2ui/src/test/resources/poc-parity/emitted-detail.json"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
+  - "modules/embabel-smith-runtime-a2ui/src/main/resources/application.yml"
+  - "modules/embabel-smith-runtime-a2ui/src/main/resources/static/app.js"
+  - "modules/embabel-smith-runtime-a2ui/pom.xml"
+  - "modules/embabel-smith-runtime-a2ui/src/test/resources/poc-parity/emitted-detail.json"
+  - "modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/Presentation.java"
   - "agent-specs/topic-brief/a2ui.yml"
   - "docs/architecture/presentation-declaration.md"
@@ -25,7 +25,7 @@ updated_at: "2026-12-11"
 
 # The A2UI surface
 
-`prod/embabel-smith-runtime-a2ui` is the product's browser UI: one page that renders a run of **any**
+`modules/embabel-smith-runtime-a2ui` is the product's browser UI: one page that renders a run of **any**
 installed pack, composed from the pack's presentation declaration and the run's own trace record, and
 presented by the unmodified official A2UI renderers. The runtime stays **surfaceless** — it owns no
 browser-facing endpoint of its own, and every browser-facing endpoint lives in this module (the module

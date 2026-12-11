@@ -4,10 +4,10 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - prod/embabel-smith-tools/embabel-smith-tools-coding
-  - prod/embabel-smith-runtime/pom.xml
-  - prod/embabel-smith-runtime-a2a/pom.xml
-  - prod/embabel-smith-runtime/src/test/java/org/iromu/embabel/smith/runtime/core/ResolvedToolGroupsIT.java
+  - modules/embabel-smith-tools/embabel-smith-tools-coding
+  - modules/embabel-smith-runtime/pom.xml
+  - modules/embabel-smith-runtime-a2a/pom.xml
+  - modules/embabel-smith-runtime/src/test/java/org/iromu/embabel/smith/runtime/core/ResolvedToolGroupsIT.java
 updated_at: "2026-12-10"
 ---
 # The coding tool addon
@@ -17,9 +17,9 @@ makes two of those roles real: `file` (`FILE_ROLE`, `:63`) and `command` (`COMMA
 a file and running a command are the deterministic half of what an agent otherwise pays a model to
 approximate.
 
-The module is `prod/embabel-smith-tools/embabel-smith-tools-coding`, and it is a Maven **addon**:
+The module is `modules/embabel-smith-tools/embabel-smith-tools-coding`, and it is a Maven **addon**:
 nothing in the product depends on it as a compile dependency. The runtime carries it at `test` scope
-and the served surface (`prod/embabel-smith-runtime-a2a`) declares it `provided`, so it rides only
+and the served surface (`modules/embabel-smith-runtime-a2a`) declares it `provided`, so it rides only
 where those roles are registered — the engine's own tests and the served boot — without becoming a
 dependency any other module inherits.
 

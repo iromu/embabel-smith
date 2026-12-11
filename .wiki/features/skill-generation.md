@@ -14,10 +14,10 @@ source_paths:
   - "poc/poc-25-skill-generation/src/main/java/org/iromu/embabel/smith/skillgen/Benchmark.java"
   - "poc/poc-25-skill-generation/results"
   - "examples/blueprints"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuilderService.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/SkillBuilderServiceFromAgentsPackTest.java"
-  - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuilderService.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/SkillBuilderServiceFromAgentsPackTest.java"
+  - "modules/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
   - "docs/architecture/skill-scripts.md"
   - "docs/architecture/builder.md"
   - "docs/guide/rerun-a-poc.md"
@@ -69,7 +69,7 @@ Aurora decomposed into **9** stages, Sentinel into **8** specialist functions, T
 settlement/learning). Across **27 measured skills** the mean lift was **+16.4%**, positive on 19.
 
 Every number on this page is a **prompt-substitution** lift: the with-skill arm was the skill's text in
-the model's context and nothing else, which is what a build does by default. `prod/` now has an
+the model's context and nothing else, which is what a build does by default. `modules/` now has an
 off-by-default switch, `embabel-smith.builder.skill-scripts.enabled`, that additionally offers the with-skill
 arm a tool per script the skill carries — so a lift measured with it on is measuring "a skill you can
 execute" against "no skill", and is **not** comparable with the figures here. See
@@ -125,7 +125,7 @@ caller"), and `docs/evidence/backlog.md` carries that half as open.
   an earlier run collapsed Aurora to 1–2. Per-skill numbers are only comparable across runs once the
   decomposition is pinned (temperature 0 / caching).
 - **A skill is a description, not an executable spec** — as measured here. It improves understanding and
-  decisions, not execution. Execution came afterwards and off by default: `prod/` runs a skill's
+  decisions, not execution. Execution came afterwards and off by default: `modules/` runs a skill's
   `scripts/*.js` in-JVM under `embabel-smith.builder.skill-scripts.enabled` ([[skill-scripts-graaljs]]), and the
   runtime offers the same shared engine over a pack's own skill folders under its own switch,
   `embabel-smith.tools.scripts.engine=graaljs`; the one

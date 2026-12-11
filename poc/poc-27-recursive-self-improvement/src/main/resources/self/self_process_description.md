@@ -142,7 +142,7 @@ executed steps, and failure reason.
 - Trust tiers are recorded in the trace, so a policy block is never mistaken for a bad spec.
 - Publishing commits and never pushes by default.
 - Every run emits a trace record.
-- Every model call under `prod/` goes through Embabel's `Ai` layer; no production class opens its own
+- Every model call under `modules/` goes through Embabel's `Ai` layer; no production class opens its own
   HTTP connection to a model endpoint, and no endpoint is ever hardcoded — base URL, key and model
   list come from the environment.
 - POC modules are frozen evidence; product logic is copied out of them and generalised, never depended

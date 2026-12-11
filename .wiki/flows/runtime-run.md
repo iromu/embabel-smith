@@ -7,8 +7,8 @@ source_paths:
   - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/NoCodeRuntime.java"
   - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/SpecRunner.java"
   - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/PlannerResolver.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiController.java"
+  - "modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
+  - "modules/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiController.java"
 updated_at: "2026-12-09"
 ---
 
@@ -57,7 +57,7 @@ uses. See [[exported-goal-as-spec]] and [[builder-pipeline]].
 
 ## The product path: what a run result now carries
 
-The product's flow is the same eight steps behind `prod/embabel-smith-runtime`'s
+The product's flow is the same eight steps behind `modules/embabel-smith-runtime`'s
 `AgentSpecRunService` (see [[embabel-smith-runtime]]), and three of its properties are worth knowing before
 you read a run result or a surface:
 

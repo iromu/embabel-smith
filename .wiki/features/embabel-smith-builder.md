@@ -4,88 +4,88 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuildOptions.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuildResult.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/AgentSpecGenerator.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/AgentSpecGenerators.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/BuildTarget.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/GenerationTechnique.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/AiSpecPromptCaller.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildFlow.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/EmbabelSmithBuilderCommand.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BlueprintCommand.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/blueprint/ProcessExtractor.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/EmbabelSmithBuilderApplication.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/RefinementLoop.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/NoDirectModelRequestTest.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/ValidationToolGroup.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/BuilderPackTools.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/PackDrivenAgentSpecGenerator.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/BuilderPackPaths.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/BuilderPackSurface.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuildOptions.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuildResult.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/AgentSpecGenerator.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/AgentSpecGenerators.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/BuildTarget.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/GenerationTechnique.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/AiSpecPromptCaller.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildFlow.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/EmbabelSmithBuilderCommand.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BlueprintCommand.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/blueprint/ProcessExtractor.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/EmbabelSmithBuilderApplication.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/RefinementLoop.java"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/NoDirectModelRequestTest.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/ValidationToolGroup.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/BuilderPackTools.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/PackDrivenAgentSpecGenerator.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/BuilderPackPaths.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/BuilderPackSurface.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/io/SpecFolders.java"
-  - "prod/embabel-smith-builder/src/main/resources/specs/builder-spec-one-shot/steps/draftAgentSpec.yml"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/AgenticAgentSpecGenerator.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/ToolSurface.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/ToolGroups.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/BlueprintToolGroup.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/PackLibraryToolGroup.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/SecurityScanToolGroup.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/TraceToolGroup.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/AgentsPackValidationToolGroup.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/AgentsPackValidationTool.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/ToolArguments.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/ToolOutput.java"
+  - "modules/embabel-smith-builder/src/main/resources/specs/builder-spec-one-shot/steps/draftAgentSpec.yml"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/AgenticAgentSpecGenerator.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/ToolSurface.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/ToolGroups.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/BlueprintToolGroup.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/PackLibraryToolGroup.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/SecurityScanToolGroup.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/TraceToolGroup.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/AgentsPackValidationToolGroup.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/AgentsPackValidationTool.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/ToolArguments.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/ToolOutput.java"
   - "docs/evidence/backlog.md"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/tools/ExposedToolGroupsIT.java"
-  - "prod/embabel-smith-builder/src/main/resources/specs/builder-agentic-blueprint/steps/draftAgentSpecFromBlueprint.yml"
-  - "prod/embabel-smith-builder/src/main/resources/specs/builder-spec-one-shot/types/AgentSpecJson.yml"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/FlowGateParityTest.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/HarnessAgentSpecGenerator.java"
-  - "prod/embabel-smith-builder/src/main/resources/specs/builder-harness/steps/draftAgentSpecFromRoots.yml"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/eval/HarnessAgentSpecGeneratorTest.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/tools/HarnessDocumentCursorTest.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/BuildResultFlowTest.java"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/tools/ExposedToolGroupsIT.java"
+  - "modules/embabel-smith-builder/src/main/resources/specs/builder-agentic-blueprint/steps/draftAgentSpecFromBlueprint.yml"
+  - "modules/embabel-smith-builder/src/main/resources/specs/builder-spec-one-shot/types/AgentSpecJson.yml"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/FlowGateParityTest.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/HarnessAgentSpecGenerator.java"
+  - "modules/embabel-smith-builder/src/main/resources/specs/builder-harness/steps/draftAgentSpecFromRoots.yml"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/eval/HarnessAgentSpecGeneratorTest.java"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/tools/HarnessDocumentCursorTest.java"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/BuildResultFlowTest.java"
   - "examples/parity-agentic.sh"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/publish/Publishable.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/publish/SkillPublishable.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/Skill.java"
-  - "prod/embabel-smith-skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineBeanIT.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptToolSurfaceTest.java"
-  - "prod/embabel-smith-builder/src/main/resources/prompts/generate_skill.jinja"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/publish/Publisher.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/publish/GitPublisher.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/ImprovementLoop.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/GateChain.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/Refiner.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/LoopPublishPolicy.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/publish/PackVersion.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/AgentSpecValidationTool.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/tools/ValidationToolNormalizationTest.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/ProcessStore.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuildResult.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/publish/Publishable.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/publish/SkillPublishable.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/Skill.java"
+  - "modules/embabel-smith-skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineBeanIT.java"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptToolSurfaceTest.java"
+  - "modules/embabel-smith-builder/src/main/resources/prompts/generate_skill.jinja"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/publish/Publisher.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/publish/GitPublisher.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/ImprovementLoop.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/GateChain.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/Refiner.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/LoopPublishPolicy.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/publish/PackVersion.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/AgentSpecValidationTool.java"
+  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/tools/ValidationToolNormalizationTest.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/ProcessStore.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuildResult.java"
   - "docs/architecture/builder.md"
   - "docs/architecture/spec-sources.md"
   - "docs/architecture/self-improvement-loop.md"
   - "docs/guide/build-a-pack.md"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/DraftToAgentSpec.java"
-  - "prod/embabel-smith-builder/README.md"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/DraftToAgentSpec.java"
+  - "modules/embabel-smith-builder/README.md"
 updated_at: "2026-12-09"
 ---
 
 # The embabel-smith builder product (`embabel-smith build`)
 
-`prod/embabel-smith-builder` is the product's builder: it takes a natural-language description and
+`modules/embabel-smith-builder` is the product's builder: it takes a natural-language description and
 produces a **published, validated** artifact through a deterministic pipeline. It extracts the proven
 POC logic — POC 2/3 (build), POC 5 (eval), POC 9 (refine), POC 21 (security), POC 18 (lifecycle) —
 into one pipeline that ends in a publish to a `folder:` or `git:` source. Non-launcher packages are
@@ -163,7 +163,7 @@ through exactly one of `--repo` / `--path` / `--zip`, requires `--out`, and also
 `--overwrite`; it runs no eval, refinement or publish stage, so its gate is only whether the answer
 carried every deliverable. `examples/generate-blueprint.sh` is the scripted path and writes into
 `examples/blueprints/`. The other is `skill-run`: `embabel-smith skill-run --skill-dir <dir> <request>` loads a
-published skill folder and answers the request with it attached, which makes it the one route in `prod/`
+published skill folder and answers the request with it attached, which makes it the one route in `modules/`
 where a published skill's script tool can be offered at all (§Skill scripts). It prints what loaded and
 names each folder the loader refused with the reason, exits **1** with no model call when nothing loaded,
 and takes no flag for the engine — that is the same JVM property the build reads, resolved once for both
@@ -559,7 +559,7 @@ scripts existed.
 
 Whether one *runs* is a separate, opt-in decision. `GraalJsSkillScriptExecutionEngine` implements
 Embabel's `SkillScriptExecutionEngine`, and since the shared-module move
-(`prod/embabel-smith-skill-scripts`, `org.iromu.embabel.smith.skill.script`) it is no longer the builder's
+(`modules/embabel-smith-skill-scripts`, `org.iromu.embabel.smith.skill.script`) it is no longer the builder's
 alone — the runtime installs the same class over a pack's own skill folders
 ([[skill-scripts-graaljs]]). What stayed builder-side is the wiring: the config bean and the two hosts
 below. On this page's routes the engine still executes the script in the builder's own JVM:
@@ -577,7 +577,7 @@ engine claims, so with the shipped `NoOpExecutionEngine` the script is loaded an
 
 Three limits stay on the record rather than implied. Two things in the builder call
 `Skills.withScriptExecutionEngine`, both behind `embabel-smith.builder.skill-scripts.enabled` and off by default
-— `prod/` holds two more now, `core/PackSkills` and `core/PackReferences`, the runtime's own route under
+— `modules/` holds two more now, `core/PackSkills` and `core/PackReferences`, the runtime's own route under
 `embabel-smith.tools.scripts.engine` ([[skill-scripts-graaljs]]), so four call sites across two modules and only
 these two are the builder's. The build-internal one is `skill/SkillScriptHost`, and its caller is the
 skill *under build*'s with-skill eval arm rather than any reader. The reader-side one arrived with
@@ -680,7 +680,7 @@ pass-through.
 
 ## The builder's own packs
 
-`prod/embabel-smith-builder/src/main/resources/specs/` holds six agent specs that describe the builder's own
+`modules/embabel-smith-builder/src/main/resources/specs/` holds six agent specs that describe the builder's own
 flow — `builder-single-spec`, `builder-process-composition`, `builder-skill-from-process`,
 `builder-spec-one-shot`, `builder-agentic-blueprint` and `builder-harness` — as classpath resources
 addressed by `core/BuilderPackPaths` (`ROOT` = `specs`) over `embabel-smith-common`'s `SpecFolders.classpath`. A

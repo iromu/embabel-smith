@@ -41,7 +41,7 @@ make lint           # the project's SpringChecks
 One module at a time, and the frozen POC reactor:
 
 ```bash
-make test-module MODULE=prod/embabel-smith-studio
+make test-module MODULE=modules/embabel-smith-studio
 make test POC=1                         # or any target: POC=1 adds -Ppoc
 make test-module MODULE=poc/poc-1-no-code-runtime
 ```

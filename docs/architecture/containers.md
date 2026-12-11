@@ -42,9 +42,9 @@ flowchart LR
 
 **runner** carries the product's two programs and a sample of the repository's own artifacts.
 
-- `bin/runtime`, from `prod/embabel-smith-runtime-a2a`, is a service and not a command: it boots a servlet host,
+- `bin/runtime`, from `modules/embabel-smith-runtime-a2a`, is a service and not a command: it boots a servlet host,
   answers `POST /a2a` and the platform's own introspection endpoints, and stays up, reading no arguments.
-- `embabel-smith skill-run`, from `prod/embabel-smith-builder`, is a command line.
+- `embabel-smith skill-run`, from `modules/embabel-smith-builder`, is a command line.
 - Together they are the end-to-end demonstration that the pieces fit: an agent-spec source in, a goal out, a
   skill folder in, an answer out, with no compiler anywhere in the loop.
 - The agents leg asks the runtime over HTTP rather than invoking the binary, and Compose runs that same binary
@@ -67,9 +67,9 @@ so a read-only root filesystem needs that path mounted writable.
 ## How one build makes all three
 
 Every process an image runs is a GraalVM native image, compiled by the same `-Pnative` profile `make native`
-uses. One reactor invocation produces four binaries — `embabel-smith-studio` from `prod/embabel-smith-studio`,
-`embabel-smith-runtime-a2a` from `prod/embabel-smith-runtime-a2a`, `embabel-smith` from
-`prod/embabel-smith-builder` and `embabel-smith-runtime-a2ui` from `prod/embabel-smith-runtime-a2ui` — and the
+uses. One reactor invocation produces four binaries — `embabel-smith-studio` from `modules/embabel-smith-studio`,
+`embabel-smith-runtime-a2a` from `modules/embabel-smith-runtime-a2a`, `embabel-smith` from
+`modules/embabel-smith-builder` and `embabel-smith-runtime-a2ui` from `modules/embabel-smith-runtime-a2ui` — and the
 three final stages divide them: the
 studio image carries `/opt/smith/bin/studio`; the runner carries `/opt/smith/bin/runtime` and
 `/opt/smith/bin/builder`; the a2ui image carries `/opt/smith/bin/a2ui`.
@@ -119,7 +119,7 @@ studio image carries `/opt/smith/bin/studio`; the runner carries `/opt/smith/bin
 Three consequences of compiling rather than packaging:
 
 - **The frontend bundle must be generated before the resources copy, not merely generated.** Vite writes into
-  `prod/embabel-smith-studio/src/main/resources/static`, and `maven-resources-plugin` at `process-resources`
+  `modules/embabel-smith-studio/src/main/resources/static`, and `maven-resources-plugin` at `process-resources`
   is what puts that directory into `target/classes`. The module's three npm executions used to be bound to
   `compile` — after that copy — so a clean single-pass build produced a studio whose classes had no `static/`:
   it booted perfectly and 404'd at `/`, and only a *second* build on the same tree looked right, because the
@@ -182,7 +182,7 @@ Sources are named by the same `folder:` / `git:` grammar the studio's own parser
   `agent-specs/explainer` itself answers `contains no agent specs`, and the pack belongs one level down.
 - The runner's baked sample is `agent-specs/explainer` as a one-pack source — what lets the default run
   resolve its single exported goal with no `--goal` — and the builder's own shipped skill at
-  `prod/embabel-smith-builder/src/main/resources/skills/` as the published skill directory.
+  `modules/embabel-smith-builder/src/main/resources/skills/` as the published skill directory.
 - Mounting the repository's whole `agent-specs/` instead raises one difference. `agent-specs/shell-runner`
   declares the `shell` tool group, and the trust gate checks every pack in a source rather than only the steps
   a plan selects, so a source containing it refuses at the default `standard` tier:
@@ -231,7 +231,7 @@ compiles the builder and then the runtime-a2a surface's binary, each at the same
 carries — the number the studio's analysis, which died at 10g inside the image, set.
 
 Publishing rebuilds rather than re-tagging, and the studio's frontend stage runs `npm install` against
-`package-lock.json` (`prod/embabel-smith-studio/pom.xml`) with no `npm update` step — the lockfile is the
+`package-lock.json` (`modules/embabel-smith-studio/pom.xml`) with no `npm update` step — the lockfile is the
 source of truth, and dependencies are refreshed deliberately and committed with the lock change. The Java
 half of a pushed image is a function of the commit, and the SPA bundle a function of the committed lockfile.
 

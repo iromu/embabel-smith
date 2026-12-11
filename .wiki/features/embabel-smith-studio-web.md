@@ -4,36 +4,36 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RunController.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/ImproveController.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/loop/LoopService.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/loop/LoopScheduler.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
-  - "prod/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/NoDirectModelRequestTest.java"
-  - "prod/embabel-smith-studio/frontend/src/api/client.ts"
-  - "prod/embabel-smith-studio/frontend/src/panes/AutoImprovePane.vue"
-  - "prod/embabel-smith-studio/frontend/src/panes/RetrievePane.vue"
-  - "prod/embabel-smith-studio/frontend/src/panes/StoragePane.vue"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/StorageSettingsController.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/BuildController.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/StatusController.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/SpaWebConfig.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RetrieveController.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RemoteController.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/SkillController.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/dto/RetrieveResponse.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecScorer.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/LexicalScorer.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecRanker.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/RetrievalCuration.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecEntries.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecEntry.java"
-  - "prod/embabel-smith-studio/frontend/src/panes/ScalePane.vue"
-  - "prod/embabel-smith-studio/frontend/src/router.ts"
-  - "prod/embabel-smith-studio/frontend/vite.config.ts"
-  - "prod/embabel-smith-studio/frontend/src/composables/useStudioData.ts"
-  - "prod/embabel-smith-studio/pom.xml"
-  - "prod/embabel-smith-studio/README.md"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RunController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/ImproveController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/loop/LoopService.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/loop/LoopScheduler.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
+  - "modules/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/NoDirectModelRequestTest.java"
+  - "modules/embabel-smith-studio/frontend/src/api/client.ts"
+  - "modules/embabel-smith-studio/frontend/src/panes/AutoImprovePane.vue"
+  - "modules/embabel-smith-studio/frontend/src/panes/RetrievePane.vue"
+  - "modules/embabel-smith-studio/frontend/src/panes/StoragePane.vue"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/StorageSettingsController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/BuildController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/StatusController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/SpaWebConfig.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RetrieveController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RemoteController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/SkillController.java"
+  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/dto/RetrieveResponse.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecScorer.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/LexicalScorer.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecRanker.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/RetrievalCuration.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecEntries.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecEntry.java"
+  - "modules/embabel-smith-studio/frontend/src/panes/ScalePane.vue"
+  - "modules/embabel-smith-studio/frontend/src/router.ts"
+  - "modules/embabel-smith-studio/frontend/vite.config.ts"
+  - "modules/embabel-smith-studio/frontend/src/composables/useStudioData.ts"
+  - "modules/embabel-smith-studio/pom.xml"
+  - "modules/embabel-smith-studio/README.md"
 updated_at: "2026-12-10"
 ---
 
@@ -43,7 +43,7 @@ Change 06 turns the studio's self-improvement loop ([[embabel-smith-studio]]) in
 application that hosts the production cores — run a goal ([[embabel-smith-runtime]]), build a pack
 ([[embabel-smith-builder]]), and operate the loop — behind a JSON REST surface, with a Vue 3 + Quasar front
 end. It is the production counterpart of POC 22's unified builder UI, re-pointed at the production
-cores instead of POC launchers. The module depends on `prod/embabel-smith-runtime` for the engine, but
+cores instead of POC launchers. The module depends on `modules/embabel-smith-runtime` for the engine, but
 hosts no served surface of its own: A2A hosting moved out when the runtime became the engine alone —
 the studio never named `embabel-agent-starter-a2a` itself; the classes had reached it through the
 runtime's declaration, which moved out too — so they are not on the studio's classpath at all and
@@ -51,7 +51,7 @@ runtime's declaration, which moved out too — so they are not on the studio's c
 ([[a2a-endpoint]]). What the studio serves is its own `/api` surface and UI; the platform's
 introspection routes (`/api/v1/*`) are not answered here either — they arrived transitively via
 `embabel-agent-starter-webmvc`, which the runtime used to name and which now lives in
-`prod/embabel-smith-runtime-a2a`.
+`modules/embabel-smith-runtime-a2a`.
 
 ## Thin controllers, cores do the work
 
@@ -134,7 +134,7 @@ anything itself.
 ## The front end
 
 Evolved from POC 22's SPA (Vue 3.5 + Quasar 2.17 + Vue Flow + Vite + TypeScript under
-`prod/embabel-smith-studio/frontend/`; `npm run build` runs `vue-tsc --noEmit` then emits into
+`modules/embabel-smith-studio/frontend/`; `npm run build` runs `vue-tsc --noEmit` then emits into
 `src/main/resources/static`, which is gitignored and served from the classpath — Maven drives the
 build via `frontend-maven-plugin`, pinning node in `frontend/.nvmrc`). The app is **dark by
 construction**, in exactly one way: `main.ts` boots Quasar with `config.dark = true`, which is what makes

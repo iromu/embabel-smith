@@ -13,7 +13,7 @@ The root POM (`pom.xml`) aggregates two trees by default and a third behind the 
 | --- | --- |
 | `embabel-smith-common` | The agent-spec format: data model (`common.model`), YAML I/O (`common.io`), validation (`common.validation`), the endpoint gate (`common.config`), sample packs (`common.samples`). Framework-free and fully offline-testable. |
 | `poc/` | 28 numbered proof-of-concept modules. Frozen evidence; outside the default reactor — they build with `-Ppoc`. |
-| `prod/` | `embabel-smith-specsource`, `embabel-smith-runtime`, `embabel-smith-runtime-a2a`, `embabel-smith-runtime-a2ui`, `embabel-smith-runtime-cli`, `embabel-smith-runtime-tui`, `embabel-smith-builder`, `embabel-smith-skillevaluator`, `embabel-smith-skill-scripts`, `embabel-smith-studio`, and the `embabel-smith-tools` addon tree (`embabel-smith-tools-coding`). |
+| `modules/` | `embabel-smith-specsource`, `embabel-smith-runtime`, `embabel-smith-runtime-a2a`, `embabel-smith-runtime-a2ui`, `embabel-smith-runtime-cli`, `embabel-smith-runtime-tui`, `embabel-smith-builder`, `embabel-smith-skillevaluator`, `embabel-smith-skill-scripts`, `embabel-smith-studio`, and the `embabel-smith-tools` addon tree (`embabel-smith-tools-coding`). |
 
 - `specsource` is the only piece shared by more than one product module: the runtime reads it, the builder
   publishes into it and runs the improvement loop against it, the studio browses sources and drives that loop
@@ -121,7 +121,7 @@ main source imports its types.
   real `file` group whose provider is `embabel-smith` — while the `math` control stays green.
 - The two product poms carry no `bannedDependencies` entry for the addon: that pair is the pin, and a ban
   would harden against a change the pair cannot see.
-- The addon's switches and refusals: `prod/embabel-smith-tools/embabel-smith-tools-coding/README.md`.
+- The addon's switches and refusals: `modules/embabel-smith-tools/embabel-smith-tools-coding/README.md`.
 
 ## Extract, do not depend
 
@@ -129,7 +129,7 @@ Product modules copy-and-generalize POC logic rather than depending on `poc-*` a
 Spring Boot *launcher* — fat with web starters and demo mains whose configuration would leak into the product
 — and POCs are frozen evidence whose fate must not entangle the product.
 
-- `maven-enforcer-plugin` runs a `bannedDependencies` rule on `prod/pom.xml`: execution
+- `maven-enforcer-plugin` runs a `bannedDependencies` rule on `modules/pom.xml`: execution
   `ban-poc-dependencies`, banning `org.iromu.embabel-smith:poc-*`.
 - The rule matches the group literally, so a `groupId` rename voids the ban silently and the build stays green.
   Re-check the exclude against `pom.xml`'s `<groupId>` after any rename and prove it with a temporary POC
@@ -170,7 +170,7 @@ configuration error, never an opaque model error.
 | local-model-gated | a one-time model download (POC 17's ONNX bundle, POC 20's encoder) | logic mocked, build green |
 | docker-gated | a container the app manages (POC 19's llama.cpp server) | endpoint stubbed, build green |
 
-- Extraction keeps the discipline: logic pulled from a POC into `prod/` keeps the POC's offline
+- Extraction keeps the discipline: logic pulled from a POC into `modules/` keeps the POC's offline
   unit-testability, and anything touching the model stays endpoint-gated.
 - **No model endpoint is ever hardcoded.** Base URL, key and model list come from the environment (Embabel's
   `openai.custom`). A committed config would leak credentials and stop the project running elsewhere.
@@ -197,7 +197,7 @@ no model.
   no endpoint is a wall of skips, not failures. Removing the env condition turns skips into failures; removing
   the tag makes `make test` depend on a model agreeing.
 - Enumerate the live tests against the tree, not against a list in a page:
-  `grep -rn '@Tag("live")' prod/*/src/test | grep -v '\*'`. The `grep -v` is load-bearing — two builder tests
+  `grep -rn '@Tag("live")' modules/*/src/test | grep -v '\*'`. The `grep -v` is load-bearing — two builder tests
   (`tools/ExposedToolGroupsIT`, `tools/ValidationToolGroupIT`) carry the tag's *name* in a comment
   explaining why they deliberately do not carry the tag, so a plain `grep -rln` counts two tests that never
   run live. The builder's example suites are not in it: removed on 2026-11-17, and building against a live
@@ -282,7 +282,7 @@ one of the two moved.
 
 - Module map, the provided edge in both directions, and the coding addon's absence from the studio —
   `CodingToolGroupsAbsentIT`, `CodingToolGroupsOnThisBootIT`; the addon's absence from the reactor —
-  `ban-poc-dependencies` in `prod/pom.xml`.
+  `ban-poc-dependencies` in `modules/pom.xml`.
 - Skillevaluator as a framework-free, model-free port — the module's own tests; its blocking/advisory split —
   `builder/skill/SkillInspector` and [`builder.md`](builder.md) §`skill`.
 - Gating taxonomy, in-process `HttpServer` round-trips, git behaviour against bare repos — the per-module

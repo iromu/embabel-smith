@@ -336,7 +336,7 @@ separate hand-started JVM that loads no skill folder and opens no Graal `Context
 never generate the code that grades it.
 
 Candidate shape (retargeted 2026-11-22): a candidate is `builder-single-spec`, one of the packs under
-`prod/embabel-smith-builder/builder-agent-specs/` as that directory stood on that date (it holds six
+`modules/embabel-smith-builder/builder-agent-specs/` as that directory stood on that date (it holds six
 now — `builder-harness` arrived 2026-11-23 as the fourth flow's pack, see
 [`../architecture/builder.md`](../architecture/builder.md)), read off disk, renamed to the variant id,
 with the generated policy **appended** to one step prompt — `scopeCoreProcess`, the entry step (what
@@ -441,7 +441,7 @@ Honest limits (six, per its README): the corpus is saturated and the three lines
 been re-run through the inner loop; 29 corpus lines is still not a judge; gate and human disagree on
 2 of 6 tasks (those two now leave the deciding denominator rather than decide it); the outer loop is
 unmeasured — candidate-shape gaps closed, no live pass recorded; the prompt bug is a product gap no
-`prod/` test covers; `prod/` untouched throughout, rollback is the module directory and two lines in
+`modules/` test covers; `modules/` untouched throughout, rollback is the module directory and two lines in
 `poc/pom.xml`. Last recorded offline count: 142 tests, no endpoint; the baseline, noise-floor and
 outer-loop launchers are **endpoint-gated**. Shared section:
 [poc-27-recursive-self-improvement](../../poc/poc-27-recursive-self-improvement/README.md).
@@ -457,7 +457,7 @@ files with known figures (347 bytes, 16 lines, `c.md`≡`d.md`).
 
 ```bash
 cd /tmp/66run && EMBABEL_SMITH_TOOLS_SCRIPTS_ENGINE=process EMBABEL_SMITH_TOOLS_CODING_ROOT=/tmp/66run \
-  java -jar prod/embabel-smith-runtime/target/embabel-smith-runtime-0.1.0-SNAPSHOT-exec.jar run \
+  java -jar modules/embabel-smith-runtime/target/embabel-smith-runtime-0.1.0-SNAPSHOT-exec.jar run \
     --source folder:…/agent-specs/skill-first-agent --goal figuresFromScript \
     --input "How many .md files … are any two of them identical?" --trust-tier high
 ```

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 656" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="p2-title p2-desc">
   <title id="p2-title">Embabel Smith repository: the shipped product on the left, 27 frozen POC modules on the right</title>
-  <desc id="p2-desc">The left group lists the seven modules of the default reactor: embabel-smith-common holds the agent-spec format; embabel-smith-specsource holds spec sources and publishing; embabel-smith-runtime ingests and runs with zero compilation and serves those runs over A2A and the platform's own endpoints; embabel-smith-tools-coding is the coding tool addon a product declares when its runs should reach files and commands; embabel-smith-builder does generation and validation before write; embabel-smith-skillevaluator runs static skill checks for the builder; embabel-smith-studio is the browser UI over REST. The right group lists the 27 POC modules under poc/, which are frozen evidence behind the poc Maven profile. The rule between them is that no product module depends on a poc-* module, enforced by the maven-enforcer bannedDependencies rule ban-poc-dependencies on prod/pom.xml.</desc>
+  <desc id="p2-desc">The left group lists the seven modules of the default reactor: embabel-smith-common holds the agent-spec format; embabel-smith-specsource holds spec sources and publishing; embabel-smith-runtime ingests and runs with zero compilation and serves those runs over A2A and the platform's own endpoints; embabel-smith-tools-coding is the coding tool addon a product declares when its runs should reach files and commands; embabel-smith-builder does generation and validation before write; embabel-smith-skillevaluator runs static skill checks for the builder; embabel-smith-studio is the browser UI over REST. The right group lists the 27 POC modules under poc/, which are frozen evidence behind the poc Maven profile. The rule between them is that no product module depends on a poc-* module, enforced by the maven-enforcer bannedDependencies rule ban-poc-dependencies on modules/pom.xml.</desc>
 
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
@@ -52,7 +52,7 @@
 
   <!-- group headings -->
   <text class="h1" x="32" y="56">Shipped product - default reactor</text>
-  <text class="label-soft" x="32" y="76"><tspan class="mono">embabel-smith-common</tspan> and the six <tspan class="mono">prod/</tspan> modules</text>
+  <text class="label-soft" x="32" y="76"><tspan class="mono">embabel-smith-common</tspan> and the six <tspan class="mono">modules/</tspan> modules</text>
   <text class="h1" x="632" y="56"><tspan class="mono">poc/</tspan> - 27 POC modules</text>
   <text class="label-soft" x="632" y="76">frozen evidence, behind the <tspan class="mono">poc</tspan> Maven profile</text>
 

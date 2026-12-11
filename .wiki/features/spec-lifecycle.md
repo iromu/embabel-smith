@@ -9,9 +9,9 @@ source_paths:
   - "poc/poc-18-agent-spec-lifecycle/src/main/java/org/iromu/embabel/smith/lifecycle/SpecContentHash.java"
   - "poc/poc-18-agent-spec-lifecycle/src/main/java/org/iromu/embabel/smith/lifecycle/LifecycleState.java"
   - "poc/poc-18-agent-spec-lifecycle/src/main/java/org/iromu/embabel/smith/lifecycle/LiveEvalRunner.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/lifecycle/LifecycleStamper.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/LifecycleTransitions.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleSidecar.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/lifecycle/LifecycleStamper.java"
+  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/LifecycleTransitions.java"
+  - "modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleSidecar.java"
 updated_at: "2026-11-22"
 ---
 
@@ -68,7 +68,7 @@ real model. Seventeen offline tests pin the hash, both drift signals, and every 
 The lifecycle is **applied in the POC 15 builder UI**: the retrieval pane drops retired specs and
 de-ranks degraded ones, and the curate re-eval endpoint moves a spec through the lifecycle.
 
-In `prod/` the same states are carried in a `lifecycle.yml` sidecar and are **binding, not advisory**.
+In `modules/` the same states are carried in a `lifecycle.yml` sidecar and are **binding, not advisory**.
 The builder's `lifecycle/LifecycleStamper` always stamps a freshly published pack `incubating` with its
 baseline pass-rate; the improvement loop's `improve/LifecycleTransitions` moves a re-evaluated pack
 (degraded → retired, a healthy re-eval back to active), and a retired pack is only ever republished by an

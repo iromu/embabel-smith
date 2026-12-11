@@ -4,12 +4,12 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - prod/embabel-smith-runtime/src/main/resources/application.yml
-  - prod/embabel-smith-runtime-a2a/src/main/resources/application.yml
-  - prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RunBounds.java
-  - prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RePlanEvents.java
-  - prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ServedRunConfiguration.java
-  - prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/guardrails
+  - modules/embabel-smith-runtime/src/main/resources/application.yml
+  - modules/embabel-smith-runtime-a2a/src/main/resources/application.yml
+  - modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RunBounds.java
+  - modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RePlanEvents.java
+  - modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ServedRunConfiguration.java
+  - modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/guardrails
 updated_at: "2026-12-10"
 ---
 # Run bounds and posture

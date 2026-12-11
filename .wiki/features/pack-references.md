@@ -6,9 +6,9 @@ language: "default"
 source_paths:
   - embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/ActionStepSpec.java
   - embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentSpecValidator.java
-  - prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ReferenceAwareStepSpecRepository.java
-  - prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/PackReferences.java
-  - prod/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/PackContentHasher.java
+  - modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ReferenceAwareStepSpecRepository.java
+  - modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/PackReferences.java
+  - modules/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/PackContentHasher.java
   - agent-specs/skill-first-agent
   - agent-specs/reference-heavy
 updated_at: "2026-12-09"

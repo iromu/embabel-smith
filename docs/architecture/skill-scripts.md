@@ -84,7 +84,7 @@ file behaves under Node. Module mode buys syntax, not reach.
 ## The portability surface
 
 Three arms: Node v26.13.1, and GraalJS on the two versions this repository builds with — `25.0.2`,
-which `prod/embabel-smith-builder/pom.xml` pins for the shipped artifact, and `25.4.4.1.1`, the root
+which `modules/embabel-smith-builder/pom.xml` pins for the shipped artifact, and `25.4.4.1.1`, the root
 `graalvm.version` POC 26 measured against. All on Zulu OpenJDK 25 with no GraalVM distribution, the
 configuration the engine is designed for.
 
@@ -428,7 +428,7 @@ Checking the reference script under both hosts:
 echo "$INPUT" | node scripts/invoice_totals.js --approval=alice
 
 # Engine arm: the same file, the same Context lockdown, a plain JDK
-mvn -q -pl prod/embabel-smith-builder dependency:build-classpath \
+mvn -q -pl modules/embabel-smith-builder dependency:build-classpath \
     -Dmdep.outputFile=/tmp/cp.txt -Dmdep.includeScope=runtime
 java --class-path "$(cat /tmp/cp.txt)" Harness.java "$PWD/scripts/invoice_totals.js"
 ```
@@ -456,7 +456,7 @@ ECMAScript, no Node API anywhere in 1 900 lines, and a `discover_assets.js` that
 
 | Thing | Where |
 | --- | --- |
-| the engine | `skill/script/GraalJsSkillScriptExecutionEngine` in `prod/embabel-smith-skill-scripts` — the shared module the builder and the runtime both depend on |
+| the engine | `skill/script/GraalJsSkillScriptExecutionEngine` in `modules/embabel-smith-skill-scripts` — the shared module the builder and the runtime both depend on |
 | enablement | builder: `builder/skill/script/SkillScriptEngineConfiguration`, `embabel-smith.builder.skill-scripts.enabled`, off by default; runtime: `core/ScriptEngineConfig` + `core/PackSkills`, `embabel-smith.tools.scripts.engine`, unset means `none` |
 | installed via | Embabel's `Skills.withScriptExecutionEngine(engine)` |
 | call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/PackSkills` and `core/PackReferences` over a pack's own skill folders, when `embabel-smith.tools.scripts.engine` selects one |

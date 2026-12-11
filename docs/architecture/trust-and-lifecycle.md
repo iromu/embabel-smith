@@ -161,7 +161,7 @@ Three things stand between the two, and none of them is in this module today:
 
 - the pack format has no step kind that can name a remote action, so there is nothing for a planner to select —
   POC 16 chained the two by hand in Java, which is not a format;
-- `embabel-agent-remote`, which supplies `RestAction`, is not a dependency of any `prod/` module and must not
+- `embabel-agent-remote`, which supplies `RestAction`, is not a dependency of any `modules/` module and must not
   become one before that format decision is made;
 - remote actions would have to be registered into the platform the planner searches
   (`RestServer(…).agentScope(platform)`), which the current ingest path never does.

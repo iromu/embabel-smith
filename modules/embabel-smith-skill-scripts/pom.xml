@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>embabel-smith-modules</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>embabel-smith-skill-scripts</artifactId>
+    <name>embabel-smith-skill-scripts</name>
+    <description>
+        The in-JVM GraalJS engine that runs skill scripts, shared by the builder and the
+        no-code runtime so there is one engine and no drift between them. Carries an optional
+        sandboxed fetch: a domain allowlist gates which hosts a script may reach, and an empty
+        allowlist offers no fetch at all — the builder's deny-network behaviour.
+    </description>
+
+    <properties>
+        <!-- The GraalJS line this engine builds against, overriding the root's graalvm.version
+             (25.4.4.1.1) for these two artifacts only. The reason is the one the builder names
+             in its own pom: native-image fails when the classpath Truffle and the distribution's
+             SVM Truffle feature disagree, and the images this repo ships are on the 25.0.x line.
+             The root property stays at 25.4.4.1.1 because poc-26 measured its ES2026 claims on
+             that pair and poc/ is frozen evidence. -->
+        <graalvm.polyglot.version>25.0.2</graalvm.polyglot.version>
+    </properties>
+
+    <dependencies>
+        <!-- The SkillScriptExecutionEngine SPI the engine implements, plus the SkillScript,
+             ScriptExecutionResult and ScriptArtifact types its methods speak. -->
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-skills</artifactId>
+        </dependency>
+        <!-- Embedded GraalJS: the interpreter that runs the scripts in this JVM, so a skill's
+             JavaScript needs no Node and no GraalVM on the host. "js" is a POM that brings
+             js-language, regex and the Truffle runtime; it runs interpreter-only on a plain JDK. -->
+        <dependency>
+            <groupId>org.graalvm.polyglot</groupId>
+            <artifactId>polyglot</artifactId>
+            <version>${graalvm.polyglot.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.graalvm.polyglot</groupId>
+            <artifactId>js</artifactId>
+            <version>${graalvm.polyglot.version}</version>
+            <type>pom</type>
+        </dependency>
+        <!-- Parses the headers object the guest-side fetch serialises before handing it to
+             the host bridge; the only JSON the polyfill touches. -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

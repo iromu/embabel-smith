@@ -1,6 +1,6 @@
 # Model layer
 
-Every model call under `prod/` goes through Embabel's `Ai` layer. No production class opens its own HTTP
+Every model call under `modules/` goes through Embabel's `Ai` layer. No production class opens its own HTTP
 connection to a model endpoint. The runtime's own endpoint posture — inert defaults, a failed run rather
 than a named configuration error — is in [`runtime.md`](runtime.md) §Model endpoint.
 
@@ -24,9 +24,9 @@ Which provider a run uses is decided once, by `ModelEndpointConfig.detect`, in a
 
 - The two catalog providers take their endpoint from Embabel's own defaults; the base URL is overridable by
   `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL`. The full env-and-property table is
-  [`prod/embabel-smith-studio/README.md`](../../prod/embabel-smith-studio/README.md).
+  [`modules/embabel-smith-studio/README.md`](../../modules/embabel-smith-studio/README.md).
 - `EMBABEL_MODELS_DEFAULT_LLM` names the model whichever way the provider was chosen. It is the configured
-  default the role resolves to; nothing in `prod/` picks a model by list position instead.
+  default the role resolves to; nothing in `modules/` picks a model by list position instead.
 - `configError()` lists only the variables that provider still lacks.
 
 ## The gate and the bridge
@@ -61,7 +61,7 @@ Both came with moving onto `Ai`, and both are intended:
 
 ## Evidence
 
-- No `prod/` production source imports `java.net.http.` — `builder/NoDirectModelRequestTest`,
+- No `modules/` production source imports `java.net.http.` — `builder/NoDirectModelRequestTest`,
   `studio/NoDirectModelRequestTest`; the import walk is offline.
 - Provider detection order, the `NONE` refusal, and `configError()` naming only the missing variables —
   `embabel-smith-common`'s `ModelEndpointConfig` tests.

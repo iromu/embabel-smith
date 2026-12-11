@@ -10,7 +10,7 @@ updated_at: "2026-12-11"
 
 A **GOAP-based agent builder** on the Embabel platform (v1.5.4, Java 21). One part *builds* a
 spec; the other part *runs* one. The POCs under `poc/` prove the idea end to end; the product
-modules under `prod/` ([[product-phase]]) turn that proven logic into a working builder and runtime.
+modules under `modules/` ([[product-phase]]) turn that proven logic into a working builder and runtime.
 This wiki explains how the pieces fit so a newcomer can orient fast and verify claims in code.
 
 ## 1. What is this?
@@ -25,7 +25,7 @@ capability that the builder emits and the runtime ingests. See [[agent-spec-form
 ## 2. Get started
 
 - **Build & test everything (offline):** `mvn -q verify` — that is the **default reactor**
-  (`embabel-smith-common` + `prod/`); the POCs sit behind `-Ppoc` / `POC=1`. Tests pass with no model endpoint
+  (`embabel-smith-common` + `modules/`); the POCs sit behind `-Ppoc` / `POC=1`. Tests pass with no model endpoint
   because the model-touching ones carry the `live` tag, which the build excludes by default.
 - **Prefer the Makefile targets** (`make build`, `make test`, `make test-module MODULE=…`, `make lint`)
   — those are what CI runs. `make test` sources `~/.config/env/llm.env` first, but the tag exclusion
@@ -160,7 +160,7 @@ Three entry points matter:
   Embabel NL compiler ([[generation-approaches]]), blueprint → Agent Skills ([[skill-generation]]),
   in-JVM GraalJS skill scripts ([[skill-scripts-graaljs]]), and whether the builder can improve the
   process it builds with — verdict *not proven* ([[what-the-pocs-prove]]).
-- `prod/` — the **product phase** ([[product-phase]]): `specsource` (folder/git sources +
+- `modules/` — the **product phase** ([[product-phase]]): `specsource` (folder/git sources +
   content hash), the runtime (the engine now — a library, not a command: multi-pack ingest + trust
   tiers + the retired-pack gate +
   JSONL trace + the remote-action bridge the studio's Remote pane drives), the
@@ -172,7 +172,7 @@ Three entry points matter:
   [[skill-output-target]]), and the `studio` (the driver of the self-improvement loop that rewrites
   failing steps from traces and republishes on proven improvement — the engine itself,
   `builder/improve/`, has lived in the builder since 2026-11-21 — exposed as a web product: REST
-  surface + Vue UI + loop scheduling + the process workspace). All model calls in `prod/` go through Embabel's `Ai`,
+  surface + Vue UI + loop scheduling + the process workspace). All model calls in `modules/` go through Embabel's `Ai`,
   not the endpoint directly. The served A2A and platform-introspection surface is its own module,
   `embabel-smith-runtime-a2a`: it depends on the runtime and runs the engine in-process, and it is the
   prod module that declares `embabel-agent-starter-a2a` and `spring-boot-starter-web`, so it is the one
@@ -205,9 +205,9 @@ Three entry points matter:
 - **The style gate**: SpringChecks + the mandatory SPDX license / author header run at Maven's
   `validate` phase for every module's main sources, so a violation fails the build before
   compilation. See [[build-tooling]].
-- **No direct endpoint calls in `prod/`**: every production model call goes through Embabel's `Ai`,
+- **No direct endpoint calls in `modules/`**: every production model call goes through Embabel's `Ai`,
   and two source-level tests — the builder's and the studio's — fail the build on a `java.net.http` import
-  under `src/main/java`. The ban is per-module: `prod/embabel-smith-runtime` carries no such test and its
+  under `src/main/java`. The ban is per-module: `modules/embabel-smith-runtime` carries no such test and its
   `remote/RemoteActionBridge.java` already uses that client for a remote-action sidecar, a different
   endpoint, so in the runtime this is a convention a reviewer holds rather than a gate. Adding a raw model
   caller reintroduces a second, silent model-name decision. See [[model-calls-go-through-ai]].
@@ -220,7 +220,7 @@ Three entry points matter:
 - **The `Publishable` seam**: `Publisher.publish(Publishable, overwrite, push)` is the one abstract
   method every artifact publishes through. Changing its signature breaks *dependent modules' test
   lambdas*, not their main code — so it stays invisible until someone test-compiles another module.
-  Run `mvn -pl <module> -am test-compile` across `prod/` after touching it.
+  Run `mvn -pl <module> -am test-compile` across `modules/` after touching it.
 - **The reply envelope named in the drafting steps**: three of the six builder packs — the three that
   draft an agent spec — spell the one-key object (`{"json": …}`) their goal type declares
   (`builder-spec-one-shot`, `builder-agentic-blueprint`, `builder-harness`). No validator reads prose about
@@ -251,13 +251,13 @@ Three entry points matter:
 | How does progressive disclosure bound context? | [[progressive-disclosure]] |
 | What is an "exported goal"? | [[exported-goal-as-spec]] |
 | How does zero-compilation work? | [[no-code-ingestion]] |
-| How do the POCs become the product? | [[product-phase]] · `prod/` |
+| How do the POCs become the product? | [[product-phase]] · `modules/` |
 | How are spec sources (folder/git) resolved? | [[spec-sources]] |
 | How does the runtime work (served surface + trace)? | [[embabel-smith-runtime]] |
-| How does another process ask this product to run a goal (A2A)? | [[a2a-endpoint]] · `prod/embabel-smith-runtime-a2a/` (`org.iromu.embabel.smith.a2a`) |
-| How does a person see a run in a browser? | [[a2ui-surface]] · `prod/embabel-smith-runtime-a2ui/` |
-| How does a person run a goal at the terminal? | [[cli-surface]] · `prod/embabel-smith-runtime-cli/` |
-| How does a person run a goal in a full-screen terminal? | [[tui-surface]] · `prod/embabel-smith-runtime-tui/` |
+| How does another process ask this product to run a goal (A2A)? | [[a2a-endpoint]] · `modules/embabel-smith-runtime-a2a/` (`org.iromu.embabel.smith.a2a`) |
+| How does a person see a run in a browser? | [[a2ui-surface]] · `modules/embabel-smith-runtime-a2ui/` |
+| How does a person run a goal at the terminal? | [[cli-surface]] · `modules/embabel-smith-runtime-cli/` |
+| How does a person run a goal in a full-screen terminal? | [[tui-surface]] · `modules/embabel-smith-runtime-tui/` |
 | How does the `embabel-smith build` builder work (pipeline + publish)? | [[embabel-smith-builder]] |
 | How does the build choose between a single agent and an agents-pack? | [[two-candidate-build]] · `builder/core/CandidateRecommender.java` |
 | How do I build a `SKILL.md` instead of a pack? | [[skill-output-target]] · `builder/skill/` |
@@ -283,7 +283,7 @@ Three entry points matter:
 | How do I run the product in containers, and what does CI prove there? | [[containers]] · `docker/docker-compose.yml` · `.github/workflows/docker.yml` |
 | How does a step borrow another pack's skills, documents, or brief? | [[pack-references]] · `runtime/core/ReferenceAwareStepSpecRepository.java` |
 | What actually stops a run — cost, actions, tokens — and what is inert? | [[run-bounds-and-posture]] · `runtime/core/RunBounds.java` |
-| Where do the `file` and `command` tool groups come from? | [[coding-tool-addon]] · `prod/embabel-smith-tools/embabel-smith-tools-coding/` |
+| Where do the `file` and `command` tool groups come from? | [[coding-tool-addon]] · `modules/embabel-smith-tools/embabel-smith-tools-coding/` |
 | What do real upstream agents look like rewritten as specs, and what breaks? | [[upstream-example-corpus]] · `examples/embabel/embabel-examples/README.md` |
 
 ## Page catalog

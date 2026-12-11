@@ -1,6 +1,6 @@
 # POC 27 — Can a builder improve the process that builds, including the part that does the improving
 
-The loop in `prod/embabel-smith-builder` (`builder/improve`, moved out of the studio on 2026-11-21)
+The loop in `modules/embabel-smith-builder` (`builder/improve`, moved out of the studio on 2026-11-21)
 improves one thing: the prompts of the steps that failed. It
 cannot touch the generator that wrote them. This module asks how much of that loop can be made
 self-referential before the improvement stops meaning anything — and it answers with measurements
@@ -65,13 +65,13 @@ edit. The boundary is a checked-in file,
 [`evidence/MUTABILITY.md`](src/main/resources/evidence/MUTABILITY.md), listing seven mutable surfaces
 plus the builder's own four packs against fifteen fixed ones; later classes cite it rather than
 restating it. (Four as this run counted them — six packs ship now, the folder since moved to
-`prod/embabel-smith-builder/src/main/resources/specs`; `docs/12-backlog.md` tracks the move. The
+`modules/embabel-smith-builder/src/main/resources/specs`; `docs/12-backlog.md` tracks the move. The
 mutability ruling itself is unchanged.)
 
 ### The reframe: the improvement object is a builder pack
 
 The candidate is no longer a pack assembled in Java. `PolicyImprover.candidate(...)` loads
-`builder-single-spec` from `prod/embabel-smith-builder/src/main/resources/specs/` — through
+`builder-single-spec` from `modules/embabel-smith-builder/src/main/resources/specs/` — through
 `outerloop/BuilderPacks`, which walks up from the working directory the way POC 14 and POC 21 walk for
 `agent-specs/`, and names a refusal when the pack is not there rather than falling back to one
 assembled in code — renames it to the variant id, and appends the generated policy text to **one** step
@@ -98,7 +98,7 @@ deploys `src/main/resources/specs/builder-spec-one-shot` through the eval invoke
 generator, so a published candidate to that pack would change what such a run does. Reach moved on
 2026-11-22, and it moved into the packs. `builder-single-spec/steps/assembleAgentSpec.yml` and
 `builder-spec-one-shot/steps/draftAgentSpec.yml` declare `toolGroups: [validate]`, and
-`prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/ValidationToolGroup.java`
+`modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/tools/ValidationToolGroup.java`
 registers that role as a `ToolGroup` bean, so a candidate built from either pack is **offered** the
 builder's validator where it was offered nothing: the loop now logs
 `starting tool loop [validatePack]` instead of `starting tool loop []` behind the platform's
@@ -377,12 +377,12 @@ they were supposed to answer, so it is unmeasured rather than blocked.
    and when one is made it has to be read under the two consequences in the reframe section: a counted
    call hides five, and a live score grades drafted spec text against answer expectations. Endpoint
    latency is the other cost: two 60 s timeouts on the one real call.
-5. **The prompt bug is a product-shaped gap, not only a POC one.** Nothing in `prod/` compares answers
+5. **The prompt bug is a product-shaped gap, not only a POC one.** Nothing in `modules/` compares answers
    across eval tasks — every multi-task test uses a constant-returning invoker — and the spec validator
    then accepted an input-blind pack. Both would have caught this offline. The validator half is closed
    (`PROMPT_IGNORES_DECLARED_INPUT`, 2026-11-21), and this launcher now refuses on identical answers
    (§5); a product-level test that compares answers across tasks is still open.
-6. **Nothing here promotes into `prod/`.** `prod/` is untouched throughout; rollback is this directory
+6. **Nothing here promotes into `modules/`.** `modules/` is untouched throughout; rollback is this directory
    and two lines in `poc/pom.xml`.
 
 **Recommendation.** The two things this page asked for before spending another call are now built: the

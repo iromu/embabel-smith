@@ -23,11 +23,11 @@ From the checkout, in the foreground:
 make run-a2a                     # SERVER_PORT= EMBABEL_SMITH_AGENT_SOURCE= EMBABEL_SMITH_TRUST_TIER= are overridable
 ```
 
-`make run-a2a` installs `prod/embabel-smith-runtime-a2a` and its dependencies, then boots it with
+`make run-a2a` installs `modules/embabel-smith-runtime-a2a` and its dependencies, then boots it with
 `EMBABEL_SMITH_AGENT_SOURCE` defaulting to this checkout's `agent-specs/`, `EMBABEL_SMITH_TRUST_TIER`
 to `standard` and `SERVER_PORT` to 18090. There is no executable jar to boot instead: the surface
 module is an application only as a compiled image, so `make run-a2a` — and the same
-`mvn -pl prod/embabel-smith-runtime-a2a spring-boot:run` it runs underneath — is the host boot.
+`mvn -pl modules/embabel-smith-runtime-a2a spring-boot:run` it runs underneath — is the host boot.
 
 ## Check it serves
 
@@ -68,7 +68,7 @@ Boot at the default tier and send the same request:
 
 ```bash
 EMBABEL_SMITH_AGENT_SOURCE=folder:/tmp/arith-src \
-  mvn -q -pl prod/embabel-smith-runtime-a2a spring-boot:run &
+  mvn -q -pl modules/embabel-smith-runtime-a2a spring-boot:run &
 ```
 
 ```
@@ -80,7 +80,7 @@ Stop it and boot the same source with the tier raised, no tool property anywhere
 
 ```bash
 EMBABEL_SMITH_AGENT_SOURCE=folder:/tmp/arith-src EMBABEL_SMITH_TRUST_TIER=HIGH \
-  mvn -q -pl prod/embabel-smith-runtime-a2a spring-boot:run &
+  mvn -q -pl modules/embabel-smith-runtime-a2a spring-boot:run &
 ```
 
 That run achieves `arithmeticAnswered`, showing `calling tool math` then `multiply` alongside the boot's

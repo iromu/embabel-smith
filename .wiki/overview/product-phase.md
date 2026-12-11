@@ -1,17 +1,17 @@
 ---
-title: "The product phase: from POCs to prod/ modules"
+title: "The product phase: from POCs to modules/ modules"
 type: "overview"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/pom.xml"
+  - "modules/pom.xml"
   - "pom.xml"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/AgentsPack.java"
-  - "prod/embabel-smith-specsource/README.md"
-  - "prod/embabel-smith-runtime/README.md"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeCore.java"
-  - "prod/embabel-smith-builder/README.md"
-  - "prod/embabel-smith-studio/README.md"
+  - "modules/embabel-smith-specsource/README.md"
+  - "modules/embabel-smith-runtime/README.md"
+  - "modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeCore.java"
+  - "modules/embabel-smith-builder/README.md"
+  - "modules/embabel-smith-studio/README.md"
   - "docs/architecture/modules.md"
   - "docs/architecture/presentation-declaration.md"
   - "docs/architecture/spec-sources.md"
@@ -27,7 +27,7 @@ updated_at: "2026-12-09"
 # The product phase
 
 The POCs under `poc/` are **frozen evidence** — each proves one load-bearing claim, nothing more.
-On 2026-11-05 the project moved to the **product phase**: a new `prod/` tree that turns the proven POC
+On 2026-11-05 the project moved to the **product phase**: a new `modules/` tree that turns the proven POC
 logic into a working product — a CLI builder, a CLI runtime, and a self-improving studio. It began as
 four modules and has since grown to **eight**. The POCs are not deleted; they are the source the product
 *extracts from*.
@@ -35,8 +35,8 @@ four modules and has since grown to **eight**. The POCs are not deleted; they ar
 ## The extract-don't-depend rule
 
 Product modules **copy and generalize** proven POC logic; they must never depend on a `poc-*`
-artifact. This is enforced live by a Maven enforcer `bannedDependencies` rule in `prod/pom.xml`
-(execution `ban-poc-dependencies`, excluding `org.iromu.embabel.smith:poc-*` — `prod/pom.xml:47`),
+artifact. This is enforced live by a Maven enforcer `bannedDependencies` rule in `modules/pom.xml`
+(execution `ban-poc-dependencies`, excluding `org.iromu.embabel.smith:poc-*` — `modules/pom.xml:47`),
 inherited by every child. A product module that imports a POC fails the build. The POCs keep working
 exactly as before; the product is a clean re-derivation of their logic against `embabel-smith-common` (the
 format owner) and Embabel directly.
@@ -53,20 +53,20 @@ The temporary dependency was removed afterwards; the reactor is green again.
 
 ## The eight modules
 
-`prod/pom.xml` now lists eight children. The last four arrived after the numbered phase, which is why
+`modules/pom.xml` now lists eight children. The last four arrived after the numbered phase, which is why
 the original account of "four modules" no longer matches the tree. The durable module map is
 [`docs/architecture/modules.md`](../../docs/architecture/modules.md) — `README.md` no longer carries one.
 
 | Module | What it is | Status |
 | --- | --- | --- |
-| `prod/embabel-smith-specsource` | Spec sources: `folder:` / `git:` URIs, pack discovery, ref pinning, cache, content hash. Shared by runtime (reads) and builder (publishes). | done (change 02) |
-| `prod/embabel-smith-runtime` | The runtime product: a long-lived **web service** (no command) — ingest packs from a source, run an exported goal, enforce trust tiers, refuse a pack the lifecycle retired at ingest (`RuntimeCore` skips a pack whose `LifecycleSidecar` says retired, and a source left empty by that refusal fails), record a JSONL trace. It serves the runs it performs over A2A (`POST /a2a`) and the platform's introspection endpoints ([[a2a-endpoint]]); the A2A classes live in this module. | done (change 03) |
-| `prod/embabel-smith-builder` | The builder product: `embabel-smith build` CLI — NL description → two candidates (a single-agent pack / an agents-pack), or a `SKILL.md` with `--target skill` → eval → security gate → lifecycle stamp → publish the winner. `embabel-smith build` also takes `--flow` with four values — `java` (the shipped default), `pack`, `agentic` and `harness` — that differ only in who issues the generation call, three of them the builder's own packs under `src/main/resources/specs/` [`prod/embabel-smith-builder/README.md`](../../prod/embabel-smith-builder/README.md), [[embabel-smith-builder]]). | done (change 04, extended by the two builder changes) |
-| `prod/embabel-smith-studio` | The self-improving studio: the self-improvement loop (change 05) exposed as a web product — REST surface + Vue UI + loop scheduling (change 06). | done (change 06) |
-| `prod/embabel-smith-skillevaluator` | The Tier 1 skill validator: a static, zero-model check pipeline the builder's `inspect` gate is the only production consumer of. | added later ([[skill-output-target]]) |
-| `prod/embabel-smith-tools` | Tool addons, itself an aggregator of one submodule per capability family (`embabel-smith-tools-coding`). The runtime depends on the addon at **provided** scope, so the runtime's own boot answers the `file` tool-group role while the studio's resolves neither — pinned from both sides by `CodingToolGroupsOnThisBootIT` and `CodingToolGroupsAbsentIT`. | added later |
-| `prod/embabel-smith-skill-scripts` | The in-JVM GraalJS skill-script engine — extracted from the builder into a shared module both hosts depend on. The builder publishes it behind `embabel-smith.builder.skill-scripts.enabled`; the runtime selects it with `embabel-smith.tools.scripts.engine=graaljs`, whose `fetch` reaches only the domains `embabel-smith.tools.scripts.fetch-domains` allows. | added later ([[skill-scripts-graaljs]], [[embabel-smith-runtime]]) |
-| `prod/embabel-smith-runtime-a2ui` | The A2UI surface: depends on the runtime for the engine and renders a pack's declared presentation into a browser surface in-process — one page and three endpoints (`GET /api/run`, `POST /api/action`, `GET /api/goals`), port 18029 by default. | added later ([[a2ui-surface]]) |
+| `modules/embabel-smith-specsource` | Spec sources: `folder:` / `git:` URIs, pack discovery, ref pinning, cache, content hash. Shared by runtime (reads) and builder (publishes). | done (change 02) |
+| `modules/embabel-smith-runtime` | The runtime product: a long-lived **web service** (no command) — ingest packs from a source, run an exported goal, enforce trust tiers, refuse a pack the lifecycle retired at ingest (`RuntimeCore` skips a pack whose `LifecycleSidecar` says retired, and a source left empty by that refusal fails), record a JSONL trace. It serves the runs it performs over A2A (`POST /a2a`) and the platform's introspection endpoints ([[a2a-endpoint]]); the A2A classes live in this module. | done (change 03) |
+| `modules/embabel-smith-builder` | The builder product: `embabel-smith build` CLI — NL description → two candidates (a single-agent pack / an agents-pack), or a `SKILL.md` with `--target skill` → eval → security gate → lifecycle stamp → publish the winner. `embabel-smith build` also takes `--flow` with four values — `java` (the shipped default), `pack`, `agentic` and `harness` — that differ only in who issues the generation call, three of them the builder's own packs under `src/main/resources/specs/` [`modules/embabel-smith-builder/README.md`](../../modules/embabel-smith-builder/README.md), [[embabel-smith-builder]]). | done (change 04, extended by the two builder changes) |
+| `modules/embabel-smith-studio` | The self-improving studio: the self-improvement loop (change 05) exposed as a web product — REST surface + Vue UI + loop scheduling (change 06). | done (change 06) |
+| `modules/embabel-smith-skillevaluator` | The Tier 1 skill validator: a static, zero-model check pipeline the builder's `inspect` gate is the only production consumer of. | added later ([[skill-output-target]]) |
+| `modules/embabel-smith-tools` | Tool addons, itself an aggregator of one submodule per capability family (`embabel-smith-tools-coding`). The runtime depends on the addon at **provided** scope, so the runtime's own boot answers the `file` tool-group role while the studio's resolves neither — pinned from both sides by `CodingToolGroupsOnThisBootIT` and `CodingToolGroupsAbsentIT`. | added later |
+| `modules/embabel-smith-skill-scripts` | The in-JVM GraalJS skill-script engine — extracted from the builder into a shared module both hosts depend on. The builder publishes it behind `embabel-smith.builder.skill-scripts.enabled`; the runtime selects it with `embabel-smith.tools.scripts.engine=graaljs`, whose `fetch` reaches only the domains `embabel-smith.tools.scripts.fetch-domains` allows. | added later ([[skill-scripts-graaljs]], [[embabel-smith-runtime]]) |
+| `modules/embabel-smith-runtime-a2ui` | The A2UI surface: depends on the runtime for the engine and renders a pack's declared presentation into a browser surface in-process — one page and three endpoints (`GET /api/run`, `POST /api/action`, `GET /api/goals`), port 18029 by default. | added later ([[a2ui-surface]]) |
 
 See [[spec-sources]], [[embabel-smith-runtime]], [[embabel-smith-builder]], and [[embabel-smith-studio]] for each module's
 behaviour.
@@ -77,7 +77,7 @@ The product is built in six numbered OpenSpec changes (01–06). Their folders a
 created were consolidated into `docs/` on 2026-11-15, so the paths below no longer exist — the durable
 statement of each is the linked documentation page:
 
-1. **01-product-module-foundation** — the `prod/` aggregator + the four skeleton modules + the
+1. **01-product-module-foundation** — the `modules/` aggregator + the four skeleton modules + the
    enforcer ban. POCs frozen. **Archived 2026-11-08**; now [`docs/architecture/modules.md`](../../docs/architecture/modules.md).
 2. **02-spec-sources-git-folder** — the `specsource` module (folder + git sources, content hash).
    **Archived 2026-11-08**; now [`docs/architecture/spec-sources.md`](../../docs/architecture/spec-sources.md) ([[spec-sources]]).
@@ -129,7 +129,7 @@ is now on that mutable side and asks the model to author `scripts/*.js` beside t
 three are the scoring instrumentation — `grade_eval` plus the two eval arms `agent_baseline` and
 `agent_with_skill` — and stay off the mutable surface **by placement**: they are classpath resources
 under `src/main/resources/prompts`, while the builder's flow also lives as packs under
-`prod/embabel-smith-builder/src/main/resources/specs/` — classpath resources too now, which is the half
+`modules/embabel-smith-builder/src/main/resources/specs/` — classpath resources too now, which is the half
 that moved. The boundary is directory rather than class membership: `prompts/` holds the referee and
 `specs/` the surface an improvement loop rewrites, and each pack-driving generator names its pack as
 `core/BuilderPackPaths.directory(<pack>)` over `embabel-smith-common`'s `SpecFolders.classpath` instead of a
@@ -141,9 +141,9 @@ copying the referee's own wording into a step prompt.
 
 **`prod-model-layer` is finished and settled.** It unified the production modules' model layer on
 Embabel's `Ai`, deleting the hand-rolled OpenAI-compatible callers the POC-era code carried into
-`prod/`. The rule is now stated in
+`modules/`. The rule is now stated in
 [`docs/architecture/model-layer.md`](../../docs/architecture/model-layer.md)
-("Every model call under `prod/` goes through Embabel's `Ai` layer"), enforced by two
+("Every model call under `modules/` goes through Embabel's `Ai` layer"), enforced by two
 `NoDirectModelRequestTest` guards — one in the builder, one in the studio, each module pinning its own
 copy. See [[model-calls-go-through-ai]].
 

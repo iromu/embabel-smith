@@ -42,7 +42,7 @@ compiler cap is `-J-Xmx14g`, the native-profile cites moved to `pom.xml:137-160`
 the `make native` cite to `Makefile:120-121`. [[build-tooling]] gained the targets that had arrived
 without it — `exports`, `run-tui` and `run-cli` (with the per-command JEP 472 flag, not a global
 `JDK_JAVA_OPTIONS`) — the fourth workflow named for what it is (wiki-pages.yml, not docker.yml),
-dependabot and its one gap (runtime-tui is in the reactor, `prod/pom.xml:41`, but missing from the
+dependabot and its one gap (runtime-tui is in the reactor, `modules/pom.xml:41`, but missing from the
 directory list), the three ArchUnit invariant tests and the golden-fixture test, and the compose
 stack's five services; its binary.yml and docker.yml paragraphs were rewritten to the dispatch-only
 truth.
@@ -63,7 +63,7 @@ advances to `57f95804` (HEAD, `poc/iteration-6`). -->
 <!-- Drift sweep 2026-12-10 (the runtime-a2a module split, staged and uncommitted at HEAD `36cdd8e`):
 the runtime stopped hosting the served surface and became the engine alone — the six
 `org.iromu.embabel.smith.a2a` classes, the a2a/webmvc/servlet starters, the launcher, the native profile and
-the A2A/platform ITs moved out to a new sibling `prod/embabel-smith-runtime-a2a`, whose launcher
+the A2A/platform ITs moved out to a new sibling `modules/embabel-smith-runtime-a2a`, whose launcher
 `SmithA2aApplication` sets `embabel-smith.a2a.enabled` as it sets servlet mode; the studio lost
 `embabel-agent-starter-a2a` and the webmvc starter from its classpath when their declarations moved
 out of the runtime, shed `NoA2aEndpointIT` and `A2aEndpointWhenEnabledIT` in the same pass, and
@@ -127,7 +127,7 @@ pages the modules land in ([[architecture]], [[product-phase]]) and the two runt
 riding the run result, the closed component set, the parity bar against the frozen POC fixtures, and
 the native leg whose one reflection entry the image's own boot proved. Twenty-one pages corrected,
 among them the two the drift hit hardest: the two skill-script pages, which now name the shared
-`prod/embabel-smith-skill-scripts` module, the runtime's `graaljs` engine value and its fetch
+`modules/embabel-smith-skill-scripts` module, the runtime's `graaljs` engine value and its fetch
 allowlist, and the four call sites across two modules; and [[native-binary]], whose hint inventory
 grew from five to seven — the studio's pair had been there uncounted, the opt-in is now four modules
 wide, while `make native` and the CI workflow still build the builder's image and boot the runtime's
@@ -210,7 +210,7 @@ counts so those readouts stay blank rather than becoming estimates. New page [[s
 [[smith-studio-web]] (front-end section, chrome endpoints), [[studio-process-workspace]] (where the wizard
 now renders), this page's Get Started browser bullet, module cross-refs and FAQ row, and `docs/architecture/studio.md`
 plus its `docs/index.md` summary carry it. Two corrections to the brief this ingest was handed: there is no
-repo-root `proto/` directory anywhere in history — the prototype is `prod/embabel-smith-studio/frontend/proto.html`
+repo-root `proto/` directory anywhere in history — the prototype is `modules/embabel-smith-studio/frontend/proto.html`
 with `frontend/proto/`, added committed at `715ae30`, and there was never a `src/proto/`; and
 `components/SimplifiedView.vue` never existed at the checkpoint or since — the committed simplified surface is
 `components/SimplifiedPanel.vue`, new in the working tree. `last_commit` deliberately NOT advanced: the diff
@@ -234,11 +234,11 @@ overrides) as system properties, reads no arguments, and boots a servlet host th
 `smith run` no longer exists anywhere. The runtime's `cli/` package (`SmithCommand`, `RunCommand`,
 `CaseInsensitiveTrustTierConverter`) and `RunCommandTest` are deleted and the module declares no picocli;
 the builder's `cli/SkillRunCommand` and its `smith build`/`blueprint`/`skill-run` are untouched.
-`prod/embabel-smith-a2a-starter` is deleted — its classes (`RunBackedA2ARequestHandler`,
+`modules/embabel-smith-a2a-starter` is deleted — its classes (`RunBackedA2ARequestHandler`,
 `SourceDerivedAgentCardHandler`, `SpecSourceSkills`, `A2aConfiguration`, `SmithA2aAutoConfiguration`,
 `SmithA2aEnvironmentPostProcessor`) now live in package `org.iromu.embabel.smith.a2a` inside the runtime, which
 declares `embabel-agent-starter-a2a`; the studio keeps A2A through its runtime dependency, gated on the
-flag (`NoA2aEndpointIT` + `A2aEndpointWhenEnabledIT` both under `prod/embabel-smith-studio/src/test`,
+flag (`NoA2aEndpointIT` + `A2aEndpointWhenEnabledIT` both under `modules/embabel-smith-studio/src/test`,
 present). The flag is a system property because Spring Boot's AOT pass decides `@ConditionalOnProperty`
 /`@ConditionalOnWebApplication` at native-image build time, so no env var reopens a surface the build
 closed; the upstream A2A auto-configuration is ungated, so the EPP's `AgentA2AAutoConfiguration`
@@ -316,8 +316,8 @@ the script's own stdout in the follow-up, and `skill/EvalRunnerScriptArmTest` do
 eval arm. (2) The durable statement arrived: `docs/architecture/skill-scripts.md` and the promoted
 `skill-script-hosting` spec (four requirements), with `builder-skill-script-host` archived the same
 day. Planning counts are now 25 specs / 20 archived / **0 open**, so [[what-the-pocs-prove]] no longer has a
-change open repo-wide and [[product-phase]]'s tally moved. (3) A skill pack ships inside `prod/` for the first
-time — `prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/`, three `scripts/*.js`
+change open repo-wide and [[product-phase]]'s tally moved. (3) A skill pack ships inside `modules/` for the first
+time — `modules/embabel-smith-builder/src/main/resources/skills/skill-card-generator/`, three `scripts/*.js`
 behind `references/` and `evals/` (`49a0298`) — which is what makes the two-host portability question live
 rather than hypothetical. (4) The builder's pack address settled everywhere: all six packs sit under
 `src/main/resources/specs/`, the pack-driving generators call `builderPack()` over
@@ -347,12 +347,12 @@ this is a whole-tree pass, not a delta. GitHub Pages re-publish remains OWED: it
 `workflow_dispatch`, and a push needs the user's word. -->
 
 <!-- Targeted ingest 2026-11-25 (the A2A rename, two commits, superseding the note below): `58f9075`
-renamed `prod/embabel-smith-runtime-a2a` to `prod/embabel-smith-a2a-starter` — directory, artifactId and
+renamed `modules/embabel-smith-runtime-a2a` to `modules/embabel-smith-a2a-starter` — directory, artifactId and
 `org.iromu.embabel.smith.runtime.a2a` to `org.iromu.embabel.smith.a2a`, the FQCNs in `AutoConfiguration.imports` and
-`spring.factories` moved with them — and deleted `prod/embabel-smith-a2a-launcher` outright, a starter
+`spring.factories` moved with them — and deleted `modules/embabel-smith-a2a-launcher` outright, a starter
 that needs a launcher to be used having not finished its job. `2ad0962` is the docs pass that carries the
 settled wording (`docs/architecture/modules.md`, `docs/architecture/runtime.md`, the `runtime-a2a` spec), quoted rather
-than re-derived. The host is now `prod/embabel-smith-studio`, which declares the starter in its own pom,
+than re-derived. The host is now `modules/embabel-smith-studio`, which declares the starter in its own pom,
 and `make run-a2a` starts that studio with `smith.a2a.enabled=true`, `SPRING_PROFILES_ACTIVE=a2a` — a
 profile with no config file, keeping the default `local` profile and its Docker Postgres out of a surface
 needing no database — and `SERVER_PORT`, 18090 by default because the studio's own `application.yml`
@@ -384,8 +384,8 @@ OWED — it needs a push, and a push needs the user's word. -->
 
 <!-- Targeted ingest 2026-11-25 (the A2A split, two commits): the pack-address pages were repointed
 earlier today (`c2280bd`) and the A2A split landed underneath that, so the launcher wording is repointed
-here rather than rewritten. `d437722` made `prod/embabel-smith-runtime-a2a` a starter library and moved
-the servlet host out to the new `prod/embabel-smith-a2a-launcher`. The library registers
+here rather than rewritten. `d437722` made `modules/embabel-smith-runtime-a2a` a starter library and moved
+the servlet host out to the new `modules/embabel-smith-a2a-launcher`. The library registers
 `SmithA2aAutoConfiguration` through `META-INF/spring/…AutoConfiguration.imports`, conditional on the A2A
 classes, a servlet web application and `smith.a2a.enabled=true` with no `matchIfMissing` — so depending
 on it opens no endpoint and no port, and the launcher is the only place that flag is set. The
@@ -396,7 +396,7 @@ making it (`docs/architecture/modules.md` states it; quoted here, not re-derived
 `@SpringBootApplication(exclude = …)`, so `SmithA2aEnvironmentPostProcessor`, registered in that module's
 `spring.factories`, appends the Embabel library's `AgentA2AAutoConfiguration` to
 `spring.autoconfigure.exclude`, which keeps the ambiguous `/a2a` card mapping closed even in a host that
-never opted in. `make run-a2a` now targets the launcher. Unchanged: `prod/embabel-smith-runtime` still
+never opted in. `make run-a2a` now targets the launcher. Unchanged: `modules/embabel-smith-runtime` still
 boots non-web and opens no port, the studio still serves no A2A (`NoA2aEndpointIT` passes), and the
 surface is still five operations over protocol 0.3. Measured: the enabled launcher answers the card route
 200 with `protocolVersion 0.3.0` and skills from the configured source; with the flag off the registrar
@@ -436,14 +436,14 @@ NOT advanced. GitHub Pages re-publish remains OWED — it needs a push and a pus
 <!-- Targeted ingest 2026-11-24 (third pass, one change): `builder-skill-script-host` landed the reader's
 half of the skill-script seam, and the pages that recorded the absence were repointed rather than deleted —
 the same shape as the `2b16c27` correction two notes below, one half further along. What is now true: two
-callers reach `Skills.withScriptExecutionEngine` in `prod/` main, both behind
+callers reach `Skills.withScriptExecutionEngine` in `modules/` main, both behind
 `smith.builder.skill-scripts.enabled` and off by default. `skill/SkillScriptHost` (build-internal, the
 with-skill eval arm) is the one the note below recorded. `skill/PublishedSkillHost` is new: it points
 Embabel's own `withLocalSkills` at the directory `publish` wrote — the real folder, not a re-derived copy —
 attaches an engine only when the launcher's bean provider offered one, and names each folder the loader
 refused together with its reason instead of leaving that in the loader's log. `cli/SkillRunCommand`
 (`smith skill-run --skill-dir <dir> <request>`) is the one route that attaches it to a model call, so a
-published script does execute in `prod/`, on that route. `SmithBuilderApplication` resolves the engine once
+published script does execute in `modules/`, on that route. `SmithBuilderApplication` resolves the engine once
 and hands the same value to `build` and `skill-run`; `SmithBuilderScriptEngineWiringTest` boots that
 configuration rather than the bean and asserts the pair, and was shown not to pass vacuously by installing
 an unconditional engine, which fails both of its tests. What did NOT close, and the pages say it rather
@@ -477,12 +477,12 @@ Pages re-publish remains OWED and was not attempted: it needs a push, and a push
 
 <!-- Targeted ingest 2026-11-24 (second pass, two commits): the pack move that the pass below left as a
 watch item has landed, so its four pack-address pages are repointed. `e04ac04` took
-`embabel-agent-starter-a2a` out of `prod/embabel-smith-runtime/pom.xml`, which restores the split the
-`runtime-a2a` spec, `prod/embabel-smith-runtime-a2a/pom.xml` and the root pom's own comments already
+`embabel-agent-starter-a2a` out of `modules/embabel-smith-runtime/pom.xml`, which restores the split the
+`runtime-a2a` spec, `modules/embabel-smith-runtime-a2a/pom.xml` and the root pom's own comments already
 claimed — that starter is declared by `embabel-smith-runtime-a2a` alone, and it had been reaching
 `embabel-smith-studio` through the runtime, where its auto-configuration would have registered `/a2a` on
 the studio; `NoA2aEndpointIT` is the guard and it passes. `8ce59c4` moved the six builder packs to
-`prod/embabel-smith-builder/src/main/resources/specs/` and replaced each generator's `Path.of` constant
+`modules/embabel-smith-builder/src/main/resources/specs/` and replaced each generator's `Path.of` constant
 with `core/BuilderPackPaths.directory(<pack>)` over `smith-common`'s `SpecFolders.classpath`, so the launch
 directory no longer decides whether a pack loads. The classpath move was ruled *intended*, not an
 overreach: the scorer boundary survives as a directory rule (`prompts/` is the referee, `specs/` the mutable
@@ -511,7 +511,7 @@ carries no flow, so a skill build prints no `flow:` line. (4) The skill half fil
 writes `scripts/*.js` and the content hash covers them, stage 7's `scanSkill` reads them as code under
 `SCRIPT_HOST_ACCESS`/`SCRIPT_NETWORK`/`SCRIPT_PATH_ESCAPE`, and a new `references` stage refuses a skill
 whose body names a file the folder does not carry — *after* the eval arms were paid for
-([[skill-output-target]], [[spec-security-scanning]]). (5) The `prod/` absence that [[trust-tiers]] recorded
+([[skill-output-target]], [[spec-security-scanning]]). (5) The `modules/` absence that [[trust-tiers]] recorded
 is now half-filled: exactly one caller reaches `Skills.withScriptExecutionEngine`, it is build-internal, and
 nothing reads a published folder. (6) The native result is a control-run correction: the switch-**OFF**
 image completes the whole skill path and prints a verdict, only the switch-**ON** one dies on
@@ -557,7 +557,7 @@ and that unimplemented delta requirement is what kept `builder-executes-its-own-
 harness flow's report line closed it (see the 2026-11-23 harness ingest below); `--flow pack`
 still spends Java-issued calls, because `newService` wires the process generator regardless of flow; the
 pack path then resolved CWD-relative from the module directory and never off the classpath, and that is
-still the shipped state at today's HEAD — `prod/embabel-smith-builder/builder-agent-specs/` addressed by a
+still the shipped state at today's HEAD — `modules/embabel-smith-builder/builder-agent-specs/` addressed by a
 `Path.of` constant per generator, with a classpath move for it staged and uncommitted somewhere else in
 this checkout rather than in any commit this note describes; publishing a held
 name **adds a version** (prose: `docs/architecture/spec-sources.md` §Publishing plus the promoted
@@ -663,7 +663,7 @@ two pages that were still open. `docs/architecture/builder.md` §`skill` now say
 `scripts/*.js`, that stage 7's `security/AgentSpecSecurityScanner.scanSkill` reads them as code under three
 CRITICAL codes (`SCRIPT_HOST_ACCESS`, `SCRIPT_NETWORK`, `SCRIPT_PATH_ESCAPE`, evidence naming the file), and
 that execution is dormant: the engine is a bean behind `smith.builder.skill-scripts.enabled`, off by
-default, and `prod/` main assembles no `Skills` to hand it to — the only `com.embabel.agent.skills` imports
+default, and `modules/` main assembles no `Skills` to hand it to — the only `com.embabel.agent.skills` imports
 outside `skill/script/` are in tests. It also states what `--flow harness` cannot reach: its three steps
 declare only `blueprint`, `library`, `validate` and `security`, `list_docs`/`read_doc` are that
 `blueprint` group's own tools, and no builder registration hands a step a write, a shell or a network call.
@@ -694,8 +694,8 @@ re-publish remains OWED (`BLOCKERS.md` §1) and was not attempted; `last_commit`
 advanced. -->
 
 <!-- Scoped ingest 2026-11-23 (the builder-side skill-script host, and the shipped sentence it falsified):
-`2b16c27` put `skill/SkillScriptHost` into `prod/embabel-smith-builder` main, and that made this page's
-first limit — "Nothing in `prod/` calls `Skills.withScriptExecutionEngine` yet, so a published script is
+`2b16c27` put `skill/SkillScriptHost` into `modules/embabel-smith-builder` main, and that made this page's
+first limit — "Nothing in `modules/` calls `Skills.withScriptExecutionEngine` yet, so a published script is
 today a file nothing executes" — false the moment it landed. The correction is the half-filled one, not a
 deletion, because the caller is narrower than the sentence it replaces: the host does call it
 (`SkillScriptHost.java:90-91`, `withLocalSkills(root())` then `withScriptExecutionEngine(engine)` against a
@@ -732,7 +732,7 @@ fires on pushes to `main` touching `.wiki/**`, and these edits sit on `poc/itera
 merge, https://iromu.github.io/embabel-smith/ still shows the pre-A2A wiki (`gh workflow run` is the
 alternative). Known code/doc drift this ingest found but did not touch: `docs/architecture/runtime.md` still
 places the `TraceStore` SPI in the runtime module, `docs/evidence/backlog.md:14` claims the nine promoted
-specs restate rules `docs/` already states (two do not), `prod/embabel-smith-runtime-a2a/README.md:67`
+specs restate rules `docs/` already states (two do not), `modules/embabel-smith-runtime-a2a/README.md:67`
 claims the card and the run gate cannot disagree (the card is not lifecycle-aware), `LoopService`'s
 javadoc links a `SelfImprovementLoop` class that no longer exists, and `offline-verification.yml`'s
 header says four `@Tag("live")` tests where the tree has nine. -->
