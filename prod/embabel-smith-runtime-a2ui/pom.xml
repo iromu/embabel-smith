@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>embabel-smith-runtime-a2ui</artifactId>
-    <name>embabel-smith-runtime-a2ui</name>
+    <name>No-code execution engine a2ui</name>
     <description>
         The A2UI surface over the runtime engine: it runs embabel-smith-runtime in-process and
         serves one browser surface that renders a run of any installed pack, composed by a

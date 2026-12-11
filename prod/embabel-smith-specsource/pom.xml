@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>embabel-smith-specsource</artifactId>
-    <name>embabel-smith-specsource</name>
+    <name>Loading, storing and publishing specs</name>
     <description>
         Spec sources: git and folder URIs, pack discovery, ref resolution and pinning, local cache,
         and content hashing. Read by the runtime and the studio; the builder publishes into it.

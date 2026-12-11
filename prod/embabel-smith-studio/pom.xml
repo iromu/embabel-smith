@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>embabel-smith-studio</artifactId>
-    <name>embabel-smith-studio</name>
+    <name>Web application and API</name>
     <description>
         The self-improving studio product: hosts the runtime and builder, the
         self-improvement loop, the REST surface, and the web UI.

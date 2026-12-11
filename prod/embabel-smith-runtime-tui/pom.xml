@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>embabel-smith-runtime-tui</artifactId>
-    <name>embabel-smith-runtime-tui</name>
+    <name>No-code execution engine tui</name>
     <description>The terminal-UI surface over the runtime engine, built on Tamboui.</description>
 
     <dependencies>

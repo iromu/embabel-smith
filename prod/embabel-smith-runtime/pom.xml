@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>embabel-smith-runtime</artifactId>
-    <name>embabel-smith-runtime</name>
+    <name>No-code execution engine</name>
     <description>
         The runtime product's engine: it ingests agent specs from a source, runs multi-pack
         plans through the trust gate and emits per-run JSONL traces. It is a library and not

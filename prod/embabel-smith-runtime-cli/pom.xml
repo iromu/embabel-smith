@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>embabel-smith-runtime-cli</artifactId>
-    <name>embabel-smith-runtime-cli</name>
+    <name>No-code execution engine cli</name>
     <description>
         The Spring Shell surface over the runtime engine: it runs embabel-smith-runtime
         in-process and offers a command-line shell — the shape the Embabel examples take —

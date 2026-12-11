@@ -13,7 +13,7 @@
 
     <artifactId>embabel-smith-poc</artifactId>
     <packaging>pom</packaging>
-    <name>Embabel Smith POCs</name>
+    <name>Experimental implementations</name>
     <description>
         Aggregator for the POC modules. Each module is a numbered proof of one aspect of the
         "specs, not agents" hypothesis (POC 1-11); see docs/04-poc-run-results.md.

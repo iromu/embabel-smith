@@ -9,7 +9,7 @@
     <version>0.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
-    <name>Embabel Smith</name>
+    <name>Embabel Smith Project</name>
     <description>
         A GOAP-based Embabel agent builder: a general-purpose builder agent that emits
         deployable, no-code agent specs — declarative YAML step definitions — plus the fixed

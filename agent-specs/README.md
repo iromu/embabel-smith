@@ -1,4 +1,4 @@
-# agent-specs
+# Deployable agent definitions
 
 The pack catalog. Every directory here is an agent spec or a skill folder — YAML and Markdown, nothing
 compiled, nothing generated at build time — and it is what a `folder:` spec source points at: the builder

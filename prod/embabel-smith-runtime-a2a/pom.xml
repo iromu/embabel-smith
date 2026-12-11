@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>embabel-smith-runtime-a2a</artifactId>
-    <name>embabel-smith-runtime-a2a</name>
+    <name>No-code execution engine a2a</name>
     <description>
         The runtime product's served surface: it runs embabel-smith-runtime in-process and
         serves the runs it performs over the A2A protocol at /a2a and over the Embabel

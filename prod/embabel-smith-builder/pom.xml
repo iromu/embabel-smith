@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>embabel-smith-builder</artifactId>
-    <name>embabel-smith-builder</name>
+    <name>Agent generation and refinement</name>
     <description>
         The standalone builder product: compile → validate → write, eval, bounded refine,
         security gate, and lifecycle metadata; publish to a folder or git source (local

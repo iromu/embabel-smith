@@ -11,7 +11,7 @@
     </parent>
 
     <artifactId>embabel-smith-skillevaluator</artifactId>
-    <name>embabel-smith-skillevaluator</name>
+    <name>Skill inspection and evaluation</name>
 
     <dependencies>
         <!-- Deliberately above the version this port arrived with (2.3): the Spring Boot BOM

@@ -13,7 +13,7 @@
 
     <artifactId>embabel-smith-prod</artifactId>
     <packaging>pom</packaging>
-    <name>Embabel Smith Product</name>
+    <name>Agent generation and refinement</name>
     <description>
         Aggregator for the production modules. The POCs under poc/ are frozen evidence:
         product modules extract (copy + generalize) proven POC logic and must never depend
