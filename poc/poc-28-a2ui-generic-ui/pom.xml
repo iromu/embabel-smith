@@ -94,7 +94,6 @@
                 <version>${frontend-maven-plugin.version}</version>
                 <configuration>
                     <workingDirectory>${basedir}/frontend</workingDirectory>
-                    <skip>${frontend.skip}</skip>
                 </configuration>
                 <executions>
                     <execution>
@@ -127,7 +126,7 @@
                         </goals>
                         <phase>generate-resources</phase>
                         <configuration>
-                            <arguments>run build:bundle</arguments>
+                            <arguments>run build</arguments>
                         </configuration>
                     </execution>
                     <execution>

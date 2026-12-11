@@ -6,7 +6,8 @@
   "description": "The Embabel Smith studio SPA: Vue 3 + Quasar + TypeScript, Vite build, Vitest tests.",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "node ../../../scripts/frontend-gate.mjs build:raw ../src/main/resources/static/index.html",
+    "build:raw": "vue-tsc --noEmit && vite build",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"

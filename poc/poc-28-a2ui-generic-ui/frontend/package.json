@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "test": "vitest run",
+    "build": "node ../../../scripts/frontend-gate.mjs build:bundle ../src/main/resources/static/renderer-bundle.js",
     "build:bundle": "node scripts/build-bundle.mjs",
     "serve": "node scripts/serve-app.mjs",
     "serve:gallery": "node scripts/serve.mjs"

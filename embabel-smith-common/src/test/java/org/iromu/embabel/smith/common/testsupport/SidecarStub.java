@@ -18,10 +18,11 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 /**
- * An in-process sidecar for the remote-action contract tests: it records what it received,
- * so a test asserts the request the client actually sent, and the count proves a refusal
- * sent nothing rather than merely that the response looked like one. Shared by the modules
- * whose clients speak this contract, so the two cannot drift about the endpoints.
+ * An in-process sidecar for the remote-action contract tests: it records what it
+ * received, so a test asserts the request the client actually sent, and the count proves
+ * a refusal sent nothing rather than merely that the response looked like one. Shared by
+ * the modules whose clients speak this contract, so the two cannot drift about the
+ * endpoints.
  */
 public final class SidecarStub implements AutoCloseable {
 
