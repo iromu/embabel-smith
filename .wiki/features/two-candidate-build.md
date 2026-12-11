@@ -4,18 +4,18 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/BuilderService.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/BuildResult.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/Candidate.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/CandidateShape.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/CandidateRecommender.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/Recommendation.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/SingleShotAgentsPackGenerator.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/AgentsPackRepair.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/cli/BuildCommand.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/model/AgentsPack.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/validation/AgentsPackValidator.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/validation/AgentsPackValidationResult.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuildResult.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/Candidate.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/CandidateShape.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/CandidateRecommender.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/Recommendation.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/SingleShotAgentsPackGenerator.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/AgentsPackRepair.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/AgentsPack.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentsPackValidator.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentsPackValidationResult.java"
   - "docs/architecture/builder.md"
   - "docs/guide/build-a-pack.md"
 updated_at: "2026-12-04"
@@ -27,7 +27,7 @@ One description, two shapes. `BuilderService.build` compiles the same text twice
 single-agent pack, once into an `AgentsPack` (a named, ordered list of `AgentSpec`s) — scores both
 against the same eval tasks, and publishes the winner. Decomposing is the better answer only when it
 is both sound *and* measurably better, so the default is always the candidate the single-pack
-validator already vouched for. See [[smith-builder]] for the pipeline this sits inside.
+validator already vouched for. See [[embabel-smith-builder]] for the pipeline this sits inside.
 
 Nothing selects the multi-agent shape. `core/BuildTarget` declares `AGENT_SPEC` and `SKILL` and nothing
 else, so `--target process` is a usage error; and `BuilderService.build` generates the second candidate
@@ -55,13 +55,13 @@ that the choice was made rather than assumed.
 
 `SingleShotAgentsPackGenerator` asks the model for the decomposition and **throws when it returns
 fewer than two agents** — one pack is the other candidate, not a second shape of this one. The throw
-lands in the `build`'s "candidate failed to generate" note; the build continues. `smith build --flow pack`
+lands in the `build`'s "candidate failed to generate" note; the build continues. `embabel-smith build --flow pack`
 does not change the pair: the flow branches only in `cli/BuildCommand.generators()`, while `newService`
 wires `SingleShotAgentsPackGenerator` unconditionally (`cli/BuildCommand.java#newService`), so under
 `pack` the agents-pack candidate is still generated Java-side and still spends Java-issued model calls
-([[smith-builder]]).
+([[embabel-smith-builder]]).
 
-`AgentsPackValidator` (`smith-common`) is the check a single-pack validator cannot make, because it is
+`AgentsPackValidator` (`embabel-smith-common`) is the check a single-pack validator cannot make, because it is
 about hand-offs rather than any one agent: exported goal present, goal produced by the agent's own
 steps, connected from `UserInput` to the final goal, every step input fed by some agent, goal names
 unique across agents, and no cycle. Type names match by **short name**, so

@@ -463,7 +463,7 @@ function pick(entry: Entry): void {
 /** The drag carries the node id; the canvas turns the drop point into graph coordinates. */
 function onDragStart(event: DragEvent, id: string): void {
   state.draggingType = id
-  event.dataTransfer?.setData('application/x-smith-node', id)
+  event.dataTransfer?.setData('application/x-embabel-smith-node', id)
   if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy'
 }
 
@@ -482,13 +482,6 @@ function pickRun(id: string): void {
   if (run) focusNode(`agent:${run.agent.split('/')[1]}`)
 }
 
-/**
- * Run for both views, from whichever control asked. The press becomes a queue entry carrying that
- * control's name — so the canvas's Queue button is a queue entry and not a second Run button — and
- * the run in charge drains the queue it just grew. A stored pack goes to /api/simulate; a configured
- * source with an exported goal goes to /api/run. With neither, the run says so rather than pretending
- * to have run.
- */
 async function start(source = 'canvas'): Promise<void> {
   const pack = loadedPack.value
   const goal = goals.value[0]

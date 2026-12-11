@@ -93,7 +93,7 @@ is declared as its element shape.
 
 - The planner skipping `extractQuery` when a `UserGuideQuery` is already on the blackboard (`:84-85`)
   is planner behaviour. The upstream spec module carries no planner field at all, and the manifest's
-  `defaultPlanner` is the smith format's rather than upstream's, so the pack states nothing about
+  `defaultPlanner` is the embabel-smith format's rather than upstream's, so the pack states nothing about
   whether that step is skipped when its output already exists.
 - Nothing gates a step: `StepSpecAgentScopeBuilder` deploys `conditions = emptySet()` and the example
   declares no `@Condition`, so no `pre` or `post` is written — those keys take *names*, and nothing

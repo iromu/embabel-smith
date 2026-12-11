@@ -5,7 +5,7 @@ spring:
       required: true
       file:
         - ./docker/docker-compose-infra.yml
-smith:
+embabel-smith:
   studio:
     storage:
       url: jdbc:postgresql://localhost:5433/embabel_smith

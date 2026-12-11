@@ -4,8 +4,8 @@ type: "concept"
 status: "active"
 language: "default"
 source_paths:
-  - "poc/poc-4-agent-spec-format/src/main/java/com/embabel/smith/agentspecformat/SpecSurface.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/model/GoalStepSpec.java"
+  - "poc/poc-4-agent-spec-format/src/main/java/org/iromu/embabel/smith/agentspecformat/SpecSurface.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/GoalStepSpec.java"
   - "docs/architecture/spec-format.md"
 updated_at: "2026-12-04"
 ---

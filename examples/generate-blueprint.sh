@@ -1,97 +1,14 @@
 #!/usr/bin/env bash
-#
-# generate-blueprint.sh — reconstruct ONE repository's business process as a blueprint.
-#
-# The other two scripts start from a blueprint. This one makes one, which is the job
-# prompts/business_process_discovery.jinja was written for and the step that was missing:
-# the prompt asks for a codebase, and until now nothing in the product read one — the git
-# path cloned a repository and then filtered it to .md.
-#
-# What it does, in order:
-#   1. runs `smith blueprint --repo <url>`, `--zip <archive>` or `--path <checkout>`
-#   2. the builder reads the codebase — shallow-cloning the URL or extracting the archive
-#      into a temp directory it deletes afterwards — assembles a corpus of its documents and
-#      source, and runs the discovery prompt over it in ONE call
-#   3. cuts the answer into the seven deliverables the prompt names, adds a README index
-#      saying where they came from, and writes them to examples/blueprints/<name>/
-#   4. prints the run report as it happens and writes it verbatim to
-#      examples/out/<name>/blueprint/report.md
-#
-# The result is an input, not an output: once it lands, ./generate-spec.sh <name> and
-# ./generate-skill.sh <name> can read it like any other blueprint.
-#
-# ONE CALL, AND THE BIGGEST ONE THE BUILDER MAKES. The corpus is capped at ~200K
-# characters, and the answer is seven documents rather than one spec, so this is both the
-# longest prompt and the longest completion the builder sends. Expect a few minutes against
-# a local endpoint, not the tens of seconds a generation takes.
-#
-# No repository fits a context window — the example below is 3.3M characters of source — so
-# the corpus is bounded, not complete: the repository's own documents are read first and may
-# take at most half the cap, and source gets the rest. The report and the generated README
-# both state how many files were left out, because a blueprint of a slice of a repository is
-# a different claim from a blueprint of the whole thing. For a monorepo, --subdir is usually
-# the better answer than letting the cap decide.
-#
-# It refuses to write over a blueprint that already exists, because the ones under
-# examples/blueprints/ are hand-written business documentation. --force overrides that, and
-# replaces the documents the previous run wrote rather than leaving a stale set beside a
-# report that says they are missing. The replacement happens once the new answer is in hand,
-# so a run whose endpoint times out mid-call leaves the blueprint it was given rather than
-# an empty directory.
-#
-# WHAT A PARTIAL RUN LOOKS LIKE, measured here against the example repository: the local
-# endpoint produced a strong BUSINESS_OVERVIEW.md and stopped, so the run wrote that one
-# document, named the six deliverables it did not get, and exited 1. Where an answer named no
-# deliverable at all, it was kept whole in DISCOVERY_ANSWER.md rather than thrown away with
-# the call that paid for it. A small endpoint is a reason to narrow the corpus with --subdir
-# or to name a bigger model in the env — not a reason to accept a half-blueprint quietly.
-#
-# Usage:
-#   ./generate-blueprint.sh agentic-software-factory        # a download in examples/tmp/
-#   ./generate-blueprint.sh tmp/agentic-software-factory-main.zip
-#   ./generate-blueprint.sh https://github.com/OmegaMc1331/agentic-software-factory.git
-#   ./generate-blueprint.sh git@github.com:acme/shop.git --name shop --subdir apps/shop
-#   ./generate-blueprint.sh --path /home/me/checkouts/shop --force
-#   ./generate-blueprint.sh <url> -- --subdir crates/engine   # after --, straight to the CLI
-#
-# A bare name is looked up under examples/tmp/, the way generate-spec.sh looks up a blueprint:
-# exact first, then case- and hyphen-insensitive, and a download's name may be longer than the
-# repository's because it carries the ref — so `agentic-software-factory` and `trading` find
-# agentic-software-factory-main.zip and TradingAgents-main.zip. Running the script with no
-# argument lists the downloads it could read; a name that matches none is a usage error rather
-# than a clone of something nobody named, and --repo is how you insist on the clone.
-#
-# An archive is the cheaper way to run an example: a repository download (GitHub's Download
-# ZIP button, or codeload.<host>/…/<ref>) needs no network and no clone, and yields the same
-# corpus the clone would — measured identical on the example above at 23 files and 199,775
-# characters either way. The archive's wrapper directory is lifted, so the paths the model is
-# shown are the repository's own, and the blueprint is named after the archive: pass --name if
-# the ref suffix on a download name is not what you want.
-#
-# The directory name is the last segment of the URL, archive or path, without its .git or .zip
-# suffix — so a download names its blueprint after itself including the ref. --name overrides
-# it, which is also how you keep two runs of the same repository apart.
-#
-# After --, the pass-through may not name --out or --overwrite: where the blueprint goes and
-# whether an existing one may be replaced are this script's decisions, since they are what
-# its guard over hand-written blueprints is made of.
-#
-# A different model: the CLI has no --model flag; export EMBABEL_MODELS_DEFAULT_LLM, or point
-# SMITH_LLM_ENV at an env file that names it.
-#
-# Exit code is the CLI's: 0 every deliverable written, 1 refused, failed or left
-# deliverables missing, 2 usage error. A partial blueprint is a normal outcome and still
-# leaves the documents it did produce.
 
 set -euo pipefail
 cd "$(dirname "$0")"
 # shellcheck disable=SC1091
-. ./smith-cli.sh
+. ./embabel-smith-cli.sh
 
 usage() {
   echo "Usage: ./generate-blueprint.sh <codebase> [--name <name>] [--subdir <path>] [--force]" >&2
   echo "       where <codebase> is a git URL, a --zip <archive> or a --path <checkout>" >&2
-  echo "Everything after -- goes straight to \`smith blueprint\`; run it without --out to" >&2
+  echo "Everything after -- goes straight to \`embabel-smith blueprint\`; run it without --out to" >&2
   echo "see the flags it takes." >&2
   exit 2
 }
@@ -108,7 +25,7 @@ needs_value() {
 kind=""
 location=""
 explicit=0
-TMP_ARCHIVES="$SMITH_ROOT/examples/tmp"
+TMP_ARCHIVES="$EMBABEL_SMITH_ROOT/examples/tmp"
 
 # One codebase, named once.
 refuse_second() {
@@ -255,7 +172,7 @@ if [ -z "$name" ]; then
   exit 2
 fi
 
-bp_dir="$SMITH_ROOT/examples/blueprints/$name"
+bp_dir="$EMBABEL_SMITH_ROOT/examples/blueprints/$name"
 if [ -d "$bp_dir" ] && [ -n "$(ls -A "$bp_dir" 2>/dev/null)" ] && [ "$force" -eq 0 ]; then
   echo "$bp_dir already holds a blueprint. Pass --force to replace it, or --name" >&2
   echo "a different one. The blueprints under examples/ are hand-written documents, so" >&2
@@ -263,9 +180,9 @@ if [ -d "$bp_dir" ] && [ -n "$(ls -A "$bp_dir" 2>/dev/null)" ] && [ "$force" -eq
   exit 2
 fi
 
-smith_load_endpoint_env
+embabel_smith_load_endpoint_env
 
-out_dir="$SMITH_ROOT/examples/out/$name/blueprint"
+out_dir="$EMBABEL_SMITH_ROOT/examples/out/$name/blueprint"
 mkdir -p "$out_dir"
 
 echo "codebase  : $location"
@@ -280,18 +197,18 @@ echo
 # this script never touches the repository. --out is absolute because the JVM resolves it
 # against its own working directory, which is the repository root, not examples/.
 set +e
-run_smith blueprint "${cli_args[@]}" \
+run_embabel_smith blueprint "${cli_args[@]}" \
   --out "$bp_dir" \
   ${overwrite[@]+"${overwrite[@]}"} \
   ${extra[@]+"${extra[@]}"} \
   >"$out_dir/build.log" 2>&1 &
 cli_pid=$!
-# smith_progress blocks here until the run exits; `wait` in the current shell (not inside
+# embabel_smith_progress blocks here until the run exits; `wait` in the current shell (not inside
 # $(...), whose subshell cannot see this child) then gives its real exit code.
-smith_progress "$out_dir/build.log" "$cli_pid"
+embabel_smith_progress "$out_dir/build.log" "$cli_pid"
 exit_code=0
 wait "$cli_pid" || exit_code=$?
-smith_write_report "$out_dir/build.log" "$out_dir/report.md"
+embabel_smith_write_report "$out_dir/build.log" "$out_dir/report.md"
 set -e
 
 echo "$exit_code" >"$out_dir/exit.txt"

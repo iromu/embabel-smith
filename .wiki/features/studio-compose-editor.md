@@ -8,16 +8,16 @@ source_paths:
   - "prod/embabel-smith-studio/frontend/src/compose/model.ts"
   - "prod/embabel-smith-studio/frontend/src/composables/useComposeCanvas.ts"
   - "prod/embabel-smith-studio/frontend/src/composables/useDropLoad.ts"
-  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/ComposeController.java"
-  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/generate/FlowValidator.java"
+  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/ComposeController.java"
+  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/generate/FlowValidator.java"
   - "prod/embabel-smith-studio/frontend/src/__tests__/compose.model.test.ts"
-  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/rest/ComposeControllerTest.java"
+  - "prod/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/rest/ComposeControllerTest.java"
 updated_at: "2026-12-04"
 ---
 
 # The Compose pane
 
-The visual editor in the studio ([[smith-studio-web]]): drag action steps onto a canvas, wire them
+The visual editor in the studio ([[embabel-smith-studio-web]]): drag action steps onto a canvas, wire them
 to a goal by **type name**, and export the result as a publishable agent spec
 ([[agent-spec-format]]). It is the product version of POC 14's headless Composer and POC 15's canvas
 ([[spec-composer]]) — same idea, wired to the production publishers instead of a POC launcher.
@@ -58,7 +58,7 @@ the goal's output type is **produced by some step**. That last rule is the inter
 that can never reach its goal is not exportable, which is the same reachability question the GOAP
 planner would otherwise discover at run time. It is one shared function —
 `generate/FlowValidator.goalOutputIssue` (`FlowValidator.java:68`) — and the store calls it too when
-saving, importing, or uploading a pack ([[smith-studio-storage]]), so an unreachable goal is refused
+saving, importing, or uploading a pack ([[embabel-smith-studio-storage]]), so an unreachable goal is refused
 wherever it arrives, not only on this canvas.
 
 A pack that passes is stamped `INCUBATING` with a **0.0** eval baseline

@@ -22,7 +22,7 @@ A folder source names the folder that *contains* the packs, so one pack is
 packs. Run commands are in [`docs/architecture/runtime.md`](../../docs/architecture/runtime.md).
 
 Script skills execute only where a script engine is selected:
-`smith.tools.scripts.engine=process` runs them as a spawned `node`; the default `none` offers no
+`embabel-smith.tools.scripts.engine=process` runs them as a spawned `node`; the default `none` offers no
 script tool, and the research step's prompt says what to record when none is offered.
 
 Validate with the examples tree's checker, which takes any tree:

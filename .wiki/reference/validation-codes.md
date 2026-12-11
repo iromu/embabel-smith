@@ -4,18 +4,18 @@ type: "reference"
 status: "active"
 language: "default"
 source_paths:
-  - "smith-common/src/main/java/com/embabel/smith/common/validation/AgentSpecValidator.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/validation/ValidationIssue.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/validation/ValidationResult.java"
-  - "smith-common/src/test/java/com/embabel/smith/common/validation/AgentSpecValidatorTest.java"
-  - "smith-common/src/test/java/com/embabel/smith/common/validation/AgentSpecPresentationTest.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentSpecValidator.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/ValidationIssue.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/ValidationResult.java"
+  - "embabel-smith-common/src/test/java/org/iromu/embabel/smith/common/validation/AgentSpecValidatorTest.java"
+  - "embabel-smith-common/src/test/java/org/iromu/embabel/smith/common/validation/AgentSpecPresentationTest.java"
   - "docs/architecture/presentation-declaration.md"
 updated_at: "2026-12-09"
 ---
 
 # Validation issue codes
 
-`AgentSpecValidator` (in `smith-common`) is the format's structural gate. Every POC that touches an
+`AgentSpecValidator` (in `embabel-smith-common`) is the format's structural gate. Every POC that touches an
 agent spec runs it before ingesting, building, or writing one. See [[agent-spec-format]] for what
 the checks mean and [[validate-before-write]] for why the builder depends on it.
 

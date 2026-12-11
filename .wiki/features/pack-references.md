@@ -4,11 +4,11 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - smith-common/src/main/java/com/embabel/smith/common/model/ActionStepSpec.java
-  - smith-common/src/main/java/com/embabel/smith/common/validation/AgentSpecValidator.java
-  - prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/ReferenceAwareStepSpecRepository.java
-  - prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/PackReferences.java
-  - prod/embabel-smith-specsource/src/main/java/com/embabel/smith/specsource/PackContentHasher.java
+  - embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/ActionStepSpec.java
+  - embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentSpecValidator.java
+  - prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ReferenceAwareStepSpecRepository.java
+  - prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/PackReferences.java
+  - prod/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/PackContentHasher.java
   - agent-specs/skill-first-agent
   - agent-specs/reference-heavy
 updated_at: "2026-12-09"
@@ -78,5 +78,5 @@ still a changed pack.
 - [[validation-codes]] — full code list, with which ones block.
 - [[progressive-disclosure]] — the context-bounding idea this implements as a declaration.
 - [[skill-output-target]] — where skill folders come from.
-- [[smith-runtime]] — the deploy-time resolution.
+- [[embabel-smith-runtime]] — the deploy-time resolution.
 - [[spec-sources]] — hashing and drift detection.

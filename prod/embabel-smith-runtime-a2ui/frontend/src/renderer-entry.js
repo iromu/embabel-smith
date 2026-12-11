@@ -1,9 +1,5 @@
-// The pinned official A2UI renderers, bundled once and exposed to the page. Two wirings the
-// Basic Catalog expects and does not do itself: Text renders through Markdown, so the host must
-// inject a renderer (here @a2ui/markdown-it), and the components render into Light DOM by design,
-// so their CSS is adopted into the enclosing Document. renderA2ui processes a wire-message array
-// and mounts the surface, settling the whole Lit tree (twice — Markdown is async) before it
-// resolves, and returns the live handles so the page can subscribe to dispatched actions.
+// The host wires what the catalog leaves undone: an injected markdown renderer for Text, and the
+// Light-DOM component CSS adopted into the enclosing Document.
 import { MessageProcessor } from '@a2ui/web_core'
 import { basicCatalog, setMarkdownRenderer } from '@a2ui/web_core/catalogs/basic/v1'
 import { renderMarkdown } from '@a2ui/markdown-it'

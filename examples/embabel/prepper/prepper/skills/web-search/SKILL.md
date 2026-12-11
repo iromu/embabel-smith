@@ -18,7 +18,7 @@ Search API and quotes what the script printed.
 
 The script needs three things, and without them it refuses rather than guessing:
 
-- A script engine that executes it — `smith.tools.scripts.engine=process` is
+- A script engine that executes it — `embabel-smith.tools.scripts.engine=process` is
   the selection that runs scripts as a spawned `node`. The in-JVM GraalJS
   engine denies network, so the script refuses there with a named reason.
 - Network access from the host the script runs in.

@@ -9,14 +9,14 @@ detect, refine, gate, publish; the preconditions before a spend; what is advisor
 
 - The studio running — [`operate-the-studio.md`](operate-the-studio.md).
 - Traces to read. The loop consumes the runtime's JSONL trace store
-  (`~/.smith/traces/runs.jsonl`, or `SMITH_STUDIO_TRACE_DIR`), so run goals first.
+  (`~/.embabel-smith/traces/runs.jsonl`, or `EMBABEL_SMITH_STUDIO_TRACE_DIR`), so run goals first.
 - A model endpoint. Refine and re-eval are model calls.
-- A destination to publish to: `smith.studio.improve-source` (`SMITH_STUDIO_IMPROVE_SOURCE`), a
+- A destination to publish to: `embabel-smith.studio.improve-source` (`EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE`), a
   `folder:` or `git:` source. Unset, the loop reads the builder's own packs in the checkout and refuses
   to publish into it.
 
 ```bash
-export SMITH_STUDIO_IMPROVE_SOURCE=folder:/path/to/packs
+export EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE=folder:/path/to/packs
 ```
 
 ## Run one iteration
@@ -39,7 +39,7 @@ curl -s -X POST http://localhost:8080/api/loop/start
 curl -s -X POST http://localhost:8080/api/loop/stop
 ```
 
-The interval is `smith.studio.loop.interval` (`SMITH_STUDIO_LOOP_INTERVAL`, default 60000 ms). An
+The interval is `embabel-smith.studio.loop.interval` (`EMBABEL_SMITH_STUDIO_LOOP_INTERVAL`, default 60000 ms). An
 on-demand trigger calls `runOnce()` directly and does not touch the schedule.
 
 ## Decide what happens to a candidate
@@ -56,7 +56,7 @@ curl -s -X PUT http://localhost:8080/api/loop/auto-publish   # publish gated can
 Approving publishes the candidate and transitions its lifecycle; rejecting discards it. Auto-publish is
 toggleable at runtime from the pane or that `PUT`.
 
-Pushing is not. `smith.studio.loop.push` defaults to `false` and can only be set when the studio is
+Pushing is not. `embabel-smith.studio.loop.push` defaults to `false` and can only be set when the studio is
 configured and started — pushing to a shared remote is the credential-and-intent decision the
 commit-never-push rule protects. A `git:` improve source with pushing off is refused rather than
 committed into a clone the publisher deletes; the candidate stays pending.
@@ -114,4 +114,4 @@ Check these before the spend, not after:
 - **A pack at 1.0 never queues** — expected. It can only improve by fixing behaviour the eval does not
   cover; the documented failure-fix fallback covers that ceiling case.
 - **The loop refuses at boot over a missing source** — an installed binary has no checkout to read.
-  Run from a checkout or name `SMITH_STUDIO_IMPROVE_SOURCE`.
+  Run from a checkout or name `EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE`.

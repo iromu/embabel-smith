@@ -20,20 +20,14 @@ A2A deviations) and [`../architecture/trust-and-lifecycle.md`](../architecture/t
 From the checkout, in the foreground:
 
 ```bash
-make run-a2a                     # SERVER_PORT= SMITH_AGENT_SOURCE= SMITH_TRUST_TIER= are overridable
+make run-a2a                     # SERVER_PORT= EMBABEL_SMITH_AGENT_SOURCE= EMBABEL_SMITH_TRUST_TIER= are overridable
 ```
 
-`make run-a2a` installs the runtime module, then boots it with `SMITH_AGENT_SOURCE` defaulting to this
-checkout's `agent-specs/`, `SMITH_TRUST_TIER` to `standard` and `SERVER_PORT` to 18090.
-
-Or as a jar — the program reads no arguments, so `java -jar` starts a web application that serves until
-something stops it:
-
-```bash
-mvn -DskipTests package -pl prod/embabel-smith-runtime
-SMITH_AGENT_SOURCE=folder:$PWD/agent-specs \
-  java -jar prod/embabel-smith-runtime/target/embabel-smith-runtime-<version>-exec.jar &
-```
+`make run-a2a` installs `prod/embabel-smith-runtime-a2a` and its dependencies, then boots it with
+`EMBABEL_SMITH_AGENT_SOURCE` defaulting to this checkout's `agent-specs/`, `EMBABEL_SMITH_TRUST_TIER`
+to `standard` and `SERVER_PORT` to 18090. There is no executable jar to boot instead: the surface
+module is an application only as a compiled image, so `make run-a2a` — and the same
+`mvn -pl prod/embabel-smith-runtime-a2a spring-boot:run` it runs underneath — is the host boot.
 
 ## Check it serves
 
@@ -73,7 +67,8 @@ rm -rf /tmp/arith-src && mkdir -p /tmp/arith-src && cp -r agent-specs/arithmetic
 Boot at the default tier and send the same request:
 
 ```bash
-SMITH_AGENT_SOURCE=folder:/tmp/arith-src java -jar target/embabel-smith-runtime-<version>-exec.jar &
+EMBABEL_SMITH_AGENT_SOURCE=folder:/tmp/arith-src \
+  mvn -q -pl prod/embabel-smith-runtime-a2a spring-boot:run &
 ```
 
 ```
@@ -84,8 +79,8 @@ trust tier (granted: standard). Re-run with the higher tier to allow these steps
 Stop it and boot the same source with the tier raised, no tool property anywhere:
 
 ```bash
-SMITH_AGENT_SOURCE=folder:/tmp/arith-src SMITH_TRUST_TIER=HIGH \
-  java -jar target/embabel-smith-runtime-<version>-exec.jar &
+EMBABEL_SMITH_AGENT_SOURCE=folder:/tmp/arith-src EMBABEL_SMITH_TRUST_TIER=HIGH \
+  mvn -q -pl prod/embabel-smith-runtime-a2a spring-boot:run &
 ```
 
 That run achieves `arithmeticAnswered`, showing `calling tool math` then `multiply` alongside the boot's
@@ -93,7 +88,7 @@ That run achieves `arithmeticAnswered`, showing `calling tool math` then `multip
 
 The gate is scope-wide, not plan-wide: every ingested pack is checked, so a source containing one
 `shell`-declaring definition refuses the run even when the requested goal never routes through it.
-Pointing `SMITH_AGENT_SOURCE` at this repository's whole `agent-specs/` is therefore a refusal at the
+Pointing `EMBABEL_SMITH_AGENT_SOURCE` at this repository's whole `agent-specs/` is therefore a refusal at the
 default tier, because it contains `shell-runner`.
 
 ## Tool switches
@@ -102,13 +97,13 @@ Registration and permission are separate gates. These are properties of the boot
 
 | Property | Effect |
 | --- | --- |
-| `smith.tools.shell.enabled=true` | registers the `shell` group, which carries `runCommand` and nothing else |
-| `smith.tools.coding.writes=true` | lets the coding group write |
-| `smith.tools.file.enabled=false` | switches the `file` group off |
+| `embabel-smith.tools.shell.enabled=true` | registers the `shell` group, which carries `runCommand` and nothing else |
+| `embabel-smith.tools.coding.writes=true` | lets the coding group write |
+| `embabel-smith.tools.file.enabled=false` | switches the `file` group off |
 | `spring.ai.mcp.client.stdio.connections.<name>.command` | adds `browser_automation`, `github`, `maps`, `web` |
 
-Pass them on the boot line, e.g.
-`java -Dsmith.tools.shell.enabled=true -jar target/embabel-smith-runtime-<version>-exec.jar`, and raise
+Pass them on the boot line — with `spring-boot:run`, as
+`-Dspring-boot.run.jvmArguments="-Dembabel-smith.tools.shell.enabled=true"` — and raise
 the tier to `high` as well when the pack declares `shell` — both gates have to agree.
 
 A switch-off is not a refusal: with `file` disabled at the high tier the run still achieved
@@ -125,7 +120,7 @@ A switch-off is not a refusal: with `file` disabled at the high tier the run sti
 | `EMBABEL_MODELS_DEFAULT_LLM` | the model used for action bodies; must be one of the listed models |
 
 `application.yml` fills each with an inert placeholder when the variable is unset
-(`http://127.0.0.1:9/v1`, key `sk-smith-no-endpoint`), so an unconfigured endpoint surfaces as a failed
+(`http://127.0.0.1:9/v1`, key `sk-embabel-smith-no-endpoint`), so an unconfigured endpoint surfaces as a failed
 run, not as a startup error.
 
 ## If … then …

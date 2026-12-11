@@ -332,13 +332,7 @@ const stepName = computed(() => {
 })
 const stepNow = computed(() => (state.running ? state.progress.step : run.value ? run.value.steps.length : 0))
 const stepTotal = computed(() => (state.running ? state.progress.total : run.value ? run.value.steps.length : 0))
-/**
- * A run that never reported a figure keeps it out of the bar — `0 tok` and `$0.000` read as a measured
- * free run. The in-flight half of that needs the guard spelled out: nothing in the studio writes a
- * token or cost figure into `state.progress` (no endpoint streams one mid-run), so while a run is
- * going those fields still hold their 0 initialisers. That 0 is a placeholder, not a measurement, and
- * the bar says so by showing neither figure until the run itself reports one.
- */
+// While a run is in flight state.progress holds 0 placeholders, not measurements — a printed 0 would read as a free run.
 const tokens = computed<number | undefined>(() => (state.running ? state.progress.tokens || undefined : run.value?.tokens))
 const cost = computed<number | undefined>(() => (state.running ? state.progress.cost || undefined : run.value?.cost))
 const tokensText = computed(() => metric(tokens.value, (v) => v.toLocaleString()))

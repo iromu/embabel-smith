@@ -16,28 +16,9 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
-/**
- * The severity and identity policy a validator applies, ported from the subset of
- * {@code validators/policy.py} that the schema check consumes.
- * <p>
- * Deviation: upstream resolves the active policy from CLI flags and the
- * {@code SKILLEVALUATOR_PROFILE} environment variable and can overlay custom policy
- * files. No policy plumbing exists in the Java port yet, so this class loads only the
- * bundled {@code default} profile from the classpath (with the same in-memory fallback
- * the Python loader uses when the YAML is missing). Severity overrides therefore only
- * ever carry the default profile's values.
- *
- * @author Ivan Rodriguez
- */
 final class SchemaPolicy {
 
 	static final String DEFAULT_PROFILE_NAME = "default";
-
-	/**
-	 * Bundled profile YAML, copied from
-	 * {@code src/skillevaluator/config/profiles/default.yaml}.
-	 */
-	private static final String DEFAULT_PROFILE_RESOURCE = "/org/iromu/embabel/smith/skillevaluator/config/profiles/default.yaml";
 
 	/** Stable, profile-agnostic email-shape pattern: {@code "Name <local@domain>"}. */
 	static final Pattern AUTHOR_SHAPE_PATTERN = Pattern.compile("\\S[^<>\n]* <[^<>@\\s]+@[^<>\\s]+>",
@@ -61,13 +42,6 @@ final class SchemaPolicy {
 		this.metadataIdRequirement = metadataIdRequirement;
 	}
 
-	/**
-	 * The default policy for both public and private repositories: the bundled
-	 * {@code default} profile, falling back to the in-memory default when the resource
-	 * cannot be read or parsed.
-	 * @return the loaded {@code default} profile, or the in-memory fallback when loading
-	 * it failed
-	 */
 	static SchemaPolicy defaultPolicy() {
 		SchemaPolicy loaded = loadProfile(DEFAULT_PROFILE_NAME);
 		return (loaded != null) ? loaded : fallback();
@@ -84,16 +58,9 @@ final class SchemaPolicy {
 		return new SchemaPolicy(DEFAULT_PROFILE_NAME, null, overrides, DEFAULT_METADATA_ID_REQUIREMENT);
 	}
 
-	/**
-	 * Load a bundled profile YAML, or {@code null} when it is absent or unreadable.
-	 * @param name profile name, looked up as {@code <name>.yaml} under the bundled
-	 * profiles directory
-	 * @return the parsed policy, or {@code null} when the resource is missing, is not a
-	 * mapping, or fails to load
-	 */
 	private static SchemaPolicy loadProfile(String name) {
 		try (InputStream in = SchemaPolicy.class
-			.getResourceAsStream("/org/skillevaluator/config/profiles/" + name + ".yaml")) {
+			.getResourceAsStream("/org/iromu/embabel/smith/skillevaluator/config/profiles/" + name + ".yaml")) {
 			if (in == null) {
 				return null;
 			}
@@ -160,16 +127,6 @@ final class SchemaPolicy {
 		return this.metadataIdRequirement;
 	}
 
-	/**
-	 * Return the severity for {@code CATEGORY.check_name} or {@code CATEGORY.*}, else
-	 * {@code default}.
-	 * @param category finding category, such as {@code SCHEMA}
-	 * @param checkName check identifier, such as {@code author_format}
-	 * @param defaultValue severity to use when the profile overrides neither the check
-	 * nor its category
-	 * @return the exact-check override, else the category wildcard override, else
-	 * {@code defaultValue}
-	 */
 	Severity severityFor(String category, String checkName, Severity defaultValue) {
 		Severity exact = this.severityOverrides.get(category + "." + checkName);
 		if (exact != null) {
@@ -179,12 +136,7 @@ final class SchemaPolicy {
 		return (wildcard != null) ? wildcard : defaultValue;
 	}
 
-	/**
-	 * Always true when no domain regex is configured; independent of the shape check.
-	 * @param author the author value to test against the configured domain regex
-	 * @return {@code true} when no domain regex is set, or it matches somewhere in the
-	 * value
-	 */
+	// True when no domain regex is configured, independent of the shape check.
 	boolean isAuthorEmailAcceptable(String author) {
 		return this.authorEmailRegex == null || this.authorEmailRegex.matcher(author).find();
 	}

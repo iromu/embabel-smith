@@ -34,6 +34,8 @@
         <jackson.version>2.19.0</jackson.version>
         <picocli.version>4.7.7</picocli.version>
         <jinjava.version>2.8.5</jinjava.version>
+        <!-- Pre-1.0 API: bump only after re-verifying the TUI surface. -->
+        <tamboui.version>0.7.0</tamboui.version>
         <!-- GraalJS embedded engine (POC 26). The "js" artifact is a POM that pulls the
              js-language + regex + truffle runtime; works on a plain JDK (interpreter-only). -->
         <graalvm.version>25.4.4.1.1</graalvm.version>
@@ -51,6 +53,14 @@
         <native-maven-plugin.version>0.11.5</native-maven-plugin.version>
         <checkstyle.version>12.3.1</checkstyle.version>
         <io.spring.javaformat.version>0.0.48</io.spring.javaformat.version>
+        <jacoco.version>0.8.13</jacoco.version>
+        <pitest.version>1.30.2</pitest.version>
+        <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
+        <spotbugs.version>4.10.5.0</spotbugs.version>
+        <archunit.version>1.5.1</archunit.version>
+        <rewrite-maven-plugin.version>6.46.1</rewrite-maven-plugin.version>
+        <!-- 3.28.0 bundles PMD 7.17.0 — the engine pmd-ruleset.xml's rules are verified against. -->
+        <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
 
         <!-- JUnit tags excluded from the default test run. Tests that need a live model endpoint
              carry @Tag("live"), so `mvn test` is green with no endpoint configured. The `live`
@@ -63,7 +73,7 @@
     </properties>
 
     <modules>
-        <module>smith-common</module>
+        <module>embabel-smith-common</module>
         <module>prod</module>
     </modules>
 
@@ -88,6 +98,36 @@
                 <test.excludedGroups></test.excludedGroups>
                 <test.groups>live</test.groups>
             </properties>
+        </profile>
+
+        <!-- Coverage measurement, opt-in like the other profiles: `make coverage` activates it
+             and the reports land per module under target/site/jacoco. No enforcement threshold —
+             the floor is a later ruling; this measures only. -->
+        <profile>
+            <id>coverage</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.jacoco</groupId>
+                        <artifactId>jacoco-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>prepare-agent</id>
+                                <goals>
+                                    <goal>prepare-agent</goal>
+                                </goals>
+                            </execution>
+                            <execution>
+                                <id>report</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>report</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
         </profile>
 
         <!-- GraalVM native images. A shipped module opts in by declaring both plugins WITH
@@ -215,6 +255,16 @@
                 <artifactId>embabel-agent-skills</artifactId>
                 <version>${embabel-agent.version}</version>
             </dependency>
+            <!-- The Spring Shell surface: the shell starter the Embabel examples carry for a
+                 command-line agent. It brings spring-shell (the 4.0 line, on the same Spring Boot
+                 this repo builds against) with JLine, and its environment post-processor pins
+                 spring.main.web-application-type to none — the shell module's no-web shape is the
+                 starter's own, not a property this repo sets by hand. -->
+            <dependency>
+                <groupId>com.embabel.agent</groupId>
+                <artifactId>embabel-agent-starter-shell</artifactId>
+                <version>${embabel-agent.version}</version>
+            </dependency>
             <!-- GraalJS as an in-JVM script engine for skill scripts (POC 26). -->
             <dependency>
                 <groupId>org.graalvm.polyglot</groupId>
@@ -257,10 +307,10 @@
                 <version>${embabel-agent.version}</version>
             </dependency>
 
-            <!-- Smith internal modules. -->
+            <!-- Embabel Smith internal modules. -->
             <dependency>
                 <groupId>org.iromu.embabel.smith</groupId>
-                <artifactId>smith-common</artifactId>
+                <artifactId>embabel-smith-common</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <!-- Production modules. -->
@@ -304,7 +354,7 @@
                 <version>${project.version}</version>
             </dependency>
 
-            <!-- Jackson (used by smith-common for agent-spec YAML I/O and by the runtime for trace JSONL). -->
+            <!-- Jackson (used by embabel-smith-common for agent-spec YAML I/O and by the runtime for trace JSONL). -->
             <dependency>
                 <groupId>com.fasterxml.jackson.core</groupId>
                 <artifactId>jackson-databind</artifactId>
@@ -321,6 +371,13 @@
                 <groupId>com.hubspot.jinjava</groupId>
                 <artifactId>jinjava</artifactId>
                 <version>${jinjava.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>dev.tamboui</groupId>
+                <artifactId>tamboui-bom</artifactId>
+                <version>${tamboui.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>com.fasterxml.jackson.dataformat</groupId>
@@ -343,6 +400,11 @@
                 <groupId>org.assertj</groupId>
                 <artifactId>assertj-core</artifactId>
                 <version>${assertj.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit-junit5</artifactId>
+                <version>${archunit.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.slf4j</groupId>
@@ -411,6 +473,57 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-enforcer-plugin</artifactId>
                     <version>${maven-enforcer-plugin.version}</version>
+                </plugin>
+                <!-- Build-tooling gates: managed here so a module opts in by declaring the
+                     plugin and an invocation naming it; nothing below runs in a default build. -->
+                <plugin>
+                    <groupId>org.jacoco</groupId>
+                    <artifactId>jacoco-maven-plugin</artifactId>
+                    <version>${jacoco.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.pitest</groupId>
+                    <artifactId>pitest-maven</artifactId>
+                    <version>${pitest.version}</version>
+                    <dependencies>
+                        <!-- PIT's JUnit 5 platform support; without it PIT sees no Jupiter tests. -->
+                        <dependency>
+                            <groupId>org.pitest</groupId>
+                            <artifactId>pitest-junit5-plugin</artifactId>
+                            <version>${pitest-junit5-plugin.version}</version>
+                        </dependency>
+                    </dependencies>
+                </plugin>
+                <plugin>
+                    <groupId>com.github.spotbugs</groupId>
+                    <artifactId>spotbugs-maven-plugin</artifactId>
+                    <version>${spotbugs.version}</version>
+                    <configuration>
+                        <!-- The gate fires on High-priority findings only — Medium and below are
+                             measured, not gated. A default check would fail on the product's
+                             existing Medium findings (defensive-copy and null-path patterns). -->
+                        <failThreshold>High</failThreshold>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-pmd-plugin</artifactId>
+                    <version>${maven-pmd-plugin.version}</version>
+                    <configuration>
+                        <!-- Root-level ruleset, like checkstyle.xml; the multi-module anchor
+                             keeps it resolving from every module directory. -->
+                        <rulesets>
+                            <ruleset>${maven.multiModuleProjectDirectory}/pmd-ruleset.xml</ruleset>
+                        </rulesets>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.openrewrite.maven</groupId>
+                    <artifactId>rewrite-maven-plugin</artifactId>
+                    <version>${rewrite-maven-plugin.version}</version>
+                    <!-- Codemods are chosen at run time, not committed: name them per
+                         invocation (rewrite:dryRun -Drewrite.activeRecipes=<recipe>). The
+                         singular -Drewrite.activeRecipe is silently ignored. -->
                 </plugin>
             </plugins>
         </pluginManagement>

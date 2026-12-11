@@ -1,0 +1,6 @@
+---
+stepType: "goal"
+name: "reportReady"
+description: "The report has been written and is ready for review"
+outputTypeName: "GoldenReport"
+export: true

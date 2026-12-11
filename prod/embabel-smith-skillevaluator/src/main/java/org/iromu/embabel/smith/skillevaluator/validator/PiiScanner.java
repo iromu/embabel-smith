@@ -39,80 +39,7 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
-/**
- * The deterministic PII half of upstream's {@code security} check, ported from the PII
- * section of {@code validators/security.py} ({@code _scan_for_pii},
- * {@code _scan_file_for_pii}, {@code _compile_pii_patterns} and their false-positive
- * guards) plus {@code validators/pii_ownership.py}. It is the {@code pii} Tier 1 check:
- * display name {@code PII Scan}, description {@code Detect PII and local
- * identifiers} (upstream {@code tier1/commands.py}).
- * <h2>What the check does</h2> Every scannable file of the skill is matched against the
- * patterns in {@code org/skillevaluator/config/pii_patterns.yaml} (patterns and values
- * copied byte-for-byte from upstream's config dir, its comments ours) with per-category
- * guards that shapes also describe: version literals and CIDR-looking artifact names for
- * IPv4, Luhn/GUID/identifier rules for card numbers, scientific-notation exponents for
- * phone numbers, GeoJSON and geospatial cues for coordinate pairs, the Proton virtual
- * profile for personal paths, and an identity rule for {@code /home/<user>/} — a home
- * directory counts as PII only when it belongs to the skill author or the submitter, so
- * unrelated {@code /home/root/} examples stay unflagged without an organization-specific
- * allowlist. Comment lines in the file's own syntax are skipped (see
- * {@link PiiCommentLines}) and a declared ownership contact is reported as
- * {@code ownership_emails} rather than {@code emails} (see {@link PiiOwnership}).
- * <p>
- * Findings are then folded: repeated values produce one finding per
- * {@code (check, value)} carrying an occurrence list and the
- * {@code " — N occurrences (…)"} message suffix, so a doc-heavy skill that repeats one
- * address twenty times reads as one row.
- * <h2>Documented deviations from upstream</h2>
- * <ul>
- * <li><b>No waiver machinery and no LLM verification.</b> {@code pii_waiver_path},
- * {@code _with_pii_waivers} and {@code verify_llm} are out of scope for this port, so
- * every value the deterministic scan reports is reported. The {@code evidence_sha256}
- * metadata key is still emitted — it is part of the finding's shape, and a waiver file is
- * what consumes it.</li>
- * <li><b>No cross-finding secret redaction.</b> Upstream runs every message, line content
- * and metadata string through {@code utils/secret_redaction.Redactor}, which masks a
- * credential literal that also appears in some <em>other</em> finding's text. That helper
- * is a reporting-evidence utility rather than part of the PII scan, and it is not ported
- * here. The per-finding rules that do belong to the scan are kept exactly: a value in a
- * {@code SENSITIVE_PII_CATEGORIES} check is shown as {@code [REDACTED]} and its line
- * content is dropped. The residual gap is therefore only a credential repeated into an
- * unrelated finding's message, and the finding itself still names nothing secret.</li>
- * <li><b>{@code str.casefold()}.</b> Java has no full Unicode case folding, so the
- * grouping key and the {@code evidence_sha256} digest use
- * {@link String#toLowerCase(Locale)} with {@link Locale#ROOT} plus a hard-coded
- * supplement of the {@code CaseFolding.txt} full folds simple lowercasing misses — the
- * multichar Latin folds ({@code ß} folds to {@code ss}, long s to {@code s}, the
- * {@code FB0x} ligatures), the Greek accented and iota-subscript forms, and the Cyrillic
- * and Armenian variants. One block still diverges: Cherokee, where Java folds
- * <em>farther</em> than Python does, into a different code-point block. A value in that
- * script groups and digests differently than upstream would, consistently within a
- * run.</li>
- * <li><b>Submitter identity source.</b> Upstream falls back to {@code getpass.getuser()};
- * the JVM has no passwd lookup, so the fallback is the {@code user.name} system property.
- * The environment variables in {@link Constants#HOME_PATH_SUBMITTER_ENV_VARS} are
- * consulted first, exactly as upstream does; {@link #PiiScanner(Collection)} overrides
- * them and {@link #PiiScanner(Function)} replaces the environment lookup itself.</li>
- * <li><b>Python tokenizer.</b> The Python comment model is a line-level state machine
- * rather than {@code tokenize}; see {@link PiiCommentLines} for the exact difference and
- * its consequences.</li>
- * <li><b>Regex engine.</b> Python patterns are transcribed verbatim into
- * {@code java.util.regex} compiled with
- * {@code CASE_INSENSITIVE | UNICODE_CHARACTER_CLASS} where upstream's
- * {@code re.IGNORECASE} and Unicode {@code \w\d\s\b} semantics apply, and the
- * {@code (?-i:…)} groups the credit-card pattern uses to escape IGNORECASE are Java's own
- * scoped-flag form. Python's {@code $}/{@code \Z} become {@code \z} (upstream searches
- * line-sized strings that never end in a newline, so the engines agree), and a bounded
- * search window keeps Python's {@code search(text, pos, end)} context by searching a
- * one-character-wider slice, so a lookbehind still sees the character before
- * {@code pos}.</li>
- * <li><b>Line ends.</b> Files are read in Python's universal-newline mode, so a CRLF
- * skill is scanned as LF text and no {@code line_content} carries a trailing carriage
- * return.</li>
- * </ul>
- *
- * @author Ivan Rodriguez
- */
+// Port of upstream's security.py PII checks; the waiver and LLM-verification stages are deliberately absent.
 public class PiiScanner extends ValidatorBase {
 
 	/** Classpath copy of upstream's {@code config/pii_patterns.yaml}. */
@@ -309,25 +236,14 @@ public class PiiScanner extends ValidatorBase {
 		this(System::getenv, null);
 	}
 
-	/**
-	 * Python {@code SecurityValidator(submitter_usernames=…)}: use these identities for
-	 * the home-path check instead of the environment. An empty collection disables
-	 * submitter detection entirely, which is how the upstream tests keep a result
-	 * independent of whoever runs it.
-	 * @param submitterUsernames identities whose {@code /home/<user>/} paths count as
-	 * PII; normalized to trimmed lowercase, and empty disables the home-path check
-	 */
+	// An empty collection disables submitter detection so results do not depend on
+	// whoever runs the scan.
 	public PiiScanner(Collection<String> submitterUsernames) {
 		this(System::getenv, normalizeUsernames(submitterUsernames));
 	}
 
-	/**
-	 * Test seam for the environment lookup. The JVM cannot change its own environment, so
-	 * the {@link Constants#HOME_PATH_SUBMITTER_ENV_VARS} read goes through this function
-	 * ({@code System::getenv} by default).
-	 * @param environment looks up one submitter-environment variable by name, returning
-	 * its identity or {@code null}
-	 */
+	// Test seam: the JVM cannot change its own environment, so the environment lookup is
+	// injectable.
 	public PiiScanner(Function<String, String> environment) {
 		this(environment, null);
 	}
@@ -358,12 +274,6 @@ public class PiiScanner extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Python {@code _scan_for_pii}.
-	 * @param skillPath folder or single skill file to scan
-	 * @return the scan result: one folded finding per {@code (check, value)}, or the
-	 * success and warning messages when nothing matched
-	 */
 	ValidationResult scanForPii(Path skillPath) {
 		ValidationResult result = new ValidationResult();
 		List<Path> files = ScanPaths.iterScannableFiles(skillPath, Constants.SCANNABLE_EXTENSIONS);
@@ -415,12 +325,6 @@ public class PiiScanner extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Python's per-group {@code Finding(...)} construction.
-	 * @param group one {@code (check, value)} group of occurrences
-	 * @return the finding to report: masked value and dropped line content for a
-	 * sensitive category, occurrence metadata and message suffix when the value repeats
-	 */
 	private Finding toFinding(Group group) {
 		Candidate first = group.first();
 		String severity = first.severity().toUpperCase(Locale.ROOT);
@@ -465,12 +369,6 @@ public class PiiScanner extends ValidatorBase {
 				first.line(), lineContent, first.suggestion(), metadata);
 	}
 
-	/**
-	 * Python {@code _format_occurrences}: {@code a.md lines 3, 9; b.md line 12}.
-	 * @param occurrences the places a value was seen, in discovery order
-	 * @return the occurrences grouped per file, joined with {@code "; "}, capped at 3
-	 * files and 10 lines each
-	 */
 	static String formatOccurrences(List<Occurrence> occurrences) {
 		return formatOccurrences(occurrences, 3, 10);
 	}
@@ -504,15 +402,6 @@ public class PiiScanner extends ValidatorBase {
 		return String.join("; ", parts);
 	}
 
-	/**
-	 * Python {@code _scan_file_for_pii}.
-	 * @param filePath the file to scan
-	 * @param protectedUsernames identities whose home paths count as PII; {@code null} is
-	 * treated as none
-	 * @param skillRoot scanned root that decides whether this file is the manifest
-	 * declaring ownership contacts; {@code null} falls back to the file's parent
-	 * @return one candidate per matched line, empty for an unreadable file or no matches
-	 */
 	List<Candidate> scanFileForPii(Path filePath, Set<String> protectedUsernames, Path skillRoot) {
 		String content = readUtf8Lenient(filePath);
 		if (content == null) {
@@ -539,15 +428,6 @@ public class PiiScanner extends ValidatorBase {
 		return findings;
 	}
 
-	/**
-	 * Python {@code _frontmatter_author_emails}: frontmatter lines that echo the declared
-	 * author address.
-	 * @param filePath the file being scanned, only its name consulted for the manifest
-	 * test
-	 * @param lines the file split on newlines
-	 * @return line number to declared address for each frontmatter author line, empty
-	 * unless this is a manifest with a parseable author identity
-	 */
 	Map<Integer, String> frontmatterAuthorEmails(Path filePath, List<String> lines) {
 		Map<Integer, String> out = new LinkedHashMap<>();
 		String fileName = filePath.getFileName().toString();
@@ -658,20 +538,6 @@ public class PiiScanner extends ValidatorBase {
 		return out;
 	}
 
-	/**
-	 * Python {@code _scan_lines_for_pattern}: one config entry over one file's lines,
-	 * skipping comments and applying the category's false-positive guards.
-	 * @param lines the file split on newlines
-	 * @param compiled the config entry to search for
-	 * @param filePath the file being scanned, for its name and GeoJSON cue scan
-	 * @param findings accumulator that receives each surviving match
-	 * @param protectedUsernames identities whose home paths count as PII
-	 * @param authorEmails line number to declared author address, blanked rather than
-	 * deleted so offsets stay intact
-	 * @param commentLines lines to skip, in the file's own comment syntax
-	 * @param ownershipSpans manifest line number to contact spans that reclassify an
-	 * email as {@code ownership_emails}
-	 */
 	private void scanLinesForPattern(List<String> lines, CompiledPattern compiled, Path filePath,
 			List<Candidate> findings, Set<String> protectedUsernames, Map<Integer, String> authorEmails,
 			Set<Integer> commentLines, Map<Integer, List<int[]>> ownershipSpans) {
@@ -808,13 +674,6 @@ public class PiiScanner extends ValidatorBase {
 		}
 	}
 
-	/**
-	 * Python {@code _estimate_confidence}.
-	 * @param category the check being reported
-	 * @param line the matched line, searched for the technical hint words
-	 * @return {@code high} for an always-high category, otherwise {@code low} at two
-	 * hints, {@code medium} at one and {@code high} at none
-	 */
 	String estimateConfidence(String category, String line) {
 		if (HIGH_CONFIDENCE_CATEGORIES.contains(category)) {
 			return "high";
@@ -832,15 +691,6 @@ public class PiiScanner extends ValidatorBase {
 		return (hints == 1) ? "medium" : "high";
 	}
 
-	/**
-	 * Python {@code _is_personal_home_path}: anchored to the captured first component
-	 * after {@code /home/}.
-	 * @param match the home-path candidate, whose first capture group holds the user
-	 * component
-	 * @param protectedUsernames identities that count as personal
-	 * @return {@code true} when the captured component is one of them; a missing or empty
-	 * capture, or no protected identity, is never PII
-	 */
 	static boolean isPersonalHomePath(Cand match, Set<String> protectedUsernames) {
 		// Python bails when the pattern has no group or no group participated in the
 		// match; a null group(1) is the same condition here.
@@ -855,23 +705,10 @@ public class PiiScanner extends ValidatorBase {
 		return protectedUsernames.contains(trimmed.toLowerCase(Locale.ROOT));
 	}
 
-	/**
-	 * Python {@code _is_near_zero_gps}.
-	 * @param line the matched line
-	 * @return {@code true} when it holds a {@code 0.0, 0.0} pair, the null-island
-	 * position
-	 */
 	static boolean isNearZeroGps(String line) {
 		return GPS_ZERO_PATTERN.matcher(line).find();
 	}
 
-	/**
-	 * Python {@code _is_proton_virtual_profile}.
-	 * @param match the personal-path candidate, expected to be {@code /users/steamuser/}
-	 * @param line the matched line, inspected for the preceding prefix
-	 * @return {@code true} when {@code pfx/drive_c} reaches the match at a boundary and
-	 * no {@code ..} segment follows it, so the Proton mount is not a traversal
-	 */
 	static boolean isProtonVirtualProfile(Cand match, String line) {
 		String value = match.value();
 		if (!isAscii(value) || !value.toLowerCase(Locale.ROOT).equals("/users/steamuser/")) {
@@ -890,16 +727,6 @@ public class PiiScanner extends ValidatorBase {
 		return !DOT_DOT_SEGMENT_PATTERN.matcher(line.substring(match.end())).find();
 	}
 
-	/**
-	 * Python {@code _is_numeric_pii_false_positive}.
-	 * @param category the check being reported; only {@code credit_cards} and
-	 * {@code phone_numbers} have guards
-	 * @param match the candidate whose offsets anchor each context window
-	 * @param line the matched line, searched backwards for a label and around the match
-	 * for an exponent
-	 * @return {@code true} when the number is technical — a timestamp, hash or identifier
-	 * component for a card, a scientific-notation exponent for a phone number
-	 */
 	static boolean isNumericPiiFalsePositive(String category, Cand match, String line) {
 		if ("credit_cards".equals(category)) {
 			// A Luhn-valid timestamp or digest is not payment data. Only a label
@@ -940,24 +767,12 @@ public class PiiScanner extends ValidatorBase {
 		return false;
 	}
 
-	/**
-	 * Python {@code _cue_text_variants}.
-	 * @param text the label or context to search for a cue
-	 * @return the text with underscores spaced, plus the camel-case split variant when
-	 * splitting changes it
-	 */
 	static List<String> cueTextVariants(String text) {
 		String spaced = text.replace('_', ' ');
 		String split = CAMEL_CASE_BOUNDARY.matcher(spaced).replaceAll(" ");
 		return split.equals(spaced) ? List.of(spaced) : List.of(spaced, split);
 	}
 
-	/**
-	 * Python {@code _search_cue}.
-	 * @param pattern the cue to look for
-	 * @param variants the spellings to try, underscores and camel case alike
-	 * @return {@code true} when any variant contains the cue
-	 */
 	private static boolean searchCue(Pattern pattern, List<String> variants) {
 		for (String variant : variants) {
 			if (pattern.matcher(variant).find()) {
@@ -967,16 +782,6 @@ public class PiiScanner extends ValidatorBase {
 		return false;
 	}
 
-	/**
-	 * Python {@code _lacks_geospatial_context}.
-	 * @param line the matched line holding the coordinate pair
-	 * @param context the file name plus the lines above it, searched for a far cue
-	 * @param pairStart offset where the pair starts, or {@code null} for the whole line
-	 * @param labelStart offset the preceding label begins at, the end of the previous
-	 * pair
-	 * @return {@code true} when no geospatial cue explains the pair, so it is a technical
-	 * coordinate and not PII
-	 */
 	static boolean lacksGeospatialContext(String line, String context, Integer pairStart, int labelStart) {
 		List<String> local = cueTextVariants(line);
 		// A technical label labels the pair only when it comes before it.
@@ -1018,13 +823,6 @@ public class PiiScanner extends ValidatorBase {
 		return !searchCue(GPS_SOFT_CONTEXT_PATTERN, nearby);
 	}
 
-	/**
-	 * Python {@code _geojson_coordinate_lines}: 1-based lines inside a geometry's
-	 * coordinates array.
-	 * @param lines the file split on newlines, rejoined to scan its braces and arrays
-	 * @return the 1-based lines inside a GeoJSON geometry's coordinates, empty when the
-	 * text mentions no {@code coordinates} key
-	 */
 	static Set<Integer> geojsonCoordinateLines(List<String> lines) {
 		Set<Integer> numbers = new LinkedHashSet<>();
 		String text = String.join("\n", lines);
@@ -1106,13 +904,6 @@ public class PiiScanner extends ValidatorBase {
 		return numbers;
 	}
 
-	/**
-	 * Python {@code bisect.bisect_right}: count of entries {@code <= value}.
-	 * @param sorted ascending offsets, here the start offset of each line
-	 * @param value the offset to locate
-	 * @return the number of entries not exceeding {@code value}, which is the 1-based
-	 * line containing it
-	 */
 	private static int bisectRight(int[] sorted, int value) {
 		int low = 0;
 		int high = sorted.length;
@@ -1128,14 +919,6 @@ public class PiiScanner extends ValidatorBase {
 		return low;
 	}
 
-	/**
-	 * Python {@code _is_version_literal}.
-	 * @param match the IPv4-shaped candidate
-	 * @param line the matched line, searched for artifact names, user-agent versions and
-	 * version labels
-	 * @return {@code true} when the number is a package version, a reduced user-agent
-	 * version, or the value of a version or tag label rather than an address
-	 */
 	static boolean isVersionLiteral(Cand match, String line) {
 		String prefix = line.substring(0, match.start());
 		if (URL_AUTHORITY_PREFIX_PATTERN.matcher(prefix).find()) {
@@ -1213,14 +996,6 @@ public class PiiScanner extends ValidatorBase {
 		return total > 0 && total % 10 == 0;
 	}
 
-	/**
-	 * Python {@code _is_card_number_candidate}.
-	 * @param match the credit-card candidate
-	 * @param line the matched line, searched for a GUID containing the match
-	 * @param previousLine the line above, whose tail joins the label window
-	 * @return {@code true} when the digits pass Luhn and either no GUID contains them or
-	 * a payment label precedes that GUID
-	 */
 	static boolean isCardNumberCandidate(Cand match, String line, String previousLine) {
 		String digits = CARD_SEPARATORS.matcher(match.value()).replaceAll("");
 		if (!passesLuhn(digits)) {
@@ -1249,12 +1024,6 @@ public class PiiScanner extends ValidatorBase {
 		return PAYMENT_LABEL_PATTERN.matcher(prefix).find();
 	}
 
-	/**
-	 * Python {@code _normalize_usernames}.
-	 * @param values the identities as configured, in order; may be {@code null}
-	 * @return trimmed lowercase non-blank identities, duplicates dropped, empty for a
-	 * {@code null} input
-	 */
 	static Set<String> normalizeUsernames(Collection<String> values) {
 		Set<String> names = new LinkedHashSet<>();
 		if (values == null) {
@@ -1268,13 +1037,6 @@ public class PiiScanner extends ValidatorBase {
 		return names;
 	}
 
-	/**
-	 * Python {@code _usernames_from_identity}.
-	 * @param identity an author or submitter string, an email, a {@code Name <email>}
-	 * pair or a bare name; may be {@code null}
-	 * @return the email's local part plus the bare name when it has no space or angle
-	 * bracket, empty for nothing usable
-	 */
 	static Set<String> usernamesFromIdentity(String identity) {
 		Set<String> names = new LinkedHashSet<>();
 		if (identity == null || identity.isEmpty()) {
@@ -1295,12 +1057,6 @@ public class PiiScanner extends ValidatorBase {
 		return names;
 	}
 
-	/**
-	 * Python {@code _submitter_usernames}.
-	 * @return the constructor override when set, else the identities read from the
-	 * submitter environment variables and the {@code user.name} property, cached after
-	 * the first call
-	 */
 	Set<String> submitterUsernames() {
 		if (this.submitterOverride != null) {
 			return this.submitterOverride;
@@ -1318,12 +1074,6 @@ public class PiiScanner extends ValidatorBase {
 		return names;
 	}
 
-	/**
-	 * Python {@code _author_identity}.
-	 * @param skillPath the skill directory holding the manifest; may be {@code null}
-	 * @return the declared {@code author} as a stripped string, from frontmatter or
-	 * {@code metadata}, or {@code null} when absent, unreadable or unparsable
-	 */
 	String authorIdentity(Path skillPath) {
 		if (skillPath == null || !Files.isDirectory(skillPath)) {
 			return null;
@@ -1353,35 +1103,18 @@ public class PiiScanner extends ValidatorBase {
 		return usernamesFromIdentity(authorIdentity(skillPath));
 	}
 
-	/**
-	 * Python {@code _protected_home_usernames}.
-	 * @param skillPath the skill directory whose manifest may declare an author
-	 * @return submitter and author identities merged, the set a home path is tested
-	 * against
-	 */
 	Set<String> protectedHomeUsernames(Path skillPath) {
 		Set<String> names = new LinkedHashSet<>(submitterUsernames());
 		names.addAll(authorUsernames(skillPath));
 		return names;
 	}
 
-	/**
-	 * Python {@code _reported_value}: the value a finding identifies, before display
-	 * redaction.
-	 * @param match the match a finding reports
-	 * @return the matched text, before any {@code [REDACTED]} display masking
-	 */
 	static String reportedValue(Cand match) {
 		return match.value();
 	}
 
-	/**
-	 * Python {@code pii_evidence_sha256}.
-	 * @param category the check that matched, mixed in so the same value under two checks
-	 * digests differently
-	 * @param value the matched value, case-folded before hashing
-	 * @return the lowercase hex SHA-256 digest identifying the value for a waiver
-	 */
+	// Category is mixed into the digest so the same value under two checks hashes
+	// differently.
 	static String evidenceSha256(String category, String value) {
 		try {
 			MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -1393,23 +1126,8 @@ public class PiiScanner extends ValidatorBase {
 		}
 	}
 
-	/**
-	 * Python's {@code str.casefold()}: the Unicode full folds Java's simple lowercasing
-	 * does not perform, plus {@code toLowerCase}. The supplement below is the part of
-	 * {@code CaseFolding.txt} (status F) that matters here — the multichar Latin folds
-	 * ({@code ß}, long s, the {@code FB0x} ligatures), the Greek accented and
-	 * iota-subscript forms, and the Cyrillic and Armenian letter variants. The pass runs
-	 * twice, around the lowercase step: before it so a titlecase {@code ᾼ} expands the
-	 * way Python expands it rather than precomposing, after it because Java's lowercase
-	 * mapping applies the contextual final-sigma rule that case folding has no equivalent
-	 * of.
-	 *
-	 * <p>
-	 * Not covered: Cherokee, where Java folds <em>farther</em> than Python does (into a
-	 * different code-point block). See the class javadoc bullet.
-	 * @param value the string to fold
-	 * @return the case-folded string, the key values are grouped and digested under
-	 */
+	// The fold runs twice around toLowerCase so titlecase expands first and Java's
+	// final-sigma rule lands last.
 	static String casefold(String value) {
 		return applyFullFolds(applyFullFolds(value).toLowerCase(Locale.ROOT));
 	}
@@ -1437,14 +1155,7 @@ public class PiiScanner extends ValidatorBase {
 		return (folded != null) ? folded.toString() : value;
 	}
 
-	/**
-	 * The full fold of a character, or null when Java's lowercase mapping already matches
-	 * Python's {@code casefold()}. Values are the full-fold mappings from Unicode's
-	 * {@code CaseFolding.txt} (status F); each one is stable under {@code toLowerCase}.
-	 * @param c the character to fold
-	 * @return its multichar or divergent fold, or {@code null} when plain lowercasing
-	 * already agrees with Python
-	 */
+	// CaseFolding.txt status-F folds, each stable under toLowerCase.
 	private static String fullFold(char c) {
 		return switch (c) {
 			case '\u00B5' -> "\u03BC";
@@ -1576,13 +1287,6 @@ public class PiiScanner extends ValidatorBase {
 		};
 	}
 
-	/**
-	 * All non-overlapping matches of {@code regex} in {@code text}.
-	 * @param regex the pattern to search with
-	 * @param text the line to search
-	 * @return each match with its offsets, its text and its first capture group when the
-	 * pattern has one, empty when nothing matches
-	 */
 	static List<Cand> allMatches(Pattern regex, String text) {
 		List<Cand> out = new ArrayList<>();
 		Matcher matcher = regex.matcher(text);
@@ -1593,18 +1297,8 @@ public class PiiScanner extends ValidatorBase {
 		return out;
 	}
 
-	/**
-	 * Python {@code pattern.search(text, pos, endpos)}: the first match starting at or
-	 * after {@code pos} and ending at or before {@code endpos}. The search runs on a
-	 * slice one character wider so a leading lookbehind still sees the character before
-	 * {@code pos}, which is what Python does; the extra character can only start a match
-	 * at {@code from - 1}, which the {@code find(skip)} bound rejects.
-	 * @param pattern the pattern to search for
-	 * @param text the line being searched
-	 * @param from offset the match must start at or after
-	 * @param to offset the match must end at or before, clamped to the text
-	 * @return the first match in the window, or {@code null} when there is none
-	 */
+	// Searches one character wider than the window so a leading lookbehind still sees the
+	// character before "from".
 	static Cand searchWithin(Pattern pattern, String text, int from, int to) {
 		int left = Math.max(0, from - 1);
 		int skip = from - left;
@@ -1616,14 +1310,8 @@ public class PiiScanner extends ValidatorBase {
 		return null;
 	}
 
-	/**
-	 * Python {@code pattern.finditer(text, pos, endpos)}; same one-character window rule.
-	 * @param pattern the pattern to search for
-	 * @param text the line being searched
-	 * @param from offset matches must start at or after
-	 * @param to offset matches must end at or before, clamped to the text
-	 * @return every non-overlapping match in the window, empty when there are none
-	 */
+	// Searches one character wider than the window so a leading lookbehind still sees the
+	// character before "from".
 	static List<Cand> findAllWithin(Pattern pattern, String text, int from, int to) {
 		List<Cand> out = new ArrayList<>();
 		int left = Math.max(0, from - 1);
@@ -1640,13 +1328,6 @@ public class PiiScanner extends ValidatorBase {
 		return out;
 	}
 
-	/**
-	 * Python {@code re.sub(re.escape(value), spaces, line, count=1, flags=IGNORECASE)}.
-	 * @param line the line to scan
-	 * @param value the literal to blank, matched case-insensitively
-	 * @return the line with the first occurrence replaced by spaces of the same length,
-	 * so later offsets hold; unchanged when the value is absent
-	 */
 	static String blankFirstOccurrence(String line, String value) {
 		Matcher matcher = Pattern.compile(Pattern.quote(value), PATTERN_FLAGS).matcher(line);
 		if (!matcher.find()) {
@@ -1656,12 +1337,6 @@ public class PiiScanner extends ValidatorBase {
 				+ line.substring(matcher.end());
 	}
 
-	/**
-	 * Python {@code any(exc in line for exc in exceptions)}.
-	 * @param line the matched line
-	 * @param exceptions substrings that exclude this line from the check
-	 * @return {@code true} when the line contains any exception
-	 */
 	private static boolean containsAny(String line, List<String> exceptions) {
 		for (String exception : exceptions) {
 			if (line.contains(exception)) {
@@ -1671,12 +1346,6 @@ public class PiiScanner extends ValidatorBase {
 		return false;
 	}
 
-	/**
-	 * Python {@code max(confidences, key=rank.get(c, 1))}: the first strongest wins.
-	 * @param confidences the values across a value's occurrences, unknown labels ranked
-	 * as {@code medium}
-	 * @return the strongest of them, or {@code "low"} for an empty list
-	 */
 	static String strongestConfidence(List<String> confidences) {
 		String best = "low";
 		int bestRank = -1;
@@ -1699,13 +1368,6 @@ public class PiiScanner extends ValidatorBase {
 		return upper.equals("CRITICAL") || upper.equals("HIGH");
 	}
 
-	/**
-	 * Python {@code str(file_path.relative_to(root))}, falling back to the basename.
-	 * @param file the scanned file
-	 * @param root the scanned root it is reported against
-	 * @return the path relative to the root, or just the file's name when the two share
-	 * no root
-	 */
 	static String relativize(Path file, Path root) {
 		try {
 			return root.relativize(file).toString();
@@ -1715,26 +1377,13 @@ public class PiiScanner extends ValidatorBase {
 		}
 	}
 
-	/**
-	 * Python {@code content.split("\n")} — trailing empty field kept, {@code \r}
-	 * preserved.
-	 * @param content the file text
-	 * @return the lines, a trailing newline producing a final empty entry
-	 */
+	// A trailing newline yields a final empty entry, so line N stays at index N-1.
 	static List<String> splitOnNewline(String content) {
 		return List.of(content.split("\n", -1));
 	}
 
-	/**
-	 * Python {@code read_text(encoding="utf-8-sig", errors="ignore")}. The
-	 * {@code errors="ignore"} half is the lenient decoder below; the text-mode half is
-	 * the newline translation, because {@code Path.read_text} opens in universal newline
-	 * mode and hands Python a string with no carriage returns at all. Without it a CRLF
-	 * file's {@code line_content} would end in {@code \r}.
-	 * @param path the file to read
-	 * @return its text without a byte-order mark and with newlines unified, or
-	 * {@code null} when it cannot be read
-	 */
+	// Newline translation mirrors upstream's universal-newline mode, so line_content
+	// never carries \r.
 	static String readUtf8Lenient(Path path) {
 		try {
 			byte[] bytes = Files.readAllBytes(path);
@@ -1797,61 +1446,16 @@ public class PiiScanner extends ValidatorBase {
 		return out;
 	}
 
-	/**
-	 * One compiled config entry: Python's
-	 * {@code (category, regex, exceptions, pattern_def)}.
-	 *
-	 * @param category the config key the pattern is listed under, also the reported
-	 * category
-	 * @param regex the compiled pattern
-	 * @param exceptions substrings that exclude a line from this check
-	 * @param definition the raw config entry, source of severity, description and
-	 * suggestion
-	 * @author Ivan Rodriguez
-	 */
 	record CompiledPattern(String category, Pattern regex, List<String> exceptions, Map<String, Object> definition) {
 	}
 
-	/**
-	 * A candidate match with the offsets and text the guards need.
-	 *
-	 * @param start offset where the match begins in the scanned text
-	 * @param end offset just past the match
-	 * @param value the matched text
-	 * @param group the first capturing group, or {@code null} when the pattern has none
-	 * or it did not participate
-	 * @author Ivan Rodriguez
-	 */
 	record Cand(int start, int end, String value, String group) {
 	}
 
-	/**
-	 * Python's per-line {@code finding_data} dict.
-	 *
-	 * @param file the scanned file's name
-	 * @param line 1-based line number of the match
-	 * @param lineContent the whole source line the match came from
-	 * @param severity the config entry's severity, {@code medium} when it has none
-	 * @param description the config entry's description, or the ownership-contact wording
-	 * @param suggestion remediation hint from the config entry, {@code null} when it has
-	 * none
-	 * @param category the check to report, {@code ownership_emails} for a declared
-	 * contact
-	 * @param confidence {@code low}, {@code medium} or {@code high}
-	 * @param matchedValue the matched text, which drives grouping and the evidence digest
-	 * @author Ivan Rodriguez
-	 */
 	record Candidate(String file, int line, String lineContent, String severity, String description, String suggestion,
 			String category, String confidence, String matchedValue) {
 	}
 
-	/**
-	 * One {@code (file, line)} place a value was seen.
-	 *
-	 * @param file path relative to the scanned root
-	 * @param line 1-based line number it was seen on
-	 * @author Ivan Rodriguez
-	 */
 	record Occurrence(String file, int line) {
 	}
 

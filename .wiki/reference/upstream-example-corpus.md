@@ -83,7 +83,7 @@ repository, converted under the same authoring contract. Two folders sit outside
 - **`prepper/`** — `embabel/prepper` at `a2f9dd8`, the Meeting Prep Agent. Five steps from `UserInput`
   to `briefingProduced` → `Briefing`, with three script skills (`web-search`, `wikipedia`,
   `linkedin`) in place of the upstream MCP gateway tools. Script skills execute only where a script
-  engine is selected: `smith.tools.scripts.engine=process` runs them as a spawned `node`; the default
+  engine is selected: `embabel-smith.tools.scripts.engine=process` runs them as a spawned `node`; the default
   `none` offers no script tool. See [[skill-script-javascript]].
 - **`decker/`** — `embabel/decker` at `71ad073`, the Presentation Maker Agent (joined the tree in
   commit `cadb545`, 2026-12-08). Five prompted steps chain `UserInput` → `PresentationRequest` →

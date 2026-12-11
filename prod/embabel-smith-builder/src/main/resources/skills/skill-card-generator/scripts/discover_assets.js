@@ -2,34 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // Author: Ivan Rodriguez
 
-/*
- * discover_assets.js — Skill Card Asset Discoverer
- *
- * JavaScript port of discover_assets.py for the builder's in-JVM skill-script
- * sandbox. It emits the same bounded, redacted signal summary the Python
- * version prints: skill frontmatter, repo-root signals, URL / agent /
- * credential / MCP / constraint scans, the docs index and capped excerpts.
- *
- * How to call: put a JSON manifest on stdin and stage every file it names as
- * an input file for this run. The manifest shape is
- *   { "target": "/abs/path/to/target-skill",
- *     "repo_root": "/abs/path/to/repo",
- *     "helper_dir": "/abs/path/to/skill-card-generator",   // optional
- *     "git": { "describe": "...", "last_commit_sha": "...",
- *              "last_commit_date": "...", "remote_url": "..." },
- *     "files": [ { "path": "SKILL.md", "scope": "skill" },
- *                { "path": "docs/index.md", "scope": "repo" } ] }
- * where "path" is relative to target for scope skill and to repo_root for
- * scope repo. File contents are never in the manifest; each one is fetched by
- * basename from what the caller staged. helper_dir names the skill this script
- * came from — its references/ holds the style guide and the card template —
- * and defaults to target.
- *
- * Listing the target tree, walking up to the repo root and running git are the
- * CALLER's job: a sandboxed script sees no directory it was not handed and runs
- * no commands. Everything else, including the redaction, the budgeting and the
- * printed layout, is the Python's, unchanged.
- */
+// A sandboxed script sees no directory it was not handed and runs no commands:
+// listing, the repo-root walk and git are the caller's job, everything arrives
+// through the stdin manifest.
 
 // ─── Constants ────────────────────────────────────────────────────────────
 

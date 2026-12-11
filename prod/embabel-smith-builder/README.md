@@ -11,7 +11,7 @@ agents-pack; both are scored on the same eval tasks and only the better one is p
 [The two candidates](#the-two-candidates). Generation is
 technique-selectable (single-shot by default, Embabel's NL compiler on request) and both techniques
 emit the same agent-spec format, so every later stage is identical whichever one is used. Exposes a
-picocli `smith build` CLI.
+picocli `embabel-smith build` CLI.
 
 Non-launcher packages are plain classes (no Spring) so the studio product (change 05) can reuse
 the `BuilderService` and the pipeline stages directly. The product extracts proven POC logic
@@ -22,7 +22,7 @@ generation and its with/without-skill eval) and never depends on a `poc-*` artif
 ## Usage
 
 ```
-smith build ("<description>" | --docs <path>) --out <source-uri>
+embabel-smith build ("<description>" | --docs <path>) --out <source-uri>
                             [--extract] [--target <agent-spec|skill>]
                             [--technique <single-shot|embabel>]
                             [--flow <java|pack|agentic|harness>]
@@ -68,7 +68,7 @@ blocked build prints the stage and the reasons it stopped to stdout and exits **
 Example:
 
 ```
-smith build "explain how a coffee machine works" --out folder:./agent-specs
+embabel-smith build "explain how a coffee machine works" --out folder:./agent-specs
 ```
 
 ### Model endpoint (env-driven)
@@ -113,7 +113,7 @@ stops the build names itself in the report and publishes nothing.
    to validate the skill against.
 4. **Run both arms** (`EvalRunner`). Every scenario runs twice through the builder's model layer: once
    with the skill in the system prompt, once without it (the baseline). That is the whole difference
-   between them on an ordinary build. With `smith.builder.skill-scripts.enabled` on — off by default —
+   between them on an ordinary build. With `embabel-smith.builder.skill-scripts.enabled` on — off by default —
    the with-skill arm is additionally offered a tool per script the skill carries, which the baseline
    arm is not, so a lift measured with the switch on is not comparable with one measured with it off.
 5. **Grade and compare** (`SkillGrader`, `Benchmark`). An LLM judge grades each answer against that
@@ -146,7 +146,7 @@ A skill is a description that improves a general agent's handling of a process (
 +25% to +58% pass-rate lifts); it does not itself execute one.
 
 ```
-smith build "receive chilled goods into the cold store and reject a temperature breach" \
+embabel-smith build "receive chilled goods into the cold store and reject a temperature breach" \
             --target skill --out folder:./skills
 ```
 
@@ -304,7 +304,7 @@ The target is a `folder:` or `git:` source URI (same grammar as the runtime's so
   `SKILL.md` and the `evals.json` it was validated against; all carry the `lifecycle.yml` sidecar. A
   same-named artifact already in the folder is a collision unless `--overwrite` replaces it.
 - **`git:<url>[@ref]`** — the source is cloned into a scratch work tree, the artifact is written as
-  a subdirectory named after it, and committed (author `Smith Builder`). `--push` pushes
+  a subdirectory named after it, and committed (author `Embabel Smith Builder`). `--push` pushes
   to the remote; without it the commit stays local. A same-named artifact already in the repository
   is a collision unless `--overwrite` replaces it. Re-publishing an unchanged artifact stages
   nothing and skips the commit (the push still delivers the existing commit).

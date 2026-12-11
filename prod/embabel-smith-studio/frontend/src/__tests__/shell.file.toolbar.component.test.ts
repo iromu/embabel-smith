@@ -1,16 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-/**
- * The header's file toolbar, mounted as the shell mounts it.
- *
- * What is being pinned is the contract the four actions have with the user and with the backend: the
- * four affordances exist by name and sit in the header; the two that need a pack are disabled and
- * say why when nothing is loaded; the import is gated behind its preview — picking a folder only
- * opens it, nothing is stored until Import is pressed, and a folder with no agent specs is stopped
- * at the gate before any request; and each action says what the backend actually did — a partial
- * import as a partial import, a rejection with the backend's own reason.
- */
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

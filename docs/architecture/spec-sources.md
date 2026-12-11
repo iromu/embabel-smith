@@ -1,7 +1,7 @@
 # Spec sources
 
 A **spec source** is where agent specs are read from and written to. Reads live in
-`prod/embabel-smith-specsource` (`com.embabel.smith.specsource`); writes live in the builder's `publish/`
+`prod/embabel-smith-specsource` (`org.iromu.embabel.smith.specsource`); writes live in the builder's `publish/`
 package. What a source resolves is an agent spec — format in [`spec-format.md`](spec-format.md); consumers in
 [`runtime.md`](runtime.md) and [`builder.md`](builder.md).
 
@@ -21,7 +21,7 @@ package. What a source resolves is an agent spec — format in [`spec-format.md`
 ## Discovery
 
 A folder source scans immediate subdirectories and treats a directory as a pack when it has a `manifest.yml`
-*and* it validates. Discovery reuses `smith-common`'s validator rather than re-implementing a check, so the two
+*and* it validates. Discovery reuses `embabel-smith-common`'s validator rather than re-implementing a check, so the two
 cannot disagree.
 
 - Deeper nesting is a future concern, not a v1 feature.
@@ -39,7 +39,7 @@ credential configuration.
   hang waiting for a password prompt.
 - The read path clones with `clone -- <url>` and discovers the default branch afterwards via `symbolic-ref`; an
   explicit `-b` appears only on the publishing path.
-- The cache lives at `~/.smith/spec-sources/<uri-hash>` — one subdirectory per source, keyed by a SHA-256 of the
+- The cache lives at `~/.embabel-smith/spec-sources/<uri-hash>` — one subdirectory per source, keyed by a SHA-256 of the
   URI, so two repositories cannot collide. Re-resolving is `fetch` + `checkout`; a cache directory with no
   `.git` is treated as corrupt and replaced by a fresh clone.
 - **A pinned commit SHA is immutable; a pinned branch or tag is not.** Each resolve runs `fetch --all --prune`,
@@ -83,7 +83,7 @@ build, not chosen.
 | Target grammar | the same `folder:` / `git:` grammar as reads | one grammar for the whole system |
 | Name collision | a CLI publish is refused unless `--overwrite` is passed; the improvement loop passes it, so its destination directory is replaced | a silent overwrite of someone else's pack is the worst default, and the flag is a human being asked to confirm a replacement — an ask the loop cannot answer for |
 | Git publish | **commit, never push** by default; `--push` is opt-in | pushing is a shared-state action needing credentials and intent |
-| Commit message | `smith: publish <unit> (baseline <score>)` | the baseline the improvement loop later compares against is in history |
+| Commit message | `embabel-smith: publish <unit> (baseline <score>)` | the baseline the improvement loop later compares against is in history |
 | Reported location | `folder:` → the directory it wrote; `git:` → `git:<repo>#<unit>` | a location must still be true when read. The git publisher clones into a temporary working tree and `close()` deletes it, so a path inside that tree names nothing; the repository and the unit's path within it is where the artifact lives |
 
 Implementation: `publish/FolderPublisher`, `publish/GitPublisher`, `publish/PublishTarget`, with

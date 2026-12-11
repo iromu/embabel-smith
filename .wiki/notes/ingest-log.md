@@ -3,7 +3,7 @@ title: "Wiki ingest log"
 type: "note"
 status: "active"
 language: "default"
-updated_at: "2026-12-09"
+updated_at: "2026-12-11"
 ---
 
 # Wiki ingest log
@@ -14,6 +14,77 @@ still lands somewhere; shorthand mentions the sweep could not match (`docs/05`, 
 numbering of the day they were written. They record what each ingest pass covered, what it refused to
 believe, and why it did or did not move `last_commit`. They are not current state — for that read
 [[what-is-embabel-smith]] and the pages it links.
+
+<!-- Full ingest 2026-12-11 (the iteration-6 whole-corpus pass; the saved checkpoint `316d464` is
+off-lineage — it sits on `poc/iteration-5_backup`, not an ancestor of HEAD — so the drift was
+verified as a tree-diff over the whole corpus rather than an incremental log). Two facts shaped it:
+the package rename (`com.embabel.smith` → `org.iromu.embabel.smith`, landed as `57f95804`) had
+already been reconciled in the pages' source paths and inline citations by `244cd244`, and a
+mechanical audit confirmed every page's `source_paths` resolve at HEAD — the few remaining inline
+hits were abbreviated paths or immutable dated entries in this log. What was owed was content
+coverage, and that is where the pass went.
+
+Five pages were corrected for iteration-6 facts before the overview work: [[a2a-endpoint]] (the
+README joined the sources; the agent-source default is `folder:./agent-specs`, resolving only from a
+repo-root CWD), [[a2ui-surface]] (the same default correction, the `A2uiTheme`/`SmithPalette`
+paragraph, the sources), [[embabel-smith-runtime]] (the `BridgeState` compact-constructor invariant,
+the `JsonlTraceStore` null-record refusal and `TraceRecorder`'s positive excerpt limit, the two new
+test names), [[agent-spec-model]] (the `AgentSpecWriterGoldenTest` byte-for-byte contract), and
+[[cli-surface]] (the module README as a source and cited).
+
+Three overview pages carried the gate drift. [[containers]] went from two images to three: the
+Dockerfile's third target (`a2ui`), the compose file's fifth service (the same port-table shape,
+18029 for the surface), the smoke script's re-anchored probe cites, and the CI leg rewritten —
+docker.yml is manual-only (`workflow_dispatch`), its publish job is gated on a push event the
+dispatch-only trigger never produces, and the a2ui target still sits outside the workflow.
+[[native-binary]] lost its PR-trigger story: binary.yml is manual-only with the same comment, the
+compiler cap is `-J-Xmx14g`, the native-profile cites moved to `pom.xml:137-160` and `:50-53`, and
+the `make native` cite to `Makefile:120-121`. [[build-tooling]] gained the targets that had arrived
+without it — `exports`, `run-tui` and `run-cli` (with the per-command JEP 472 flag, not a global
+`JDK_JAVA_OPTIONS`) — the fourth workflow named for what it is (wiki-pages.yml, not docker.yml),
+dependabot and its one gap (runtime-tui is in the reactor, `prod/pom.xml:41`, but missing from the
+directory list), the three ArchUnit invariant tests and the golden-fixture test, and the compose
+stack's five services; its binary.yml and docker.yml paragraphs were rewritten to the dispatch-only
+truth.
+
+One page was added: [[tui-surface]], the Tamboui 0.7.0 terminal surface — the fourth sibling over
+the engine, no web layer and no port, the console refusal before Spring starts, the four screens,
+the single-threaded daemon run executor with its null planner, the source-wide tier default, the
+shared trace default and the console-free logback. Its facts were gathered from the module at HEAD —
+the README as the map, the eight main classes and five test classes read directly — after an earlier
+delegated fact sheet proved unreliable on one point, naming the test-pinned `folder:../../agent-specs`
+as the committed default where the file says `folder:./agent-specs`; every number and default on the
+page was re-verified against the tree before it was written.
+
+Link integrity was checked corpus-wide: the only broken links are dated entries in this log that name
+pre-rename page shapes — they are evidence about the past and stay as written. The checkpoint
+advances to `57f95804` (HEAD, `poc/iteration-6`). -->
+
+<!-- Drift sweep 2026-12-10 (the runtime-a2a module split, staged and uncommitted at HEAD `36cdd8e`):
+the runtime stopped hosting the served surface and became the engine alone — the six
+`org.iromu.embabel.smith.a2a` classes, the a2a/webmvc/servlet starters, the launcher, the native profile and
+the A2A/platform ITs moved out to a new sibling `prod/embabel-smith-runtime-a2a`, whose launcher
+`SmithA2aApplication` sets `embabel-smith.a2a.enabled` as it sets servlet mode; the studio lost
+`embabel-agent-starter-a2a` and the webmvc starter from its classpath when their declarations moved
+out of the runtime, shed `NoA2aEndpointIT` and `A2aEndpointWhenEnabledIT` in the same pass, and
+answers no `/api/v1` path either — those routes had arrived transitively via the runtime's webmvc
+starter. The
+runtime module keeps no `<build>`, no profile, no exec jar and no launcher; `ResolvedToolGroupsIT`
+stays in it at test scope with the coding addon, and `CodingToolGroupsOnThisBootIT` moved to
+runtime-a2a with the served boot. Pages rewritten: [[a2a-endpoint]] (module identity, the Makefile's
+install target, the webmvc dependency and `PlatformEndpointsIT` all re-attributed), [[smith-runtime]]
+(intro, launcher, config-file and A2A sections), [[smith-studio-web]], [[native-binary]] (the opt-in is
+the surface module's now; the CI leg packages `:embabel-smith-runtime-a2a`; the traced hints count
+follows the dead `SmithRuntimeApplication` entry's removal), [[run-bounds-and-posture]] (the shutdown
+keys live in the surface's own `application.yml`; the stale `application.yml` line citations dropped),
+[[coding-tool-addon]], [[model-calls-go-through-ai]], [[skill-output-target]], [[trust-tiers]],
+[[skill-scripts-graaljs]], and this index's §6. The docs half landed in the same working tree:
+`docs/architecture/{modules,runtime,containers}.md`, both evidence pages, the three READMEs,
+`docker/README.md`, `docs/guide/{operate-the-studio,run-a-pack}.md`, the Makefile's `run-a2a`,
+`docker/Dockerfile` and `.github/workflows/binary.yml`. The dated entries below that recall
+`SmithRuntimeApplication` or the studio serving `/a2a` were left as written — they are evidence about
+the past, not drift. `last_commit` deliberately NOT advanced: the split is staged, not committed, so
+the checkpoint stays at `316d464` until it lands. -->
 
 <!-- Verification pass 2026-12-09 (second, same day; two commits since the Full pass above):
 `6ea1c75` — the physical Test→IT split, 76 test files renamed onto failsafe's `*IT`, the live group
@@ -165,7 +236,7 @@ overrides) as system properties, reads no arguments, and boots a servlet host th
 the builder's `cli/SkillRunCommand` and its `smith build`/`blueprint`/`skill-run` are untouched.
 `prod/embabel-smith-a2a-starter` is deleted — its classes (`RunBackedA2ARequestHandler`,
 `SourceDerivedAgentCardHandler`, `SpecSourceSkills`, `A2aConfiguration`, `SmithA2aAutoConfiguration`,
-`SmithA2aEnvironmentPostProcessor`) now live in package `com.embabel.smith.a2a` inside the runtime, which
+`SmithA2aEnvironmentPostProcessor`) now live in package `org.iromu.embabel.smith.a2a` inside the runtime, which
 declares `embabel-agent-starter-a2a`; the studio keeps A2A through its runtime dependency, gated on the
 flag (`NoA2aEndpointIT` + `A2aEndpointWhenEnabledIT` both under `prod/embabel-smith-studio/src/test`,
 present). The flag is a system property because Spring Boot's AOT pass decides `@ConditionalOnProperty`
@@ -277,7 +348,7 @@ this is a whole-tree pass, not a delta. GitHub Pages re-publish remains OWED: it
 
 <!-- Targeted ingest 2026-11-25 (the A2A rename, two commits, superseding the note below): `58f9075`
 renamed `prod/embabel-smith-runtime-a2a` to `prod/embabel-smith-a2a-starter` — directory, artifactId and
-`com.embabel.smith.runtime.a2a` to `com.embabel.smith.a2a`, the FQCNs in `AutoConfiguration.imports` and
+`org.iromu.embabel.smith.runtime.a2a` to `org.iromu.embabel.smith.a2a`, the FQCNs in `AutoConfiguration.imports` and
 `spring.factories` moved with them — and deleted `prod/embabel-smith-a2a-launcher` outright, a starter
 that needs a launcher to be used having not finished its job. `2ad0962` is the docs pass that carries the
 settled wording (`docs/architecture/modules.md`, `docs/architecture/runtime.md`, the `runtime-a2a` spec), quoted rather

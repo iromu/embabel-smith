@@ -11,10 +11,14 @@ source_paths:
   - "checkstyle.xml"
   - "checkstyle-header.txt"
   - "checkstyle-suppressions.xml"
+  - "pmd-ruleset.xml"
   - "docker/docker-compose-infra.yml"
   - ".github/workflows/offline-verification.yml"
-  - ".github/workflows/native-image.yml"
+  - ".github/workflows/binary.yml"
+  - ".github/workflows/wiki-pages.yml"
+  - ".github/dependabot.yml"
   - "scripts/native.sh"
+  - "scripts/unused-exports.py"
   - "examples/parity-agentic.sh"
   - "docker/docker-compose.yml"
   - ".github/workflows/docker.yml"
@@ -24,7 +28,7 @@ source_paths:
   - "docs/guide/build-and-run-containers.md"
   - "scripts/lint-comments.py"
   - "prod/embabel-smith-studio/frontend/scripts/e2e-journey.mjs"
-updated_at: "2026-12-09"
+updated_at: "2026-12-11"
 ---
 
 # Build and contribution tooling
@@ -43,29 +47,41 @@ with the same Maven version.
 | `test` | `$(MVN) $(POC_FLAG) verify` — surefire `*Test` units plus failsafe `*IT` integration tests, live group excluded, **after sourcing the model-endpoint env** |
 | `test-live` | `$(MVN) $(POC_FLAG) -Plive verify` — the only opt-in to the `@Tag("live")` group; the profile clears the exclusion and selects the group together |
 | `test-module` | `$(MVN) $(POC_FLAG) verify -pl $(MODULE) -am` |
+| `test-frontend` | runs the studio's Vitest suite — `node_modules/vitest/vitest.mjs run` through the node frontend-maven-plugin installs (PATH node as fallback); binds no Maven phase, so `-DskipTests` cannot slip it into an image build, and never touches `package-lock.json` |
+| `coverage` | `$(MVN) $(POC_FLAG) -Pcoverage verify` — JaCoCo reports per module under `target/site/jacoco`; the opt-in `coverage` profile is a sibling of `poc` and `live`, and no floor is enforced yet |
+| `mutation` | `$(MVN) -pl embabel-smith-common,prod/embabel-smith-specsource test-compile org.pitest:pitest-maven:mutationCoverage` — PIT over the logic-dense core |
+| `bugs` | `$(MVN) compile spotbugs:check` — SpotBugs over the default reactor, gated at High priority; existing Medium findings are measured, not gated |
+| `dead` | `$(MVN) pmd:pmd` — PMD unused-code scan over the default reactor, report-only; no compile step (PMD reads sources), reports under each module's `target/pmd.xml` |
+| `exports` | `python3 scripts/unused-exports.py` — names the public product types no other source file references and no framework reaches; report-only and heuristic, like `dead`: a hit is a candidate to inspect, not a gate |
 | `lint` | `$(MVN) $(POC_FLAG) checkstyle:check`, then `python3 scripts/lint-comments.py` — SpringChecks plus the comment-hygiene gate |
 | `checkstyle` | `$(MVN) $(POC_FLAG) checkstyle:check` — the pure style check; `lint` is no longer its alias |
 | `checkstyle-module` | `$(MVN) $(POC_FLAG) checkstyle:check -pl $(MODULE)` |
 | `module` | `$(MVN) $(POC_FLAG) $(GOAL) -pl $(MODULE) -am -DskipTests` |
-| `run-a2a` | installs the runtime (`$(MVN) -q install -DskipTests -pl prod/embabel-smith-runtime -am`), then `SMITH_AGENT_SOURCE=… SMITH_TRUST_TIER=… SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl prod/embabel-smith-runtime spring-boot:run` — the runtime serves the A2A surface; **the only target that serves a fixed product port** (18090 by default, unauthenticated; see [[a2a-endpoint]]) |
-| `native` | `$(MVN) package -Pnative -DskipTests -pl :embabel-smith-builder -am` — the builder's `smith` binary; needs a GraalVM JDK with `native-image` on `PATH` ([[native-binary]]) |
+| `run-a2a` | installs the served surface (`$(MVN) -q install -DskipTests -pl prod/embabel-smith-runtime-a2a -am`), then `EMBABEL_SMITH_AGENT_SOURCE=… EMBABEL_SMITH_TRUST_TIER=… SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl prod/embabel-smith-runtime-a2a spring-boot:run` — runtime-a2a serves the A2A surface over the engine it runs in-process; **the only target that serves a fixed product port** (18090 by default, unauthenticated; see [[a2a-endpoint]]) |
+| `run-tui` | installs the TUI surface (`$(MVN) -q install -DskipTests -pl prod/embabel-smith-runtime-tui -am`), then `java --enable-native-access=ALL-UNNAMED -jar prod/embabel-smith-runtime-tui/target/embabel-smith-runtime-tui-*-exec.jar` — the terminal-UI surface ([[tui-surface]]); `EMBABEL_SMITH_TUI_SOURCE` and `EMBABEL_SMITH_TUI_TRUST_TIER` pass through |
+| `run-cli` | the same shape over `prod/embabel-smith-runtime-cli` — the Spring Shell REPL ([[cli-surface]]); `EMBABEL_SMITH_CLI_SOURCE` and `EMBABEL_SMITH_CLI_TRUST_TIER` pass through |
+| `native` | `$(MVN) package -Pnative -DskipTests -pl :embabel-smith-builder -am` — the builder's `embabel-smith` binary; needs a GraalVM JDK with `native-image` on `PATH` ([[native-binary]]) |
 | `install` / `clean` | `$(MVN) $(POC_FLAG) install -DskipTests` / `$(MVN) $(POC_FLAG) clean` |
 | `setup` | `./setup.sh` |
 
-Six targets run no Maven at all: `docker-build`, `docker-smoke`, `docker-demo` and `docker-clean` drive
+Seven targets run no Maven at all: `docker-build`, `docker-smoke`, `docker-demo` and `docker-clean` drive
 `docker/Dockerfile`, `docker/docker-compose.yml` and `docker/smoke.sh`
-([`docs/guide/build-and-run-containers.md`](../../docs/guide/build-and-run-containers.md)), and two
-drive the studio's frontend under headless Chrome — `layout-check` through
+([`docs/guide/build-and-run-containers.md`](../../docs/guide/build-and-run-containers.md)); `exports`
+is the Python scan above; and two drive the studio's frontend under headless Chrome — `layout-check` through
 `prod/embabel-smith-studio/frontend/scripts/layout-contract.mjs`, and `e2e` through the sibling
 `scripts/e2e-journey.mjs`, a fixture-backed click-through journey with no Spring process, no database
 and no model endpoint. Chrome is not provisioned in CI, so both are make targets rather than
 workflows. Neither leaves a port open afterwards: `layout-check` starts the Vite dev server only when
-nothing is listening on `BASE` and stops only the one it started (`Makefile:114-132`), while the
+nothing is listening on `BASE` and stops only the one it started (`Makefile:161-179`), while the
 journey owns its fixture backend and headless Chrome as children and kills them by recorded pid
-(`Makefile:138-139`).
+(`Makefile:181-186`).
 
-`run-a2a` and `native` are the two Maven-running targets that leave `$(POC_FLAG)` off: both name one module
-outright rather than a slice of the reactor, so there is nothing for the profile flag to add.
+`run-a2a`, `run-tui`, `run-cli` and `native` are the Maven-running targets that leave `$(POC_FLAG)` off: each
+names one module outright rather than a slice of the reactor, so there is nothing for the profile flag to
+add. Both terminal surfaces also ride `--enable-native-access=ALL-UNNAMED` on their `java` lines, because
+JLine's FFM terminal provider draws the JEP 472 warning on JDK 25 without it — per-command, not via a
+global `JDK_JAVA_OPTIONS`, which would add a "Picked up" note to every java and Maven call
+(`Makefile:108-110`).
 
 `$(POC_FLAG)` is what makes the POC reactor reachable from a target instead of by accident: it expands
 to `-Ppoc` when you set `POC=1`, and also when `MODULE` names a `poc/...` path, so
@@ -76,7 +92,7 @@ the POCs are simply not in the run.
 
 **The `test` target is the reason to use the Makefile.** It sources `$HOME/.config/env/llm.env` and
 exports the model variables — `OPENAI_CUSTOM_BASE_URL`, `_API_KEY`, `_MODELS`, `OPENAI_API_KEY`,
-`ANTHROPIC_API_KEY` and `EMBABEL_MODELS_DEFAULT_LLM` — before running Maven (`Makefile:23`, repeated
+`ANTHROPIC_API_KEY` and `EMBABEL_MODELS_DEFAULT_LLM` — before running Maven (`Makefile:30`, repeated
 verbatim in `test-live` and `test-module`) ([[model-endpoint]]). That is the difference between the endpoint-gated tests actually
 running and silently skipping — which is exactly what happens when you launch from an IDE that did not
 inherit the shell environment. `make test` and `make test-module MODULE=poc/poc-1-no-code-runtime` are
@@ -84,11 +100,11 @@ the reliable paths.
 
 ## CI calls the Makefile, not Maven
 
-`.github/workflows/offline-verification.yml` fires on a push to `main` and on every pull request. Its
-first step is a pin check rather than a build: it extracts `<java.version>` from `pom.xml` and fails
-unless it equals the workflow's `JAVA_VERSION` (`21`, matching `pom.xml:25`), so a Java bump that
-forgot the workflow fails visibly instead of building against a different JDK. Then
-`actions/setup-java` (temurin, with the Maven cache) and three steps — `make build`, `make test`,
+`.github/workflows/offline-verification.yml` fires on a push to `main`, on every pull request, and on
+manual dispatch. Its first step is a pin check rather than a build: it extracts `<java.version>` from
+`pom.xml` and fails unless it equals the workflow's `JAVA_VERSION` (`21`, matching `pom.xml:25`), so a
+Java bump that forgot the workflow fails visibly instead of building against a different JDK. Then
+`actions/setup-java` (temurin, with the Maven cache) and four steps — `make build`, `make test`, `make test-frontend`,
 `make lint`. Nothing else: the workflow deliberately calls the Makefile so a red run reproduces with
 the command a developer runs.
 
@@ -96,7 +112,7 @@ The workflow's scope is stated in the file itself, not in a comment a reader has
 header (`offline-verification.yml:3-4`) says the run is model-free because the root POM excludes the live
 group by default (`test.excludedGroups`) rather than through an environment variable, and that the `poc`
 profile is not built here — `poc/` is frozen evidence, not a gate. The `on:` block below it is bare
-(`:5-8`): push to `main` and every pull request, no path filter. So what a green run does **not** cover is
+(`:5-9`): push to `main`, every pull request, and manual dispatch, no path filter. So what a green run does **not** cover is
 checkable from the file: the **default reactor only** (`poc/` sits behind the `poc` profile and is not
 built); **no model endpoint and no secrets** — on a runner the env file `make test` sources does not exist,
 so nothing is exported, and the live group stays excluded through the root POM's `test.excludedGroups`
@@ -105,47 +121,66 @@ only they exercise; **nothing is published or deployed**; and **no coverage thre
 workflow contains no step that would do either. See [[getting-started]] for the offline/endpoint-gated
 split this encodes.
 
-A second workflow, `.github/workflows/native-image.yml`, compiles the builder into a native binary on
-every PR that could plausibly change it and smoke-tests the result — again through `make native`, never
-a hand-written `mvn` line, so a red run reproduces with a command a developer can type. It is triggered
-by pull request and manual dispatch only (no push trigger), and unlike the offline workflow it is
-triggered by *paths*: a PR touching no Java, no `pom.xml`, no resources and no `Makefile` does not pay
-for a native compile. What its green does and does not prove is on [[native-binary]].
+A second workflow, `.github/workflows/binary.yml`, compiles the builder into a native binary and
+smoke-tests the result — again through `make native`, never a hand-written `mvn` line, so a red run
+reproduces with a command a developer can type. It is manual-only now: its one trigger is
+`workflow_dispatch`, the file's comment saying the PR trigger and its path filters return when the
+iteration is ready. What its green does and does not prove is on [[native-binary]].
 
-A third workflow, `.github/workflows/docker.yml`, builds both images, proves each one is usable, and scans
-them. Only its smoke step runs a repo script directly — `bash docker/smoke.sh` (`.github/workflows/docker.yml:136`);
-the image builds go through `docker/build-push-action@v6` with `target: studio` and `target: runner`
-(`:96`, `:114`), plus `docker/metadata-action` for the tags and `gha` cache scopes. A raw `docker build`
-appears only in the Makefile's `docker-build` target (`Makefile:81-82`) and in `docker/README.md`. The
-workflow's header is explicit that it re-runs no part of the suite the other two already gate, makes no
-model call, and publishes nothing on a pull request. Locally the same script backs `make docker-smoke`, so
-a local pass and a CI pass mean one thing; `docs/guide/build-and-run-containers.md` is the task-shaped
-version, and [[containers]] is the page for the images themselves.
+A third workflow, `.github/workflows/docker.yml`, builds the studio and runner images, proves each one is
+usable, and scans them. Only its smoke step runs a repo script directly — `bash docker/smoke.sh`
+(`.github/workflows/docker.yml:131`); the image builds go through `docker/build-push-action@v6` with
+`target: studio` and `target: runner` (`:91`, `:109`), plus `docker/metadata-action` for the tags and
+`gha` cache scopes. A raw `docker build` appears only in the Makefile's `docker-build` target
+(`Makefile:128-129`) and in `docker/README.md`. Like binary.yml it is manual-only — one
+`workflow_dispatch` trigger (`:4-6`) — and its publish job is gated on `github.event_name == 'push'`
+(`:167`), so a dispatched run proves images and publishes nothing. The workflow's header says it is
+images-only — the reactor is gated by offline-verification.yml, the builder binary by binary.yml — and
+its smoke makes no model call. Locally the same script backs `make docker-smoke`, so a local pass and a
+CI pass mean one thing; `docs/guide/build-and-run-containers.md` is the task-shaped version, and
+[[containers]] is the page for the images themselves.
+
+A fourth workflow, `.github/workflows/wiki-pages.yml`, is the one that is not about the code: it deploys
+the `.wiki` corpus to GitHub Pages on a push to `main` touching `.wiki/**`, plus manual dispatch, and its
+own comment records the prerequisite — the repo's Pages publishing source must be set to "GitHub
+Actions", not a branch.
+
+Off the workflow list, two more pieces of machinery keep the product honest. `.github/dependabot.yml`
+opens weekly maven and npm minor/patch PRs, listing every pom of the default reactor so a version added
+anywhere is caught — with one gap: `prod/embabel-smith-runtime-tui` is in the reactor
+(`prod/pom.xml:41`) but missing from the directory list. And the suite carries its own invariant tests
+inside `make test`: three ArchUnit rules — the runtime never depends on the compilation API, the
+builder's core never depends on a feature package, and the skillevaluator's lower layers never depend on
+its validator layer — beside `AgentSpecWriterGoldenTest`, which pins the spec writer's YAML output
+byte-for-byte against frozen fixtures ([[agent-spec-model]]).
 
 **What is newer than the rest of this page.** CI went from three workflows to four —
-`.github/workflows/docker.yml` is the addition — and the Makefile gained `docker-build`, `docker-smoke`,
-`docker-demo`, `docker-clean`, `layout-check` and `e2e`. `lint` gained a second command:
+`.github/workflows/wiki-pages.yml` is the addition — and the two product workflows went manual-only:
+`binary.yml` and `docker.yml` each carry a single `workflow_dispatch` trigger, "manual-only while the
+fixes are debugged" per their own comments. The Makefile gained `docker-build`, `docker-smoke`,
+`docker-demo`, `docker-clean`, `layout-check` and `e2e`, and later `exports`, `run-tui` and `run-cli`.
+`lint` gained a second command:
 `scripts/lint-comments.py`, a comment-hygiene gate with three decidable rules — comment banners and
 comment blocks over 120 lines fail the build, a dangling one-word line is advisory only. And the
 in-JVM GraalJS engine moved out of the builder into the shared `prod/embabel-smith-skill-scripts`
 module (`prod/pom.xml:28`), which the builder and the runtime both depend on — the two siblings meet
 only through the engine, never through each other — and the root pom declares that artifact in its
-`dependencyManagement` (`pom.xml:261-267`). That seven-line insertion shifted every cite below it
-again: the checkstyle plugin now sits at `pom.xml:400-432` (`includeTestSourceDirectory` false at
-`:420`, phase `validate`
-at `:425`, goal `check` at `:428`) and `spring-javaformat-maven-plugin` at `:387-399` (phase
-`process-sources` at `:393`, goal `apply` at `:395`). `pom.xml:25` and the native-plugin cites at
-`:47-50` and `:81-104` are unchanged.
+`dependencyManagement` (`pom.xml:327-333`). That seven-line insertion shifted every cite below it
+again: the checkstyle plugin now sits at `pom.xml:559-591` (`includeTestSourceDirectory` false at
+`:579`, phase `validate`
+at `:584`, goal `check` at `:587`) and `spring-javaformat-maven-plugin` at `:546-558` (phase
+`process-sources` at `:552`, goal `apply` at `:554`). `pom.xml:25` and the native-plugin cites at
+`:50-53` and `:133-160` are unchanged.
 
 ## The parity harness is the one instrument that is not CI
 
 `examples/parity-agentic.sh` builds the same blueprint inputs under different `--flow` arms and prints
 the columns a verdict is read from. Nothing invokes it automatically: `git grep -n parity-agentic HEAD
 -- Makefile .github` returns nothing, so it is neither a CI step nor a `make` target. The arm is
-`SMITH_PARITY_FLOW` — `agentic` by default, `harness` the alternative, anything else a usage error that
+`EMBABEL_SMITH_PARITY_FLOW` — `agentic` by default, `harness` the alternative, anything else a usage error that
 exits 2 before anything is resolved or spent (`examples/parity-agentic.sh:106-126`). Its header gives
 the reason it is a script rather than a test: it spends model calls on purpose, which is a decision a
-human makes about whether an answer is worth paying for. What the arms concluded is on [[smith-builder]].
+human makes about whether an answer is worth paying for. What the arms concluded is on [[embabel-smith-builder]].
 
 **The columns need reading before they are believed**, and the script's own header carries that
 reasoning because two of the four were misread once (`examples/parity-agentic.sh:45-62,205-216`):
@@ -220,15 +255,15 @@ install fails because `core.hooksPath` is set, it unsets it and retries.)
 
 The checkstyle plugin is bound to Maven's **`validate` phase** and `<inherited>true</inherited>`, so
 **every module build runs it** — a style violation fails the build before compilation
-(`pom.xml:400-432`; phase `:425`, goal `check` `:428`). Two details that trip people up:
+(`pom.xml:559-591`; phase `:584`, goal `check` `:587`). Two details that trip people up:
 
-- `includeTestSourceDirectory` is **false** (`pom.xml:420`) — tests are not style-checked, main sources are.
+- `includeTestSourceDirectory` is **false** (`pom.xml:579`) — tests are not style-checked, main sources are.
 - The plugin is configured at plugin level, not just in an execution, specifically so the bare
   `mvn checkstyle:check` CLI goal uses the project config instead of the plugin's `sun_checks.xml`
   default.
 
 A sibling binding in the same block is easy to miss: `spring-javaformat-maven-plugin` is bound to
-**`process-sources`** with the **`apply`** goal (`pom.xml:387-399`; phase `:393`, goal `:395`). Any
+**`process-sources`** with the **`apply`** goal (`pom.xml:546-558`; phase `:552`, goal `:554`). Any
 invocation that walks the lifecycle — `make build`, `make test`, `make install` — therefore
 **rewrites source formatting in
 place** before compiling, without reporting that it did. The checks alone do not: `make lint` runs a
@@ -254,9 +289,10 @@ end of the outer type, unused imports removed. Expect any new file to be held to
 ## Development infrastructure
 
 `docker/docker-compose-infra.yml` is the development compose file: a `postgres:16` for the studio
-([[smith-studio-storage]]) on host port **5433** with a named volume and a `pg_isready` healthcheck.
+([[embabel-smith-studio-storage]]) on host port **5433** with a named volume and a `pg_isready` healthcheck.
 Its header comment and its `environment:` block agree on `embabel_smith`. The second file,
-`docker/docker-compose.yml`, is the service stack the container leg runs — the studio and the runtime as
-services, plus the `demo` profile
-`make docker-demo` brings up — and it is where port **18090** gets published for the runtime
+`docker/docker-compose.yml`, is the service stack the container leg runs — the studio, the runtime and
+the a2ui surface as services, a `demo` profile one-shot that `make docker-demo` brings up, and a
+`storage` profile that raises postgres — and it is where port **18090** gets published for the runtime
+and **18029** for the a2ui surface
 (`docs/architecture/containers.md`, `docs/guide/build-and-run-containers.md`).

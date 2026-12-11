@@ -11,9 +11,9 @@ import { describe, expect, it } from 'vitest'
 
 import type { ComposeAgentsPack } from '../compose/model'
 import { agentsPackToGraph } from '../workspace/graph'
-import type { SmithEdge, SmithNode } from '../workspace/model'
+import type { EmbabelSmithEdge, EmbabelSmithNode } from '../workspace/model'
 
-type Graph = { nodes: SmithNode[]; edges: SmithEdge[] }
+type Graph = { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] }
 
 /** A two-agent pack: survey maps the repo, change patches it. RepoMap is the type they hand off. */
 function agentsPack(): ComposeAgentsPack {
@@ -57,7 +57,7 @@ function agentsPack(): ComposeAgentsPack {
   }
 }
 
-function nodeOf(g: Graph, id: string): SmithNode {
+function nodeOf(g: Graph, id: string): EmbabelSmithNode {
   const found = g.nodes.find((n) => n.id === id)
   if (!found) throw new Error(`no node ${id}; graph has ${g.nodes.map((n) => n.id).join(', ')}`)
   return found

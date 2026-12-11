@@ -534,12 +534,6 @@ watch(selected, (node) => {
   if (node) panel.value = 'step'
 })
 
-/**
- * The canvas is the surface rather than a strip in a page of cards, so it only leaves the window on
- * request. Maximising hands it the viewport; the pane's own layout underneath never changes, so
- * restoring returns the flow to the region it came from. The maximise/refit mechanism is shared
- * with the process workspace (useCanvasMaximise).
- */
 const { viewport, zoomIn, zoomOut } = useVueFlow()
 const { maximised, refit, setMaximised } = useCanvasMaximise()
 
@@ -589,13 +583,6 @@ const groundStyle = computed(() => {
  */
 const LEGEND = [{ label: 'Domain type', kind: 'type', color: 'var(--t-any)' }]
 
-/**
- * Dropping a pack's JSON onto the canvas loads it through {@link packToNodes}, the same reader the
- * generated flow goes through, so a dropped pack and a generated one arrive laid out by one set of
- * rules. The drop point is resolved and unused: a pack carries its own graph rather than one node to
- * place. A file that is not pack JSON is refused here rather than thrown — the canvas keeps what it
- * had and says why in its own words.
- */
 const dropError = ref<string | null>(null)
 
 function onCanvasDrop(at: { x: number; y: number }, event: DragEvent): void {

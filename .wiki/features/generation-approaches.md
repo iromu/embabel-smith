@@ -6,13 +6,13 @@ language: "default"
 source_paths:
   - "poc/poc-24-generation-approaches/README.md"
   - "poc/poc-24-generation-approaches/results/comparison.md"
-  - "poc/poc-24-generation-approaches/src/main/java/com/embabel/smith/gencmp/GenerationComparisonApp.java"
-  - "poc/poc-24-generation-approaches/src/main/java/com/embabel/smith/gencmp/SingleShotGenerator.java"
-  - "poc/poc-24-generation-approaches/src/main/java/com/embabel/smith/gencmp/EmbabelGenerator.java"
-  - "poc/poc-24-generation-approaches/src/main/java/com/embabel/smith/gencmp/CompilationResultToAgentSpec.java"
-  - "poc/poc-24-generation-approaches/src/main/java/com/embabel/smith/gencmp/ProcessValidator.java"
-  - "poc/poc-24-generation-approaches/src/main/java/com/embabel/smith/gencmp/ComparisonReport.java"
-  - "poc/poc-24-generation-approaches/src/main/java/com/embabel/smith/gencmp/OpenAiLlmCaller.java"
+  - "poc/poc-24-generation-approaches/src/main/java/org/iromu/embabel/smith/gencmp/GenerationComparisonApp.java"
+  - "poc/poc-24-generation-approaches/src/main/java/org/iromu/embabel/smith/gencmp/SingleShotGenerator.java"
+  - "poc/poc-24-generation-approaches/src/main/java/org/iromu/embabel/smith/gencmp/EmbabelGenerator.java"
+  - "poc/poc-24-generation-approaches/src/main/java/org/iromu/embabel/smith/gencmp/CompilationResultToAgentSpec.java"
+  - "poc/poc-24-generation-approaches/src/main/java/org/iromu/embabel/smith/gencmp/ProcessValidator.java"
+  - "poc/poc-24-generation-approaches/src/main/java/org/iromu/embabel/smith/gencmp/ComparisonReport.java"
+  - "poc/poc-24-generation-approaches/src/main/java/org/iromu/embabel/smith/gencmp/OpenAiLlmCaller.java"
   - "examples/blueprints"
   - "prod/embabel-smith-builder/src/main/resources/prompts/process_to_flow.jinja"
   - "prod/embabel-smith-builder/src/main/resources/specs/builder-spec-one-shot/steps/draftAgentSpec.yml"
@@ -95,7 +95,7 @@ mvn -pl poc/poc-24-generation-approaches spring-boot:run \
   -Dspring-boot.run.arguments="--cmp.examples=/abs/path/examples/blueprints --cmp.blueprints=Aurora,Sentinel,TradingAgents --cmp.modes=flat,multi"
 ```
 
-**Endpoint-gated** via `smith-common`'s `ModelEndpointConfig.configError()`, which checks
+**Endpoint-gated** via `embabel-smith-common`'s `ModelEndpointConfig.configError()`, which checks
 `OPENAI_CUSTOM_BASE_URL` / `_API_KEY` / `_MODELS` only; `EMBABEL_MODELS_DEFAULT_LLM` is read but not
 gated ([[model-endpoint]]). `OpenAiLlmCaller` uses `max_tokens` 12000, temperature 0.2, 300 s timeout
 (`:30-32,55-56,67`). Offline tests cover `SingleShotGenerator` and `ProcessValidator` only —
@@ -106,8 +106,8 @@ gated ([[model-endpoint]]). `OpenAiLlmCaller` uses `max_tokens` 12000, temperatu
 stage — the builder generates both shapes from one description, scores them on the same eval tasks,
 and recommends one ([[two-candidate-build]]).
 
-A third variant now ships in the builder rather than in this POC: `smith build --flow pack` issues the same
+A third variant now ships in the builder rather than in this POC: `embabel-smith build --flow pack` issues the same
 one-call, whole-spec-JSON job from a prompt that lives in the builder's own pack, under
 `prod/embabel-smith-builder/src/main/resources/specs/` rather than in the `prompts/` directory beside it,
 which puts a validator tool loop around the single
-call this table's `single-shot` row makes ([[smith-builder]]).
+call this table's `single-shot` row makes ([[embabel-smith-builder]]).

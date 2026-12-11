@@ -625,7 +625,7 @@
                 </span>
               </div>
               <div v-if="skills.length === 0" class="note">
-                No published skills to list. Set SMITH_STUDIO_SKILLS_DIR to a directory of published
+                No published skills to list. Set EMBABEL_SMITH_STUDIO_SKILLS_DIR to a directory of published
                 skills.
               </div>
             </div>
@@ -921,7 +921,7 @@
         <div class="section-label q-mt-md">Skills</div>
         <div data-test="pw-skills">
           <div v-if="skills.length === 0" class="text-grey-6 text-caption">
-            No published skills to list. Set SMITH_STUDIO_SKILLS_DIR to a directory of published
+            No published skills to list. Set EMBABEL_SMITH_STUDIO_SKILLS_DIR to a directory of published
             skills.
           </div>
           <div
@@ -1093,12 +1093,6 @@ function doZoomOut(): void {
   void zoomOut()
 }
 
-/**
- * The pane's supporting inputs arrive over the canvas instead of stacked above it, so reaching a field
- * never moves the flow. One panel is open at a time, and the canvas keeps its rect underneath either
- * way. The toggle mechanism is shared with the compose pane (useSurfacePanels); which panels float
- * here is this pane's own list.
- */
 const { panel, openPanel } = useSurfacePanels()
 const surfacePanels = [
   { key: 'blueprint', label: 'Blueprint', icon: 'description' },
@@ -1121,12 +1115,7 @@ function setShellOpen(open: boolean): void {
   shellOpen.value = open
 }
 
-/**
- * The shell closes only on an Escape whose focus sits on its own root, so opening a panel moves focus
- * there. Without this nothing in the pane is ever the shell, and Escape would keep meaning "close the
- * inspector" even with no inspector open. `preventScroll` because a tall pane must not jump when its
- * panel opens.
- */
+// The shell closes only on an Escape whose focus sits on its own root, so opening a panel moves focus there.
 const shell = ref<{ $el: HTMLElement } | null>(null)
 
 watch(shellOpen, (open) => {
@@ -1154,12 +1143,6 @@ const sourceLocation = computed(() =>
 )
 const discoveredCount = computed(() => Object.keys(discovered.value?.docs ?? {}).length)
 
-/**
- * Maximising hands the canvas the whole window. The pane keeps its layout underneath, so restoring
- * returns the flow to the region it came from. The maximise/refit mechanism is shared with the
- * compose pane (useCanvasMaximise) — the re-frame waits two animation frames for the observer that
- * notices the box change.
- */
 const { maximised, refit: refitAfterResize, setMaximised } = useCanvasMaximise()
 
 // A dragged window fires a resize per frame; one fit when the drag settles beats an animation per frame.
@@ -1188,12 +1171,6 @@ function onEscape(e: KeyboardEvent): void {
   setMaximised(false)
 }
 
-/**
- * Re-runs the layered layout over the drawn flow, cutting the crossings that hand-dragging and
- * simulation leave behind, then frames the result. The framing is what reads the canvas: fit-to-view
- * measures the flow against the box it is shown in, so a flow the user zoomed out on is re-fitted to
- * what they can see rather than stretched across it.
- */
 function doRearrange(): void {
   const positions = layoutFlow(nodes.value, edges.value)
   nodes.value = nodes.value.map((n: any) => ({ ...n, position: positions[n.id] ?? n.position }))
@@ -1606,14 +1583,7 @@ async function doDownload(name: string) {
   }
 }
 
-/**
- * Dropping a document onto the canvas fills the blueprint path rather than inventing a second load
- * route: the browser hands over only a file's name, and this workspace loads from a server path, so
- * what lands in the field is the name the Load-docs stage would otherwise have been typed. The drop
- * point is resolved by the shared composable and unused here — a path names nothing to place on the
- * graph. The notice dismisses itself because it confirms an input that is already showing its new
- * value; leaving it up would be a second statement of the same fact.
- */
+// A browser drop exposes only the file's name — that is what the blueprint path field receives.
 const BLUEPRINT_DOC = /\.(md|markdown|txt|json|ya?ml)$/i
 const dropNote = ref<string | null>(null)
 let dropNoteTimer: ReturnType<typeof setTimeout> | undefined

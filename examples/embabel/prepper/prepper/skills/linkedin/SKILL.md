@@ -18,7 +18,7 @@ page the way a browser would and reports what the page itself carries.
 ## What this skill needs from the host
 
 - A script engine that executes the script —
-  `smith.tools.scripts.engine=process` is the selection that runs scripts as a
+  `embabel-smith.tools.scripts.engine=process` is the selection that runs scripts as a
   spawned `node`. The in-JVM GraalJS engine denies network, so the script
   refuses there with a named reason.
 - Network access from the host the script runs in.

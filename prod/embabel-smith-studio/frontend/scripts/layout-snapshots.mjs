@@ -1,20 +1,5 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
-//
-// Geometry snapshot regression for the studio shell.
-//
-// jsdom cannot take a geometry snapshot (getBoundingClientRect returns zeros there), and a screenshot
-// diff would fail on font rendering, sub-pixel text and the graph's own node positions. What is
-// worth pinning is the chrome's boxes: the header, the status bar, the rail and its buttons, the
-// panel, the canvas surface and the HUD that floats over it. Those are sized by CSS rules, so a
-// change to a rule moves a number here and names the selector that moved.
-//
-// Baselines live in __baseline__/<viewport>/<route>.json as { selector: [x, y, w, h] } — boxes
-// rounded to whole pixels, viewport-relative. `--update` rewrites them (that is how a deliberate
-// layout change is landed); without it the script compares and exits non-zero on any delta, listing
-// per-selector deltas rather than a single pass/fail.
-//
-// Read-only against the dev server: nothing here starts, restarts or kills it.
 
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'

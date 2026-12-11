@@ -12,9 +12,9 @@ import { describe, expect, it } from 'vitest'
 import { isValidConnection } from '../compose/model'
 import type { ComposePack } from '../compose/model'
 import { packToGraph } from '../workspace/graph'
-import type { SmithEdge, SmithNode } from '../workspace/model'
+import type { EmbabelSmithEdge, EmbabelSmithNode } from '../workspace/model'
 
-type Graph = { nodes: SmithNode[]; edges: SmithEdge[] }
+type Graph = { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] }
 
 /** A three-step pack: one step reads, one turns the read into a draft, one writes the goal type. */
 function pack(): ComposePack {
@@ -89,7 +89,7 @@ function packWithSkills(): ComposePack {
   }
 }
 
-function nodeOf(g: Graph, id: string): SmithNode {
+function nodeOf(g: Graph, id: string): EmbabelSmithNode {
   const found = g.nodes.find((n) => n.id === id)
   if (!found) throw new Error(`no node ${id}; graph has ${g.nodes.map((n) => n.id).join(', ')}`)
   return found

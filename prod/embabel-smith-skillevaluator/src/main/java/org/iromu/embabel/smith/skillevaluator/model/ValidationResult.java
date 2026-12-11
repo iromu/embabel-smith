@@ -12,16 +12,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Aggregates validation outcomes from one validator.
- * <p>
- * Port of the Python {@code ValidationResult}: structured findings plus the legacy
- * error/warning/message string lists that reporters consume, the severity-tallied
- * {@link ValidationSummary}, and metadata channels for incomplete external scans and
- * severity-independent gate failures.
- *
- * @author Ivan Rodriguez
- */
 public final class ValidationResult {
 
 	private String validatorName = "";
@@ -190,14 +180,6 @@ public final class ValidationResult {
 		}
 	}
 
-	/**
-	 * Legacy calling convention: {@code addFinding("CVE", Severity.HIGH, msg)}.
-	 * @param tag the finding tag, upper-cased into the {@code [TAG-SEVERITY]} prefix
-	 * @param severity the severity deciding error versus warning
-	 * @param message the human-readable finding text
-	 * @param failOnMedium treat {@link Severity#MEDIUM} findings as errors
-	 * @param failOnLow treat {@link Severity#LOW} findings as errors
-	 */
 	public void addFinding(String tag, Severity severity, String message, boolean failOnMedium, boolean failOnLow) {
 		String formatted = "[" + tag + "-" + severity.name().toUpperCase() + "] " + message;
 		if (severity.isError(failOnMedium, failOnLow)) {
@@ -266,12 +248,6 @@ public final class ValidationResult {
 		}
 	}
 
-	/**
-	 * Record that an external scanner did not produce complete trustworthy results.
-	 * Partial findings remain available; reporters distinguish these via the canonical
-	 * {@code incomplete} status.
-	 * @param toolName the scanner whose evidence is incomplete; recorded once
-	 */
 	public void markScanIncomplete(String toolName) {
 		List<String> scans = new ArrayList<>(getIncompleteScans());
 		if (!scans.contains(toolName)) {
@@ -388,12 +364,6 @@ public final class ValidationResult {
 		this.summary.setWarnings(this.summary.getWarnings() + other.summary.getWarnings());
 	}
 
-	/**
-	 * Carry a passing sub-result's nonblocking findings into this one, naming the member.
-	 * @param other the passing sub-result whose findings and warnings are carried over
-	 * @param prefix member name prefixed to locations and recorded as
-	 * {@code collection_skill}
-	 */
 	public void mergeAdvisoriesWithPrefix(ValidationResult other, String prefix) {
 		for (Finding finding : other.findings) {
 			this.findings.add(finding.withPrefix(prefix, Map.of("collection_skill", prefix)));

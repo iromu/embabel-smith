@@ -1,36 +1,39 @@
 ---
-title: "The smith-common data model"
+title: "The embabel-smith-common data model"
 type: "entity"
 status: "active"
 language: "default"
 source_paths:
-  - "smith-common/src/main/java/com/embabel/smith/common/model/AgentSpec.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/model/AgentsPack.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/model/AgentsPackManifest.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/io/AgentSpecReader.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/io/AgentSpecWriter.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/io/SpecFolders.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/io/AgentsPackReader.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/io/AgentsPackWriter.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/validation/AgentsPackValidator.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/validation/AgentSpecValidator.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/validation/ValidationIssue.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/validation/ValidationResult.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/model/ActionStepSpec.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/model/GoalStepSpec.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/samples/SampleAgentSpecs.java"
-updated_at: "2026-12-09"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/AgentSpec.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/AgentsPack.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/AgentsPackManifest.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/io/AgentSpecReader.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/io/AgentSpecWriter.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/io/SpecFolders.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/io/AgentsPackReader.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/io/AgentsPackWriter.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentsPackValidator.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentSpecValidator.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/ValidationIssue.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/ValidationResult.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/ActionStepSpec.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/GoalStepSpec.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/samples/SampleAgentSpecs.java"
+  - "embabel-smith-common/src/test/java/org/iromu/embabel/smith/common/io/AgentSpecWriterGoldenTest.java"
+  - "embabel-smith-common/src/test/resources/golden/full/manifest.yml"
+  - "embabel-smith-common/src/test/resources/golden/minimal/manifest.yml"
+updated_at: "2026-12-11"
 ---
 
-# The smith-common data model
+# The embabel-smith-common data model
 
-`smith-common` is the **format owner** (design D3). It holds the agent spec data model, the YAML
+`embabel-smith-common` is the **format owner** (design D3). It holds the agent spec data model, the YAML
 I/O, and validation — and it is **framework-free** (no Embabel or Spring imports), so it is fully
 offline-testable. Both the builder (producer) and the runtime (consumer) depend on it, so the
 format has exactly one owner and both sides are checked against the same schema. The on-disk shape
 is documented in [[agent-spec-format]].
 
-## The model records (`com.embabel.smith.common.model`)
+## The model records (`org.iromu.embabel.smith.common.model`)
 
 All are Java `record`s annotated for Jackson YAML (de)serialization:
 
@@ -59,7 +62,7 @@ All are Java `record`s annotated for Jackson YAML (de)serialization:
 A compact constructor in each record normalizes null lists to empty immutable lists, so downstream
 code never sees null collections.
 
-## YAML I/O (`com.embabel.smith.common.io`)
+## YAML I/O (`org.iromu.embabel.smith.common.io`)
 
 - **`AgentSpecReader.read(Path)`** — reads `manifest.yml`, `goal.yml`, the optional `a2ui.yml`,
   every `steps/*.yml`, and every `types/*.yml` into a `AgentSpec`. Non-YAML files (e.g. the
@@ -70,7 +73,10 @@ code never sees null collections.
   **idempotent**: before writing it clears stale files from `steps/` and `types/`,
   so re-writing the same directory never leaves a leftover file (this fixed a `FileAlreadyExists`
   on `types/.gitkeep` across re-writes). If `types/` is empty it still creates the directory with a
-  `.gitkeep` so the layout is complete.
+  `.gitkeep` so the layout is complete. The writer's own output is a pinned contract:
+  `AgentSpecWriterGoldenTest` compares its bytes against the `golden/full` and `golden/minimal`
+  fixtures under the test resources, so any drift in quoting, key order, inclusion policy or layout
+  fails the build.
 - **`Yaml.mapper()`** — the single shared `ObjectMapper` (Jackson YAML). Configured to **omit null
   fields on write** and to **tolerate unknown fields on read**, so the reader can also ingest
   richer Embabel-emitted step files that carry extra fields the pure model doesn't retain.
@@ -78,7 +84,7 @@ code never sees null collections.
   `specs/builder-single-spec`) into a listable `Path`, which is what `AgentSpecReader.read(Path)`
   needs: the class directory itself when classes are exploded, a cached temporary copy when they sit
   inside a jar. A native image cannot list a classpath directory, so there the lookup falls back to a
-  directory named by `smith.specs.dir` / `SMITH_SPECS_DIR` and then to the `specs/` folder beside the
+  directory named by `embabel-smith.specs.dir` / `EMBABEL_SMITH_SPECS_DIR` and then to the `specs/` folder beside the
   running program — in that order, so a run that can list its own classpath never consults either.
   `AgentSpecReader.readResource(String)` is the reader's use of it.
 
@@ -122,7 +128,7 @@ never surface, which is why they sit on the format side.
 
 ## Canonical samples (`SampleAgentSpecs`)
 
-`SampleAgentSpecs` is part of the shared contract, used by `smith-common`'s own tests and by the
+`SampleAgentSpecs` is part of the shared contract, used by `embabel-smith-common`'s own tests and by the
 POCs as well-formed fixtures, so every module is checked against the same sample:
 
 - `explainer()` — the two-step spec:
@@ -132,4 +138,4 @@ POCs as well-formed fixtures, so every module is checked against the same sample
   `types/` round-trip.
 
 The round-trip guarantee (write then read back losslessly) is covered by
-`smith-common/src/test/java/com/embabel/smith/common/io/AgentSpecRoundTripTest.java`.
+`embabel-smith-common/src/test/java/org/iromu/embabel/smith/common/io/AgentSpecRoundTripTest.java`.

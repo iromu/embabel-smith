@@ -6,7 +6,7 @@ declaration is not a step kind, and it does not ride the goal file: a submission
 presentation never enters the planner's search space, produces no type, and never participates in
 connectivity.
 
-`smith-common` owns the declaration: `Presentation` is the record, `AgentSpec` carries it as an optional
+`embabel-smith-common` owns the declaration: `Presentation` is the record, `AgentSpec` carries it as an optional
 component read from the pack's `a2ui.yml`, and `AgentSpecValidator` refuses what the system does not
 implement. The set of flows is fixed by the system — a pack names one and never defines one — and a pack
 that declares none is valid: the surface renders it through its own default, the `detail` flow,

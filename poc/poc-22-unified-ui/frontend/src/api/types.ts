@@ -1,7 +1,7 @@
 /**
  * The TypeScript side of the TypeScript ↔ backend DTO contract for the unified builder (POC 22).
  *
- * Each interface mirrors a `com.embabel.smith.unified.dto` record field-for-field, so a backend
+ * Each interface mirrors a `org.iromu.embabel.smith.unified.dto` record field-for-field, so a backend
  * field rename is caught by `vue-tsc --noEmit` (and the client tests) rather than at runtime. The
  * canvas-specific types (`SpecInfo`, `Edge`) live in `canvas/model.ts` and are re-exported here so
  * the whole contract is importable from one place.

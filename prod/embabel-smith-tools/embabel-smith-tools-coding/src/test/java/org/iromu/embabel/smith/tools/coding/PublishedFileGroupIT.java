@@ -1,0 +1,116 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package org.iromu.embabel.smith.tools.coding;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import com.embabel.agent.api.tool.Tool;
+import com.embabel.agent.core.ToolGroup;
+import com.embabel.agent.tools.file.FileReadLog;
+import com.embabel.agent.tools.file.PatternSearch;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * The surface under test is the writable one, which is what
+ * {@code embabel-smith.tools.coding.writes} is for.
+ *
+ * @author Ivan Rodriguez
+ */
+@SpringBootTest(properties = { "spring.main.web-application-type=none", "embabel-smith.tools.coding.writes=true" })
+class PublishedFileGroupIT {
+
+	private static final Path ROOT = ToolCalls.root("embabel-smith-tools-file-group-");
+
+	@Autowired
+	private ToolGroup fileGroup;
+
+	@Autowired
+	private CodingFileTools fileTools;
+
+	@DynamicPropertySource
+	static void runRoot(DynamicPropertyRegistry registry) {
+		registry.add("embabel-smith.tools.coding.root", ROOT::toString);
+	}
+
+	@Test
+	@DisplayName("the group answers the role a step declares")
+	void groupResolvesUnderTheFileRole() {
+		assertThat(this.fileGroup.getMetadata().getRole()).isEqualTo(CodingToolGroups.FILE_ROLE);
+		assertThat(this.fileGroup.getMetadata().getDescription()).isNotBlank();
+	}
+
+	@Test
+	@DisplayName("read, write and edit tools are all listed")
+	void groupListsReadWriteAndEditTools() {
+		List<String> offered = ToolCalls.names(this.fileGroup);
+		assertThat(offered).contains("readFile", "listFiles", "findFiles", "findPatternInProject");
+		assertThat(offered).contains("writeFile", "createFile", "appendFile", "delete");
+		assertThat(offered).contains(TargetedEditTool.EDIT_FILE);
+	}
+
+	@Test
+	@DisplayName("the offered tools are the three instances' offered methods, deduplicated")
+	void offeredToolsComeFromThePlatformInstances() {
+		assertThat(this.fileTools.readTools().getClass().getSimpleName()).isEqualTo("DefaultFileReadTools");
+		assertThat(this.fileTools.writeTools().getClass().getSimpleName()).isEqualTo("DefaultFileTools");
+		assertThat(this.fileTools.searchTools().getClass().getSimpleName()).isEqualTo("LocalDirectory");
+		List<String> upstream = offeredByAllThreeInstances();
+		assertThat(ToolCalls.names(this.fileGroup)).isSubsetOf(upstream).doesNotHaveDuplicates();
+	}
+
+	@Test
+	@DisplayName("path matching is offered, by the platform's own matcher")
+	void pathPatternMatchingIsPresent() {
+		assertThat(ToolCalls.parameters(this.fileGroup, "findFiles")).contains("glob");
+		assertThat(ToolCalls.parameters(this.fileGroup, "findPatternInProject")).contains("pattern");
+	}
+
+	@Test
+	@DisplayName("matchesGlob exists upstream but is not offered")
+	void globPredicateIsNotOffered() throws NoSuchMethodException {
+		// The control: the method really exists on the published instance, so the
+		// absence below is a fact about what is offered, not about the name being wrong.
+		PatternSearch.class.getMethod("matchesGlob", String.class, String.class);
+		assertThat(ToolCalls.names(this.fileGroup)).doesNotContain("matchesGlob");
+	}
+
+	@Test
+	@DisplayName("upstream's editFile is offered by the instance and replaced exactly once")
+	void upstreamEditIsSupersededOnce() {
+		assertThat(Tool.fromInstance(this.fileTools.writeTools()))
+			.anyMatch((tool) -> tool.getDefinition().getName().equals(TargetedEditTool.EDIT_FILE));
+		assertThat(ToolCalls.names(this.fileGroup)).filteredOn(TargetedEditTool.EDIT_FILE::equals).hasSize(1);
+	}
+
+	@Test
+	@DisplayName("a read through the group is recorded on the instance that did it")
+	void readsAreRecorded() throws Exception {
+		Files.writeString(ROOT.resolve("notes.txt"), "recorded");
+		assertThat(ToolCalls.call(ToolCalls.tool(this.fileGroup, "readFile"), "path", "notes.txt"))
+			.contains("recorded");
+		assertThat(((FileReadLog) this.fileTools.readTools()).getPathsRead()).contains("notes.txt");
+	}
+
+	private List<String> offeredByAllThreeInstances() {
+		return java.util.stream.Stream
+			.of(Tool.fromInstance(this.fileTools.readTools()), Tool.fromInstance(this.fileTools.writeTools()),
+					Tool.fromInstance(this.fileTools.searchTools()))
+			.flatMap(List::stream)
+			.map((tool) -> tool.getDefinition().getName())
+			.toList();
+	}
+
+}

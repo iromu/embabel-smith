@@ -26,16 +26,6 @@ import org.iromu.embabel.smith.skillevaluator.model.Finding;
 import org.iromu.embabel.smith.skillevaluator.model.SuccessDetail;
 import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 
-/**
- * Ports of the cases from {@code tests/validators/test_version.py}: strict semver
- * acceptance, the untrusted/unbounded rejections, and previous-version bump enforcement.
- *
- * <p>
- * The Python suite exercises the {@code SKILLEVALUATOR_PREVIOUS_VERSION} fallback with
- * {@code monkeypatch.setenv}. A JVM test cannot change its own environment, so the same
- * contract is covered through the constructor injection seam (explicit value wins,
- * {@code null} falls back to {@link VersionValidator#PREVIOUS_VERSION_ENV}).
- */
 class VersionValidatorTest {
 
 	@TempDir

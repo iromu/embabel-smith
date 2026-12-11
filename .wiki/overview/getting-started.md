@@ -38,7 +38,7 @@ mvn -q verify
 ```
 
 Builds every module in the **default reactor** and runs every **offline** test — that is
-`smith-common` and `prod/`; the POCs sit behind a profile, so add `POC=1` / `-Ppoc` to build them.
+`embabel-smith-common` and `prod/`; the POCs sit behind a profile, so add `POC=1` / `-Ppoc` to build them.
 This needs no model endpoint and no network beyond Maven's first-time dependency fetch (Embabel comes
 from `repo.embabel.com`, declared in the parent `pom.xml`). A green `mvn -q verify` is the local
 baseline: it proves the format round-trips, validation, the builder's validate/write steps, eval
@@ -48,16 +48,16 @@ the trust-tier allowlist all behave.
 The root `Makefile` exists so nobody invents their own `mvn` invocation — see [[build-tooling]]. Its
 `build` target is `compile -DskipTests`, so it is **not** a substitute for `verify`; the targets worth
 knowing are `test`, `test-module`, `lint`, and `module`. **CI runs those targets, not `verify`** —
-`.github/workflows/offline-verification.yml` runs `make build`, `make test` and `make lint`, which
+`.github/workflows/offline-verification.yml` runs `make build`, `make test`, `make test-frontend` and `make lint`, which
 differ from the bare command in that they interpolate `$(POC_FLAG)` and, for `test`, source
 `~/.config/env/llm.env` first. One more target is worth knowing before you go looking for it:
-`make native` builds the builder's native `smith` binary into
-`prod/embabel-smith-builder/target/smith` (`Makefile:73-74`), and needs a GraalVM JDK with
+`make native` builds the builder's native `embabel-smith` binary into
+`prod/embabel-smith-builder/target/embabel-smith` (`Makefile:103-104`), and needs a GraalVM JDK with
 `native-image` on `PATH` — `scripts/native.sh` is the sdkman variant, which prefers the **25.0.2** patch
 CI pins and warns when it falls back to a rolling candidate. The same build puts a `specs/` folder beside
 the binary, at `prod/embabel-smith-builder/target/specs`: an image carries its resources as a flat named
 set with no directory entries, so a pack flow reads that folder from disk rather than from inside the
-image, and a `smith` with nothing beside it refuses on its first pack flow. What that
+image, and a `embabel-smith` with nothing beside it refuses on its first pack flow. What that
 binary is for is on [[native-binary]]. The README names no target but `make build`, `make test` and
 `make help`, so `native` is a fact about the `Makefile`, not about the README.
 
@@ -136,7 +136,7 @@ output if the built draft fails validation (design D5 — an invalid spec is nev
    makes them behave that way is in `docs/architecture/modules.md`.
 2. `docs/architecture/spec-format.md` — the on-disk contract. See [[agent-spec-format]].
 3. `agent-specs/explainer/` — the concrete sample pack (manifest, goal, two steps, one type).
-4. `poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/SpecRunner.java` — the
+4. `poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/SpecRunner.java` — the
    keystone run path. See [[runtime-run]].
 
 ## One safe first change

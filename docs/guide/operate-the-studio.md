@@ -49,10 +49,10 @@ port 8080 serves a stale prebuilt bundle.
 | 18080 | the hot-reload flow's app port; the dev server's `/api` proxy follows its own `SERVER_PORT`, defaulting to 8080 |
 | 5173 | the Vite dev server |
 | 5433 | the development Postgres's host port |
-| 18090 | the A2A surface, when the studio is started with `SMITH_A2A_ENABLED=true` |
 
-The studio serves the A2A surface only when a run sets that flag — its own `application.yml` states
-nothing about it, and a library must not open a port on a host that did not ask.
+The studio serves no A2A surface. That hosting lives in `embabel-smith-runtime-a2a`, the dedicated
+surface module — `make run-a2a` serves it on 18090 — and the studio keeps only its own `/api`
+handlers.
 
 ## The development Postgres
 
@@ -65,7 +65,7 @@ itself; without it, Boot comes up with storage unbound. Start it by hand the sam
 docker compose -f docker/docker-compose-infra.yml up -d
 ```
 
-It serves `postgres:16` as `smith-studio-postgres` on host port 5433 (container port 5432, so it
+It serves `postgres:16` as `embabel-smith-studio-postgres` on host port 5433 (container port 5432, so it
 coexists with a Postgres on the conventional one), user, password and database all `embabel_smith`, on
 the named volume `studio-pgdata`. Data survives `docker compose down`; `down -v` removes it.
 
@@ -101,9 +101,9 @@ curl -s -X PUT http://localhost:8080/api/storage-settings \
   -d '{"url":"jdbc:postgresql://localhost:5433/embabel_smith","user":"embabel_smith","password":"embabel_smith"}'
 ```
 
-`PUT` validates the connection and rebinds live. Settings persist in `~/.smith/studio/storage.json`
+`PUT` validates the connection and rebinds live. Settings persist in `~/.embabel-smith/studio/storage.json`
 (mode `0600`), because they configure the database and so cannot live in it. Startup resolution order is
-that document, then the `smith.studio.storage.url` property, then unbound. Trace backends are
+that document, then the `embabel-smith.studio.storage.url` property, then unbound. Trace backends are
 `jsonl` (default), `postgres-same` or `postgres-separate`.
 
 Unbound is a supported state: listing endpoints return empty and writes report storage not configured.
@@ -129,9 +129,9 @@ curl -s http://localhost:8080/api/models    # the names the model pickers offer
   or an empty host.
 - **The boot logs a Compose failure** — a container could not start (a taken port is the usual cause).
   Storage stays unbound and the studio stays usable.
-- **`/api/sources` answers `[]`** — set `SMITH_STUDIO_SOURCES` to a comma-separated list of
+- **`/api/sources` answers `[]`** — set `EMBABEL_SMITH_STUDIO_SOURCES` to a comma-separated list of
   `folder:<path>` / `git:<url>[@ref]` sources.
-- **The loop refuses to publish** — `smith.studio.improve-source` is empty with no sources configured.
+- **The loop refuses to publish** — `embabel-smith.studio.improve-source` is empty with no sources configured.
   Naming one is what the refusal asks for; the loop never defaults the destination to the temporary
   directory.
 - **`/scale` shows a disabled badge** — by design. What it displays is a benchmark, not a capability.

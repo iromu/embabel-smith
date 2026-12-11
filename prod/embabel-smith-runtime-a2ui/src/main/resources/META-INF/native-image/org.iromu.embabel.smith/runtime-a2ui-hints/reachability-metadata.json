@@ -1,0 +1,11 @@
+{
+	"comment": "One entry beyond what the runtime jar's own hints carry, for the gap this module's binary boot proved: the catalog's declaring pack is the only one carrying an `a2ui.yml`, and without the record's constructor registered the image fails to parse exactly that pack — the validator answers PARSE_ERROR, the folder source drops the pack with a warning no surface endpoint shows, and the binary serves the catalog minus one goal. The runtime jar's hints register every other embabel-smith-common model record; this is the one its own binary never had to parse.",
+	"reflection": [
+		{
+			"type": "org.iromu.embabel.smith.common.model.Presentation",
+			"allDeclaredConstructors": true,
+			"allDeclaredMethods": true,
+			"allDeclaredFields": true
+		}
+	]
+}

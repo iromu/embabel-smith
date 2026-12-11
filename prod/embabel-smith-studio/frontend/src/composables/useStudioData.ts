@@ -157,13 +157,6 @@ export async function loadRuns(spec: string): Promise<void> {
   }
 }
 
-/**
- * One real run: a queue item appears immediately, the response closes it. The backend does the
- * stepping, so the graph is driven by the step statuses it returns, never by a timer here.
- *
- * `entry` is the queue item the shell already put there — the item that was queued is the one the
- * response closes. Without one, this call owns its item.
- */
 export async function runGoal(args: {
   source: string
   goal: string

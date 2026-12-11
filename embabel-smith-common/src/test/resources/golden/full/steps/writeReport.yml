@@ -1,0 +1,12 @@
+---
+stepType: "action"
+name: "writeReport"
+description: "Write the report from the notes"
+inputTypeNames:
+- "IncidentNotes"
+outputTypeName: "GoldenReport"
+prompt: "Write the report from these notes:\n{{incidentNotes.content}}"
+pre: []
+post: []
+toolGroups: []
+references: []

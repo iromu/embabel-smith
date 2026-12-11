@@ -1,30 +1,8 @@
 name: Containers
 
-# Images only: the reactor is gated by offline-verification.yml, the builder binary by native-image.yml.
+# Images only: the reactor is gated by offline-verification.yml, the builder binary by binary.yml.
 on:
-  pull_request:
-    # Narrow on purpose: a PR that cannot change an image must not pay for two Maven builds.
-    paths:
-      - '.github/workflows/docker.yml'
-      - 'docker/**'
-      - '.dockerignore'
-      - '**/pom.xml'
-      - '**/*.java'
-      - '**/src/main/resources/**'
-      - 'prod/embabel-smith-studio/frontend/**'
-      - 'agent-specs/**'
-  push:
-    branches: [main]
-    tags: ['v*']
-    paths:
-      - '.github/workflows/docker.yml'
-      - 'docker/**'
-      - '.dockerignore'
-      - '**/pom.xml'
-      - '**/*.java'
-      - '**/src/main/resources/**'
-      - 'prod/embabel-smith-studio/frontend/**'
-      - 'agent-specs/**'
+  # Manual-only while the fixes are debugged; the PR/push triggers and their path filters return when the iteration is ready.
   workflow_dispatch:
 
 permissions:
@@ -43,25 +21,42 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # The build stage alone measures ~57 min cold (four native binaries plus the frontend);
+    # the runner build, smoke, scans and the mode=max cache export add the rest.
+    timeout-minutes: 120
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Add swap
         # Native analysis peaks past the runner's 16 GB; a cgroup OOM kill reads as a compiler crash.
         # Best-effort: a runner that forbids swapon should still get to try the build.
+        # The runner already swaps on /swapfile -- writing there dies with ETXTBSY -- so the
+        # extra 6G goes to /swapfile2; /proc/swaps records what the runner brought itself.
+        # fallocate fails on filesystems that do not support it, so dd is the fallback; the failure
+        # reason goes to the log so a run can be diagnosed instead of guessed at.
         run: |
-          if sudo fallocate -l 6G /swapfile \
-             && sudo chmod 600 /swapfile \
-             && sudo mkswap /swapfile \
-             && sudo swapon /swapfile; then
+          cat /proc/swaps
+          why=""
+          if ! out=$(sudo fallocate -l 6G /swapfile2 2>&1); then
+            ferr=$out
+            if ! out=$(sudo dd if=/dev/zero of=/swapfile2 bs=1M count=6144 status=none 2>&1); then
+              why="create: fallocate [$ferr] then dd [$out]"
+            fi
+          fi
+          if [ -z "$why" ]; then
+            if ! out=$( { sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2; } 2>&1 ); then
+              why="activate: ${out:-no output}"
+            fi
+          fi
+          if [ -z "$why" ]; then
             echo "swap: added 6G" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::warning::could not add swap -- the native compiles run on RAM alone"
+            echo "::warning::could not add swap ($why) -- the native compiles run on RAM alone"
             echo "swap: unavailable" >> "$GITHUB_STEP_SUMMARY"
           fi
+          df -h / | tail -1
           free -h
 
       - name: Set up Buildx
@@ -136,7 +131,7 @@ jobs:
         run: bash docker/smoke.sh
 
       - name: Scan the studio image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: embabel-smith-studio:ci
           format: table
@@ -145,7 +140,7 @@ jobs:
           exit-code: 0
 
       - name: Scan the runner image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: embabel-smith-runner:ci
           format: table
@@ -176,7 +171,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v3

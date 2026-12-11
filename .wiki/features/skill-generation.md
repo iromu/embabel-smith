@@ -5,18 +5,18 @@ status: "active"
 language: "default"
 source_paths:
   - "poc/poc-25-skill-generation/README.md"
-  - "poc/poc-25-skill-generation/src/main/java/com/embabel/smith/skillgen/SkillDecomposer.java"
-  - "poc/poc-25-skill-generation/src/main/java/com/embabel/smith/skillgen/SkillGenerator.java"
-  - "poc/poc-25-skill-generation/src/main/java/com/embabel/smith/skillgen/SkillMdValidator.java"
-  - "poc/poc-25-skill-generation/src/main/java/com/embabel/smith/skillgen/EvalSource.java"
-  - "poc/poc-25-skill-generation/src/main/java/com/embabel/smith/skillgen/EvalRunner.java"
-  - "poc/poc-25-skill-generation/src/main/java/com/embabel/smith/skillgen/SkillGrader.java"
-  - "poc/poc-25-skill-generation/src/main/java/com/embabel/smith/skillgen/Benchmark.java"
+  - "poc/poc-25-skill-generation/src/main/java/org/iromu/embabel/smith/skillgen/SkillDecomposer.java"
+  - "poc/poc-25-skill-generation/src/main/java/org/iromu/embabel/smith/skillgen/SkillGenerator.java"
+  - "poc/poc-25-skill-generation/src/main/java/org/iromu/embabel/smith/skillgen/SkillMdValidator.java"
+  - "poc/poc-25-skill-generation/src/main/java/org/iromu/embabel/smith/skillgen/EvalSource.java"
+  - "poc/poc-25-skill-generation/src/main/java/org/iromu/embabel/smith/skillgen/EvalRunner.java"
+  - "poc/poc-25-skill-generation/src/main/java/org/iromu/embabel/smith/skillgen/SkillGrader.java"
+  - "poc/poc-25-skill-generation/src/main/java/org/iromu/embabel/smith/skillgen/Benchmark.java"
   - "poc/poc-25-skill-generation/results"
   - "examples/blueprints"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/SkillBuilderService.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/cli/BuildCommand.java"
-  - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/skill/SkillBuilderServiceFromAgentsPackTest.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuilderService.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
+  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/SkillBuilderServiceFromAgentsPackTest.java"
   - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
   - "docs/architecture/skill-scripts.md"
   - "docs/architecture/builder.md"
@@ -70,7 +70,7 @@ settlement/learning). Across **27 measured skills** the mean lift was **+16.4%**
 
 Every number on this page is a **prompt-substitution** lift: the with-skill arm was the skill's text in
 the model's context and nothing else, which is what a build does by default. `prod/` now has an
-off-by-default switch, `smith.builder.skill-scripts.enabled`, that additionally offers the with-skill
+off-by-default switch, `embabel-smith.builder.skill-scripts.enabled`, that additionally offers the with-skill
 arm a tool per script the skill carries — so a lift measured with it on is measuring "a skill you can
 execute" against "no skill", and is **not** comparable with the figures here. See
 [[skill-scripts-graaljs]] for the engine and `docs/architecture/builder.md` for the switch's reach.
@@ -126,15 +126,15 @@ caller"), and `docs/evidence/backlog.md` carries that half as open.
   decomposition is pinned (temperature 0 / caching).
 - **A skill is a description, not an executable spec** — as measured here. It improves understanding and
   decisions, not execution. Execution came afterwards and off by default: `prod/` runs a skill's
-  `scripts/*.js` in-JVM under `smith.builder.skill-scripts.enabled` ([[skill-scripts-graaljs]]), and the
+  `scripts/*.js` in-JVM under `embabel-smith.builder.skill-scripts.enabled` ([[skill-scripts-graaljs]]), and the
   runtime offers the same shared engine over a pack's own skill folders under its own switch,
-  `smith.tools.scripts.engine=graaljs`; the one
+  `embabel-smith.tools.scripts.engine=graaljs`; the one
   scripted skill shipped inside the builder's own jar — `skills/skill-card-generator/`, ported off Python —
   carries three written to run under that engine and under Node alike ([[skill-script-javascript]]). No
   figure on this page was taken with the switch on.
 - **New direction:** this is outside the `docs/research/04-poc-run-results.md` C1–C18 claim set, not one
   of the original hypotheses.
-- **Productized 2026-11-14:** the builder emits a skill itself now — `smith build --target skill` —
+- **Productized 2026-11-14:** the builder emits a skill itself now — `embabel-smith build --target skill` —
   so this POC's mechanism is a shipped output target, not just a probe ([[skill-output-target]]).
 
 See [[what-the-pocs-prove]].

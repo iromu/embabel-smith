@@ -29,8 +29,7 @@ The reused library speaks 0.3: the served card reports `protocolVersion: 0.3.0`,
 rejected. Not work this repo can do.
 
 Check: `grep -rl '<artifactId>embabel-agent-starter-a2a</artifactId>' prod/*/pom.xml` returns
-`prod/embabel-smith-runtime/pom.xml`, which hosts the surface, and
-`prod/embabel-smith-studio/pom.xml`, which serves it only under `smith.a2a.enabled`;
+`prod/embabel-smith-runtime-a2a/pom.xml` alone — the module that hosts the surface;
 `grep -n 'protocol 1.0 is a non-goal' docs/architecture/runtime.md` finds the non-goal stated
 against the discovery-path deviation, where the deleted starter's table now lives.
 

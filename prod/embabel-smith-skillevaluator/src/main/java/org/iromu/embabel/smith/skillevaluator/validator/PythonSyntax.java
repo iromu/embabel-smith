@@ -9,19 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/**
- * Line/regex model of a Python source file — the deterministic stand-in for the
- * {@code ast} tree that upstream {@code validators/script_lint.py} walks.
- *
- * <p>
- * Re-implements three AST-derived lint rules (flat_script, deep_nesting, magic_numbers)
- * over per-line code text with comments and strings removed, plus indentation and bracket
- * state. Carries a syntax-error verdict (BOM, unterminated string, unclosed triple-quote,
- * unbalanced brackets) so {@code _lint_script} can skip unparseable files silently;
- * grammatically invalid but tokenizable code is linted rather than skipped.
- *
- * @author Ivan Rodriguez
- */
 final class PythonSyntax {
 
 	private static final Pattern FIRST_WORD = Pattern.compile("^([A-Za-z_][A-Za-z0-9_]*)");
@@ -106,11 +93,6 @@ final class PythonSyntax {
 		return new Model(lines, syntaxError != null, syntaxError);
 	}
 
-	/**
-	 * Split on the newline conventions Python accepts, dropping the final empty fragment.
-	 * @param content the raw file text
-	 * @return the physical lines, without their trailing newlines
-	 */
 	private static String[] splitPhysical(String content) {
 		String normalized = content.replace("\r\n", "\n").replace('\r', '\n');
 		if (normalized.endsWith("\n")) {
@@ -220,23 +202,10 @@ final class PythonSyntax {
 		return scan;
 	}
 
-	/**
-	 * True when the backslash at {@code position} is the line's last meaningful
-	 * character.
-	 * @param line the physical line
-	 * @param position the index of the backslash
-	 * @return {@code true} when only whitespace follows it
-	 */
 	private static boolean isTail(String line, int position) {
 		return line.substring(position + 1).isBlank();
 	}
 
-	/**
-	 * The triple-quote delimiter starting at {@code position}, or null.
-	 * @param line the physical line
-	 * @param position the index of the opening quote
-	 * @return the three-character delimiter, or {@code null} when fewer follow
-	 */
 	private static String tripleAt(String line, int position) {
 		char quote = line.charAt(position);
 		if (position + 2 < line.length() && line.charAt(position + 1) == quote && line.charAt(position + 2) == quote

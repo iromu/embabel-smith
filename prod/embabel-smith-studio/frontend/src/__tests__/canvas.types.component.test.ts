@@ -19,7 +19,7 @@ import * as api from '../api/client'
 import { forgetInstalledGraph, loadPackGraph } from '../workspace/graph'
 import { edges, nodes, state } from '../composables/useWorkspace'
 import type { ComposePack } from '../compose/model'
-import type { SmithEdge, SmithNode } from '../workspace/model'
+import type { EmbabelSmithEdge, EmbabelSmithNode } from '../workspace/model'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver and Vue Flow both need it to render.
 vi.stubGlobal(
@@ -59,8 +59,8 @@ const loadStoredPack = api.loadStoredPack as Mock
 const mounted: VueWrapper[] = []
 
 /** The demo graph as the workspace boots with, cloned by value so each test restores it cleanly. */
-const demoNodes = JSON.parse(JSON.stringify(nodes.value)) as SmithNode[]
-const demoEdges = JSON.parse(JSON.stringify(edges.value)) as SmithEdge[]
+const demoNodes = JSON.parse(JSON.stringify(nodes.value)) as EmbabelSmithNode[]
+const demoEdges = JSON.parse(JSON.stringify(edges.value)) as EmbabelSmithEdge[]
 
 /** The shell as the app runs it, with the demo graph the workspace boots with on the canvas. */
 async function mountShell() {

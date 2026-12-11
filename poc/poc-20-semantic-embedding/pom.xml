@@ -68,7 +68,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.1.0</version>
                 <configuration>
-                    <mainClass>com.embabel.smith.retrieval.embedding.EmbeddingRetrievalApp</mainClass>
+                    <mainClass>org.iromu.embabel.smith.retrieval.embedding.EmbeddingRetrievalApp</mainClass>
                 </configuration>
             </plugin>
         </plugins>

@@ -1,37 +1,20 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
- *
- * The workspace design system: the token set and the classes the flow canvas and the simplified
- * view render. This file is imported by global.css, which means an @import hoists everything here
- * above global.css's own rules — so anything that must outrank a global retune does not belong in
- * this file; it lives in shell.css, which main.ts loads last.
- *
- * It began as a port of the standalone prototype's stylesheet, which styled itself behind a
- * `.proto` scope. The app root carries the class `.frame` instead — the frame rules in shell.css
- * are prefixed with it, since the sheet already names its regions shell/rail/panel/surface and this
- * is the fixed full-window one. Everything else arrived
- * de-scoped onto `:root`, because a canvas pane adopts this sheet without the shell.
- *
- * Quasar's button chrome stays owned by global.css. Its `.q-btn--round { min-width/min-height:
- * 40px !important }` is what sizes the header's round buttons today, and the prototype's quieter
- * 28px `.hbtn` loses to an !important declaration regardless of sheet order.
- *
- * Nothing downstream hardcodes a colour; components read these.
  */
 
 :root {
-  /* surfaces — a deepened slate ramp, one step darker than the studio app so a canvas reads as a
-     workspace rather than as a page. NOTE for a later unification pass: the app's page background
-     still comes from $dark-page (#0f172a, via --app-bg → --q-dark-page), while --p-bg is the
-     canvas scale below. Both are exposed side by side rather than aliased, so the two scales can
-     be reconciled deliberately instead of silently diverging. quasar-variables.sass is untouched. */
-  --p-bg: #090d15;
-  --p-canvas: #0b111d;
-  --p-surface: #121a28;
-  --p-surface-2: #17202f;
-  --p-surface-3: #1d283a;
-  --p-surface-4: #243149;
+  /* surfaces — a deep-space navy/violet ramp, one step darker than the studio app so a canvas
+     reads as a workspace rather than as a page. The app's page background comes from $dark-page
+     (via --app-bg → --q-dark-page); --p-bg below is the canvas scale. Both are exposed side by
+     side rather than aliased, so the two scales can be reconciled deliberately instead of
+     silently diverging. */
+  --p-bg: #0a0e21;
+  --p-canvas: #0c1126;
+  --p-surface: #141a35;
+  --p-surface-2: #1a2140;
+  --p-surface-3: #20294c;
+  --p-surface-4: #273259;
   --p-line: rgba(255, 255, 255, 0.075);
   --p-line-2: rgba(255, 255, 255, 0.12);
   --p-line-3: rgba(255, 255, 255, 0.2);
@@ -43,8 +26,8 @@
   --p-ink-4: #4d5a70;
 
   /* action */
-  --p-accent: #5b8cff;
-  --p-accent-soft: rgba(91, 140, 255, 0.16);
+  --p-accent: #38BDF8;
+  --p-accent-soft: rgba(56, 189, 248, 0.16);
   --p-go: #2fd08a;
   --p-go-soft: rgba(47, 208, 138, 0.16);
   --p-warn: #f5a524;
@@ -251,7 +234,7 @@
 .chipset__add:hover {
   border-color: color-mix(in srgb, var(--p-accent) 60%, transparent);
   color: var(--p-ink-2);
-  background: rgba(91, 140, 255, 0.07);
+  background: color-mix(in srgb, var(--p-accent) 7%, transparent);
 }
 .chipset__add i { font-size: 13px; }
 
@@ -263,13 +246,13 @@
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(120% 80% at 50% -10%, rgba(91, 140, 255, 0.07), transparent 60%),
+    radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--p-accent) 7%, transparent), transparent 60%),
     radial-gradient(circle, rgba(255, 255, 255, 0.055) 1px, transparent 1.4px);
   background-size: 100% 100%, 28px 28px;
 }
 .studio-grid[data-grain='1'] {
   background:
-    radial-gradient(120% 80% at 50% -10%, rgba(91, 140, 255, 0.07), transparent 60%),
+    radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--p-accent) 7%, transparent), transparent 60%),
     linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
   background-size: 100% 100%, 140px 140px, 140px 140px;

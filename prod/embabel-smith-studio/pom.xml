@@ -48,7 +48,7 @@
     <dependencies>
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>smith-common</artifactId>
+            <artifactId>embabel-smith-common</artifactId>
         </dependency>
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
@@ -57,16 +57,6 @@
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
             <artifactId>embabel-smith-runtime</artifactId>
-        </dependency>
-        <!-- The A2A surface. Its implementation now rides in through embabel-smith-runtime,
-             which hosts it; the library half is named here because the studio's contract still
-             includes serving /a2a on request, and a surface a module serves is stated on its pom
-             rather than inferred from a dependency two hops away. It stays inert unless a run
-             sets smith.a2a.enabled — the runtime's launcher sets that flag for its own boot and
-             nothing in this module's configuration does. -->
-        <dependency>
-            <groupId>com.embabel.agent</groupId>
-            <artifactId>embabel-agent-starter-a2a</artifactId>
         </dependency>
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
@@ -78,7 +68,7 @@
         </dependency>
         <!-- JPA storage (change: smith-studio-postgres-storage). The datasource and
              EntityManagerFactory are bound programmatically by the storage context (hot-swap),
-             so the starter's auto-configurations are excluded in SmithStudioApplication; only the
+             so the starter's auto-configurations are excluded in EmbabelSmithStudioApplication; only the
              Hibernate / Spring-ORM / Spring-Data-JPA APIs and HikariCP are used here. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -233,7 +223,7 @@
                 with nothing left that could list it.
 
                 The version comes from the root pom's <pluginManagement>, and the Start-Class is
-                detected — SmithStudioApplication is the module's only main().
+                detected — EmbabelSmithStudioApplication is the module's only main().
             -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
@@ -255,7 +245,7 @@
 
     <profiles>
         <!--
-            The native `smith-studio` binary, on the same opt-in the builder uses: the root pom's
+            The native `embabel-smith-studio` binary, on the same opt-in the builder uses: the root pom's
             `native` profile holds the shared defaults (the reachability metadata repository and
             the no-fallback build arg), and a module declares the three executions that make an
             image. Without this section the module is untouched by -Pnative.
@@ -309,8 +299,8 @@
                         <groupId>org.graalvm.buildtools</groupId>
                         <artifactId>native-maven-plugin</artifactId>
                         <configuration>
-                            <imageName>smith-studio</imageName>
-                            <mainClass>com.embabel.smith.studio.SmithStudioApplication</mainClass>
+                            <imageName>embabel-smith-studio</imageName>
+                            <mainClass>org.iromu.embabel.smith.studio.EmbabelSmithStudioApplication</mainClass>
                         </configuration>
                         <executions>
                             <execution>

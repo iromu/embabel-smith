@@ -28,13 +28,6 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
-/**
- * Validates code integrity: dead links, dependencies, and test-file presence.
- * <p>
- * Port of {@code validators/hygiene.py}.
- *
- * @author Ivan Rodriguez
- */
 public class HygieneValidator extends ValidatorBase {
 
 	private static final List<String> TEST_FILE_PATTERNS = List.of("test_*.py", "*_test.py");
@@ -140,13 +133,7 @@ public class HygieneValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Keep untrusted link diagnostics bounded and on one physical line (Python
-	 * {@code _link_display}).
-	 * @param value the file name or link destination shown to a user
-	 * @return the first 160 code points of its ASCII repr, suffixed {@code ...} when
-	 * either the value or its repr was longer
-	 */
+	// Untrusted link text must stay bounded and on one physical line.
 	static String linkDisplay(String value) {
 		int total = value.codePointCount(0, value.length());
 		String truncated = value.substring(0, value.offsetByCodePoints(0, Math.min(160, total)));
@@ -156,13 +143,6 @@ public class HygieneValidator extends ValidatorBase {
 		return head + ((total > 160 || escapedLength > 160) ? "..." : "");
 	}
 
-	/**
-	 * ASCII repr of a string without its surrounding quotes, mirroring Python
-	 * {@code ascii()}.
-	 * @param value the text to escape
-	 * @return printable ASCII kept as-is, every other code point replaced by its numeric
-	 * escape
-	 */
 	private static String asciiRepr(String value) {
 		StringBuilder sb = new StringBuilder();
 		int i = 0;
@@ -198,29 +178,8 @@ public class HygieneValidator extends ValidatorBase {
 		return cp >= 0x20 && cp < 0x7f;
 	}
 
-	private static boolean isPrintable(int cp) {
-		if (cp == ' ') {
-			return true;
-		}
-		int type = Character.getType(cp);
-		return type != Character.CONTROL && type != Character.FORMAT && type != Character.SURROGATE
-				&& type != Character.PRIVATE_USE && type != Character.UNASSIGNED && type != Character.LINE_SEPARATOR
-				&& type != Character.PARAGRAPH_SEPARATOR && type != Character.SPACE_SEPARATOR;
-	}
-
-	/**
-	 * Normalize a local destination (Python {@code normalized_local_path}).
-	 * @param href the raw link destination
-	 * @param allowDirectory whether a destination ending in {@code /}, {@code /.} or
-	 * {@code /..} still counts as a path
-	 * @param rejectAnchors whether an absolute or drive-relative result is an error
-	 * rather than a skip
-	 * @return the normalized relative path, or {@code null} when the destination is an
-	 * explicit URL, carries a netloc, is root-relative, or is a directory that
-	 * {@code allowDirectory} rejects
-	 * @throws IllegalArgumentException when {@code rejectAnchors} is set and
-	 * normalization produced an absolute or drive-relative path
-	 */
+	// allowDirectory keeps trailing-slash destinations as paths; rejectAnchors makes an
+	// absolute result an error instead of a skip.
 	static String normalizedLocalPath(String href, boolean allowDirectory, boolean rejectAnchors) {
 		String url = stripEdgeC0OrSpace(href);
 		int colon = url.indexOf(':');
@@ -300,11 +259,6 @@ public class HygieneValidator extends ValidatorBase {
 		return true;
 	}
 
-	/**
-	 * {@code PureWindowsPath(...).anchor} check: drive ("C:"), root ("/") or UNC ("//").
-	 * @param normalized the normalized path to classify
-	 * @return {@code true} when it starts with a drive letter, a slash or a backslash
-	 */
 	private static boolean hasWindowsAnchor(String normalized) {
 		if (normalized.length() >= 2 && Character.isLetter(normalized.charAt(0)) && normalized.charAt(1) == ':') {
 			return true;
@@ -312,13 +266,6 @@ public class HygieneValidator extends ValidatorBase {
 		return normalized.startsWith("/") || normalized.startsWith("\\") || normalized.startsWith("//");
 	}
 
-	/**
-	 * Port of {@code posixpath.normpath}.
-	 * @param path the slash-separated path to collapse
-	 * @return the path without {@code .}, empty and cancelled {@code ..} components;
-	 * {@code .} for an empty relative path, {@code /} for an empty absolute one and
-	 * {@code //} for an absolute path that opened with exactly two slashes
-	 */
 	static String posixNormpath(String path) {
 		boolean absolute = path.startsWith("/");
 		int leadingSlashes = 0;
@@ -355,13 +302,6 @@ public class HygieneValidator extends ValidatorBase {
 		return prefix + String.join("/", parts);
 	}
 
-	/**
-	 * Percent-decode as Python {@code unquote}: raw bytes collected, then UTF-8 decoded
-	 * with replacement.
-	 * @param value the percent-encoded destination
-	 * @return the decoded text, where malformed UTF-8 becomes U+FFFD rather than Python's
-	 * distinct surrogate escapes
-	 */
 	static String percentDecode(String value) {
 		java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
 		int i = 0;
@@ -413,12 +353,6 @@ public class HygieneValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Audit a single requirements.txt for banned/unpinned packages.
-	 * @param reqFile the requirements file to read
-	 * @return an error per banned package and a warning per unpinned requirement, or the
-	 * pass and audit messages when the file is clean
-	 */
 	ValidationResult checkRequirementsFile(Path reqFile) {
 		ValidationResult result = new ValidationResult();
 		String text;
@@ -480,12 +414,6 @@ public class HygieneValidator extends ValidatorBase {
 
 	// Static test discovery
 
-	/**
-	 * Discover conventional Python test filenames without reading or executing them.
-	 * @param skillPath the skill folder to walk for {@code .py} files
-	 * @return the discovery result carrying the candidate count and the not-executed
-	 * flags, plus a warning when no candidate matched
-	 */
 	ValidationResult checkTestPresence(Path skillPath) {
 		ValidationResult result = new ValidationResult();
 		Path skillRoot;
@@ -541,13 +469,6 @@ public class HygieneValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Case-sensitive fnmatch: supports *, ? and [...] character classes (Python
-	 * {@code fnmatchcase}).
-	 * @param name the filename to test
-	 * @param pattern the glob pattern the whole name must match
-	 * @return {@code true} when {@code name} matches {@code pattern}
-	 */
 	static boolean fnmatchcase(String name, String pattern) {
 		int n = name.length();
 		int p = 0;
@@ -623,13 +544,6 @@ public class HygieneValidator extends ValidatorBase {
 		return negate != matched;
 	}
 
-	/**
-	 * Index just past the closing {@code ]} of a bracket class, or -1 when malformed.
-	 * @param pattern the glob pattern being walked
-	 * @param start index of the class's opening {@code [}
-	 * @return the index one past its closing {@code ]}, or -1 when the class is never
-	 * closed
-	 */
 	private static int classEnd(String pattern, int start) {
 		int i = start + 1;
 		if (i < pattern.length() && pattern.charAt(i) == '!') {
@@ -652,17 +566,8 @@ public class HygieneValidator extends ValidatorBase {
 
 	// Markdown link extraction (port of validators/markdown.py)
 
-	/**
-	 * Parser-normalized Markdown destinations in document order.
-	 *
-	 * <p>
-	 * Deviation: upstream uses markdown-it (CommonMark). This is a focused
-	 * reimplementation covering inline links/images with balanced parens and
-	 * angle-bracket targets, reference definitions with full/collapsed/shortcut links,
-	 * and {@code <a href>} HTML anchors, while keeping frontmatter, fenced code, inline
-	 * code, HTML comments, and non-navigation HTML tags inert. Unusual CommonMark corners
-	 * may extract different targets.
-	 */
+	// Focused reimplementation, not a CommonMark parser: unusual corners may extract
+	// different targets than markdown-it.
 	static final class MarkdownLinks {
 
 		/**
@@ -746,11 +651,6 @@ public class HygieneValidator extends ValidatorBase {
 			}
 		}
 
-		/**
-		 * Blank fenced code blocks (including the fence lines), from fence-open to
-		 * fence-close.
-		 * @param text the document characters, blanked in place except for newlines
-		 */
 		private static void blankFencedCode(char[] text) {
 			String s = new String(text);
 			int lineStart = 0;
@@ -798,13 +698,6 @@ public class HygieneValidator extends ValidatorBase {
 			}
 		}
 
-		/**
-		 * For a fence candidate line: {indent, runLength, markerChar}, or null when not a
-		 * fence.
-		 * @param line the candidate line
-		 * @return the indent, marker run and marker character for a run of three or more
-		 * backticks or tildes, else {@code null}
-		 */
 		private static int[] fenceRun(String line) {
 			int indent = 0;
 			while (indent < line.length() && line.charAt(indent) == ' ' && indent < 4) {
@@ -872,13 +765,6 @@ public class HygieneValidator extends ValidatorBase {
 			}
 		}
 
-		/**
-		 * Match {@code prefix} only when followed by a tag-name delimiter (or line end).
-		 * @param haystack the lowercased document to search
-		 * @param prefix the tag opening to look for, e.g. {@code <script}
-		 * @param from index to resume searching from
-		 * @return the index of the match, or -1 when no occurrence is delimited
-		 */
 		private static int indexOfTag(String haystack, String prefix, int from) {
 			int pos = from;
 			while (true) {

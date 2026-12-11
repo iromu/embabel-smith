@@ -19,28 +19,6 @@ import org.junit.jupiter.api.Assumptions;
 import org.iromu.embabel.smith.skillevaluator.model.Finding;
 import org.iromu.embabel.smith.skillevaluator.model.Severity;
 
-/**
- * Unit tests for the SkillSpector report-&gt;Finding conversion, ported from the
- * skillspector expectations in {@code tests/validators/test_security.py}
- * ({@code test_skillspector_policy_exit_one_processes_findings} and the
- * {@code _skillspector_json_report} fixtures that feed it).
- *
- * <p>
- * These live in the scanner's own package because the conversion mirrors Python private
- * methods ({@code _convert_skillspector_issue}, {@code _build_issue_message},
- * {@code _build_issue_metadata}) and stays package-private here; the validator-facing
- * behaviour is covered by {@code SecurityValidatorTest}.
- *
- * <p>
- * Not exercised: {@code scanSecurity} end to end. It shells out through the static
- * {@code ToolRunner}, which has no injectable seam, so the CLI plumbing — argv, exit
- * codes, the timeout, the fail-closed JSON handling behind
- * {@code test_invalid_skillspector_json_fails_closed} and
- * {@code test_unexpected_skillspector_exit_fails_closed} — is asserted through the pieces
- * it is made of ({@link SkillspectorSecurityScanner#POLICY_EXIT_CODES},
- * {@link SkillspectorSecurityScanner#timeoutSeconds()}) rather than a live run, and no
- * test here requires a SkillSpector binary.
- */
 class SkillspectorSecurityScannerTest {
 
 	private static final ObjectMapper MAPPER = new ObjectMapper();

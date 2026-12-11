@@ -163,7 +163,7 @@ restrict which provider serves a model chosen in a pane.
   loop's source is the builder's own packs under `prod/embabel-smith-builder/src/main/resources/specs` —
   the source tree, never `target/classes`, because a build recopies that and would silently revert
   a candidate. Reading it needs no decision; naming a destination does, so an approved candidate
-  still refuses to publish until `smith.studio.improve-source` is set, and the studio never publishes
+  still refuses to publish until `embabel-smith.studio.improve-source` is set, and the studio never publishes
   into the working checkout — the one write that source-tree surface can see is the `lifecycle.yml`
   sidecar the loop stamps into a pack directory when it detects a regression, which the publish
   refusal does not gate but which a clean checkout never gets, because the absent sidecar's baseline
@@ -175,12 +175,12 @@ restrict which provider serves a model chosen in a pane.
 
 | Property | Env | Default | Purpose |
 |---|---|---|---|
-| `smith.studio.sources` | `SMITH_STUDIO_SOURCES` | — | Comma-separated source URIs the UI offers (`folder:<path>` or `git:<url>[@ref]`). |
-| `smith.studio.improve-source` | `SMITH_STUDIO_IMPROVE_SOURCE` | first of `sources`, else the builder's pack sources | The source the loop watches and refines. |
-| `smith.studio.trace-dir` | `SMITH_STUDIO_TRACE_DIR` | `~/.smith/traces` | Trace store dir; the store file is `<dir>/runs.jsonl`. |
-| `smith.studio.source-cache-dir` | `SMITH_STUDIO_SOURCE_CACHE_DIR` | `~/.smith/spec-sources` | Git source cache root. |
-| `smith.studio.loop.interval` | `SMITH_STUDIO_LOOP_INTERVAL` | `60000` | Interval between scheduled iterations (ms); the schedule is **off by default**. |
-| `smith.studio.loop.auto-publish` | `SMITH_STUDIO_LOOP_AUTO_PUBLISH` | `false` | Auto-publish gated candidates instead of holding them. |
+| `embabel-smith.studio.sources` | `EMBABEL_SMITH_STUDIO_SOURCES` | — | Comma-separated source URIs the UI offers (`folder:<path>` or `git:<url>[@ref]`). |
+| `embabel-smith.studio.improve-source` | `EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE` | first of `sources`, else the builder's pack sources | The source the loop watches and refines. |
+| `embabel-smith.studio.trace-dir` | `EMBABEL_SMITH_STUDIO_TRACE_DIR` | `~/.embabel-smith/traces` | Trace store dir; the store file is `<dir>/runs.jsonl`. |
+| `embabel-smith.studio.source-cache-dir` | `EMBABEL_SMITH_STUDIO_SOURCE_CACHE_DIR` | `~/.embabel-smith/spec-sources` | Git source cache root. |
+| `embabel-smith.studio.loop.interval` | `EMBABEL_SMITH_STUDIO_LOOP_INTERVAL` | `60000` | Interval between scheduled iterations (ms); the schedule is **off by default**. |
+| `embabel-smith.studio.loop.auto-publish` | `EMBABEL_SMITH_STUDIO_LOOP_AUTO_PUBLISH` | `false` | Auto-publish gated candidates instead of holding them. |
 
 ## Panes
 
@@ -225,12 +225,11 @@ restrict which provider serves a model chosen in a pane.
 | `POST /api/store/packs/import` | Import an agent-spec directory from a filesystem path into the database. |
 | `GET /api/store/discoveries` | The recorded discovery history. |
 
-Those are the studio's own handlers. The platform's introspection rows answer here as well —
-`/api/v1/platform-info` with its six views, and the process status, kill and SSE event routes — because
-the studio depends on `embabel-smith-runtime`, whose pom names `embabel-agent-starter-webmvc`; nothing in
-this module withdraws them, so an `embabel.agent.platform.rest.process-*-enabled` switch set to `false`
-is how a host turns one off. No pane calls any of them, though a pane that probes a URL you typed can
-of course reach them.
+Those are the studio's own handlers. The platform's introspection rows — `/api/v1/platform-info` with its
+six views, and the process status, kill and SSE event routes — are no longer answered here: they arrived
+transitively via `embabel-agent-starter-webmvc`, which `embabel-smith-runtime` used to name and which now
+lives in `embabel-smith-runtime-a2a`, the module that owns the served surface. The studio serves no part
+of that surface and answers no `/api/v1` path.
 
 The request/response DTOs mirror the TypeScript types in `frontend/src/api/types.ts`;
 `vue-tsc --noEmit` catches a field rename on either side.
@@ -247,7 +246,7 @@ listing endpoints return empty and writes report "storage not configured".
   starts a `postgres:16` at `jdbc:postgresql://localhost:5433/embabel_smith` — user, password and
   database all `embabel_smith`, on the named volume `studio-pgdata`. Host port 5433 keeps it clear of a
   Postgres already on the conventional 5432. Point the Storage pane at it.
-- **Settings** persist as `~/.smith/studio/storage.json` (mode 0600) — they cannot live in the
+- **Settings** persist as `~/.embabel-smith/studio/storage.json` (mode 0600) — they cannot live in the
   database they configure.
 - **Trace backends** are pluggable and switchable at runtime: `jsonl` (default, the change-03 file
   store), `postgres-same` (the packs' database), or `postgres-separate` (an independent database).

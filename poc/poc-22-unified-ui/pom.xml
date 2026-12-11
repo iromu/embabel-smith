@@ -25,7 +25,7 @@
     <dependencies>
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>smith-common</artifactId>
+            <artifactId>embabel-smith-common</artifactId>
         </dependency>
         <!-- Light POCs: run (1), NL compile (2), eval/refine (9), trust (10), retrieval (12),
              composer (14), lifecycle (18), security (21). -->

@@ -100,7 +100,7 @@ the best attempt — it returns the last one.
 - **The repeat-until builder** — `RepeatUntilAcceptableBuilder.returning(Goat.class) … .buildAgent(…)`
   (lines 38-40, 65). A programmatic agent: the loop is an inner scope assembled in code. The spec
   module names no planner and has no loop or sub-process construct, and the manifest's
-  `defaultPlanner` is the smith format's rather than upstream's. The pack carries the cycle of three
+  `defaultPlanner` is the embabel-smith format's rather than upstream's. The pack carries the cycle of three
   re-runnable steps instead.
 - **`withMaxIterations(3)`** (line 40) — a repetition cap the platform's acceptance condition compares
   the attempt count against (`RepeatUntilAcceptable` lines 233-239). Step keys are `pre`, `post`,

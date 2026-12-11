@@ -71,7 +71,7 @@
             Nothing in this source matched that task.
           </div>
           <div v-else-if="source === ''" class="text-grey-7" data-test="retrieve-none">
-            No source is configured; set SMITH_STUDIO_SOURCES to list its packs.
+            No source is configured; set EMBABEL_SMITH_STUDIO_SOURCES to list its packs.
           </div>
           <div v-else class="text-grey-7" data-test="retrieve-none">This source has no packs yet.</div>
         </div>

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the builder's native binary: prod/embabel-smith-builder/target/smith.
+# Builds the builder's native binary: prod/embabel-smith-builder/target/embabel-smith.
 #
 # The wiring (Spring AOT processing, reachability metadata, main class, --no-fallback)
 # lives in the `native` profile of prod/embabel-smith-builder/pom.xml, so this script only
@@ -18,7 +18,7 @@ set +u
 source "$HOME/.sdkman/bin/sdkman-init.sh"
 
 # The GraalVM patch the shipped binary is built with -- the same value
-# .github/workflows/native-image.yml pins as GRAAL_VERSION, and the patch the polyglot
+# .github/workflows/binary.yml pins as GRAAL_VERSION, and the patch the polyglot
 # artifacts in prod/embabel-smith-builder/pom.xml are pinned to (a newer polyglot has
 # already broken a native build once). sdkman's rolling "25-graalce" is not a patch version,
 # so without this a local build silently runs on a different GraalVM than the one CI proves.
@@ -30,7 +30,7 @@ if [[ -d "$HOME/.sdkman/candidates/java/$GRAAL_VERSION-graalce" ]]; then
   sdk use java "$GRAAL_VERSION-graalce" >/dev/null
 else
   echo "note: no local sdkman candidate java $GRAAL_VERSION-graalce, using 25-graalce." >&2
-  echo "      native-image.yml builds with $GRAAL_VERSION, so this binary is not the one CI" >&2
+  echo "      binary.yml builds with $GRAAL_VERSION, so this binary is not the one CI" >&2
   echo "      proves. Install the patch, or set GRAAL_VERSION to a candidate you have." >&2
   sdk install java 25-graalce >/dev/null || true
   sdk use java 25-graalce
@@ -43,8 +43,8 @@ java -version
 # The pair, side by side: whatever the two lines above say, this is the line CI's
 # GRAAL_VERSION names. A mismatch is not fatal -- a newer GraalVM may build fine -- but it
 # means the binary in front of you was not built by the toolchain the workflow documents.
-echo "expected GraalVM patch (native-image.yml GRAAL_VERSION): $GRAAL_VERSION"
+echo "expected GraalVM patch (binary.yml GRAAL_VERSION): $GRAAL_VERSION"
 
 ./mvnw package -Pnative -DskipTests -pl :embabel-smith-builder -am
 
-ls -lh prod/embabel-smith-builder/target/smith
+ls -lh prod/embabel-smith-builder/target/embabel-smith

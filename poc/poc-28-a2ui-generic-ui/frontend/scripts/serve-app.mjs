@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-//
-// Serves the interactive A2UI showcase without Spring Boot: the static page from src/main/resources
-// plus two stub endpoints that stand in for the Java controller, so the whole interaction — type a
-// topic, submit, watch the follow-up run render — works from `npm run serve` alone.
-//
-//   node scripts/serve-app.mjs [--port <n>]
-//
-// The showcase messages come from the fixture the Maven build writes (target/a2ui/showcase.json),
-// so run the Maven build first. The follow-up is composed here in the same shape the Java emitter
-// produces for the detail flow; it is a dev convenience, not the source of truth — the controller
-// is.
 import http from 'node:http'
 import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'

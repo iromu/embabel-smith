@@ -99,13 +99,7 @@ function readoutOf(wrapper: ReturnType<typeof mount>, control: string): number {
   return Number(text.slice(0, -1))
 }
 
-/**
- * The ground's inline style, read off the pane component's own bound value. jsdom's CSSOM silently
- * drops a multi-layer background-position (the serialised attribute keeps only background-size), so
- * reading the element would test jsdom's parser rather than the app; the bound value is exactly what
- * Vue hands the browser. The painted pan itself is a browser fact, which the layout contract measures
- * in Chrome.
- */
+// jsdom's CSSOM drops a multi-layer background-position, so the bound value is read, not the element's style.
 function groundStyleOf(wrapper: ReturnType<typeof mount>): Record<string, string> {
   const pane = wrapper.findComponent(ProcessWorkspace).exists()
     ? wrapper.findComponent(ProcessWorkspace)

@@ -16,7 +16,7 @@
         The A2UI surface over the runtime engine: it runs embabel-smith-runtime in-process and
         serves one browser surface that renders a run of any installed pack, composed by a
         deterministic emitter from the run's trace record and the pack's presentation
-        declaration. The emitter is a pure function whose only Java dependency is smith-common;
+        declaration. The emitter is a pure function whose only Java dependency is embabel-smith-common;
         the module adds the servlet host, the page and the controller that map a person's action
         to a new run. The runtime stays surfaceless — every browser-facing endpoint lives here.
     </description>
@@ -39,7 +39,7 @@
              declaration, and reaches for nothing else. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>smith-common</artifactId>
+            <artifactId>embabel-smith-common</artifactId>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
@@ -57,6 +57,13 @@
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
             <artifactId>embabel-smith-runtime</artifactId>
+        </dependency>
+        <!-- The servlet host this surface serves its page and controller on. Named rather than
+             left to arrive through the runtime: the runtime is the engine and stays surfaceless,
+             so the servlet engine a web surface serves on is stated on the surface's own pom. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
         <!-- The interpreter the shared engine runs on, pinned for this module's classpath rather
              than left to arrive through the runtime: the root manages these artifacts at the
@@ -155,7 +162,7 @@
 
     <profiles>
         <!--
-            The native `smith-runtime-a2ui` binary, on the same opt-in the runtime uses: the
+            The native `embabel-smith-runtime-a2ui` binary, on the same opt-in the runtime uses: the
             root pom's `native` profile holds the shared defaults (the reachability metadata
             repository and the no-fallback build arg), and a module declares the three
             executions that make an image. Without this section the module is untouched by
@@ -218,8 +225,8 @@
                         <groupId>org.graalvm.buildtools</groupId>
                         <artifactId>native-maven-plugin</artifactId>
                         <configuration>
-                            <imageName>smith-runtime-a2ui</imageName>
-                            <mainClass>com.embabel.smith.a2ui.A2uiSurfaceApplication</mainClass>
+                            <imageName>embabel-smith-runtime-a2ui</imageName>
+                            <mainClass>org.iromu.embabel.smith.a2ui.A2uiSurfaceApplication</mainClass>
                         </configuration>
                         <executions>
                             <execution>

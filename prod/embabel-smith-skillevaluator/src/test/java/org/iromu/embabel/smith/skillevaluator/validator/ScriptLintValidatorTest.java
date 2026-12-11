@@ -25,18 +25,6 @@ import org.iromu.embabel.smith.skillevaluator.model.Finding;
 import org.iromu.embabel.smith.skillevaluator.model.Severity;
 import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 
-/**
- * Ports of {@code tests/validators/test_script_lint.py}, extended with the cases the Java
- * port decides differently from an {@code ast} walk.
- *
- * <p>
- * Every expectation here was checked against the upstream Python validator run as an
- * oracle over the same synthetic skills, so a test that asserts a value the Python code
- * does not produce is deliberate: it is marked with a <strong>Divergence</strong> javadoc
- * note explaining what {@code ast} would have done and why the line/regex model cannot.
- * The {@code deep_nesting} depth values in {@link #nestingDepthMatchesUpstream} are the
- * depths CPython's {@code ast} reports for the same snippets.
- */
 class ScriptLintValidatorTest {
 
 	@TempDir
@@ -784,12 +772,8 @@ class ScriptLintValidatorTest {
 		assertEquals("dbg.py has deeply nested code (depth 7, max 6)", finding.getMessage());
 	}
 
-	/**
-	 * <strong>Divergence from upstream.</strong> {@code try}/{@code except*} builds a
-	 * {@code TryStar} node, which is absent from {@code _NESTING_NODES}, so the AST walk
-	 * counts nothing for that block; the keyword model reads {@code try} as one level. A
-	 * {@code try}/{@code except} pair does agree (both count one).
-	 */
+	// Divergence: upstream's AST counts a TryStar block as nothing; the keyword model
+	// counts try as one level.
 	@Test
 	void tryStarCountsOneLevelWhereTheAstCountsNone() {
 		String source = """
@@ -809,12 +793,8 @@ class ScriptLintValidatorTest {
 		assertEquals(7, nestingDepth(source));
 	}
 
-	/**
-	 * <strong>Divergence from upstream.</strong> A {@code try} with no handler is a
-	 * {@code SyntaxError} for {@code ast.parse}, so upstream returns from the file
-	 * without any finding. The tokenizer-level model has no grammar to notice, so the
-	 * file is linted and the chain is reported.
-	 */
+	// Divergence: ast.parse rejects a handler-less try so upstream skips the file; the
+	// token model still lints it.
 	@Test
 	void grammarInvalidFileIsLintedRatherThanSkipped() {
 		String source = """
@@ -1021,12 +1001,8 @@ class ScriptLintValidatorTest {
 		assertFalse(checkNames(result).contains("magic_numbers"));
 	}
 
-	/**
-	 * <strong>Divergence from upstream.</strong> A number interpolated into an f-string
-	 * is a {@code Constant} inside the {@code JoinedStr}, so upstream flags it. Here the
-	 * whole string body is stripped before the scan, so it is invisible — the same
-	 * stripping that correctly hides {@code 'value 42'} in a plain string.
-	 */
+	// Divergence: upstream flags interpolated numbers (Constant inside JoinedStr); the
+	// string-stripping model misses them.
 	@Test
 	void numberInsideAnFStringIsMissed() throws IOException {
 		Path skill = skillWithScripts();

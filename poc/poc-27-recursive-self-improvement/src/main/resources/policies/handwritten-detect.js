@@ -1,7 +1,7 @@
 // A hand-written detection policy: the human baseline the generated ones are scored against.
 //
 // It reproduces the three triggers of
-// prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/improve/Detector.java on the
+// prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/Detector.java on the
 // trace window handed in on stdin, and nothing else -- no latency heuristics, no keyword matching,
 // no reading of a label (the input carries none; see ./README.md for the contract).
 //

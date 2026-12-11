@@ -192,13 +192,6 @@ export const LAYOUT = {
   nodeHeight: 56,
 } as const
 
-/**
- * Places a flow with dagre's layered layout, ranking nodes by their producer chain.
- *
- * Spacing is stated in node terms and never in viewport terms: the canvas frames the result with
- * fit-to-view, so re-laying-out after zooming out yields the same tidy graph, seen further back.
- * Positions come back anchored at the top-left corner, which is what Vue Flow expects.
- */
 export function layoutFlow(
   nodes: readonly { id: string }[],
   edges: readonly FlowEdge[],

@@ -19,7 +19,7 @@ This POC asks **which generation approach produces the better multi-agent decomp
   which runs its own `compile_agent.jinja` / `compile_action.jinja` / `compile_goal.jinja`
   prompts. This is the approach the builder (`/api/build`) uses today.
 
-Both produce the shared `AgentSpec` format (`smith-common`), so the same validator and the same
+Both produce the shared `AgentSpec` format (`embabel-smith-common`), so the same validator and the same
 runtime composition apply to either.
 
 ## How it works

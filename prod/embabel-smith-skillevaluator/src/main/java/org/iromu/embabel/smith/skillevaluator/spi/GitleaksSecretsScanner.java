@@ -24,44 +24,9 @@ import org.iromu.embabel.smith.skillevaluator.model.Severity;
 import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 import org.iromu.embabel.smith.skillevaluator.util.Constants;
 
-/**
- * Built-in {@link SecretsScanner}: a faithful driver of the Gitleaks CLI, ported from
- * {@code validators/secrets.py}.
- * <h2>What this port is</h2> Upstream performs no detection of its own —
- * {@code secrets.py} writes a TOML config, shells out to {@code gitleaks detect}, and
- * shapes the JSON report into findings. This port keeps that contract exactly: the config
- * bytes, the argv, the exit-code triage, every category / check name / message /
- * suggestion and the severity map are byte-identical to the Python source.
- * <h2>Documented deviations</h2>
- * <ul>
- * <li><b>Install hint.</b> The "gitleaks not installed" warning keeps the upstream text
- * verbatim ({@code brew install gitleaks} / {@code go install ...}). It is still the
- * right advice from a Java host — Gitleaks is a standalone Go binary — so the string was
- * not adapted to Maven idioms; changing it would break parity with upstream reports.</li>
- * <li><b>Managed provisioning.</b> Upstream may auto-download a pinned Gitleaks binary;
- * see {@link SecretsGitleaksCli}. A missing binary reports unavailable and the scan is
- * marked incomplete.</li>
- * <li><b>Where the logic lives.</b> {@code _determine_severity},
- * {@code _process_findings} and {@code _create_gitleaks_config} are private methods on
- * the Python validator. Here they are package-private statics on this engine, because the
- * engine (not the validator shell) is what owns the Gitleaks interaction once the scanner
- * became pluggable; their visibility matches upstream.</li>
- * <li><b>Path shaping.</b> Like Python, the finding's {@code file_path} is the raw
- * {@code File} value Gitleaks reported — no relativisation happens in this class.
- * Relativity comes from the {@code --source .} + {@code cwd=<skill>} convention, which is
- * why that convention is preserved verbatim.</li>
- * <li><b>Secret redaction.</b> Upstream never copies {@code Secret} or {@code Match} into
- * the result; the finding carries only the rule description, path, line and rule id. That
- * is the redaction guarantee, and it is preserved (asserted by the tests).</li>
- * </ul>
- *
- * @author Ivan Rodriguez
- */
 public final class GitleaksSecretsScanner implements SecretsScanner {
 
-	/**
-	 * Scanner name recorded via {@link ValidationResult#recordScanner(String, String)}.
-	 */
+	/** Scanner name recorded via {@code ValidationResult.recordScanner}. */
 	public static final String SCANNER_NAME = "gitleaks";
 
 	/**
@@ -127,20 +92,11 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		this(new SecretsGitleaksCli(), false);
 	}
 
-	/**
-	 * Python {@code SecretsValidator(scan_git_history=True)} is reachable through this
-	 * constructor.
-	 * @param scanGitHistory scan the git history instead of the working tree: no
-	 * {@code --no-git} flag, and the absolute scan root is passed as the source
-	 */
 	public GitleaksSecretsScanner(boolean scanGitHistory) {
 		this(new SecretsGitleaksCli(), scanGitHistory);
 	}
 
-	/**
-	 * Test seam: run the same driver logic against a faked Gitleaks CLI.
-	 * @param tool the CLI stand-in to drive, with git-history scanning off
-	 */
+	// Test seam: drive the same logic against a faked Gitleaks CLI.
 	public GitleaksSecretsScanner(SecretsScannerTool tool) {
 		this(tool, false);
 	}
@@ -257,20 +213,8 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		return result;
 	}
 
-	/**
-	 * Python {@code _create_gitleaks_config}: the allowlist plus the NVIDIA rules.
-	 *
-	 * <p>
-	 * Tier 1 artifact dirs ({@code evals/}, {@code results/}, {@code versions/}, ...)
-	 * hold Tier 3 output snapshots that routinely carry harvested test credentials;
-	 * Gitleaks has to skip them via config since it takes no exclude flag.
-	 *
-	 * <p>
-	 * Test/example/fixture/mock skips are directory path components, not substrings —
-	 * {@code (.*)?test(.*)?} would also skip {@code latest} and {@code attestation}.
-	 * @return the full TOML config: allowlist head, one escaped path entry per Tier 1
-	 * artifact dir, allowlist tail, then the NVIDIA rules
-	 */
+	// Artifact snapshots carry harvested test credentials, so the config allowlist skips
+	// them (Gitleaks has no exclude flag).
 	static String buildConfig() {
 		StringBuilder artifactPaths = new StringBuilder();
 		int index = 0;
@@ -283,11 +227,6 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		return ALLOWLIST_HEAD + artifactPaths + ALLOWLIST_TAIL + NVIDIA_RULES;
 	}
 
-	/**
-	 * Python {@code create_temp_config(content, suffix=".toml")}: caller cleans up.
-	 * @param content the config text to write
-	 * @return the path of the UTF-8 {@code .toml} file now holding it
-	 */
 	static Path createTempConfig(String content) {
 		try {
 			Path configPath = Files.createTempFile("skillevaluator_", ".toml");
@@ -299,12 +238,6 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		}
 	}
 
-	/**
-	 * Python 3.7+ {@code re.escape}: escapes exactly the special set, leaving
-	 * alphanumerics alone.
-	 * @param text the directory name to embed in a regex
-	 * @return {@code text} with a backslash before every character of that set
-	 */
 	static String pythonReEscape(String text) {
 		StringBuilder out = new StringBuilder(text.length() + 4);
 		for (int i = 0; i < text.length(); i++) {
@@ -317,14 +250,6 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		return out.toString();
 	}
 
-	/**
-	 * Python {@code _process_findings}: report an already validated, nonempty Gitleaks
-	 * findings list. Package-private: the conversion is unit-tested from this package
-	 * (see {@code GitleaksSecretsScannerTest}) so nothing here is widened for test
-	 * access.
-	 * @param findings the validated, nonempty Gitleaks findings array
-	 * @param result the result that receives the count message and one finding per entry
-	 */
 	static void processFindings(JsonNode findings, ValidationResult result) {
 		result.addMessage("Gitleaks found " + findings.size() + " potential secret(s)");
 
@@ -335,12 +260,6 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		}
 	}
 
-	/**
-	 * Python {@code Finding(category="SECRET", ...)} construction inside
-	 * {@code _process_findings}.
-	 * @param finding one entry of the Gitleaks JSON report
-	 * @return the SECRET finding naming the rule, file and line — never the matched value
-	 */
 	static Finding convertFinding(JsonNode finding) {
 		String ruleId = textOr(finding.get("RuleID"), "unknown");
 		String description = textOr(finding.get("Description"), "Secret detected");
@@ -354,12 +273,6 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 				"Remove the secret from " + filePath + ", revoke it, and read it from an environment variable", null);
 	}
 
-	/**
-	 * Python {@code _determine_severity(rule_id, tags)} for one report entry.
-	 * @param finding one entry of the Gitleaks JSON report, read for {@code RuleID} and
-	 * {@code Tags}
-	 * @return the severity of that entry, defaulting to {@code HIGH}
-	 */
 	static Severity determineSeverity(JsonNode finding) {
 		List<String> tags = new ArrayList<>();
 		JsonNode tagsNode = finding.get("Tags");
@@ -372,13 +285,6 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 				? finding.get("RuleID").textValue() : "unknown", tags);
 	}
 
-	/**
-	 * Python {@code _determine_severity}: tags first (more specific), then the rule id,
-	 * else HIGH.
-	 * @param ruleId the rule identifier, lowercased before the keyword search
-	 * @param tags the rule's tags, searched before {@code ruleId}
-	 * @return the severity of the first keyword hit, or {@code HIGH} when none matches
-	 */
 	static Severity determineSeverity(String ruleId, List<String> tags) {
 		for (String tag : tags) {
 			Severity severity = keywordSeverity(tag.toLowerCase(Locale.ROOT));
@@ -399,11 +305,6 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		return null;
 	}
 
-	/**
-	 * Port of {@code parse_json_output}: parsed JSON or null when it cannot be parsed.
-	 * @param output the raw stdout of one Gitleaks run
-	 * @return the parsed tree, or {@code null} for blank or malformed output
-	 */
 	static JsonNode parseJsonOutput(String output) {
 		if (output == null || output.isBlank()) {
 			return null;
@@ -416,21 +317,10 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		}
 	}
 
-	/**
-	 * Python {@code findings == []}.
-	 * @param node the parsed report, possibly {@code null}
-	 * @return {@code true} for an array with no elements
-	 */
 	private static boolean isEmptyJsonArray(JsonNode node) {
 		return node != null && node.isArray() && node.isEmpty();
 	}
 
-	/**
-	 * Python
-	 * {@code isinstance(findings, list) and findings and all(isinstance(i, dict) ...)}.
-	 * @param node the parsed report, possibly {@code null}
-	 * @return {@code true} for an array of one or more JSON objects
-	 */
 	private static boolean isNonEmptyObjectList(JsonNode node) {
 		if (node == null || !node.isArray() || node.isEmpty()) {
 			return false;
@@ -443,12 +333,6 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		return true;
 	}
 
-	/**
-	 * Python {@code Path.resolve()}: absolute, symlinks resolved, normalised; falls back
-	 * when it cannot.
-	 * @param path the requested scan root
-	 * @return its real path, or the absolute normalized path when it does not exist yet
-	 */
 	private static Path resolve(Path path) {
 		Path absolute = path.toAbsolutePath().normalize();
 		try {
@@ -460,11 +344,6 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		}
 	}
 
-	/**
-	 * Python {@code str.rstrip(". ")}: trim dots and spaces from the end.
-	 * @param text the assembled warning message
-	 * @return {@code text} without trailing dots and spaces
-	 */
 	static String rstripDotSpace(String text) {
 		int end = text.length();
 		while (end > 0 && (text.charAt(end - 1) == '.' || text.charAt(end - 1) == ' ')) {
@@ -473,12 +352,6 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		return text.substring(0, end);
 	}
 
-	/**
-	 * Python code-point truncation ({@code s[:limit]}).
-	 * @param text the value to shorten, {@code null} treated as empty
-	 * @param limit the code points to keep
-	 * @return the first {@code limit} code points of {@code text}
-	 */
 	static String truncate(String text, int limit) {
 		if (text == null) {
 			return "";
@@ -489,14 +362,7 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		return text.substring(0, text.offsetByCodePoints(0, limit));
 	}
 
-	/**
-	 * Python {@code dict.get(key, default)}: the default applies only to a MISSING key.
-	 * @param node the value read from a report entry, {@code null} when the key was
-	 * absent
-	 * @param fallback the value to use for an absent or missing key
-	 * @return the value in Python's spelling: its text, {@code None} for JSON null,
-	 * {@code True}/{@code False} for booleans, else its JSON form
-	 */
+	// The default applies only to a missing key; a present null still renders downstream.
 	private static String textOr(JsonNode node, String fallback) {
 		if (node == null || node.isMissingNode()) {
 			return fallback;

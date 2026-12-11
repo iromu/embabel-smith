@@ -22,7 +22,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-MAX_COMMENT_RUN = 120
+MAX_COMMENT_RUN = 10
 
 SOURCE = {".java", ".kt", ".ts", ".js", ".mjs", ".vue", ".sh", ".py",
           ".yml", ".yaml", ".css", ".xml"}

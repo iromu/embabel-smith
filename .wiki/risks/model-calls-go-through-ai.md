@@ -4,15 +4,15 @@ type: "risk"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/NoDirectModelRequestTest.java"
-  - "prod/embabel-smith-studio/src/test/java/com/embabel/smith/studio/NoDirectModelRequestTest.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/AiSpecPromptCaller.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/eval/AiPromptRewriter.java"
-  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/config/StudioConfiguration.java"
-  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/remote/RemoteActionBridge.java"
+  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/NoDirectModelRequestTest.java"
+  - "prod/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/NoDirectModelRequestTest.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/AiSpecPromptCaller.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
+  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
+  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
-updated_at: "2026-12-03"
+updated_at: "2026-12-10"
 ---
 
 # Production model calls go through `Ai`, never the open endpoint
@@ -49,10 +49,10 @@ is asserting nothing: `prod/embabel-smith-runtime` is the only `prod/` module th
 in production sources at all, and it has **no** guard: its
 `remote/RemoteActionBridge.java` legitimately calls a remote-action sidecar's catalog and execute
 endpoints — a different endpoint, not a model call. `specsource`, `skillevaluator` and the `tools` addons
-likewise carry no guard because they hold no model call. The A2A surface now lives inside
-`prod/embabel-smith-runtime` (the old `a2a-starter` module is gone), and its request handler
+likewise carry no guard because they hold no model call. The A2A surface lives inside
+`prod/embabel-smith-runtime-a2a` (the old `a2a-starter` module is gone), and its request handler
 (`a2a/RunBackedA2ARequestHandler`) is a transport into `AgentSpecRunService` rather than a model caller
-of its own — so the runtime's existing no-guard posture already covers it, and **do not add a guard to
+of its own — so that module carries no guard either, and **do not add a guard to
 the A2A handler**: it is a transport, and a guard there would imply it has a model call to route.
 
 The call sites that migrated (`LlmPromptRewriter`, `FlowPromptCaller`, `LlmFlowPromptCaller` are all
@@ -101,4 +101,4 @@ attached.
 - The guard is deliberately **prod-only**: the POCs keep raw callers on purpose (POC 24's raw-prompt arm,
   POC 25's `RawChatCaller`, POC 23's remote embedder). Don't "fix" them.
 
-Related: [[smith-builder]], [[smith-studio-web]], [[studio-process-workspace]], [[model-endpoint]].
+Related: [[embabel-smith-builder]], [[embabel-smith-studio-web]], [[studio-process-workspace]], [[model-endpoint]].

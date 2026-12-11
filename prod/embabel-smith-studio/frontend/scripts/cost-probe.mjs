@@ -2,19 +2,6 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
- *
- * Live proof of the cost feature against a running studio, in the browser the studio actually
- * serves — the part a component test cannot claim: that the runs rail and the simplified view read
- * the SAME figure off the SAME run, that the figure is steps x the configured price, and that a
- * model nobody priced shows no money at all on either surface.
- *
- *   CHROME_BIN=/usr/bin/google-chrome-stable node scripts/cost-probe.mjs \
- *     [--base http://127.0.0.1:5173] [--price 0.013] [--run-timeout 240] [--out /tmp/cost-probe]
- *
- * It PUTs a price for the active model through /api/cost-settings (the same origin the page uses),
- * runs one simulate from the simplified view, reads both surfaces, then empties the price map and
- * re-reads them through the settings rail's reload. The price map the backend held before the probe
- * is restored on the way out. Exits non-zero on any failed check.
  */
 import { spawn } from 'node:child_process'
 import net from 'node:net'

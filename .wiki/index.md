@@ -3,8 +3,8 @@ title: "Embabel Smith Wiki"
 type: "index"
 status: "active"
 language: "default"
-last_commit: "316d464e55816d3998c6bf7086119ed359cf5178"
-updated_at: "2026-12-09"
+last_commit: "57f95804e615292bc24022aaa6400764aa90f8a3"
+updated_at: "2026-12-11"
 ---
 # Embabel Smith
 
@@ -25,7 +25,7 @@ capability that the builder emits and the runtime ingests. See [[agent-spec-form
 ## 2. Get started
 
 - **Build & test everything (offline):** `mvn -q verify` — that is the **default reactor**
-  (`smith-common` + `prod/`); the POCs sit behind `-Ppoc` / `POC=1`. Tests pass with no model endpoint
+  (`embabel-smith-common` + `prod/`); the POCs sit behind `-Ppoc` / `POC=1`. Tests pass with no model endpoint
   because the model-touching ones carry the `live` tag, which the build excludes by default.
 - **Prefer the Makefile targets** (`make build`, `make test`, `make test-module MODULE=…`, `make lint`)
   — those are what CI runs. `make test` sources `~/.config/env/llm.env` first, but the tag exclusion
@@ -54,7 +54,7 @@ capability that the builder emits and the runtime ingests. See [[agent-spec-form
   **clear configuration error**, not an opaque model error — see [[model-endpoint]].
 - **First files to read:** `README.md`, `docs/index.md` (the map of `docs/`),
   `docs/architecture/spec-format.md`, `agent-specs/explainer/` (the sample pack), then
-  `poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/SpecRunner.java`.
+  `poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/SpecRunner.java`.
   To run something rather than read it, `docs/guide/` is the task-shaped half of the docs: one page
   per thing you do, each with prerequisites, the command, what you should see, and what to check when
   it fails.
@@ -126,23 +126,23 @@ Three entry points matter:
 - **Built packs** are written by the builder to `./built-specs/<name>/` (configurable via
   `builder.output-dir`).
 - **Blueprints** to author from live in `examples/blueprints/` — six corpora: Aurora, Sentinel,
-  TradingAgents, agentic-software-factory, deer-flow, user-guide-validator. `smith blueprint` (or
+  TradingAgents, agentic-software-factory, deer-flow, user-guide-validator. `embabel-smith blueprint` (or
   `examples/generate-blueprint.sh`) reconstructs one from a codebase. A blueprint is an *input*, so it
   is tracked; what a run writes under `examples/out/` is not, and is gitignored.
 - **Fourteen worked examples** of real upstream agents rewritten as packs live in
   `examples/embabel/embabel-examples/` — 15 packs, all valid, three with no plan. See
   [[upstream-example-corpus]].
 - **Intermediate types** are pure data in the pack's `types/` directory — no compiled classes.
-- The POCs, the runtime, and the `smith build` builder have **no database** —
+- The POCs, the runtime, and the `embabel-smith build` builder have **no database** —
   persistence is plain files on disk (the runtime assembles a temp directory per run and leaves the
   source pack untouched). The **studio** optionally adds a **Postgres** database for saved packs,
   the discovery history, and run traces — hot-swappable from the UI, and the app still boots with
-  none ([[smith-studio-storage]]). Its dev database is `docker/docker-compose-infra.yml` on port
+  none ([[embabel-smith-studio-storage]]). Its dev database is `docker/docker-compose-infra.yml` on port
   5433 ([[build-tooling]]).
 
 ## 6. What are the important moving parts?
 
-- `smith-common` — the **format owner**: data model, YAML I/O, and validation. Framework-free.
+- `embabel-smith-common` — the **format owner**: data model, YAML I/O, and validation. Framework-free.
   See [[agent-spec-model]] and [[validation-codes]].
 - `poc/poc-1-no-code-runtime` (POC 1, **keystone**) — proves the no-compilation ingest + run path.
   See [[runtime-run]].
@@ -161,31 +161,33 @@ Three entry points matter:
   in-JVM GraalJS skill scripts ([[skill-scripts-graaljs]]), and whether the builder can improve the
   process it builds with — verdict *not proven* ([[what-the-pocs-prove]]).
 - `prod/` — the **product phase** ([[product-phase]]): `specsource` (folder/git sources +
-  content hash), the runtime (a long-lived **web service** now, not a command — multi-pack ingest + trust
+  content hash), the runtime (the engine now — a library, not a command: multi-pack ingest + trust
   tiers + the retired-pack gate +
-  JSONL trace + the remote-action bridge the studio's Remote pane drives + the served A2A and
-  platform-introspection surface), the
-  `smith build` builder (one description → **two candidates**, a single-agent pack and an
+  JSONL trace + the remote-action bridge the studio's Remote pane drives), the
+  `embabel-smith build` builder (one description → **two candidates**, a single-agent pack and an
   agents-pack, both scored and one recommended, behind an `AgentSpecGenerator` technique
   seam and a `--flow` seam with four routes (`java|pack|agentic|harness`) that can hand the generation
   call to the builder's own pack — two of which let that pack decide what to read next — or a
-  `SKILL.md` with `--target skill`; [[smith-builder]], [[two-candidate-build]],
+  `SKILL.md` with `--target skill`; [[embabel-smith-builder]], [[two-candidate-build]],
   [[skill-output-target]]), and the `studio` (the driver of the self-improvement loop that rewrites
   failing steps from traces and republishes on proven improvement — the engine itself,
   `builder/improve/`, has lived in the builder since 2026-11-21 — exposed as a web product: REST
   surface + Vue UI + loop scheduling + the process workspace). All model calls in `prod/` go through Embabel's `Ai`,
-  not the endpoint directly. `embabel-smith-runtime` is the prod module that declares
-  `embabel-agent-starter-a2a` and `spring-boot-starter-web`, so it is the one that gains a servlet engine
-  and serves runs — its launcher boots a servlet host that answers `/a2a` and the platform's
-  introspection endpoints, on by default (`smith.a2a.enabled`, overridable by `SMITH_A2A_ENABLED`). The
-  studio reaches the same surface through its runtime dependency, gated on `smith.a2a.enabled`, and
-  listens anyway because it is the UI — serving an unauthenticated local development endpoint for
-  another process to ask for a run ([[a2a-endpoint]]). The old standalone `embabel-smith-a2a-starter`
-  module is gone; its classes moved into the runtime, the process that serves runs.
+  not the endpoint directly. The served A2A and platform-introspection surface is its own module,
+  `embabel-smith-runtime-a2a`: it depends on the runtime and runs the engine in-process, and it is the
+  prod module that declares `embabel-agent-starter-a2a` and `spring-boot-starter-web`, so it is the one
+  that gains a servlet engine and serves runs — its launcher boots a servlet host that answers `/a2a`
+  and the platform's introspection endpoints, on by default (`embabel-smith.a2a.enabled`, overridable
+  by `EMBABEL_SMITH_A2A_ENABLED`). The studio hosts no part of the surface — it never named
+  `embabel-agent-starter-a2a` itself; the classes reached it through the runtime's declaration, which
+  moved out of the runtime — and binds a port anyway because it is the UI. The served endpoint is an unauthenticated local development surface for another
+  process to ask for a run ([[a2a-endpoint]]). The old standalone `embabel-smith-a2a-starter`
+  module is gone; its classes moved into the runtime, and then into runtime-a2a when the runtime
+  became the engine alone.
   `skillevaluator` is the Tier 1 **static skill validator** — a
   zero-model-call port of a Python `tier1` validator — and its only consumer is the `inspect`
   gate of the builder's skill target ([[skill-output-target]]). See
-  [[spec-sources]], [[smith-runtime]], [[smith-builder]], [[smith-studio]], [[smith-studio-web]],
+  [[spec-sources]], [[embabel-smith-runtime]], [[embabel-smith-builder]], [[embabel-smith-studio]], [[embabel-smith-studio-web]],
   [[studio-process-workspace]], [[studio-compose-editor]], [[studio-workspace-shell]] and
   [[model-calls-go-through-ai]].
 - Root tooling — the `Makefile` (stable Maven entry points), `setup.sh` (developer setup), the
@@ -197,7 +199,7 @@ Three entry points matter:
 - **Validate-before-write** (design D5): the builder must never write a draft that fails
   validation. See [[validate-before-write]].
 - **The format contract**: builder (producer) and runtime (consumer) both depend on
-  `smith-common`; changing field names or the layout breaks both sides. See [[agent-spec-format]].
+  `embabel-smith-common`; changing field names or the layout breaks both sides. See [[agent-spec-format]].
 - **Endpoint gating**: keep the model endpoint env-driven and keep the "clear config error when
   unresolvable" behaviour. See [[model-endpoint]].
 - **The style gate**: SpringChecks + the mandatory SPDX license / author header run at Maven's
@@ -211,7 +213,7 @@ Three entry points matter:
   caller reintroduces a second, silent model-name decision. See [[model-calls-go-through-ai]].
 - **The studio's forced servlet mode**: `main()` sets `web-application-type=SERVLET` as a system
   property for a non-obvious reason (a transitive jar ships a `none` default). Do not "clean it up".
-  See [[smith-studio-storage]].
+  See [[embabel-smith-studio-storage]].
 - **The recommendation rule**: the multi-agent candidate wins only when it is valid *and* strictly
   out-scores the single-agent pack. Weakening `>` to `>=`, or letting an invalid process be
   recommended, silently ships the riskier shape. See [[two-candidate-build]].
@@ -224,7 +226,7 @@ Three entry points matter:
   (`builder-spec-one-shot`, `builder-agentic-blueprint`, `builder-harness`). No validator reads prose about
   output shape, so dropping one of those sentences surfaces only as "did not return valid agent spec JSON"
   after a paid build. `BuilderAgentSpecPackTest` pins it by reading the key from the type, not from a Java
-  literal. See [[smith-builder]].
+  literal. See [[embabel-smith-builder]].
 
 ## 8. Where do I look first?
 
@@ -233,45 +235,47 @@ Three entry points matter:
 | How do I actually do a thing (build a pack, run one, start the studio, run the loop, re-run a POC)? | `docs/guide/` — `quickstart`, `build-a-pack`, `run-a-pack`, `operate-the-studio`, `run-the-loop`, `build-and-run-containers`, `rerun-a-poc` |
 | What did the POCs actually prove? | [[what-the-pocs-prove]] · `docs/research/04-poc-run-results.md` |
 | How is an agent spec laid out? | [[agent-spec-format]] · `docs/architecture/spec-format.md` |
-| What are the data classes? | [[agent-spec-model]] · `smith-common/.../model/` |
+| What are the data classes? | [[agent-spec-model]] · `embabel-smith-common/.../model/` |
 | How does a spec run? | [[runtime-run]] · `SpecRunner.java` |
 | How is a spec built? | [[builder-pipeline]] · `BuilderAgent.java` |
 | How are specs composed? | [[spec-composition]] · `CompositionRunner.java` |
 | How is a composite spec authored + exported? | [[spec-composer]] · `poc/poc-14-composer/` |
 | How do I build a spec in the browser (builder UI)? | [[spec-composer]] · `poc/poc-15-composer-ui/` |
 | How does a spec call a CLI? | [[runtime-adapter]] · `shell-runner/` pack |
-| How does a spec invoke a remote action over HTTP? | [[smith-runtime]] · [[runtime-adapter]] · `poc/poc-16-remote-action/` · prod: `runtime/remote/` |
+| How does a spec invoke a remote action over HTTP? | [[embabel-smith-runtime]] · [[runtime-adapter]] · `poc/poc-16-remote-action/` · prod: `runtime/remote/` |
 | How is a spec scored / refined? | [[eval-scoring]] · [[eval-guided-refinement]] |
-| How are specs retrieved at scale? | [[retrieval-shadowing]] · [[shadowing-remedies]] · prod: [[smith-studio-web]] |
+| How are specs retrieved at scale? | [[retrieval-shadowing]] · [[shadowing-remedies]] · prod: [[embabel-smith-studio-web]] |
 | How are trust tiers enforced? | [[trust-tiers]] · [[spec-security-scanning]] |
 | How is a spec vetted before install? | [[spec-security-scanning]] |
-| How does a spec's lifecycle / drift work, and what does it block? | [[spec-lifecycle]] · [[smith-runtime]] |
+| How does a spec's lifecycle / drift work, and what does it block? | [[spec-lifecycle]] · [[embabel-smith-runtime]] |
 | How does progressive disclosure bound context? | [[progressive-disclosure]] |
 | What is an "exported goal"? | [[exported-goal-as-spec]] |
 | How does zero-compilation work? | [[no-code-ingestion]] |
 | How do the POCs become the product? | [[product-phase]] · `prod/` |
 | How are spec sources (folder/git) resolved? | [[spec-sources]] |
-| How does the runtime work (served surface + trace)? | [[smith-runtime]] |
-| How does another process ask this product to run a goal (A2A)? | [[a2a-endpoint]] · `prod/embabel-smith-runtime/` (`com.embabel.smith.a2a`) |
+| How does the runtime work (served surface + trace)? | [[embabel-smith-runtime]] |
+| How does another process ask this product to run a goal (A2A)? | [[a2a-endpoint]] · `prod/embabel-smith-runtime-a2a/` (`org.iromu.embabel.smith.a2a`) |
 | How does a person see a run in a browser? | [[a2ui-surface]] · `prod/embabel-smith-runtime-a2ui/` |
-| How does the `smith build` builder work (pipeline + publish)? | [[smith-builder]] |
+| How does a person run a goal at the terminal? | [[cli-surface]] · `prod/embabel-smith-runtime-cli/` |
+| How does a person run a goal in a full-screen terminal? | [[tui-surface]] · `prod/embabel-smith-runtime-tui/` |
+| How does the `embabel-smith build` builder work (pipeline + publish)? | [[embabel-smith-builder]] |
 | How does the build choose between a single agent and an agents-pack? | [[two-candidate-build]] · `builder/core/CandidateRecommender.java` |
 | How do I build a `SKILL.md` instead of a pack? | [[skill-output-target]] · `builder/skill/` |
 | How is a drafted skill vetted before the eval is paid for? | [[skill-output-target]] · `builder/skill/SkillInspector.java` |
-| How does a spec self-improve from its traces? | [[smith-builder]] · `builder/improve/` · control surface in [[smith-studio-web]] (`studio/loop/`) |
-| How is the studio exposed as a web product (REST + UI + loop control)? | [[smith-studio-web]] |
-| How does the studio store packs/traces in Postgres (hot-swap + pluggable traces)? | [[smith-studio-storage]] |
+| How does a spec self-improve from its traces? | [[embabel-smith-builder]] · `builder/improve/` · control surface in [[embabel-smith-studio-web]] (`studio/loop/`) |
+| How is the studio exposed as a web product (REST + UI + loop control)? | [[embabel-smith-studio-web]] |
+| How does the studio store packs/traces in Postgres (hot-swap + pluggable traces)? | [[embabel-smith-studio-storage]] |
 | How do I author a process from business documents in the studio? | [[studio-process-workspace]] · `examples/blueprints/` |
 | How do I wire a GOAP flow by hand in the studio? | [[studio-compose-editor]] · `frontend/src/compose/model.ts` |
 | What is the studio's UI actually built on (frame, state, CSS order)? | [[studio-workspace-shell]] · `frontend/src/App.vue` |
 | Which generation technique should I use, and why? | [[generation-approaches]] (POC 24) · `poc/poc-24-generation-approaches/results/comparison.md` |
 | Which model does production actually call, and who decides? | [[model-calls-go-through-ai]] · `builder/core/AiSpecPromptCaller.java` |
 | What stops a live build on this endpoint, and how do I read the parity columns? | [[model-endpoint]] · `examples/parity-agentic.sh` |
-| How does the builder pick a generation technique? | [[smith-builder]] · `builder/core/GenerationTechnique.java` |
-| Can a pack's own agent call the format validators? | [[smith-builder]] · `builder/tools/` |
-| Who issues the generation call — the Java stages or the builder's own pack? | [[smith-builder]] · `builder/cli/BuildFlow.java` |
-| What does CI actually verify, and what does a green run not cover? | [[build-tooling]] · `.github/workflows/offline-verification.yml` · `.github/workflows/native-image.yml` |
-| How do I get a `smith` binary with no JVM, and what does its CI prove? | [[native-binary]] · `make native` |
+| How does the builder pick a generation technique? | [[embabel-smith-builder]] · `builder/core/GenerationTechnique.java` |
+| Can a pack's own agent call the format validators? | [[embabel-smith-builder]] · `builder/tools/` |
+| Who issues the generation call — the Java stages or the builder's own pack? | [[embabel-smith-builder]] · `builder/cli/BuildFlow.java` |
+| What does CI actually verify, and what does a green run not cover? | [[build-tooling]] · `.github/workflows/offline-verification.yml` · `.github/workflows/binary.yml` |
+| How do I get a `embabel-smith` binary with no JVM, and what does its CI prove? | [[native-binary]] · `make native` |
 | Can the portable unit be a `SKILL.md` instead of a YAML spec? | [[skill-generation]] (POC 25) |
 | How does a skill's JavaScript run inside the agent? | [[skill-scripts-graaljs]] (POC 26) |
 | How do I write a skill script that runs on both hosts? | [[skill-script-javascript]] · `docs/architecture/skill-scripts.md` |
@@ -293,8 +297,8 @@ Three entry points matter:
 **Features** — [[nl-compile]] · [[spec-format-on-demand]] · [[runtime-adapter]] ·
 [[retrieval-shadowing]] · [[shadowing-remedies]] · [[spec-lifecycle]] · [[trust-tiers]] ·
 [[spec-security-scanning]] · [[progressive-disclosure]] · [[spec-composer]] · [[spec-sources]] ·
-[[smith-runtime]] · [[a2a-endpoint]] · [[a2ui-surface]] · [[smith-builder]] · [[smith-studio]] · [[smith-studio-web]] ·
-[[smith-studio-storage]] · [[studio-process-workspace]] · [[studio-compose-editor]] · [[studio-workspace-shell]] ·
+[[embabel-smith-runtime]] · [[a2a-endpoint]] · [[a2ui-surface]] · [[cli-surface]] · [[tui-surface]] · [[embabel-smith-builder]] · [[embabel-smith-studio]] · [[embabel-smith-studio-web]] ·
+[[embabel-smith-studio-storage]] · [[studio-process-workspace]] · [[studio-compose-editor]] · [[studio-workspace-shell]] ·
 [[generation-approaches]] · [[skill-generation]] · [[skill-scripts-graaljs]] ·
 [[skill-script-javascript]] · [[two-candidate-build]] · [[skill-output-target]] ·
 [[pack-references]] · [[run-bounds-and-posture]] · [[coding-tool-addon]] · [[containers]]
@@ -322,6 +326,7 @@ the rest was found clean, and a held checkpoint is why a full ingest is owed.
 
 | Date | Pass | Scope | `last_commit` |
 | --- | --- | --- | --- |
+| 2026-12-11 | Full | The checkpoint `316d464` is off-lineage (it sits on `poc/iteration-5_backup`), so a whole-corpus verification rather than an incremental diff. The package rename (`com.embabel.smith` → `org.iromu.embabel.smith`) had already reconciled the pages' source paths and inline citations at `244cd244`; this pass closed the content coverage — three images and five compose services, the manual-only binary/docker workflows with wiki-pages as the fourth workflow, the `exports`/`run-tui`/`run-cli` targets, dependabot and its runtime-tui gap, the ArchUnit invariant and golden-fixture gates, the a2ui default-source correction and the runtime seam invariants — and added the TUI surface page. Every page's `source_paths` resolve at HEAD; the only broken links are dated ingest-log entries naming pre-rename pages, left as history | advanced to `57f9580` |
 | 2026-12-09 | Verification | Two commits since `9034a22`: the Test→IT split and the live Maven profile — its wiki half landed inside that commit, 18 pages — then the three deferred `modules.md` corrections. Corpus verified against both: zero stale test citations, no stale counts or attributions, Makefile and pom agree with the pages' new wording, lint clean after a non-vacuity injection | advanced to `316d464` |
 | 2026-12-09 | Full | 100 files, 25 commits since `aa3d77e` (the true content baseline — the saved checkpoint `152d1c5` is off-lineage), six areas: A2UI surface, shared skill-scripts module, studio import preview, decker example + guides, evidence docs, architecture docs. 21 pages corrected, 1 added | advanced to `9034a22` |
 | 2026-12-04 | Full | 609 files, 168 commits since `e57bbbe`, six areas: runtime + A2A, studio, builder + spec format, skills, the example corpus and packs, CI/containers/docs. 26 pages corrected, 4 added | advanced to `152d1c5` |
@@ -352,7 +357,7 @@ the rest was found clean, and a held checkpoint is why a full ingest is owed.
 Owed after this pass: the GitHub Pages re-publish, which needs this branch on `main` — the deploy path
 itself works, since `docs/evidence/blockers.md` §1 now says the Pages environment rule that used to
 refuse it was a mis-set `source.branch`, corrected on 2026-11-26. Two smaller debts are open by choice. Several pages
-run well past the length guideline (`smith-runtime`, the two skill-script pages) and would split into
+run well past the length guideline (`embabel-smith-runtime`, the two skill-script pages) and would split into
 pages of their own rather than stay long. And inside `poc/` there are 40 references to the
 retired `docs/NN-*.md` pages across 27 files — countable with `git grep -c "docs/[0-9][0-9]" -- poc/`
 — that the sweeps have deliberately left alone: the POCs are frozen evidence, so repainting them is a

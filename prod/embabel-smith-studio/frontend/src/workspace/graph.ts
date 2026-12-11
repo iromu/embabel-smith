@@ -3,21 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/**
- * The bridge from a real pack to the workspace canvas: the backend's own pack DTO
- * (`GET /api/store/packs/{name}`) mapped into the node and edge shapes the canvas draws.
- *
- * {@link packToGraph} is pure — no Vue, no fetch, no store — so it is unit-testable on a hand-built
- * DTO. The impure halves are {@link loadPackGraph}, which fetches, and the hide-types toggle, which
- * contracts and restores the graph; both publish through the same path into the workspace's
- * `nodes`/`edges` refs, which the views bind to rather than a value they would re-read.
- *
- * Two rules hold throughout. Nothing is invented: every `desc` comes from a DTO description field,
- * and where the DTO has none the string is empty. And the handle ids keep the compose module's
- * convention (`in:<Type>` / `out:<Type>`), including on the type nodes, so the type check the flow
- * editor applies to a dragged connection stays true of every edge drawn here.
- */
-
 import { ref } from 'vue'
 
 import { loadStoredAgentsPack, loadStoredPack } from '../api/client'
@@ -26,7 +11,7 @@ import type { ComposeActionSpec, ComposeAgentsPack, ComposePack } from '../compo
 import { liveError } from '../composables/useStudioData'
 import { edges, nodes, state } from '../composables/useWorkspace'
 import { isFrameworkType, link, MODEL_ROLES, shortTypeName } from './model'
-import type { Field, PortKind, SmithEdge, SmithNode } from './model'
+import type { Field, PortKind, EmbabelSmithEdge, EmbabelSmithNode } from './model'
 
 /** The pack the canvas draws, kept so a run simulates from the graph on screen rather than a re-fetch. */
 export const loadedPack = ref<ComposePack | null>(null)
@@ -36,7 +21,7 @@ function text(value: string | undefined): string {
   return value ?? ''
 }
 
-function stepNode(step: ComposeActionSpec, agentName?: string): SmithNode {
+function stepNode(step: ComposeActionSpec, agentName?: string): EmbabelSmithNode {
   const ins = step.inputTypeNames ?? []
   const groups = step.toolGroups ?? []
   const refs = step.references ?? []
@@ -54,7 +39,7 @@ function stepNode(step: ComposeActionSpec, agentName?: string): SmithNode {
     // Namespaced by the agent so two members of an agents-pack may share a step name without
     // colliding; a lone pack keeps the flat `step:<name>` id.
     id: agentName !== undefined ? `step:${agentName}:${step.name}` : `step:${step.name}`,
-    type: 'smith',
+    type: 'embabel-smith',
     position: { x: 0, y: 0 },
     data: {
       kind: 'step',
@@ -93,10 +78,10 @@ function typeNode(
   producer: string,
   consumers: string[],
   feedsGoal: boolean,
-): SmithNode {
+): EmbabelSmithNode {
   return {
     id: `type:${name}`,
-    type: 'smith',
+    type: 'embabel-smith',
     position: { x: 0, y: 0 },
     data: {
       kind: 'type',
@@ -122,14 +107,7 @@ function typeNode(
   }
 }
 
-/**
- * A framework type — one the runtime already knows, named by a step without the pack declaring it —
- * as its own node, in its own kind. Nothing produces it, so it carries no in-port; the steps that
- * consume it hang off its out-port. UserInput additionally carries the run's text box on the card:
- * what is typed there is the request the run queue sends, and the pack's declared sample input is
- * the ghost shown while the box is empty.
- */
-function entryNode(name: string, description: string, consumers: string[], sample?: string): SmithNode {
+function entryNode(name: string, description: string, consumers: string[], sample?: string): EmbabelSmithNode {
   const short = shortTypeName(name)
   const isUserInput = short === 'UserInput'
   const fields: Field[] = isUserInput
@@ -137,7 +115,7 @@ function entryNode(name: string, description: string, consumers: string[], sampl
     : []
   return {
     id: `type:${name}`,
-    type: 'smith',
+    type: 'embabel-smith',
     position: { x: 0, y: 0 },
     data: {
       kind: 'entry',
@@ -166,10 +144,10 @@ function entryNode(name: string, description: string, consumers: string[], sampl
  * else — the skills directory is not part of the stored aggregate — so the description stays empty
  * and the one meta row names the steps that read it.
  */
-function skillNode(name: string, readers: string[]): SmithNode {
+function skillNode(name: string, readers: string[]): EmbabelSmithNode {
   return {
     id: `skill:${name}`,
-    type: 'smith',
+    type: 'embabel-smith',
     position: { x: 0, y: 0 },
     data: {
       kind: 'skill',
@@ -197,19 +175,13 @@ function referencedSkills(steps: ComposeActionSpec[]): string[] {
   return names
 }
 
-/**
- * One member agent of an agents-pack, as its own node: the agent that plans through its steps. Its
- * single out-port is the plan every dashed PLAN edge leaves from, landing on each of its steps'
- * `in:plan` port. The manifest carries no description, so the desc stays empty; the meta names the
- * planner, the version, and how many steps the agent owns.
- */
-function agentNode(member: ComposePack): SmithNode {
+function agentNode(member: ComposePack): EmbabelSmithNode {
   const name = member.manifest.name
   const steps = member.steps ?? []
   const planner = member.manifest.defaultPlanner
   return {
     id: `agent:${name}`,
-    type: 'smith',
+    type: 'embabel-smith',
     position: { x: 0, y: 0 },
     data: {
       kind: 'agent',
@@ -230,10 +202,10 @@ function agentNode(member: ComposePack): SmithNode {
   }
 }
 
-function goalNode(pack: ComposePack): SmithNode {
+function goalNode(pack: ComposePack): EmbabelSmithNode {
   return {
     id: `goal:${pack.goal.name}`,
-    type: 'smith',
+    type: 'embabel-smith',
     position: { x: 0, y: 0 },
     data: {
       kind: 'goal',
@@ -271,16 +243,7 @@ function domainTypes(pack: ComposePack): string[] {
   return names
 }
 
-/**
- * Map a pack DTO onto the canvas graph: one node per action step, one per domain type, one per skill
- * the steps reference, one goal. Edges follow the type names, never the drawing — a step feeds the
- * node of the type it produces, that node feeds every step consuming it, the node of the goal's
- * output type feeds the goal, and each skill feeds the steps that reference it.
- *
- * Positions come from the compose module's dagre layout, the same rules that place a flow the editor
- * re-tidies, so a loaded pack arrives spread across the canvas instead of stacked at the origin.
- */
-export function packToGraph(pack: ComposePack): { nodes: SmithNode[]; edges: SmithEdge[] } {
+export function packToGraph(pack: ComposePack): { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] } {
   const steps = pack.steps ?? []
   const types = domainTypes(pack)
   const skills = referencedSkills(steps)
@@ -290,7 +253,7 @@ export function packToGraph(pack: ComposePack): { nodes: SmithNode[]; edges: Smi
     if (s.outputTypeName && !producerOf.has(s.outputTypeName)) producerOf.set(s.outputTypeName, s.name)
   }
 
-  const graphNodes: SmithNode[] = steps.map((s) => stepNode(s))
+  const graphNodes: EmbabelSmithNode[] = steps.map((s) => stepNode(s))
   for (const name of types) {
     const consumers = steps.filter((s) => (s.inputTypeNames ?? []).includes(name)).map((s) => s.name)
     graphNodes.push(
@@ -305,7 +268,7 @@ export function packToGraph(pack: ComposePack): { nodes: SmithNode[]; edges: Smi
   }
   graphNodes.push(goalNode(pack))
 
-  const graphEdges: SmithEdge[] = []
+  const graphEdges: EmbabelSmithEdge[] = []
   for (const name of types) {
     const producer = producerOf.get(name)
     if (producer !== undefined) {
@@ -339,21 +302,10 @@ export function packToGraph(pack: ComposePack): { nodes: SmithNode[]; edges: Smi
   return { nodes: graphNodes, edges: graphEdges }
 }
 
-/**
- * Map an agents-pack DTO onto the canvas graph: one agent node per member, each member's steps drawn
- * in full and namespaced by agent so two members may share a step name, the domain types shared by
- * name across agent boundaries so a hand-off type is one node with edges crossing the boundary, one
- * node per skill the steps reference, and one goal per member hanging off the type node that carries
- * its output type. The agent is wired to its steps by dashed PLAN edges; every other edge follows
- * the type names, never the drawing.
- *
- * Positions come from a single dagre pass over the whole graph — the members and their hand-offs are
- * laid out together, not as separate per-agent rows.
- */
-export function agentsPackToGraph(pack: ComposeAgentsPack): { nodes: SmithNode[]; edges: SmithEdge[] } {
+export function agentsPackToGraph(pack: ComposeAgentsPack): { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] } {
   const members = pack.agents ?? []
-  const graphNodes: SmithNode[] = []
-  const graphEdges: SmithEdge[] = []
+  const graphNodes: EmbabelSmithNode[] = []
+  const graphEdges: EmbabelSmithEdge[] = []
 
   const allSteps: Array<{ id: string; step: ComposeActionSpec }> = []
   const typeNames: string[] = []
@@ -469,17 +421,13 @@ function fail(what: string, e: unknown): void {
  * is a view of it, never a replacement — showing the types again restores the graph and the layout
  * exactly as they were before the contraction.
  */
-let fullGraph: { nodes: SmithNode[]; edges: SmithEdge[] } | null = null
+let fullGraph: { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] } | null = null
 /** Where the nodes sat before the projection reflowed them, so showing gives the layout back. */
 let shownPositions: Map<string, { x: number; y: number }> | null = null
 
-/**
- * Puts `graph` on the canvas, projected if the toggle is pressed. The views hold the workspace's
- * `nodes`/`edges` refs; publishing replaces their values, which is what Vue Flow's store watches.
- * A load replaces the canvas whole — the previous graph's nodes go with it — so the refs carry the
- * new graph before publishing, leaving nothing for the extras pass to mistake for a dropped copy.
- */
-function install(graph: { nodes: SmithNode[]; edges: SmithEdge[] }): void {
+// The refs carry the new graph before publish() so the extras pass never mistakes the outgoing
+// graph's nodes for dropped copies.
+function install(graph: { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] }): void {
   fullGraph = graph
   shownPositions = null
   nodes.value = [...graph.nodes]
@@ -487,12 +435,7 @@ function install(graph: { nodes: SmithNode[]; edges: SmithEdge[] }): void {
   publish()
 }
 
-/**
- * Puts the workspace refs into the shape the toggle calls for: the whole graph when the types are
- * shown, the contracted projection when they are hidden. Nodes the canvas gained on its own — a
- * dropped orphan copy — ride along in either projection, because they are the user's, not the
- * pack's.
- */
+// Nodes the canvas gained on its own ride along in both projections — they are the user's, not the pack's.
 function publish(): void {
   if (fullGraph === null) return
   const full = fullGraph
@@ -519,16 +462,10 @@ function publish(): void {
   edges.value = view.edges
 }
 
-/**
- * The graph with the domain types contracted out: every type node removed, every path that ran
- * through one reconnected end to end — a producer wired straight to each node its type fed — and
- * the remainder re-laid-out with the same dagre rules the pack load uses, so the canvas closes the
- * gaps the removal leaves instead of hanging the steps around the holes.
- */
 function projectWithoutTypes(
-  graphNodes: SmithNode[],
-  graphEdges: SmithEdge[],
-): { nodes: SmithNode[]; edges: SmithEdge[] } {
+  graphNodes: EmbabelSmithNode[],
+  graphEdges: EmbabelSmithEdge[],
+): { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] } {
   const typeIds = new Set(
     graphNodes.filter((n) => n.data.kind === 'type').map((n) => n.id),
   )
@@ -538,7 +475,7 @@ function projectWithoutTypes(
   // that stays, walk forward through the type chain until it lands on a node that stays, and wire
   // that pair directly. The seen set stops a cycle, which a DAG cannot have but a hand-built graph
   // could.
-  const bypass = new Map<string, SmithEdge>()
+  const bypass = new Map<string, EmbabelSmithEdge>()
   const walk = (fromId: string, fromHandle: string, typeId: string, seen: Set<string>): void => {
     if (seen.has(typeId)) return
     seen.add(typeId)
@@ -564,13 +501,6 @@ function projectWithoutTypes(
   return { nodes: keep, edges }
 }
 
-/**
- * Flips the canvas's hide-types toggle. Hiding contracts the graph — the type nodes come off, the
- * paths that ran through them are reconnected end to end, and dagre re-lays-out what remains, so
- * the canvas reads as steps, skills, entry and goal in a flow that closes its own gaps. Showing
- * gives the original graph and layout back. The flag lives in the workspace state so a pack loaded
- * under it arrives projected too.
- */
 export function toggleHideTypes(): void {
   state.hideTypes = !state.hideTypes
   if (fullGraph === null) {
@@ -590,24 +520,11 @@ export function forgetInstalledGraph(): void {
   shownPositions = null
 }
 
-/**
- * Whether `id` names a domain type the projection currently takes off the canvas — the one case
- * where asking the canvas to centre the node must lift the toggle first. An id the graph never
- * held (the panel's type list is the demo vocabulary, not the loaded pack) is not one, so such a
- * focus asks for nothing.
- */
 export function isProjectedOut(id: string): boolean {
   if (!state.hideTypes || fullGraph === null) return false
   return fullGraph.nodes.some((n) => n.id === id && n.data.kind === 'type')
 }
 
-/**
- * Replace the canvas with the pack stored under `name`. The graph goes through the same publish path
- * the toggle uses, so a pack loaded under the toggle arrives projected and switching packs does not
- * silently undo it; a pack that fails to load leaves the current graph alone with the reason in
- * {@link liveError}. It never throws: the canvas is a view, and a view that cannot load still has
- * to render.
- */
 export async function loadPackGraph(name: string): Promise<boolean> {
   let pack: ComposePack | null = null
   try {
@@ -634,14 +551,8 @@ export async function loadPackGraph(name: string): Promise<boolean> {
   return true
 }
 
-/**
- * Replace the canvas with the agents-pack stored under `name`. The graph goes through the same
- * publish path the toggle uses, so a pack loaded under the toggle arrives projected; a pack that
- * fails to load leaves the current graph alone with the reason in {@link liveError}. It never
- * throws: the canvas is a view, and a view that cannot load still has to render. An agents-pack is
- * not a single pack, so {@link loadedPack} is cleared: the save and export buttons gate on it, and
- * the backend offers neither for an agents-pack.
- */
+// loadedPack is cleared because the save and export buttons gate on it, and the backend offers
+// neither for an agents-pack.
 export async function loadAgentsPackGraph(name: string): Promise<boolean> {
   let pack: ComposeAgentsPack | null = null
   try {

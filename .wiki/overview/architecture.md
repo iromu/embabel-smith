@@ -23,13 +23,13 @@ proven POC logic (see [[product-phase]] for the six changes that built the first
 ships, no table.
 
 One asymmetry matters day to day: **the POCs are not in the default reactor.** The root POM's default
-`<modules>` are `smith-common` and `prod`; `poc` sits inside a profile, so an ordinary `mvn` or `make`
+`<modules>` are `embabel-smith-common` and `prod`; `poc` sits inside a profile, so an ordinary `mvn` or `make`
 run never builds or tests a POC — they build with `-Ppoc` (or `make … POC=1`), and `-pl poc/...` needs
 the same flag. The POCs are frozen evidence, so keeping them out of the default build is deliberate.
 
 ```
-embabel-smith/            parent POM (pom packaging; default reactor = smith-common + prod)
-├── smith-common/         the agent spec FORMAT owner — shared by everyone
+embabel-smith/            parent POM (pom packaging; default reactor = embabel-smith-common + prod)
+├── embabel-smith-common/         the agent spec FORMAT owner — shared by everyone
 ├── prod/                 aggregator for the product modules (extract, never depend on POCs)
 │   ├── embabel-smith-specsource    folder:/git: spec sources + content hash (change 02)
 │   ├── embabel-smith-skillevaluator Tier 1 static skill checks; the builder's inspect gate is its only prod consumer
@@ -37,7 +37,7 @@ embabel-smith/            parent POM (pom packaging; default reactor = smith-com
 │   ├── embabel-smith-tools         tool addons, itself an aggregator of one submodule per capability family (embabel-smith-tools-coding); the runtime depends on it at provided scope
 │   ├── embabel-smith-runtime        the runtime product: a long-lived web service — serves runs over A2A + platform introspection, JSONL trace (change 03)
 │   ├── embabel-smith-runtime-a2ui   the A2UI surface: renders a pack's declared presentation into a browser surface — one page and three endpoints (:18029), depending on the runtime for the engine
-│   ├── embabel-smith-builder        the builder product: smith build CLI + pipeline (change 04)
+│   ├── embabel-smith-builder        the builder product: embabel-smith build CLI + pipeline (change 04)
 │   └── embabel-smith-studio         the self-improving studio (changes 05–06; the loop engine now lives in the builder)
 └── poc/                  aggregator for the POC modules — built only with -Ppoc
     ├── poc-1-no-code-runtime          POC 1 — keystone: ingest a pack, run a plan
@@ -72,16 +72,16 @@ embabel-smith/            parent POM (pom packaging; default reactor = smith-com
 
 ## The dependency shape
 
-The key structural fact: **`smith-common` is the hub**. It is the only module that owns the
+The key structural fact: **`embabel-smith-common` is the hub**. It is the only module that owns the
 agent spec format (data model, YAML I/O, validation) and it is **framework-free** — no Embabel or
 Spring imports, so it is fully offline-testable. Every POC depends on it. The POCs are where the
-format meets Embabel's runtime types; `smith-common` never knows Embabel exists.
+format meets Embabel's runtime types; `embabel-smith-common` never knows Embabel exists.
 
 - **POC 1** (`poc-1-no-code-runtime`) — the keystone. Consumes the format, maps it onto Embabel
   `DynamicType`/`DomainType`, ingests via `YmlStepSpecRepository`, plans and runs. See
   [[runtime-run]].
 - **POC 3** (`poc-3-builder-agent`) — produces the format. Wraps Embabel's NL compiler, then
-  validates and writes using `smith-common`. See [[builder-pipeline]].
+  validates and writes using `embabel-smith-common`. See [[builder-pipeline]].
 - **POC 5** (`poc-5-eval`) — reuses POC 1's `StepSpecAssembler` and `AgentSpecTypeMapper` (it
   depends on `poc-1-no-code-runtime`) to deploy the target spec, then scores it via
   `AgentInvocation`. See [[eval-scoring]].
@@ -112,9 +112,9 @@ one generic renderer presenting arbitrary packs through an unmodified official r
 running a real agent ([[a2ui-surface]]). See [[what-the-pocs-prove]] for the per-POC verdicts.
 
 **The product modules** (`prod/`) are a *second* set of consumers of the same format, but with a
-harder rule: they depend on `smith-common` and Embabel directly, **never** on a `poc-*` artifact
+harder rule: they depend on `embabel-smith-common` and Embabel directly, **never** on a `poc-*` artifact
 (enforced by the enforcer ban in `prod/pom.xml`). `specsource` is framework-free like
-`smith-common`; `runtime` and `builder` are Spring Boot CLI apps that reuse the same ingest/build
+`embabel-smith-common`; `runtime` and `builder` are Spring Boot CLI apps that reuse the same ingest/build
 seams the POCs proved. See [[product-phase]] for the six changes that build them.
 
 ## The two "seams"

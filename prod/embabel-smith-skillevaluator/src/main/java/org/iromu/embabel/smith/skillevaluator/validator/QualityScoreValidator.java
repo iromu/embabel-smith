@@ -34,16 +34,6 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
-/**
- * 4-dimension skill quality analysis with a 0-100 composite score and A-F grades.
- * <p>
- * Port of the Python {@code validators/quality_score.py}: Correctness (35%),
- * Discoverability (25%), Reliability (25%) and Efficiency (15%), scored by deterministic
- * deductions and recorded as {@code QUALITY} findings plus the {@code quality_scores}
- * metadata digest.
- *
- * @author Ivan Rodriguez
- */
 public class QualityScoreValidator extends ValidatorBase {
 
 	/** Python {@code QUALITY_SCORE_WEIGHTS}. */
@@ -75,11 +65,6 @@ public class QualityScoreValidator extends ValidatorBase {
 	 */
 	private static final String PY_DOLLAR = "(?=\\n?\\z)";
 
-	/**
-	 * Python's {@code str.isspace()} for a single code point.
-	 * @param codePoint the character to test
-	 * @return {@code true} when it is one of the whitespace code points Python accepts
-	 */
 	static boolean pyIsSpace(int codePoint) {
 		if (codePoint >= 0x1C && codePoint <= 0x1F) {
 			return true;
@@ -95,11 +80,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		};
 	}
 
-	/**
-	 * Python's {@code str.strip()} over Unicode whitespace.
-	 * @param value the string to trim
-	 * @return the string without its leading and trailing whitespace
-	 */
 	static String pyStrip(String value) {
 		int start = 0;
 		int end = value.length();
@@ -120,12 +100,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return value.substring(start, end);
 	}
 
-	/**
-	 * Python's {@code str.split()} with no separator: runs of Unicode whitespace, no
-	 * empty tokens.
-	 * @param value the string to split
-	 * @return the runs of non-whitespace, in order, never empty
-	 */
 	static List<String> pySplitWords(String value) {
 		List<String> words = new ArrayList<>();
 		int i = 0;
@@ -149,14 +123,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return words;
 	}
 
-	/**
-	 * Python's {@code str.split(sep, maxsplit)}: literal separator, never drops empty
-	 * parts.
-	 * @param text the string to split
-	 * @param separator literal separator to split on, never a regex
-	 * @param maxParts maximum number of parts produced, so Python's {@code maxsplit + 1}
-	 * @return the parts, empty ones included for adjacent separators
-	 */
 	private static String[] literalSplit(String text, String separator, int maxParts) {
 		List<String> parts = new ArrayList<>();
 		int from = 0;
@@ -172,14 +138,8 @@ public class QualityScoreValidator extends ValidatorBase {
 		return parts.toArray(new String[0]);
 	}
 
-	/**
-	 * Python's {@code round(float, ndigits)}: correctly-rounded half-to-even on the exact
-	 * binary value of the double (Java's {@code Math.round} and {@code %.1f} are
-	 * half-up).
-	 * @param value the number to round
-	 * @param digits decimal places to keep
-	 * @return the half-to-even rounded value; NaN and infinities unchanged
-	 */
+	// Python's round() is half-to-even on the double's exact value; Math.round and %.1f
+	// are half-up.
 	static double pyRound(double value, int digits) {
 		if (Double.isNaN(value) || Double.isInfinite(value)) {
 			return value;
@@ -187,13 +147,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return new BigDecimal(value).setScale(digits, RoundingMode.HALF_EVEN).doubleValue();
 	}
 
-	/**
-	 * Python's {@code f"{value:.1f}"}: same half-to-even rounding, fixed one-decimal
-	 * text.
-	 * @param value the number to render
-	 * @return one decimal place always, and Python's {@code nan}/{@code inf} spellings
-	 * for non-finite values
-	 */
 	static String pyFormat1(double value) {
 		if (Double.isNaN(value) || Double.isInfinite(value)) {
 			return String.valueOf(value);
@@ -201,17 +154,8 @@ public class QualityScoreValidator extends ValidatorBase {
 		return new BigDecimal(value).setScale(1, RoundingMode.HALF_EVEN).toPlainString();
 	}
 
-	/**
-	 * Python's {@code str(float)}: the shortest decimal that round-trips, written in
-	 * {@code e} notation only when the decimal exponent falls outside {@code [-4, 16)}.
-	 * {@code Double
-	 * .toString} produces the same digits but switches to {@code E} notation on its own
-	 * bounds (1e-3 and 1e7) and always keeps a digit after the point, so the digits are
-	 * re-placed here.
-	 * @param value the number to render
-	 * @return the digits in Python's notation, lower-case {@code e} exponent only outside
-	 * {@code [-4, 16)}
-	 */
+	// Re-spell Double.toString's digits in Python's str(float) notation: e-form only
+	// outside [-4, 16).
 	static String pyFloatStr(double value) {
 		if (Double.isNaN(value)) {
 			return "nan";
@@ -253,21 +197,10 @@ public class QualityScoreValidator extends ValidatorBase {
 		return sign + digits + "0".repeat(whole - digits.length()) + ".0";
 	}
 
-	/**
-	 * Python's {@code f"{value:.1f}"} for a value already narrowed to one decimal.
-	 * @param value the number to render
-	 * @return the value rounded and formatted at one decimal place
-	 */
 	private static String oneDecimal(double value) {
 		return pyFormat1(pyRound(value, 1));
 	}
 
-	/**
-	 * Python's {@code len(str)} for a message or metadata value.
-	 * @param value the value to spell as Python would
-	 * @return {@code None}, {@code True}/{@code False}, a round-tripped float, or the
-	 * string itself
-	 */
 	private static String pyStr(Object value) {
 		if (value == null) {
 			return "None";
@@ -317,12 +250,6 @@ public class QualityScoreValidator extends ValidatorBase {
 
 	private static final int ARGUMENT_PLACEHOLDER_MAX_WORDS = 4;
 
-	/**
-	 * Python {@code _is_argument_placeholder}.
-	 * @param body the text between a pair of angle brackets
-	 * @return {@code true} when it reads as a short CLI placeholder rather than an XML
-	 * tag
-	 */
 	static boolean isArgumentPlaceholder(String body) {
 		int lastCodePoint = body.isEmpty() ? -1 : body.codePointBefore(body.length());
 		if (lastCodePoint < 0 || pyIsSpace(lastCodePoint) || ARGUMENT_COMMAND_SYNTAX.matcher(body).find()) {
@@ -357,14 +284,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return true;
 	}
 
-	/**
-	 * Python {@code _masking_hides_text}: whether masking left a {@code >} that could
-	 * hide text inside a group. Walks the masked string tracking open groups, masked
-	 * placeholders and arrow/comparison operators.
-	 * @param masked the hint after placeholder masking
-	 * @return {@code true} when a {@code >} survives that could conceal text inside a
-	 * group
-	 */
 	static boolean maskingHidesText(String masked) {
 		Set<Integer> operators = new HashSet<>();
 		Matcher arrows = ARGUMENT_ARROW_OR_COMPARISON.matcher(masked);
@@ -407,13 +326,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return afterMask;
 	}
 
-	/**
-	 * Python {@code _mask_argument_hint}: mask short CLI placeholders for the XML tag
-	 * check.
-	 * @param hint the {@code argument-hint} value to mask
-	 * @return the hint with short placeholders collapsed to {@code []}, unchanged when it
-	 * holds a control tag or masking would hide text
-	 */
 	static String maskArgumentHint(String hint) {
 		if (ARGUMENT_CONTROL_TAG.matcher(hint).find()) {
 			return hint;
@@ -435,14 +347,6 @@ public class QualityScoreValidator extends ValidatorBase {
 
 	// --- term matching ---------------------------------------------------------
 
-	private static final Pattern WORD_EDGE_BEFORE = Pattern.compile("(?<![A-Za-z0-9_])");
-
-	/**
-	 * Python {@code _contains_term}: whole word or phrase, never inside another word.
-	 * @param text the text to search
-	 * @param term the word or phrase to find, stripped and matched case-insensitively
-	 * @return {@code true} when the term occurs at a word boundary
-	 */
 	static boolean containsTerm(String text, String term) {
 		String normalized = pyStrip(term);
 		String regex = "(?<![A-Za-z0-9_])" + Pattern.quote(normalized) + "(?![A-Za-z0-9_])";
@@ -458,13 +362,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return false;
 	}
 
-	/**
-	 * Python {@code _contains_any_word}: whitespace inside a term matches any whitespace
-	 * run.
-	 * @param text the text to search
-	 * @param words terms to look for, matched case-insensitively at word boundaries
-	 * @return {@code true} when at least one of them occurs
-	 */
 	static boolean containsAnyWord(String text, List<String> words) {
 		List<String> alternatives = new ArrayList<>();
 		for (String word : words) {
@@ -492,12 +389,6 @@ public class QualityScoreValidator extends ValidatorBase {
 			Pattern.compile("\\bclasses?\\b", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS),
 			Pattern.compile("\\bfunctions?\\b", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CHARACTER_CLASS));
 
-	/**
-	 * Python {@code _has_api_documentation}.
-	 * @param content the SKILL.md body
-	 * @return {@code true} when it mentions imports, APIs, modules, libraries, packages,
-	 * classes or functions
-	 */
 	static boolean hasApiDocumentation(String content) {
 		for (Pattern pattern : API_PATTERNS) {
 			if (pattern.matcher(content).find()) {
@@ -519,14 +410,7 @@ public class QualityScoreValidator extends ValidatorBase {
 
 	private static final Pattern URL_EDGE = Pattern.compile("[\\x00-\\x20]+");
 
-	/**
-	 * Python {@code _normalized_quality_local_path}: Quality Score's legacy
-	 * classification order, intentionally looser than Hygiene's stricter path policy
-	 * (issue #108).
-	 * @param href the link target as written in SKILL.md
-	 * @return the normalized relative path, or {@code null} when it is not a plain local
-	 * path
-	 */
+	// Deliberately looser than Hygiene's stricter path policy (issue #108).
 	static String normalizedQualityLocalPath(String href) {
 		String trimmed = URL_EDGE.matcher(href).replaceAll("");
 		int schemeCut = schemeEnd(trimmed);
@@ -550,13 +434,7 @@ public class QualityScoreValidator extends ValidatorBase {
 		return posixNormpath(path);
 	}
 
-	/**
-	 * Whether CPython's {@code urlsplit} would read a scheme here: the first character
-	 * outside the scheme character set must be a {@code :} at index 2 or later, and the
-	 * URL must start with a letter (so {@code C:/x} stays a path, not a scheme).
-	 * @param url the text to inspect
-	 * @return the index just past the scheme, {@code -1} when it reads as a path
-	 */
+	// A URL must start with a letter for a scheme, so "C:/x" stays a path, not a scheme.
 	private static int schemeEnd(String url) {
 		int i = 0;
 		while (i < url.length() && isSchemeChar(url.charAt(i))) {
@@ -570,21 +448,11 @@ public class QualityScoreValidator extends ValidatorBase {
 		return letter ? i + 1 : -1;
 	}
 
-	/**
-	 * CPython's {@code urlsplit._scheme_chars}.
-	 * @param c the character to test
-	 * @return {@code true} when it may appear in a URL scheme
-	 */
 	private static boolean isSchemeChar(char c) {
 		return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '+' || c == '-'
 				|| c == '.';
 	}
 
-	/**
-	 * URL path component: everything before the first {@code ?} or {@code #}.
-	 * @param url the URL to cut
-	 * @return the part with no query or fragment on it
-	 */
 	private static String pathPart(String url) {
 		int cut = url.length();
 		int query = url.indexOf('?');
@@ -598,14 +466,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return url.substring(0, cut);
 	}
 
-	/**
-	 * Python {@code urllib.parse.unquote}: decode percent-escaped bytes per run as UTF-8,
-	 * replacing malformed sequences (CPython's {@code errors="replace"}), and leave every
-	 * other character untouched.
-	 * @param value the possibly percent-escaped text
-	 * @return the decoded text, malformed escapes replaced as CPython's {@code replace}
-	 * error handler does
-	 */
 	private static String percentDecode(String value) {
 		StringBuilder out = new StringBuilder();
 		java.io.ByteArrayOutputStream pending = new java.io.ByteArrayOutputStream();
@@ -637,11 +497,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
 	}
 
-	/**
-	 * POSIX {@code normpath} for a relative path.
-	 * @param path the path to collapse, {@code .} and {@code ..} segments resolved
-	 * @return the collapsed path, keeping a trailing slash and never escaping upwards
-	 */
 	private static String posixNormpath(String path) {
 		if (path.isEmpty()) {
 			return ".";
@@ -671,12 +526,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return (absolute ? "/" : "") + joined + (trailingSlash ? "/" : "");
 	}
 
-	/**
-	 * Python {@code _has_nested_markdown_reference}.
-	 * @param content a reference document's body
-	 * @return {@code true} when it links to a local {@code .md} file other than its own
-	 * {@code ../skill.md}
-	 */
 	static boolean hasNestedMarkdownReference(String content) {
 		for (String target : HygieneValidator.MarkdownLinks.linkTargets(content, false)) {
 			String path = normalizedQualityLocalPath(target);
@@ -691,11 +540,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return false;
 	}
 
-	/**
-	 * Python {@code score_to_grade}.
-	 * @param score the composite 0-100 score
-	 * @return the letter of the highest threshold it reaches, {@code F} below 60
-	 */
 	static String scoreToGrade(double score) {
 		for (GradeThreshold entry : GRADE_THRESHOLDS) {
 			if (score >= entry.threshold()) {
@@ -705,12 +549,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return "F";
 	}
 
-	/**
-	 * Python's int-vs-float JSON shape: integral values serialize without a decimal
-	 * point.
-	 * @param value the score or deduction to emit
-	 * @return an {@code int} when the value is whole, otherwise the original double
-	 */
 	private static Object integral(double value) {
 		if (value == Math.rint(value) && !Double.isInfinite(value) && Math.abs(value) < Integer.MAX_VALUE) {
 			return (int) value;
@@ -810,12 +648,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return 0;
 	}
 
-	/**
-	 * Python {@code load_quality_config_with_provenance} for the packaged file.
-	 * @param config the config that was loaded from the classpath
-	 * @return the provenance map: source {@code packaged}, a null file, and the digest of
-	 * the declared rules
-	 */
 	private static Map<String, Object> packagedProvenance(QualityConfig config) {
 		Map<String, Object> declared = new LinkedHashMap<>();
 		declared.put("expected_headers", config.expectedHeaders());
@@ -831,11 +663,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return provenance;
 	}
 
-	/**
-	 * Python {@code quality_config_digest}: sha256 over canonical, key-sorted JSON.
-	 * @param config the declared config values to hash
-	 * @return the digest prefixed with {@code sha256:}
-	 */
 	static String qualityConfigDigest(Map<String, Object> config) {
 		try {
 			byte[] hash = MessageDigest.getInstance("SHA-256")
@@ -851,13 +678,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		}
 	}
 
-	/**
-	 * Python
-	 * {@code json.dumps(config, sort_keys=True, separators=(",", ":"), ensure_ascii=True)}.
-	 * @param value maps, lists, numbers, booleans, strings, or the config records to
-	 * serialize
-	 * @return compact JSON with sorted keys and non-ASCII escaped
-	 */
 	static String canonicalJson(Object value) {
 		StringBuilder sb = new StringBuilder();
 		writeCanonical(value, sb);
@@ -968,14 +788,6 @@ public class QualityScoreValidator extends ValidatorBase {
 
 	// --- skill type detection --------------------------------------------------
 
-	/**
-	 * Python {@code _executable_files}: sorted glob matches per directory, in pattern
-	 * order.
-	 * @param skillPath the skill directory whose executable subdirectories are searched
-	 * @param patterns glob patterns matched against entry names
-	 * @return the matching files, grouped by pattern and sorted by path within each
-	 * directory
-	 */
 	static List<Path> executableFiles(Path skillPath, List<String> patterns) {
 		List<Path> files = new ArrayList<>();
 		for (String dirname : Constants.EXECUTABLE_SKILL_DIRS) {
@@ -1002,12 +814,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return files;
 	}
 
-	/**
-	 * fnmatch {@code Path.match} on the entry name.
-	 * @param name the entry basename
-	 * @param pattern shell glob in which only {@code *} and {@code ?} are wildcards
-	 * @return {@code true} when the whole name matches the pattern
-	 */
 	private static boolean globNameMatches(String name, String pattern) {
 		StringBuilder regex = new StringBuilder();
 		for (int i = 0; i < pattern.length(); i++) {
@@ -1023,12 +829,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return Pattern.compile(regex.toString()).matcher(name).matches();
 	}
 
-	/**
-	 * Python {@code _runs_only_node_scripts}.
-	 * @param scriptFiles the skill's executable scripts
-	 * @return {@code false} for an empty list, otherwise {@code true} only when every
-	 * script is a Node one
-	 */
 	static boolean runsOnlyNodeScripts(List<Path> scriptFiles) {
 		if (scriptFiles.isEmpty()) {
 			return false;
@@ -1073,12 +873,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return dirs;
 	}
 
-	/**
-	 * Python {@code find_lib_module}: first non-excluded child directory holding
-	 * {@code __init__.py}.
-	 * @param skillPath the skill directory whose children are inspected
-	 * @return that module directory, {@code null} when no child qualifies
-	 */
 	static Path findLibModule(Path skillPath) {
 		for (Path child : childDirectories(skillPath)) {
 			String name = child.getFileName().toString();
@@ -1092,12 +886,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return null;
 	}
 
-	/**
-	 * Python {@code detect_skill_type}.
-	 * @param skillPath the skill directory to classify
-	 * @return {@code hybrid}, {@code script-based}, {@code lib-based},
-	 * {@code resource-based} or {@code guide-only}
-	 */
 	public static String detectSkillType(Path skillPath) {
 		boolean hasScripts = !executableFiles(skillPath, Constants.EXECUTABLE_SCRIPT_PATTERNS).isEmpty();
 		boolean hasLib = findLibModule(skillPath) != null;
@@ -1137,12 +925,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Python {@code _validate_folder}: aggregate one quality result per skill.
-	 * @param root the folder to scan for skills
-	 * @return the merged per-skill results plus the averaged {@code quality_scores}
-	 * digest, or one HIGH finding when the folder holds no skills
-	 */
 	ValidationResult validateFolder(Path root) {
 		List<Path> skillDirs = findAllSkills(root);
 		if (skillDirs.isEmpty()) {
@@ -1206,12 +988,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Python {@code _validate_single_skill}: the full 4-dimension analysis on one skill.
-	 * @param skillPath the skill directory to score
-	 * @return one finding per deduction, a failed gate when the score is under the
-	 * minimum, and the {@code quality_scores} metadata
-	 */
 	ValidationResult validateSingleSkill(Path skillPath) {
 		ValidationResult result = new ValidationResult();
 		result.setValidatorName("QUALITY");
@@ -1272,12 +1048,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Python {@code _parse_frontmatter}.
-	 * @param content the raw SKILL.md text
-	 * @return the delimited YAML mapping, or {@code null} without one, when it is not a
-	 * mapping, or when the YAML fails to parse
-	 */
 	@SuppressWarnings("unchecked")
 	static Map<String, Object> parseFrontmatter(String content) {
 		Matcher matcher = FRONTMATTER_PATTERN.matcher(content);
@@ -1333,11 +1103,6 @@ public class QualityScoreValidator extends ValidatorBase {
 	private static final Pattern WINDOWS_PATH = Pattern.compile("(?:scripts|references|assets)\\\\[\\w\\\\]+",
 			Pattern.UNICODE_CHARACTER_CLASS);
 
-	/**
-	 * Python {@code _references_readme}.
-	 * @param content the SKILL.md body
-	 * @return {@code true} when a link target normalizes to {@code readme.md}
-	 */
 	static boolean referencesReadme(String content) {
 		for (String linkTarget : HygieneValidator.MarkdownLinks.linkTargets(content, false)) {
 			String path = normalizedQualityLocalPath(linkTarget);
@@ -1348,11 +1113,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return false;
 	}
 
-	/**
-	 * Python {@code _check_frontmatter_correctness}.
-	 * @param dim the Correctness dimension that receives the deductions
-	 * @param fm the parsed frontmatter mapping
-	 */
 	void checkFrontmatterCorrectness(QualityDimension dim, Map<String, Object> fm) {
 		// XML tags in non-name/description fields (Anthropic H3)
 		for (Map.Entry<String, Object> entry : fm.entrySet()) {
@@ -1421,12 +1181,6 @@ public class QualityScoreValidator extends ValidatorBase {
 
 	private static final Pattern NAME_FORMAT = Pattern.compile("[a-z0-9-]+");
 
-	/**
-	 * Python {@code _check_type_specific}.
-	 * @param qs the scores under construction, whose {@code skillType} picks the branch
-	 * @param content the SKILL.md body
-	 * @param skillPath the skill directory holding its scripts, library and resources
-	 */
 	void checkTypeSpecific(QualityScores qs, String content, Path skillPath) {
 		String skillType = qs.skillType;
 
@@ -1629,13 +1383,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return (rule.points() == null) ? 0 : rule.points().doubleValue();
 	}
 
-	/**
-	 * Python {@code _check_code_error_handling}.
-	 * @param dim the Reliability dimension that receives the deduction
-	 * @param files the Python sources to read
-	 * @param rule the error-handling rule supplying points, markers, message and
-	 * suggestion
-	 */
 	static void checkCodeErrorHandling(QualityDimension dim, List<Path> files, ErrorRule rule) {
 		if (pointsOf(rule) == 0) {
 			return;
@@ -1806,11 +1553,6 @@ public class QualityScoreValidator extends ValidatorBase {
 		return out;
 	}
 
-	/**
-	 * Python {@code Path.stem}: the name without its final suffix.
-	 * @param path the file to name
-	 * @return the basename up to its last dot, or the whole basename when it has none
-	 */
 	private static String stemOf(Path path) {
 		String name = path.getFileName().toString();
 		int dot = name.lastIndexOf('.');
@@ -1874,17 +1616,6 @@ public class QualityScoreValidator extends ValidatorBase {
 
 	// --- scoring model ---------------------------------------------------------
 
-	/**
-	 * Python {@code QualityIssue}.
-	 *
-	 * @param severity the rule's own level: {@code error}, {@code warning} or
-	 * {@code info}
-	 * @param dimension the scored dimension the deduction came from
-	 * @param message the finding text
-	 * @param suggestion remediation advice, nullable
-	 * @param deduction points taken off the dimension's score
-	 * @author Ivan Rodriguez
-	 */
 	record QualityIssue(String severity, String dimension, String message, String suggestion, double deduction) {
 		Map<String, Object> toMap() {
 			Map<String, Object> map = new LinkedHashMap<>();
@@ -1928,14 +1659,6 @@ public class QualityScoreValidator extends ValidatorBase {
 			return this.issues;
 		}
 
-		/**
-		 * Python {@code deduct}: record the issue, then floor the score at zero.
-		 * @param amount points to take off this dimension
-		 * @param severity the issue's own level, mapped to a finding severity later
-		 * @param message the finding text
-		 * @param suggestion remediation advice, {@code null} from the three-argument
-		 * overload
-		 */
 		void deduct(double amount, String severity, String message, String suggestion) {
 			this.issues.add(new QualityIssue(severity, this.name, message, suggestion, amount));
 			this.score = Math.max(0.0, this.score - amount);
@@ -2053,30 +1776,9 @@ public class QualityScoreValidator extends ValidatorBase {
 
 	// --- configuration ---------------------------------------------------------
 
-	/**
-	 * One {@code expected_headers} rule.
-	 *
-	 * @param heading the preferred section heading
-	 * @param alternatives other headings that also satisfy the rule
-	 * @param points deduction applied when no accepted heading is present
-	 * @param message the finding text
-	 * @param suggestion remediation advice
-	 * @author Ivan Rodriguez
-	 */
 	record ExpectedHeader(String heading, List<String> alternatives, Number points, String message, String suggestion) {
 	}
 
-	/**
-	 * One {@code error_handling} rule (its list is {@code terms} or {@code markers}).
-	 *
-	 * @param points deduction applied when no marker is present
-	 * @param message the finding text
-	 * @param suggestion remediation advice
-	 * @param listKey the config key the entries live under, {@code terms} or
-	 * {@code markers}
-	 * @param entries substrings that count as error handling in a source file
-	 * @author Ivan Rodriguez
-	 */
 	record ErrorRule(Number points, String message, String suggestion, String listKey, List<String> entries) {
 	}
 

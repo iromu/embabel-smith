@@ -3,19 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/**
- * The frontend half of the API contract fixtures in `test-fixtures/api/`.
- *
- * Two gates of deliberately different kinds:
- *  - compile time: each fixture is assigned to the `api/types` interface it stands for, so a field
- *    the declared type requires but a fixture lacks fails `vue-tsc --noEmit`.
- *  - runtime: the keys the panes and composables actually read are asserted present by name, so a
- *    field the type declares but the wire stopped sending fails `vitest run` too.
- *
- * The backend half is `DtoFixtureTest`, which deserializes these same files into the `rest/dto`
- * records and compares their serialized field-name sets with the keys listed here.
- */
-
 import { describe, expect, it } from 'vitest'
 
 import type {

@@ -4,14 +4,14 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "poc/poc-18-agent-spec-lifecycle/src/main/java/com/embabel/smith/lifecycle/LifecycleManager.java"
-  - "poc/poc-18-agent-spec-lifecycle/src/main/java/com/embabel/smith/lifecycle/DriftDetector.java"
-  - "poc/poc-18-agent-spec-lifecycle/src/main/java/com/embabel/smith/lifecycle/SpecContentHash.java"
-  - "poc/poc-18-agent-spec-lifecycle/src/main/java/com/embabel/smith/lifecycle/LifecycleState.java"
-  - "poc/poc-18-agent-spec-lifecycle/src/main/java/com/embabel/smith/lifecycle/LiveEvalRunner.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/lifecycle/LifecycleStamper.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/improve/LifecycleTransitions.java"
-  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/core/LifecycleSidecar.java"
+  - "poc/poc-18-agent-spec-lifecycle/src/main/java/org/iromu/embabel/smith/lifecycle/LifecycleManager.java"
+  - "poc/poc-18-agent-spec-lifecycle/src/main/java/org/iromu/embabel/smith/lifecycle/DriftDetector.java"
+  - "poc/poc-18-agent-spec-lifecycle/src/main/java/org/iromu/embabel/smith/lifecycle/SpecContentHash.java"
+  - "poc/poc-18-agent-spec-lifecycle/src/main/java/org/iromu/embabel/smith/lifecycle/LifecycleState.java"
+  - "poc/poc-18-agent-spec-lifecycle/src/main/java/org/iromu/embabel/smith/lifecycle/LiveEvalRunner.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/lifecycle/LifecycleStamper.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/LifecycleTransitions.java"
+  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleSidecar.java"
 updated_at: "2026-11-22"
 ---
 
@@ -74,6 +74,6 @@ baseline pass-rate; the improvement loop's `improve/LifecycleTransitions` moves 
 (degraded → retired, a healthy re-eval back to active), and a retired pack is only ever republished by an
 explicit rebuild. The runtime then enforces it: a retired pack is not ingested, and a goal exported only
 by one fails with a lifecycle block whose message prefix distinguishes it from a spec defect
-([[smith-runtime]]).
+([[embabel-smith-runtime]]).
 
 See [[retrieval-shadowing]] and [[what-the-pocs-prove]].

@@ -71,14 +71,7 @@ function mountPane(component: Component) {
   )
 }
 
-/**
- * A drop carrying files, dispatched on the canvas element.
- *
- * jsdom implements neither `DataTransfer` nor `File.text`, so the payload is assembled by hand: a
- * plain object with the `files` array and `getData` the handlers actually read, and a `text()` that
- * resolves to the bytes. The consequence for what these tests prove is stated at the bottom of this
- * file rather than glossed over — the browser's own drag semantics stay unproven here.
- */
+// jsdom has neither DataTransfer nor File.text, so the drop payload is assembled by hand.
 async function dropFiles(wrapper: ReturnType<typeof mount>, selector: string, files: File[]): Promise<void> {
   const target = wrapper.find(selector).element as HTMLElement
   const event = new Event('drop', { bubbles: true, cancelable: true })
@@ -266,13 +259,3 @@ describe('dropping a pack onto the compose canvas', () => {
     expect(wrapper.find('[data-test="compose-drop-error"]').text()).toContain('not a spec-pack')
   })
 })
-
-/*
- * What jsdom cannot prove, stated rather than implied: there is no DataTransfer here, so these tests
- * exercise the handler the canvas binds, not the browser's drag session. Specifically unproven —
- * whether `dragover` cancellation lets a real OS drag reach `drop` (the `.prevent` modifier is
- * asserted nowhere; Chrome layout contract covers the panes separately), whether a directory dropped
- * from a file manager arrives as one unnamed entry or as a `text/uri-list` line (both branches exist
- * in `droppedPath`, only the named-file branch is exercised), and the `file:` URI decoding, which no
- * test here feeds.
- */

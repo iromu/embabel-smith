@@ -93,7 +93,7 @@ function articleUrl(title) {
 
 async function main() {
   if (typeof fetch !== 'function') {
-    fail('this host has no fetch — the in-JVM script engine denies network, so run the script under node (smith.tools.scripts.engine=process)', 3);
+    fail('this host has no fetch — the in-JVM script engine denies network, so run the script under node (embabel-smith.tools.scripts.engine=process)', 3);
   }
   const { flags, positional } = parseArgs(argv());
   let query = positional.join(' ').trim();

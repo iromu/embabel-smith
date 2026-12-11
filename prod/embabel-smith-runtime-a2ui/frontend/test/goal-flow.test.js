@@ -1,9 +1,3 @@
-// The page's goal flow, driven through app.js itself with the network and the renderer stubbed:
-// boot offers the goals the module would accept — one button each, or the single goal run
-// directly — and every generation of the surface dispatches its actions carrying the current
-// goal. The re-subscription case is the regression the page once carried: the old page
-// subscribed once at boot, so the surface a run replaced was never subscribed and chained
-// actions were silently dropped.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const APP_URL = new URL('../../src/main/resources/static/app.js', import.meta.url).href

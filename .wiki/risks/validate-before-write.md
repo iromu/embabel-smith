@@ -4,14 +4,14 @@ type: "risk"
 status: "active"
 language: "default"
 source_paths:
-  - "poc/poc-3-builder-agent/src/main/java/com/embabel/smith/builder/BuilderAgent.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/BuilderAgent.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/BuilderService.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/validation/AgentSpecValidator.java"
+  - "poc/poc-3-builder-agent/src/main/java/org/iromu/embabel/smith/builder/BuilderAgent.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentSpecValidator.java"
   - "docs/architecture/modules.md"
   - "docs/architecture/builder.md"
-  - "poc/poc-3-builder-agent/src/test/java/com/embabel/smith/builder/BuilderAgentTest.java"
-  - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/core/BuildCoreTest.java"
+  - "poc/poc-3-builder-agent/src/test/java/org/iromu/embabel/smith/builder/BuilderAgentTest.java"
+  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/core/BuildCoreTest.java"
 updated_at: "2026-12-04"
 ---
 
@@ -57,7 +57,7 @@ the score gate after the refinement rounds stops at the `eval` stage and publish
 (`docs/architecture/builder.md` §Evaluation and refinement and refinement). See [[builder-pipeline]] and
 [[validation-codes]].
 
-The guard belongs to the pipeline, not to one route through it: `smith build --flow` has four values
+The guard belongs to the pipeline, not to one route through it: `embabel-smith build --flow` has four values
 (`java`, `pack`, `agentic`, `harness`), and the `harness` flow — whose validator runs inside its own
 generate stage — changes the recorded gate list and not the outcome: on a failing draft it stops at the
 same `build` stage as the `java` flow and publishes nothing (`FlowGateParityTest`). The skill path

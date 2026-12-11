@@ -24,20 +24,6 @@ import org.iromu.embabel.smith.skillevaluator.spi.GitleaksSecretsScanner;
 import org.iromu.embabel.smith.skillevaluator.spi.SecretsScanner;
 import org.iromu.embabel.smith.skillevaluator.spi.SecretsScannerTool;
 
-/**
- * Ports of the secrets cases from {@code tests/validators/test_security_validators.py}
- * ({@code TestSecretsValidator}), {@code tests/validators/test_secrets_structured.py} and
- * {@code tests/validators/test_scan_incomplete.py}.
- *
- * <p>
- * The Python suite patches {@code Tools.gitleaks}; the Java port injects fakes instead —
- * a {@link SecretsScanner} engine for the validator shell, and a
- * {@link SecretsScannerTool} CLI for the built-in Gitleaks driver — so no binary is
- * needed. The skip-secrets interplay ({@code tests/test_skip_checks.py}) belongs to the
- * Tier 1 runner rather than this validator, and is not exercised here. The
- * report-conversion, severity-map and allowlist-config expectations live with the engine
- * in {@code GitleaksSecretsScannerTest}.
- */
 class SecretsValidatorTest {
 
 	@TempDir

@@ -69,7 +69,7 @@ emitted by the writer, so the handoff disappears silently: the converted packs a
 and limerick prompts with no tool in play, and no error says so.
 
 **Planners.** The spec module carries no planner field at all, and `StepSpecAgentScopeBuilder`
-deploys `conditions = emptySet()`. The smith manifest's `defaultPlanner` is resolved through
+deploys `conditions = emptySet()`. The embabel-smith manifest's `defaultPlanner` is resolved through
 `PlannerType.valueOf` (`PlannerResolver.java:70`), so all four upstream names parse — but
 `DefaultPlannerFactory.kt:40-45` maps `SUPERVISOR` to `AStarGoapPlanner`, so naming a supervisor
 planner changes nothing; the supervisor in `supervisor/` is invocation-side
@@ -126,7 +126,7 @@ the planner route one example's step into a run asked for another; run one folde
 run you mean. `handoff/` is the one folder whose two packs are meant to load together.
 
 `./check-specs.sh [dir]` runs `AgentSpecValidator` over every pack and adds a plan-reachability pass
-per pack and per folder. It needs `smith-common` compiled and resolves its own classpath; it is the
+per pack and per folder. It needs `embabel-smith-common` compiled and resolves its own classpath; it is the
 same check whose two controls are the existing `agent-specs/` catalog (16 packs, all valid) and a
 deliberately broken pack that produces `UNKNOWN_STEP_KEY`, two `DANGLING_TYPE_REF` and
 `PROMPT_IGNORES_DECLARED_INPUT`.

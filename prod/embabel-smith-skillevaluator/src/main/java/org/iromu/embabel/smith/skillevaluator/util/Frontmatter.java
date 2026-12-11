@@ -19,13 +19,6 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
-/**
- * YAML frontmatter extraction for .md/.mdc files.
- * <p>
- * Port of {@code validators/frontmatter_parser.py}.
- *
- * @author Ivan Rodriguez
- */
 public final class Frontmatter {
 
 	/** Same shape as the Python FRONTMATTER_PATTERN (DOTALL). */
@@ -97,13 +90,6 @@ public final class Frontmatter {
 		}
 	}
 
-	/**
-	 * Split text into lines the way Python's {@code splitlines()} does for \n / \r\n /
-	 * \r.
-	 * @param text the text to split
-	 * @return the segments between separators; empty for empty input, and a trailing
-	 * separator yields a final empty segment
-	 */
 	public static List<String> splitLines(String text) {
 		if (text.isEmpty()) {
 			return List.of();
@@ -111,25 +97,9 @@ public final class Frontmatter {
 		return List.of(text.split("\r\n|\r|\n", -1));
 	}
 
-	/**
-	 * Result of parsing a file's frontmatter.
-	 *
-	 * @param yamlData the frontmatter mapping as parsed
-	 * @param content markdown body following the closing {@code ---}
-	 * @param rawYaml the frontmatter text between the markers, as written
-	 * @param lineCount lines in the whole file, {@code 0} for an empty one
-	 * @author Ivan Rodriguez
-	 */
 	public record ParsedFrontmatter(Map<String, Object> yamlData, String content, String rawYaml, int lineCount) {
 	}
 
-	/**
-	 * Outcome of a parse: either a parsed document or the errors explaining the failure.
-	 *
-	 * @param parsed the parsed document, or {@code null} when parsing failed
-	 * @param result errors and warnings gathered while parsing; empty on success
-	 * @author Ivan Rodriguez
-	 */
 	public record FrontmatterOutcome(ParsedFrontmatter parsed, ValidationResult result) {
 		public boolean isOk() {
 			return this.parsed != null;

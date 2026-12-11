@@ -2,22 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Author: Ivan Rodriguez
 
-/*
- * render_card.js — render a skill card from a validated context.
- *
- * The context JSON arrives on stdin. The card goes to stdout, and is also written
- * with writeFile so a host that surfaces script artifacts can copy the rendered
- * bytes verbatim instead of retyping them.
- *
- * The card layout lives in renderCard() below. references/skill-card.md.j2 is the
- * human-readable form of that same layout: change one, change the other. Rendering
- * is deterministic, so two identical contexts always produce identical cards.
- *
- * Args: --out <name>  the artifact name to write (default: "<skill_name>-card.md")
- *
- * Exit codes: 0 rendered; 2 bad arguments or unparseable context; 3 context
- * validation failed (the reasons are listed on stderr).
- */
+// The card layout in renderCard() and references/skill-card.md.j2 are the same
+// layout in two forms: change one, change the other.
 
 var SCHEMA = [
   ["skill_name", "str", true],

@@ -21,57 +21,6 @@ import org.iromu.embabel.smith.skillevaluator.model.Severity;
 import org.iromu.embabel.smith.skillevaluator.model.ValidationResult;
 import org.iromu.embabel.smith.skillevaluator.util.Constants;
 
-/**
- * Advisory lint for a skill's {@code scripts/} and {@code tools/} directories, ported
- * from {@code validators/script_lint.py}.
- * <p>
- * Every finding is advisory: MEDIUM/LOW severities are reported as warnings and never
- * fail validation, keeping lint separate from the quality scores.
- * <h2>AST rules re-implemented as line/regex heuristics</h2> Upstream parses each script
- * with {@code ast} and walks the tree. This port may neither embed a Python parser nor
- * shell out to one, so the three tree-derived rules run over {@link PythonSyntax} instead
- * — the same rules, decided from indentation and token text:
- * <ul>
- * <li>{@code flat_script} — upstream counts {@code FunctionDef}/{@code AsyncFunctionDef}
- * nodes. Here a {@code def} is a code line (comments and strings stripped) whose first
- * word is {@code def}, or {@code async} followed by {@code def}. A {@code def} written in
- * a comment or string is therefore not counted, but one produced by {@code exec()} or a
- * decorator-generated function is.</li>
- * <li>{@code deep_nesting} — upstream counts the deepest chain of
- * {@code If/For/While/Try/With/AsyncFor/AsyncWith} nodes. Here each such statement is a
- * line starting with its keyword, and depth is the count of enclosing ones on an
- * indentation stack. {@code else}/{@code except}/ {@code finally} reuse their sibling's
- * depth and {@code elif} adds one, matching the {@code Try}-is-one-node and
- * nested-{@code If}-in-{@code orelse} shapes of the AST. A statement whose suite sits on
- * the same line ({@code if d: return}) counts too, since valid Python cannot put a second
- * compound statement there. Consequences: a {@code match}/{@code case} block is not
- * counted (upstream does not count it either); a {@code try} paired with {@code except*}
- * counts as one level even though upstream builds a {@code TryStar}, which is absent from
- * its counted node set; and a file whose indentation does not reflect its block nesting
- * (statements joined with semicolons) can read shallower or deeper than the tree.</li>
- * <li>{@code magic_numbers} — upstream flags any {@code ast.Constant} int or float
- * outside {@code SCRIPT_LINT_SAFE_CONSTANTS}. Here numeric literals are matched on
- * stripped code lines and compared by value, so the safe set is the same
- * {@code 0}/{@code 1}/{@code 2} (Python's membership test is numeric equality, which is
- * why {@code 1.0}, {@code 2.0} and the negative spellings in that frozenset are already
- * covered), and a unary minus is ignored the way {@code UnaryOp} makes it ignored
- * upstream. Numbers in comments and plain strings are correctly invisible; numbers
- * interpolated inside an f-string are missed, because the string body is stripped.
- * Complex literals such as {@code 3j} are missed.</li>
- * </ul>
- * <p>
- * Upstream also skips a file silently when {@code ast.parse} raises {@code SyntaxError}.
- * The comparable verdict here comes from the tokenizer-level checks in
- * {@link PythonSyntax} (byte-order mark, unterminated string, unterminated triple quote,
- * unbalanced brackets), so code that tokenizes cleanly but is grammatically invalid — a
- * {@code try} with no {@code except}, a missing colon — is linted rather than skipped,
- * and can produce findings upstream never reaches.
- * <p>
- * The remaining checks — shebang, input validation, unreadable file, Node scripts not
- * linted — are text checks upstream and port 1:1.
- *
- * @author Ivan Rodriguez
- */
 public class ScriptLintValidator extends ValidatorBase {
 
 	/**
@@ -170,11 +119,6 @@ public class ScriptLintValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Run every lint check on one Python script.
-	 * @param script the script file to lint
-	 * @param result the result findings are appended to
-	 */
 	void lintScript(Path script, ValidationResult result) {
 		String content;
 		try {
@@ -230,11 +174,6 @@ public class ScriptLintValidator extends ValidatorBase {
 		}
 	}
 
-	/**
-	 * Port of {@code _count_functions}: {@code def} / {@code async def} statements.
-	 * @param model the parsed script
-	 * @return how many function definitions the script declares
-	 */
 	static int countFunctions(PythonSyntax.Model model) {
 		int count = 0;
 		for (PythonSyntax.CodeLine line : model.lines) {
@@ -246,12 +185,6 @@ public class ScriptLintValidator extends ValidatorBase {
 		return count;
 	}
 
-	/**
-	 * Port of {@code _calculate_nesting_depth}: the deepest chain of control-flow
-	 * statements, derived from the indentation stack instead of the AST.
-	 * @param model the parsed script
-	 * @return the deepest nesting level reached by any control-flow statement
-	 */
 	static int nestingDepth(PythonSyntax.Model model) {
 		int maxDepth = 0;
 		// Enclosing blocks: their indent column and the control depth inside them.
@@ -290,12 +223,6 @@ public class ScriptLintValidator extends ValidatorBase {
 		return maxDepth;
 	}
 
-	/**
-	 * Whether this line opens one of the counted control-flow blocks.
-	 * @param line the code line to classify
-	 * @param first its first word
-	 * @return {@code true} when the line adds a nesting level
-	 */
 	private static boolean isControlOpener(PythonSyntax.CodeLine line, String first) {
 		if (NESTING_KEYWORDS.contains(first)) {
 			return true;
@@ -307,21 +234,10 @@ public class ScriptLintValidator extends ValidatorBase {
 		return isSibling(first);
 	}
 
-	/**
-	 * Whether the keyword continues a sibling block rather than opening its own.
-	 * @param first the line's first word
-	 * @return {@code true} for {@code else}, {@code except}, {@code finally} or
-	 * {@code elif}
-	 */
 	private static boolean isSibling(String first) {
 		return SIBLING_KEYWORDS.contains(first) || "elif".equals(first);
 	}
 
-	/**
-	 * Port of {@code _has_magic_numbers}.
-	 * @param model the parsed script
-	 * @return {@code true} when a literal outside {@link #SAFE_CONSTANTS} appears
-	 */
 	static boolean hasMagicNumbers(PythonSyntax.Model model) {
 		for (PythonSyntax.CodeLine line : model.lines) {
 			Matcher matcher = NUMBER_LITERAL.matcher(line.code);
@@ -338,11 +254,6 @@ public class ScriptLintValidator extends ValidatorBase {
 		return false;
 	}
 
-	/**
-	 * Parse an int/float literal the way Python's numeric constants compare.
-	 * @param literal the matched numeric token, including any radix prefix or underscores
-	 * @return the value as a {@code double}, or {@code null} when it does not parse
-	 */
 	private static Double parseNumber(String literal) {
 		String text = literal.replace("_", "");
 		try {
@@ -363,11 +274,6 @@ public class ScriptLintValidator extends ValidatorBase {
 		}
 	}
 
-	/**
-	 * Port of {@code _has_input_validation}: substring probes on the raw content.
-	 * @param content the unprocessed script text
-	 * @return {@code true} when any input-validation idiom appears in the text
-	 */
 	static boolean hasInputValidation(String content) {
 		return INPUT_VALIDATION_PATTERNS.stream().anyMatch(content::contains);
 	}
@@ -379,12 +285,6 @@ public class ScriptLintValidator extends ValidatorBase {
 		return result;
 	}
 
-	/**
-	 * Files in {@code directory} whose name matches one of the {@code *.ext} patterns.
-	 * @param directory the directory to list
-	 * @param patterns the flat {@code *.ext} patterns to match
-	 * @return the matching entries sorted by path, or empty when the listing fails
-	 */
 	private static List<Path> glob(Path directory, List<String> patterns) {
 		List<Path> out = new ArrayList<>();
 		try (Stream<Path> children = Files.list(directory)) {
@@ -406,13 +306,6 @@ public class ScriptLintValidator extends ValidatorBase {
 		return out;
 	}
 
-	/**
-	 * Supports the flat {@code *.ext} patterns in {@link Constants}; no recursive
-	 * {@code **}.
-	 * @param name the file name to test
-	 * @param pattern the glob pattern, matched like Python's {@code Path.glob}
-	 * @return {@code true} when {@code name} is matched by {@code pattern}
-	 */
 	private static boolean matchesGlob(String name, String pattern) {
 		if (!pattern.startsWith("*.")) {
 			return name.equals(pattern);

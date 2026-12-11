@@ -13,12 +13,12 @@ from a test phase.
 | Path | What it is |
 | --- | --- |
 | `blueprints/<Name>/` | The input: business-process documents a build reads as-is. A new example is a new directory here — hand-written, or made by `generate-blueprint.sh`. |
-| `smith-cli.sh` | Shared bootstrap the scripts source — how to actually start the builder CLI. |
+| `embabel-smith-cli.sh` | Shared bootstrap the scripts source — how to actually start the builder CLI. |
 | `generate-blueprint.sh <codebase>` | One repository → one blueprint, from a git URL, a repository archive or a checkout. The only script that talks to the code, not to a blueprint. |
 | `tmp/` | Repository downloads to build blueprints from, and the names `generate-blueprint.sh` resolves a bare argument against. Only the `*.zip` files are ignored — an unpacked tree here is untracked third-party source, and the builder unpacks to a temp directory of its own, so there is no reason to unpack one here. |
 | `generate-spec.sh <blueprint>` | One blueprint → one executable agent spec. |
 | `generate-skill.sh <blueprint>` | One blueprint → one Agent Skill. |
-| `parity-agentic.sh [blueprint...]` | The hand-run pack-flow measurement over the three inputs the parity record used — `--flow agentic` by default, `--flow harness` with `SMITH_PARITY_FLOW=harness`. Costs model calls by design; nothing runs it automatically. |
+| `parity-agentic.sh [blueprint...]` | The hand-run pack-flow measurement over the three inputs the parity record used — `--flow agentic` by default, `--flow harness` with `EMBABEL_SMITH_PARITY_FLOW=harness`. Costs model calls by design; nothing runs it automatically. |
 | `out/<Name>/` | What a run leaves behind: `report.md`, `exit.txt`, and `published/` when a gate let it through. Regenerated, not authored. |
 
 ## The scripts
@@ -33,7 +33,7 @@ cd examples
 ```
 
 `generate-blueprint.sh` is the one that starts from a repository instead of a blueprint: it
-runs `smith blueprint`, which fetches the codebase, reads its documents and source into one
+runs `embabel-smith blueprint`, which fetches the codebase, reads its documents and source into one
 capped corpus, asks the discovery prompt one question, and writes the seven deliverables and an
 index into `blueprints/<name>/`. It refuses to touch a blueprint that already exists — the ones
 here are hand-written — so `--force` or `--name` is how you re-run one.
@@ -48,8 +48,8 @@ ref suffix included, so pass `--name` when that suffix is not what you want.
 
 Each script prints the blueprint it read, the endpoint it is talking to and where the output
 goes before it spends anything, and each writes its build report to `out/` whether or not the
-build published. Read the header comment of a script before running a batch — `generate-skill.sh`
-is roughly fifteen times more expensive per blueprint than it looks.
+build published. `generate-skill.sh` is roughly fifteen times more expensive per
+blueprint than it looks.
 
 ### What a run leaves, and what the terminal shows
 
@@ -87,9 +87,9 @@ artifact. It runs a pack flow over the three inputs the parity record in
 `docs/architecture/builder.md` §"Who issues the generation call" used — `parcel-claims`, `Sentinel`,
 `TradingAgents` — under the same timed `java -cp` harness, and prints built count, answered
 calls, calls spent without an answer, and tool calls per build against that record's java bar of
-2 of 3. `SMITH_PARITY_FLOW` picks the arm: `agentic` (the default, `builder-agentic-blueprint`)
+2 of 3. `EMBABEL_SMITH_PARITY_FLOW` picks the arm: `agentic` (the default, `builder-agentic-blueprint`)
 or `harness` (`builder-harness`, which adds the step that decides what to read next and costs
-another step's tool loop for it — its header says so). Either way the evidence lands in
+another step's tool loop for it). Either way the evidence lands in
 `out/<blueprint>/<flow>/`, so the two arms can be compared without one overwriting the other.
 
 It is unrun by default and it is not a test. Nothing in the repo claims a parity number for
@@ -107,7 +107,7 @@ a full-context model call for the privilege.
 
 So the two build scripts read blueprints directly. The script that runs the discovery prompt
 is `generate-blueprint.sh`, and it runs it over a repository, which is what the prompt was
-written for: `smith blueprint` clones the URL, reads the repository's source and documents
+written for: `embabel-smith blueprint` clones the URL, reads the repository's source and documents
 into one capped corpus, and writes the deliverables back out here. `--extract` itself stays a
 modifier on `--docs`, and `--docs` reads `.md`/`.markdown`/`.txt` only — so a repository's
 documentation can sit behind it, but code cannot.

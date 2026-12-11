@@ -1,0 +1,13 @@
+---
+name: "GoldenReport"
+description: "The finished report"
+ownProperties:
+- name: "summary"
+  type: "string"
+  description: "One-paragraph summary"
+- name: "incidentCount"
+  type: "integer"
+  description: "How many incidents the report covers"
+parents:
+- "BaseReport"
+creationPermitted: true

@@ -1,0 +1,89 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+package org.iromu.embabel.smith.studio;
+
+import java.util.List;
+import java.util.Set;
+
+import com.embabel.agent.core.AgentPlatform;
+import com.embabel.agent.core.ToolGroupMetadata;
+import com.embabel.agent.core.ToolGroupRequirement;
+import com.embabel.agent.core.ToolGroupResolution;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+		properties = { "spring.main.web-application-type=SERVLET", "OPENAI_CUSTOM_BASE_URL=http://127.0.0.1:9/v1",
+				"OPENAI_CUSTOM_API_KEY=sk-studio-test", "OPENAI_CUSTOM_MODELS=studio-test-model",
+				"embabel.models.default-llm=studio-test-model", })
+class CodingToolGroupsAbsentIT {
+
+	private static final List<String> CODING_ROLES = List.of("file", "shell");
+
+	@Autowired
+	private AgentPlatform platform;
+
+	@Test
+	@DisplayName("the runtime is on the classpath and the coding addon is not")
+	void theEdgeUnderTestIsTheProvidedOne() {
+		assertThat(present("org.iromu.embabel.smith.runtime.AgentSpecRunService")).as("runtime on the classpath")
+			.isTrue();
+		assertThat(present("org.iromu.embabel.smith.tools.coding.CodingToolsAutoConfiguration"))
+			.as("coding addon on the classpath")
+			.isFalse();
+	}
+
+	@Test
+	void noCodingRoleIsRegistered() {
+		assertThat(availableRoles()).as("roles registered in the studio").doesNotContainAnyElementsOf(CODING_ROLES);
+	}
+
+	@Test
+	void eachCodingRoleIsAnsweredWithAnExplanationRatherThanAGroup() {
+		for (String role : CODING_ROLES) {
+			ToolGroupResolution resolution = resolve(role);
+
+			assertThat(resolution.getResolvedToolGroup()).as("group resolved for role '%s'", role).isNull();
+			assertThat(resolution.getFailureMessage()).as("explanation offered for role '%s'", role).isNotBlank();
+		}
+	}
+
+	@Test
+	@DisplayName("the resolver is live: upstream's own role still resolves here")
+	void theResolverIsNotMerelyEmpty() {
+		assertThat(availableRoles()).as("roles a live resolver registers here").isNotEmpty();
+		assertThat(resolve("math").getResolvedToolGroup()).as("upstream's math role").isNotNull();
+	}
+
+	private ToolGroupResolution resolve(String role) {
+		return this.platform.getToolGroupResolver().resolveToolGroup(new ToolGroupRequirement(role, Set.of(), null));
+	}
+
+	private List<String> availableRoles() {
+		return this.platform.getToolGroupResolver()
+			.availableToolGroups()
+			.stream()
+			.map(ToolGroupMetadata::getRole)
+			.sorted()
+			.toList();
+	}
+
+	private static boolean present(String className) {
+		try {
+			Class.forName(className, false, CodingToolGroupsAbsentIT.class.getClassLoader());
+			return true;
+		}
+		catch (ClassNotFoundException ex) {
+			return false;
+		}
+	}
+
+}

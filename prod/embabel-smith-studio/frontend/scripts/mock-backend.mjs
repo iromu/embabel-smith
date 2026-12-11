@@ -2,32 +2,6 @@
 /*
  * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
  * SPDX-License-Identifier: Apache-2.0
- *
- * A studio backend answered from fixtures, so the frontend can be driven end to end with no Spring
- * process, no database and no model endpoint. It serves the built SPA and the /api/* calls listed in
- * src/api/client.ts, each answered with the JSON in test-fixtures/api/ whose shape is the DTO in
- * src/api/types.ts.
- *
- *   node scripts/mock-backend.mjs [--port N] [--fixtures DIR] [--static DIR]
- *                                 [--fail /api/simulate ...] [--refuse /api/cost-settings ...]
- *
- * Fixtures are read per request and never cached, so editing one takes effect on the next call. A
- * route names its fixture (the ROUTES table below); a route with no fixture answers 404 and says
- * which filename would have answered it, so a gap is visible rather than silently invented.
- *
- * Two things are deliberately NOT plain fixtures. PUT /api/cost-settings is stateful — the map it is
- * handed becomes the map GET answers with — which is what lets a browser journey prove a price
- * survived a reload rather than living in the page. And a server failure is Spring's own error
- * envelope, carrying a named fixture's message when one exists, because the shape of a 500 is part
- * of what the frontend reads.
- *
- * --fail <route> answers that route 500 + the error envelope; --refuse <route> answers it HTTP 200
- * carrying ok:false — the two failure shapes the studio treats differently. Both repeat, and both
- * can be flipped at runtime through POST /__mock/scenario?fail=/api/simulate, which is how the
- * journey reaches an error state without a restart. GET /__mock/log is how it proves a call arrived.
- *
- * The bundle served is built into a directory outside the checkout, so no dev server is touched and
- * nothing in the repo is overwritten; the build is reused while no source file is newer than it.
  */
 
 import { spawnSync } from 'node:child_process'

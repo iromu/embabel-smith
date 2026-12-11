@@ -28,15 +28,6 @@ import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
-/**
- * Detects invisible Unicode characters that may indicate ASCII smuggling, hidden data
- * encoding, or trojan source attacks.
- * <p>
- * Port of {@code validators/unicode_smuggle.py}. Character categories and thresholds come
- * from {@code org/skillevaluator/config/unicode_smuggle_patterns.yaml} on the classpath.
- *
- * @author Ivan Rodriguez
- */
 public class UnicodeSmuggleValidator extends ValidatorBase {
 
 	/** MIME types that are textual even when not under text/*. */
@@ -527,12 +518,6 @@ public class UnicodeSmuggleValidator extends ValidatorBase {
 		return stripped;
 	}
 
-	/**
-	 * Python {@code str.isprintable()}: false for Cc, Cf, Cs, Co, Cn, Zl, Zp, Zs (except
-	 * ASCII space).
-	 * @param cp the code point to test
-	 * @return {@code true} when the code point is printable
-	 */
 	private static boolean isPrintable(int cp) {
 		if (cp == ' ') {
 			return true;
@@ -569,12 +554,6 @@ public class UnicodeSmuggleValidator extends ValidatorBase {
 		return false;
 	}
 
-	/**
-	 * Mirrors Python {@code mimetypes.guess_type} on the filename extension
-	 * (case-insensitive).
-	 * @param fileName the file name to classify
-	 * @return the guessed MIME type, or {@code null} for an unknown extension
-	 */
 	private static String guessMimeType(String fileName) {
 		int dot = fileName.lastIndexOf('.');
 		if (dot <= 0 || dot == fileName.length() - 1) {

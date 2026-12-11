@@ -130,6 +130,6 @@ and `AssertionCheck.confidence` is typed `ZeroToOne` there, which maps to `numbe
   description = "Check content for factual accuracy") { flow { … }; transformation<…>; goal(…) }`
   (`factChecker.kt:100-172`) and the `@Configuration`/`@Bean` that builds it (`:79-93`). The declaration
   itself is code: the `flow`, the `aggregate` fan-out and the `transformation` have no form, and the
-  manifest's `defaultPlanner` is the smith format's, not a planner named by the DSL.
+  manifest's `defaultPlanner` is the embabel-smith format's, not a planner named by the DSL.
 - **`withId` and concurrency.** `maxConcurrency` bounds the parallel map (`FactChecker.java:152`); no step
   key carries a concurrency limit.

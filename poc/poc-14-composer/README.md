@@ -48,7 +48,7 @@ flowchart LR
   compatible edges, missing entry/exit, and structural problems; `chain()` returns the ordered
   entry→exit path (the composed plan).
 - **`CompositeExporter`** — builds the composite `AgentSpec` (union of steps + types, one composite
-  goal) and writes it to disk via `smith-common`'s `AgentSpecWriter`.
+  goal) and writes it to disk via `embabel-smith-common`'s `AgentSpecWriter`.
 - **`ComposerApp`** — the offline demo: loads `compose-extract` + `compose-explain`, builds the
   canvas, validates it, prints the chain, exports the composite, and re-validates the export.
 

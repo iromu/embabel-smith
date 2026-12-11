@@ -3,16 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/**
- * The workspace vocabulary: the shapes the canvas draws and the fixed vocabulary the pickers offer.
- * Pure — no Vue and no fetch — so the reactive side (`composables/useWorkspace`) and the pack-to-graph
- * mapping (`workspace/graph`) can both build on it without pulling a store into a unit test.
- *
- * The vocabulary is the repository's own (agent-specs/coding-agent): a manifest names the agent and
- * its planner, a goal names an output type and whether it is exported, a step names its input types,
- * its output type, the tool groups it may call and the skills it reads.
- */
-
 export type Kind = 'agent' | 'step' | 'skill' | 'type' | 'goal' | 'entry'
 export type PortKind = 'TYPE' | 'SKILL' | 'PLAN' | 'GOAL'
 export type BindKey = 'request' | 'modelRole' | 'trustTier' | 'maxSteps' | 'budget' | 'planner' | 'prompt' | 'temperature'
@@ -53,14 +43,14 @@ export interface NodeData {
   warn?: string
 }
 
-export interface SmithNode {
+export interface EmbabelSmithNode {
   id: string
-  type: 'smith'
+  type: 'embabel-smith'
   position: { x: number; y: number }
   data: NodeData
 }
 
-export interface SmithEdge {
+export interface EmbabelSmithEdge {
   id: string
   source: string
   sourceHandle: string
@@ -158,7 +148,7 @@ export const PORT_COLOR: Record<PortKind, string> = {
  * rebuilding a graph from the same data yields the same ids — which is what keeps a redraw from
  * stacking a second edge between two nodes that are already wired.
  */
-export function link(source: string, sourceHandle: string, target: string, targetHandle: string, kind: PortKind, dashed = false): SmithEdge {
+export function link(source: string, sourceHandle: string, target: string, targetHandle: string, kind: PortKind, dashed = false): EmbabelSmithEdge {
   return {
     id: `${source}.${sourceHandle}->${target}.${targetHandle}`,
     source,

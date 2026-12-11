@@ -3,14 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/**
- * The drop wiring for a flow canvas. A pane hands over what to do with a drop and gets back the two
- * listeners its canvas element needs: `dragover` has to be cancelled or the browser refuses the drop
- * and never fires `drop`, and `drop` converts the release point into graph coordinates so the pane
- * knows where on the surface the thing landed. Where proto's canvas does the same conversion inline,
- * this is the one place both production canvases share it.
- */
-
 import { useVueFlow } from '@vue-flow/core'
 
 /** The screen point of a drag event, in the flow coordinate space of the canvas it landed on. */

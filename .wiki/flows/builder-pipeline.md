@@ -4,20 +4,20 @@ type: "flow"
 status: "active"
 language: "default"
 source_paths:
-  - "poc/poc-3-builder-agent/src/main/java/com/embabel/smith/builder/BuilderAgent.java"
-  - "poc/poc-3-builder-agent/src/main/java/com/embabel/smith/builder/DraftToAgentSpec.java"
-  - "poc/poc-3-builder-agent/src/main/java/com/embabel/smith/builder/BuilderApp.java"
-  - "smith-common/src/main/java/com/embabel/smith/common/model/DraftQuality.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/BuilderAgent.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/eval/BuilderPackTools.java"
+  - "poc/poc-3-builder-agent/src/main/java/org/iromu/embabel/smith/builder/BuilderAgent.java"
+  - "poc/poc-3-builder-agent/src/main/java/org/iromu/embabel/smith/builder/DraftToAgentSpec.java"
+  - "poc/poc-3-builder-agent/src/main/java/org/iromu/embabel/smith/builder/BuilderApp.java"
+  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/DraftQuality.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/BuilderPackTools.java"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
   - "docs/guide/build-a-pack.md"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/BuilderService.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/core/DraftToAgentSpec.java"
-  - "prod/embabel-smith-builder/src/main/java/com/embabel/smith/builder/cli/BuildCommand.java"
-  - "prod/embabel-smith-builder/src/test/java/com/embabel/smith/builder/core/BuildCoreTest.java"
-  - "poc/poc-27-recursive-self-improvement/src/main/java/com/embabel/smith/selfimprove/process/BuilderPipelineStages.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/DraftToAgentSpec.java"
+  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
+  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/core/BuildCoreTest.java"
+  - "poc/poc-27-recursive-self-improvement/src/main/java/org/iromu/embabel/smith/selfimprove/process/BuilderPipelineStages.java"
 updated_at: "2026-12-03"
 ---
 
@@ -39,7 +39,7 @@ offline behaviour is testable. The emitted *prompts*, however, remain model-gene
 
 That is a claim about the *stage*, not about the call count. In the product builder the stage delegates to
 whichever `AgentSpecGenerator` the build wires (`prod/embabel-smith-builder/.../core/BuilderAgent.java:115-121`),
-and under `smith build --flow pack` that generator is a deployed pack whose own tool loop can spend several
+and under `embabel-smith build --flow pack` that generator is a deployed pack whose own tool loop can spend several
 calls. The measurement that used to sit here — one input spending 6 validator calls "because repeats on an
 unchanged draft are not deduped" (the parity record in `docs/architecture/builder.md` §Who issues the generation call: `--flow` issues the generation call)
 — is no longer true: every tool
@@ -48,7 +48,7 @@ body now answers an identical repeat from the first call, the validator's includ
 bounded at 128 entries and emptied by `startRun()` so a second build in one process cannot be answered from
 the first build's files). What makes that safe rather than stale is stated where the memo lives: the
 deterministic services behind these tools are pure functions of their argument over one run
-(`tools/ToolSurface.java:45-53`). See [[smith-builder]].
+(`tools/ToolSurface.java:45-53`). See [[embabel-smith-builder]].
 
 ## The three steps
 
@@ -56,7 +56,7 @@ deterministic services behind these tools are pure functions of their argument o
    product builder it hands the description to whichever `AgentSpecGenerator` the build wired for the
    chosen technique and returns the builder's own `CompiledDraft` (pack name + `AgentSpec` + issues),
    so no Embabel-specific type crosses the seam and both techniques have one shape
-   ([[smith-builder]] §The generation seam). Wrapping `DefaultNaturalLanguageCompiler.compileAgent(...)`
+   ([[embabel-smith-builder]] §The generation seam). Wrapping `DefaultNaturalLanguageCompiler.compileAgent(...)`
    and mapping its `AgentCompilationResult` (actions + goal + intermediate types + issues) through
    `DraftToAgentSpec` is what the `embabel` generator does — `core/EmbabelAgentSpecGenerator` with
    `DraftToAgentSpec`, whose `normalizeGoalOutput` repairs degenerate void/no-op/scalar goals — while
@@ -100,7 +100,7 @@ In the POC, built packs go to `builder.output-dir` (default `./built-specs`) und
 and reports the produced `AgentSpecRef`, or "No agent spec produced" with the process status.
 
 That property is POC-only. The product's `writeAgentSpec` writes into a scratch directory the CLI
-creates per build (`Files.createTempDirectory("smith-builder-scratch-")`, deleted once the report has
+creates per build (`Files.createTempDirectory("embabel-smith-builder-scratch-")`, deleted once the report has
 printed — `cli/BuildCommand#call`), and nothing there is published: what ships goes through the publish
 seam to a `folder:` or `git:` source ([[spec-sources]]). `git grep -n "new BuilderAgent(" prod/` returns
 the CLI, the studio's `StudioConfiguration` and the tests, each passing a scratch path; no prod source

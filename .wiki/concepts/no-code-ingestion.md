@@ -4,9 +4,9 @@ type: "concept"
 status: "active"
 language: "default"
 source_paths:
-  - "poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/SpecRunner.java"
-  - "poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/StepSpecAssembler.java"
-  - "poc/poc-1-no-code-runtime/src/main/java/com/embabel/smith/runtime/AgentSpecTypeMapper.java"
+  - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/SpecRunner.java"
+  - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/StepSpecAssembler.java"
+  - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecTypeMapper.java"
 updated_at: "2026-11-22"
 ---
 
@@ -40,7 +40,7 @@ See [[agent-spec-format]] for the on-disk shape and [[agent-spec-model]] for the
   `DynamicTypeDef`s to Embabel `DynamicType`s, and `allRuntimeTypes(pack)` returns the full set of
   domain types to register: the pack's intermediate types **plus** the built-in I/O types the
   steps and goal reference (`UserInput`, `BackgroundMessage`). This is the deliberate seam between
-  the format owner (`smith-common`) and the Embabel runtime — the format stays a plain data model,
+  the format owner (`embabel-smith-common`) and the Embabel runtime — the format stays a plain data model,
   only the runtime translates it. See [[architecture]].
 - **`StepSpecAssembler`** flattens the pack into a single directory that `YmlStepSpecRepository`
   can read. An agent spec keeps `goal.yml` at its root and the actions under `steps/`, but the

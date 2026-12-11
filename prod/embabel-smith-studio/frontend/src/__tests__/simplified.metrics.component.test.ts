@@ -18,12 +18,7 @@ vi.stubGlobal(
   },
 )
 
-/**
- * No backend DTO carries a token or cost figure — RunResponse, SimulateResponse and TraceInfo report
- * steps, status and duration only (src/api/types.ts), and useStudioData omits both fields when it maps
- * them into a Run. So a run that supplies neither must show neither: a rendered `0 tok` or `$NaN`
- * would be read as a measured free run, which is the one claim this panel has no evidence to make.
- */
+// No backend DTO carries tokens or cost; rendering a 0 for either would read as a measured free run.
 function aRun(overrides: Partial<Run> & { id: string }): Run {
   return {
     at: new Date('2026-12-02T10:00:00Z'),
@@ -97,12 +92,6 @@ describe('simplified panel unreported metrics', () => {
 })
 
 describe('the cost-per-step hint under the budget slider', () => {
-  /**
-   * The panel used to print a hardcoded $0.012 and a step count derived from it — a figure no backend
-   * DTO, and no user setting, stood behind. It now comes from the configured price of the model runs
-   * are attributed to, which means the line has three honest states and one forbidden one: nothing at
-   * all when nothing is priced, the configured figure when it is, and never the old constant.
-   */
   it('is absent entirely when the attributed model has no price', () => {
     platformModel.value = 'gpt-4o'
     prices.value = { 'other-model': 0.01 }
@@ -146,12 +135,7 @@ describe('the cost-per-step hint under the budget slider', () => {
 })
 
 describe('the run bar while a run is in flight', () => {
-  /**
-   * Nothing in the studio writes a token or cost figure into `state.progress` — no endpoint streams a
-   * mid-run number — so both slots still hold their 0 initialisers for the whole run. An unguarded bar
-   * therefore prints `0 tok · $0.000` for every run in flight: a measured free run that was never
-   * measured, on a priced model no less than an unpriced one.
-   */
+  // Nothing streams a mid-run token/cost figure, so state.progress holds its 0 initialisers all run.
   it('shows neither tokens nor money, because nothing has reported either yet', () => {
     showRun(aRun({ id: 'r1', cost: 0.156, steps: ['a', 'b', 'c'] }))
     state.running = true

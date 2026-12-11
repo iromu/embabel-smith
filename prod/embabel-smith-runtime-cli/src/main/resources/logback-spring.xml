@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The app's own logging config is the load-bearing fact here: the platform's
+  AgentLoggingEnvironmentPostProcessor points logging.config at the api jar's
+  console-only logback-embabel.xml unless the application defines its own
+  logback-spring.xml, which it then skips. One appender and no console appender:
+  the REPL keeps the terminal for what the commands print — which the shell
+  renders and never logs — and framework logging stays on disk under the config
+  root for diagnosis.
+-->
+<configuration>
+
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${user.home}/.embabel-smith/logs/embabel-smith-cli.log</file>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p --- [%t] %-40.40logger{39} : %m%n%ex</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${user.home}/.embabel-smith/logs/embabel-smith-cli.log.%d{yyyy-MM-dd}.%i.gz</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>7</maxHistory>
+        </rollingPolicy>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="FILE"/>
+    </root>
+
+</configuration>

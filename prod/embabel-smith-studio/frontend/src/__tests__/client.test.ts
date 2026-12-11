@@ -279,29 +279,29 @@ describe('api/client — the single fetch site', () => {
 
   it('getStorageSettings GETs /api/storage-settings and parses the settings', async () => {
     const { calls } = stubFetch({
-      packDb: { url: 'jdbc:postgresql://localhost:5432/smith_studio', user: 'smith', password: 'smith' },
+      packDb: { url: 'jdbc:postgresql://localhost:5432/embabel_smith', user: 'embabel_smith', password: 'embabel_smith' },
       trace: { type: 'postgres-same', url: null, user: null, password: null },
     })
     const settings = await api.getStorageSettings()
     expect(calls[0].url).toBe('/api/storage-settings')
-    expect(settings.packDb.url).toBe('jdbc:postgresql://localhost:5432/smith_studio')
+    expect(settings.packDb.url).toBe('jdbc:postgresql://localhost:5432/embabel_smith')
     expect(settings.trace.type).toBe('postgres-same')
   })
 
   it('saveStorageSettings PUTs the form and parses the save result', async () => {
     const { calls } = stubFetch({ ok: true, settings: null, error: null })
     const res = await api.saveStorageSettings({
-      url: 'jdbc:postgresql://localhost:5432/smith_studio',
-      user: 'smith',
-      password: 'smith',
+      url: 'jdbc:postgresql://localhost:5432/embabel_smith',
+      user: 'embabel_smith',
+      password: 'embabel_smith',
       traceType: 'postgres-same',
     })
     expect(calls[0].url).toBe('/api/storage-settings')
     expect(calls[0].init?.method).toBe('PUT')
     expect(bodyOf(calls[0])).toEqual({
-      url: 'jdbc:postgresql://localhost:5432/smith_studio',
-      user: 'smith',
-      password: 'smith',
+      url: 'jdbc:postgresql://localhost:5432/embabel_smith',
+      user: 'embabel_smith',
+      password: 'embabel_smith',
       traceType: 'postgres-same',
     })
     expect(res.ok).toBe(true)

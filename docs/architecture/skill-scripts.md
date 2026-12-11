@@ -16,11 +16,11 @@ the same file runs on either host.**
 | `node` on a reader's machine | the ordinary way to run a `.js` file | `require`, `module`, `__dirname`, `Buffer`, timers, `fetch`, the npm ecosystem |
 
 The engine is off by default. `SkillScriptEngineConfiguration.ENABLED_PROPERTY` is
-`smith.builder.skill-scripts.enabled`, and `@ConditionalOnProperty(havingValue = "true")` means an
+`embabel-smith.builder.skill-scripts.enabled`, and `@ConditionalOnProperty(havingValue = "true")` means an
 unset property leaves Embabel's default engine in place — it claims no language and offers no script
 tool at all. Installing the engine *adds* tools to a build, so it is an explicit decision rather than
 a classpath accident ([`builder.md`](builder.md) §Build targets). It is switched on with a JVM system
-property, not a flag — `SMITH_JAVA_OPTS=-Dsmith.builder.skill-scripts.enabled=true` — so `--help` cannot
+property, not a flag — `EMBABEL_SMITH_JAVA_OPTS=-Dembabel-smith.builder.skill-scripts.enabled=true` — so `--help` cannot
 show it.
 
 Node is not a supported deployment target. It still constrains the surface, because a script is the
@@ -457,9 +457,9 @@ ECMAScript, no Node API anywhere in 1 900 lines, and a `discover_assets.js` that
 | Thing | Where |
 | --- | --- |
 | the engine | `skill/script/GraalJsSkillScriptExecutionEngine` in `prod/embabel-smith-skill-scripts` — the shared module the builder and the runtime both depend on |
-| enablement | builder: `builder/skill/script/SkillScriptEngineConfiguration`, `smith.builder.skill-scripts.enabled`, off by default; runtime: `core/ScriptEngineConfig` + `core/PackSkills`, `smith.tools.scripts.engine`, unset means `none` |
+| enablement | builder: `builder/skill/script/SkillScriptEngineConfiguration`, `embabel-smith.builder.skill-scripts.enabled`, off by default; runtime: `core/ScriptEngineConfig` + `core/PackSkills`, `embabel-smith.tools.scripts.engine`, unset means `none` |
 | installed via | Embabel's `Skills.withScriptExecutionEngine(engine)` |
-| call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/PackSkills` and `core/PackReferences` over a pack's own skill folders, when `smith.tools.scripts.engine` selects one |
+| call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/PackSkills` and `core/PackReferences` over a pack's own skill folders, when `embabel-smith.tools.scripts.engine` selects one |
 | what the generator is told | `prompts/generate_skill.jinja` — the surface, *"Write plain ECMAScript against that surface: it runs in the reader's own JVM, not in Node and not in a browser"*, and the `{"path": "scripts/<name>.js"}` output contract |
 | GraalJS version | `graalvm.polyglot.version` = 25.0.2 in the `skill-scripts` module pom and the builder's; root `graalvm.version` = 25.4.4.1.1 |
 | native image | no GraalJS entry in the builder's `native-image/` config; the engine reaches a native image through the traced hints, and a script's own code is never AOT-compiled |
@@ -487,7 +487,7 @@ enablement is pinned not to widen. Reasoning in [`trust-and-lifecycle.md`](trust
   (`givesTheScriptACliSurfaceRatherThanANodeOne` asserts `require`, `module` and `__dirname` are
   `undefined`, plus one denial per capability), `SkillScriptToolSurfaceTest`,
   `PublishedSkillScriptToolSurfaceTest`.
-- Enablement and wiring — `SkillScriptEngineBeanIT`, `SmithBuilderScriptEngineWiringTest`,
+- Enablement and wiring — `SkillScriptEngineBeanIT`, `EmbabelSmithBuilderScriptEngineWiringTest`,
   `EvalRunnerScriptArmTest`.
 - `skill-card-generator`'s scripts run scriptless-clean — `SkillCardGeneratorScriptsTest`.
 - Statements about GraalJS itself — the ES2026 default and its per-version history,

@@ -59,7 +59,7 @@ those names, so nothing collides. `Cook(String name, int age)`, `Order(String di
   There is no scope declaration in the format; a deployed pack is a scope of its own.
 - The supervisor's stage-by-stage control. The spec module names no planner at all — there is no
   planner field on a step spec or a goal spec — so the pack states no planner either, and the
-  manifest's `defaultPlanner` is the smith format's planner, not upstream's supervisor loop. Which
+  manifest's `defaultPlanner` is the embabel-smith format's planner, not upstream's supervisor loop. Which
   stage runs next, and whether the run revisits one, is the planner's decision rather than a
   carried-over one.
 - `@EmbabelComponent` (`Stages.java:24`) and the `@Component` shell (`SupervisorShell.java:26-27`) —

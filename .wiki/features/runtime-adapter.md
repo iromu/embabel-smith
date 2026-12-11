@@ -4,17 +4,17 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "poc/poc-7-runtime-adapter/src/main/java/com/embabel/smith/adapter/AdapterRunner.java"
-  - "poc/poc-7-runtime-adapter/src/main/java/com/embabel/smith/adapter/ShellCommandTool.java"
-  - "poc/poc-7-runtime-adapter/src/main/java/com/embabel/smith/adapter/ShellToolGroupFactory.java"
+  - "poc/poc-7-runtime-adapter/src/main/java/org/iromu/embabel/smith/adapter/AdapterRunner.java"
+  - "poc/poc-7-runtime-adapter/src/main/java/org/iromu/embabel/smith/adapter/ShellCommandTool.java"
+  - "poc/poc-7-runtime-adapter/src/main/java/org/iromu/embabel/smith/adapter/ShellToolGroupFactory.java"
   - "agent-specs/shell-runner/steps/runCli.yml"
-  - "poc/poc-13-remote-mcp/src/main/java/com/embabel/smith/remote/RemoteExplainerAgent.java"
-  - "poc/poc-13-remote-mcp/src/main/java/com/embabel/smith/remote/RemoteMcpServerApp.java"
-  - "poc/poc-16-remote-action/src/main/java/com/embabel/smith/remote/RemoteActionSidecar.java"
-  - "poc/poc-16-remote-action/src/main/java/com/embabel/smith/remote/RemoteActionApp.java"
-  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/remote/RemoteActionBridge.java"
-  - "prod/embabel-smith-runtime/src/main/java/com/embabel/smith/runtime/remote/RemoteBridges.java"
-  - "prod/embabel-smith-studio/src/main/java/com/embabel/smith/studio/rest/RemoteController.java"
+  - "poc/poc-13-remote-mcp/src/main/java/org/iromu/embabel/smith/remote/RemoteExplainerAgent.java"
+  - "poc/poc-13-remote-mcp/src/main/java/org/iromu/embabel/smith/remote/RemoteMcpServerApp.java"
+  - "poc/poc-16-remote-action/src/main/java/org/iromu/embabel/smith/remote/RemoteActionSidecar.java"
+  - "poc/poc-16-remote-action/src/main/java/org/iromu/embabel/smith/remote/RemoteActionApp.java"
+  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
+  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteBridges.java"
+  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RemoteController.java"
   - "docs/architecture/runtime.md"
   - "docs/guide/rerun-a-poc.md"
 updated_at: "2026-11-26"
@@ -124,7 +124,7 @@ sidecar produced the result. Four offline `RemoteActionSidecarTest` tests pin th
 contract. See `poc/poc-16-remote-action/README.md` and `docs/research/04-poc-run-results.md` §Run evidence evidence.
 
 **In the product.** The POC's client is not what shipped. `runtime/remote/RemoteActionBridge` in
-[[smith-runtime]] is the product's client for the same three-endpoint contract — plain
+[[embabel-smith-runtime]] is the product's client for the same three-endpoint contract — plain
 `java.net.http`, no remote library — and its only consumer is the studio's `rest/RemoteController`.
 It lists what a sidecar advertises and runs the action a person names; it does not plan over it.
 `embabel-agent-remote` is not a dependency of any `prod/` module, and the pack format has no step

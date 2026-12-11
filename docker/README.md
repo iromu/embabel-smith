@@ -5,7 +5,7 @@ Three images from one Maven build, and the pipeline that builds, proves and publ
 | file | what it is |
 | --- | --- |
 | `Dockerfile` | one build stage, three product targets: `studio`, `runner` and `a2ui` |
-| `smith-runner.sh` | the runner's entrypoint — the part that accepts agents and skills |
+| `embabel-smith-runner.sh` | the runner's entrypoint — the part that accepts agents and skills |
 | `docker-compose.yml` | the studio, the runtime and the A2UI surface as services, the runner as a one-shot proof, Postgres optional |
 | `docker-compose-infra.yml` | the developer Postgres the studio's `local` profile auto-starts (predates this directory's other files) |
 | `smoke.sh` | the check CI runs, runnable by hand: boots the studio and the runtime binary, probes the runner |
@@ -30,7 +30,7 @@ docker run -p 8080:8080 \
   -e OPENAI_CUSTOM_MODELS=my-model \
   -e EMBABEL_MODELS_DEFAULT_LLM=my-model \
   -v "$PWD/agent-specs:/opt/smith/specs:ro" \
-  -e SMITH_STUDIO_SOURCES=folder:/opt/smith/specs \
+  -e EMBABEL_SMITH_STUDIO_SOURCES=folder:/opt/smith/specs \
   embabel-smith-studio
 ```
 
@@ -64,24 +64,25 @@ pass-through for `skill-run`, `build` and `blueprint`. `docker run --rm <image> 
 the list.
 
 What it runs is not a container-only harness. `agents` is a `message/send` posted to
-`$SMITH_RUNTIME_URL/a2a` — the request a caller on the host makes of
-`prod/embabel-smith-runtime`, whose deploy-the-specs-in-a-source, plan-a-GOAP-chain-over-their-types,
-execute half of the product lives behind that endpoint — and `skill` is `smith skill-run` from
+`$EMBABEL_SMITH_RUNTIME_URL/a2a` — the request a caller on the host makes of
+`prod/embabel-smith-runtime-a2a`, whose deploy-the-specs-in-a-source, plan-a-GOAP-chain-over-their-types,
+execute half of the product lives behind that endpoint, over the engine of `prod/embabel-smith-runtime`
+— and `skill` is `embabel-smith skill-run` from
 `prod/embabel-smith-builder`, which attaches a published skill folder's tools to one request.
 
 The baked sample is one agent pack (`agent-specs/explainer`) and the builder's own shipped skill
 (`prod/embabel-smith-builder/src/main/resources/skills/`). One pack in the source means the served run
 resolves its single exported goal with no `goal` in the request's metadata, so the default needs no
-arguments; `SMITH_AGENT_GOAL` is what puts one there when the source exports several. The repo's
+arguments; `EMBABEL_SMITH_AGENT_GOAL` is what puts one there when the source exports several. The repo's
 other packs mount in the same way:
 
 ```bash
 docker run --rm -v "$PWD/agent-specs:/opt/smith/specs:ro" \
-  -e SMITH_AGENT_SOURCE=folder:/opt/smith/specs \
-  -e SMITH_RUNTIME_URL=http://127.0.0.1:18090 ... embabel-smith-runner agents
+  -e EMBABEL_SMITH_AGENT_SOURCE=folder:/opt/smith/specs \
+  -e EMBABEL_SMITH_RUNTIME_URL=http://127.0.0.1:18090 ... embabel-smith-runner agents
 ```
 
-`SMITH_RUNTIME_URL` is the runtime service the agents leg asks, and standalone there is none, so it
+`EMBABEL_SMITH_RUNTIME_URL` is the runtime service the agents leg asks, and standalone there is none, so it
 names one you started yourself — `make run-a2a` serves this checkout's `agent-specs/` on 18090. Under
 Compose the default is `http://runtime:8080`, the service on the container network.
 
@@ -95,7 +96,7 @@ that require a higher trust tier (granted: standard). Re-run with the higher tie
 these steps.
 ```
 
-That refusal happens before any model call and is the gate doing its job. `SMITH_TRUST_TIER=high`
+That refusal happens before any model call and is the gate doing its job. `EMBABEL_SMITH_TRUST_TIER=high`
 is the answer when you mean it — with a caveat measured rather than assumed: granting it over a
 source that contains `shell-runner` lets the planner reach for that pack's `runCli` step while
 planning an unrelated goal, because the step's output type is one the planner is short of. A source
@@ -116,34 +117,34 @@ and the A2UI surface, the `bin/a2ui` binary serving the browser surface over the
 in-process, with a healthcheck on its own `GET /api/status`. `demo` runs the runner as a one-shot job
 against the same `agent-specs/` the UI is browsing, and it asks that `runtime` service to run the goal
 rather than forking a process, which is why it waits on the service's health check. The studio works
-with storage unbound, so Postgres is a profile and not a requirement. `SMITH_STUDIO_PORT`,
-`SMITH_RUNTIME_PORT` and `SMITH_A2UI_PORT` move the published ports when any is taken.
+with storage unbound, so Postgres is a profile and not a requirement. `EMBABEL_SMITH_STUDIO_PORT`,
+`EMBABEL_SMITH_RUNTIME_PORT` and `EMBABEL_SMITH_A2UI_PORT` move the published ports when any is taken.
 
 ## Variables
 
 | variable | image | meaning |
 | --- | --- | --- |
-| `SERVER_PORT` | studio, runtime, a2ui | the port each binds inside its own container; the published host side is `SMITH_STUDIO_PORT` (8080), `SMITH_RUNTIME_PORT` (18090) and `SMITH_A2UI_PORT` (18029) |
-| `SMITH_A2UI_SOURCE` | a2ui | the spec source the surface runs — a directory that *contains* pack directories, named the way `SMITH_AGENT_SOURCE` names one |
-| `SMITH_A2UI_TRUST_TIER` | a2ui | `high` (the surface's own default), because the gate is source-wide: a source holding a `shell` pack blocks every run in it at standard |
-| `SMITH_STUDIO_SOURCES` | studio | comma-separated `folder:<path>` / `git:<url>[@ref]` sources the panes offer |
-| `SMITH_STUDIO_IMPROVE_SOURCE` | studio | the source the improvement loop watches (defaults to the first of `sources`) |
-| `SMITH_STUDIO_TRACE_DIR` | studio | where the JSONL trace store lives |
-| `SMITH_TRACE_DIR` | runtime | the same for the runtime service, whose served runs write there |
+| `SERVER_PORT` | studio, runtime, a2ui | the port each binds inside its own container; the published host side is `EMBABEL_SMITH_STUDIO_PORT` (8080), `EMBABEL_SMITH_RUNTIME_PORT` (18090) and `EMBABEL_SMITH_A2UI_PORT` (18029) |
+| `EMBABEL_SMITH_A2UI_SOURCE` | a2ui | the spec source the surface runs — a directory that *contains* pack directories, named the way `EMBABEL_SMITH_AGENT_SOURCE` names one |
+| `EMBABEL_SMITH_A2UI_TRUST_TIER` | a2ui | `high` (the surface's own default), because the gate is source-wide: a source holding a `shell` pack blocks every run in it at standard |
+| `EMBABEL_SMITH_STUDIO_SOURCES` | studio | comma-separated `folder:<path>` / `git:<url>[@ref]` sources the panes offer |
+| `EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE` | studio | the source the improvement loop watches (defaults to the first of `sources`) |
+| `EMBABEL_SMITH_STUDIO_TRACE_DIR` | studio | where the JSONL trace store lives |
+| `EMBABEL_SMITH_TRACE_DIR` | runtime | the same for the runtime service, whose served runs write there |
 | `OPENAI_CUSTOM_BASE_URL` `_API_KEY` `_MODELS` | all images | an OpenAI-compatible endpoint |
 | `EMBABEL_MODELS_DEFAULT_LLM` | all images | which of those models is the default |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | all images | direct providers; nothing is baked into any image |
-| `SMITH_STUDIO_PORT` `SMITH_RUNTIME_PORT` `SMITH_A2UI_PORT` | compose | the host ports the studio, the runtime and the surface publish (8080, 18090 and 18029) |
-| `SMITH_AGENT_SOURCE` | runner, runtime | the spec source a run reads — a directory that *contains* pack directories. Under Compose it belongs to the runtime service's environment, since that is the process that ingests the source |
-| `SMITH_AGENT_GOAL` | runner | which goal to run; empty means the source's single exported goal. It travels as `goal` in the request's metadata rather than as an argument |
-| `SMITH_AGENT_INPUT` | runner | the text bound to `UserInput`; it becomes the `message/send` text |
-| `SMITH_RUNTIME_URL` | runner | where the `agents` leg posts — `http://runtime:8080` under Compose, or a runtime you started yourself |
-| `SMITH_SKILL_DIR` | runner | a published skill directory: one folder per skill |
-| `SMITH_SKILL_REQUEST` | runner | the request `skill` answers |
-| `SMITH_TRUST_TIER` | runner, runtime | `standard` (default) or `high`. On the runtime service it is the deployment's answer rather than a field of the request, so a source containing a `shell` pack needs it set there |
+| `EMBABEL_SMITH_STUDIO_PORT` `EMBABEL_SMITH_RUNTIME_PORT` `EMBABEL_SMITH_A2UI_PORT` | compose | the host ports the studio, the runtime and the surface publish (8080, 18090 and 18029) |
+| `EMBABEL_SMITH_AGENT_SOURCE` | runner, runtime | the spec source a run reads — a directory that *contains* pack directories. Under Compose it belongs to the runtime service's environment, since that is the process that ingests the source |
+| `EMBABEL_SMITH_AGENT_GOAL` | runner | which goal to run; empty means the source's single exported goal. It travels as `goal` in the request's metadata rather than as an argument |
+| `EMBABEL_SMITH_AGENT_INPUT` | runner | the text bound to `UserInput`; it becomes the `message/send` text |
+| `EMBABEL_SMITH_RUNTIME_URL` | runner | where the `agents` leg posts — `http://runtime:8080` under Compose, or a runtime you started yourself |
+| `EMBABEL_SMITH_SKILL_DIR` | runner | a published skill directory: one folder per skill |
+| `EMBABEL_SMITH_SKILL_REQUEST` | runner | the request `skill` answers |
+| `EMBABEL_SMITH_TRUST_TIER` | runner, runtime | `standard` (default) or `high`. On the runtime service it is the deployment's answer rather than a field of the request, so a source containing a `shell` pack needs it set there |
 | `SPRING_PROFILES_ACTIVE` | all images | defaults to `container`, a profile with no config file — see below |
 
-All images run as uid 10001 and write under `/home/smith/.smith` (traces, storage settings, git
+All images run as uid 10001 and write under `/home/smith/.embabel-smith` (traces, storage settings, git
 source cache). A read-only root filesystem needs that path mounted writable.
 
 `SPRING_PROFILES_ACTIVE` deserves a note. The studio's *default* profile is `local`, and
@@ -164,23 +165,24 @@ which is why the runner's entrypoint dropped that machinery rather than translat
 milliseconds rather than a JVM boot; the studio's healthcheck still waits, because the Embabel platform
 scans packages and builds its decision registry before the context is ready.
 
-The three modules still build jars, and one of them is still how you would run one on a host.
-`prod/embabel-smith-studio` and `prod/embabel-smith-runtime` are packaged with `repackage` under
-`<classifier>exec</classifier>`, so `mvn package` leaves each module with both the thin jar its
-library consumers depend on and a `-exec.jar` that boots on its own:
+The modules still build jars, and two of them are how you would run one on a host.
+`prod/embabel-smith-studio` and `prod/embabel-smith-runtime-cli` are packaged with `repackage` under
+`<classifier>exec</classifier>`, so `mvn package` leaves each module with both the plain jar and a
+`-exec.jar` that boots on its own:
 
 ```bash
-mvn -DskipTests package -pl prod/embabel-smith-runtime
-java -jar prod/embabel-smith-runtime/target/embabel-smith-runtime-0.1.0-SNAPSHOT-exec.jar
+mvn -DskipTests package -pl prod/embabel-smith-studio
+java -jar prod/embabel-smith-studio/target/embabel-smith-studio-0.1.0-SNAPSHOT-exec.jar
 ```
 
 That is a host command, and it is the whole of it: the program reads no run arguments, so `java -jar`
-starts a web application that serves until something stops it. The run comes afterwards — a
-`message/send` posted to its `/a2a`, or, in a process that embeds the module, a call into
-`AgentSpecRunService`. The image runs the same module's `smith-runtime` binary, and nothing in either
-image reads an `-exec.jar`. The classifier is what makes both artifacts exist: the runtime is a compile
-dependency of the studio, which reaches that surface through it rather than through a module of its own,
-and a repackaged jar's classes sit under `BOOT-INF/classes` where a normal classpath cannot see them.
+starts a web application that serves until something stops it. The served surface has no jar to run:
+`embabel-smith-runtime-a2a` is a library and a native image, so on a host it boots from source with
+`make run-a2a`, and the image runs the module's native `embabel-smith-runtime-a2a` binary, staged as
+`/opt/smith/bin/runtime`. The run comes afterwards — a `message/send` posted to its `/a2a`, or, in a
+process that embeds the module, a call into `AgentSpecRunService`. Nothing in either image reads an
+`-exec.jar`, and a repackaged jar's classes sit under `BOOT-INF/classes` where a normal classpath
+cannot see them.
 
 Three consequences worth knowing:
 
@@ -213,7 +215,7 @@ tests and `examples/`.
 
 **The model-backed legs fail on a DNS lookup.** A container resolves names with its own resolver, so
 an endpoint given as a `.local` name — mDNS, served on a host by `nss-mdns` and Avahi, neither of
-which the slim Debian base carries — does not resolve inside it, and the run dies in the HTTP client
+which the image carries — does not resolve inside it, and the run dies in the HTTP client
 with an OkHttp `Dns.lookup` stack rather than at the model. The same applies to an alias that only
 exists in the host's `/etc/hosts`.
 
@@ -230,8 +232,8 @@ a name in real DNS, needs neither. This is why the CI smoke test makes no model 
 
 **The studio boots and then exits with a `BuilderPackSurface` refusal.** That is
 `improveSource` refusing to run the self-improvement loop without a checkout of this repository to
-rewrite, which an image never has. The image's default `SMITH_STUDIO_SOURCES` takes that branch; if
-you cleared it to an empty value, set it (or `SMITH_STUDIO_IMPROVE_SOURCE`) to any source URI and the
+rewrite, which an image never has. The image's default `EMBABEL_SMITH_STUDIO_SOURCES` takes that branch; if
+you cleared it to an empty value, set it (or `EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE`) to any source URI and the
 studio starts.
 
 **The studio serves the UI but 404s at `/`.** The frontend is built inside the image, not stored in

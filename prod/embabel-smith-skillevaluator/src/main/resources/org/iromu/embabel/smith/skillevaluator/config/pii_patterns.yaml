@@ -189,15 +189,7 @@ private_keys:
     description: Private key in PEM format
     suggestion: "Remove private key - store in secure vault or use key file reference"
 
-# Credit card numbers. security.py post-validates matches with the Luhn algorithm and discards failures, as it
-# discards a number sitting directly after a timestamp or digest label ("timestamp_microseconds:", "sha256:");
-# passing Luhn alone is not payment evidence. Numeric exceptions below are compared with each candidate's
-# digits, so a test card on a line does not hide a different card number next to it.
-# The lookarounds reject digits inside a longer ASCII alphanumeric token (a hex digest, or id_1707938736269577)
-# or immediately after a decimal point -- a float eval score such as 0.8603333333333333 happens to pass Luhn.
-# The classes are ASCII-only on purpose (CJK prose often puts a number directly between letters) and scoped
-# case-sensitive with (?-i:...), because the scanner compiles every pattern with IGNORECASE, under which
-# [A-Za-z] also matches non-ASCII letters such as the dotless i and the Kelvin sign.
+# Numeric exceptions compare digits, so one card cannot hide another; ASCII-only (?-i:...) classes survive the scanner's IGNORECASE, under which [A-Za-z] also matches non-ASCII letters.
 credit_cards:
   - pattern: '(?:(?<=\\(?-i:[abfnrtv]))|(?<=%(?-i:[0-9A-Fa-f]{2}))|(?<!(?-i:[A-Za-z0-9.])))[0-9]{4}[\s-]?[0-9]{4}[\s-]?[0-9]{4}[\s-]?[0-9]{4}(?!(?-i:[A-Za-z0-9]))(?!_(?-i:[A-Za-z0-9]))'
     severity: critical
@@ -253,14 +245,7 @@ mac_addresses:
     suggestion: "Consider using placeholder like 00:00:00:00:00:00 if example is needed"
 
 # GPS coordinates
-# Both components require at least 4 fractional digits, which rejects the low-precision decimal pairs that
-# pepper technical docs (normalized ROI floats like "0.5, 0.7", scale factors like "1.5, 2.0"); the exact-pole
-# forms (90.0 / 180.0) are kept as-is.
-# A match also needs a geospatial cue (GPS, latitude/longitude or lat/lng keys, WGS 84, a GeoJSON geometry
-# type, a geo: URI, a map link, or location/office/address/degrees -- plural, numeric-suffix, snake_case and
-# camelCase forms included) on its line, on one of the two lines before it, or in the file name; or it must sit
-# inside a braced GeoJSON "coordinates" array. So precise vectors, poses, quaternions and waypoints are not
-# reported.
+# Precision (4+ fractional digits) plus a geospatial cue keeps technical-doc float pairs and vector poses out.
 gps_coordinates:
   - pattern: '[-+]?([1-8]?\d\.\d{4,}|90\.0+)[,\s]+[-+]?(180\.0+|((1[0-7]\d)|([1-9]?\d))\.\d{4,})'
     severity: medium

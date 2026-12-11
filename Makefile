@@ -11,7 +11,7 @@ GOAL ?= compile
 # Set POC=1 to include it (`make test POC=1`); a poc/ MODULE implies it.
 POC_FLAG := $(if $(filter poc/%,$(MODULE)),-Ppoc,$(if $(POC),-Ppoc,))
 
-.PHONY: help build test test-live test-module checkstyle checkstyle-module module run-a2a native docker-build docker-smoke docker-demo docker-clean clean install setup layout-check e2e
+.PHONY: help build test test-live test-module test-frontend coverage mutation bugs dead exports checkstyle checkstyle-module module run-a2a run-tui run-cli native docker-build docker-smoke docker-demo docker-clean clean install setup layout-check e2e
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -38,6 +38,46 @@ test-module: ## Test one module + its upstream deps (MODULE=prod/embabel-smith-s
 	@[ -f "$$HOME/.config/env/llm.env" ] && . "$$HOME/.config/env/llm.env" && export OPENAI_CUSTOM_BASE_URL OPENAI_CUSTOM_API_KEY OPENAI_CUSTOM_MODELS OPENAI_API_KEY ANTHROPIC_API_KEY EMBABEL_MODELS_DEFAULT_LLM; \
 	$(MVN) $(POC_FLAG) verify -pl $(MODULE) -am
 
+# Vitest is not bound to a Maven phase: -DskipTests does not skip phase-bound npm executions,
+# so a binding would run this suite inside every hermetic image build. Invoking vitest.mjs
+# through node runs no npm, so package-lock.json is never touched; the node
+# frontend-maven-plugin installs into frontend/node is preferred, falling back to PATH.
+test-frontend: ## Run the studio frontend's Vitest suite offline
+	@cd prod/embabel-smith-studio/frontend && \
+	node_bin=$$( [ -x node/node ] && echo node/node || echo node ) && \
+	"$$node_bin" node_modules/vitest/vitest.mjs run
+
+coverage: ## Measure per-module coverage (POCs: POC=1; reports under target/site/jacoco)
+	$(MVN) $(POC_FLAG) -Pcoverage verify
+
+# PIT re-runs every test against mutated bytecode — far too slow to sit in `make test`. The
+# version and the JUnit 5 platform support come from the root pom's pluginManagement.
+mutation: ## Mutation analysis (PIT) of the logic-dense core modules (common, specsource)
+	$(MVN) -pl embabel-smith-common,prod/embabel-smith-specsource test-compile org.pitest:pitest-maven:mutationCoverage
+
+# The gate fires on High-priority findings only (failThreshold in the root pom); the
+# product's Medium findings are measured, not gated. compile comes first on purpose: a
+# module without compiled classes is silently skipped, and a skipped analysis would be
+# a quiet pass that never ran.
+bugs: ## SpotBugs over the product modules (default reactor; POCs never gated)
+	$(MVN) compile spotbugs:check
+
+# PMD reads SOURCES, so unlike `bugs` there is no compile step and no module is skipped for
+# want of classes. Report-only, the posture SpotBugs takes for Medium: the unused-code
+# findings are measured, not gated.
+dead: ## PMD unused-code scan over the product modules (default reactor; report-only)
+	$(MVN) pmd:pmd
+	@echo "dead-code findings per module (target/pmd.xml):"
+	@find . -path ./poc -prune -o -name pmd.xml -print | sort | xargs -r grep -c '<violation ' || true
+	@echo "dead-code findings per rule:"
+	@find . -path ./poc -prune -o -name pmd.xml -print | sort | xargs -r cat | grep -o 'rule="[^"]*"' | sort | uniq -c || true
+
+# PMD sees only private unused code; this names the public product types no other
+# source file references and no framework reaches. Report-only, like `dead`: the
+# scan is heuristic, so a hit is a candidate to inspect rather than a gate.
+exports: ## Scan product modules for public types no other source names (report-only)
+	python3 scripts/unused-exports.py
+
 lint: ## Style checks on the default reactor: SpringChecks + comment hygiene
 	$(MVN) $(POC_FLAG) checkstyle:check
 	python3 scripts/lint-comments.py
@@ -51,24 +91,33 @@ checkstyle-module: ## Project SpringChecks on one module (MODULE=poc/poc-1-no-co
 module: ## Run a goal on one module + upstream deps (MODULE=... GOAL=compile|test|install)
 	$(MVN) $(POC_FLAG) $(GOAL) -pl $(MODULE) -am -DskipTests
 
-# The runtime is the A2A host now, so this boots the runtime rather than the studio, and it needs no
-# opt-in flag: the surface belongs to what the runtime product is, so its launcher serves it instead
-# of waiting to be asked (the studio, by contrast, still needs SMITH_A2A_ENABLED — its own
-# application.yml never sets the flag, and a library must not open a port on a host that did not ask).
-# The install line is what makes the runtime's dependencies resolvable to a single-module
-# spring-boot:run; spring-boot:run cannot be given -am because Maven would then run the goal on the
-# aggregator and every library too. SERVER_PORT defaults to 18090, the port docker-compose.yml
-# publishes for this service, because 8080 belongs to an unrelated long-running service on this
-# machine. The source defaults to this checkout's agent-specs; SMITH_TRUST_TIER is the deployment's
-# answer, not a field of the request.
-run-a2a: ## Serve the A2A surface from the runtime (SERVER_PORT=, SMITH_AGENT_SOURCE=, SMITH_TRUST_TIER=)
-	$(MVN) -q install -DskipTests -pl prod/embabel-smith-runtime -am
-	SMITH_AGENT_SOURCE=$(if $(SMITH_AGENT_SOURCE),$(SMITH_AGENT_SOURCE),folder:$(CURDIR)/agent-specs) \
-	SMITH_TRUST_TIER=$(if $(SMITH_TRUST_TIER),$(SMITH_TRUST_TIER),standard) \
-	SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl prod/embabel-smith-runtime spring-boot:run
+# The A2A surface is runtime-a2a's product shape, so this boots that module, and it needs no opt-in
+# flag: EmbabelSmithA2aApplication.main sets embabel-smith.a2a.enabled itself. The install line is what
+# makes runtime-a2a's dependencies resolvable to a single-module spring-boot:run; spring-boot:run
+# cannot be given -am because Maven would then run the goal on the aggregator and every library
+# too. SERVER_PORT defaults to 18090, the port docker-compose.yml publishes for this service,
+# because 8080 belongs to an unrelated long-running service on this machine. The source defaults
+# to this checkout's agent-specs; EMBABEL_SMITH_TRUST_TIER is the deployment's answer, not a field
+# of the request.
+run-a2a: ## Serve the A2A surface from runtime-a2a (SERVER_PORT=, EMBABEL_SMITH_AGENT_SOURCE=, EMBABEL_SMITH_TRUST_TIER=)
+	$(MVN) -q install -DskipTests -pl prod/embabel-smith-runtime-a2a -am
+	EMBABEL_SMITH_AGENT_SOURCE=$(if $(EMBABEL_SMITH_AGENT_SOURCE),$(EMBABEL_SMITH_AGENT_SOURCE),folder:$(CURDIR)/agent-specs) \
+	EMBABEL_SMITH_TRUST_TIER=$(if $(EMBABEL_SMITH_TRUST_TIER),$(EMBABEL_SMITH_TRUST_TIER),standard) \
+	SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl prod/embabel-smith-runtime-a2a spring-boot:run
+
+# Both surfaces drive JLine, so on JDK 25 both need --enable-native-access=ALL-UNNAMED or JLine's
+# FFM terminal provider draws the JEP 472 warning. The flag rides on these command lines, not a
+# global JDK_JAVA_OPTIONS env var, which would add a "Picked up" note to every java and maven call.
+run-tui: ## Run the terminal-UI surface in a real terminal (EMBABEL_SMITH_TUI_SOURCE=, EMBABEL_SMITH_TUI_TRUST_TIER= pass through)
+	$(MVN) -q install -DskipTests -pl prod/embabel-smith-runtime-tui -am
+	java --enable-native-access=ALL-UNNAMED -jar prod/embabel-smith-runtime-tui/target/embabel-smith-runtime-tui-*-exec.jar
+
+run-cli: ## Run the Spring Shell REPL in a real terminal (EMBABEL_SMITH_CLI_SOURCE=, EMBABEL_SMITH_CLI_TRUST_TIER= pass through)
+	$(MVN) -q install -DskipTests -pl prod/embabel-smith-runtime-cli -am
+	java --enable-native-access=ALL-UNNAMED -jar prod/embabel-smith-runtime-cli/target/embabel-smith-runtime-cli-*-exec.jar
 
 # Needs a GraalVM JDK with native-image on PATH — scripts/native.sh selects one with sdkman.
-native: ## Build the builder's native `smith` binary (GraalVM JDK + native-image required)
+native: ## Build the builder's native `embabel-smith` binary (GraalVM JDK + native-image required)
 	$(MVN) package -Pnative -DskipTests -pl :embabel-smith-builder -am
 
 # Both images come from one Dockerfile and one Maven build, so `docker build` for the second
