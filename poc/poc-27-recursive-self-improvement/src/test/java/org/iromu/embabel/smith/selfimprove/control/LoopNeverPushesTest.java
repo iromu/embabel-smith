@@ -101,7 +101,10 @@ class LoopNeverPushesTest {
 		assertThat(constructors).hasSize(1);
 		assertThat(constructors[0].getParameterTypes()[0]).isEqualTo(boolean.class);
 		assertThat(Modifier.isFinal(LoopPublishPolicy.class.getModifiers())).isTrue();
+		// JaCoCo injects a synthetic static $jacocoInit() into instrumented classes under
+		// the coverage profile; it is an instrumentation artifact, not a factory.
 		assertThat(Stream.of(LoopPublishPolicy.class.getDeclaredMethods())
+			.filter((method) -> !method.isSynthetic())
 			.filter((method) -> Modifier.isStatic(method.getModifiers()))
 			.map(Method::getName)
 			.toList()).isEmpty();
