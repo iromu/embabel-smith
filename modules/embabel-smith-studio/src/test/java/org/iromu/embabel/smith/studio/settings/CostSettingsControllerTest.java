@@ -3,15 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.settings;
 
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import org.iromu.embabel.smith.studio.rest.dto.CostSettingsRequest;
-import org.iromu.embabel.smith.studio.rest.dto.CostSettingsResponse;
 import org.iromu.embabel.smith.studio.storage.CostSettings;
 import org.iromu.embabel.smith.studio.storage.CostSettingsService;
 import org.junit.jupiter.api.Nested;

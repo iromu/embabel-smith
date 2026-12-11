@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.run;
 
 import java.time.Instant;
 import java.util.List;
@@ -13,8 +13,6 @@ import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
 import org.iromu.embabel.smith.common.trace.TraceRecord;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
-import org.iromu.embabel.smith.studio.rest.dto.RunRequest;
-import org.iromu.embabel.smith.studio.rest.dto.RunResponse;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

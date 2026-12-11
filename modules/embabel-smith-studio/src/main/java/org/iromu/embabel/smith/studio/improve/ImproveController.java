@@ -3,18 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.improve;
 
 import java.util.List;
-
-import org.iromu.embabel.smith.studio.loop.LoopService;
-import org.iromu.embabel.smith.studio.rest.dto.ApproveResponse;
-import org.iromu.embabel.smith.studio.rest.dto.AutoPublishRequest;
-import org.iromu.embabel.smith.studio.rest.dto.CandidateInfo;
-import org.iromu.embabel.smith.studio.rest.dto.IterationInfo;
-import org.iromu.embabel.smith.studio.rest.dto.LoopStatus;
-import org.iromu.embabel.smith.studio.rest.dto.LoopTriggerRequest;
-import org.iromu.embabel.smith.studio.rest.dto.RejectResponse;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

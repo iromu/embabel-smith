@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.build;
 
 import java.util.List;
 
@@ -13,8 +13,6 @@ import org.iromu.embabel.smith.builder.core.BuildTarget;
 import org.iromu.embabel.smith.builder.core.GenerationTechnique;
 import org.iromu.embabel.smith.builder.publish.PublishTarget;
 import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
-import org.iromu.embabel.smith.studio.rest.dto.BuildRequest;
-import org.iromu.embabel.smith.studio.rest.dto.BuildResponse;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

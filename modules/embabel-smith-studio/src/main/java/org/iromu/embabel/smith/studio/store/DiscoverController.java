@@ -3,12 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.store;
 
 import org.iromu.embabel.smith.builder.blueprint.BusinessProcessDiscovery;
-import org.iromu.embabel.smith.studio.rest.dto.DiscoverRequest;
-import org.iromu.embabel.smith.studio.rest.dto.DiscoverResponse;
-import org.iromu.embabel.smith.studio.store.ProcessStore;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

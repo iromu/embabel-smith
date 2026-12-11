@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.compose;
 
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleStamper;
@@ -14,10 +14,6 @@ import org.iromu.embabel.smith.builder.publish.PublishResult;
 import org.iromu.embabel.smith.builder.publish.PublishTarget;
 import org.iromu.embabel.smith.builder.publish.Publisher;
 import org.iromu.embabel.smith.common.model.AgentSpec;
-import org.iromu.embabel.smith.studio.rest.dto.ComposeRequest;
-import org.iromu.embabel.smith.studio.rest.dto.ComposeResponse;
-import org.iromu.embabel.smith.studio.rest.dto.LifecycleInfo;
-import org.iromu.embabel.smith.studio.rest.dto.PublishInfo;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

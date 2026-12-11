@@ -3,14 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.extract;
 
 import java.util.Map;
 
 import org.iromu.embabel.smith.builder.blueprint.BusinessProcessDiscovery;
 import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
-import org.iromu.embabel.smith.studio.rest.dto.ExtractRequest;
-import org.iromu.embabel.smith.studio.rest.dto.ExtractResponse;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

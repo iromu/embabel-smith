@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.trace;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -12,7 +12,6 @@ import java.util.List;
 import org.iromu.embabel.smith.builder.improve.TraceWindowReader;
 import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
 import org.iromu.embabel.smith.common.trace.TraceRecord;
-import org.iromu.embabel.smith.studio.rest.dto.TraceInfo;
 import org.iromu.embabel.smith.studio.storage.StorageContext;
 
 import org.springframework.web.bind.annotation.GetMapping;

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.models;
 
 import java.util.Arrays;
 import java.util.List;
@@ -13,7 +13,6 @@ import com.embabel.common.ai.model.ModelMetadata;
 import com.embabel.common.ai.model.ModelProvider;
 import com.embabel.common.ai.model.ModelType;
 import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
-import org.iromu.embabel.smith.studio.rest.dto.ModelCatalog;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;

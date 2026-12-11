@@ -16,8 +16,8 @@ import org.iromu.embabel.smith.common.model.ActionStepSpec;
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.common.model.AgentSpecManifest;
 import org.iromu.embabel.smith.common.model.GoalStepSpec;
-import org.iromu.embabel.smith.studio.rest.GenerateController;
-import org.iromu.embabel.smith.studio.rest.dto.GenerateResponse;
+import org.iromu.embabel.smith.studio.store.GenerateController;
+import org.iromu.embabel.smith.studio.store.GenerateResponse;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

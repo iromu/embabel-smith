@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.store;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -21,19 +21,10 @@ import org.iromu.embabel.smith.common.io.AgentsPackReader;
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.common.model.AgentsPack;
 import org.iromu.embabel.smith.studio.generate.FlowValidator;
-import org.iromu.embabel.smith.studio.rest.dto.DiscoveryRecordDto;
-import org.iromu.embabel.smith.studio.rest.dto.ImportPackRequest;
-import org.iromu.embabel.smith.studio.rest.dto.ImportPackResponse;
-import org.iromu.embabel.smith.studio.rest.dto.SavePackRequest;
-import org.iromu.embabel.smith.studio.rest.dto.SavePackResponse;
-import org.iromu.embabel.smith.studio.rest.dto.SaveSkillFileRequest;
-import org.iromu.embabel.smith.studio.rest.dto.SaveSkillFileResponse;
-import org.iromu.embabel.smith.studio.rest.dto.SkillFileDto;
-import org.iromu.embabel.smith.studio.rest.dto.SkillFilesResponse;
-import org.iromu.embabel.smith.studio.rest.dto.StoredPackInfo;
-import org.iromu.embabel.smith.studio.rest.dto.StoredPackResponse;
-import org.iromu.embabel.smith.studio.store.PackSkillFiles;
-import org.iromu.embabel.smith.studio.store.ProcessStore;
+import org.iromu.embabel.smith.studio.skill.SaveSkillFileRequest;
+import org.iromu.embabel.smith.studio.skill.SaveSkillFileResponse;
+import org.iromu.embabel.smith.studio.skill.SkillFileDto;
+import org.iromu.embabel.smith.studio.skill.SkillFilesResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

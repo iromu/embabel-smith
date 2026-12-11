@@ -3,10 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.status;
 
 import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
-import org.iromu.embabel.smith.studio.rest.dto.StatusResponse;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

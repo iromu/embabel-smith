@@ -3,12 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.source;
 
 import java.util.List;
-
-import org.iromu.embabel.smith.studio.rest.dto.PackInfo;
-import org.iromu.embabel.smith.studio.rest.dto.SourceInfo;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;

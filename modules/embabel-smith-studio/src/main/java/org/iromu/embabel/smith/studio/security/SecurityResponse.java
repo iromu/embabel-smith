@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest.dto;
+package org.iromu.embabel.smith.studio.security;
 
 /**
  * The result of scanning a agent spec (the Security pane): the scan report, or the error.

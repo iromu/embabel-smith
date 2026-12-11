@@ -3,10 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.settings;
 
-import org.iromu.embabel.smith.studio.rest.dto.StorageSettingsRequest;
-import org.iromu.embabel.smith.studio.rest.dto.StorageSettingsResponse;
 import org.iromu.embabel.smith.studio.storage.StorageContext;
 import org.iromu.embabel.smith.studio.storage.StorageSettings;
 import org.iromu.embabel.smith.studio.storage.StorageSettingsService;

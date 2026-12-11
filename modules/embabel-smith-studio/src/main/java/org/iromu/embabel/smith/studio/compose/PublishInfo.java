@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest.dto;
+package org.iromu.embabel.smith.studio.compose;
 
 import org.iromu.embabel.smith.builder.publish.PublishResult;
 

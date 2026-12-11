@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.loop;
+package org.iromu.embabel.smith.studio.improve;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -17,10 +17,6 @@ import org.iromu.embabel.smith.builder.improve.PendingCandidate;
 import org.iromu.embabel.smith.builder.publish.PublishResult;
 import org.iromu.embabel.smith.builder.publish.Publisher;
 import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
-import org.iromu.embabel.smith.studio.rest.dto.ApproveResponse;
-import org.iromu.embabel.smith.studio.rest.dto.IterationInfo;
-import org.iromu.embabel.smith.studio.rest.dto.LoopStatus;
-import org.iromu.embabel.smith.studio.rest.dto.RejectResponse;
 
 import org.springframework.stereotype.Service;
 

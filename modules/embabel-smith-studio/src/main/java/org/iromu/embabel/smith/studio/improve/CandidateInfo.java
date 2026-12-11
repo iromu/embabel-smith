@@ -3,11 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest.dto;
+package org.iromu.embabel.smith.studio.improve;
 
 import java.util.List;
 
 import org.iromu.embabel.smith.builder.improve.PendingCandidate;
+import org.iromu.embabel.smith.studio.security.ScanInfo;
+import org.iromu.embabel.smith.studio.trace.TraceInfo;
 
 public record CandidateInfo(String id, String spec, double score, double baseline, String diffSummary, ScanInfo scan,
 		List<TraceInfo> evidence, String proposedState) {

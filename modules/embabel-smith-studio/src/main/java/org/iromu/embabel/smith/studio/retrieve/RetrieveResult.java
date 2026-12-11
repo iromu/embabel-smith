@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest.dto;
+package org.iromu.embabel.smith.studio.retrieve;
 
 public record RetrieveResult(String name, String description, double score, String outputType, String lifecycleState) {
 }

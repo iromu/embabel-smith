@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest.dto;
+package org.iromu.embabel.smith.studio.store;
 
 /**
  * A saved pack's listing entry: its name, the goal it exports, its step count, and when

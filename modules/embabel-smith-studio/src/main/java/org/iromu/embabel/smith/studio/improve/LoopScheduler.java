@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.loop;
+package org.iromu.embabel.smith.studio.improve;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

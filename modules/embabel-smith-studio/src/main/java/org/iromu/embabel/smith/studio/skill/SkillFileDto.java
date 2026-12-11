@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest.dto;
+package org.iromu.embabel.smith.studio.skill;
 
 /**
  * One file a pack carries in its {@code skills/} folder, as the studio serves it for

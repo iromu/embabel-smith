@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.store;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -19,9 +19,6 @@ import org.iromu.embabel.smith.common.io.AgentsPackReader;
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.common.model.AgentsPack;
 import org.iromu.embabel.smith.studio.generate.FlowValidator;
-import org.iromu.embabel.smith.studio.rest.dto.UploadPacksResponse;
-import org.iromu.embabel.smith.studio.store.PackSkillFiles;
-import org.iromu.embabel.smith.studio.store.ProcessStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

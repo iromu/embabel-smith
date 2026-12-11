@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.store;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -16,12 +16,9 @@ import org.iromu.embabel.smith.common.model.AgentsPack;
 import org.iromu.embabel.smith.common.model.DynamicTypeDef;
 import org.iromu.embabel.smith.common.model.GoalStepSpec;
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
-import org.iromu.embabel.smith.studio.rest.dto.StoredAgentsPackInfo;
-import org.iromu.embabel.smith.studio.rest.dto.StoredAgentsPackResponse;
 import org.iromu.embabel.smith.studio.storage.StorageContext;
 import org.iromu.embabel.smith.studio.storage.StorageSettings;
 import org.iromu.embabel.smith.studio.storage.StorageSettingsService;
-import org.iromu.embabel.smith.studio.store.ProcessStore;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.loop;
+package org.iromu.embabel.smith.studio.improve;
 
 import java.io.IOException;
 import java.util.List;
@@ -22,9 +22,6 @@ import org.iromu.embabel.smith.common.model.ActionStepSpec;
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.common.model.AgentSpecManifest;
 import org.iromu.embabel.smith.common.model.GoalStepSpec;
-import org.iromu.embabel.smith.studio.rest.dto.ApproveResponse;
-import org.iromu.embabel.smith.studio.rest.dto.IterationInfo;
-import org.iromu.embabel.smith.studio.rest.dto.RejectResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;

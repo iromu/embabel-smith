@@ -3,21 +3,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.improve;
 
 import java.util.List;
+import org.iromu.embabel.smith.studio.rest.RestTestFixtures;
 
 import org.iromu.embabel.smith.builder.improve.PendingCandidate;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleState;
 import org.iromu.embabel.smith.common.model.AgentSpec;
-import org.iromu.embabel.smith.studio.loop.LoopService;
-import org.iromu.embabel.smith.studio.rest.dto.ApproveResponse;
-import org.iromu.embabel.smith.studio.rest.dto.AutoPublishRequest;
-import org.iromu.embabel.smith.studio.rest.dto.CandidateInfo;
-import org.iromu.embabel.smith.studio.rest.dto.IterationInfo;
-import org.iromu.embabel.smith.studio.rest.dto.LoopStatus;
-import org.iromu.embabel.smith.studio.rest.dto.RejectResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

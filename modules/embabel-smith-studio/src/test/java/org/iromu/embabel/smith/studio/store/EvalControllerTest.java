@@ -3,15 +3,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.store;
 
 import java.nio.file.Path;
 import java.util.List;
+import org.iromu.embabel.smith.studio.rest.RestTestFixtures;
+import org.iromu.embabel.smith.studio.source.SourceService;
 
 import org.iromu.embabel.smith.builder.eval.RefinementOutcome;
 import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
-import org.iromu.embabel.smith.studio.rest.dto.EvalRequest;
-import org.iromu.embabel.smith.studio.rest.dto.EvalResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

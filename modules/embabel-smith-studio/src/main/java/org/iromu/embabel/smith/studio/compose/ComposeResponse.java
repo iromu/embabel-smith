@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest.dto;
+package org.iromu.embabel.smith.studio.compose;
 
 public record ComposeResponse(boolean ok, String packName, String goal, PublishInfo published, LifecycleInfo lifecycle,
 		String error) {

@@ -3,15 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.trust;
 
 import java.util.List;
 
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.runtime.core.TrustTierPolicy;
-import org.iromu.embabel.smith.studio.rest.dto.TrustRequest;
-import org.iromu.embabel.smith.studio.rest.dto.TrustResponse;
+import org.iromu.embabel.smith.studio.source.SourceService;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

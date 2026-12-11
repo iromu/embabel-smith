@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.trace;
 
 import java.nio.file.Path;
 import java.time.Instant;
@@ -12,7 +12,6 @@ import java.util.List;
 import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
 import org.iromu.embabel.smith.common.trace.TraceRecord;
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
-import org.iromu.embabel.smith.studio.rest.dto.TraceInfo;
 import org.iromu.embabel.smith.studio.storage.StorageContext;
 import org.iromu.embabel.smith.studio.storage.StorageSettingsService;
 import org.junit.jupiter.api.Test;

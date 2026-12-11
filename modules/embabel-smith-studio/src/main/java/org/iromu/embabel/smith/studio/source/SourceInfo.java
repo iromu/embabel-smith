@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest.dto;
+package org.iromu.embabel.smith.studio.source;
 
 /**
  * A spec source the studio offers: its URI and kind ({@code folder} or {@code git}).

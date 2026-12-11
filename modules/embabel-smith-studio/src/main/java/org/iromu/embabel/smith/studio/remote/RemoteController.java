@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.remote;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -14,11 +14,6 @@ import org.iromu.embabel.smith.runtime.remote.ExecuteResult;
 import org.iromu.embabel.smith.runtime.remote.RemoteActionBridge;
 import org.iromu.embabel.smith.runtime.remote.RemoteBridge;
 import org.iromu.embabel.smith.runtime.remote.RemoteBridges;
-import org.iromu.embabel.smith.studio.rest.dto.ActionInfo;
-import org.iromu.embabel.smith.studio.rest.dto.BridgeInfo;
-import org.iromu.embabel.smith.studio.rest.dto.BridgesResponse;
-import org.iromu.embabel.smith.studio.rest.dto.RemoteExecuteRequest;
-import org.iromu.embabel.smith.studio.rest.dto.RemoteExecuteResponse;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;

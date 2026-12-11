@@ -3,14 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.store;
 
 import java.util.List;
 
 import org.iromu.embabel.smith.common.model.AgentsPack;
-import org.iromu.embabel.smith.studio.rest.dto.StoredAgentsPackInfo;
-import org.iromu.embabel.smith.studio.rest.dto.StoredAgentsPackResponse;
-import org.iromu.embabel.smith.studio.store.ProcessStore;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

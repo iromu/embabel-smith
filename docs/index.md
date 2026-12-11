@@ -100,6 +100,8 @@ still open.
   instead of code, each with the check that shows it is still blocking.
 - [Spec-selection POCs](evidence/spec-selection-pocs.md) — the shared benchmark methodology behind
   POCs 17, 19 and 23, and the caveats that must travel with any number quoted from them.
+- [Package audit](evidence/package-audit-2026-12-11.md) — the one module that still organises Java
+  packages by technical layer instead of feature, and what a feature restructure would touch.
 
 ## `research/` — how we got here
 

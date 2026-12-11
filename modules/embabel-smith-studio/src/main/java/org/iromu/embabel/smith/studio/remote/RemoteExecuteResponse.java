@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest.dto;
+package org.iromu.embabel.smith.studio.remote;
 
 public record RemoteExecuteResponse(String error, String bridge, String action, String urlProbed, String output,
 		String reason, Integer status, String sidecarBody) {

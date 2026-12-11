@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest.dto;
+package org.iromu.embabel.smith.studio.trust;
 
 /**
  * A trust-tier check request (the Trust pane): the source, spec, and tier. Offline.

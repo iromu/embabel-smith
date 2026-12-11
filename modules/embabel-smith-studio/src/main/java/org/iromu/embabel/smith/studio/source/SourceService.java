@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.source;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -21,8 +21,6 @@ import org.iromu.embabel.smith.specsource.GitSpecSource;
 import org.iromu.embabel.smith.specsource.ResolvedSpec;
 import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
 import org.iromu.embabel.smith.specsource.SpecSource;
-import org.iromu.embabel.smith.studio.rest.dto.PackInfo;
-import org.iromu.embabel.smith.studio.rest.dto.SourceInfo;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;

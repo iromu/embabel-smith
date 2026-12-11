@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.skill;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -12,7 +12,6 @@ import java.util.List;
 import com.embabel.agent.skills.Skills;
 import com.embabel.agent.skills.support.LoadedSkill;
 import org.iromu.embabel.smith.builder.skill.PublishedSkillHost;
-import org.iromu.embabel.smith.studio.rest.dto.SkillInfo;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;

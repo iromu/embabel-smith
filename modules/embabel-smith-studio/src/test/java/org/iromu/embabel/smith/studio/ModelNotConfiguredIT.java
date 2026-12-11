@@ -6,15 +6,15 @@
 package org.iromu.embabel.smith.studio;
 
 import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
-import org.iromu.embabel.smith.studio.rest.BuildController;
-import org.iromu.embabel.smith.studio.rest.ExtractController;
-import org.iromu.embabel.smith.studio.rest.RunController;
-import org.iromu.embabel.smith.studio.rest.dto.BuildRequest;
-import org.iromu.embabel.smith.studio.rest.dto.BuildResponse;
-import org.iromu.embabel.smith.studio.rest.dto.ExtractRequest;
-import org.iromu.embabel.smith.studio.rest.dto.ExtractResponse;
-import org.iromu.embabel.smith.studio.rest.dto.RunRequest;
-import org.iromu.embabel.smith.studio.rest.dto.RunResponse;
+import org.iromu.embabel.smith.studio.build.BuildController;
+import org.iromu.embabel.smith.studio.extract.ExtractController;
+import org.iromu.embabel.smith.studio.run.RunController;
+import org.iromu.embabel.smith.studio.build.BuildRequest;
+import org.iromu.embabel.smith.studio.build.BuildResponse;
+import org.iromu.embabel.smith.studio.extract.ExtractRequest;
+import org.iromu.embabel.smith.studio.extract.ExtractResponse;
+import org.iromu.embabel.smith.studio.run.RunRequest;
+import org.iromu.embabel.smith.studio.run.RunResponse;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;

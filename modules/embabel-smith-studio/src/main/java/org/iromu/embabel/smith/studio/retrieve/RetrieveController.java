@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.retrieve;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -17,10 +17,8 @@ import org.iromu.embabel.smith.builder.retrieval.SpecEntries;
 import org.iromu.embabel.smith.builder.retrieval.SpecEntry;
 import org.iromu.embabel.smith.builder.retrieval.SpecRanker;
 import org.iromu.embabel.smith.common.model.AgentSpec;
-import org.iromu.embabel.smith.studio.rest.dto.PackInfo;
-import org.iromu.embabel.smith.studio.rest.dto.RetrieveRequest;
-import org.iromu.embabel.smith.studio.rest.dto.RetrieveResponse;
-import org.iromu.embabel.smith.studio.rest.dto.RetrieveResult;
+import org.iromu.embabel.smith.studio.source.PackInfo;
+import org.iromu.embabel.smith.studio.source.SourceService;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

@@ -3,11 +3,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest.dto;
+package org.iromu.embabel.smith.studio.build;
 
 import java.util.List;
 
 import org.iromu.embabel.smith.builder.BuildResult;
+import org.iromu.embabel.smith.studio.compose.LifecycleInfo;
+import org.iromu.embabel.smith.studio.compose.PublishInfo;
+import org.iromu.embabel.smith.studio.security.ScanInfo;
 
 public record BuildResponse(String status, String stage, String packName, Double score, List<String> issues,
 		ScanInfo scan, LifecycleInfo lifecycle, PublishInfo published, String errorCode, String error) {

@@ -3,14 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.security;
 
 import org.iromu.embabel.smith.builder.security.AgentSpecSecurityScanner;
 import org.iromu.embabel.smith.builder.security.ScanReport;
 import org.iromu.embabel.smith.common.model.AgentSpec;
-import org.iromu.embabel.smith.studio.rest.dto.ScanInfo;
-import org.iromu.embabel.smith.studio.rest.dto.SecurityRequest;
-import org.iromu.embabel.smith.studio.rest.dto.SecurityResponse;
+import org.iromu.embabel.smith.studio.source.SourceService;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

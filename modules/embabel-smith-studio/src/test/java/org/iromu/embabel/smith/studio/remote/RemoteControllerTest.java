@@ -3,14 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.remote;
 
 import java.nio.charset.StandardCharsets;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.common.testsupport.SidecarStub;
-import org.iromu.embabel.smith.studio.rest.dto.RemoteExecuteRequest;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.http.MediaType;

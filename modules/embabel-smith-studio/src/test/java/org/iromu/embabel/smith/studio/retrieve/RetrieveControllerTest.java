@@ -3,11 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.retrieve;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.iromu.embabel.smith.studio.rest.RestTestFixtures;
+import org.iromu.embabel.smith.studio.source.SourceService;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,7 +18,6 @@ import org.iromu.embabel.smith.builder.lifecycle.LifecycleState;
 import org.iromu.embabel.smith.builder.lifecycle.SpecContentHash;
 import org.iromu.embabel.smith.common.io.Yaml;
 import org.iromu.embabel.smith.common.model.AgentSpec;
-import org.iromu.embabel.smith.studio.rest.dto.RetrieveRequest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

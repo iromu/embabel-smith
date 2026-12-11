@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest;
+package org.iromu.embabel.smith.studio.store;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -15,14 +15,9 @@ import org.iromu.embabel.smith.common.model.ActionStepSpec;
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.common.model.AgentSpecManifest;
 import org.iromu.embabel.smith.common.model.GoalStepSpec;
-import org.iromu.embabel.smith.studio.rest.dto.ImportPackRequest;
-import org.iromu.embabel.smith.studio.rest.dto.ImportPackResponse;
-import org.iromu.embabel.smith.studio.rest.dto.SavePackRequest;
-import org.iromu.embabel.smith.studio.rest.dto.SavePackResponse;
-import org.iromu.embabel.smith.studio.rest.dto.SaveSkillFileRequest;
-import org.iromu.embabel.smith.studio.rest.dto.SaveSkillFileResponse;
-import org.iromu.embabel.smith.studio.rest.dto.SkillFilesResponse;
-import org.iromu.embabel.smith.studio.store.ProcessStore;
+import org.iromu.embabel.smith.studio.skill.SaveSkillFileRequest;
+import org.iromu.embabel.smith.studio.skill.SaveSkillFileResponse;
+import org.iromu.embabel.smith.studio.skill.SkillFilesResponse;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;

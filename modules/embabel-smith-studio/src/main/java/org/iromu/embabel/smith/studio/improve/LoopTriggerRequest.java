@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.studio.rest.dto;
+package org.iromu.embabel.smith.studio.improve;
 
 /**
  * The body of an on-demand loop iteration. It is optional in full — the button can be

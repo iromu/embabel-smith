@@ -22,7 +22,7 @@ import org.iromu.embabel.smith.common.model.GoalStepSpec;
  * as subdirectories of a temp folder source, so the offline panes (packs, security,
  * trust) can be exercised against real, on-disk packs.
  */
-final class RestTestFixtures {
+public final class RestTestFixtures {
 
 	private RestTestFixtures() {
 	}
@@ -30,7 +30,7 @@ final class RestTestFixtures {
 	/**
 	 * A valid pack: an exported goal and one plain action step per name (no tool groups).
 	 */
-	static AgentSpec pack(String name, String... stepNames) {
+	public static AgentSpec pack(String name, String... stepNames) {
 		return new AgentSpec(new AgentSpecManifest(name, "1.0.0"),
 				GoalStepSpec.exportedGoal(name, "goal " + name, "BackgroundMessage"), steps(name, stepNames),
 				List.of());
@@ -39,7 +39,7 @@ final class RestTestFixtures {
 	/**
 	 * A valid pack whose single step declares the given tool group (for the Trust pane).
 	 */
-	static AgentSpec packWithToolGroup(String name, String stepName, String toolGroup) {
+	public static AgentSpec packWithToolGroup(String name, String stepName, String toolGroup) {
 		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, stepName, "step " + stepName,
 				List.of("UserInput"), "BackgroundMessage", "perform " + stepName + " carefully {{userInput.content}}",
 				null, null, null, null, null, null, List.of(toolGroup));
@@ -57,7 +57,7 @@ final class RestTestFixtures {
 	}
 
 	/** Writes the pack as a subdirectory named after the pack under the source root. */
-	static void writePack(Path sourceRoot, AgentSpec pack) {
+	public static void writePack(Path sourceRoot, AgentSpec pack) {
 		try {
 			new AgentSpecWriter().write(pack, sourceRoot.resolve(pack.name()));
 		}
