@@ -224,6 +224,10 @@ no model.
   so it takes an explicit `--push`; name collisions need `--overwrite` —
   [`spec-sources.md`](../reference/spec-sources.md) §Publishing.
 - **Every run emits a trace record.** The improvement loop has no other evidence source.
+- **The runtime never depends on the builder.** ADR 0002 is enforced, not merely true:
+  `modules/runtime/pom.xml` carries a `bannedDependencies` rule banning
+  `org.iromu.embabel.smith:embabel-smith-builder` across the runtime tree — scoped there because the
+  studio's builder edge is legitimate.
 
 ## Local state
 
@@ -258,10 +262,11 @@ one of the two moved.
   same checks against one module. Entry points: [`../guide/quickstart.md`](../guides/quickstart.md).
 - `make module` appends `-DskipTests`, so `make module … GOAL=test` compiles without running anything —
   running a POC module's tests needs `make test-module MODULE=poc/poc-1-no-code-runtime` instead.
-- Three architecture invariants run under `make test` as `*Test` units: the runtime never touches the
-  compilation API, `builder.core` reaches no feature package, and the evaluator's lower layers depend
-  back on nothing above them — `RuntimeArchitectureTest`, `BuilderArchitectureTest`,
-  `SkillevaluatorArchitectureTest`.
+- Four architecture invariants run under `make test` as `*Test` units: the runtime never touches the
+  compilation API, `builder.core` reaches no feature package, the evaluator's lower layers depend
+  back on nothing above them, and no studio production class touches the JDK `HttpClient` —
+  `RuntimeArchitectureTest`, `BuilderArchitectureTest`, `SkillevaluatorArchitectureTest`,
+  `StudioArchitectureTest`.
 - `make coverage`, `make mutation`, `make bugs` and `make dead` are manual measurement targets, not CI steps:
   coverage runs under the opt-in `coverage` profile with no floor yet, PIT covers common and
   specsource, SpotBugs gates at High priority only — the product's existing Medium findings are
@@ -293,9 +298,10 @@ one of the two moved.
 - Live-group exclusion and the env condition beside it — the root `pom.xml`'s `test.excludedGroups`
   (default `live`, configuring surefire and failsafe alike) plus each live test's
   `@EnabledIfEnvironmentVariable`.
-- The three architecture invariants and the measurement targets' gates — `RuntimeArchitectureTest`,
-  `BuilderArchitectureTest`, `SkillevaluatorArchitectureTest`, and the `coverage` profile, the PIT
-  module slice and the SpotBugs `failThreshold`, all declared in the root `pom.xml`.
+- The four architecture invariants and the measurement targets' gates — `RuntimeArchitectureTest`,
+  `BuilderArchitectureTest`, `SkillevaluatorArchitectureTest`, `StudioArchitectureTest`, and the
+  `coverage` profile, the PIT module slice and the SpotBugs `failThreshold`, all declared in the root
+  `pom.xml`.
 - `bannedDependencies` matched the group literally and was voided silently by a `groupId` rename for a whole
   rename cycle, unnoticed because the rule is visible only when violated — **unpinned**; the re-check after a
   rename is a manual step.

@@ -32,4 +32,32 @@
         <!-- The terminal-UI surface over the same engine; builds after the runtime. -->
         <module>embabel-smith-runtime-tui</module>
     </modules>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <!-- The runtime tree stays a sibling of the builder (ADR 0002); the ban is
+                         scoped here because the studio's builder edge is legitimate. -->
+                    <execution>
+                        <id>ban-runtime-builder-dependency</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <bannedDependencies>
+                                    <excludes>
+                                        <exclude>org.iromu.embabel.smith:embabel-smith-builder</exclude>
+                                    </excludes>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>
