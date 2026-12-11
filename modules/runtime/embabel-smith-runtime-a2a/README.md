@@ -1,6 +1,6 @@
 # embabel-smith-runtime-a2a
 
-The product's served surface. The module depends on `embabel-smith-runtime` for the engine
+The product's served surface. The module depends on `embabel-smith-runtime-common` for the engine
 and runs it in-process behind a servlet host: the launcher, `EmbabelSmithA2aApplication`,
 takes no run arguments — a run arrives as a request against the served surface, driven one
 at a time through the same `AgentSpecRunService` every other surface uses — and the boot

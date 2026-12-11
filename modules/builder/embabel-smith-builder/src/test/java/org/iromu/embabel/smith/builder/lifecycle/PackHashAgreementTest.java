@@ -133,8 +133,8 @@ class PackHashAgreementTest {
 
 		@Test
 		void everyShapeInTheAgentSpecsCatalogIsCoveredOrNamedExempt() throws IOException {
-			Path catalog = Path.of("..", "..", "agent-specs");
-			assertThat(Files.isDirectory(catalog)).as("the catalog tree sits two levels above the module directory")
+			Path catalog = Path.of("..", "..", "..", "agent-specs");
+			assertThat(Files.isDirectory(catalog)).as("the catalog tree sits three levels above the module directory")
 				.isTrue();
 
 			assertThat(relativeFiles(catalog)).as("the guard walked the catalog tree").isNotEmpty();

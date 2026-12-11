@@ -1,6 +1,6 @@
 # No-code runtime
 
-`modules/embabel-smith-runtime` ingests agent specs from a source and runs an exported goal over them with
+`modules/runtime/embabel-smith-runtime-common` ingests agent specs from a source and runs an exported goal over them with
 **zero compilation**. It is the engine, and nothing more: it ships no launcher and serves nothing itself.
 The served surface — A2A plus the platform's webmvc endpoints — is the sibling module
 `embabel-smith-runtime-a2a`, which depends on this one and runs it in-process (§Served surface below);
@@ -302,7 +302,7 @@ switches, all three on unless the surface's host turns one off, are the only lev
 
 ## A2A surface
 
-`org.iromu.embabel.smith.a2a` classes live in `modules/embabel-smith-runtime-a2a`, served by that module's own
+`org.iromu.embabel.smith.a2a` classes live in `modules/runtime/embabel-smith-runtime-a2a`, served by that module's own
 launcher. The studio hosts no part of it: it never named the starter itself — the A2A classes reached it
 through the runtime's declaration, which moved out of the runtime — so `embabel-smith.a2a.enabled` on a
 studio boot opens nothing. The surface is
@@ -422,7 +422,7 @@ The terminal surface is `embabel-smith-runtime-tui`, the engine's fourth sibling
 surface's: it depends on this module, runs the engine in-process, and adds presentation only — no new
 run path and no engine seam. The screens, their keys, the environment-driven source and tier, and the
 launch command live in the module's own
-[README](../../modules/embabel-smith-runtime-tui/README.md); what this page states is the contract.
+[README](../../modules/runtime/embabel-smith-runtime-tui/README.md); what this page states is the contract.
 
 - **No web layer.** The launcher pins `spring.main.web-application-type` to `none` as a system
   property, the way the shell's does, and `TuiBootsWithoutAWebLayerIT` proves the booted context holds
@@ -597,8 +597,8 @@ value. The model-touching cases are endpoint-gated.
   re-render, the no-model-call emitter, the approved-catalog check, the offering filter and the same-origin
   serving — pinned by `A2uiEmitterTest`, `ActionStartsANewRunIT`,
   `SurfaceOffersOnlyWhatARunWouldAcceptTest`, `SurfaceIsServedSameOriginIT` and
-  `ServesNothingBeyondTheSurfaceIT` in `modules/embabel-smith-runtime-a2ui`.
+  `ServesNothingBeyondTheSurfaceIT` in `modules/runtime/embabel-smith-runtime-a2ui`.
 - The terminal surface's contracts — the source-wide tier gate in the listing, the retired-pack
   exclusion, the input gate, the liveness-until-completion presentation, the session history, the async
   run and its trace record — pinned by `TuiGoalListingTest`, `TuiSessionTest`, `TuiRunExecutorTest`,
-  `TuiRenderTest` and `TuiBootsWithoutAWebLayerIT` in `modules/embabel-smith-runtime-tui`.
+  `TuiRenderTest` and `TuiBootsWithoutAWebLayerIT` in `modules/runtime/embabel-smith-runtime-tui`.

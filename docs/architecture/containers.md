@@ -42,9 +42,9 @@ flowchart LR
 
 **runner** carries the product's two programs and a sample of the repository's own artifacts.
 
-- `bin/runtime`, from `modules/embabel-smith-runtime-a2a`, is a service and not a command: it boots a servlet host,
+- `bin/runtime`, from `modules/runtime/embabel-smith-runtime-a2a`, is a service and not a command: it boots a servlet host,
   answers `POST /a2a` and the platform's own introspection endpoints, and stays up, reading no arguments.
-- `embabel-smith skill-run`, from `modules/embabel-smith-builder`, is a command line.
+- `embabel-smith skill-run`, from `modules/builder/embabel-smith-builder`, is a command line.
 - Together they are the end-to-end demonstration that the pieces fit: an agent-spec source in, a goal out, a
   skill folder in, an answer out, with no compiler anywhere in the loop.
 - The agents leg asks the runtime over HTTP rather than invoking the binary, and Compose runs that same binary
@@ -68,8 +68,9 @@ so a read-only root filesystem needs that path mounted writable.
 
 Every process an image runs is a GraalVM native image, compiled by the same `-Pnative` profile `make native`
 uses. One reactor invocation produces four binaries — `embabel-smith-studio` from `modules/embabel-smith-studio`,
-`embabel-smith-runtime-a2a` from `modules/embabel-smith-runtime-a2a`, `embabel-smith` from
-`modules/embabel-smith-builder` and `embabel-smith-runtime-a2ui` from `modules/embabel-smith-runtime-a2ui` — and the
+`embabel-smith-runtime-a2a` from `modules/runtime/embabel-smith-runtime-a2a`, `embabel-smith` from
+`modules/builder/embabel-smith-builder` and `embabel-smith-runtime-a2ui` from
+`modules/runtime/embabel-smith-runtime-a2ui` — and the
 three final stages divide them: the
 studio image carries `/opt/smith/bin/studio`; the runner carries `/opt/smith/bin/runtime` and
 `/opt/smith/bin/builder`; the a2ui image carries `/opt/smith/bin/a2ui`.
@@ -182,7 +183,7 @@ Sources are named by the same `folder:` / `git:` grammar the studio's own parser
   `agent-specs/explainer` itself answers `contains no agent specs`, and the pack belongs one level down.
 - The runner's baked sample is `agent-specs/explainer` as a one-pack source — what lets the default run
   resolve its single exported goal with no `--goal` — and the builder's own shipped skill at
-  `modules/embabel-smith-builder/src/main/resources/skills/` as the published skill directory.
+  `modules/builder/embabel-smith-builder/src/main/resources/skills/` as the published skill directory.
 - Mounting the repository's whole `agent-specs/` instead raises one difference. `agent-specs/shell-runner`
   declares the `shell` tool group, and the trust gate checks every pack in a source rather than only the steps
   a plan selects, so a source containing it refuses at the default `standard` tier:

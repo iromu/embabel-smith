@@ -72,7 +72,7 @@ Or compile the binary and run it directly:
 
 ```bash
 make native                                     # GraalVM JDK with native-image required
-modules/embabel-smith-builder/target/embabel-smith build --help
+modules/builder/embabel-smith-builder/target/embabel-smith build --help
 scripts/native.sh                               # same build, sdkman-selected GraalVM
 ```
 

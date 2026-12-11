@@ -4,16 +4,16 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/ImprovementLoop.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/Detector.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/Refiner.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/GateChain.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/LifecycleTransitions.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/ApprovalQueue.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/TraceWindowReader.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/LoopPublishPolicy.java"
-  - "modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeCore.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/BuilderPackSurface.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/ImprovementLoop.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/Detector.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/Refiner.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/GateChain.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/LifecycleTransitions.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/ApprovalQueue.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/TraceWindowReader.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/LoopPublishPolicy.java"
+  - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeCore.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/BuilderPackSurface.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/loop/LoopService.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/loop/LoopScheduler.java"
@@ -26,7 +26,7 @@ updated_at: "2026-11-26"
 
 **Where the code lives changed on 2026-11-21.** The loop's engine — `ImprovementLoop`, `Detector`,
 `Refiner`, `GateChain`, `ApprovalQueue`, `LifecycleTransitions`, `TraceWindowReader` — moved from
-`modules/embabel-smith-studio` into `modules/embabel-smith-builder` (`builder/improve`), because building
+`modules/embabel-smith-studio` into `modules/builder/embabel-smith-builder` (`builder/improve`), because building
 agents is the builder's concern and the studio is a frontend. What the studio keeps is the driving:
 `studio/loop/LoopService` and `LoopScheduler`, the REST surface, and the Vue UI. Everything this page
 says about **what the loop does** still holds; read "the studio" below as "the loop", and see
@@ -45,7 +45,7 @@ interval scheduler — see [[embabel-smith-studio-web]].
 ## The pass (`ImprovementLoop.runOnce()`)
 
 "The source" is `embabel-smith.studio.improve-source`, else the first configured source, else — with neither
-set — the builder's own pack sources under `modules/embabel-smith-builder/src/main/resources/specs`
+set — the builder's own pack sources under `modules/builder/embabel-smith-builder/src/main/resources/specs`
 (`builder/improve/BuilderPackSurface`), so an unconfigured studio improves the packs that actually ship
 rather than nothing. That default is a **source tree**, not the read-only `SpecFolders` route a run uses,
 because the loop rewrites what it is holding; with no checkout to point at (an installed binary) the bean

@@ -30,12 +30,15 @@ simplify.
 - A paragraph inside a config file is documentation in the wrong place. It belongs in `docs/`, where it
   has one register and one owner; the config keeps the one line that stops someone making the mistake.
 
+---
+
 ## Subagent Delegation
 
 * Always delegate to specialized subagents rather than doing everything yourself. This is the primary productivity
-multiplier.
+  multiplier.
 * If you can select a model for the subagents, use `instruct`, `flash`, `tool`, etc. variants, with no thinking.
 * Finally review the work done by the subagents.
+---
 
 ## What to Read First
 0. `graphify-out/graph.json` Before grepping, globbing, or reading raw source files to answer architecture, dependency, or "how does X work" questions, check if `graphify-out/graph.json` exists.
@@ -59,3 +62,33 @@ Rules:
 - ALWAYS read `graphify-out/GRAPH_REPORT.md` before reading source files, running searches, or answering codebase questions.
 - Use CLI commands like `graphify query`, `graphify path`, or `graphify explain` for cross-module relationship questions.
 - Update the graph with `graphify update .` after modifying code.
+
+---
+
+## Project organisation
+
+The repository describes three distinct responsibilities:
+1. Builder: generates, evaluates and publishes agent specifications.
+2. Runtime: loads specifications and executes plans without compilation.
+3. Studio: provides the interface for authoring, operating and inspecting agents.
+
+### Internal package organisation
+- Avoid organising Java packages exclusively by technical layer (controller, service, repository).
+- Prefer feature-oriented packages with clear boundaries.
+
+### Maven module organisation
+Make the Maven structure reflect architectural responsibilities.
+
+One important distinction: keep the specification format independent of the builder, studio and runtimes. All should consume the same format contracts.
+
+
+### Organise documentation around concepts
+Make its navigation more explicitly task-oriented.
+
+| Directory | Contents |
+|-----------|----------|
+| architecture/ | System architecture, boundaries, lifecycle |
+| concepts/ | Agent specs, skills, goals, actions, planning |
+| guides/ | Build an agent, compose agents, publish |
+| reference/ | YAML schema, CLI, APIs, configuration |
+| decisions/ | Architecture Decision Records |

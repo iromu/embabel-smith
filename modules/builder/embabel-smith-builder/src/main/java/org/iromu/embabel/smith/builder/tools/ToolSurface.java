@@ -75,8 +75,8 @@ public class ToolSurface {
 
 	/**
 	 * Opens the trace store a step may read. The builder deliberately has no trace-store
-	 * implementation of its own — the file store lives in {@code embabel-smith-runtime},
-	 * which this module does not depend on.
+	 * implementation of its own — the file store lives in
+	 * {@code embabel-smith-runtime-common}, which this module does not depend on.
 	 * @param store the store the driver supplied, or {@code null} for none
 	 */
 	public void openedTraces(TraceStore store) {

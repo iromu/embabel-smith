@@ -9,12 +9,12 @@ source_paths:
   - "poc/poc-10-trust-tiers/src/main/java/org/iromu/embabel/smith/trust/InputSanitizerGuardRail.java"
   - "poc/poc-10-trust-tiers/src/main/java/org/iromu/embabel/smith/trust/TrustRunner.java"
   - "poc/poc-21-agent-spec-security/src/main/java/org/iromu/embabel/smith/security/SpecSecurityScanner.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
-  - "modules/embabel-smith-skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
+  - "modules/builder/embabel-smith-skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
 updated_at: "2026-12-09"
 ---
 
@@ -112,7 +112,7 @@ outside the mutable packs.
 
 A published skill can now carry `scripts/*.js`, and a script is the one part of it that *executes*: the
 reader's agent runs it, in the builder's own JVM through
-`modules/embabel-smith-skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine`
+`modules/builder/embabel-smith-skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine`
 — the shared module both builder and runtime depend on — where that build has the engine switched on;
 the runtime reaches the same engine over a pack's own skill folders under
 `embabel-smith.tools.scripts.engine=graaljs` ([[skill-scripts-graaljs]]). Neither half of the POC 10 model bounds
@@ -128,7 +128,7 @@ enforcement that actually bites is the engine's — host access denied, files co
 statement and time limits enforced. The engine sits behind `embabel-smith.builder.skill-scripts.enabled`, and the
 property really does default it off: the bean is `@ConditionalOnProperty(name = ENABLED_PROPERTY,
 havingValue = "true")` with no `matchIfMissing`
-(`modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java:47-48`).
+(`modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java:47-48`).
 Why it is a switch and not a default is that class's own argument (`:18-27`): Embabel offers a skill's
 script as a tool only when an engine claiming that script's language is installed, and its default engine
 claims nothing, so installing one *adds* tools to a build — a script that was inert text a run ago becomes
@@ -144,7 +144,7 @@ the runtime has two of its own over a pack's folders ([[skill-scripts-graaljs]])
 of this seam. The build-internal one is
 `skill/SkillScriptHost.skillsFor`, which writes the skill *under build* out as an Agent Skill folder and
 attaches the engine
-(`modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java:90-91`),
+(`modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java:90-91`),
 reached from `cli/BuildCommand.java:270`; `skill/EvalRunner.java:116-118` hands that reference to the
 with-skill arm (`docs/architecture/builder.md:382-385`). The reader-side one is `skill/PublishedSkillHost`, which
 points the same `withLocalSkills` at the directory `publish` wrote — the real folder, not a re-derived copy
@@ -157,7 +157,7 @@ path constructs no engine and offers no script tool, with it set exactly one scr
 it appears under, and the prefix a reference-carrying call puts in front of it, are
 [[skill-output-target]]'s to keep. So the two eval arms are prompt substitution on an ordinary build and are not prompt substitution
 on a switch-on one, and a published script does execute in `modules/` — on that route. What still does not
-exist is a readership: `a2a/SpecSourceSkills` (now in `modules/embabel-smith-runtime-a2a`) publishes `io.a2a.spec.AgentSkill` card entries,
+exist is a readership: `a2a/SpecSourceSkills` (now in `modules/runtime/embabel-smith-runtime-a2a`) publishes `io.a2a.spec.AgentSkill` card entries,
 which describe a capability rather than load a folder, and a served run is offered nothing a published
 skill's folder holds (`docs/architecture/builder.md:405-412`). On an ordinary build, with the switch off, a published
 script is still a file nothing executes — the half of the old sentence that holds.

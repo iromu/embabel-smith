@@ -27,7 +27,7 @@ parity_dir() {
   local slug="$1"
   case "$(echo "$slug" | tr '[:upper:]' '[:lower:]')" in
     parcel-claims | parcelclaims)
-      echo "$EMBABEL_SMITH_ROOT/modules/embabel-smith-builder/src/test/resources/blueprints/parcel-claims" ;;
+      echo "$EMBABEL_SMITH_ROOT/modules/builder/embabel-smith-builder/src/test/resources/blueprints/parcel-claims" ;;
     *) blueprint_dir "$slug" ;;
   esac
 }

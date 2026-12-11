@@ -19,7 +19,7 @@ This product includes software developed as a translation/adaptation of
 NVIDIA SkillEvaluator (https://github.com/NVIDIA/SkillEvaluator), licensed
 under the Apache License, Version 2.0.
 
-Eight files in modules/embabel-smith-skillevaluator are copied verbatim from that
+Eight files in modules/builder/embabel-smith-skillevaluator are copied verbatim from that
 upstream and retain their original NVIDIA SPDX copyright headers unmodified, as
 required by Apache-2.0 section 4:
 
@@ -37,4 +37,4 @@ required by Apache-2.0 section 4:
 
 All other files in that module, and all other files in this repository, are
 Copyright (c) 2026 Ivan Rodriguez. The module's own NOTICE
-(modules/embabel-smith-skillevaluator/NOTICE) carries the same statement.
+(modules/builder/embabel-smith-skillevaluator/NOTICE) carries the same statement.

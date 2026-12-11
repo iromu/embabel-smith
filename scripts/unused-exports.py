@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PRODUCT_ROOTS = ("prod", "embabel-smith-common")
+PRODUCT_ROOTS = ("modules", "embabel-smith-common")
 DECL = re.compile(
     r"^public\s+(?:(?:final|abstract|sealed|non-sealed|static)\s+)*"
     r"(class|interface|enum|record)\s+(\w+)",

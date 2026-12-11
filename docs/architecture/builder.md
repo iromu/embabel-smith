@@ -1,6 +1,6 @@
 # Builder
 
-`modules/embabel-smith-builder` turns a natural-language description into a deployable capability. The
+`modules/builder/embabel-smith-builder` turns a natural-language description into a deployable capability. The
 output is a *target*: an `agent-spec` or an Agent `skill`.
 
 `core/BuilderAgent` is a code-backed `@Agent` whose actions have typed pre- and postconditions. The
@@ -112,7 +112,7 @@ property, no field in `BuildOptions`.
 - Asking a pack flow for `--technique embabel` is refused before any model call, for all three pack
   flows — each pack restates the single-shot prompt, and there is no pack for the NL compiler.
 - Pack flows address classpath resources under
-  `modules/embabel-smith-builder/src/main/resources/specs/` through `core/BuilderPackPaths` (`ROOT` =
+  `modules/builder/embabel-smith-builder/src/main/resources/specs/` through `core/BuilderPackPaths` (`ROOT` =
   `specs`) over `embabel-smith-common`'s `SpecFolders.classpath`, which returns the class directory when
   classes are exploded and a temporary copy when they sit inside a jar, so the directory a build
   starts in decides nothing about whether its pack loads. What the native binary does with them is
@@ -222,7 +222,7 @@ each with an output type the pack declares itself (`DocumentInventory`, `Reading
 
 ### Pack steps
 
-Six packs ship under `modules/embabel-smith-builder/src/main/resources/specs/` and three are wired:
+Six packs ship under `modules/builder/embabel-smith-builder/src/main/resources/specs/` and three are wired:
 `builder-spec-one-shot` (1 step, `--flow pack`), `builder-agentic-blueprint` (2 steps, `--flow agentic`)
 and `builder-harness` (3 steps, `--flow harness`). `builder-single-spec` (5 steps),
 `builder-process-composition` (4) and `builder-skill-from-process` (3) are read by tests and by POC 27
@@ -383,7 +383,7 @@ running.
   reader's alternative is silent — `DefaultDirectorySkillDefinitionLoader` drops the **whole skill** on a
   missing reference, logging where the builder cannot see it.
 - Execution is a separate, mostly dormant surface:
-  `skill/script/GraalJsSkillScriptExecutionEngine` in the shared `modules/embabel-smith-skill-scripts` module
+  `skill/script/GraalJsSkillScriptExecutionEngine` in the shared `modules/builder/embabel-smith-skill-scripts` module
   implements Embabel's `SkillScriptExecutionEngine` seam
   with an embedded GraalJS (host access denied, files confined to the skill folder, statement and time
   limits), published as a bean in the builder only under `embabel-smith.builder.skill-scripts.enabled`, **off by default**.
@@ -475,7 +475,7 @@ Runnable commands: [build a pack](../guide/build-a-pack.md).
 
 ## Native binary
 
-`make native` produces `modules/embabel-smith-builder/target/embabel-smith`: the same CLI, AOT-processed and compiled
+`make native` produces `modules/builder/embabel-smith-builder/target/embabel-smith`: the same CLI, AOT-processed and compiled
 `--no-fallback`, so it starts without a JVM and needs no runtime on the machine.
 
 - `scripts/native.sh` is the same command with a GraalVM JDK (with `native-image`) selected through

@@ -27,8 +27,8 @@ public final class BuilderPackSurface {
 	 * The pack directory below the repository root, for a loop launched from the checkout
 	 * rather than from the module.
 	 */
-	private static final Path PACKS_BELOW_REPO = Path.of("prod", "embabel-smith-builder", "src", "main", "resources",
-			"specs");
+	private static final Path PACKS_BELOW_REPO = Path.of("modules", "builder", "embabel-smith-builder", "src", "main",
+			"resources", "specs");
 
 	/**
 	 * The module directory's own name, which is what makes the first shape above

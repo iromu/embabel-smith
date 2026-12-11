@@ -5,7 +5,7 @@
 # so none of it travels, and a stale artifact from the host could only mean an image that
 # ships something its own build did not produce.
 #
-# What is deliberately NOT excluded is the shipped product: embabel-smith-common/ and prod/. The
+# What is deliberately NOT excluded is the shipped product: embabel-smith-common/ and modules/. The
 # POC tree below poc/ is frozen evidence behind the `poc` Maven profile, which the image
 # builds never enable, so its sources are dead weight in a layer.
 
@@ -26,8 +26,8 @@ target/
 **/node_modules/
 **/frontend/.quasar/
 **/frontend/node/
-prod/embabel-smith-studio/src/main/resources/static/
-prod/embabel-smith-runtime-a2ui/src/main/resources/static/renderer-bundle.js
+modules/embabel-smith-studio/src/main/resources/static/
+modules/runtime/embabel-smith-runtime-a2ui/src/main/resources/static/renderer-bundle.js
 
 # Developer-local configuration. application-local.yaml is gitignored and names the dev
 # Postgres endpoint and its credentials; a packaged run is meant to set its own profile, and

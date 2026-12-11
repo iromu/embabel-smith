@@ -52,10 +52,10 @@ knowing are `test`, `test-module`, `lint`, and `module`. **CI runs those targets
 differ from the bare command in that they interpolate `$(POC_FLAG)` and, for `test`, source
 `~/.config/env/llm.env` first. One more target is worth knowing before you go looking for it:
 `make native` builds the builder's native `embabel-smith` binary into
-`modules/embabel-smith-builder/target/embabel-smith` (`Makefile:103-104`), and needs a GraalVM JDK with
+`modules/builder/embabel-smith-builder/target/embabel-smith` (`Makefile:103-104`), and needs a GraalVM JDK with
 `native-image` on `PATH` — `scripts/native.sh` is the sdkman variant, which prefers the **25.0.2** patch
 CI pins and warns when it falls back to a rolling candidate. The same build puts a `specs/` folder beside
-the binary, at `modules/embabel-smith-builder/target/specs`: an image carries its resources as a flat named
+the binary, at `modules/builder/embabel-smith-builder/target/specs`: an image carries its resources as a flat named
 set with no directory entries, so a pack flow reads that folder from disk rather than from inside the
 image, and a `embabel-smith` with nothing beside it refuses on its first pack flow. What that
 binary is for is on [[native-binary]]. The README names no target but `make build`, `make test` and

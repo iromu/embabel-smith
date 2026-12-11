@@ -180,15 +180,16 @@ through `arithmetic`.
 ## What ships, and what is evidence
 
 <p align="center">
-  <img src="docs/assets/readme-repository.svg" width="100%" alt="The shipped product: embabel-smith-common plus six modules under modules/, against 27 frozen POC modules under poc/ that no product module depends on." />
+  <img src="docs/assets/readme-repository.svg" width="100%" alt="The shipped product: embabel-smith-common plus the product modules under modules/, against the frozen POC modules under poc/ that no product module depends on." />
 </p>
 
 `modules/` holds the product — the format in `embabel-smith-common`, spec sources and publishing in
 `embabel-smith-specsource`, generation in `embabel-smith-builder` (with
-`embabel-smith-skillevaluator` as its static inspection gate), execution in `embabel-smith-runtime`, and
-two surfaces: the browser UI in `embabel-smith-studio` and the A2A protocol served by
-`embabel-smith-runtime` itself, which stays shut in any other host until that host enables it.
-The 27 modules under `poc/` are
+`embabel-smith-skillevaluator` as its static inspection gate), execution in `embabel-smith-runtime-common`, and
+the surfaces over it: the browser UI in `embabel-smith-studio` and the runtime's served surfaces —
+`embabel-smith-runtime-a2a`, which stays shut in any other host until that host enables it,
+`embabel-smith-runtime-a2ui`, `embabel-smith-runtime-cli` and `embabel-smith-runtime-tui`.
+The 28 modules under `poc/` are
 frozen evidence: they sit behind the `poc` Maven profile, and a build-enforcer rule stops any product
 module from depending on one.
 

@@ -74,7 +74,7 @@ the quantity POC 18's drift detection consumes.
 
 ## Tests
 
-`mvn -pl modules/embabel-smith-specsource test` — 29 tests, fully offline (no network, no model):
+`mvn -pl modules/builder/embabel-smith-specsource test` — 29 tests, fully offline (no network, no model):
 
 - **URI parser** — well-formed `folder:`/`git:` URIs, default ref, last-`@` split, malformed
   scheme, empty URI/path/ref.

@@ -3,10 +3,11 @@
 The product. The modules here do what the project claims: generate an agent spec from a
 description, publish it into a spec source, ingest that source with zero compilation and run a GOAP
 plan to an exported goal, and operate the trace-driven loop that improves the pack — with a browser UI,
-a terminal shell and an A2A endpoint as the surfaces over all of it.
+an A2UI surface, two terminal surfaces and an A2A endpoint as the surfaces over all of it.
 
-`modules/` is an aggregator POM (`embabel-smith-prod`), so it builds as one reactor and carries the one
-rule that holds the product apart from the POCs. The agent-spec format itself is not here: it is
+`modules/` is an aggregator POM (`embabel-smith-modules`) with two nested aggregators — `builder/`
+for the builder and its supporting modules, `runtime/` for the engine and its served surfaces — so it
+builds as one reactor and carries the one rule that holds the product apart from the POCs. The agent-spec format itself is not here: it is
 [`../embabel-smith-common`](../embabel-smith-common), the framework-free data model and validator that both the
 producer and the consumer depend on.
 
@@ -14,12 +15,15 @@ producer and the consumer depend on.
 
 | Module | What it is | Its own page | The detail |
 | --- | --- | --- | --- |
-| `embabel-smith-specsource` | `folder:` and `git:` spec sources — discovery, ref pinning, local cache, content hashes | [README](embabel-smith-specsource/README.md) | [`docs/architecture/spec-sources.md`](../docs/architecture/spec-sources.md) |
-| `embabel-smith-runtime` | the no-code engine: ingest a source, deploy its step definitions, plan, execute, write a JSONL trace. It is a library, not an application — every served surface runs it in-process | [README](embabel-smith-runtime/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) |
-| `embabel-smith-runtime-a2a` | the runtime's served surface: it runs the engine in-process and serves the runs it performs over A2A 0.3 at `/a2a` and over the platform's own webmvc endpoints. A long-lived web application whose own launcher sets `embabel-smith.a2a.enabled` | — | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §Served surface |
-| `embabel-smith-runtime-cli` | the runtime's terminal surface: it runs the engine in-process and puts its goals at a person's command line — bare text routes itself to the goal that fits, with `run` and `goals` commands beside it. It has no web layer and binds no port | [README](embabel-smith-runtime-cli/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
-| `embabel-smith-builder` | generation and the gates after it: two candidates, validate, eval and refine, security scan, lifecycle stamp, publish | [README](embabel-smith-builder/README.md) | [`docs/architecture/builder.md`](../docs/architecture/builder.md) |
+| `embabel-smith-specsource` | `folder:` and `git:` spec sources — discovery, ref pinning, local cache, content hashes | [README](builder/embabel-smith-specsource/README.md) | [`docs/architecture/spec-sources.md`](../docs/architecture/spec-sources.md) |
+| `embabel-smith-runtime-common` | the no-code engine: ingest a source, deploy its step definitions, plan, execute, write a JSONL trace. It is a library, not an application — every served surface runs it in-process | [README](runtime/embabel-smith-runtime-common/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) |
+| `embabel-smith-runtime-a2a` | the runtime's served surface: it runs the engine in-process and serves the runs it performs over A2A 0.3 at `/a2a` and over the platform's own webmvc endpoints. A long-lived web application whose own launcher sets `embabel-smith.a2a.enabled` | [README](runtime/embabel-smith-runtime-a2a/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §Served surface |
+| `embabel-smith-runtime-a2ui` | the runtime's browser surface: it runs the engine in-process and renders a run of any installed pack as a generated UI | — | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §A2UI surface |
+| `embabel-smith-runtime-cli` | the runtime's terminal surface: it runs the engine in-process and puts its goals at a person's command line — bare text routes itself to the goal that fits, with `run` and `goals` commands beside it. It has no web layer and binds no port | [README](runtime/embabel-smith-runtime-cli/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
+| `embabel-smith-runtime-tui` | the runtime's full-screen terminal surface: it runs the engine in-process and shows the same goals in a TUI | [README](runtime/embabel-smith-runtime-tui/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
+| `embabel-smith-builder` | generation and the gates after it: two candidates, validate, eval and refine, security scan, lifecycle stamp, publish | [README](builder/embabel-smith-builder/README.md) | [`docs/architecture/builder.md`](../docs/architecture/builder.md) |
 | `embabel-smith-skillevaluator` | the Tier 1 static skill validator — a port of a Python `tier1` pipeline; no model call, and SnakeYAML and Jackson are its only dependencies | — | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
+| `embabel-smith-skill-scripts` | the in-JVM GraalJS engine for skill scripts, shared by the builder and the runtime | — | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
 | `embabel-smith-studio` | one Spring Boot app and a Vue 3 + Quasar SPA: run, build, inspect, govern, operate, configure | [README](embabel-smith-studio/README.md) | [`docs/architecture/studio.md`](../docs/architecture/studio.md) |
 | `embabel-smith-tools` | an aggregator of tool addons, one submodule per capability family (`-tools-coding`: `file`, `shell`) | [README](embabel-smith-tools/embabel-smith-tools-coding/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) |
 

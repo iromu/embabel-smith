@@ -15,7 +15,7 @@ source_paths:
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/JpaTraceStore.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/trace/TraceStore.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/trace/TraceRecord.java"
-  - "modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/trace/JsonlTraceStore.java"
+  - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/trace/JsonlTraceStore.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/ProcessStore.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/PackSkillFiles.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/PackFileEntity.java"

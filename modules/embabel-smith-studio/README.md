@@ -160,7 +160,7 @@ restrict which provider serves a model chosen in a pane.
   key, which is what satisfies the starters' key checks at construction time; the gate then answers
   `MODEL_NOT_CONFIGURED` for model-backed actions while the offline panes keep working.
 - **With no improve source the loop reads the checkout, and publishes nothing into it.** Unset, the
-  loop's source is the builder's own packs under `modules/embabel-smith-builder/src/main/resources/specs` —
+  loop's source is the builder's own packs under `modules/builder/embabel-smith-builder/src/main/resources/specs` —
   the source tree, never `target/classes`, because a build recopies that and would silently revert
   a candidate. Reading it needs no decision; naming a destination does, so an approved candidate
   still refuses to publish until `embabel-smith.studio.improve-source` is set, and the studio never publishes
@@ -227,8 +227,8 @@ restrict which provider serves a model chosen in a pane.
 
 Those are the studio's own handlers. The platform's introspection rows — `/api/v1/platform-info` with its
 six views, and the process status, kill and SSE event routes — are no longer answered here: they arrived
-transitively via `embabel-agent-starter-webmvc`, which `embabel-smith-runtime` used to name and which now
-lives in `embabel-smith-runtime-a2a`, the module that owns the served surface. The studio serves no part
+transitively via `embabel-agent-starter-webmvc`, which the runtime module named before A2A hosting moved
+out, and which now lives in `embabel-smith-runtime-a2a`, the module that owns the served surface. The studio serves no part
 of that surface and answers no `/api/v1` path.
 
 The request/response DTOs mirror the TypeScript types in `frontend/src/api/types.ts`;

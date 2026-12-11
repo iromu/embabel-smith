@@ -8,9 +8,9 @@ source_paths:
   - "poc/poc-21-agent-spec-security/src/main/java/org/iromu/embabel/smith/security/Finding.java"
   - "poc/poc-21-agent-spec-security/src/main/java/org/iromu/embabel/smith/security/ScanVerdict.java"
   - "poc/poc-21-agent-spec-security/src/main/java/org/iromu/embabel/smith/security/Severity.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/Finding.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuilderService.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/Finding.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuilderService.java"
 updated_at: "2026-11-26"
 ---
 
@@ -50,11 +50,11 @@ with two criticals. Eleven offline tests pin every rule.
 
 This scanner vets documents. The prod scanner vets one artifact this POC never saw: the JavaScript a skill
 publishes. `security/AgentSpecSecurityScanner.scanSkill(name, texts, scriptsByPath)`
-(`modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java:194`)
+(`modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java:194`)
 takes the scripts keyed by the path each publishes to, iterates them through a `TreeMap` (`:196`) so two
 identical builds print the same report, and reads each as code rather than as text. Three CRITICAL codes
 carry it — `SCRIPT_HOST_ACCESS`, `SCRIPT_NETWORK`, `SCRIPT_PATH_ESCAPE`
-(`modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/Finding.java:49,56,63`) —
+(`modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/security/Finding.java:49,56,63`) —
 fired by marker lists for the module loader and host namespaces (`java.type(`, `require(`, `child_process`,
 `globalthis.`, `eval(`), for network APIs (`fetch(`, `xmlhttprequest`, `websocket`, `http.request`) and
 for the parent-directory path (`../`) (`AgentSpecSecurityScanner.java:79-91`), emitted per script inside

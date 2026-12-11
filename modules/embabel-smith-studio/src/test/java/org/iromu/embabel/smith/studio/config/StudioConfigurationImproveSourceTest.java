@@ -20,8 +20,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class StudioConfigurationImproveSourceTest {
 
-	private static final Path SOURCE_PACKS = Path.of("prod", "embabel-smith-builder", "src", "main", "resources",
-			"specs");
+	private static final Path SOURCE_PACKS = Path.of("modules", "builder", "embabel-smith-builder", "src", "main",
+			"resources", "specs");
 
 	private final AgentSpecWriter writer = new AgentSpecWriter();
 

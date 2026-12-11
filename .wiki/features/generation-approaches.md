@@ -14,8 +14,8 @@ source_paths:
   - "poc/poc-24-generation-approaches/src/main/java/org/iromu/embabel/smith/gencmp/ComparisonReport.java"
   - "poc/poc-24-generation-approaches/src/main/java/org/iromu/embabel/smith/gencmp/OpenAiLlmCaller.java"
   - "examples/blueprints"
-  - "modules/embabel-smith-builder/src/main/resources/prompts/process_to_flow.jinja"
-  - "modules/embabel-smith-builder/src/main/resources/specs/builder-spec-one-shot/steps/draftAgentSpec.yml"
+  - "modules/builder/embabel-smith-builder/src/main/resources/prompts/process_to_flow.jinja"
+  - "modules/builder/embabel-smith-builder/src/main/resources/specs/builder-spec-one-shot/steps/draftAgentSpec.yml"
 updated_at: "2026-12-04"
 ---
 
@@ -108,6 +108,6 @@ and recommends one ([[two-candidate-build]]).
 
 A third variant now ships in the builder rather than in this POC: `embabel-smith build --flow pack` issues the same
 one-call, whole-spec-JSON job from a prompt that lives in the builder's own pack, under
-`modules/embabel-smith-builder/src/main/resources/specs/` rather than in the `prompts/` directory beside it,
+`modules/builder/embabel-smith-builder/src/main/resources/specs/` rather than in the `prompts/` directory beside it,
 which puts a validator tool loop around the single
 call this table's `single-shot` row makes ([[embabel-smith-builder]]).

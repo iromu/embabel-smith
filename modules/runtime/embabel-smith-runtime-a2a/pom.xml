@@ -13,7 +13,7 @@
     <artifactId>embabel-smith-runtime-a2a</artifactId>
     <name>No-code execution engine a2a</name>
     <description>
-        The runtime product's served surface: it runs embabel-smith-runtime in-process and
+        The runtime product's served surface: it runs embabel-smith-runtime-common in-process and
         serves the runs it performs over the A2A protocol at /a2a and over the Embabel
         platform's own introspection endpoints. It is a long-lived web application, not a
         command: its launcher takes no run arguments. The runtime stays surfaceless — the
@@ -55,7 +55,7 @@
         <!-- The served process is the one process in this repository that registers the coding
              tool groups, so the addon rides along with the surface. Provided here and
              re-declared at runtime scope in the native profile below for the reasons
-             embabel-smith-runtime's pom names: the class the AOT pass decides to wire has to
+             embabel-smith-runtime-common's pom names: the class the AOT pass decides to wire has to
              be on the image's classpath too, and a deployment reaches for the addon by
              declaring it, not by depending on something that happens to depend on it. -->
         <dependency>

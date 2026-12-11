@@ -65,13 +65,13 @@ the list.
 
 What it runs is not a container-only harness. `agents` is a `message/send` posted to
 `$EMBABEL_SMITH_RUNTIME_URL/a2a` — the request a caller on the host makes of
-`modules/embabel-smith-runtime-a2a`, whose deploy-the-specs-in-a-source, plan-a-GOAP-chain-over-their-types,
-execute half of the product lives behind that endpoint, over the engine of `modules/embabel-smith-runtime`
+`modules/runtime/embabel-smith-runtime-a2a`, whose deploy-the-specs-in-a-source, plan-a-GOAP-chain-over-their-types,
+execute half of the product lives behind that endpoint, over the engine of `modules/runtime/embabel-smith-runtime-common`
 — and `skill` is `embabel-smith skill-run` from
-`modules/embabel-smith-builder`, which attaches a published skill folder's tools to one request.
+`modules/builder/embabel-smith-builder`, which attaches a published skill folder's tools to one request.
 
 The baked sample is one agent pack (`agent-specs/explainer`) and the builder's own shipped skill
-(`modules/embabel-smith-builder/src/main/resources/skills/`). One pack in the source means the served run
+(`modules/builder/embabel-smith-builder/src/main/resources/skills/`). One pack in the source means the served run
 resolves its single exported goal with no `goal` in the request's metadata, so the default needs no
 arguments; `EMBABEL_SMITH_AGENT_GOAL` is what puts one there when the source exports several. The repo's
 other packs mount in the same way:
@@ -166,7 +166,7 @@ milliseconds rather than a JVM boot; the studio's healthcheck still waits, becau
 scans packages and builds its decision registry before the context is ready.
 
 The modules still build jars, and two of them are how you would run one on a host.
-`modules/embabel-smith-studio` and `modules/embabel-smith-runtime-cli` are packaged with `repackage` under
+`modules/embabel-smith-studio` and `modules/runtime/embabel-smith-runtime-cli` are packaged with `repackage` under
 `<classifier>exec</classifier>`, so `mvn package` leaves each module with both the plain jar and a
 `-exec.jar` that boots on its own:
 

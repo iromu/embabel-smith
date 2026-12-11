@@ -2,7 +2,7 @@
 
 The product's terminal surface: a Spring Shell REPL that puts the same goals the A2UI
 surface renders in front of a person at the command line. It is the sibling of that surface
-over the same engine — the module depends on `embabel-smith-runtime` and runs it in-process,
+over the same engine — the module depends on `embabel-smith-runtime-common` and runs it in-process,
 so the runtime stays surfaceless — and the successor of the retired `smith run` command: the
 same work, run one goal over a spec source, in an interactive loop. There is no web layer and
 no port; the shell starter's own environment post-processor pins
@@ -11,8 +11,8 @@ property before the builder runs, so the module serves no endpoint whatever the 
 ships.
 
 ```bash
-./mvnw -q install -DskipTests -pl modules/embabel-smith-runtime-cli -am
-java --enable-native-access=ALL-UNNAMED -jar modules/embabel-smith-runtime-cli/target/embabel-smith-runtime-cli-<version>-exec.jar
+./mvnw -q install -DskipTests -pl modules/runtime/embabel-smith-runtime-cli -am
+java --enable-native-access=ALL-UNNAMED -jar modules/runtime/embabel-smith-runtime-cli/target/embabel-smith-runtime-cli-<version>-exec.jar
 ```
 
 The platform needs no model endpoint to boot — `application.yml` feeds an unconfigured

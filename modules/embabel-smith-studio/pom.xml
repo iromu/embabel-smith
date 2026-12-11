@@ -20,7 +20,7 @@
         <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
         <frontend-maven-plugin.nodeVersion>v26.13.1</frontend-maven-plugin.nodeVersion>
         <!-- The GraalJS line this module's native image is compiled against. The builder carries the
-             same pin and gives the reason (modules/embabel-smith-builder/pom.xml): native-image dies
+             same pin and gives the reason (modules/builder/embabel-smith-builder/pom.xml): native-image dies
              inside TruffleBaseFeature with a NoSuchMethodError on
              OptimizedTruffleRuntime.getLoopNodeFactory() when a classpath Truffle from 25.4.4.1.1
              meets a 25.0.x distribution's SVM, and every distribution this repository compiles with

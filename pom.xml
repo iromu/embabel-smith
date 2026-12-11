@@ -131,7 +131,7 @@
         </profile>
 
         <!-- GraalVM native images. A shipped module opts in by declaring both plugins WITH
-             their executions (see modules/embabel-smith-builder); the shared defaults live here
+             their executions (see modules/builder/embabel-smith-builder); the shared defaults live here
              so a second module need not repeat them. A module that declares neither is
              untouched by -Pnative. -->
         <profile>
@@ -230,9 +230,8 @@
                 <artifactId>embabel-agent-starter-mcpserver</artifactId>
                 <version>${embabel-agent.version}</version>
             </dependency>
-            <!-- A2A server (protocol 0.3): the Embabel A2A starter, declared by the two modules
-                 modules that serve the surface — embabel-smith-runtime, which hosts it, and
-                 embabel-smith-studio, which names it as part of what it serves. It brings
+            <!-- A2A server (protocol 0.3): the Embabel A2A starter, declared by the one module
+                 that serves the surface — embabel-smith-runtime-a2a. It brings
                  spring-boot-starter-web, so a module that declares it gains a servlet engine. -->
             <dependency>
                 <groupId>com.embabel.agent</groupId>
@@ -241,7 +240,7 @@
             </dependency>
             <!-- Platform web endpoints: the starter that puts the agent platform's own
                  introspection, process-status and SSE controllers on a servlet host. Declared by
-                 embabel-smith-runtime, whose compose healthcheck, docker/smoke.sh check and CI
+                 embabel-smith-runtime-a2a, whose compose healthcheck, docker/smoke.sh check and CI
                  native-image probe all ask those paths. It ships no servlet engine, so a module
                  that means to listen still declares spring-boot-starter-web. -->
             <dependency>

@@ -9,9 +9,9 @@ source_paths:
   - "poc/poc-18-agent-spec-lifecycle/src/main/java/org/iromu/embabel/smith/lifecycle/SpecContentHash.java"
   - "poc/poc-18-agent-spec-lifecycle/src/main/java/org/iromu/embabel/smith/lifecycle/LifecycleState.java"
   - "poc/poc-18-agent-spec-lifecycle/src/main/java/org/iromu/embabel/smith/lifecycle/LiveEvalRunner.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/lifecycle/LifecycleStamper.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/LifecycleTransitions.java"
-  - "modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleSidecar.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/lifecycle/LifecycleStamper.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/improve/LifecycleTransitions.java"
+  - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleSidecar.java"
 updated_at: "2026-11-22"
 ---
 

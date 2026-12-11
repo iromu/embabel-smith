@@ -5,15 +5,15 @@ surfaces run in front of a person at the terminal, built on
 [Tamboui](https://github.com/tamboui/tamboui) — its fluent retained-mode toolkit layer over
 its JLine 3 backend, pinned to GA 0.7.0 by the
 root POM's `tamboui-bom` import. It is the fourth sibling over the engine: the module depends
-on `embabel-smith-runtime` and runs it in-process, so the runtime stays surfaceless, and the
+on `embabel-smith-runtime-common` and runs it in-process, so the runtime stays surfaceless, and the
 runs it drives go through the same `AgentSpecRunService` the shell and web surfaces wire. There
 is no web layer and no port; the launcher pins `spring.main.web-application-type` to `none` as
 a system property before the builder runs, and `TuiBootsWithoutAWebLayerIT` proves the booted
 context holds no `WebServer`.
 
 ```bash
-./mvnw -q install -DskipTests -pl modules/embabel-smith-runtime-tui -am
-java --enable-native-access=ALL-UNNAMED -jar modules/embabel-smith-runtime-tui/target/embabel-smith-runtime-tui-<version>-exec.jar
+./mvnw -q install -DskipTests -pl modules/runtime/embabel-smith-runtime-tui -am
+java --enable-native-access=ALL-UNNAMED -jar modules/runtime/embabel-smith-runtime-tui/target/embabel-smith-runtime-tui-<version>-exec.jar
 ```
 
 The platform needs no model endpoint to boot — `application.yml` feeds the unconfigured

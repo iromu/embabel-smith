@@ -13,7 +13,7 @@
     <artifactId>embabel-smith-runtime-a2ui</artifactId>
     <name>No-code execution engine a2ui</name>
     <description>
-        The A2UI surface over the runtime engine: it runs embabel-smith-runtime in-process and
+        The A2UI surface over the runtime engine: it runs embabel-smith-runtime-common in-process and
         serves one browser surface that renders a run of any installed pack, composed by a
         deterministic emitter from the run's trace record and the pack's presentation
         declaration. The emitter is a pure function whose only Java dependency is embabel-smith-common;

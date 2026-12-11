@@ -48,10 +48,12 @@ class BuilderPackSurfaceTest {
 	private static final String STEP = "s1";
 
 	/** Where the packs sit below the builder module, in the shape a checkout has. */
-	private static final Path PACKS = Path.of("prod", "embabel-smith-builder", "src", "main", "resources", "specs");
+	private static final Path PACKS = Path.of("modules", "builder", "embabel-smith-builder", "src", "main", "resources",
+			"specs");
 
 	/** The built copy the class loader would answer with, laid down as the decoy. */
-	private static final Path BUILT_PACKS = Path.of("prod", "embabel-smith-builder", "target", "classes", "specs");
+	private static final Path BUILT_PACKS = Path.of("modules", "builder", "embabel-smith-builder", "target", "classes",
+			"specs");
 
 	@Test
 	void theSurfaceOfThisCheckoutIsThePackSourceTree() throws IOException {
@@ -59,7 +61,7 @@ class BuilderPackSurfaceTest {
 
 		assertThat(root.toString().replace(java.io.File.separatorChar, '/'))
 			.as("the surface is the source tree, naming the module path it resolved")
-			.endsWith("prod/embabel-smith-builder/src/main/resources/specs");
+			.endsWith("modules/builder/embabel-smith-builder/src/main/resources/specs");
 		assertThat(root.toString().replace(java.io.File.separatorChar, '/')).doesNotContain("target/classes");
 		// The packs the builder actually ships are readable there, so this is the surface
 		// and not an empty directory that happens to have the right name.

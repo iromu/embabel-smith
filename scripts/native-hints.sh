@@ -13,7 +13,7 @@ export JAVA_HOME="$GRAAL_HOME"
 export PATH="$JAVA_HOME/bin:$PATH"
 
 OUT=${OUT:-/tmp/embabel-smith-hints}
-MODULE=$REPO/modules/embabel-smith-builder
+MODULE=$REPO/modules/builder/embabel-smith-builder
 CP="$MODULE/target/classes:$(cat "${CP_FILE:-/tmp/embabel-smith-cp.txt}")"
 
 rm -rf "$OUT"

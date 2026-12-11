@@ -39,7 +39,7 @@ test-live: ## Run ONLY the live, endpoint-driven tests (needs ~/.config/env/llm.
 	@[ -f "$$HOME/.config/env/llm.env" ] && . "$$HOME/.config/env/llm.env" && export OPENAI_CUSTOM_BASE_URL OPENAI_CUSTOM_API_KEY OPENAI_CUSTOM_MODELS OPENAI_API_KEY ANTHROPIC_API_KEY EMBABEL_MODELS_DEFAULT_LLM; \
 	$(MVN) $(POC_FLAG) -Plive verify
 
-test-module: ## Test one module + its upstream deps (MODULE=prod/embabel-smith-studio)
+test-module: ## Test one module + its upstream deps (MODULE=modules/embabel-smith-studio)
 	@[ -f "$$HOME/.config/env/llm.env" ] && . "$$HOME/.config/env/llm.env" && export OPENAI_CUSTOM_BASE_URL OPENAI_CUSTOM_API_KEY OPENAI_CUSTOM_MODELS OPENAI_API_KEY ANTHROPIC_API_KEY EMBABEL_MODELS_DEFAULT_LLM; \
 	$(MVN) $(POC_FLAG) verify -pl $(MODULE) -am
 
@@ -48,7 +48,7 @@ test-module: ## Test one module + its upstream deps (MODULE=prod/embabel-smith-s
 # through node runs no npm, so package-lock.json is never touched; the node
 # frontend-maven-plugin installs into frontend/node is preferred, falling back to PATH.
 test-frontend: ## Run the studio frontend's Vitest suite offline
-	@cd prod/embabel-smith-studio/frontend && \
+	@cd modules/embabel-smith-studio/frontend && \
 	node_bin=$$( [ -x node/node ] && echo node/node || echo node ) && \
 	"$$node_bin" node_modules/vitest/vitest.mjs run
 
@@ -58,7 +58,7 @@ coverage: ## Measure per-module coverage (POCs: POC=1; reports under target/site
 # PIT re-runs every test against mutated bytecode — far too slow to sit in `make test`. The
 # version and the JUnit 5 platform support come from the root pom's pluginManagement.
 mutation: ## Mutation analysis (PIT) of the logic-dense core modules (common, specsource)
-	$(MVN) -pl embabel-smith-common,prod/embabel-smith-specsource test-compile org.pitest:pitest-maven:mutationCoverage
+	$(MVN) -pl embabel-smith-common,modules/builder/embabel-smith-specsource test-compile org.pitest:pitest-maven:mutationCoverage
 
 # The gate fires on High-priority findings only (failThreshold in the root pom); the
 # product's Medium findings are measured, not gated. compile comes first on purpose: a
@@ -105,21 +105,21 @@ module: ## Run a goal on one module + upstream deps (MODULE=... GOAL=compile|tes
 # to this checkout's agent-specs; EMBABEL_SMITH_TRUST_TIER is the deployment's answer, not a field
 # of the request.
 run-a2a: ## Serve the A2A surface from runtime-a2a (SERVER_PORT=, EMBABEL_SMITH_AGENT_SOURCE=, EMBABEL_SMITH_TRUST_TIER=)
-	$(MVN) -q install -DskipTests -pl prod/embabel-smith-runtime-a2a -am
+	$(MVN) -q install -DskipTests -pl modules/runtime/embabel-smith-runtime-a2a -am
 	EMBABEL_SMITH_AGENT_SOURCE=$(if $(EMBABEL_SMITH_AGENT_SOURCE),$(EMBABEL_SMITH_AGENT_SOURCE),folder:$(CURDIR)/agent-specs) \
 	EMBABEL_SMITH_TRUST_TIER=$(if $(EMBABEL_SMITH_TRUST_TIER),$(EMBABEL_SMITH_TRUST_TIER),standard) \
-	SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl prod/embabel-smith-runtime-a2a spring-boot:run
+	SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl modules/runtime/embabel-smith-runtime-a2a spring-boot:run
 
 # Both surfaces drive JLine, so on JDK 25 both need --enable-native-access=ALL-UNNAMED or JLine's
 # FFM terminal provider draws the JEP 472 warning. The flag rides on these command lines, not a
 # global JDK_JAVA_OPTIONS env var, which would add a "Picked up" note to every java and maven call.
 run-tui: ## Run the terminal-UI surface in a real terminal (EMBABEL_SMITH_TUI_SOURCE=, EMBABEL_SMITH_TUI_TRUST_TIER= pass through)
-	$(MVN) -q install -DskipTests -pl prod/embabel-smith-runtime-tui -am
-	java --enable-native-access=ALL-UNNAMED -jar prod/embabel-smith-runtime-tui/target/embabel-smith-runtime-tui-*-exec.jar
+	$(MVN) -q install -DskipTests -pl modules/runtime/embabel-smith-runtime-tui -am
+	java --enable-native-access=ALL-UNNAMED -jar modules/runtime/embabel-smith-runtime-tui/target/embabel-smith-runtime-tui-*-exec.jar
 
 run-cli: ## Run the Spring Shell REPL in a real terminal (EMBABEL_SMITH_CLI_SOURCE=, EMBABEL_SMITH_CLI_TRUST_TIER= pass through)
-	$(MVN) -q install -DskipTests -pl prod/embabel-smith-runtime-cli -am
-	java --enable-native-access=ALL-UNNAMED -jar prod/embabel-smith-runtime-cli/target/embabel-smith-runtime-cli-*-exec.jar
+	$(MVN) -q install -DskipTests -pl modules/runtime/embabel-smith-runtime-cli -am
+	java --enable-native-access=ALL-UNNAMED -jar modules/runtime/embabel-smith-runtime-cli/target/embabel-smith-runtime-cli-*-exec.jar
 
 # Needs a GraalVM JDK with native-image on PATH — scripts/native.sh selects one with sdkman.
 native: ## Build the builder's native `embabel-smith` binary (GraalVM JDK + native-image required)
@@ -165,7 +165,7 @@ docker-clean: ## Remove the local images
 # user launched is left running.
 layout-check: ## Run the browser layout contract over the five studio routes (BASE=, W=, H=)
 	@base="$(if $(BASE),$(BASE),http://localhost:5173)"; \
-	dir="prod/embabel-smith-studio/frontend"; \
+	dir="modules/embabel-smith-studio/frontend"; \
 	port="$${base##*:}"; port="$${port%%/*}"; \
 	started=0; \
 	if ! curl -s -o /dev/null --max-time 2 "$$base"; then \
@@ -188,7 +188,7 @@ layout-check: ## Run the browser layout contract over the five studio routes (BA
 # itself: no dev server, no Spring port. Env passes through: W=/H= for the viewport, KEEP=1 to
 # leave the mock backend running after the run.
 e2e: ## Run the fixture-backed Chrome click-through journey (W=, H=, KEEP=)
-	@cd prod/embabel-smith-studio/frontend && node scripts/e2e-journey.mjs
+	@cd modules/embabel-smith-studio/frontend && node scripts/e2e-journey.mjs
 
 clean: ## Remove build output
 	$(MVN) $(POC_FLAG) clean

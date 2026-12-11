@@ -49,7 +49,7 @@ with the same Maven version.
 | `test-module` | `$(MVN) $(POC_FLAG) verify -pl $(MODULE) -am` |
 | `test-frontend` | runs the studio's Vitest suite — `node_modules/vitest/vitest.mjs run` through the node frontend-maven-plugin installs (PATH node as fallback); binds no Maven phase, so `-DskipTests` cannot slip it into an image build, and never touches `package-lock.json` |
 | `coverage` | `$(MVN) $(POC_FLAG) -Pcoverage verify` — JaCoCo reports per module under `target/site/jacoco`; the opt-in `coverage` profile is a sibling of `poc` and `live`, and no floor is enforced yet |
-| `mutation` | `$(MVN) -pl embabel-smith-common,modules/embabel-smith-specsource test-compile org.pitest:pitest-maven:mutationCoverage` — PIT over the logic-dense core |
+| `mutation` | `$(MVN) -pl embabel-smith-common,modules/builder/embabel-smith-specsource test-compile org.pitest:pitest-maven:mutationCoverage` — PIT over the logic-dense core |
 | `bugs` | `$(MVN) compile spotbugs:check` — SpotBugs over the default reactor, gated at High priority; existing Medium findings are measured, not gated |
 | `dead` | `$(MVN) pmd:pmd` — PMD unused-code scan over the default reactor, report-only; no compile step (PMD reads sources), reports under each module's `target/pmd.xml` |
 | `exports` | `python3 scripts/unused-exports.py` — names the public product types no other source file references and no framework reaches; report-only and heuristic, like `dead`: a hit is a candidate to inspect, not a gate |
@@ -57,9 +57,9 @@ with the same Maven version.
 | `checkstyle` | `$(MVN) $(POC_FLAG) checkstyle:check` — the pure style check; `lint` is no longer its alias |
 | `checkstyle-module` | `$(MVN) $(POC_FLAG) checkstyle:check -pl $(MODULE)` |
 | `module` | `$(MVN) $(POC_FLAG) $(GOAL) -pl $(MODULE) -am -DskipTests` |
-| `run-a2a` | installs the served surface (`$(MVN) -q install -DskipTests -pl modules/embabel-smith-runtime-a2a -am`), then `EMBABEL_SMITH_AGENT_SOURCE=… EMBABEL_SMITH_TRUST_TIER=… SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl modules/embabel-smith-runtime-a2a spring-boot:run` — runtime-a2a serves the A2A surface over the engine it runs in-process; **the only target that serves a fixed product port** (18090 by default, unauthenticated; see [[a2a-endpoint]]) |
-| `run-tui` | installs the TUI surface (`$(MVN) -q install -DskipTests -pl modules/embabel-smith-runtime-tui -am`), then `java --enable-native-access=ALL-UNNAMED -jar modules/embabel-smith-runtime-tui/target/embabel-smith-runtime-tui-*-exec.jar` — the terminal-UI surface ([[tui-surface]]); `EMBABEL_SMITH_TUI_SOURCE` and `EMBABEL_SMITH_TUI_TRUST_TIER` pass through |
-| `run-cli` | the same shape over `modules/embabel-smith-runtime-cli` — the Spring Shell REPL ([[cli-surface]]); `EMBABEL_SMITH_CLI_SOURCE` and `EMBABEL_SMITH_CLI_TRUST_TIER` pass through |
+| `run-a2a` | installs the served surface (`$(MVN) -q install -DskipTests -pl modules/runtime/embabel-smith-runtime-a2a -am`), then `EMBABEL_SMITH_AGENT_SOURCE=… EMBABEL_SMITH_TRUST_TIER=… SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl modules/runtime/embabel-smith-runtime-a2a spring-boot:run` — runtime-a2a serves the A2A surface over the engine it runs in-process; **the only target that serves a fixed product port** (18090 by default, unauthenticated; see [[a2a-endpoint]]) |
+| `run-tui` | installs the TUI surface (`$(MVN) -q install -DskipTests -pl modules/runtime/embabel-smith-runtime-tui -am`), then `java --enable-native-access=ALL-UNNAMED -jar modules/runtime/embabel-smith-runtime-tui/target/embabel-smith-runtime-tui-*-exec.jar` — the terminal-UI surface ([[tui-surface]]); `EMBABEL_SMITH_TUI_SOURCE` and `EMBABEL_SMITH_TUI_TRUST_TIER` pass through |
+| `run-cli` | the same shape over `modules/runtime/embabel-smith-runtime-cli` — the Spring Shell REPL ([[cli-surface]]); `EMBABEL_SMITH_CLI_SOURCE` and `EMBABEL_SMITH_CLI_TRUST_TIER` pass through |
 | `native` | `$(MVN) package -Pnative -DskipTests -pl :embabel-smith-builder -am` — the builder's `embabel-smith` binary; needs a GraalVM JDK with `native-image` on `PATH` ([[native-binary]]) |
 | `install` / `clean` | `$(MVN) $(POC_FLAG) install -DskipTests` / `$(MVN) $(POC_FLAG) clean` |
 | `setup` | `./setup.sh` |
@@ -147,7 +147,7 @@ Actions", not a branch.
 
 Off the workflow list, two more pieces of machinery keep the product honest. `.github/dependabot.yml`
 opens weekly maven and npm minor/patch PRs, listing every pom of the default reactor so a version added
-anywhere is caught — with one gap: `modules/embabel-smith-runtime-tui` is in the reactor
+anywhere is caught — with one gap: `modules/runtime/embabel-smith-runtime-tui` is in the reactor
 (`modules/pom.xml:41`) but missing from the directory list. And the suite carries its own invariant tests
 inside `make test`: three ArchUnit rules — the runtime never depends on the compilation API, the
 builder's core never depends on a feature package, and the skillevaluator's lower layers never depend on
@@ -162,7 +162,7 @@ fixes are debugged" per their own comments. The Makefile gained `docker-build`, 
 `lint` gained a second command:
 `scripts/lint-comments.py`, a comment-hygiene gate with three decidable rules — comment banners and
 comment blocks over 120 lines fail the build, a dangling one-word line is advisory only. And the
-in-JVM GraalJS engine moved out of the builder into the shared `modules/embabel-smith-skill-scripts`
+in-JVM GraalJS engine moved out of the builder into the shared `modules/builder/embabel-smith-skill-scripts`
 module (`modules/pom.xml:28`), which the builder and the runtime both depend on — the two siblings meet
 only through the engine, never through each other — and the root pom declares that artifact in its
 `dependencyManagement` (`pom.xml:327-333`). That seven-line insertion shifted every cite below it

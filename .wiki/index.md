@@ -207,7 +207,7 @@ Three entry points matter:
   compilation. See [[build-tooling]].
 - **No direct endpoint calls in `modules/`**: every production model call goes through Embabel's `Ai`,
   and two source-level tests — the builder's and the studio's — fail the build on a `java.net.http` import
-  under `src/main/java`. The ban is per-module: `modules/embabel-smith-runtime` carries no such test and its
+  under `src/main/java`. The ban is per-module: `modules/runtime/embabel-smith-runtime-common` carries no such test and its
   `remote/RemoteActionBridge.java` already uses that client for a remote-action sidecar, a different
   endpoint, so in the runtime this is a convention a reviewer holds rather than a gate. Adding a raw model
   caller reintroduces a second, silent model-name decision. See [[model-calls-go-through-ai]].
@@ -254,10 +254,10 @@ Three entry points matter:
 | How do the POCs become the product? | [[product-phase]] · `modules/` |
 | How are spec sources (folder/git) resolved? | [[spec-sources]] |
 | How does the runtime work (served surface + trace)? | [[embabel-smith-runtime]] |
-| How does another process ask this product to run a goal (A2A)? | [[a2a-endpoint]] · `modules/embabel-smith-runtime-a2a/` (`org.iromu.embabel.smith.a2a`) |
-| How does a person see a run in a browser? | [[a2ui-surface]] · `modules/embabel-smith-runtime-a2ui/` |
-| How does a person run a goal at the terminal? | [[cli-surface]] · `modules/embabel-smith-runtime-cli/` |
-| How does a person run a goal in a full-screen terminal? | [[tui-surface]] · `modules/embabel-smith-runtime-tui/` |
+| How does another process ask this product to run a goal (A2A)? | [[a2a-endpoint]] · `modules/runtime/embabel-smith-runtime-a2a/` (`org.iromu.embabel.smith.a2a`) |
+| How does a person see a run in a browser? | [[a2ui-surface]] · `modules/runtime/embabel-smith-runtime-a2ui/` |
+| How does a person run a goal at the terminal? | [[cli-surface]] · `modules/runtime/embabel-smith-runtime-cli/` |
+| How does a person run a goal in a full-screen terminal? | [[tui-surface]] · `modules/runtime/embabel-smith-runtime-tui/` |
 | How does the `embabel-smith build` builder work (pipeline + publish)? | [[embabel-smith-builder]] |
 | How does the build choose between a single agent and an agents-pack? | [[two-candidate-build]] · `builder/core/CandidateRecommender.java` |
 | How do I build a `SKILL.md` instead of a pack? | [[skill-output-target]] · `builder/skill/` |

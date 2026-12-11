@@ -4,12 +4,12 @@ type: "risk"
 status: "active"
 language: "default"
 source_paths:
-  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/NoDirectModelRequestTest.java"
+  - "modules/builder/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/NoDirectModelRequestTest.java"
   - "modules/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/NoDirectModelRequestTest.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/AiSpecPromptCaller.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/AiSpecPromptCaller.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
-  - "modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
+  - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
 updated_at: "2026-12-10"
@@ -45,12 +45,12 @@ offenders = files.filter(p -> p.toString().endsWith(".java"))
 Each is the same walk in its own module's package — the two files differ only in the `package` line — so
 each module pins its own copy, and each walks that module's `src/main/java` (`Path.of("src","main","java")`)
 with no `@Tag`, so `make test` catches a violation with no endpoint needed. A module that carries no copy
-is asserting nothing: `modules/embabel-smith-runtime` is the only `modules/` module that imports `java.net.http`
+is asserting nothing: `modules/runtime/embabel-smith-runtime-common` is the only `modules/` module that imports `java.net.http`
 in production sources at all, and it has **no** guard: its
 `remote/RemoteActionBridge.java` legitimately calls a remote-action sidecar's catalog and execute
 endpoints — a different endpoint, not a model call. `specsource`, `skillevaluator` and the `tools` addons
 likewise carry no guard because they hold no model call. The A2A surface lives inside
-`modules/embabel-smith-runtime-a2a` (the old `a2a-starter` module is gone), and its request handler
+`modules/runtime/embabel-smith-runtime-a2a` (the old `a2a-starter` module is gone), and its request handler
 (`a2a/RunBackedA2ARequestHandler`) is a transport into `AgentSpecRunService` rather than a model caller
 of its own — so that module carries no guard either, and **do not add a guard to
 the A2A handler**: it is a transport, and a guard there would imply it has a model call to route.

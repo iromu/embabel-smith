@@ -282,7 +282,7 @@ defineEmits<{ run: [source: string] }>()
 const PRESETS = [
   { label: 'Add a flag', text: 'Add a --dry-run flag to the compose CLI, printing what it would do without touching the filesystem, and keep the existing tests green.' },
   { label: 'Rename safely', text: 'Rename ComposePane to BuilderPane across the studio frontend and update every reference, then run ./mvnw -q test and report the first failure.' },
-  { label: 'Fix a break', text: 'The compose command broke after the last refactor. Find the failing path in prod/embabel-smith-studio and fix it without breaking the tests.' },
+  { label: 'Fix a break', text: 'The compose command broke after the last refactor. Find the failing path in modules/embabel-smith-studio and fix it without breaking the tests.' },
 ]
 
 const AGENT_OPTIONS = AGENTS.map((a) => ({ label: a, value: a }))

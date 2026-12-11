@@ -245,7 +245,7 @@ reports that there is nothing to run. Durations are the backend's own — step d
 ## The process workspace
 
 - **Ingestion is the builder's.** Loading documents, assembling the corpus and extracting a description
-  live in `modules/embabel-smith-builder`'s `blueprint/` package ([`builder.md`](builder.md)).
+  live in `modules/builder/embabel-smith-builder`'s `blueprint/` package ([`builder.md`](builder.md)).
   `DiscoverController`, `ExtractController` and `GenerateController` delegate to those three stages and
   keep the stepwise interaction the UI depends on: each endpoint calls the one stage it is named for and
   never runs the next. `generate/FlowValidator` stayed here because it is static, makes no model call and

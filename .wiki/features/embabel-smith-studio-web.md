@@ -22,12 +22,12 @@ source_paths:
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RemoteController.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/SkillController.java"
   - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/dto/RetrieveResponse.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecScorer.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/LexicalScorer.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecRanker.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/RetrievalCuration.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecEntries.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecEntry.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecScorer.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/LexicalScorer.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecRanker.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/RetrievalCuration.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecEntries.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/retrieval/SpecEntry.java"
   - "modules/embabel-smith-studio/frontend/src/panes/ScalePane.vue"
   - "modules/embabel-smith-studio/frontend/src/router.ts"
   - "modules/embabel-smith-studio/frontend/vite.config.ts"
@@ -43,7 +43,7 @@ Change 06 turns the studio's self-improvement loop ([[embabel-smith-studio]]) in
 application that hosts the production cores — run a goal ([[embabel-smith-runtime]]), build a pack
 ([[embabel-smith-builder]]), and operate the loop — behind a JSON REST surface, with a Vue 3 + Quasar front
 end. It is the production counterpart of POC 22's unified builder UI, re-pointed at the production
-cores instead of POC launchers. The module depends on `modules/embabel-smith-runtime` for the engine, but
+cores instead of POC launchers. The module depends on `modules/runtime/embabel-smith-runtime-common` for the engine, but
 hosts no served surface of its own: A2A hosting moved out when the runtime became the engine alone —
 the studio never named `embabel-agent-starter-a2a` itself; the classes had reached it through the
 runtime's declaration, which moved out too — so they are not on the studio's classpath at all and
@@ -51,7 +51,7 @@ runtime's declaration, which moved out too — so they are not on the studio's c
 ([[a2a-endpoint]]). What the studio serves is its own `/api` surface and UI; the platform's
 introspection routes (`/api/v1/*`) are not answered here either — they arrived transitively via
 `embabel-agent-starter-webmvc`, which the runtime used to name and which now lives in
-`modules/embabel-smith-runtime-a2a`.
+`modules/runtime/embabel-smith-runtime-a2a`.
 
 ## Thin controllers, cores do the work
 

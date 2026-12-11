@@ -5,13 +5,13 @@ status: "active"
 language: "default"
 source_paths:
   - "poc/poc-3-builder-agent/src/main/java/org/iromu/embabel/smith/builder/BuilderAgent.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
-  - "modules/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
+  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentSpecValidator.java"
   - "docs/architecture/modules.md"
   - "docs/architecture/builder.md"
   - "poc/poc-3-builder-agent/src/test/java/org/iromu/embabel/smith/builder/BuilderAgentTest.java"
-  - "modules/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/core/BuildCoreTest.java"
+  - "modules/builder/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/core/BuildCoreTest.java"
 updated_at: "2026-12-04"
 ---
 
@@ -35,7 +35,7 @@ around that risk.
 
 ## How it is enforced
 
-In `core/BuilderAgent` (`modules/embabel-smith-builder`; the frozen `poc/poc-3-builder-agent` copy carries
+In `core/BuilderAgent` (`modules/builder/embabel-smith-builder`; the frozen `poc/poc-3-builder-agent` copy carries
 the same two actions):
 
 - `validateDraft` runs `AgentSpecValidator` and returns a `ValidatedDraft(pack, valid, issues)`. An

@@ -6,15 +6,15 @@ without any deployment writing Java. Everything it offers is confined to one dir
 run root — and every switch it reads is reported at start-up rather than left to be inferred
 from a run that was offered nothing.
 
-It is inert until a deployment declares it. `embabel-smith-runtime` declares it at
+It is inert until a deployment declares it. `embabel-smith-runtime-a2a` declares it at
 *provided* scope — a scope that stops at the module that declares it — so the
-runtime's own boot gets the `file` group, and that boot is also the process that
-serves A2A; `embabel-smith-studio`, which reaches the runtime as a dependency,
-still resolves neither role, and it resolves neither when it serves `/a2a` itself.
+A2A host's boot gets the `file` group; `embabel-smith-runtime-common` carries it at
+*test* scope only, and `embabel-smith-studio`, which reaches the engine as a dependency,
+resolves neither role.
 Why that scope rather
 than `optional` is settled in `docs/architecture/modules.md`. A deployment that wants file- or
 command-backed tools declares this module itself; it does not inherit them from something
-that happens to depend on the runtime.
+that happens to depend on the engine.
 
 ## What registers
 
@@ -114,7 +114,7 @@ Composed roles reach the platform the way upstream's own operator-authored roles
 `List<ToolGroup>` bean, which the platform appends *after* the individual group beans — so a
 composed role adds a name without displacing `file` or `shell`. That last clause is measured
 from a runtime boot rather than asserted here: this module has no platform to resolve
-against, so `ResolvedToolGroupsIT` (in `modules/embabel-smith-runtime`) is the test that asks
+against, so `ResolvedToolGroupsIT` (in `modules/runtime/embabel-smith-runtime-common`) is the test that asks
 `resolveToolGroup` for a composed role and lists what it offers.
 
 ## What gets refused, out loud

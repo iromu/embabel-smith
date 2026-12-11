@@ -7,10 +7,10 @@ source_paths:
   - "modules/pom.xml"
   - "pom.xml"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/AgentsPack.java"
-  - "modules/embabel-smith-specsource/README.md"
-  - "modules/embabel-smith-runtime/README.md"
-  - "modules/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeCore.java"
-  - "modules/embabel-smith-builder/README.md"
+  - "modules/builder/embabel-smith-specsource/README.md"
+  - "modules/runtime/embabel-smith-runtime-common/README.md"
+  - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeCore.java"
+  - "modules/builder/embabel-smith-builder/README.md"
   - "modules/embabel-smith-studio/README.md"
   - "docs/architecture/modules.md"
   - "docs/architecture/presentation-declaration.md"
@@ -59,14 +59,14 @@ the original account of "four modules" no longer matches the tree. The durable m
 
 | Module | What it is | Status |
 | --- | --- | --- |
-| `modules/embabel-smith-specsource` | Spec sources: `folder:` / `git:` URIs, pack discovery, ref pinning, cache, content hash. Shared by runtime (reads) and builder (publishes). | done (change 02) |
-| `modules/embabel-smith-runtime` | The runtime product: a long-lived **web service** (no command) — ingest packs from a source, run an exported goal, enforce trust tiers, refuse a pack the lifecycle retired at ingest (`RuntimeCore` skips a pack whose `LifecycleSidecar` says retired, and a source left empty by that refusal fails), record a JSONL trace. It serves the runs it performs over A2A (`POST /a2a`) and the platform's introspection endpoints ([[a2a-endpoint]]); the A2A classes live in this module. | done (change 03) |
-| `modules/embabel-smith-builder` | The builder product: `embabel-smith build` CLI — NL description → two candidates (a single-agent pack / an agents-pack), or a `SKILL.md` with `--target skill` → eval → security gate → lifecycle stamp → publish the winner. `embabel-smith build` also takes `--flow` with four values — `java` (the shipped default), `pack`, `agentic` and `harness` — that differ only in who issues the generation call, three of them the builder's own packs under `src/main/resources/specs/` [`modules/embabel-smith-builder/README.md`](../../modules/embabel-smith-builder/README.md), [[embabel-smith-builder]]). | done (change 04, extended by the two builder changes) |
+| `modules/builder/embabel-smith-specsource` | Spec sources: `folder:` / `git:` URIs, pack discovery, ref pinning, cache, content hash. Shared by runtime (reads) and builder (publishes). | done (change 02) |
+| `modules/runtime/embabel-smith-runtime-common` | The runtime product: a long-lived **web service** (no command) — ingest packs from a source, run an exported goal, enforce trust tiers, refuse a pack the lifecycle retired at ingest (`RuntimeCore` skips a pack whose `LifecycleSidecar` says retired, and a source left empty by that refusal fails), record a JSONL trace. It serves the runs it performs over A2A (`POST /a2a`) and the platform's introspection endpoints ([[a2a-endpoint]]); the A2A classes live in this module. | done (change 03) |
+| `modules/builder/embabel-smith-builder` | The builder product: `embabel-smith build` CLI — NL description → two candidates (a single-agent pack / an agents-pack), or a `SKILL.md` with `--target skill` → eval → security gate → lifecycle stamp → publish the winner. `embabel-smith build` also takes `--flow` with four values — `java` (the shipped default), `pack`, `agentic` and `harness` — that differ only in who issues the generation call, three of them the builder's own packs under `src/main/resources/specs/` [`modules/builder/embabel-smith-builder/README.md`](../../modules/builder/embabel-smith-builder/README.md), [[embabel-smith-builder]]). | done (change 04, extended by the two builder changes) |
 | `modules/embabel-smith-studio` | The self-improving studio: the self-improvement loop (change 05) exposed as a web product — REST surface + Vue UI + loop scheduling (change 06). | done (change 06) |
-| `modules/embabel-smith-skillevaluator` | The Tier 1 skill validator: a static, zero-model check pipeline the builder's `inspect` gate is the only production consumer of. | added later ([[skill-output-target]]) |
+| `modules/builder/embabel-smith-skillevaluator` | The Tier 1 skill validator: a static, zero-model check pipeline the builder's `inspect` gate is the only production consumer of. | added later ([[skill-output-target]]) |
 | `modules/embabel-smith-tools` | Tool addons, itself an aggregator of one submodule per capability family (`embabel-smith-tools-coding`). The runtime depends on the addon at **provided** scope, so the runtime's own boot answers the `file` tool-group role while the studio's resolves neither — pinned from both sides by `CodingToolGroupsOnThisBootIT` and `CodingToolGroupsAbsentIT`. | added later |
-| `modules/embabel-smith-skill-scripts` | The in-JVM GraalJS skill-script engine — extracted from the builder into a shared module both hosts depend on. The builder publishes it behind `embabel-smith.builder.skill-scripts.enabled`; the runtime selects it with `embabel-smith.tools.scripts.engine=graaljs`, whose `fetch` reaches only the domains `embabel-smith.tools.scripts.fetch-domains` allows. | added later ([[skill-scripts-graaljs]], [[embabel-smith-runtime]]) |
-| `modules/embabel-smith-runtime-a2ui` | The A2UI surface: depends on the runtime for the engine and renders a pack's declared presentation into a browser surface in-process — one page and three endpoints (`GET /api/run`, `POST /api/action`, `GET /api/goals`), port 18029 by default. | added later ([[a2ui-surface]]) |
+| `modules/builder/embabel-smith-skill-scripts` | The in-JVM GraalJS skill-script engine — extracted from the builder into a shared module both hosts depend on. The builder publishes it behind `embabel-smith.builder.skill-scripts.enabled`; the runtime selects it with `embabel-smith.tools.scripts.engine=graaljs`, whose `fetch` reaches only the domains `embabel-smith.tools.scripts.fetch-domains` allows. | added later ([[skill-scripts-graaljs]], [[embabel-smith-runtime]]) |
+| `modules/runtime/embabel-smith-runtime-a2ui` | The A2UI surface: depends on the runtime for the engine and renders a pack's declared presentation into a browser surface in-process — one page and three endpoints (`GET /api/run`, `POST /api/action`, `GET /api/goals`), port 18029 by default. | added later ([[a2ui-surface]]) |
 
 See [[spec-sources]], [[embabel-smith-runtime]], [[embabel-smith-builder]], and [[embabel-smith-studio]] for each module's
 behaviour.
@@ -129,7 +129,7 @@ is now on that mutable side and asks the model to author `scripts/*.js` beside t
 three are the scoring instrumentation — `grade_eval` plus the two eval arms `agent_baseline` and
 `agent_with_skill` — and stay off the mutable surface **by placement**: they are classpath resources
 under `src/main/resources/prompts`, while the builder's flow also lives as packs under
-`modules/embabel-smith-builder/src/main/resources/specs/` — classpath resources too now, which is the half
+`modules/builder/embabel-smith-builder/src/main/resources/specs/` — classpath resources too now, which is the half
 that moved. The boundary is directory rather than class membership: `prompts/` holds the referee and
 `specs/` the surface an improvement loop rewrites, and each pack-driving generator names its pack as
 `core/BuilderPackPaths.directory(<pack>)` over `embabel-smith-common`'s `SpecFolders.classpath` instead of a

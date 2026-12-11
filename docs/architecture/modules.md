@@ -13,20 +13,20 @@ The root POM (`pom.xml`) aggregates two trees by default and a third behind the 
 | --- | --- |
 | `embabel-smith-common` | The agent-spec format: data model (`common.model`), YAML I/O (`common.io`), validation (`common.validation`), the endpoint gate (`common.config`), sample packs (`common.samples`). Framework-free and fully offline-testable. |
 | `poc/` | 28 numbered proof-of-concept modules. Frozen evidence; outside the default reactor — they build with `-Ppoc`. |
-| `modules/` | `embabel-smith-specsource`, `embabel-smith-runtime`, `embabel-smith-runtime-a2a`, `embabel-smith-runtime-a2ui`, `embabel-smith-runtime-cli`, `embabel-smith-runtime-tui`, `embabel-smith-builder`, `embabel-smith-skillevaluator`, `embabel-smith-skill-scripts`, `embabel-smith-studio`, and the `embabel-smith-tools` addon tree (`embabel-smith-tools-coding`). |
+| `modules/` | `embabel-smith-specsource`, `embabel-smith-runtime-common`, `embabel-smith-runtime-a2a`, `embabel-smith-runtime-a2ui`, `embabel-smith-runtime-cli`, `embabel-smith-runtime-tui`, `embabel-smith-builder`, `embabel-smith-skillevaluator`, `embabel-smith-skill-scripts`, `embabel-smith-studio`, and the `embabel-smith-tools` addon tree (`embabel-smith-tools-coding`). |
 
 - `specsource` is the only piece shared by more than one product module: the runtime reads it, the builder
   publishes into it and runs the improvement loop against it, the studio browses sources and drives that loop
   from it. It holds no Embabel agent code, so it stays offline-testable.
 - The A2A surface has a module of its own, `embabel-smith-runtime-a2a` — the third sibling over the engine:
-  it depends on `embabel-smith-runtime` and runs it in-process, then serves the runs it performs over the A2A
+  it depends on `embabel-smith-runtime-common` and runs it in-process, then serves the runs it performs over the A2A
   protocol at `/a2a` and over the Embabel platform's own webmvc endpoints (introspection, process status and
   SSE under `/api/v1/*`). It is a long-lived web application, not a command: its launcher takes no run
   arguments. The surface used to live inside the runtime itself — the module that owned the services it
   calls — and moved out when the runtime became the engine alone; the studio dropped A2A hosting in the same
   pass, so runtime-a2a is the dedicated A2A server. What it serves: [`runtime.md`](runtime.md) §A2A surface.
 - The A2UI surface is the other way round: it has a module of its own, `embabel-smith-runtime-a2ui`, which
-  depends on `embabel-smith-runtime` for the engine and runs it in-process. It serves one page and three
+  depends on `embabel-smith-runtime-common` for the engine and runs it in-process. It serves one page and three
   endpoints — `GET /api/run`, `POST /api/action`, `GET /api/goals` — from a single origin, so the page
   needs no cross-origin grant and no second service, and the runtime stays surfaceless — every
   browser-facing endpoint lives in this module. It binds port `18029` by
@@ -34,7 +34,7 @@ The root POM (`pom.xml`) aggregates two trees by default and a third behind the 
   decision rather than opening a port on its own. Its own code registers exactly those endpoints, pinned by
   `ServesNothingBeyondTheSurfaceIT`. What it serves: [`runtime.md`](runtime.md) §A2UI surface.
 - The Spring Shell surface is the A2UI surface's sibling: `embabel-smith-runtime-cli` depends on
-  `embabel-smith-runtime` for the engine and runs it in-process, but puts the same goals in front of a
+  `embabel-smith-runtime-common` for the engine and runs it in-process, but puts the same goals in front of a
   person through a terminal REPL instead of a browser page — the shape the Embabel examples carry for a
   command-line agent, via `embabel-agent-starter-shell` (Spring Shell 4 with JLine), which the root POM's
   `dependencyManagement` names. It has **no web layer**: the starter's own environment post-processor pins
@@ -49,7 +49,7 @@ The root POM (`pom.xml`) aggregates two trees by default and a third behind the 
   the module's `target/` as the A2UI surface's do: the shell's runs are the machine's runs, readable by
   the studio's run list.
 - The full-screen terminal UI is the shell surface's sibling: `embabel-smith-runtime-tui` depends on
-  `embabel-smith-runtime` for the engine and runs it in-process, but puts the same goals in front of a
+  `embabel-smith-runtime-common` for the engine and runs it in-process, but puts the same goals in front of a
   person as a full-screen rich TUI built on [Tamboui](https://github.com/tamboui/tamboui) — browse a
   source's runnable goals, collect a goal's input, run it, review the session's history. The toolkit
   layer over the JLine 3 backend is pinned to GA 0.7.0 by the root POM's `tamboui-bom` import. It has

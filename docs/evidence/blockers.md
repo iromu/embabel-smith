@@ -28,8 +28,8 @@ The reused library speaks 0.3: the served card reports `protocolVersion: 0.3.0`,
 `io.github.a2asdk` 1.0.0 leaving Alpha, or hand-writing the binding, which the reuse ruling already
 rejected. Not work this repo can do.
 
-Check: `grep -rl '<artifactId>embabel-agent-starter-a2a</artifactId>' modules/*/pom.xml` returns
-`modules/embabel-smith-runtime-a2a/pom.xml` alone — the module that hosts the surface;
+Check: `grep -rl '<artifactId>embabel-agent-starter-a2a</artifactId>' modules/*/*/pom.xml` returns
+`modules/runtime/embabel-smith-runtime-a2a/pom.xml` alone — the module that hosts the surface;
 `grep -n 'protocol 1.0 is a non-goal' docs/architecture/runtime.md` finds the non-goal stated
 against the discovery-path deviation, where the deleted starter's table now lives.
 
@@ -51,5 +51,5 @@ single route that can surface one. The four tools are already sanctioned as-is, 
 supply-chain judgement about the *hint text*, which belongs to the human.
 
 Check: `grep -n 'BINARY_FREE_CHECKS = '
-modules/embabel-smith-builder/src/main/java/com/embabel/smith/builder/skill/SkillInspector.java` and the
+modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillInspector.java` and the
 `fullInspection` parameter on `SkillInspector.inspect`.
