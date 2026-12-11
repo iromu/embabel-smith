@@ -31,7 +31,7 @@
              25.4.4.1.1 because poc-26 measured its ES2026 claims on that pair and poc/ is frozen
              evidence, so the divergence is scoped to the module that ships as a binary. Bump it
              only together with the distribution: the pairing, not the number, is what matters. -->
-        <graalvm.polyglot.version>25.0.2</graalvm.polyglot.version>
+        <graalvm.polyglot.version>25.6.5.1</graalvm.polyglot.version>
     </properties>
 
     <dependencies>

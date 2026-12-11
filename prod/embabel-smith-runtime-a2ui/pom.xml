@@ -30,7 +30,7 @@
              the root-managed 25.4.4.1.1 Truffle kills native-image at startup with a
              NoSuchMethodError in SubstrateTruffleRuntime. The direct declarations below hold the
              classpath to 25.0.2 against the root's dependency management. -->
-        <graalvm.polyglot.version>25.0.2</graalvm.polyglot.version>
+        <graalvm.polyglot.version>25.6.5.1</graalvm.polyglot.version>
     </properties>
 
     <dependencies>

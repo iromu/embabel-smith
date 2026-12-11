@@ -28,7 +28,7 @@
              through the builder, whose own pin does not travel here because the root pom's
              dependencyManagement sets 25.4.4.1.1 for these coordinates. So the pin is restated rather
              than inherited, and it lands the two modules' images on one Truffle line. -->
-        <graalvm.polyglot.version>25.0.2</graalvm.polyglot.version>
+        <graalvm.polyglot.version>25.6.5.1</graalvm.polyglot.version>
     </properties>
     <dependencyManagement>
         <dependencies>

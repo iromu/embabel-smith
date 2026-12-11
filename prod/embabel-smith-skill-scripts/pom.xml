@@ -26,7 +26,7 @@
              SVM Truffle feature disagree, and the images this repo ships are on the 25.0.x line.
              The root property stays at 25.4.4.1.1 because poc-26 measured its ES2026 claims on
              that pair and poc/ is frozen evidence. -->
-        <graalvm.polyglot.version>25.0.2</graalvm.polyglot.version>
+        <graalvm.polyglot.version>25.6.5.1</graalvm.polyglot.version>
     </properties>
 
     <dependencies>
