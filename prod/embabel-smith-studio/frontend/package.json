@@ -27,7 +27,7 @@
   "devDependencies": {
     "@quasar/vite-plugin": "^1.8.1",
     "@types/node": "^22.10.0",
-    "@vitejs/plugin-vue": "^5.2.1",
+    "@vitejs/plugin-vue": "^6.1.1",
     "@vue/test-utils": "^2.4.6",
     "jsdom": "^25.0.1",
     "sass": "^1.83.0",
