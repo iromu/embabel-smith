@@ -21,6 +21,9 @@
     </description>
 
     <modules>
+        <!-- The shared agent-spec format contract — the single owner of the YAML format
+             both the builder and the runtime consume. -->
+        <module>spec-format</module>
         <!-- The agent builder and its supporting modules (builder-specsource, builder-skillevaluator, builder-skill-scripts). -->
         <module>builder</module>
         <!-- The tool addons, themselves an aggregator of one submodule per capability family. -->

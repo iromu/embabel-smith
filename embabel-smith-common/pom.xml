@@ -13,11 +13,9 @@
     <artifactId>embabel-smith-common</artifactId>
     <name>embabel-smith-common</name>
     <description>
-        The shared agent-spec contract: a pure Java data model for the on-disk YAML
-        format (manifest, action steps, exported goal, intermediate types) plus its
-        YAML (de)serialization and structural validation. No Embabel dependency: both
-        the builder (producer) and the no-code runtime (consumer) depend on this module
-        so the format has exactly one owner.
+        Cross-cutting contracts shared by more than one family: the trace SPI
+        (TraceStore/TraceRecord), the model-endpoint configuration, and the shared theme
+        palette. The agent-spec format contract lives in the spec-format module.
     </description>
 
     <dependencies>

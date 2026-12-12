@@ -312,6 +312,11 @@
                 <artifactId>embabel-smith-common</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>org.iromu.embabel.smith</groupId>
+                <artifactId>spec-format</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- Production modules. -->
             <dependency>
                 <groupId>org.iromu.embabel.smith.builder</groupId>

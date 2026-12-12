@@ -50,6 +50,10 @@
             <artifactId>embabel-smith-common</artifactId>
         </dependency>
         <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>spec-format</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.iromu.embabel.smith.builder</groupId>
             <artifactId>builder-specsource</artifactId>
         </dependency>

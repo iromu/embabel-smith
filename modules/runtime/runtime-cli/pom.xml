@@ -30,6 +30,10 @@
             <groupId>org.iromu.embabel.smith.runtime</groupId>
             <artifactId>runtime-common</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>spec-format</artifactId>
+        </dependency>
         <!-- The shell itself: the starter the Embabel examples carry for a command-line
              agent. It brings spring-shell with JLine, and its environment post-processor
              pins spring.main.web-application-type to none — the no-web shape is the
