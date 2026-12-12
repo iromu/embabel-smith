@@ -10,7 +10,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.iromu.embabel.smith.common.testsupport.OfferingContract;
+import org.iromu.embabel.smith.testsupport.OfferingContract;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

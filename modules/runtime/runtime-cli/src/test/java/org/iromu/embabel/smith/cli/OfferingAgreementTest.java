@@ -8,7 +8,7 @@ package org.iromu.embabel.smith.cli;
 import java.nio.file.Path;
 import java.util.Set;
 
-import org.iromu.embabel.smith.common.testsupport.OfferingContract;
+import org.iromu.embabel.smith.testsupport.OfferingContract;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

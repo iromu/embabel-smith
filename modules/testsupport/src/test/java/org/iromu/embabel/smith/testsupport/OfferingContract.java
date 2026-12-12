@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.common.testsupport;
+package org.iromu.embabel.smith.testsupport;
 
 import java.io.IOException;
 import java.nio.file.Files;

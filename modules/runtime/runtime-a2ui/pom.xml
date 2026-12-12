@@ -108,7 +108,7 @@
              keyed on the default type, and Maven matches a managed dependency on type too. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>embabel-smith-common</artifactId>
+            <artifactId>testsupport</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
             <scope>test</scope>
