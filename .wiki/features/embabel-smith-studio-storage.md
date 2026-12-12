@@ -4,26 +4,26 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageContext.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageBinding.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigration.java"
-  - "modules/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigrationTest.java"
-  - "modules/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigrationPostgresIT.java"
-  - "modules/embabel-smith-studio/src/main/resources/application-local.sample.yaml"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/PackEntity.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageSettings.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/JpaTraceStore.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageContext.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageBinding.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigration.java"
+  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigrationTest.java"
+  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigrationPostgresIT.java"
+  - "modules/studio/src/main/resources/application-local.sample.yaml"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/PackEntity.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageSettings.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/JpaTraceStore.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/trace/TraceStore.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/trace/TraceRecord.java"
-  - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/trace/JsonlTraceStore.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/ProcessStore.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/PackSkillFiles.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/PackFileEntity.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageSettingsController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/StoreController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/PackUploadController.java"
-  - "modules/embabel-smith-studio/src/main/resources/application.yml"
-  - "modules/embabel-smith-studio/frontend/src/panes/StoragePane.vue"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/trace/JsonlTraceStore.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/ProcessStore.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackSkillFiles.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/PackFileEntity.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageSettingsController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/StoreController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackUploadController.java"
+  - "modules/studio/src/main/resources/application.yml"
+  - "modules/studio/frontend/src/panes/StoragePane.vue"
   - "Makefile"
   - "docker/docker-compose-infra.yml"
 updated_at: "2026-12-11"
@@ -153,13 +153,13 @@ a `pg_isready` healthcheck. It is the documented endpoint the Storage pane's exa
 coexists with a Postgres already on the conventional 5432), and the compose file's header comment states
 the same three names as its `environment:` block.
 
-A gitignored `application-local.yaml` at `modules/embabel-smith-studio/src/main/resources/` supplies the
+A gitignored `application-local.yaml` at `modules/studio/src/main/resources/` supplies the
 dev settings: it sets `embabel-smith.studio.storage.url` to that endpoint and turns on
 `spring.docker.compose`, so a plain dev run auto-starts the container and binds to it. It is reached
 via `spring.profiles.default: local` in `application.yml`, which applies **only when no profile is
 set** — an explicit profile skips it, so a packaged run never spawns the container; the studio's own
 dev run is the case this rule governs. `make run-a2a` boots the **served surface**
-(`embabel-smith-runtime-a2a`) instead, which serves
+(`a2a`) instead, which serves
 against a spec source, needs no database, and sets no profile — its `EMBABEL_SMITH_AGENT_SOURCE` and
 `EMBABEL_SMITH_TRUST_TIER` come from the environment ([[a2a-endpoint]]). Note that the
 file is gitignored by a bare `application-local.yaml` pattern (it would be ignored anywhere), and a

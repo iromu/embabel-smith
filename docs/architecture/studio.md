@@ -1,6 +1,6 @@
 # Studio
 
-`modules/embabel-smith-studio` is one web application over the runtime and builder: a Vue 3 SPA and a
+`modules/studio` is one web application over the runtime and builder: a Vue 3 SPA and a
 Spring Boot REST surface. It holds **no capability of its own** — every controller delegates to a proven
 class from the runtime or builder. Module map: [`modules.md`](modules.md); commands:
 [`../guide/operate-the-studio.md`](../guides/operate-the-studio.md).
@@ -31,7 +31,7 @@ committed.
 
 ## Frontend layout
 
-Under `modules/embabel-smith-studio/frontend/`. `src/App.vue` **is** the workspace shell: a frame fixed to the
+Under `modules/studio/frontend/`. `src/App.vue` **is** the workspace shell: a frame fixed to the
 window, carrying a header (pack and agent crumbs, a Canvas ↔ Simplified switch, the file cluster —
 import, open from the database, save, export — the run-queue count, the shortcut list), an icon rail that
 opens one floating panel at a time, a status bar, and the canvas.
@@ -114,7 +114,7 @@ owning one, which is why it appears in several rows.
 
 **What is deliberately left POC-only.** The scale pane is a thin wrapper around `PocOnlyPane.vue`, which
 renders the POC reference and a disabled badge, and there is no scale controller under
-`modules/embabel-smith-studio`. What it stands for is a benchmark over a large synthetic library, whose
+`modules/studio`. What it stands for is a benchmark over a large synthetic library, whose
 measured P@1 lives in
 [`../research/04-poc-run-results.md`](../research/04-poc-run-results.md) §7.1 — a harness result rather than
 something a pane can offer a user, and not the retrieval capability it is grouped with, which *is* wired as
@@ -245,7 +245,7 @@ reports that there is nothing to run. Durations are the backend's own — step d
 ## The process workspace
 
 - **Ingestion is the builder's.** Loading documents, assembling the corpus and extracting a description
-  live in `modules/builder/embabel-smith-builder`'s `blueprint/` package ([`builder.md`](builder.md)).
+  live in `modules/builder/builder-cli`'s `blueprint/` package ([`builder.md`](builder.md)).
   `DiscoverController`, `ExtractController` and `GenerateController` delegate to those three stages and
   keep the stepwise interaction the UI depends on: each endpoint calls the one stage it is named for and
   never runs the next. `generate/FlowValidator` stayed here because it is static, makes no model call and

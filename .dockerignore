@@ -26,8 +26,8 @@ target/
 **/node_modules/
 **/frontend/.quasar/
 **/frontend/node/
-modules/embabel-smith-studio/src/main/resources/static/
-modules/runtime/embabel-smith-runtime-a2ui/src/main/resources/static/renderer-bundle.js
+modules/studio/src/main/resources/static/
+modules/runtime/runtime-a2ui/src/main/resources/static/renderer-bundle.js
 
 # Developer-local configuration. application-local.yaml is gitignored and names the dev
 # Postgres endpoint and its credentials; a packaged run is meant to set its own profile, and

@@ -160,7 +160,7 @@ Three entry points matter:
   Embabel NL compiler ([[generation-approaches]]), blueprint → Agent Skills ([[skill-generation]]),
   in-JVM GraalJS skill scripts ([[skill-scripts-graaljs]]), and whether the builder can improve the
   process it builds with — verdict *not proven* ([[what-the-pocs-prove]]).
-- `modules/` — the **product phase** ([[product-phase]]): `specsource` (folder/git sources +
+- `modules/` — the **product phase** ([[product-phase]]): `builder-specsource` (folder/git sources +
   content hash), the runtime (the engine now — a library, not a command: multi-pack ingest + trust
   tiers + the retired-pack gate +
   JSONL trace + the remote-action bridge the studio's Remote pane drives), the
@@ -174,7 +174,7 @@ Three entry points matter:
   `builder/improve/`, has lived in the builder since 2026-11-21 — exposed as a web product: REST
   surface + Vue UI + loop scheduling + the process workspace). All model calls in `modules/` go through Embabel's `Ai`,
   not the endpoint directly. The served A2A and platform-introspection surface is its own module,
-  `embabel-smith-runtime-a2a`: it depends on the runtime and runs the engine in-process, and it is the
+  `runtime-a2a`: it depends on the runtime and runs the engine in-process, and it is the
   prod module that declares `embabel-agent-starter-a2a` and `spring-boot-starter-web`, so it is the one
   that gains a servlet engine and serves runs — its launcher boots a servlet host that answers `/a2a`
   and the platform's introspection endpoints, on by default (`embabel-smith.a2a.enabled`, overridable
@@ -182,9 +182,9 @@ Three entry points matter:
   `embabel-agent-starter-a2a` itself; the classes reached it through the runtime's declaration, which
   moved out of the runtime — and binds a port anyway because it is the UI. The served endpoint is an unauthenticated local development surface for another
   process to ask for a run ([[a2a-endpoint]]). The old standalone `embabel-smith-a2a-starter`
-  module is gone; its classes moved into the runtime, and then into runtime-a2a when the runtime
+  module is gone; its classes moved into the runtime, and then into `runtime-a2a` when the runtime
   became the engine alone.
-  `skillevaluator` is the Tier 1 **static skill validator** — a
+  `builder-skillevaluator` is the Tier 1 **static skill validator** — a
   zero-model-call port of a Python `tier1` validator — and its only consumer is the `inspect`
   gate of the builder's skill target ([[skill-output-target]]). See
   [[spec-sources]], [[embabel-smith-runtime]], [[embabel-smith-builder]], [[embabel-smith-studio]], [[embabel-smith-studio-web]],
@@ -207,7 +207,7 @@ Three entry points matter:
   compilation. See [[build-tooling]].
 - **No direct endpoint calls in `modules/`**: every production model call goes through Embabel's `Ai`,
   and two source-level tests — the builder's and the studio's — fail the build on a `java.net.http` import
-  under `src/main/java`. The ban is per-module: `modules/runtime/embabel-smith-runtime-common` carries no such test and its
+  under `src/main/java`. The ban is per-module: `modules/runtime/runtime-common` carries no such test and its
   `remote/RemoteActionBridge.java` already uses that client for a remote-action sidecar, a different
   endpoint, so in the runtime this is a convention a reviewer holds rather than a gate. Adding a raw model
   caller reintroduces a second, silent model-name decision. See [[model-calls-go-through-ai]].
@@ -254,10 +254,10 @@ Three entry points matter:
 | How do the POCs become the product? | [[product-phase]] · `modules/` |
 | How are spec sources (folder/git) resolved? | [[spec-sources]] |
 | How does the runtime work (served surface + trace)? | [[embabel-smith-runtime]] |
-| How does another process ask this product to run a goal (A2A)? | [[a2a-endpoint]] · `modules/runtime/embabel-smith-runtime-a2a/` (`org.iromu.embabel.smith.a2a`) |
-| How does a person see a run in a browser? | [[a2ui-surface]] · `modules/runtime/embabel-smith-runtime-a2ui/` |
-| How does a person run a goal at the terminal? | [[cli-surface]] · `modules/runtime/embabel-smith-runtime-cli/` |
-| How does a person run a goal in a full-screen terminal? | [[tui-surface]] · `modules/runtime/embabel-smith-runtime-tui/` |
+| How does another process ask this product to run a goal (A2A)? | [[a2a-endpoint]] · `modules/runtime/runtime-a2a/` (`org.iromu.embabel.smith.a2a`) |
+| How does a person see a run in a browser? | [[a2ui-surface]] · `modules/runtime/runtime-a2ui/` |
+| How does a person run a goal at the terminal? | [[cli-surface]] · `modules/runtime/runtime-cli/` |
+| How does a person run a goal in a full-screen terminal? | [[tui-surface]] · `modules/runtime/runtime-tui/` |
 | How does the `embabel-smith build` builder work (pipeline + publish)? | [[embabel-smith-builder]] |
 | How does the build choose between a single agent and an agents-pack? | [[two-candidate-build]] · `builder/core/CandidateRecommender.java` |
 | How do I build a `SKILL.md` instead of a pack? | [[skill-output-target]] · `builder/skill/` |
@@ -283,7 +283,7 @@ Three entry points matter:
 | How do I run the product in containers, and what does CI prove there? | [[containers]] · `docker/docker-compose.yml` · `.github/workflows/docker.yml` |
 | How does a step borrow another pack's skills, documents, or brief? | [[pack-references]] · `runtime/core/ReferenceAwareStepSpecRepository.java` |
 | What actually stops a run — cost, actions, tokens — and what is inert? | [[run-bounds-and-posture]] · `runtime/core/RunBounds.java` |
-| Where do the `file` and `command` tool groups come from? | [[coding-tool-addon]] · `modules/embabel-smith-tools/embabel-smith-tools-coding/` |
+| Where do the `file` and `command` tool groups come from? | [[coding-tool-addon]] · `modules/tools/tools-coding/` |
 | What do real upstream agents look like rewritten as specs, and what breaks? | [[upstream-example-corpus]] · `examples/embabel/embabel-examples/README.md` |
 
 ## Page catalog

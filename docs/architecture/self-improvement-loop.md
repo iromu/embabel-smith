@@ -2,8 +2,8 @@
 
 A trace-driven loop: detect specs that are failing or drifting, refine them from the failure evidence,
 gate the candidate, and publish it with a lifecycle transition. The engine lives in
-`modules/builder/embabel-smith-builder` (`builder/improve`); the scheduler and wiring live in
-`modules/embabel-smith-studio` (`studio/loop`) — building agents is the builder's concern and the studio is a
+`modules/builder/builder-cli` (`builder/improve`); the scheduler and wiring live in
+`modules/studio` (`studio/loop`) — building agents is the builder's concern and the studio is a
 frontend, so `studio/improve` does not exist. The evidence consumed is the runtime's trace record.
 Commands: [`../guide/run-the-loop.md`](../guides/run-the-loop.md); measured numbers: `docs/evidence/`.
 
@@ -49,7 +49,7 @@ regenerate the whole pack.
   resources, which is the settled wording of [`builder.md`](builder.md); the boundary is a test,
   `skill/ScorerPromptBoundaryTest`, not a convention.
 - **Pointing the loop at the builder's own packs changes the target, not the surface.** One of the
-  builder's six packs under `modules/builder/embabel-smith-builder/src/main/resources/specs/` is a valid subject
+  builder's six packs under `modules/builder/builder-cli/src/main/resources/specs/` is a valid subject
   because its step prompts are a transcription of the instructions the builder's generators read off the
   classpath. The default flow still calls the Java generators, so no such candidate alters what an
   ordinary `embabel-smith build` does.

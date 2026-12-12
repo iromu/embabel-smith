@@ -9,19 +9,19 @@ updates:
       - "/embabel-smith-common"
       - "/modules"
       - "/modules/builder"
-      - "/modules/builder/embabel-smith-builder"
-      - "/modules/builder/embabel-smith-skillevaluator"
-      - "/modules/builder/embabel-smith-skill-scripts"
-      - "/modules/builder/embabel-smith-specsource"
+      - "/modules/builder/builder-cli"
+      - "/modules/builder/builder-skillevaluator"
+      - "/modules/builder/builder-skill-scripts"
+      - "/modules/builder/builder-specsource"
       - "/modules/runtime"
-      - "/modules/runtime/embabel-smith-runtime-a2a"
-      - "/modules/runtime/embabel-smith-runtime-a2ui"
-      - "/modules/runtime/embabel-smith-runtime-cli"
-      - "/modules/runtime/embabel-smith-runtime-common"
-      - "/modules/runtime/embabel-smith-runtime-tui"
-      - "/modules/embabel-smith-studio"
-      - "/modules/embabel-smith-tools"
-      - "/modules/embabel-smith-tools/embabel-smith-tools-coding"
+      - "/modules/runtime/runtime-a2a"
+      - "/modules/runtime/runtime-a2ui"
+      - "/modules/runtime/runtime-cli"
+      - "/modules/runtime/runtime-common"
+      - "/modules/runtime/runtime-tui"
+      - "/modules/studio"
+      - "/modules/tools"
+      - "/modules/tools/tools-coding"
     schedule:
       interval: weekly
     groups:
@@ -30,7 +30,7 @@ updates:
         update-types: ["minor", "patch"]
 
   - package-ecosystem: npm
-    directory: "/modules/embabel-smith-studio/frontend"
+    directory: "/modules/studio/frontend"
     schedule:
       interval: weekly
     groups:

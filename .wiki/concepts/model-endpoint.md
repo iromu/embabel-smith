@@ -7,9 +7,9 @@ source_paths:
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/config/ModelEndpointConfig.java"
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
-  - "modules/embabel-smith-studio/README.md"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/status/StatusController.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
+  - "modules/studio/README.md"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/status/StatusController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
   - "docs/architecture/builder.md"
   - "poc/poc-1-no-code-runtime/src/main/resources/application.yml"
   - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/NoCodeRuntime.java"
@@ -47,7 +47,7 @@ The custom form feeds Embabel's `openai.custom` config, declared in each POC's `
 `poc/poc-1-no-code-runtime/src/main/resources/application.yml`). The two catalog providers need no model
 list, since Embabel registers its own bundled catalog; their base URL comes from Embabel's defaults and
 is overridable by `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL` (the full env-and-property table is
-`modules/embabel-smith-studio/README.md`). The POC launchers read the same bridge but are OpenAI-compatible
+`modules/studio/README.md`). The POC launchers read the same bridge but are OpenAI-compatible
 only.
 
 ## The "clear configuration error" contract

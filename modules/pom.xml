@@ -11,7 +11,7 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
 
-    <artifactId>embabel-smith-modules</artifactId>
+    <artifactId>modules</artifactId>
     <packaging>pom</packaging>
     <name>Production application modules</name>
     <description>
@@ -21,13 +21,13 @@
     </description>
 
     <modules>
-        <!-- The agent builder and its supporting modules (specsource, skillevaluator, skill-scripts). -->
+        <!-- The agent builder and its supporting modules (builder-specsource, builder-skillevaluator, builder-skill-scripts). -->
         <module>builder</module>
         <!-- The tool addons, themselves an aggregator of one submodule per capability family. -->
-        <module>embabel-smith-tools</module>
+        <module>tools</module>
         <!-- The no-code execution engine and its served surfaces (A2A, A2UI, CLI, TUI). -->
         <module>runtime</module>
-        <module>embabel-smith-studio</module>
+        <module>studio</module>
     </modules>
 
     <build>

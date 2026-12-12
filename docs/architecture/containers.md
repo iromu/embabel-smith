@@ -8,7 +8,7 @@ Commands and the pipeline's run steps:
 ```mermaid
 flowchart LR
     subgraph BUILD["one Maven build (docker/Dockerfile, stage build)\nGraalVM native-image, -Pnative"]
-        R["reactor: embabel-smith-common + prod\nstudio, runtime-a2a, builder, a2ui surface\nfour native binaries"]
+        R["reactor: embabel-smith-common + modules\nstudio, a2a, builder, a2ui surface\nfour native binaries"]
     end
     S["target studio\nwolfi-base\nbin/studio\nuid 10001, :8080"]
     X["target runner\nwolfi-base\nbin/runtime + bin/builder\n+ samples/agents + samples/skills"]
@@ -42,9 +42,9 @@ flowchart LR
 
 **runner** carries the product's two programs and a sample of the repository's own artifacts.
 
-- `bin/runtime`, from `modules/runtime/embabel-smith-runtime-a2a`, is a service and not a command: it boots a servlet host,
+- `bin/runtime`, from `modules/runtime/runtime-a2a`, is a service and not a command: it boots a servlet host,
   answers `POST /a2a` and the platform's own introspection endpoints, and stays up, reading no arguments.
-- `embabel-smith skill-run`, from `modules/builder/embabel-smith-builder`, is a command line.
+- `embabel-smith skill-run`, from `modules/builder/builder-cli`, is a command line.
 - Together they are the end-to-end demonstration that the pieces fit: an agent-spec source in, a goal out, a
   skill folder in, an answer out, with no compiler anywhere in the loop.
 - The agents leg asks the runtime over HTTP rather than invoking the binary, and Compose runs that same binary
@@ -67,10 +67,10 @@ so a read-only root filesystem needs that path mounted writable.
 ## How one build makes all three
 
 Every process an image runs is a GraalVM native image, compiled by the same `-Pnative` profile `make native`
-uses. One reactor invocation produces four binaries — `embabel-smith-studio` from `modules/embabel-smith-studio`,
-`embabel-smith-runtime-a2a` from `modules/runtime/embabel-smith-runtime-a2a`, `embabel-smith` from
-`modules/builder/embabel-smith-builder` and `embabel-smith-runtime-a2ui` from
-`modules/runtime/embabel-smith-runtime-a2ui` — and the
+uses. One reactor invocation produces four binaries — `embabel-smith-studio` from `modules/studio`,
+`embabel-smith-runtime-a2a` from `modules/runtime/runtime-a2a`, `embabel-smith` from
+`modules/builder/builder-cli` and `embabel-smith-runtime-a2ui` from
+`modules/runtime/runtime-a2ui` — and the
 three final stages divide them: the
 studio image carries `/opt/smith/bin/studio`; the runner carries `/opt/smith/bin/runtime` and
 `/opt/smith/bin/builder`; the a2ui image carries `/opt/smith/bin/a2ui`.
@@ -102,14 +102,14 @@ studio image carries `/opt/smith/bin/studio`; the runner carries `/opt/smith/bin
   never shows either. Neither belongs in a final image — a native binary is self-contained.
 - The `repackage` execution with the `exec` classifier stays in the studio's pom, where it serves a host
   rather than a container. `mvn package` leaves two artifacts there: the thin jar its library consumers keep
-  compiling against, and `target/embabel-smith-studio-<version>-exec.jar` with `Main-Class` set to Boot's
+  compiling against, and `target/studio-<version>-exec.jar` with `Main-Class` set to Boot's
   `JarLauncher`, `Start-Class` set and `BOOT-INF/` inside — the one a standalone `java -jar` run uses. The
-  classifier remains load-bearing: `embabel-smith-studio` is a library dependency of
+  classifier remains load-bearing: the `studio` artifact is a library dependency of
   `poc/poc-27-recursive-self-improvement`, and a repackaged jar keeps its classes under `BOOT-INF/classes`,
   where an ordinary classpath cannot see them — so repackaging *in place* would have left that module
   compiling against a jar it cannot read. The runtime module no longer repackages at all: it is a library
   now, its plain jar the whole of its artifact, and the served surface it once hosted ships as the
-  runtime-a2a module's native binary. What changed is only that the images stopped reading the artifact
+  `runtime-a2a` module's native binary. What changed is only that the images stopped reading the artifact
   that motivated it.
 - The runner's two legs stay two programs, as they were two mechanisms, and were never merged into one
   classpath: both modules ship an `application.yml` at their classpath root, so one merged artifact would let
@@ -120,7 +120,7 @@ studio image carries `/opt/smith/bin/studio`; the runner carries `/opt/smith/bin
 Three consequences of compiling rather than packaging:
 
 - **The frontend bundle must be generated before the resources copy, not merely generated.** Vite writes into
-  `modules/embabel-smith-studio/src/main/resources/static`, and `maven-resources-plugin` at `process-resources`
+  `modules/studio/src/main/resources/static`, and `maven-resources-plugin` at `process-resources`
   is what puts that directory into `target/classes`. The module's three npm executions used to be bound to
   `compile` — after that copy — so a clean single-pass build produced a studio whose classes had no `static/`:
   it booted perfectly and 404'd at `/`, and only a *second* build on the same tree looked right, because the
@@ -183,7 +183,7 @@ Sources are named by the same `folder:` / `git:` grammar the studio's own parser
   `agent-specs/explainer` itself answers `contains no agent specs`, and the pack belongs one level down.
 - The runner's baked sample is `agent-specs/explainer` as a one-pack source — what lets the default run
   resolve its single exported goal with no `--goal` — and the builder's own shipped skill at
-  `modules/builder/embabel-smith-builder/src/main/resources/skills/` as the published skill directory.
+  `modules/builder/builder-cli/src/main/resources/skills/` as the published skill directory.
 - Mounting the repository's whole `agent-specs/` instead raises one difference. `agent-specs/shell-runner`
   declares the `shell` tool group, and the trust gate checks every pack in a source rather than only the steps
   a plan selects, so a source containing it refuses at the default `standard` tier:
@@ -228,11 +228,11 @@ Two settings make the compile survivable on a hosted runner, and they travel tog
 6 GB swapfile before building, and the Dockerfile carries `ARG NATIVE_IMAGE_OPTIONS=-J-Xmx14g` — the native
 compiles in one build stage peak past a runner's 16 GB, and a cgroup kill arrives looking like a compiler
 crash rather than an out-of-memory error. `binary.yml` uses the same pairing for the host build: it
-compiles the builder and then the runtime-a2a surface's binary, each at the same 14 GB cap the Dockerfile
+compiles the builder and then the a2a surface's binary, each at the same 14 GB cap the Dockerfile
 carries — the number the studio's analysis, which died at 10g inside the image, set.
 
 Publishing rebuilds rather than re-tagging, and the studio's frontend stage runs `npm install` against
-`package-lock.json` (`modules/embabel-smith-studio/pom.xml`) with no `npm update` step — the lockfile is the
+`package-lock.json` (`modules/studio/pom.xml`) with no `npm update` step — the lockfile is the
 source of truth, and dependencies are refreshed deliberately and committed with the lock change. The Java
 half of a pushed image is a function of the commit, and the SPA bundle a function of the committed lockfile.
 
@@ -251,7 +251,7 @@ half of a pushed image is a function of the commit, and the SPA bundle a functio
 - **linux/amd64 only.** No SBOM, no attestation, no multi-architecture manifest.
 - **Not the studio's Postgres path** — storage-unbound is the state tested.
 - The reactor is gated by `offline-verification.yml`, and `binary.yml` compiles the builder's binary as
-  a command and the runtime-a2a surface's as a service — booting the latter and asking it both halves of its
+  a command and the a2a surface's as a service — booting the latter and asking it both halves of its
   surface, the host-side twin of the container's assertion. This leg does not re-run either, though it
   compiles the same three binaries from the same commit.
 

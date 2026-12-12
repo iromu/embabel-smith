@@ -4,19 +4,19 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "modules/builder/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/SpecSource.java"
-  - "modules/builder/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/FolderSpecSource.java"
-  - "modules/builder/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/GitSpecSource.java"
-  - "modules/builder/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/PackContentHasher.java"
-  - "modules/builder/embabel-smith-specsource/src/test/java/org/iromu/embabel/smith/specsource/FolderSpecSourceTest.java"
-  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/lifecycle/SpecContentHash.java"
-  - "modules/builder/embabel-smith-specsource/README.md"
+  - "modules/builder/builder-specsource/src/main/java/org/iromu/embabel/smith/specsource/SpecSource.java"
+  - "modules/builder/builder-specsource/src/main/java/org/iromu/embabel/smith/specsource/FolderSpecSource.java"
+  - "modules/builder/builder-specsource/src/main/java/org/iromu/embabel/smith/specsource/GitSpecSource.java"
+  - "modules/builder/builder-specsource/src/main/java/org/iromu/embabel/smith/specsource/PackContentHasher.java"
+  - "modules/builder/builder-specsource/src/test/java/org/iromu/embabel/smith/specsource/FolderSpecSourceTest.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/lifecycle/SpecContentHash.java"
+  - "modules/builder/builder-specsource/README.md"
 updated_at: "2026-12-09"
 ---
 
 # Spec sources (folder: and git:)
 
-`modules/builder/embabel-smith-specsource` is how the product names a *library* of agent specs. Both the
+`modules/builder/builder-specsource` is how the product names a *library* of agent specs. Both the
 runtime (which reads packs to run) and the builder (which publishes packs) speak this one grammar,
 so a `folder:` or `git:` URI is the single unit of "where do specs come from / go to". It is a
 plain, framework-free module — no Embabel, no Spring — fully offline-testable.
@@ -106,7 +106,7 @@ catches a changed *declaration* but not a retargeted path or a narrowed file lis
 
 ## Tests
 
-`mvn -pl modules/builder/embabel-smith-specsource test` — fully offline: the URI parser (well-formed URIs,
+`mvn -pl modules/builder/builder-specsource test` — fully offline: the URI parser (well-formed URIs,
 default ref, last-`@` split, malformed scheme, empty fields), the folder source (one-level discovery,
 a pack pointed at directly not discovered, nested packs passed by, invalid-pack exclusion with a
 warning, empty-folder warning, missing-root error), the git source (clone on first use, fetch on

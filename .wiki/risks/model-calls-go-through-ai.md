@@ -4,12 +4,12 @@ type: "risk"
 status: "active"
 language: "default"
 source_paths:
-  - "modules/builder/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/BuilderArchitectureTest.java"
-  - "modules/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/StudioArchitectureTest.java"
-  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/AiSpecPromptCaller.java"
-  - "modules/builder/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
-  - "modules/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
-  - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
+  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/BuilderArchitectureTest.java"
+  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/StudioArchitectureTest.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/AiSpecPromptCaller.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
 updated_at: "2026-12-11"
@@ -48,12 +48,12 @@ so the check reads bytecode rather than source text — which also catches a ful
 in the testing wave) missed. Neither rule carries a `@Tag`, so `make test` catches a violation with no
 endpoint needed. The builder's test additionally holds a layering rule (core depends on no feature
 package). A module that carries no such rule is asserting nothing:
-`modules/runtime/embabel-smith-runtime-common` is the only `modules/` module that imports `java.net.http`
+`modules/runtime/runtime-common` is the only `modules/` module that imports `java.net.http`
 in production sources at all, and it has **no** guard: its
 `remote/RemoteActionBridge.java` legitimately calls a remote-action sidecar's catalog and execute
-endpoints — a different endpoint, not a model call. `specsource`, `skillevaluator` and the `tools` addons
+endpoints — a different endpoint, not a model call. `builder-specsource`, `builder-skillevaluator` and the `tools` addons
 likewise carry no guard because they hold no model call. The A2A surface lives inside
-`modules/runtime/embabel-smith-runtime-a2a` (the old `a2a-starter` module is gone), and its request handler
+`modules/runtime/runtime-a2a` (the old `a2a-starter` module is gone), and its request handler
 (`a2a/RunBackedA2ARequestHandler`) is a transport into `AgentSpecRunService` rather than a model caller
 of its own — so that module carries no guard either, and **do not add a guard to
 the A2A handler**: it is a transport, and a guard there would imply it has a model call to route.

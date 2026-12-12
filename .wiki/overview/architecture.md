@@ -35,18 +35,18 @@ embabel-smith/            parent POM (pom packaging; default reactor = embabel-s
 ├── embabel-smith-common/         the agent spec FORMAT owner — shared by everyone
 ├── modules/                 aggregator for the product modules (extract, never depend on POCs)
 │   ├── builder/                nested aggregator: the builder tree
-│   │   ├── embabel-smith-specsource      folder:/git: spec sources + content hash (change 02)
-│   │   ├── embabel-smith-skillevaluator  Tier 1 static skill checks; the builder's inspect gate is its only prod consumer
-│   │   ├── embabel-smith-skill-scripts   the in-JVM GraalJS skill-script engine — a shared module; the builder and the runtime both depend on it
-│   │   └── embabel-smith-builder         the builder product: embabel-smith build CLI + pipeline (change 04)
-│   ├── embabel-smith-tools     tool addons, itself an aggregator of one submodule per capability family (embabel-smith-tools-coding); runtime-a2a depends on it at provided scope
+│   │   ├── specsource          folder:/git: spec sources + content hash (change 02)
+│   │   ├── skillevaluator      Tier 1 static skill checks; the builder's inspect gate is its only prod consumer
+│   │   ├── skill-scripts       the in-JVM GraalJS skill-script engine — a shared module; the builder and the runtime both depend on it
+│   │   └── builder             the builder product: embabel-smith build CLI + pipeline (change 04)
+│   ├── tools                   tool addons, itself an aggregator of one submodule per capability family (coding); a2a depends on it at provided scope
 │   ├── runtime/                nested aggregator: the runtime tree
-│   │   ├── embabel-smith-runtime-common  the runtime engine: run service, JSONL trace, remote-action bridge (change 03)
-│   │   ├── embabel-smith-runtime-a2a     the A2A surface: serves runs over JSON-RPC + platform introspection
-│   │   ├── embabel-smith-runtime-a2ui    the A2UI surface: renders a pack's declared presentation into a browser surface — one page and three endpoints (:18029)
-│   │   ├── embabel-smith-runtime-cli     the CLI surface: a Spring Shell REPL over the engine
-│   │   └── embabel-smith-runtime-tui     the TUI surface: a Tamboui full-screen terminal UI over the engine
-│   └── embabel-smith-studio    the self-improving studio (changes 05–06; the loop engine now lives in the builder)
+│   │   ├── common              the runtime engine: run service, JSONL trace, remote-action bridge (change 03)
+│   │   ├── a2a                 the A2A surface: serves runs over JSON-RPC + platform introspection
+│   │   ├── a2ui                the A2UI surface: renders a pack's declared presentation into a browser surface — one page and three endpoints (:18029)
+│   │   ├── cli                 the CLI surface: a Spring Shell REPL over the engine
+│   │   └── tui                 the TUI surface: a Tamboui full-screen terminal UI over the engine
+│   └── studio                  the self-improving studio (changes 05–06; the loop engine now lives in the builder)
 └── poc/                  aggregator for the POC modules — built only with -Ppoc
     ├── poc-1-no-code-runtime          POC 1 — keystone: ingest a pack, run a plan
     ├── poc-2-nl-compile               POC 2 — description → draft
@@ -121,10 +121,10 @@ running a real agent ([[a2ui-surface]]). See [[what-the-pocs-prove]] for the per
 
 **The product modules** (`modules/`) are a *second* set of consumers of the same format, but with a
 harder rule: they depend on `embabel-smith-common` and Embabel directly, **never** on a `poc-*` artifact
-(enforced by the enforcer ban in `modules/pom.xml`). `specsource` is framework-free like
-`embabel-smith-common`; `runtime-common` and `builder` are Spring Boot CLI apps that reuse the same ingest/build
+(enforced by the enforcer ban in `modules/pom.xml`). `builder-specsource` is framework-free like
+`embabel-smith-common`; runtime's `runtime-common` and `builder` are Spring Boot CLI apps that reuse the same ingest/build
 seams the POCs proved, and the three served surfaces (`runtime-a2a`, `runtime-cli`, `runtime-tui`, plus the
-browser-facing `runtime-a2ui`) ride `runtime-common` as an engine rather than owning one.
+browser-facing `runtime-a2ui`) ride runtime's `runtime-common` as an engine rather than owning one.
 See [[product-phase]] for the six changes that build them.
 
 ## The two "seams"

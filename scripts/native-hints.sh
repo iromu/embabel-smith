@@ -13,7 +13,7 @@ export JAVA_HOME="$GRAAL_HOME"
 export PATH="$JAVA_HOME/bin:$PATH"
 
 OUT=${OUT:-/tmp/embabel-smith-hints}
-MODULE=$REPO/modules/builder/embabel-smith-builder
+MODULE=$REPO/modules/builder/builder-cli
 CP="$MODULE/target/classes:$(cat "${CP_FILE:-/tmp/embabel-smith-cp.txt}")"
 
 rm -rf "$OUT"
@@ -39,7 +39,7 @@ run build "An analyst reads a market brief and writes a one paragraph summary." 
 # CLI invocation reaches. `verify` because the integration tests are failsafe *ITs at the
 # integration-test phase — `test` alone would stop tracing them. Both plugins fork their own
 # JVM and read the same argLine, hence JAVA_HOME above.
-./mvnw -q verify -pl :embabel-smith-builder \
+./mvnw -q verify -pl :builder-cli \
 	-DargLine="-agentlib:native-image-agent=config-merge-dir=$OUT" || true
 
 python3 - "$OUT/reachability-metadata.json" <<'PY'

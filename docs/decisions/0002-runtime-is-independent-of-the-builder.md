@@ -21,7 +21,7 @@ through contracts:
 
 - the **agent spec format**, owned by `embabel-smith-common` — the builder emits it, the runtime
   ingests it;
-- **spec sources** (`embabel-smith-specsource`) — the runtime reads them, the builder publishes into
+- **spec sources** (`builder-specsource`) — the runtime reads them, the builder publishes into
   them and runs the improvement loop against them;
 - when two product modules need one shared type, it moves down to `embabel-smith-common` rather than
   becoming an edge between them — `TraceRecord` and `TraceStore` did exactly that

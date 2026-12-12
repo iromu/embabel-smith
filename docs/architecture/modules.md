@@ -13,28 +13,28 @@ The root POM (`pom.xml`) aggregates two trees by default and a third behind the 
 | --- | --- |
 | `embabel-smith-common` | The agent-spec format: data model (`common.model`), YAML I/O (`common.io`), validation (`common.validation`), the endpoint gate (`common.config`), sample packs (`common.samples`). Framework-free and fully offline-testable. |
 | `poc/` | 28 numbered proof-of-concept modules. Frozen evidence; outside the default reactor — they build with `-Ppoc`. |
-| `modules/` | `embabel-smith-specsource`, `embabel-smith-runtime-common`, `embabel-smith-runtime-a2a`, `embabel-smith-runtime-a2ui`, `embabel-smith-runtime-cli`, `embabel-smith-runtime-tui`, `embabel-smith-builder`, `embabel-smith-skillevaluator`, `embabel-smith-skill-scripts`, `embabel-smith-studio`, and the `embabel-smith-tools` addon tree (`embabel-smith-tools-coding`). |
+| `modules/` | `builder-specsource`, `runtime-common`, `runtime-a2a`, `runtime-a2ui`, `runtime-cli`, `runtime-tui`, `builder`, `builder-skillevaluator`, `builder-skill-scripts`, `studio`, and the `tools` addon tree (`tools-coding`). |
 
-- `specsource` is the only piece shared by more than one product module: the runtime reads it, the builder
+- `builder-specsource` is the only piece shared by more than one product module: the runtime reads it, the builder
   publishes into it and runs the improvement loop against it, the studio browses sources and drives that loop
   from it. It holds no Embabel agent code, so it stays offline-testable.
-- The A2A surface has a module of its own, `embabel-smith-runtime-a2a` — the third sibling over the engine:
-  it depends on `embabel-smith-runtime-common` and runs it in-process, then serves the runs it performs over the A2A
+- The A2A surface has a module of its own, `runtime-a2a` — the third sibling over the engine:
+  it depends on the runtime's `runtime-common` module and runs it in-process, then serves the runs it performs over the A2A
   protocol at `/a2a` and over the Embabel platform's own webmvc endpoints (introspection, process status and
   SSE under `/api/v1/*`). It is a long-lived web application, not a command: its launcher takes no run
   arguments. The surface used to live inside the runtime itself — the module that owned the services it
   calls — and moved out when the runtime became the engine alone; the studio dropped A2A hosting in the same
-  pass, so runtime-a2a is the dedicated A2A server. What it serves: [`runtime.md`](runtime.md) §A2A surface.
-- The A2UI surface is the other way round: it has a module of its own, `embabel-smith-runtime-a2ui`, which
-  depends on `embabel-smith-runtime-common` for the engine and runs it in-process. It serves one page and three
+  pass, so the `runtime-a2a` module is the dedicated A2A server. What it serves: [`runtime.md`](runtime.md) §A2A surface.
+- The A2UI surface is the other way round: it has a module of its own, `runtime-a2ui`, which
+  depends on the runtime's `runtime-common` module for the engine and runs it in-process. It serves one page and three
   endpoints — `GET /api/run`, `POST /api/action`, `GET /api/goals` — from a single origin, so the page
   needs no cross-origin grant and no second service, and the runtime stays surfaceless — every
   browser-facing endpoint lives in this module. It binds port `18029` by
   default (`SERVER_PORT` overrides), carries no authentication and no TLS, and leaves exposure a deployment
   decision rather than opening a port on its own. Its own code registers exactly those endpoints, pinned by
   `ServesNothingBeyondTheSurfaceIT`. What it serves: [`runtime.md`](runtime.md) §A2UI surface.
-- The Spring Shell surface is the A2UI surface's sibling: `embabel-smith-runtime-cli` depends on
-  `embabel-smith-runtime-common` for the engine and runs it in-process, but puts the same goals in front of a
+- The Spring Shell surface is the A2UI surface's sibling: `runtime-cli` depends on
+  the runtime's `runtime-common` module for the engine and runs it in-process, but puts the same goals in front of a
   person through a terminal REPL instead of a browser page — the shape the Embabel examples carry for a
   command-line agent, via `embabel-agent-starter-shell` (Spring Shell 4 with JLine), which the root POM's
   `dependencyManagement` names. It has **no web layer**: the starter's own environment post-processor pins
@@ -48,8 +48,8 @@ The root POM (`pom.xml`) aggregates two trees by default and a third behind the 
   endpoint, and its traces land at the shared default (`~/.embabel-smith/traces/runs.jsonl`) rather than under
   the module's `target/` as the A2UI surface's do: the shell's runs are the machine's runs, readable by
   the studio's run list.
-- The full-screen terminal UI is the shell surface's sibling: `embabel-smith-runtime-tui` depends on
-  `embabel-smith-runtime-common` for the engine and runs it in-process, but puts the same goals in front of a
+- The full-screen terminal UI is the shell surface's sibling: `runtime-tui` depends on
+  the runtime's `runtime-common` module for the engine and runs it in-process, but puts the same goals in front of a
   person as a full-screen rich TUI built on [Tamboui](https://github.com/tamboui/tamboui) — browse a
   source's runnable goals, collect a goal's input, run it, review the session's history. The toolkit
   layer over the JLine 3 backend is pinned to GA 0.7.0 by the root POM's `tamboui-bom` import. It has
@@ -67,7 +67,7 @@ The root POM (`pom.xml`) aggregates two trees by default and a third behind the 
   `~/.embabel-smith/logs/embabel-smith-tui.log`, and the engine's own `System.err` posture announcements
   are redirected to a file beside it for the life of the UI, because Tamboui renders directly in the
   terminal and a second console writer would corrupt the screen.
-- The opt-in is `EmbabelSmithA2aAutoConfiguration`, listed in the runtime-a2a module's
+- The opt-in is `EmbabelSmithA2aAutoConfiguration`, listed in the `runtime-a2a` module's
   `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`, and conditional on
   `embabel-smith.a2a.enabled` with no `matchIfMissing` — so a module that merely depends on the runtime opens
   no endpoint and no port, carrying no surface class at all, and the surface's own launcher sets the flag
@@ -77,14 +77,14 @@ The root POM (`pom.xml`) aggregates two trees by default and a third behind the 
   lowest precedence, so the host's own config files, `SERVER_PORT` and `SPRING_APPLICATION_JSON` all outrank
   it, and with the flag absent the source contributes nothing.
   Pinned by `EmbabelSmithA2aEnvironmentPostProcessorTest`.
-- The engine each product module listens on is named in its own pom: runtime-a2a declares
+- The engine each product module listens on is named in its own pom: the `runtime-a2a` module declares
   `spring-boot-starter-web` outright rather than inheriting one, and the studio declares its own because it
   is the UI. The runtime itself declares no web starter — it is a library, and every servlet engine in the
-  product is declared by the module that serves on purpose. runtime-a2a also names
+  product is declared by the module that serves on purpose. the `runtime-a2a` module also names
   `embabel-agent-starter-webmvc`, which is what answers the platform's introspection paths of a compiled
   image. The studio's `main` still sets the web type as a system property, because a
   transitive jar ships a classpath `application.properties` saying `none`.
-- `embabel-smith-skillevaluator` is the **Tier 1 skill validator**: a static pipeline (`Tier1Runner`) over a
+- `builder-skillevaluator` is the **Tier 1 skill validator**: a static pipeline (`Tier1Runner`) over a
   skill or a folder of skills, with one `ValidationResult` per validator — schema, license, hygiene, version,
   quality score, script lint, Python syntax, code risk, and the security family (secrets, PII, Unicode
   smuggling). It is a port of a Python `tier1` validator: no model call, and it depends only on SnakeYAML and
@@ -92,7 +92,7 @@ The root POM (`pom.xml`) aggregates two trees by default and a third behind the 
   outside the module that imports `org.iromu.embabel.smith.skillevaluator`; the root POM's
   `dependencyManagement` names it and the builder depends on it. Which checks block:
   [`builder.md`](builder.md) §`skill`.
-- `embabel-smith-skill-scripts` is the shared home of the in-JVM skill-script engine:
+- `builder-skill-scripts` is the shared home of the in-JVM skill-script engine:
   `GraalJsSkillScriptExecutionEngine` runs a skill's `scripts/*.js` on GraalJS — no Node, no container, no
   GraalVM distribution. The builder and the runtime both depend on it; the builder publishes the bean under
   `embabel-smith.builder.skill-scripts.enabled` (off by default), the runtime selects it through
@@ -101,13 +101,13 @@ The root POM (`pom.xml`) aggregates two trees by default and a third behind the 
 
 ### The coding tool addon
 
-The served surface depends on `embabel-smith-tools-coding` at **provided** scope, so the runtime-a2a module's
+The served surface depends on the coding addon (`tools:tools-coding`) at **provided** scope, so the `runtime-a2a` module's
 own boot answers the `file` role — the one process in the repository that registers it — while a module that
-depends on runtime-a2a inherits none of it: a provided edge stops at the module that declares it. The runtime
+depends on `runtime-a2a` inherits none of it: a provided edge stops at the module that declares it. The runtime
 itself carries the addon at **test** scope only, as a fixture for the engine's tool-group resolution tests; no
 main source imports its types.
 
-- Provided in runtime-a2a and re-declared at `runtime` scope in its native profile: process-aot reads the
+- Provided in the `runtime-a2a` module and re-declared at `runtime` scope in its native profile: process-aot reads the
   compile classpath, where `provided` is visible, but native-image builds from the runtime classpath, where it
   is not — the classes the AOT pass decides to wire have to be in the image too.
 - `CodingToolGroupsAbsentIT` (studio) and `CodingToolGroupsOnThisBootIT` (runtime-a2a) boot a host with its
@@ -121,7 +121,7 @@ main source imports its types.
   real `file` group whose provider is `embabel-smith` — while the `math` control stays green.
 - The two product poms carry no `bannedDependencies` entry for the addon: that pair is the pin, and a ban
   would harden against a change the pair cannot see.
-- The addon's switches and refusals: `modules/embabel-smith-tools/embabel-smith-tools-coding/README.md`.
+- The addon's switches and refusals: `modules/tools/tools-coding/README.md`.
 
 ## Extract, do not depend
 
@@ -226,7 +226,7 @@ no model.
 - **Every run emits a trace record.** The improvement loop has no other evidence source.
 - **The runtime never depends on the builder.** ADR 0002 is enforced, not merely true:
   `modules/runtime/pom.xml` carries a `bannedDependencies` rule banning
-  `org.iromu.embabel.smith:embabel-smith-builder` across the runtime tree — scoped there because the
+  `org.iromu.embabel.smith.builder:builder-cli` across the runtime tree — scoped there because the
   studio's builder edge is legitimate.
 
 ## Local state
@@ -245,8 +245,8 @@ Port 8080 is held by an unrelated local service, so the POCs and the studio take
 | --- | --- |
 | 18080 | POC 13's MCP server |
 | 18081 | POC 19's llama.cpp container |
-| 18090 | the A2A surface — the port `EmbabelSmithA2aEnvironmentPostProcessor` contributes as that surface's default, the port `make run-a2a` passes as `SERVER_PORT` when it boots the runtime-a2a module, and the port `docker/docker-compose.yml` publishes for the runtime service |
-| 18029 | the A2UI surface — the port `embabel-smith-runtime-a2ui` serves its page and its run endpoint on by default, overridable with `SERVER_PORT` |
+| 18090 | the A2A surface — the port `EmbabelSmithA2aEnvironmentPostProcessor` contributes as that surface's default, the port `make run-a2a` passes as `SERVER_PORT` when it boots the `runtime-a2a` module, and the port `docker/docker-compose.yml` publishes for the runtime service |
+| 18029 | the A2UI surface — the port `runtime-a2ui` serves its page and its run endpoint on by default, overridable with `SERVER_PORT` |
 | `SERVER_PORT` | anything else |
 
 POC 16's sidecar also defaults to 18090, so running that launcher and the A2A endpoint at the same time needs
@@ -268,8 +268,8 @@ one of the two moved.
   `RuntimeArchitectureTest`, `BuilderArchitectureTest`, `SkillevaluatorArchitectureTest`,
   `StudioArchitectureTest`.
 - `make coverage`, `make mutation`, `make bugs` and `make dead` are manual measurement targets, not CI steps:
-  coverage runs under the opt-in `coverage` profile with no floor yet, PIT covers common and
-  specsource, SpotBugs gates at High priority only — the product's existing Medium findings are
+  coverage runs under the opt-in `coverage` profile with no floor yet, PIT covers runtime-common and
+  builder-specsource, SpotBugs gates at High priority only — the product's existing Medium findings are
   measured, not gated — and PMD's unused-code scan is report-only, its findings measured, not gated.
 - `.github/workflows/offline-verification.yml` runs `make build`, `make test`, `make test-frontend` and
   `make lint` on every pull request and every push to the default branch — the same four commands, no

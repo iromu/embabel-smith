@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>runtime</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <groupId>org.iromu.embabel.smith.runtime</groupId>
+    <artifactId>runtime-common</artifactId>
+    <name>No-code execution engine</name>
+    <description>
+        The runtime product's engine: it ingests agent specs from a source, runs multi-pack
+        plans through the trust gate and emits per-run JSONL traces. It is a library and not
+        an application — every served surface (A2A and the platform's webmvc endpoints, the
+        browser page, the shell) is a sibling module that runs this engine in-process. Its
+        packages are plain classes so studio reuses them.
+    </description>
+
+    <properties>
+        <!-- The GraalJS line the shared skill-script engine runs on for this module,
+             overriding the root's graalvm.version (25.4.4.1.1) for these two artifacts only.
+             The reason is the one the builder names in its own pom: native-image fails when
+             the classpath Truffle and the distribution's SVM Truffle feature disagree, and
+             this module ships a native binary built on the 25.0.x line. The root property stays
+             at 25.4.4.1.1 because poc-26 measured its ES2026 claims on that pair. -->
+        <graalvm.polyglot.version>25.0.2</graalvm.polyglot.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>embabel-smith-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.iromu.embabel.smith.builder</groupId>
+            <artifactId>builder-specsource</artifactId>
+        </dependency>
+        <!-- The in-JVM GraalJS engine, shared with the builder so the two never drift apart.
+             The runtime offers it as one of the embabel-smith.tools.scripts.engine choices; it runs a
+             pack's JavaScript with no Node and no GraalVM on the host, and its fetch reaches
+             only the domains an operator allows. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.builder</groupId>
+            <artifactId>builder-skill-scripts</artifactId>
+        </dependency>
+        <!-- The interpreter the shared engine runs on. Declared here rather than left to
+             arrive transitively because the root manages these artifacts at the version poc-26
+             measured, which would silently replace the shared module's pin on this classpath —
+             and the runtime's native binary is built on the 25.0.x line, where a 25.4.4.1.1
+             Truffle kills native-image. Same pin the builder carries, for the same reason. -->
+        <dependency>
+            <groupId>org.graalvm.polyglot</groupId>
+            <artifactId>polyglot</artifactId>
+            <version>${graalvm.polyglot.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.graalvm.polyglot</groupId>
+            <artifactId>js</artifactId>
+            <version>${graalvm.polyglot.version}</version>
+            <type>pom</type>
+        </dependency>
+        <!-- The coding tool addon, as a test fixture: the engine's tool-group resolution tests
+             resolve its roles and read its boot report, and ScriptEngineConfig names the run-root
+             property it owns. No main source imports its types, so it rides on the test classpath
+             only. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.tools</groupId>
+            <artifactId>tools-coding</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-starter-openai</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-starter-openai-custom</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-starter-anthropic</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-spec</artifactId>
+        </dependency>
+        <!-- The skill loader the runtime stands a pack's skills on: a step's references
+             resolve against a Skills reference, and this module builds one per definition
+             from the skills/ folder the pack carries. Declared rather than inherited
+             because it changes nothing by itself — the jar ships no auto-configuration,
+             so a Skills object exists only where PackSkills constructs one, and a script
+             tool appears only when a script engine is switched on. -->
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-skills</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-jsr310</artifactId>
+        </dependency>
+        <!-- ChatClientAutoConfiguration's @AutoConfiguration names ToolCallingAutoConfiguration.
+             Spring AI marks that jar optional, so it is absent here and the reference dangles: on
+             the JVM that is a swallowed TypeNotPresentException, but in the native image the
+             dangling class makes annotation parsing fault — a raw segfault, no Java exception —
+             while Embabel's structure validator scans the bean annotations of every bean during
+             its own afterPropertiesSet. The builder carries the same jar for the same reason; this
+             module needs it in its own right because it does not depend on the builder. -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-autoconfigure-model-tool</artifactId>
+            <version>${spring-ai.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- The sidecar stub the remote-action contract tests speak to, shared with the
+             studio so the two cannot drift into disagreeing about the endpoints. The version
+             is restated rather than managed because the root's managed entry for this
+             artifact is keyed on the default type, and Maven matches a managed dependency on
+             its type and classifier too. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>embabel-smith-common</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+</project>

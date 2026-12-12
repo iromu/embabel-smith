@@ -15,32 +15,32 @@ producer and the consumer depend on.
 
 | Module | What it is | Its own page | The detail |
 | --- | --- | --- | --- |
-| `embabel-smith-specsource` | `folder:` and `git:` spec sources — discovery, ref pinning, local cache, content hashes | [README](builder/embabel-smith-specsource/README.md) | [`docs/reference/spec-sources.md`](../docs/reference/spec-sources.md) |
-| `embabel-smith-runtime-common` | the no-code engine: ingest a source, deploy its step definitions, plan, execute, write a JSONL trace. It is a library, not an application — every served surface runs it in-process | [README](runtime/embabel-smith-runtime-common/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) |
-| `embabel-smith-runtime-a2a` | the runtime's served surface: it runs the engine in-process and serves the runs it performs over A2A 0.3 at `/a2a` and over the platform's own webmvc endpoints. A long-lived web application whose own launcher sets `embabel-smith.a2a.enabled` | [README](runtime/embabel-smith-runtime-a2a/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §Served surface |
-| `embabel-smith-runtime-a2ui` | the runtime's browser surface: it runs the engine in-process and renders a run of any installed pack as a generated UI | — | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §A2UI surface |
-| `embabel-smith-runtime-cli` | the runtime's terminal surface: it runs the engine in-process and puts its goals at a person's command line — bare text routes itself to the goal that fits, with `run` and `goals` commands beside it. It has no web layer and binds no port | [README](runtime/embabel-smith-runtime-cli/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
-| `embabel-smith-runtime-tui` | the runtime's full-screen terminal surface: it runs the engine in-process and shows the same goals in a TUI | [README](runtime/embabel-smith-runtime-tui/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
-| `embabel-smith-builder` | generation and the gates after it: two candidates, validate, eval and refine, security scan, lifecycle stamp, publish | [README](builder/embabel-smith-builder/README.md) | [`docs/architecture/builder.md`](../docs/architecture/builder.md) |
-| `embabel-smith-skillevaluator` | the Tier 1 static skill validator — a port of a Python `tier1` pipeline; no model call, and SnakeYAML and Jackson are its only dependencies | — | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
-| `embabel-smith-skill-scripts` | the in-JVM GraalJS engine for skill scripts, shared by the builder and the runtime | — | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
-| `embabel-smith-studio` | one Spring Boot app and a Vue 3 + Quasar SPA: run, build, inspect, govern, operate, configure | [README](embabel-smith-studio/README.md) | [`docs/architecture/studio.md`](../docs/architecture/studio.md) |
-| `embabel-smith-tools` | an aggregator of tool addons, one submodule per capability family (`-tools-coding`: `file`, `shell`) | [README](embabel-smith-tools/embabel-smith-tools-coding/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) |
+| `builder-specsource` | `folder:` and `git:` spec sources — discovery, ref pinning, local cache, content hashes | [README](builder/builder-specsource/README.md) | [`docs/reference/spec-sources.md`](../docs/reference/spec-sources.md) |
+| `runtime-common` | the no-code engine: ingest a source, deploy its step definitions, plan, execute, write a JSONL trace. It is a library, not an application — every served surface runs it in-process | [README](runtime/runtime-common/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) |
+| `runtime-a2a` | the runtime's served surface: it runs the engine in-process and serves the runs it performs over A2A 0.3 at `/a2a` and over the platform's own webmvc endpoints. A long-lived web application whose own launcher sets `embabel-smith.a2a.enabled` | [README](runtime/runtime-a2a/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §Served surface |
+| `runtime-a2ui` | the runtime's browser surface: it runs the engine in-process and renders a run of any installed pack as a generated UI | — | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §A2UI surface |
+| `runtime-cli` | the runtime's terminal surface: it runs the engine in-process and puts its goals at a person's command line — bare text routes itself to the goal that fits, with `run` and `goals` commands beside it. It has no web layer and binds no port | [README](runtime/runtime-cli/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
+| `runtime-tui` | the runtime's full-screen terminal surface: it runs the engine in-process and shows the same goals in a TUI | [README](runtime/runtime-tui/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
+| `builder-cli` | generation and the gates after it: two candidates, validate, eval and refine, security scan, lifecycle stamp, publish | [README](builder/builder-cli/README.md) | [`docs/architecture/builder.md`](../docs/architecture/builder.md) |
+| `builder-skillevaluator` | the Tier 1 static skill validator — a port of a Python `tier1` pipeline; no model call, and SnakeYAML and Jackson are its only dependencies | — | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
+| `builder-skill-scripts` | the in-JVM GraalJS engine for skill scripts, shared by the builder and the runtime | — | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
+| `studio` | one Spring Boot app and a Vue 3 + Quasar SPA: run, build, inspect, govern, operate, configure | [README](studio/README.md) | [`docs/architecture/studio.md`](../docs/architecture/studio.md) |
+| `tools` | an aggregator of tool addons, one submodule per capability family (`tools-coding`: `file`, `shell`) | [README](tools/tools-coding/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) |
 
 ## The dependency shape
 
 Everything here depends on `embabel-smith-common`. Above that the graph is deliberately sparse:
 
-- `specsource` is the only module with more than one consumer — the runtime reads it, the builder
+- `builder-specsource` is the only module with more than one consumer — the runtime reads it, the builder
   publishes into it, the studio browses it. It holds no Embabel agent code, which is what keeps it
   offline-testable.
 - **The runtime and the builder do not depend on each other, in either direction.** They are siblings.
   Where they need to share a type, the type moves down to `embabel-smith-common` rather than an edge appearing
   between them — that is why `TraceRecord` and `TraceStore` live there.
 - The studio depends on the runtime and the builder, and implements neither; the code it owns is
-  persistence and view glue. It declares no A2A starter: A2A hosting moved out to runtime-a2a, and the
+  persistence and view glue. It declares no A2A starter: A2A hosting moved out to `runtime-a2a`, and the
   studio serves none of the surface.
-- The A2A surface is its own module — `embabel-smith-runtime-a2a` — a sibling that depends on the
+- The A2A surface is its own module — `runtime-a2a` — a sibling that depends on the
   runtime and runs it in-process, the same shape the A2UI and CLI surfaces carry. Its request handler
   calls `AgentSpecRunService`, and because the edge points down at the engine there is no
   runtime-to-surface edge that could cycle, which is what the deleted `embabel-smith-a2a-starter`
@@ -48,7 +48,7 @@ Everything here depends on `embabel-smith-common`. Above that the graph is delib
   than becoming a classpath accident: `embabel-smith.a2a.enabled` has no `matchIfMissing`, and the
   surface's own launcher is the only configuration that sets it.
 - A tool addon depends on **no** product module, so one can be added to or removed from a deployment
-  without host code. runtime-a2a declares the coding addon at `provided` scope: the served boot —
+  without host code. The `runtime-a2a` module declares the coding addon at `provided` scope: the served boot —
   the one process that serves A2A — gets the `file` role, while the studio, which reaches the runtime
   as a dependency, resolves neither role, because a provided edge stops at the module that declares
   it. The runtime itself carries the addon at `test` scope only.

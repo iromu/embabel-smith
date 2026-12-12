@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-MODULES="modules/embabel-smith-studio modules/runtime/embabel-smith-runtime-a2ui poc/poc-28-a2ui-generic-ui"
+MODULES="modules/studio modules/runtime/runtime-a2ui poc/poc-28-a2ui-generic-ui"
 
 hash_of() {
     {

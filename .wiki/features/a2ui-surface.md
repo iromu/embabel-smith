@@ -4,18 +4,18 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "modules/runtime/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiController.java"
-  - "modules/runtime/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiEmitter.java"
-  - "modules/runtime/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/ActionRequest.java"
-  - "modules/runtime/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiSurfaceApplication.java"
-  - "modules/runtime/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiRunConfiguration.java"
-  - "modules/runtime/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiTheme.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiController.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiEmitter.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/ActionRequest.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiSurfaceApplication.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiRunConfiguration.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiTheme.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/theme/SmithPalette.java"
-  - "modules/runtime/embabel-smith-runtime-a2ui/src/main/resources/application.yml"
-  - "modules/runtime/embabel-smith-runtime-a2ui/src/main/resources/static/app.js"
-  - "modules/runtime/embabel-smith-runtime-a2ui/pom.xml"
-  - "modules/runtime/embabel-smith-runtime-a2ui/src/test/resources/poc-parity/emitted-detail.json"
-  - "modules/runtime/embabel-smith-runtime-common/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
+  - "modules/runtime/runtime-a2ui/src/main/resources/application.yml"
+  - "modules/runtime/runtime-a2ui/src/main/resources/static/app.js"
+  - "modules/runtime/runtime-a2ui/pom.xml"
+  - "modules/runtime/runtime-a2ui/src/test/resources/poc-parity/emitted-detail.json"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
   - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/Presentation.java"
   - "agent-specs/topic-brief/a2ui.yml"
   - "docs/concepts/presentation-declaration.md"
@@ -25,13 +25,13 @@ updated_at: "2026-12-11"
 
 # The A2UI surface
 
-`modules/runtime/embabel-smith-runtime-a2ui` is the product's browser UI: one page that renders a run of **any**
+`modules/runtime/runtime-a2ui` is the product's browser UI: one page that renders a run of **any**
 installed pack, composed from the pack's presentation declaration and the run's own trace record, and
 presented by the unmodified official A2UI renderers. The runtime stays **surfaceless** — it owns no
 browser-facing endpoint of its own, and every browser-facing endpoint lives in this module (the module
 pom's own description says so, and `docs/architecture/runtime.md` §A2UI surface is the durable
 statement). The A2A surface is JSON-RPC for programs ([[a2a-endpoint]]); this is the surface for a
-person, and it rides the same engine: the module depends on `embabel-smith-runtime-common` and runs the
+person, and it rides the same engine: the module depends on runtime's `runtime-common` module and runs the
 engine in-process, so the page and its run request are same-origin and need no cross-origin grant
 and no second service.
 

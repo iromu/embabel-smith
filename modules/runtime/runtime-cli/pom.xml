@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>runtime</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <groupId>org.iromu.embabel.smith.runtime</groupId>
+    <artifactId>runtime-cli</artifactId>
+    <name>No-code execution engine cli</name>
+    <description>
+        The Spring Shell surface over the runtime engine: it runs runtime-common
+        in-process and offers a command-line shell — the shape the Embabel examples take —
+        where a person lists the goals a source exports and runs one of them, the retired
+        smith run command's work in an interactive loop. There is no web layer: the shell
+        starter's own environment post-processor pins the web application type to none, and
+        this module serves no endpoint and binds no port. The runtime stays surfaceless —
+        the run the shell drives is the same AgentSpecRunService the other surfaces wire.
+    </description>
+
+    <dependencies>
+        <!-- The engine the shell runs in-process: the module loads and deploys packs and runs
+             them through AgentSpecRunService directly, the way the A2UI surface does. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.runtime</groupId>
+            <artifactId>runtime-common</artifactId>
+        </dependency>
+        <!-- The shell itself: the starter the Embabel examples carry for a command-line
+             agent. It brings spring-shell with JLine, and its environment post-processor
+             pins spring.main.web-application-type to none — the no-web shape is the
+             starter's own. -->
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-starter-shell</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- The shared offering-contract fixture the agreement test compares the goal
+             listing against; the version is restated because the root's managed entry is
+             keyed on the default type, and Maven matches a managed dependency on type too. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>embabel-smith-common</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- The no-web-layer proof boots the shipped application and reads its context and
+             command registry, which this starter brings. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!--
+                The executable jar, beside the plain one rather than in place of it, on the
+                runtime's pattern: `repackage` with a classifier writes the -exec jar and
+                leaves the main artifact alone, so the REPL has a `java -jar` entry point
+                without the module gaining a repackaged artifact nobody else can compile
+                against. The version comes from the root pom's <pluginManagement>, and the
+                Start-Class is detected — EmbabelSmithCliApplication is the module's only main().
+            -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>repackage</id>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                        <configuration>
+                            <classifier>exec</classifier>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

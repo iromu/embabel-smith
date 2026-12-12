@@ -24,7 +24,7 @@ Which provider a run uses is decided once, by `ModelEndpointConfig.detect`, in a
 
 - The two catalog providers take their endpoint from Embabel's own defaults; the base URL is overridable by
   `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL`. The full env-and-property table is
-  [`modules/embabel-smith-studio/README.md`](../../modules/embabel-smith-studio/README.md).
+  [`modules/studio/README.md`](../../modules/studio/README.md).
 - `EMBABEL_MODELS_DEFAULT_LLM` names the model whichever way the provider was chosen. It is the configured
   default the role resolves to; nothing in `modules/` picks a model by list position instead.
 - `configError()` lists only the variables that provider still lacks.
@@ -43,7 +43,7 @@ model names:
   `builder/NoDirectModelRequestTest` and `studio/NoDirectModelRequestTest` — the two modules that talk to a
   model. Checkstyle and tests run in the normal build, so a violation fails `make test` with no endpoint
   needed.
-- `runtime`, `specsource` and `skillevaluator` carry no guard because they hold no model call. The runtime
+- `runtime`, `builder-specsource` and `builder-skillevaluator` carry no guard because they hold no model call. The runtime
   reaches the model only by executing actions on the platform; the A2A surface, whose classes now live in that
   same module, reaches it by calling `AgentSpecRunService`.
 - The guard is **prod-only**. The POCs keep raw callers on purpose: they are the legitimate comparison arms
@@ -65,7 +65,7 @@ Both came with moving onto `Ai`, and both are intended:
   `studio/NoDirectModelRequestTest`; the import walk is offline.
 - Provider detection order, the `NONE` refusal, and `configError()` naming only the missing variables —
   `embabel-smith-common`'s `ModelEndpointConfig` tests.
-- The absence of a guard in `runtime`, `specsource` and `skillevaluator` rests on those modules holding no
+- The absence of a guard in `runtime`, `builder-specsource` and `builder-skillevaluator` rests on those modules holding no
   model call — an **absence asserted by module, not by test**; no check fails if one of them later imports a
   client.
 - The two behaviour changes are asserted by the callers' own tests (outcome assertions, not wire text);

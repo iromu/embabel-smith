@@ -41,7 +41,7 @@ make lint           # the project's SpringChecks
 One module at a time, and the frozen POC reactor:
 
 ```bash
-make test-module MODULE=modules/embabel-smith-studio
+make test-module MODULE=modules/studio
 make test POC=1                         # or any target: POC=1 adds -Ppoc
 make test-module MODULE=poc/poc-1-no-code-runtime
 ```
@@ -60,7 +60,7 @@ Four measurement gates sit outside the everyday loop, each a manual target:
 
 ```bash
 make coverage       # JaCoCo reports per module under target/site/jacoco — the opt-in coverage profile, like poc and live
-make mutation       # PIT mutation analysis of common and specsource
+make mutation       # PIT mutation analysis of runtime-common and builder-specsource
 make bugs           # SpotBugs over the product modules, gated at High priority
 make dead           # PMD unused-code scan over the product modules, report-only
 ```

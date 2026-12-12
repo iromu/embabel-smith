@@ -19,13 +19,13 @@ that never invokes a compiler.
 ```mermaid
 flowchart LR
     COMMON["embabel-smith-common<br/>spec format · validation · trace SPI"]
-    SOURCE["embabel-smith-specsource<br/>folder: and git: sources · publish"]
-    EVAL["embabel-smith-skillevaluator<br/>static Tier 1 inspection"]
-    SCRIPTS["embabel-smith-skill-scripts<br/>GraalJS skill scripts"]
-    BUILDER["embabel-smith-builder<br/>generate · validate · eval · publish"]
-    RUNTIME["embabel-smith-runtime-common<br/>the no-code engine"]
-    SURFACES["runtime-a2a · runtime-a2ui<br/>runtime-cli · runtime-tui"]
-    STUDIO["embabel-smith-studio<br/>authoring and operating UI"]
+    SOURCE["specsource<br/>folder: and git: sources · publish"]
+    EVAL["skillevaluator<br/>static Tier 1 inspection"]
+    SCRIPTS["skill-scripts<br/>GraalJS skill scripts"]
+    BUILDER["builder<br/>generate · validate · eval · publish"]
+    RUNTIME["runtime common<br/>the no-code engine"]
+    SURFACES["a2a · a2ui<br/>cli · tui"]
+    STUDIO["studio<br/>authoring and operating UI"]
 
     COMMON --> SOURCE
     SOURCE --> BUILDER
@@ -94,7 +94,7 @@ flowchart LR
     TR[("Traces<br/>one record per run,<br/>pass or fail")]
     LOOP["Auto-improve<br/>detect failure and drift<br/>refine · re-gate · transition state"]
     SIDE["Remote action bridge<br/>a sidecar action, started by hand"]
-    A2A["A2A 0.3 endpoint<br/>served by runtime-a2a of its own"]
+    A2A["A2A 0.3 endpoint<br/>served by the a2a module of its own"]
     DB[("Studio store<br/>saved packs · discoveries<br/>traces once rebound")]
 
     D --> G
@@ -215,9 +215,9 @@ through `arithmetic`.
 </p>
 
 `modules/` holds the product: the format in `embabel-smith-common`, sources and publishing in
-`embabel-smith-specsource`, generation and its static gates in `embabel-smith-builder` (with
-`embabel-smith-skillevaluator`), execution in `embabel-smith-runtime-common` and the served surfaces
-over it, and the studio in `embabel-smith-studio`. The 28 modules under `poc/` are frozen evidence:
+`builder-specsource`, generation and its static gates in `builder` (with `builder-skillevaluator`),
+execution in `runtime-common` and the served surfaces over it, and the studio in `studio`. The 28
+modules under `poc/` are frozen evidence:
 they sit behind the `poc` Maven profile, and a build-enforcer rule stops any product module from
 depending on one.
 

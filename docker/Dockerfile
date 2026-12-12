@@ -57,12 +57,12 @@ COPY . .
 # settles @ConditionalOnProperty at compile time, so only booting sees either.
 RUN --mount=type=cache,target=/root/.m2 \
     ./mvnw -B -ntp -Pnative -DskipTests package \
-        -pl modules/embabel-smith-studio,modules/runtime/embabel-smith-runtime-a2a,modules/builder/embabel-smith-builder,modules/runtime/embabel-smith-runtime-a2ui -am \
+        -pl modules/studio,modules/runtime/runtime-a2a,modules/builder/builder-cli,modules/runtime/runtime-a2ui -am \
     && mkdir -p /staging/studio/bin /staging/runner/bin /staging/a2ui/bin \
-    && cp modules/embabel-smith-studio/target/embabel-smith-studio /staging/studio/bin/studio \
-    && cp modules/runtime/embabel-smith-runtime-a2a/target/embabel-smith-runtime-a2a /staging/runner/bin/runtime \
-    && cp modules/builder/embabel-smith-builder/target/embabel-smith /staging/runner/bin/builder \
-    && cp modules/runtime/embabel-smith-runtime-a2ui/target/embabel-smith-runtime-a2ui /staging/a2ui/bin/a2ui \
+    && cp modules/studio/target/embabel-smith-studio /staging/studio/bin/studio \
+    && cp modules/runtime/runtime-a2a/target/embabel-smith-runtime-a2a /staging/runner/bin/runtime \
+    && cp modules/builder/builder-cli/target/embabel-smith /staging/runner/bin/builder \
+    && cp modules/runtime/runtime-a2ui/target/embabel-smith-runtime-a2ui /staging/a2ui/bin/a2ui \
     && for b in /staging/studio/bin/studio /staging/runner/bin/runtime /staging/runner/bin/builder /staging/a2ui/bin/a2ui; do \
            head -c 4 "$b" | grep -q ELF || { echo "$b is not a native executable"; exit 1; }; \
        done \
@@ -70,7 +70,7 @@ RUN --mount=type=cache,target=/root/.m2 \
     && ( mkdir -p /tmp/probe-source \
         && cp -r agent-specs/explainer /tmp/probe-source/explainer \
         && EMBABEL_SMITH_AGENT_SOURCE=folder:/tmp/probe-source SERVER_PORT=18098 \
-           modules/runtime/embabel-smith-runtime-a2a/target/embabel-smith-runtime-a2a \
+           modules/runtime/runtime-a2a/target/embabel-smith-runtime-a2a \
            > /tmp/runtime-probe.log 2>&1 & \
            runtime_pid=$!; \
            ready=1; \
@@ -88,11 +88,11 @@ RUN --mount=type=cache,target=/root/.m2 \
                     kill "$runtime_pid" 2>/dev/null; exit 1; }; \
            kill "$runtime_pid" 2>/dev/null; \
            echo "runtime binary answered /api/v1/platform-info and served a card with skills from its source" ) \
-    && ( modules/builder/embabel-smith-builder/target/embabel-smith --help 2>&1 | grep -q 'Usage: embabel-smith' \
+    && ( modules/builder/builder-cli/target/embabel-smith --help 2>&1 | grep -q 'Usage: embabel-smith' \
         || { echo "the builder binary does not print its usage"; exit 1; } ) \
     && ( mkdir -p /tmp/probe-specs \
         && SPRING_PROFILES_ACTIVE=container EMBABEL_SMITH_STUDIO_SOURCES=folder:/tmp/probe-specs \
-           modules/embabel-smith-studio/target/embabel-smith-studio --server.port=18099 \
+           modules/studio/target/embabel-smith-studio --server.port=18099 \
            > /tmp/studio-probe.log 2>&1 & \
            studio_pid=$!; \
            ready=1; \
@@ -118,7 +118,7 @@ RUN --mount=type=cache,target=/root/.m2 \
     && ( mkdir -p /tmp/probe-a2ui \
         && cp -r agent-specs/explainer /tmp/probe-a2ui/explainer \
         && EMBABEL_SMITH_A2UI_SOURCE=folder:/tmp/probe-a2ui SERVER_PORT=18097 \
-           modules/runtime/embabel-smith-runtime-a2ui/target/embabel-smith-runtime-a2ui \
+           modules/runtime/runtime-a2ui/target/embabel-smith-runtime-a2ui \
            > /tmp/a2ui-probe.log 2>&1 & \
            a2ui_pid=$!; \
            ready=1; \
@@ -229,7 +229,7 @@ COPY --chown=smith:smith --chmod=0755 docker/embabel-smith-runner.sh /opt/smith/
 # source, not just the ones a plan picks, so adding it would make every default run refuse at
 # standard tier. One pack means the demo needs no goal.
 COPY --chown=smith:smith agent-specs/explainer/ /opt/smith/samples/agents/explainer/
-COPY --chown=smith:smith modules/builder/embabel-smith-builder/src/main/resources/skills/ /opt/smith/samples/skills/
+COPY --chown=smith:smith modules/builder/builder-cli/src/main/resources/skills/ /opt/smith/samples/skills/
 
 WORKDIR /opt/smith
 USER smith

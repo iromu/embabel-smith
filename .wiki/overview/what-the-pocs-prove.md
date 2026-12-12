@@ -118,7 +118,7 @@ fixable caveat. The former follow-ups are now done:
 
 **The product phase consumed them.** With every hypothesis gap closed, POCs 1–23 became frozen
 evidence and the `modules/` modules ([[product-phase]]) extracted the proven logic into a working
-product: `specsource`, the runtime, the `embabel-smith build` builder, and the self-improving
+product: `builder-specsource`, the runtime, the `embabel-smith build` builder, and the self-improving
 `studio` — all four shipped and archived, with the studio now a full web product
 ([[embabel-smith-studio-web]]) including Postgres storage ([[embabel-smith-studio-storage]]).
 
@@ -141,7 +141,7 @@ change is open repo-wide. The archive folders themselves were folded into `docs/
 what they promoted survives as `docs/` prose, not as spec files. What that
 leaves is the routes themselves, and on the endpoint this machine has they are **not measured** rather
 than measured and found wanting. `embabel-smith build --flow` now offers `java` (the shipped default), `pack`,
-`agentic` and `harness`; six packs sit under `modules/builder/embabel-smith-builder/src/main/resources/specs/` as
+`agentic` and `harness`; six packs sit under `modules/builder/builder-cli/src/main/resources/specs/` as
 classpath resources, addressed by
 `core/BuilderPackPaths`, three of
 them wired to a flow. `docs/architecture/builder.md` records the agentic arm as `built 0 of 3` against the java

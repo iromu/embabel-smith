@@ -11,7 +11,7 @@ source_paths:
   - "run-loop.sh"
   - "scripts/native.sh"
   - "poc/poc-1-no-code-runtime/src/main/resources/application.yml"
-  - "modules/embabel-smith-studio/README.md"
+  - "modules/studio/README.md"
   - ".github/workflows/offline-verification.yml"
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
@@ -52,10 +52,10 @@ knowing are `test`, `test-module`, `lint`, and `module`. **CI runs those targets
 differ from the bare command in that they interpolate `$(POC_FLAG)` and, for `test`, source
 `~/.config/env/llm.env` first. One more target is worth knowing before you go looking for it:
 `make native` builds the builder's native `embabel-smith` binary into
-`modules/builder/embabel-smith-builder/target/embabel-smith` (`Makefile:125-126`), and needs a GraalVM JDK with
+`modules/builder/builder-cli/target/embabel-smith` (`Makefile:125-126`), and needs a GraalVM JDK with
 `native-image` on `PATH` — `scripts/native.sh` is the sdkman variant, which prefers the **25.0.2** patch
 CI pins and warns when it falls back to a rolling candidate. The same build puts a `specs/` folder beside
-the binary, at `modules/builder/embabel-smith-builder/target/specs`: an image carries its resources as a flat named
+the binary, at `modules/builder/builder-cli/target/specs`: an image carries its resources as a flat named
 set with no directory entries, so a pack flow reads that folder from disk rather than from inside the
 image, and a `embabel-smith` with nothing beside it refuses on its first pack flow. What that
 binary is for is on [[native-binary]]. The README names no target but `make build`, `make test` and
@@ -69,7 +69,7 @@ test-live` is the only supported opt-in**: the `live` Maven profile clears the e
 group together (`mvn -Plive verify` — live tests are failsafe `*IT`s, so `test` alone would not reach
 them). An IDE launch that did not inherit your shell environment will skip them silently instead
 ([[model-endpoint]]). For one module:
-`make test-module MODULE=modules/embabel-smith-studio` — that target passes `$(POC_FLAG)`, and a `poc/...`
+`make test-module MODULE=modules/studio` — that target passes `$(POC_FLAG)`, and a `poc/...`
 `MODULE` value switches the profile on by itself (`Makefile:17`), so
 `make test-module MODULE=poc/poc-1-no-code-runtime` needs no `POC=1`.
 
@@ -93,7 +93,7 @@ Which provider a run resolves to is decided once, in a fixed first-match order: 
 OpenAI catalog, else `ANTHROPIC_API_KEY` selects the bundled Anthropic catalog, else the provider is
 `NONE` and every model-backed call is refused before it reaches a client
 ([`docs/architecture/model-layer.md`](../../docs/architecture/model-layer.md)). The POC launchers read the same bridge but are OpenAI-compatible only; the
-full env-and-property table is in `modules/embabel-smith-studio/README.md`.
+full env-and-property table is in `modules/studio/README.md`.
 
 Then install the modules once so sibling artifacts resolve, and run a single module by `-pl`. The
 `-Ppoc` profile is **required** — the POCs are not in the default reactor, so `-pl poc/...` matches

@@ -6,12 +6,12 @@
 
     <parent>
         <groupId>org.iromu.embabel.smith</groupId>
-        <artifactId>embabel-smith-modules</artifactId>
+        <artifactId>modules</artifactId>
         <version>0.1.0-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
-    <artifactId>embabel-smith-runtime-aggregator</artifactId>
+    <artifactId>runtime</artifactId>
     <packaging>pom</packaging>
     <name>No-code execution engine family</name>
     <description>
@@ -20,17 +20,17 @@
 
     <modules>
         <!-- The core no-code execution engine. -->
-        <module>embabel-smith-runtime-common</module>
+        <module>runtime-common</module>
         <!-- The runtime's served surface: A2A and the platform's webmvc endpoints over the same
              engine; depends on the runtime, so it builds after it. -->
-        <module>embabel-smith-runtime-a2a</module>
+        <module>runtime-a2a</module>
         <!-- The A2UI surface over the runtime engine; depends on the runtime, so it builds after. -->
-        <module>embabel-smith-runtime-a2ui</module>
+        <module>runtime-a2ui</module>
         <!-- The Spring Shell surface over the same engine; depends on the runtime, so it
              builds after it, like the A2UI surface. -->
-        <module>embabel-smith-runtime-cli</module>
+        <module>runtime-cli</module>
         <!-- The terminal-UI surface over the same engine; builds after the runtime. -->
-        <module>embabel-smith-runtime-tui</module>
+        <module>runtime-tui</module>
     </modules>
 
     <build>
@@ -50,7 +50,7 @@
                             <rules>
                                 <bannedDependencies>
                                     <excludes>
-                                        <exclude>org.iromu.embabel.smith:embabel-smith-builder</exclude>
+                                        <exclude>org.iromu.embabel.smith.builder:builder-cli</exclude>
                                     </excludes>
                                 </bannedDependencies>
                             </rules>

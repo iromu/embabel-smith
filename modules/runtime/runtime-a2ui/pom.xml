@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>runtime</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <groupId>org.iromu.embabel.smith.runtime</groupId>
+    <artifactId>runtime-a2ui</artifactId>
+    <name>No-code execution engine a2ui</name>
+    <description>
+        The A2UI surface over the runtime engine: it runs runtime-common in-process and
+        serves one browser surface that renders a run of any installed pack, composed by a
+        deterministic emitter from the run's trace record and the pack's presentation
+        declaration. The emitter is a pure function whose only Java dependency is embabel-smith-common;
+        the module adds the servlet host, the page and the controller that map a person's action
+        to a new run. The runtime stays surfaceless — every browser-facing endpoint lives here.
+    </description>
+    <properties>
+        <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
+        <frontend-maven-plugin.nodeVersion>v26.13.1</frontend-maven-plugin.nodeVersion>
+        <!-- The GraalJS line the shared skill-script engine arrives on transitively through the
+             runtime, pinned here for the reason the runtime and the builder each name in their own
+             pom: native-image fails when the classpath Truffle and the distribution's SVM Truffle
+             feature disagree, and this module ships a native binary built on the 25.0.x line, where
+             the root-managed 25.4.4.1.1 Truffle kills native-image at startup with a
+             NoSuchMethodError in SubstrateTruffleRuntime. The direct declarations below hold the
+             classpath to 25.0.2 against the root's dependency management. -->
+        <graalvm.polyglot.version>25.0.2</graalvm.polyglot.version>
+    </properties>
+
+    <dependencies>
+        <!-- The emitter's only Java dependency: TraceRecord and the pack format records. The
+             emitter stays pure — it composes wire messages from the run's recorded data and the
+             declaration, and reaches for nothing else. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>embabel-smith-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <!-- The Jinja engine that renders the emitter's wire messages from the flow
+             templates; the emitter gathers the run's data and the templates compose. -->
+        <dependency>
+            <groupId>com.hubspot.jinjava</groupId>
+            <artifactId>jinjava</artifactId>
+        </dependency>
+        <!-- The engine the surface runs in-process: the module loads and deploys packs and runs
+             them through AgentSpecRunService directly, so the page needs no cross-origin grant
+             and no second service. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.runtime</groupId>
+            <artifactId>runtime-common</artifactId>
+        </dependency>
+        <!-- The servlet host this surface serves its page and controller on. Named rather than
+             left to arrive through the runtime: the runtime is the engine and stays surfaceless,
+             so the servlet engine a web surface serves on is stated on the surface's own pom. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <!-- The interpreter the shared engine runs on, pinned for this module's classpath rather
+             than left to arrive through the runtime: the root manages these artifacts at the
+             version poc-26 measured, which would silently replace the shared module's pin here —
+             and the mismatch is fatal to the native build, not merely to a version check. Same
+             pair the runtime and the builder carry, for the same reason. -->
+        <dependency>
+            <groupId>org.graalvm.polyglot</groupId>
+            <artifactId>polyglot</artifactId>
+            <version>${graalvm.polyglot.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.graalvm.polyglot</groupId>
+            <artifactId>js</artifactId>
+            <version>${graalvm.polyglot.version}</version>
+            <type>pom</type>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- The shared offering-contract fixture the agreement test compares the goal
+             listing against; the version is restated because the root's managed entry is
+             keyed on the default type, and Maven matches a managed dependency on type too. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>embabel-smith-common</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- The surface is a servlet host that boots the platform and serves the page, so the
+             same-origin verification boots it with @SpringBootTest and MockMvc, which this
+             starter brings. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>com.github.eirslett</groupId>
+                <artifactId>frontend-maven-plugin</artifactId>
+                <version>${frontend-maven-plugin.version}</version>
+                <configuration>
+                    <workingDirectory>${basedir}/frontend</workingDirectory>
+                </configuration>
+                <executions>
+                    <!-- The npm runs bind to generate-resources, before maven-resources-plugin
+                         copies src/main/resources/static at process-resources; bound later, a clean
+                         single-pass build ships a jar with no assets and only a rebuild looks right. -->
+                    <execution>
+                        <id>install node</id>
+                        <goals>
+                            <goal>install-node-and-npm</goal>
+                        </goals>
+                        <configuration>
+                            <nodeVersion>${frontend-maven-plugin.nodeVersion}</nodeVersion>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>modules install</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <arguments>install</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>bundle renderer</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <arguments>run build</arguments>
+                        </configuration>
+                    </execution>
+                    <!-- Renders the fixtures the Java tests write to target/a2ui/, so the two
+                         legs are proved by one build rather than by a committed copy. -->
+                    <execution>
+                        <id>frontend tests</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>test</phase>
+                        <configuration>
+                            <arguments>test</arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!--
+            The native `embabel-smith-runtime-a2ui` binary, on the same opt-in the runtime uses: the
+            root pom's `native` profile holds the shared defaults (the reachability metadata
+            repository and the no-fallback build arg), and a module declares the three
+            executions that make an image. Without this section the module is untouched by
+            -Pnative.
+
+            The runtime needs no re-declared dependency here: the coding addon the runtime's
+            own profile pulls back at runtime scope is provided in that module and does not
+            reach this one on any classpath, so this image — like this module's JVM boot —
+            resolves no coding tool groups. What the image inherits rather than re-declares
+            is the runtime jar's own native-image metadata: reflection entries the runtime's
+            binary needed travel with the jar, so this module adds an entry only for a gap
+            its own build reports.
+        -->
+        <profile>
+            <id>native</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.springframework.boot</groupId>
+                        <artifactId>spring-boot-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>process-aot</id>
+                                <goals>
+                                    <goal>process-aot</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <!-- process-aot writes its generated classes and reachability metadata to
+                         target/spring-aot/main and cleans that directory first, so the two trees are
+                         folded into target/classes here — the one place native-image already has on
+                         its classpath. Pointing process-aot's own output at target/classes deletes
+                         the module's compiled classes instead. -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-resources-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>fold-aot-output</id>
+                                <phase>prepare-package</phase>
+                                <goals>
+                                    <goal>copy-resources</goal>
+                                </goals>
+                                <configuration>
+                                    <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+                                    <resources>
+                                        <resource>
+                                            <directory>${project.build.directory}/spring-aot/main/classes</directory>
+                                        </resource>
+                                        <resource>
+                                            <directory>${project.build.directory}/spring-aot/main/resources</directory>
+                                        </resource>
+                                    </resources>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.graalvm.buildtools</groupId>
+                        <artifactId>native-maven-plugin</artifactId>
+                        <configuration>
+                            <imageName>embabel-smith-runtime-a2ui</imageName>
+                            <mainClass>org.iromu.embabel.smith.a2ui.A2uiSurfaceApplication</mainClass>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>build-native</id>
+                                <goals>
+                                    <goal>compile-no-fork</goal>
+                                </goals>
+                                <phase>package</phase>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

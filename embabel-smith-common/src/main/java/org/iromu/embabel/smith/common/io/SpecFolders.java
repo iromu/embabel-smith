@@ -40,7 +40,7 @@ public final class SpecFolders {
 
 	// JDK logging, not SLF4J: this module's compile classpath holds no logging dependency
 	// to borrow it
-	// from, the same reason embabel-smith-skillevaluator's scanners use it. Hosts still
+	// from, the same reason builder-skillevaluator's scanners use it. Hosts still
 	// route it themselves.
 	private static final System.Logger LOG = System.getLogger(SpecFolders.class.getName());
 

@@ -108,7 +108,7 @@ jobs:
         # picocli declares no help option here, so usage exits 2 by design; a crash exits 1, 137 or 139.
         # Proves the binary starts its AOT context with no JVM and no keys, and parses root-level arguments.
         env:
-          EMBABEL_SMITH_BIN: modules/builder/embabel-smith-builder/target/embabel-smith
+          EMBABEL_SMITH_BIN: modules/builder/builder-cli/target/embabel-smith
         run: |
           file "$EMBABEL_SMITH_BIN"
           size=$(du -h "$EMBABEL_SMITH_BIN" | cut -f1)
@@ -138,9 +138,9 @@ jobs:
         # No env var set afterwards reopens it -- that made EMBABEL_SMITH_A2A_ENABLED inert in the studio image.
         env:
           NATIVE_IMAGE_OPTIONS: -J-Xmx14g
-          RUNTIME_BIN: modules/runtime/embabel-smith-runtime-a2a/target/embabel-smith-runtime-a2a
+          RUNTIME_BIN: modules/runtime/runtime-a2a/target/embabel-smith-runtime-a2a
         run: |
-          ./mvnw -B -ntp -Pnative -DskipTests package -pl :embabel-smith-runtime-a2a -am
+          ./mvnw -B -ntp -Pnative -DskipTests package -pl :runtime-a2a -am
           file "$RUNTIME_BIN"
           {
             echo "- Runtime binary: \`$RUNTIME_BIN\` ($(du -h "$RUNTIME_BIN" | cut -f1))"
@@ -207,8 +207,8 @@ jobs:
           name: embabel-smith-linux-${{ env.GRAAL_ARCH }}
           # Two paths: upload-artifact strips their common ancestor, so the root holds specs/ beside embabel-smith.
           path: |
-            modules/builder/embabel-smith-builder/target/embabel-smith
-            modules/builder/embabel-smith-builder/target/specs
+            modules/builder/builder-cli/target/embabel-smith
+            modules/builder/builder-cli/target/specs
           description: Keep `specs/` beside `embabel-smith` when unpacking -- a pack flow reads that folder, not the binary.
           compression-level: 0
           retention-days: 7

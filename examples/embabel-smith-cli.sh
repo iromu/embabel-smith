@@ -3,7 +3,7 @@
 set -euo pipefail
 
 EMBABEL_SMITH_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BUILDER_MODULE="modules/builder/embabel-smith-builder"
+BUILDER_MODULE="modules/builder/builder-cli"
 BUILDER_MAIN="org.iromu.embabel.smith.builder.EmbabelSmithBuilderApplication"
 
 # The endpoint the builder talks to. These live in ~/.config/env/llm.env on this machine and
@@ -45,7 +45,7 @@ embabel_smith_classpath() {
     cat "$EMBABEL_SMITH_CP"
     return
   fi
-  # `install`, not `compile`: the builder depends on its sibling embabel-smith-skillevaluator,
+  # `install`, not `compile`: the builder depends on its sibling builder-skillevaluator,
   # and dependency:build-classpath below resolves siblings from the local repository, not from
   # the reactor. Compiling alone leaves that artifact uninstalled, so the resolution step fails
   # offline with "Cannot access embabel-snapshots ... has not been downloaded from it before".
