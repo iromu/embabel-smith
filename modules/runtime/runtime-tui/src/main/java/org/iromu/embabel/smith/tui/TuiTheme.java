@@ -5,7 +5,7 @@
 
 package org.iromu.embabel.smith.tui;
 
-import org.iromu.embabel.smith.common.theme.SmithPalette;
+import org.iromu.embabel.smith.runtime.theme.SmithPalette;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

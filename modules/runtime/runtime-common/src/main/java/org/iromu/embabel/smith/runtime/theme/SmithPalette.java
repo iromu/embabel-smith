@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.common.theme;
+package org.iromu.embabel.smith.runtime.theme;
 
 /**
  * The deep-space default palette both terminal surfaces ship with, mirroring the studio
