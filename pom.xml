@@ -73,7 +73,6 @@
     </properties>
 
     <modules>
-        <module>embabel-smith-common</module>
         <module>modules</module>
     </modules>
 
@@ -309,11 +308,6 @@
             <!-- Embabel Smith internal modules. -->
             <dependency>
                 <groupId>org.iromu.embabel.smith</groupId>
-                <artifactId>embabel-smith-common</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.iromu.embabel.smith</groupId>
                 <artifactId>spec-format</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -373,7 +367,7 @@
                 <version>${project.version}</version>
             </dependency>
 
-            <!-- Jackson (used by embabel-smith-common for agent-spec YAML I/O and by the runtime for trace JSONL). -->
+            <!-- Jackson (used by spec-format for agent-spec YAML I/O and by the runtime for trace JSONL). -->
             <dependency>
                 <groupId>com.fasterxml.jackson.core</groupId>
                 <artifactId>jackson-databind</artifactId>

@@ -23,10 +23,10 @@ case "$target" in
 esac
 [ -d "$target" ] || { echo "Not a directory: $target" >&2; exit 2; }
 
-CLASSES="$PWD/../../../embabel-smith-common/target/classes"
+CLASSES="$PWD/../../../modules/spec-format/target/classes"
 if [ ! -d "$CLASSES" ]; then
-  echo "embabel-smith-common is not compiled — no $CLASSES." >&2
-  echo "Run: make -C ../../.. compile   (or ./mvnw -q -pl embabel-smith-common -am compile -o)" >&2
+  echo "spec-format is not compiled — no $CLASSES." >&2
+  echo "Run: make -C ../../.. compile   (or ./mvnw -q -pl modules/spec-format -am compile -o)" >&2
   exit 2
 fi
 
@@ -35,9 +35,9 @@ trap 'rm -f "$CP_FILE"' EXIT
 
 # The validator reads YAML, so its own dependencies are needed alongside its classes. Resolved
 # offline against the local repository; a fresh machine without them needs one online resolve.
-if ! (cd "$PWD/../../.." && ./mvnw -q -o -pl embabel-smith-common dependency:build-classpath \
+if ! (cd "$PWD/../../.." && ./mvnw -q -o -pl modules/spec-format dependency:build-classpath \
       -Dmdep.outputFile="$CP_FILE" -DincludeScope=runtime) 2>/dev/null; then
-  echo "Could not resolve the embabel-smith-common classpath offline." >&2
+  echo "Could not resolve the spec-format classpath offline." >&2
   exit 2
 fi
 

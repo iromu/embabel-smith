@@ -47,7 +47,7 @@
              LoopPublishPolicy. Test scope keeps it off this POC's runtime classpath, so the launcher
              stays a plain application rather than a web one. The exclusions still apply, keeping the
              studio's web and database surface off even the test classpath: GateChain needs only
-             embabel-smith-common and the builder, and spring-boot-starter-web, the JPA starter, the Postgres
+             spec-format and the builder, and spring-boot-starter-web, the JPA starter, the Postgres
              driver and spring-boot-docker-compose would otherwise pull Hibernate and compose
              auto-configuration in for a gate that uses none of it. -->
         <dependency>

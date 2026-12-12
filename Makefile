@@ -57,8 +57,8 @@ coverage: ## Measure per-module coverage (POCs: POC=1; reports under target/site
 
 # PIT re-runs every test against mutated bytecode — far too slow to sit in `make test`. The
 # version and the JUnit 5 platform support come from the root pom's pluginManagement.
-mutation: ## Mutation analysis (PIT) of the logic-dense core modules (runtime-common, builder-specsource)
-	$(MVN) -pl embabel-smith-common,modules/builder/builder-specsource test-compile org.pitest:pitest-maven:mutationCoverage
+mutation: ## Mutation analysis (PIT) of the logic-dense core modules (spec-format, model-endpoints, builder-specsource)
+	$(MVN) -pl modules/spec-format,modules/model-endpoints,modules/builder/builder-specsource test-compile org.pitest:pitest-maven:mutationCoverage
 
 # The gate fires on High-priority findings only (failThreshold in the root pom); the
 # product's Medium findings are measured, not gated. compile comes first on purpose: a

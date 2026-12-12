@@ -6,22 +6,25 @@ updates:
   - package-ecosystem: maven
     directories:
       - "/"
-      - "/embabel-smith-common"
       - "/modules"
       - "/modules/builder"
       - "/modules/builder/builder-cli"
       - "/modules/builder/builder-skillevaluator"
       - "/modules/builder/builder-skill-scripts"
       - "/modules/builder/builder-specsource"
+      - "/modules/model-endpoints"
       - "/modules/runtime"
       - "/modules/runtime/runtime-a2a"
       - "/modules/runtime/runtime-a2ui"
       - "/modules/runtime/runtime-cli"
       - "/modules/runtime/runtime-common"
       - "/modules/runtime/runtime-tui"
+      - "/modules/spec-format"
       - "/modules/studio"
+      - "/modules/testsupport"
       - "/modules/tools"
       - "/modules/tools/tools-coding"
+      - "/modules/trace"
     schedule:
       interval: weekly
     groups:
