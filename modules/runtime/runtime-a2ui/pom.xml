@@ -17,9 +17,10 @@
         The A2UI surface over the runtime engine: it runs runtime-common in-process and
         serves one browser surface that renders a run of any installed pack, composed by a
         deterministic emitter from the run's trace record and the pack's presentation
-        declaration. The emitter is a pure function whose only Java dependency is embabel-smith-common;
-        the module adds the servlet host, the page and the controller that map a person's action
-        to a new run. The runtime stays surfaceless — every browser-facing endpoint lives here.
+        declaration. The emitter is a pure function whose Java dependencies are the trace
+        record and the pack format; the module adds the servlet host, the page and the
+        controller that map a person's action to a new run. The runtime stays surfaceless —
+        every browser-facing endpoint lives here.
     </description>
     <properties>
         <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
@@ -35,16 +36,21 @@
     </properties>
 
     <dependencies>
-        <!-- The emitter's only Java dependency: TraceRecord and the pack format records. The
-             emitter stays pure — it composes wire messages from the run's recorded data and the
-             declaration, and reaches for nothing else. -->
+        <!-- The emitter's input: the run's TraceRecord. The emitter stays pure — it composes
+             wire messages from the run's recorded data and the declaration, and reaches for
+             nothing else. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>embabel-smith-common</artifactId>
+            <artifactId>trace</artifactId>
         </dependency>
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
             <artifactId>spec-format</artifactId>
+        </dependency>
+        <!-- The shared theme palette the surface's theme draws from. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>embabel-smith-common</artifactId>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>

@@ -2681,7 +2681,7 @@
           "name": "runBackedA2ARequestHandler",
           "parameterTypes": [
             "org.iromu.embabel.smith.runtime.AgentSpecRunService",
-            "org.iromu.embabel.smith.common.trace.TraceStore",
+            "org.iromu.embabel.smith.trace.TraceStore",
             "java.lang.String",
             "java.lang.String"
           ]
@@ -2761,7 +2761,7 @@
           "name": "<init>",
           "parameterTypes": [
             "org.iromu.embabel.smith.specsource.SpecSource",
-            "org.iromu.embabel.smith.common.trace.TraceStore",
+            "org.iromu.embabel.smith.trace.TraceStore",
             "org.iromu.embabel.smith.builder.eval.PromptRewriter",
             "org.iromu.embabel.smith.builder.eval.InvokerFactory",
             "java.util.List",
@@ -3071,8 +3071,8 @@
           "parameterTypes": [
             "java.lang.String",
             "java.time.Instant",
-            "org.iromu.embabel.smith.common.trace.TraceRecord$SourceRef",
-            "org.iromu.embabel.smith.common.trace.TraceRecord$PackRef",
+            "org.iromu.embabel.smith.trace.TraceRecord$SourceRef",
+            "org.iromu.embabel.smith.trace.TraceRecord$PackRef",
             "java.lang.String",
             "java.lang.String",
             "java.lang.String",
@@ -3132,7 +3132,7 @@
           "parameterTypes": []
         }
       ],
-      "type": "org.iromu.embabel.smith.common.trace.TraceRecord"
+      "type": "org.iromu.embabel.smith.trace.TraceRecord"
     },
     {
       "methods": [
@@ -3152,7 +3152,7 @@
           "parameterTypes": []
         }
       ],
-      "type": "org.iromu.embabel.smith.common.trace.TraceRecord$PackRef"
+      "type": "org.iromu.embabel.smith.trace.TraceRecord$PackRef"
     },
     {
       "methods": [
@@ -3177,7 +3177,7 @@
           "parameterTypes": []
         }
       ],
-      "type": "org.iromu.embabel.smith.common.trace.TraceRecord$SourceRef"
+      "type": "org.iromu.embabel.smith.trace.TraceRecord$SourceRef"
     },
     {
       "methods": [
@@ -3207,13 +3207,13 @@
           "parameterTypes": []
         }
       ],
-      "type": "org.iromu.embabel.smith.common.trace.TraceRecord$StepRecord"
+      "type": "org.iromu.embabel.smith.trace.TraceRecord$StepRecord"
     },
     {
-      "type": "org.iromu.embabel.smith.common.trace.TraceRecord$StepRecord[]"
+      "type": "org.iromu.embabel.smith.trace.TraceRecord$StepRecord[]"
     },
     {
-      "type": "org.iromu.embabel.smith.common.trace.TraceStore"
+      "type": "org.iromu.embabel.smith.trace.TraceStore"
     },
     {
       "type": "org.iromu.embabel.smith.runtime.AgentSpecRunService"

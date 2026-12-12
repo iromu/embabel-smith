@@ -7,9 +7,9 @@ package org.iromu.embabel.smith.studio.storage;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
-import org.iromu.embabel.smith.common.trace.TraceStore;
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
+import org.iromu.embabel.smith.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

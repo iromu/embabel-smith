@@ -28,11 +28,11 @@ import org.iromu.embabel.smith.builder.publish.Publisher;
 import org.iromu.embabel.smith.common.io.AgentSpecReader;
 import org.iromu.embabel.smith.common.io.Yaml;
 import org.iromu.embabel.smith.common.model.AgentSpec;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
-import org.iromu.embabel.smith.common.trace.TraceStore;
 import org.iromu.embabel.smith.specsource.ResolvedSpec;
 import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
 import org.iromu.embabel.smith.specsource.SpecSource;
+import org.iromu.embabel.smith.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceStore;
 
 /**
  * One pass over a spec source: detect the specs that are failing or drifting, refine the

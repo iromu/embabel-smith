@@ -14,8 +14,6 @@ import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.Budget;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
 import org.iromu.embabel.smith.common.model.Presentation;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
-import org.iromu.embabel.smith.common.trace.TraceStore;
 import org.iromu.embabel.smith.runtime.core.GoalNotFoundException;
 import org.iromu.embabel.smith.runtime.core.IngestedSource;
 import org.iromu.embabel.smith.runtime.core.LifecycleBlockedException;
@@ -28,6 +26,8 @@ import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
 import org.iromu.embabel.smith.runtime.trace.TraceRecorder;
 import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
 import org.iromu.embabel.smith.specsource.SpecSource;
+import org.iromu.embabel.smith.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

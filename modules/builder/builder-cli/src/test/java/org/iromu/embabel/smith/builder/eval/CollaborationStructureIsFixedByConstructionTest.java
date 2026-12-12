@@ -28,7 +28,7 @@ import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.common.model.AgentSpecManifest;
 import org.iromu.embabel.smith.common.model.AgentsPack;
 import org.iromu.embabel.smith.common.model.GoalStepSpec;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceRecord;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

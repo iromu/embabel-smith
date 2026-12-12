@@ -16,8 +16,8 @@
         POC 28: does a generic renderer present an arbitrary pack? The claim under test is that a
         deterministic emitter turns a TraceRecord plus a pack's presentation declaration into A2UI
         wire messages that the unmodified official renderer (0.17.0) presents without any
-        per-pack interface code. The emitter itself stays pure — its only Java dependency is
-        embabel-smith-common — but the module also hosts a Spring Boot web surface that serves an
+        per-pack interface code. The emitter itself stays pure — its Java dependencies are the
+        trace record and the pack format — but the module also hosts a Spring Boot web surface that serves an
         interactive showcase of the whole Basic Catalog, turns a submitted action into the follow-up
         run it starts, and exposes the platform's own introspection endpoints via the embabel-agent
         webmvc starter. The frontend dependencies live under frontend/, verified by jsdom tests run
@@ -31,11 +31,11 @@
     </properties>
 
     <dependencies>
-        <!-- The emitter's only Java dependency: TraceRecord and the pack format records. The
-             POC's whole point is that the emitter needs the run's recorded data and nothing else. -->
+        <!-- The emitter's input: the run's TraceRecord. The POC's whole point is that the
+             emitter needs the run's recorded data and nothing else. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>embabel-smith-common</artifactId>
+            <artifactId>trace</artifactId>
         </dependency>
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>

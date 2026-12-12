@@ -11,8 +11,8 @@ import java.util.List;
 
 import org.iromu.embabel.smith.builder.improve.TraceWindowReader;
 import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
 import org.iromu.embabel.smith.studio.storage.StorageContext;
+import org.iromu.embabel.smith.trace.TraceRecord;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;

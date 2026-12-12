@@ -7,8 +7,8 @@ package org.iromu.embabel.smith.builder.improve;
 
 import java.util.List;
 
-import org.iromu.embabel.smith.common.trace.TraceRecord;
-import org.iromu.embabel.smith.common.trace.TraceStore;
+import org.iromu.embabel.smith.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceStore;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

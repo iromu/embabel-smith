@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceRecord;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 

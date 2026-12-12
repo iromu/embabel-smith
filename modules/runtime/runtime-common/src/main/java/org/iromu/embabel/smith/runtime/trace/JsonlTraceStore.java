@@ -16,8 +16,8 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
-import org.iromu.embabel.smith.common.trace.TraceRecord;
-import org.iromu.embabel.smith.common.trace.TraceStore;
+import org.iromu.embabel.smith.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceStore;
 
 // No locking beyond SYNC appends: v1 is single-process per host; readers skip corrupt lines with a warning.
 public class JsonlTraceStore implements TraceStore {

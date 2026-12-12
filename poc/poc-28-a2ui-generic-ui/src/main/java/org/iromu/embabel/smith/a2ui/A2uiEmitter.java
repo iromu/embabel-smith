@@ -14,7 +14,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceRecord;
 
 /**
  * The emitter: a pure function of the trace record, the presentation declaration and the

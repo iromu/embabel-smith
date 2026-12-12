@@ -15,7 +15,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceRecord;
 
 public class TraceRecordJson {
 

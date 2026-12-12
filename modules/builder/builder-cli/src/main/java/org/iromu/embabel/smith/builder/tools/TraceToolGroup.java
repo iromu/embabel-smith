@@ -12,8 +12,8 @@ import com.embabel.agent.api.tool.Tool;
 import com.embabel.agent.core.ToolGroup;
 import org.iromu.embabel.smith.builder.improve.Detector;
 import org.iromu.embabel.smith.builder.improve.TraceWindowReader;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
-import org.iromu.embabel.smith.common.trace.TraceStore;
+import org.iromu.embabel.smith.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceStore;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

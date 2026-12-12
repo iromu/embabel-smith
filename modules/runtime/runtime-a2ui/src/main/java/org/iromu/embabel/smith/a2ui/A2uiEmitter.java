@@ -23,7 +23,7 @@ import com.hubspot.jinjava.interpret.JinjavaInterpreter;
 import com.hubspot.jinjava.lib.filter.Filter;
 import com.hubspot.jinjava.loader.ClasspathResourceLocator;
 import org.iromu.embabel.smith.common.model.Presentation;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceRecord;
 
 // Pure: no model call; pack data enters only through the data model, never the component graph.
 public final class A2uiEmitter {

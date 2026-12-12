@@ -13,8 +13,8 @@ import com.embabel.agent.api.tool.Tool;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.ToolGroup;
 import com.embabel.agent.core.ToolGroupDescription;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
-import org.iromu.embabel.smith.common.trace.TraceStore;
+import org.iromu.embabel.smith.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceStore;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 

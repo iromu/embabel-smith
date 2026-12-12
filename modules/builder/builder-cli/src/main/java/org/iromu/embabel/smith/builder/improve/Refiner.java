@@ -15,7 +15,7 @@ import org.iromu.embabel.smith.builder.publish.PackVersion;
 import org.iromu.embabel.smith.common.model.ActionStepSpec;
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.common.model.AgentSpecManifest;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceRecord;
 
 /**
  * Builds a candidate pack by rewriting the prompts of the steps implicated in the

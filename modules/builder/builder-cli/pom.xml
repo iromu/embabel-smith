@@ -36,9 +36,11 @@
     </properties>
 
     <dependencies>
+        <!-- The trace SPI the improvement loop reads and the trace tool group serves: the
+             builder's improve/ package judges runs from their TraceRecords. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>embabel-smith-common</artifactId>
+            <artifactId>trace</artifactId>
         </dependency>
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>

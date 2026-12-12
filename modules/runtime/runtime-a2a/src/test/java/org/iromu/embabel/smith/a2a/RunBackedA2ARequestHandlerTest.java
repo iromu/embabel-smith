@@ -29,11 +29,11 @@ import io.a2a.spec.TaskNotFoundError;
 import io.a2a.spec.TaskQueryParams;
 import io.a2a.spec.TaskState;
 import io.a2a.spec.TextPart;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService.RunResult;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
+import org.iromu.embabel.smith.trace.TraceRecord;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

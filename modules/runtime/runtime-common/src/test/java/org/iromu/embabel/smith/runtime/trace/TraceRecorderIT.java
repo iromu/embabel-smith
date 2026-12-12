@@ -8,13 +8,13 @@ package org.iromu.embabel.smith.runtime.trace;
 import java.nio.file.Path;
 
 import com.embabel.agent.core.AgentPlatform;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
 import org.iromu.embabel.smith.runtime.TestPacks;
 import org.iromu.embabel.smith.runtime.core.IngestedSource;
 import org.iromu.embabel.smith.runtime.core.RunOutcome;
 import org.iromu.embabel.smith.runtime.core.RuntimeCore;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
+import org.iromu.embabel.smith.trace.TraceRecord;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

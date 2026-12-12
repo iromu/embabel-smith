@@ -21,8 +21,8 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.hubspot.jinjava.Jinjava;
 import org.iromu.embabel.smith.common.model.Presentation;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
 import org.iromu.embabel.smith.common.validation.AgentSpecValidator;
+import org.iromu.embabel.smith.trace.TraceRecord;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 

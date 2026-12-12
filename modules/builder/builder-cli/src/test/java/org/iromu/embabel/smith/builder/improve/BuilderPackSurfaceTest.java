@@ -18,9 +18,9 @@ import org.iromu.embabel.smith.builder.eval.InvokerFactory;
 import org.iromu.embabel.smith.builder.publish.PublishResult;
 import org.iromu.embabel.smith.common.io.AgentSpecWriter;
 import org.iromu.embabel.smith.common.model.AgentSpec;
-import org.iromu.embabel.smith.common.trace.TraceStore;
 import org.iromu.embabel.smith.specsource.FolderSpecSource;
 import org.iromu.embabel.smith.specsource.SpecSource;
+import org.iromu.embabel.smith.trace.TraceStore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

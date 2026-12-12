@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.common.trace;
+package org.iromu.embabel.smith.trace;
 
 import java.time.Instant;
 import java.util.List;

@@ -7,8 +7,8 @@ package org.iromu.embabel.smith.studio.store;
 
 import java.util.List;
 
-import org.iromu.embabel.smith.common.trace.TraceRecord;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.trace.TraceRecord;
 
 public record SimulateResponse(boolean success, String output, String error, String errorCode, List<Step> steps) {
 

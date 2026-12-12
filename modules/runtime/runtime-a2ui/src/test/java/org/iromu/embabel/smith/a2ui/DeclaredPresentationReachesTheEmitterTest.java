@@ -12,8 +12,8 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.common.model.Presentation;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.trace.TraceRecord;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;

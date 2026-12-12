@@ -16,7 +16,7 @@ package org.iromu.embabel.smith.studio.trace;
  */
 public record StepInfo(String name, String status, long durationMs, String outputExcerpt) {
 
-	public static StepInfo of(org.iromu.embabel.smith.common.trace.TraceRecord.StepRecord step) {
+	public static StepInfo of(org.iromu.embabel.smith.trace.TraceRecord.StepRecord step) {
 		return new StepInfo(step.name(), step.status(), step.durationMs(), step.outputExcerpt());
 	}
 }

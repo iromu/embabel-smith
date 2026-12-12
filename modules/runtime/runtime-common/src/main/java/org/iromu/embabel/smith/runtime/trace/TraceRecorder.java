@@ -18,13 +18,13 @@ import com.embabel.agent.core.AgentProcessStatusCode;
 import com.embabel.agent.spec.model.BackgroundMessage;
 import org.iromu.embabel.smith.common.model.ActionStepSpec;
 import org.iromu.embabel.smith.common.model.AgentSpec;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
-import org.iromu.embabel.smith.common.trace.TraceStore;
 import org.iromu.embabel.smith.runtime.core.IngestedSource;
 import org.iromu.embabel.smith.runtime.core.RunOutcome;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.specsource.ResolvedSpec;
 import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
+import org.iromu.embabel.smith.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceStore;
 
 // The blackboard binds step outputs under their decapitalized short name, which is the key the excerpts read.
 public class TraceRecorder {

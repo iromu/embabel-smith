@@ -7,7 +7,7 @@ package org.iromu.embabel.smith.studio.trace;
 
 import java.util.List;
 
-import org.iromu.embabel.smith.common.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceRecord;
 
 public record TraceInfo(String runId, String timestamp, String sourceUri, String sourceRef, String resolvedAt,
 		String pack, String goal, String input, String planner, String trustTier, List<StepInfo> steps, boolean success,

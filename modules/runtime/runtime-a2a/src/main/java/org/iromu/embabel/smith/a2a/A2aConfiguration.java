@@ -10,10 +10,10 @@ import java.util.Locale;
 
 import com.embabel.agent.a2a.server.AgentCardHandler;
 import com.embabel.agent.core.AgentPlatform;
-import org.iromu.embabel.smith.common.trace.TraceStore;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
+import org.iromu.embabel.smith.trace.TraceStore;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;

@@ -1232,7 +1232,7 @@
       "allDeclaredConstructors": true
     },
     {
-      "type": "org.iromu.embabel.smith.common.trace.TraceRecord$StepRecord[]",
+      "type": "org.iromu.embabel.smith.trace.TraceRecord$StepRecord[]",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
       "allDeclaredConstructors": true
@@ -6487,7 +6487,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.common.trace.TraceRecord$SourceRef",
+      "type": "org.iromu.embabel.smith.trace.TraceRecord$SourceRef",
       "methods": [
         {
           "name": "<init>",
@@ -6540,7 +6540,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.common.trace.TraceRecord$StepRecord",
+      "type": "org.iromu.embabel.smith.trace.TraceRecord$StepRecord",
       "methods": [
         {
           "name": "<init>",
@@ -6570,7 +6570,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.common.trace.TraceRecord$PackRef",
+      "type": "org.iromu.embabel.smith.trace.TraceRecord$PackRef",
       "methods": [
         {
           "name": "<init>",
@@ -6590,15 +6590,15 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.common.trace.TraceRecord",
+      "type": "org.iromu.embabel.smith.trace.TraceRecord",
       "methods": [
         {
           "name": "<init>",
           "parameterTypes": [
             "java.lang.String",
             "java.time.Instant",
-            "org.iromu.embabel.smith.common.trace.TraceRecord$SourceRef",
-            "org.iromu.embabel.smith.common.trace.TraceRecord$PackRef",
+            "org.iromu.embabel.smith.trace.TraceRecord$SourceRef",
+            "org.iromu.embabel.smith.trace.TraceRecord$PackRef",
             "java.lang.String",
             "java.lang.String",
             "java.lang.String",

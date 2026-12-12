@@ -11,7 +11,7 @@ import java.util.List;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.lifecycle.SpecContentHash;
 import org.iromu.embabel.smith.common.model.AgentSpec;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceRecord;
 
 public final class Detector {
 

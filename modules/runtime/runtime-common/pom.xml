@@ -32,9 +32,11 @@
     </properties>
 
     <dependencies>
+        <!-- The trace SPI the engine appends to: AgentSpecRunService records every run and
+             the JSONL store writes the records through TraceStore. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>embabel-smith-common</artifactId>
+            <artifactId>trace</artifactId>
         </dependency>
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>

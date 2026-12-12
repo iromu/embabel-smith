@@ -78,11 +78,12 @@
             <groupId>org.iromu.embabel.smith.builder</groupId>
             <artifactId>builder-cli</artifactId>
         </dependency>
-        <!-- AgentSpec, the candidate the gate judges. -->
+        <!-- The trace records the labelled corpus is read as. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>embabel-smith-common</artifactId>
+            <artifactId>trace</artifactId>
         </dependency>
+        <!-- AgentSpec, the candidate the gate judges. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
             <artifactId>spec-format</artifactId>

@@ -5,7 +5,7 @@
 
 package org.iromu.embabel.smith.runtime.trace;
 
-import org.iromu.embabel.smith.common.trace.TraceStore;
+import org.iromu.embabel.smith.trace.TraceStore;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 

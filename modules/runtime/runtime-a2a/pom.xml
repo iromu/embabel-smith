@@ -36,18 +36,17 @@
     <dependencies>
         <!-- The engine this surface runs in-process: the module ingests agent specs, runs the
              multi-pack plans through the trust gate and drives AgentSpecRunService directly, so
-             it needs no second service. The runtime brings embabel-smith-common, builder-specsource,
-             the skill engine and the model starters with it. -->
+             it needs no second service. The runtime brings builder-specsource, the skill engine
+             and the model starters with it. -->
         <dependency>
             <groupId>org.iromu.embabel.smith.runtime</groupId>
             <artifactId>runtime-common</artifactId>
         </dependency>
         <!-- Named rather than left to arrive through the runtime: the trace records the served
-             runs append and the pack records the agent card is built from live here, so this
-             module reads them in its own right. -->
+             runs append live here, so this module reads them in its own right. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>embabel-smith-common</artifactId>
+            <artifactId>trace</artifactId>
         </dependency>
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>

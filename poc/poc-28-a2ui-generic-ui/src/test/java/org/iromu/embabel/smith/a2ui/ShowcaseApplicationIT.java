@@ -11,9 +11,9 @@ import java.util.List;
 
 import com.embabel.agent.core.AgentPlatform;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
+import org.iromu.embabel.smith.trace.TraceRecord;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
