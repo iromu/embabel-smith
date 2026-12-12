@@ -5,7 +5,7 @@
 
 package org.iromu.embabel.smith.studio.run;
 
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 

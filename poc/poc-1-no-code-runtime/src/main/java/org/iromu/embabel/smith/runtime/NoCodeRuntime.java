@@ -8,7 +8,7 @@ package org.iromu.embabel.smith.runtime;
 import java.nio.file.Path;
 
 import com.embabel.agent.core.AgentPlatform;
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;

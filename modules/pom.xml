@@ -27,6 +27,9 @@
         <!-- The shared run-trace contract: one record shape the runtime writes and the
              studio and builder read. -->
         <module>trace</module>
+        <!-- The env-driven model endpoint every surface detects and the Gemini profiles
+             ride with. -->
+        <module>model-endpoints</module>
         <!-- The agent builder and its supporting modules (builder-specsource, builder-skillevaluator, builder-skill-scripts). -->
         <module>builder</module>
         <!-- The tool addons, themselves an aggregator of one submodule per capability family. -->

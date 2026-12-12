@@ -9,7 +9,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.trace.TraceRecord;

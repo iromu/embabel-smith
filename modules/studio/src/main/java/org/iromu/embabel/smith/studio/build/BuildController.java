@@ -12,7 +12,7 @@ import org.iromu.embabel.smith.builder.BuildResult;
 import org.iromu.embabel.smith.builder.core.BuildTarget;
 import org.iromu.embabel.smith.builder.core.GenerationTechnique;
 import org.iromu.embabel.smith.builder.publish.PublishTarget;
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

@@ -16,7 +16,7 @@ import org.iromu.embabel.smith.builder.improve.LoopPushDisabledException;
 import org.iromu.embabel.smith.builder.improve.PendingCandidate;
 import org.iromu.embabel.smith.builder.publish.PublishResult;
 import org.iromu.embabel.smith.builder.publish.Publisher;
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 
 import org.springframework.stereotype.Service;
 

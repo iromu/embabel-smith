@@ -322,6 +322,11 @@
                 <artifactId>trace</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>org.iromu.embabel.smith</groupId>
+                <artifactId>model-endpoints</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- Production modules. -->
             <dependency>
                 <groupId>org.iromu.embabel.smith.builder</groupId>

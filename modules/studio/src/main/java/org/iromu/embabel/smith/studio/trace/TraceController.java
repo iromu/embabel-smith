@@ -10,7 +10,7 @@ import java.util.Collections;
 import java.util.List;
 
 import org.iromu.embabel.smith.builder.improve.TraceWindowReader;
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.iromu.embabel.smith.studio.storage.StorageContext;
 import org.iromu.embabel.smith.trace.TraceRecord;
 

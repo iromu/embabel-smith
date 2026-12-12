@@ -9,7 +9,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
 import org.iromu.embabel.smith.studio.storage.StorageContext;
 import org.iromu.embabel.smith.studio.storage.StorageSettingsService;

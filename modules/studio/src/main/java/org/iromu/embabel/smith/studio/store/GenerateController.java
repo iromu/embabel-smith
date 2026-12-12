@@ -6,7 +6,7 @@
 package org.iromu.embabel.smith.studio.store;
 
 import org.iromu.embabel.smith.builder.blueprint.BlueprintLoader;
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

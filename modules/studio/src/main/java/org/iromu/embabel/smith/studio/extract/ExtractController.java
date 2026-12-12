@@ -8,7 +8,7 @@ package org.iromu.embabel.smith.studio.extract;
 import java.util.Map;
 
 import org.iromu.embabel.smith.builder.blueprint.BusinessProcessDiscovery;
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

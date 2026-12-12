@@ -11,7 +11,7 @@ import org.iromu.embabel.smith.studio.rest.RestTestFixtures;
 import org.iromu.embabel.smith.studio.source.SourceService;
 
 import org.iromu.embabel.smith.builder.eval.RefinementOutcome;
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import com.embabel.agent.api.common.Ai;
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;

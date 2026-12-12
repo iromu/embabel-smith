@@ -7,11 +7,11 @@ package org.iromu.embabel.smith.unified;
 
 import java.util.List;
 
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
 import org.iromu.embabel.smith.composer.SpecNode;
 import org.iromu.embabel.smith.lifecycle.DriftReport;
 import org.iromu.embabel.smith.lifecycle.LifecycleState;
 import org.iromu.embabel.smith.lifecycle.SpecEvalTask;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.iromu.embabel.smith.unified.dto.CurateRequest;
 import org.iromu.embabel.smith.unified.dto.CurateResponse;
 

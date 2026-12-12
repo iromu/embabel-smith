@@ -9,11 +9,11 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.iromu.embabel.smith.builder.blueprint.BlueprintLoader;
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
 import org.iromu.embabel.smith.common.model.ActionStepSpec;
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.common.model.AgentSpecManifest;
 import org.iromu.embabel.smith.common.model.GoalStepSpec;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

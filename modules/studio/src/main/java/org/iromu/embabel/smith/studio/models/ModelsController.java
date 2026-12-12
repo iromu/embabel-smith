@@ -12,7 +12,7 @@ import com.embabel.common.ai.model.LlmOptions;
 import com.embabel.common.ai.model.ModelMetadata;
 import com.embabel.common.ai.model.ModelProvider;
 import com.embabel.common.ai.model.ModelType;
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;

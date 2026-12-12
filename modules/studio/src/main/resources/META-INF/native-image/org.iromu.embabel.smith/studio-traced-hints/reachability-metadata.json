@@ -2825,7 +2825,7 @@
       "type": "org.iromu.embabel.smith.builder.security.ScanReport"
     },
     {
-      "type": "org.iromu.embabel.smith.common.config.ModelEndpointConfig"
+      "type": "org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig"
     },
     {
       "methods": [
@@ -3517,7 +3517,7 @@
             "org.iromu.embabel.smith.studio.loop.LoopSchedulerState",
             "org.iromu.embabel.smith.builder.publish.Publisher",
             "org.iromu.embabel.smith.builder.improve.LoopPublishPolicy",
-            "org.iromu.embabel.smith.common.config.ModelEndpointConfig"
+            "org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig"
           ]
         }
       ],
@@ -3529,7 +3529,7 @@
           "name": "<init>",
           "parameterTypes": [
             "org.iromu.embabel.smith.studio.rest.BuildController$BuildFn",
-            "org.iromu.embabel.smith.common.config.ModelEndpointConfig"
+            "org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig"
           ]
         },
         {
@@ -3584,7 +3584,7 @@
           "parameterTypes": [
             "org.iromu.embabel.smith.studio.rest.EvalController$EvalFn",
             "org.iromu.embabel.smith.studio.rest.SourceService",
-            "org.iromu.embabel.smith.common.config.ModelEndpointConfig"
+            "org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig"
           ]
         },
         {
@@ -3605,7 +3605,7 @@
           "name": "<init>",
           "parameterTypes": [
             "org.iromu.embabel.smith.studio.rest.ExtractController$ExtractFn",
-            "org.iromu.embabel.smith.common.config.ModelEndpointConfig",
+            "org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig",
             "org.iromu.embabel.smith.builder.blueprint.BusinessProcessDiscovery"
           ]
         },
@@ -3627,7 +3627,7 @@
           "name": "<init>",
           "parameterTypes": [
             "org.iromu.embabel.smith.studio.rest.GenerateController$GenerateFn",
-            "org.iromu.embabel.smith.common.config.ModelEndpointConfig",
+            "org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig",
             "org.iromu.embabel.smith.builder.blueprint.BlueprintLoader"
           ]
         },
@@ -3684,7 +3684,7 @@
           "name": "<init>",
           "parameterTypes": [
             "com.embabel.common.ai.model.ModelProvider",
-            "org.iromu.embabel.smith.common.config.ModelEndpointConfig"
+            "org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig"
           ]
         },
         {
@@ -3739,7 +3739,7 @@
           "name": "<init>",
           "parameterTypes": [
             "org.iromu.embabel.smith.studio.rest.RunController$RunFn",
-            "org.iromu.embabel.smith.common.config.ModelEndpointConfig"
+            "org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig"
           ]
         },
         {
@@ -3777,7 +3777,7 @@
           "name": "<init>",
           "parameterTypes": [
             "org.iromu.embabel.smith.studio.rest.SimulateController$SimulateFn",
-            "org.iromu.embabel.smith.common.config.ModelEndpointConfig"
+            "org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig"
           ]
         },
         {
@@ -3836,7 +3836,7 @@
         {
           "name": "<init>",
           "parameterTypes": [
-            "org.iromu.embabel.smith.common.config.ModelEndpointConfig"
+            "org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig"
           ]
         },
         {

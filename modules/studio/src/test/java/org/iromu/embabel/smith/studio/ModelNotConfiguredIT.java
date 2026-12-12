@@ -5,14 +5,14 @@
 
 package org.iromu.embabel.smith.studio;
 
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.iromu.embabel.smith.studio.build.BuildController;
-import org.iromu.embabel.smith.studio.extract.ExtractController;
-import org.iromu.embabel.smith.studio.run.RunController;
 import org.iromu.embabel.smith.studio.build.BuildRequest;
 import org.iromu.embabel.smith.studio.build.BuildResponse;
+import org.iromu.embabel.smith.studio.extract.ExtractController;
 import org.iromu.embabel.smith.studio.extract.ExtractRequest;
 import org.iromu.embabel.smith.studio.extract.ExtractResponse;
+import org.iromu.embabel.smith.studio.run.RunController;
 import org.iromu.embabel.smith.studio.run.RunRequest;
 import org.iromu.embabel.smith.studio.run.RunResponse;
 import org.junit.jupiter.api.Test;

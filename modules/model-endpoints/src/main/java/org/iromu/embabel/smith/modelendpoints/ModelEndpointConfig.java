@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.common.config;
+package org.iromu.embabel.smith.modelendpoints;
 
 import java.util.ArrayList;
 import java.util.List;

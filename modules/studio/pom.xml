@@ -55,6 +55,11 @@
             <groupId>org.iromu.embabel.smith</groupId>
             <artifactId>trace</artifactId>
         </dependency>
+        <!-- The model endpoint the controllers report and pin runs to. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>model-endpoints</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
             <artifactId>spec-format</artifactId>

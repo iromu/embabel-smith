@@ -25,7 +25,7 @@ import com.embabel.agent.remote.action.RestServer;
 import com.embabel.agent.remote.action.RestServerRegistration;
 import com.embabel.agent.spec.model.BackgroundMessage;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
