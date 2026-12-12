@@ -27,6 +27,10 @@
             <groupId>org.iromu.embabel.smith</groupId>
             <artifactId>embabel-smith-common</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>spec-format</artifactId>
+        </dependency>
         <!-- Light POCs: run (1), NL compile (2), eval/refine (9), trust (10), retrieval (12),
              composer (14), lifecycle (18), security (21). -->
         <dependency>

@@ -37,6 +37,10 @@
             <groupId>org.iromu.embabel.smith</groupId>
             <artifactId>embabel-smith-common</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>spec-format</artifactId>
+        </dependency>
 
         <!-- The product run service: a submitted action executes the topic-brief AgentSpec
              through the real platform instead of a composed record, so the detail surface

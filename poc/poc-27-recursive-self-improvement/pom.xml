@@ -83,6 +83,10 @@
             <groupId>org.iromu.embabel.smith</groupId>
             <artifactId>embabel-smith-common</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>spec-format</artifactId>
+        </dependency>
         <!-- The frozen task JSON is read here rather than through the product's codecs, which do not
              know this format. -->
         <dependency>

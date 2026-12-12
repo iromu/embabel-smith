@@ -23,6 +23,10 @@
             <groupId>org.iromu.embabel.smith</groupId>
             <artifactId>embabel-smith-common</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>spec-format</artifactId>
+        </dependency>
         <!-- Reuse the no-code runtime's type-mapping / step-spec assembly to build the eval target. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
