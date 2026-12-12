@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="p1-title p1-desc">
   <title id="p1-title">Embabel Smith pipeline: natural language in, runnable agent spec out</title>
-  <desc id="p1-desc">Left to right: a natural-language description enters embabel-smith-builder, which generates a spec, validates it before writing, and emits it. The emitted artifact is an agent spec on disk, a YAML directory holding manifest.yml, goal.yml, steps and types. The no-code embabel-smith-runtime-common deploys that spec, plans with GOAP and executes it, producing the exported goal output. Two side notes: the builder can also emit a skill folder or an agents-pack, and publishing writes a pack into a spec source addressed folder: or git:, which is what the runtime ingests.</desc>
+  <desc id="p1-desc">Left to right: a natural-language description enters builder-cli, which generates a spec, validates it before writing, and emits it. The emitted artifact is an agent spec on disk, a YAML directory holding manifest.yml, goal.yml, steps and types. The no-code runtime-common deploys that spec, plans with GOAP and executes it, producing the exported goal output. Two side notes: the builder can also emit a skill folder or an agents-pack, and publishing writes a pack into a spec source addressed folder: or git:, which is what the runtime ingests.</desc>
 
   <style>
     text { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
@@ -87,7 +87,7 @@
   <!-- builder -->
   <rect class="box-builder" x="196" y="96" width="300" height="104" rx="10"/>
   <text class="title" x="212" y="118">builder</text>
-  <text class="mono mono-soft" x="480" y="118" text-anchor="end">embabel-smith-builder</text>
+  <text class="mono mono-soft" x="480" y="118" text-anchor="end">builder-cli</text>
   <rect class="chip" x="212" y="144" width="80" height="32" rx="7"/>
   <text class="chip-label" x="252" y="164" text-anchor="middle">generate</text>
   <path class="flow-amber" d="M292,160 L302,160" marker-end="url(#p1-arA)"/>
@@ -114,7 +114,7 @@
   <!-- runtime -->
   <rect class="box-runtime" x="712" y="96" width="300" height="104" rx="10"/>
   <text class="title" x="728" y="118">runtime</text>
-  <text class="mono mono-soft" x="1000" y="118" text-anchor="end">embabel-smith-runtime-common</text>
+  <text class="mono mono-soft" x="1000" y="118" text-anchor="end">runtime-common</text>
   <rect class="chip" x="728" y="144" width="80" height="32" rx="7"/>
   <text class="chip-label" x="768" y="164" text-anchor="middle">deploy</text>
   <path class="flow-teal" d="M808,160 L818,160" marker-end="url(#p1-arT)"/>

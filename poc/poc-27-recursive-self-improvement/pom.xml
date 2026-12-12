@@ -52,7 +52,7 @@
              auto-configuration in for a gate that uses none of it. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>embabel-smith-studio</artifactId>
+            <artifactId>studio</artifactId>
             <scope>test</scope>
             <exclusions>
                 <exclusion>
@@ -75,8 +75,8 @@
         </dependency>
         <!-- EvalTask and InvokerFactory, the two types the gate is constructed over. -->
         <dependency>
-            <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>embabel-smith-builder</artifactId>
+            <groupId>org.iromu.embabel.smith.builder</groupId>
+            <artifactId>builder-cli</artifactId>
         </dependency>
         <!-- AgentSpec, the candidate the gate judges. -->
         <dependency>

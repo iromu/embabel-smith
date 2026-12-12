@@ -5,8 +5,8 @@ description, publish it into a spec source, ingest that source with zero compila
 plan to an exported goal, and operate the trace-driven loop that improves the pack — with a browser UI,
 an A2UI surface, two terminal surfaces and an A2A endpoint as the surfaces over all of it.
 
-`modules/` is an aggregator POM (`embabel-smith-modules`) with two nested aggregators — `builder/`
-for the builder and its supporting modules, `runtime/` for the engine and its served surfaces — so it
+`modules/` is an aggregator POM (`modules`) with three nested aggregators — `builder/`
+for the builder and its supporting modules, `runtime/` for the engine and its served surfaces, and `tools/` for the tool addons — so it
 builds as one reactor and carries the one rule that holds the product apart from the POCs. The agent-spec format itself is not here: it is
 [`../embabel-smith-common`](../embabel-smith-common), the framework-free data model and validator that both the
 producer and the consumer depend on.
