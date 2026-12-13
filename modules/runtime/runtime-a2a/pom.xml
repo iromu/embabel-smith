@@ -22,15 +22,6 @@
         starters that put it on a servlet host.
     </description>
 
-    <properties>
-        <!-- The GraalJS line the shared skill-script engine arrives on transitively through the
-             runtime, restated so this image's classpath names the engine line it ships — the
-             same line the root manages. The reason is the one the builder names in its own pom:
-             native-image fails when the classpath Truffle and the distribution's SVM Truffle
-             feature disagree, and this module ships a native binary. -->
-        <graalvm.polyglot.version>25.6.5.1</graalvm.polyglot.version>
-    </properties>
-
     <dependencies>
         <!-- The engine this surface runs in-process: the module ingests agent specs, runs the
              multi-pack plans through the trust gate and drives AgentSpecRunService directly, so
@@ -96,23 +87,6 @@
             <groupId>com.embabel.agent</groupId>
             <artifactId>embabel-agent-starter-webmvc</artifactId>
         </dependency>
-        <!-- The interpreter the shared engine runs on, pinned for this module's classpath rather
-             than left to arrive through the runtime: the root manages these artifacts at the
-             version poc-26 measured, which would silently replace the shared module's pin here —
-             and the mismatch is fatal to the native build, not merely to a version check. Same
-             pair the runtime, the builder and the A2UI surface carry, for the same reason. -->
-        <dependency>
-            <groupId>org.graalvm.polyglot</groupId>
-            <artifactId>polyglot</artifactId>
-            <version>${graalvm.polyglot.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.graalvm.polyglot</groupId>
-            <artifactId>js</artifactId>
-            <version>${graalvm.polyglot.version}</version>
-            <type>pom</type>
-        </dependency>
-
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

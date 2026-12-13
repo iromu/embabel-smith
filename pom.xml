@@ -37,8 +37,12 @@
         <jinjava.version>2.8.5</jinjava.version>
         <!-- Pre-1.0 API: bump only after re-verifying the TUI surface. -->
         <tamboui.version>0.7.0</tamboui.version>
-        <!-- GraalJS embedded engine (POC 26). The "js" artifact is a POM that pulls the
-             js-language + regex + truffle runtime; works on a plain JDK (interpreter-only). -->
+        <!-- The GraalJS line the shipped modules run on, managed below for the whole reactor;
+             the poc/ reactor pins the line its frozen evidence measured in its own
+             dependencyManagement. Bump together with the native-image distribution: classpath
+             Truffle and the distribution's SVM Truffle feature must agree or native-image dies
+             inside TruffleBaseFeature. The "js" artifact is a POM that pulls js-language,
+             regex and the truffle runtime; interpreter-only on a plain JDK. -->
         <graalvm.version>25.6.5.1</graalvm.version>
         <junit.version>5.11.4</junit.version>
         <assertj.version>3.27.7</assertj.version>

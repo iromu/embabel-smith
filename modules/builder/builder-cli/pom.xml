@@ -19,16 +19,6 @@
         commit, no push by default). Exposes a picocli `embabel-smith build` CLI.
     </description>
 
-    <properties>
-        <!-- The GraalJS line this module builds its skill-script engine against, the same
-             line the root manages. This is an image compatibility constraint, not a
-             preference: native-image fails when the classpath Truffle and the distribution's
-             SVM Truffle feature disagree — the build dies inside TruffleBaseFeature with a
-             NoSuchMethodError on OptimizedTruffleRuntime.getLoopNodeFactory(). Bump this line
-             only together with the distribution: the pairing, not the number, is what matters. -->
-        <graalvm.polyglot.version>25.6.5.1</graalvm.polyglot.version>
-    </properties>
-
     <dependencies>
         <!-- The trace SPI the improvement loop reads and the trace tool group serves: the
              builder's improve/ package judges runs from their TraceRecords. -->
@@ -87,22 +77,6 @@
         <dependency>
             <groupId>com.embabel.agent</groupId>
             <artifactId>embabel-agent-skills</artifactId>
-        </dependency>
-        <!-- Embedded GraalJS: the interpreter that runs those scripts in this JVM, so a
-             generated skill's JavaScript needs no Node and no GraalVM on the host. "js" is a
-             POM that brings js-language, regex and the Truffle runtime; it runs
-             interpreter-only on a plain JDK. Versions are pinned here rather than inherited,
-             for the reason in the <properties> block above: the image toolchain, not taste. -->
-        <dependency>
-            <groupId>org.graalvm.polyglot</groupId>
-            <artifactId>polyglot</artifactId>
-            <version>${graalvm.polyglot.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.graalvm.polyglot</groupId>
-            <artifactId>js</artifactId>
-            <version>${graalvm.polyglot.version}</version>
-            <type>pom</type>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>

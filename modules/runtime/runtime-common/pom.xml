@@ -21,14 +21,6 @@
         packages are plain classes so studio reuses them.
     </description>
 
-    <properties>
-        <!-- The GraalJS line the shared skill-script engine runs on for this module, the
-             same line the root manages. The reason is the one the builder names in its own
-             pom: native-image fails when the classpath Truffle and the distribution's SVM
-             Truffle feature disagree, and this module ships a native binary. -->
-        <graalvm.polyglot.version>25.6.5.1</graalvm.polyglot.version>
-    </properties>
-
     <dependencies>
         <!-- The trace SPI the engine appends to: AgentSpecRunService records every run and
              the JSONL store writes the records through TraceStore. -->
@@ -51,21 +43,6 @@
         <dependency>
             <groupId>org.iromu.embabel.smith.skills</groupId>
             <artifactId>skill-scripts</artifactId>
-        </dependency>
-        <!-- The interpreter the shared engine runs on. Declared here rather than left to
-             arrive transitively so this module's classpath names the engine line it ships —
-             the same line the root manages. Same pin the builder carries, for the same
-             reason. -->
-        <dependency>
-            <groupId>org.graalvm.polyglot</groupId>
-            <artifactId>polyglot</artifactId>
-            <version>${graalvm.polyglot.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.graalvm.polyglot</groupId>
-            <artifactId>js</artifactId>
-            <version>${graalvm.polyglot.version}</version>
-            <type>pom</type>
         </dependency>
         <!-- The coding tool addon, as a test fixture: the engine's tool-group resolution tests
              resolve its roles and read its boot report, and ScriptEngineConfig names the run-root

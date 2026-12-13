@@ -20,14 +20,6 @@
         allowlist offers no fetch at all — the builder's deny-network behaviour.
     </description>
 
-    <properties>
-        <!-- The GraalJS line this engine builds against, the same line the root manages. The
-             reason every image-shipping module restates its own pin is the one the builder
-             names in its own pom: native-image fails when the classpath Truffle and the
-             distribution's SVM Truffle feature disagree. -->
-        <graalvm.polyglot.version>25.6.5.1</graalvm.polyglot.version>
-    </properties>
-
     <dependencies>
         <!-- The SkillScriptExecutionEngine SPI the engine implements, plus the SkillScript,
              ScriptExecutionResult and ScriptArtifact types its methods speak. -->
@@ -41,12 +33,10 @@
         <dependency>
             <groupId>org.graalvm.polyglot</groupId>
             <artifactId>polyglot</artifactId>
-            <version>${graalvm.polyglot.version}</version>
         </dependency>
         <dependency>
             <groupId>org.graalvm.polyglot</groupId>
             <artifactId>js</artifactId>
-            <version>${graalvm.polyglot.version}</version>
             <type>pom</type>
         </dependency>
         <!-- Parses the headers object the guest-side fetch serialises before handing it to

@@ -461,7 +461,7 @@ ECMAScript, no Node API anywhere in 1 900 lines, and a `discover_assets.js` that
 | installed via | Embabel's `Skills.withScriptExecutionEngine(engine)` |
 | call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/PackSkills` and `core/PackReferences` over a pack's own skill folders, when `embabel-smith.tools.scripts.engine` selects one |
 | what the generator is told | `prompts/generate_skill.jinja` — the surface, *"Write plain ECMAScript against that surface: it runs in the reader's own JVM, not in Node and not in a browser"*, and the `{"path": "scripts/<name>.js"}` output contract |
-| GraalJS version | `graalvm.polyglot.version` = 25.0.2 in the `skill-scripts` module pom and the builder's; root `graalvm.version` = 25.4.4.1.1 |
+| GraalJS version | root `graalvm.version` (25.6.5.1) manages the `polyglot`/`js` pair for every shipped module, which declare it versionless; the `poc/` reactor pins 25.4.4.1.1 — the pair poc-26 measured — in its own `dependencyManagement` |
 | native image | no GraalJS entry in the builder's `native-image/` config; the engine reaches a native image through the traced hints, and a script's own code is never AOT-compiled |
 | published tier | `security/AgentSpecSecurityScanner` reports `T3_PARTNER` for a skill that ships JavaScript and `T1_COMMUNITY` for the same skill scriptless |
 

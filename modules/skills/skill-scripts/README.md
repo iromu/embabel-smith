@@ -63,10 +63,12 @@ and caps one call's output (`embabel-smith.tools.scripts.output-cap`).
 
 ## Version pin
 
-This module's pom pins `graalvm.polyglot.version` to 25.0.2, overriding the root
-`graalvm.version` (25.4.4.1.1) for these artifacts only: native-image fails when the classpath
-Truffle and the distribution's SVM Truffle feature disagree, and the images this repo ships are
-on the 25.0.x line. The `js` artifact runs interpreter-only on a plain JDK.
+The root pom manages the `org.graalvm.polyglot` pair at `graalvm.version` — the shipping line
+every shipped module inherits; this module declares the pair versionless. Bump it together with
+the native-image distribution: native-image fails when the classpath Truffle and the
+distribution's SVM Truffle feature disagree. The `poc/` reactor pins the line its frozen
+evidence measured (25.4.4.1.1) in its own `dependencyManagement`. The `js` artifact runs
+interpreter-only on a plain JDK.
 
 ## What this is not
 
