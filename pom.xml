@@ -155,6 +155,14 @@
                                 <buildArgs>
                                     <buildArg>--no-fallback</buildArg>
                                     <buildArg>-H:+ReportExceptionStackTraces</buildArg>
+                                    <!-- kotlin-compiler 2.4.21 ships a stub config: every
+                                         META-INF/native-image/org.jline/*/native-image.properties references JSON
+                                         files the jar does not carry, so native-image aborts on the first missing
+                                         one. It is Kotlin REPL terminal metadata and the images have no REPL — the
+                                         jline jar on the classpath carries its own complete config. -->
+                                    <buildArg>--exclude-config</buildArg>
+                                    <buildArg>kotlin-compiler[^/]*\.jar</buildArg>
+                                    <buildArg>^/META-INF/native-image/org\.jline/</buildArg>
                                 </buildArgs>
                             </configuration>
                         </plugin>

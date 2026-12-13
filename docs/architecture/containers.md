@@ -93,8 +93,8 @@ studio image carries `/opt/smith/bin/studio`; the runner carries `/opt/smith/bin
 - The compiler is downloaded because there is nothing to inherit from: `ghcr.io/graalvm/jdk-community:25`
   ships no `native-image`, and there is no `native-community` tag for 25. The build stage is `debian:12-slim`
   with `build-essential`, `zlib1g-dev`, `ca-certificates`, `curl` and `libatomic1`, plus GraalVM Community
-  `jdk-25.0.2` from the graalvm-ce-builds release — the same artifact `binary.yml` downloads, which
-  keeps the container's compiler and the CI's on one version.
+  25.6.5.1 (`graal-25.6.5.1` on the graalvm-ce-builds release) — the same artifact `binary.yml`
+  downloads, which keeps the container's compiler and the CI's on one version.
 - `build-essential` and `zlib1g-dev` are there only to finish the link: GraalVM's analysis runs to completion
   and the last step shells out to `gcc`. A slim stage then fails in two ways that both read as a broken
   GraalVM: no compiler → `Default native-compiler executable 'gcc' not found`; compiler but no zlib

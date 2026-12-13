@@ -21,14 +21,17 @@ FROM debian:12-slim AS build
 # build-essential and zlib1g-dev are not optional — the analysis ends by shelling out to gcc, and
 # native-image always passes -lz; both failure modes read as a broken GraalVM. libatomic1 is for
 # the frontend's Node binary. linux-x64 is hard-coded: the pipeline is linux/amd64 only.
-ARG GRAAL_VERSION=25.0.2
+# The graal-* archives name the JDK version and innovation number, not the GraalVM version, so
+# both pins travel together: 25.6.5.1 ships as jdk 25.0.5.1, innovation 6.
+ARG GRAAL_VERSION=25.6.5.1
+ARG GRAAL_ASSET=graalvm-community-jdk-25i6-25.0.5.1
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         build-essential ca-certificates curl libatomic1 zlib1g-dev \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /opt/graalvm \
     && curl -fsSL --retry 3 \
-        "https://github.com/graalvm/graalvm-ce-builds/releases/download/jdk-${GRAAL_VERSION}/graalvm-community-jdk-${GRAAL_VERSION}_linux-x64_bin.tar.gz" \
+        "https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-${GRAAL_VERSION}/${GRAAL_ASSET}_linux-x64_bin.tar.gz" \
         | tar -xz --strip-components=1 -C /opt/graalvm \
     && /opt/graalvm/bin/native-image --version \
     && /opt/graalvm/bin/java -version

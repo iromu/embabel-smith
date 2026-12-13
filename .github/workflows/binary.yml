@@ -14,8 +14,13 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # graalvm/graalvm-ce-builds release tag jdk-<version>; bump with the sdkman channel in scripts/native.sh.
-  GRAAL_VERSION: '25.0.2'
+  # graalvm/graalvm-ce-builds release tag at the root pom's graalvm.version -- classpath Truffle
+  # and the distribution's SVM Truffle feature must agree. The 25 Innovation line tags as
+  # graal-<version>; bump with scripts/native.sh and docker/Dockerfile.
+  GRAAL_VERSION: '25.6.5.1'
+  # Asset stem: the graal-* archives name the JDK version and innovation number, not the GraalVM
+  # version -- 25.6.5.1 ships as jdk 25.0.5.1, innovation 6. Read both off the release's assets.
+  GRAAL_ASSET: 'graalvm-community-jdk-25i6-25.0.5.1'
 
 jobs:
   binary:
@@ -64,8 +69,8 @@ jobs:
             aarch64) arch=aarch64 ;;
             *) echo "unsupported architecture: $(uname -m)"; exit 1 ;;
           esac
-          name=graalvm-community-jdk-${GRAAL_VERSION}_linux-${arch}_bin.tar.gz
-          url=https://github.com/graalvm/graalvm-ce-builds/releases/download/jdk-${GRAAL_VERSION}/$name
+          name=${GRAAL_ASSET}_linux-${arch}_bin.tar.gz
+          url=https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-${GRAAL_VERSION}/$name
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/graalvm.tar.gz" "$url"
           expected=$(curl -fsSL "$url.sha256" | awk '{print $1}')
           echo "$expected  $RUNNER_TEMP/graalvm.tar.gz" | sha256sum -c -

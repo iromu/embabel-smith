@@ -479,10 +479,10 @@ Runnable commands: [build a pack](../guides/build-a-pack.md).
 `--no-fallback`, so it starts without a JVM and needs no runtime on the machine.
 
 - `scripts/native.sh` is the same command with a GraalVM JDK (with `native-image`) selected through
-  sdkman at the patch `binary.yml` pins as `GRAAL_VERSION` — 25.0.2, the patch the polyglot
-  artifacts are pinned to — falling back to the rolling `25-graalce` with a printed note when that
-  candidate is not installed locally, because asking sdkman for a version it lacks hangs a build script
-  with no network.
+  sdkman at the patch `binary.yml` pins as `GRAAL_VERSION` — 25.6.5.1, the line the root pom's
+  `graalvm.version` manages the polyglot pair at — falling back to the rolling `25-graalce` with a
+  printed note when that candidate is not installed locally, because asking sdkman for a version it
+  lacks hangs a build script with no network.
 - The wiring is the `native` profile of the module's pom: `spring-boot-maven-plugin:process-aot` at
   `prepare-package`, its output folded into `target/classes`, then `native-image` at `package`. The
   profile is opt-in per shipped module rather than builder-only; the studio and runtime declare the same
