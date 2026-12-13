@@ -14,7 +14,7 @@ Every folder under this directory is derived from one example in
     types/<name>.yml  one file per intermediate type
 ```
 
-The format itself is [`docs/architecture/spec-format.md`](../../../docs/architecture/spec-format.md); the upstream
+The format itself is [`docs/reference/spec-format.md`](../../../docs/reference/spec-format.md); the upstream
 model it maps onto is `embabel-agent-spec`
 (`PromptedActionSpec`, `GoalSpec`, `StepSpecAgentScopeBuilder`). Rules below are the ones that bind
 when converting real agent code; the format doc binds on everything else.

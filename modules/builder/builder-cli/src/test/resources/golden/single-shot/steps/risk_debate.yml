@@ -1,0 +1,24 @@
+---
+stepType: "action"
+name: "risk_debate"
+description: "Debates the risk of the transaction from aggressive, conservative, and\
+  \ neutral stances."
+inputTypeNames:
+- "TransactionProposal"
+- "TechnicalReport"
+- "SentimentReport"
+- "NewsMacroReport"
+- "FundamentalsReport"
+- "UserInput"
+outputTypeName: "RiskDebateRecord"
+prompt: "You are the Risk Team. Debate the Transaction Proposal ({{transactionProposal}})\
+  \ from three stances: Aggressive (high reward/risk), Conservative (capital protection),\
+  \ and Neutral (balanced). Use the analyst reports (Technical: {{technicalReport}},\
+  \ Sentiment: {{sentimentReport}}, News/Macro: {{newsMacroReport}}, Fundamentals:\
+  \ {{fundamentalsReport}}) and User Input ({{userInput}}) as context. Challenge each\
+  \ other's views on the risk of the proposed transaction. Produce a record of the\
+  \ risk debate."
+pre: []
+post: []
+toolGroups: []
+references: []

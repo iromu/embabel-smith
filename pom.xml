@@ -9,12 +9,13 @@
     <version>0.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
-    <name>Embabel Smith</name>
+    <name>Embabel Smith Project</name>
     <description>
-        A GOAP-based Embabel agent builder: a general-purpose builder agent that emits
-        deployable, no-code agent specs — declarative YAML step definitions — plus the fixed
-        no-code runtime that ingests them. Greenfield POC multi-module project on
-        Embabel 1.5.4 / Java 21.
+        A GOAP-based Embabel agent builder: a general-purpose builder agent turns a
+        natural-language description into deployable, no-code agent specs — declarative YAML
+        step definitions — and the no-code runtime loads them with zero compilation and runs a
+        GOAP plan to their goal. The modules/ tree is the shipped product; the poc/ tree is
+        frozen evidence behind the poc profile. Built on Embabel 1.5.4 / Java 21.
     </description>
 
     <properties>
@@ -73,8 +74,7 @@
     </properties>
 
     <modules>
-        <module>embabel-smith-common</module>
-        <module>prod</module>
+        <module>modules</module>
     </modules>
 
     <profiles>
@@ -131,7 +131,7 @@
         </profile>
 
         <!-- GraalVM native images. A shipped module opts in by declaring both plugins WITH
-             their executions (see prod/embabel-smith-builder); the shared defaults live here
+             their executions (see modules/builder/builder-cli); the shared defaults live here
              so a second module need not repeat them. A module that declares neither is
              untouched by -Pnative. -->
         <profile>
@@ -230,9 +230,8 @@
                 <artifactId>embabel-agent-starter-mcpserver</artifactId>
                 <version>${embabel-agent.version}</version>
             </dependency>
-            <!-- A2A server (protocol 0.3): the Embabel A2A starter, declared by the two prod
-                 modules that serve the surface — embabel-smith-runtime, which hosts it, and
-                 embabel-smith-studio, which names it as part of what it serves. It brings
+            <!-- A2A server (protocol 0.3): the Embabel A2A starter, declared by the one module
+                 that serves the surface — runtime-a2a. It brings
                  spring-boot-starter-web, so a module that declares it gains a servlet engine. -->
             <dependency>
                 <groupId>com.embabel.agent</groupId>
@@ -241,7 +240,7 @@
             </dependency>
             <!-- Platform web endpoints: the starter that puts the agent platform's own
                  introspection, process-status and SSE controllers on a servlet host. Declared by
-                 embabel-smith-runtime, whose compose healthcheck, docker/smoke.sh check and CI
+                 runtime-a2a, whose compose healthcheck, docker/smoke.sh check and CI
                  native-image probe all ask those paths. It ships no servlet engine, so a module
                  that means to listen still declares spring-boot-starter-web. -->
             <dependency>
@@ -309,52 +308,67 @@
 
             <!-- Embabel Smith internal modules. -->
             <dependency>
+                <groupId>org.iromu.embabel.smith.spec</groupId>
+                <artifactId>spec-format</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
                 <groupId>org.iromu.embabel.smith</groupId>
-                <artifactId>embabel-smith-common</artifactId>
+                <artifactId>trace</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.iromu.embabel.smith</groupId>
+                <artifactId>model-endpoints</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.iromu.embabel.smith</groupId>
+                <artifactId>testsupport</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <!-- Production modules. -->
             <dependency>
-                <groupId>org.iromu.embabel.smith</groupId>
-                <artifactId>embabel-smith-specsource</artifactId>
+                <groupId>org.iromu.embabel.smith.spec</groupId>
+                <artifactId>spec-sources</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>org.iromu.embabel.smith</groupId>
-                <artifactId>embabel-smith-skillevaluator</artifactId>
+                <groupId>org.iromu.embabel.smith.skills</groupId>
+                <artifactId>skill-evaluator</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <!-- The in-JVM GraalJS engine for skill scripts, shared by the builder and the
                  runtime. -->
             <dependency>
-                <groupId>org.iromu.embabel.smith</groupId>
-                <artifactId>embabel-smith-skill-scripts</artifactId>
+                <groupId>org.iromu.embabel.smith.skills</groupId>
+                <artifactId>skill-scripts</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <!-- The tool addons. A host declares the family it wants and the addon's own
                  @AutoConfiguration decides which of its groups register. -->
             <dependency>
-                <groupId>org.iromu.embabel.smith</groupId>
-                <artifactId>embabel-smith-tools-coding</artifactId>
+                <groupId>org.iromu.embabel.smith.tools</groupId>
+                <artifactId>tools-coding</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.iromu.embabel.smith.runtime</groupId>
+                <artifactId>runtime-common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.iromu.embabel.smith.builder</groupId>
+                <artifactId>builder-cli</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.iromu.embabel.smith</groupId>
-                <artifactId>embabel-smith-runtime</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.iromu.embabel.smith</groupId>
-                <artifactId>embabel-smith-builder</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.iromu.embabel.smith</groupId>
-                <artifactId>embabel-smith-studio</artifactId>
+                <artifactId>studio</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
-            <!-- Jackson (used by embabel-smith-common for agent-spec YAML I/O and by the runtime for trace JSONL). -->
+            <!-- Jackson (used by spec-format for agent-spec YAML I/O and by the runtime for trace JSONL). -->
             <dependency>
                 <groupId>com.fasterxml.jackson.core</groupId>
                 <artifactId>jackson-databind</artifactId>

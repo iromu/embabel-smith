@@ -13,13 +13,16 @@
 
     <artifactId>embabel-smith-poc</artifactId>
     <packaging>pom</packaging>
-    <name>Embabel Smith POCs</name>
+    <name>Experimental implementations</name>
     <description>
         Aggregator for the POC modules. Each module is a numbered proof of one aspect of the
-        "specs, not agents" hypothesis (POC 1-11); see docs/04-poc-run-results.md.
+        "specs, not agents" hypothesis (POC 1-11); see docs/04-poc-run-results.md. The POCs are
+        frozen evidence: they depend on no product module, only on their siblings here (enforced
+        below); everything they consume from the reactor is copied into poc-support verbatim.
     </description>
 
     <modules>
+        <module>poc-support</module>
         <module>poc-1-no-code-runtime</module>
         <module>poc-2-nl-compile</module>
         <module>poc-3-builder-agent</module>
@@ -52,6 +55,11 @@
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.iromu.embabel.smith</groupId>
+                <artifactId>poc-support</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <dependency>
                 <groupId>org.iromu.embabel.smith</groupId>
                 <artifactId>poc-1-no-code-runtime</artifactId>
@@ -127,4 +135,40 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>ban-product-dependencies</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <!-- Mirror of modules/pom.xml's ban-poc-dependencies. Each smith
+                                     subgroup needs its own exclude: the match is on the literal groupId. -->
+                                <bannedDependencies>
+                                    <excludes>
+                                        <exclude>org.iromu.embabel.smith:*</exclude>
+                                        <exclude>org.iromu.embabel.smith.builder:*</exclude>
+                                        <exclude>org.iromu.embabel.smith.runtime:*</exclude>
+                                        <exclude>org.iromu.embabel.smith.skills:*</exclude>
+                                        <exclude>org.iromu.embabel.smith.spec:*</exclude>
+                                        <exclude>org.iromu.embabel.smith.tools:*</exclude>
+                                    </excludes>
+                                    <includes>
+                                        <include>org.iromu.embabel.smith:poc-*</include>
+                                    </includes>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>

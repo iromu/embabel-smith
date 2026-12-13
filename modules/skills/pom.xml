@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>modules</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>skills</artifactId>
+    <packaging>pom</packaging>
+    <name>Skill machinery family</name>
+    <description>
+        The skill machinery the builder and the runtime share: the in-JVM GraalJS engine that
+        runs skill scripts, and the static Tier 1 evaluator the builder gates on.
+    </description>
+
+    <modules>
+        <module>skill-scripts</module>
+        <module>skill-evaluator</module>
+    </modules>
+
+</project>

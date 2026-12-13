@@ -28,7 +28,7 @@ the runtime's A2A surface and the studio's served frontend bundle without making
 the repository root, because the compile that happens inside the image needs the reactor; `.dockerignore`
 at the root trims what that context carries. The second and third targets are mostly cache hits on the
 first. `make docker-build` is the pair of `docker build` commands for the studio and the runner
-(`Makefile:127-129`) — the a2ui target has no make target of its own and is built by the compose service
+(`Makefile:133-134`) — the a2ui target has no make target of its own and is built by the compose service
 below. `docker-smoke`, `docker-demo` and `docker-clean` drive the script and compose file below.
 
 ## Compose

@@ -1,0 +1,5 @@
+---
+name: "trading_agents_analysis"
+version: "1.0.0"
+sampleInput: "Analyse NVDA's price action as of 2026-11-28 and produce the final investment\
+  \ decision."

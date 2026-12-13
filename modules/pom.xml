@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>embabel-smith-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>modules</artifactId>
+    <packaging>pom</packaging>
+    <name>Production application modules</name>
+    <description>
+        Aggregator for the production modules. The POCs under poc/ are frozen evidence:
+        product modules extract (copy + generalize) proven POC logic and must never depend
+        on a poc-* artifact (enforced below).
+    </description>
+
+    <modules>
+        <!-- The agent-spec contract: the format both the builder and the runtime consume,
+             and the sources those specs live in and are published from. -->
+        <module>spec</module>
+        <!-- The shared run-trace contract: one record shape the runtime writes and the
+             studio and builder read. -->
+        <module>trace</module>
+        <!-- The env-driven endpoint gate the studio controllers consult, and the Gemini
+             profiles ride with; the POC launchers read the poc-support copy of it. -->
+        <module>model-endpoints</module>
+        <!-- The fixtures surfaces share so their contract tests cannot drift apart,
+             published as a test-jar. -->
+        <module>testsupport</module>
+        <!-- The builder application that generates, validates and publishes agent specs. -->
+        <module>builder</module>
+        <!-- The tool addons, themselves an aggregator of one submodule per capability family. -->
+        <module>tools</module>
+        <!-- The skill machinery shared by the builder and the runtime: the GraalJS script
+             engine and the static Tier 1 evaluator. -->
+        <module>skills</module>
+        <!-- The no-code execution engine and its served surfaces (A2A, A2UI, CLI, TUI). -->
+        <module>runtime</module>
+        <module>studio</module>
+    </modules>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>ban-poc-dependencies</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <bannedDependencies>
+                                    <excludes>
+                                        <exclude>org.iromu.embabel.smith:poc-*</exclude>
+                                    </excludes>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

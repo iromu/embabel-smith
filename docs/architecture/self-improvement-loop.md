@@ -2,10 +2,10 @@
 
 A trace-driven loop: detect specs that are failing or drifting, refine them from the failure evidence,
 gate the candidate, and publish it with a lifecycle transition. The engine lives in
-`prod/embabel-smith-builder` (`builder/improve`); the scheduler and wiring live in
-`prod/embabel-smith-studio` (`studio/loop`) — building agents is the builder's concern and the studio is a
+`modules/builder/builder-cli` (`builder/improve`); the scheduler and wiring live in
+`modules/studio` (`studio/loop`) — building agents is the builder's concern and the studio is a
 frontend, so `studio/improve` does not exist. The evidence consumed is the runtime's trace record.
-Commands: [`../guide/run-the-loop.md`](../guide/run-the-loop.md); measured numbers: `docs/evidence/`.
+Commands: [`../guide/run-the-loop.md`](../guides/run-the-loop.md); measured numbers: `docs/evidence/`.
 
 The classes are plain objects with injected collaborators — `TraceWindowReader`, `Detector`, `Refiner` over
 a `PromptRewriter`, `GateChain` over an `InvokerFactory` and the eval tasks, a `Publisher` — with no Spring
@@ -49,7 +49,7 @@ regenerate the whole pack.
   resources, which is the settled wording of [`builder.md`](builder.md); the boundary is a test,
   `skill/ScorerPromptBoundaryTest`, not a convention.
 - **Pointing the loop at the builder's own packs changes the target, not the surface.** One of the
-  builder's six packs under `prod/embabel-smith-builder/src/main/resources/specs/` is a valid subject
+  builder's six packs under `modules/builder/builder-cli/src/main/resources/specs/` is a valid subject
   because its step prompts are a transcription of the instructions the builder's generators read off the
   classpath. The default flow still calls the Java generators, so no such candidate alters what an
   ordinary `embabel-smith build` does.
@@ -109,7 +109,7 @@ human revives it with an explicit rebuild.
 
 - **The loop obeys the commit-never-push rule; pushing is configuration.** The documented invariant is
   *commit, never push* without an explicit `--push` ([`modules.md`](modules.md),
-  [`spec-sources.md`](spec-sources.md)), and the loop matches it: `embabel-smith.studio.loop.push` decides whether
+  [`spec-sources.md`](../reference/spec-sources.md)), and the loop matches it: `embabel-smith.studio.loop.push` decides whether
   a published candidate is pushed — its value and why it cannot be changed at runtime are in
   [`studio.md`](studio.md) §Loop settings — so an unattended loop cannot write to a shared remote.
 - **A `git:` improve source with pushing off is refused rather than published.** `GitPublisher` commits
@@ -135,7 +135,7 @@ human revives it with an explicit rebuild.
   studio store, whose `packs` table is keyed by `(name, version)`, and the candidate carries one patch
   version above the pack it improved (`improve/Refiner`); reading a pack back by bare name returns the
   improved one, because a bare name means its highest version
-  ([`spec-sources.md`](spec-sources.md) §Publishing).
+  ([`spec-sources.md`](../reference/spec-sources.md) §Publishing).
 
 ## What is advisory in v1
 

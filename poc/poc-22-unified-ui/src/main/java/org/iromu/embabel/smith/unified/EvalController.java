@@ -7,10 +7,10 @@ package org.iromu.embabel.smith.unified;
 
 import java.util.List;
 
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
 import org.iromu.embabel.smith.common.model.ActionStepSpec;
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.composer.SpecNode;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.iromu.embabel.smith.refinement.RefinementRunner;
 import org.iromu.embabel.smith.refinement.SpecEvalTask;
 import org.iromu.embabel.smith.unified.dto.EvalRequest;

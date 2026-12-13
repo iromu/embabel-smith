@@ -4,22 +4,23 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - prod/embabel-smith-tools/embabel-smith-tools-coding
-  - prod/embabel-smith-runtime/pom.xml
-  - prod/embabel-smith-runtime-a2a/pom.xml
-  - prod/embabel-smith-runtime/src/test/java/org/iromu/embabel/smith/runtime/core/ResolvedToolGroupsIT.java
+  - modules/tools/tools-coding
+  - modules/runtime/runtime-common/pom.xml
+  - modules/runtime/runtime-a2a/pom.xml
+  - modules/runtime/runtime-common/src/test/java/org/iromu/embabel/smith/runtime/core/ResolvedToolGroupsIT.java
 updated_at: "2026-12-10"
 ---
 # The coding tool addon
 
 A pack step can ask for a tool group by role name rather than carrying code, and this module is what
-makes two of those roles real: `file` (`FILE_ROLE`, `:63`) and `command` (`COMMAND`, `:90`). Reading
+makes two of those roles real: `file` (`FILE_ROLE`, `CodingToolGroups.java:30`) and `shell`
+(`SHELL_ROLE`, `:36` — the role a step declares to reach the command tool). Reading
 a file and running a command are the deterministic half of what an agent otherwise pays a model to
 approximate.
 
-The module is `prod/embabel-smith-tools/embabel-smith-tools-coding`, and it is a Maven **addon**:
+The module is `modules/tools/tools-coding`, and it is a Maven **addon**:
 nothing in the product depends on it as a compile dependency. The runtime carries it at `test` scope
-and the served surface (`prod/embabel-smith-runtime-a2a`) declares it `provided`, so it rides only
+and the served surface (`modules/runtime/runtime-a2a`) declares it `provided`, so it rides only
 where those roles are registered — the engine's own tests and the served boot — without becoming a
 dependency any other module inherits.
 
@@ -35,7 +36,7 @@ not. A pack that asks for `shell` does not quietly gain a shell.
 
 ## Presets are shorthand, not a second gate
 
-`embabel-smith.tools.preset` (`ToolGroupPresets.java:51`) selects a bundle of groups at once. It is not a
+`embabel-smith.tools.preset` (`ToolGroupPresets.java:24`) selects a bundle of groups at once. It is not a
 parallel switch: selecting a preset **writes** the individual `embabel-smith.tools.<group>.enabled` switches.
 An explicit switch still wins, and it wins because Spring's property-source ordering says so — not
 because a second precedence implementation remembered to check. That is why there is one answer to

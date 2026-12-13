@@ -4,50 +4,50 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeCore.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleSidecar.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleBlockedException.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/trace/TraceRecorder.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/trace/JsonlTraceStore.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/StepSpecAssembler.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/PackSkills.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java"
-  - "prod/embabel-smith-skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RecordingScriptExecutionEngine.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptCallLog.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ServedRunConfiguration.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RunBounds.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RunOutcome.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RePlanEvents.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RePlanEventConfiguration.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/guardrails/PromptInjectionGuardRail.java"
-  - "prod/embabel-smith-runtime/pom.xml"
-  - "prod/embabel-smith-runtime/src/test/java/org/iromu/embabel/smith/runtime/core/ResolvedToolGroupsIT.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteBridges.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteBridge.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/remote/AdvertisedAction.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/remote/BridgeState.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/remote/ExecuteResult.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/StepSpecAssembler.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RunController.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RemoteController.java"
-  - "prod/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aApplication.java"
-  - "prod/embabel-smith-runtime-a2a/src/main/resources/application.yml"
-  - "prod/embabel-smith-runtime-a2a/pom.xml"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeCore.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleSidecar.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleBlockedException.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/trace/TraceRecorder.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/trace/JsonlTraceStore.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/StepSpecAssembler.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackSkills.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java"
+  - "modules/skills/skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RecordingScriptExecutionEngine.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptCallLog.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ServedRunConfiguration.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RunBounds.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RunOutcome.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RePlanEvents.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RePlanEventConfiguration.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/guardrails/PromptInjectionGuardRail.java"
+  - "modules/runtime/runtime-common/pom.xml"
+  - "modules/runtime/runtime-common/src/test/java/org/iromu/embabel/smith/runtime/core/ResolvedToolGroupsIT.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteBridges.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteBridge.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/AdvertisedAction.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/BridgeState.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/ExecuteResult.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/eval/StepSpecAssembler.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/run/RunController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/remote/RemoteController.java"
+  - "modules/runtime/runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aApplication.java"
+  - "modules/runtime/runtime-a2a/src/main/resources/application.yml"
+  - "modules/runtime/runtime-a2a/pom.xml"
   - "docs/architecture/runtime.md"
   - "docs/architecture/modules.md"
   - "docs/architecture/trust-and-lifecycle.md"
-  - "prod/embabel-smith-runtime/src/main/resources/application.yml"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/trace/TraceRecord.java"
-  - "prod/embabel-smith-runtime/README.md"
-updated_at: "2026-12-11"
+  - "modules/runtime/runtime-common/src/main/resources/application.yml"
+  - "modules/trace/src/main/java/org/iromu/embabel/smith/trace/TraceRecord.java"
+  - "modules/runtime/runtime-common/README.md"
+updated_at: "2026-12-12"
 ---
 
 # The embabel-smith runtime product
 
-`prod/embabel-smith-runtime` is the product's engine: a **library** (not a command, and no longer an
+`modules/runtime/runtime-common` is the product's engine: a **library** (not a command, and no longer an
 application) that ingests agent specs from a source (`folder:` or `git:` URI, see [[spec-sources]]),
 runs an exported goal over them, enforces trust tiers and the lifecycle state, and records every run
 as a JSONL trace. It ships no launcher and serves nothing itself — the served surfaces are sibling
@@ -61,7 +61,7 @@ bodies invoke the model ([[runtime-run]], [[no-code-ingestion]]).
 ## How you run it
 
 The engine is started by nothing itself — it is a library. The served surface is
-`prod/embabel-smith-runtime-a2a`: `EmbabelSmithA2aApplication.main` boots a servlet host and stays up — it
+`modules/runtime/runtime-a2a`: `EmbabelSmithA2aApplication.main` boots a servlet host and stays up — it
 reads **no arguments**. It does, however, **state** two things before the context reads any config:
 `spring.main.web-application-type` as `servlet` and `embabel-smith.a2a.enabled` (default `true`,
 `EMBABEL_SMITH_A2A_ENABLED` overrides) as system properties. That is why the surface's `application.yml`
@@ -75,7 +75,7 @@ used to pass as flags it now expresses as a request against the served surface, 
   its `/agents /goals /actions /conditions /models /tool-groups`, and the process-status and SSE
   routes behind the platform's `embabel.agent.platform.rest.process-*-enabled` switches).
 - **In-process** — call `AgentSpecRunService` directly from anything that embeds this module (the
-  studio's `rest/RunController` does exactly that).
+  studio's `run/RunController` does exactly that).
 
 There is no `smith run` command anywhere. The runtime's `cli/` package (`SmithCommand`, `RunCommand`)
 was retired, not relocated, because one artifact cannot both run-and-exit and serve-and-stay-up:
@@ -87,7 +87,7 @@ old flags carried is now environmental:
 (`STANDARD` default, or `HIGH`), `EMBABEL_SMITH_TRACE_DIR` (default `~/.embabel-smith/traces`, file `runs.jsonl`), and
 the model env vars — nothing baked. The trust tier gates a run: it is refused when a pack declares
 tool groups the configured tier does not allow ([[trust-tiers]]). What resolves at all, before any tier is
-consulted, is narrower than the addon list: this module carries the edge to `embabel-smith-tools-coding`
+consulted, is narrower than the addon list: this module carries the edge to the coding addon
 at `test` scope — the engine's own tests resolve the pair on their test classpath — and the served
 surface declares it `provided`, and the measured answer for a boot that carries the addon is that
 `file` and `math` resolve and nothing else does — `shell` included, because the addon registers its
@@ -99,7 +99,7 @@ runtime applies no endpoint gate**: `application.yml` feeds all three providers 
 well-formed default (`…:sk-embabel-smith-no-endpoint`, `…:http://127.0.0.1:9/v1`) so the app boots with
 nothing set, and an unconfigured endpoint surfaces as a *failed run* rather than as a named
 configuration error listing missing variables. The structured
-`MODEL_NOT_CONFIGURED` refusal is a studio-layer concern (`embabel-smith-common`'s `ModelEndpointConfig`,
+`MODEL_NOT_CONFIGURED` refusal is a studio-layer concern (`model-endpoints`'s `ModelEndpointConfig`,
 consulted by the studio's controllers). `docs/architecture/runtime.md` §"The model endpoint" is the authority
 for that. `docs/architecture/modules.md`
 states the detection order for the env-driven apps: any `OPENAI_CUSTOM_*` variable set selects the
@@ -126,14 +126,14 @@ than record a preference.
 
 The shutdown keys are not here: `server.shutdown: graceful` with `spring.lifecycle.timeout-per-shutdown-phase:
 30s` (Boot's own default written down) live in the served surface's own `application.yml`
-(`prod/embabel-smith-runtime-a2a`), where a served `message/send` blocks until the run ends and a stop
+(`modules/runtime/runtime-a2a`), where a served `message/send` blocks until the run ends and a stop
 must drain in-flight work rather than abandon it; `docker/docker-compose.yml`'s `stop_grace_period` is
 set against that number.
 
 The platform introspection endpoints named above are not this module's at all: they come from
-`embabel-agent-starter-webmvc` plus `spring-boot-starter-web`, which `prod/embabel-smith-runtime-a2a`'s
+`embabel-agent-starter-webmvc` plus `spring-boot-starter-web`, which `modules/runtime/runtime-a2a`'s
 pom names, and nothing in either module's `src/main` writes a controller, so a dropped declaration is
-invisible to a compile and shows up only as a 404. `a2a/PlatformEndpointsIT` in runtime-a2a closes that:
+invisible to a compile and shows up only as a 404. `a2a/PlatformEndpointsIT` in the `runtime-a2a` module closes that:
 it reads the introspection paths by their answers, and the process status/kill/SSE trio by the
 registered handler mappings — a 404 from `/api/v1/process/x` carries the same body an unmapped path
 does, so a status code cannot prove the controller is on the host. See [[a2a-endpoint]].
@@ -191,7 +191,7 @@ enum and `LifecycleStamper` writes it — while the runtime reads `state` **as a
 only against its own local `RETIRED` constant, so the reader never depends on the writer; the loop's
 `builder/improve/Detector` likewise matches `LifecycleBlockedException`'s message prefix
 (`Detector.LIFECYCLE_BLOCK_PREFIX`) rather than importing the class. The settled plan is to move those
-types down into `embabel-smith-common` *when a second reader appears*, not to add a builder→runtime edge
+types down into a shared contract module *when a second reader appears*, not to add a builder→runtime edge
 meanwhile (`docs/architecture/modules.md`). The contract between the modules is therefore one state string
 and one message prefix — renaming either is a change in both places.
 
@@ -206,7 +206,7 @@ an `llm` block keeps its other keys with only `model` replaced. A blank model le
 model its own YAML names, which is what the served surface does — the A2A handler calls the
 five-argument overload, so a served run pins no model and each step keeps its own. The studio is the
 caller that pins:
-`rest/RunController` passes `request.model()`. The builder keeps its own copy of the assembler
+`run/RunController` passes `request.model()`. The builder keeps its own copy of the assembler
 (`builder/eval/StepSpecAssembler.java`) with the same model argument.
 
 ## The remote-action client
@@ -233,18 +233,20 @@ or a host; `RemoteBridge`, `AdvertisedAction` and `BridgeState` are the shapes. 
 compact constructor refuses the two corrupted shapes at the seam: a reachable state carries no failure
 reason, an unreachable one no advertised actions, and either violation throws at construction rather
 than rendering — a pane would otherwise display a bridge that is both failing and advertising. The
-tests are offline, against a stub sidecar.
+tests are offline, against the unified `SidecarStub` fixture in `testsupport`'s test-jar —
+the one the studio's Remote controller test drives too, so both sides of the seam agree on the
+stub's paths.
 
-Its only consumer is the studio's `rest/RemoteController`, which holds no HTTP of its own — the
-studio's `NoDirectModelRequestTest` fails the build when a studio production source imports
-`java.net.http.`, which is why the client lives in this module. That controller never starts a
+Its only consumer is the studio's `remote/RemoteController`, which holds no HTTP of its own — the
+studio's `StudioArchitectureTest` ArchUnit rule fails the build when any studio production class
+depends on `java.net.http`, which is why the client lives in this module. That controller never starts a
 sidecar and never accepts an address from a request: a request names a configured bridge, and a name
 configuration does not define is refused before anything is contacted.
 
 **Planning over a remote action is not a product capability** (`docs/architecture/trust-and-lifecycle.md` §"Remote action bridges"). The bridge can report that a sidecar offers an action, and it can run that action because a
 person named it; it cannot put a remote action into a GOAP plan. The pack format has no step kind that
 can name a remote action, so there is nothing for a planner to select; `embabel-agent-remote`, which
-supplies `RestAction`, is not a dependency of any `prod/` module and must not become one before that
+supplies `RestAction`, is not a dependency of any `modules/` module and must not become one before that
 format decision; and remote actions would have to be registered into the platform the planner
 searches, which the ingest path never does. The bridge is a pane feature, and the planning half stays
 POC-only ([[runtime-adapter]]).
@@ -265,7 +267,7 @@ into the file and `read()` parses it back without a warning, and `TraceRecorder`
 non-positive excerpt limit, because a zero limit would quietly empty every excerpt the traces carry.
 
 The store is an SPI, and the seam does **not** live here: `TraceRecord` (a record) and `TraceStore`
-(an interface) are framework-free types in `embabel-smith-common/common/trace/`, which is why the improvement
+(an interface) are framework-free types in the trace module (`org.iromu.embabel.smith.trace`), which is why the improvement
 loop could move from the studio into the builder without the builder depending on the runtime
 (`docs/architecture/modules.md`). This module contributes the default implementation,
 `trace/JsonlTraceStore`, at `~/.embabel-smith/traces/runs.jsonl`; the studio contributes
@@ -284,12 +286,12 @@ serves lands where the binary's environment points, which is the same file the s
 ## Budgets that stop a run
 
 A budget that is only reported is decorative, and on the platform's 1.5.4 classpath nothing reads a
-`Budget` to decide whether a run continues. `core/RunBounds.terminationPolicy` (`core/RunBounds.java:109`)
+`Budget` to decide whether a run continues. `core/RunBounds.terminationPolicy` (`core/RunBounds.java:56`)
 is the enforcement half: when the budget in force differs from `Budget.DEFAULT` it returns
-`EarlyTerminationPolicy.firstOf(maxActions, maxTokens, hardBudgetLimit)` (`:117-119`), composed with the
+`EarlyTerminationPolicy.firstOf(maxActions, maxTokens, hardBudgetLimit)` (`:64-66`), composed with the
 platform's own stuck policy rather than replacing it. `RuntimeCore.boundClause` then appends which bound
 fired to the failure message, so a run ended by a ceiling reads as that rather than as a planning failure.
-An untouched boot gets `Budget.DEFAULT` by identity and installs **no** policy (`:110-112`) — adding the
+An untouched boot gets `Budget.DEFAULT` by identity and installs **no** policy (`:57-59`) — adding the
 platform's own default numbers as bounds would start stopping runs that were never promised a ceiling, so
 only an operator who moved a knob gets one.
 
@@ -324,7 +326,7 @@ switch rather than leaving the absence to be mistaken for a tier refusal. The ot
 reads a class name from configuration, and a sixth value is refused at start-up rather than read as
 `none`. Note that `process` spawns the host's `node`, so a served run's JavaScript executes outside the
 JVM. `graaljs` is the in-JVM arm: it builds the shared module's engine
-(`prod/embabel-smith-skill-scripts` — the same `GraalJsSkillScriptExecutionEngine` the builder publishes
+(`modules/skills/skill-scripts` — the same `GraalJsSkillScriptExecutionEngine` the builder publishes
 under `embabel-smith.builder.skill-scripts.enabled`), and its `fetch` is installed only when
 `embabel-smith.tools.scripts.fetch-domains` is a non-empty list — a blank list defines no `fetch` at all
 ([[skill-scripts-graaljs]], [[skill-script-javascript]]). The switch is read from the `Environment`
@@ -340,7 +342,7 @@ working directory, which is the rule the addon applies to a blank value too.
 
 ## The A2A surface
 
-This module serves nothing itself. The A2A surface lives in `prod/embabel-smith-runtime-a2a`: the
+This module serves nothing itself. The A2A surface lives in `modules/runtime/runtime-a2a`: the
 `org.iromu.embabel.smith.a2a` classes live there, that module's pom declares `embabel-agent-starter-a2a`, and
 `EmbabelSmithA2aApplication.main` boots a servlet host that answers `/a2a` (on by default — see
 [[a2a-endpoint]]). It drives the same
@@ -361,10 +363,12 @@ is an unauthenticated local development endpoint on port 18090, serving five ope
 failures still emit a trace; a trace-write failure leaves the outcome unchanged and logs the failure at
 WARN), and the trace tests (`JsonlTraceStoreTest`, `TraceRecordJsonTest`, `TraceRecorderIT`,
 `TraceRecorderTest`) — offline, using test packs under `src/test/resources/test-packs/`. The seam
-invariants are pinned by `BridgeStateTest` and the trace tests' null/limit cases. `LiveRunIntegrationIT` is the endpoint-gated
+invariants are pinned by `RemoteBridgeShapesTest` (the record-guard shapes, which replaced the deleted
+`BridgeStateTest`) and the trace tests' null/limit cases. `LiveRunIntegrationIT` is the endpoint-gated
 live run. The script surface is covered by `core/PackSkillsScriptToolTest` (no script tool with the
 switch unset), `core/ScriptEngineConfigTest` (the boot states of `embabel-smith.tools.scripts.engine`, and a
 value that is none of the five), `core/ScriptExecutionTest` and `core/ScriptOutputCapTest`. The served
-surface's tests live with runtime-a2a — `A2aEndpointOverHttpIT`, `A2aAgentCardIT` (the card's
-`protocolVersion` and the discovery path it is served at), `A2aDeviationRecordIT`,
+surface's tests live with the `runtime-a2a` module — `A2aEndpointOverHttpIT`, `A2aAgentCardIT` (the card compared
+whole against a golden `agent-card.json`, pinning `additionalInterfaces`, `preferredTransport`,
+`protocolVersion` and skill order), `A2aDeviationRecordIT`,
 `A2aSurfaceDisabledByDefaultIT` and `PlatformEndpointsIT`; see [[a2a-endpoint]].

@@ -1,0 +1,22 @@
+{
+  "success" : true,
+  "output" : "ChangeSet: 2 files touched — cli/ComposeCommand.kt, cli/Options.kt. Check green (41 tests, 0 failures).",
+  "error" : null,
+  "errorCode" : null,
+  "steps" : [ {
+    "name" : "locate",
+    "status" : "completed",
+    "durationMs" : 1875,
+    "outputExcerpt" : "3 paths: cli/ComposeCommand.kt, cli/Options.kt, test/ComposeCommandTest.kt"
+  }, {
+    "name" : "patch",
+    "status" : "completed",
+    "durationMs" : 4620,
+    "outputExcerpt" : "Added the flag and threaded it to the executor; 2 files touched."
+  }, {
+    "name" : "check",
+    "status" : "completed",
+    "durationMs" : 10240,
+    "outputExcerpt" : "./mvnw -q test: 41 tests, 0 failures"
+  } ]
+}

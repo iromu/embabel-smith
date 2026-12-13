@@ -4,21 +4,21 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/BuildResult.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/Candidate.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/CandidateShape.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/CandidateRecommender.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/Recommendation.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/SingleShotAgentsPackGenerator.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/AgentsPackRepair.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/AgentsPack.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentsPackValidator.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentsPackValidationResult.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/BuildResult.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/Candidate.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/CandidateShape.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/CandidateRecommender.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/Recommendation.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/SingleShotAgentsPackGenerator.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/AgentsPackRepair.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/AgentsPack.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/AgentsPackValidator.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/AgentsPackValidationResult.java"
   - "docs/architecture/builder.md"
-  - "docs/guide/build-a-pack.md"
-updated_at: "2026-12-04"
+  - "docs/guides/build-a-pack.md"
+updated_at: "2026-12-12"
 ---
 
 # Two-candidate build (single-agent spec vs agents-pack)
@@ -31,7 +31,7 @@ validator already vouched for. See [[embabel-smith-builder]] for the pipeline th
 
 Nothing selects the multi-agent shape. `core/BuildTarget` declares `AGENT_SPEC` and `SKILL` and nothing
 else, so `--target process` is a usage error; and `BuilderService.build` generates the second candidate
-on every `agent-spec` build whatever the caller asked for (`BuilderService.java:149-151`). That is a
+on every `agent-spec` build whatever the caller asked for (`BuilderService.java:106`). That is a
 second set of model calls per build, and it is not surfaced in `--help`: the agents-pack is a candidate
 the recommendation may pick, never a target, which is why `docs/architecture/builder.md` files it under
 *Agents-pack output — not a target* rather than beside the two targets.
@@ -43,11 +43,11 @@ both scores exist with `process.score() > single.score()`. Strictly greater: a t
 single agent, as does an invalid pack or a missing candidate.
 
 The word `process` in that signature is the method's **own parameter name**
-(`core/CandidateRecommender.java:31`) and nothing user-facing prints it — the rename to *agents-pack*
+(`core/CandidateRecommender.java:13`) and nothing user-facing prints it — the rename to *agents-pack*
 did not miss it. What a reader sees comes from elsewhere: `CandidateShape.MULTI_AGENT` carries the
-label `"agents-pack"` (`core/CandidateShape.java:20`), `Recommendation`'s fields are `agentsPack` and
-`agentsPackNote` (`core/Recommendation.java:22`), and the failure note reads "the agents-pack
-'<name>' did not validate" (`core/CandidateRecommender.java:53`). `Recommendation` keeps all three
+label `"agents-pack"` (`core/CandidateShape.java:14`), `Recommendation`'s fields are `agentsPack` and
+`agentsPackNote` (`core/Recommendation.java:8`), and the failure note reads "the agents-pack
+'<name>' did not validate" (`core/CandidateRecommender.java:28`). `Recommendation` keeps all three
 candidates (chosen, single, agentsPack) plus the note, because the rejected candidate is the evidence
 that the choice was made rather than assumed.
 
@@ -61,7 +61,7 @@ wires `SingleShotAgentsPackGenerator` unconditionally (`cli/BuildCommand.java#ne
 `pack` the agents-pack candidate is still generated Java-side and still spends Java-issued model calls
 ([[embabel-smith-builder]]).
 
-`AgentsPackValidator` (`embabel-smith-common`) is the check a single-pack validator cannot make, because it is
+`AgentsPackValidator` (`spec-format`) is the check a single-pack validator cannot make, because it is
 about hand-offs rather than any one agent: exported goal present, goal produced by the agent's own
 steps, connected from `UserInput` to the final goal, every step input fed by some agent, goal names
 unique across agents, and no cycle. Type names match by **short name**, so
@@ -85,7 +85,7 @@ directory ingests the multi-pack world the runtime composes ([[spec-sources]]).
 
 The report carries the decision: `candidate:` is the recommendation's `reason()` (scores plus the
 note, if any), and `candidates:` lists both scores as `candidates:  single X, agents-pack Y`
-(`BuildResult.java:99-104`), with `not scored` for a candidate that never got a model call.
+(`BuildResult.java:71-75`), with `not scored` (`:129`) for a candidate that never got a model call.
 
 ## Known residual
 

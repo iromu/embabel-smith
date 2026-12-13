@@ -72,7 +72,7 @@ capabilities as skills under `skills/`, each a `SKILL.md` beside one JavaScript 
   drove a browser instead, and the script is the page-reading remnant of that.
 
 The scripts are plain ECMAScript against the portable surface
-([`docs/architecture/skill-scripts.md`](../../../docs/architecture/skill-scripts.md)): they run
+([`docs/concepts/skill-scripts.md`](../../../docs/concepts/skill-scripts.md)): they run
 under the process script engine's `node` and refuse with a named reason under the in-JVM GraalJS
 engine, which denies network. Two boundaries follow from where they run. The runtime's process
 engine withholds the host environment outside its allowlist (`PATH`, `HOME`, and a dozen others),

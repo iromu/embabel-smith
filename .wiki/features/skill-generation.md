@@ -14,13 +14,13 @@ source_paths:
   - "poc/poc-25-skill-generation/src/main/java/org/iromu/embabel/smith/skillgen/Benchmark.java"
   - "poc/poc-25-skill-generation/results"
   - "examples/blueprints"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuilderService.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/SkillBuilderServiceFromAgentsPackTest.java"
-  - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
-  - "docs/architecture/skill-scripts.md"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuilderService.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
+  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/skill/SkillBuilderServiceFromAgentsPackTest.java"
+  - "modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
+  - "docs/concepts/skill-scripts.md"
   - "docs/architecture/builder.md"
-  - "docs/guide/rerun-a-poc.md"
+  - "docs/guides/rerun-a-poc.md"
 updated_at: "2026-12-09"
 ---
 
@@ -58,7 +58,7 @@ Per blueprint, every model-backed step is labelled with the prompt file it uses 
 Output: `results/<blueprint>/<skill>/SKILL.md` + `evals.json`, and `results/comparison.md`. Offline it is
 `mvn -Ppoc -pl poc/poc-25-skill-generation test`; the endpoint-gated arm runs the module directly. The
 `-Ppoc` switch and the general command form belong to
-[`docs/guide/rerun-a-poc.md`](../../docs/guide/rerun-a-poc.md), which names the POCs it lists rather than
+[`docs/guides/rerun-a-poc.md`](../../docs/guides/rerun-a-poc.md), which names the POCs it lists rather than
 every module; the per-POC write-up is `docs/research/04-poc-run-results.md` §8. All runs
 use `Qwen-instruct` at the same temperature, so the delta is the skill's presence, not the model.
 
@@ -69,7 +69,7 @@ Aurora decomposed into **9** stages, Sentinel into **8** specialist functions, T
 settlement/learning). Across **27 measured skills** the mean lift was **+16.4%**, positive on 19.
 
 Every number on this page is a **prompt-substitution** lift: the with-skill arm was the skill's text in
-the model's context and nothing else, which is what a build does by default. `prod/` now has an
+the model's context and nothing else, which is what a build does by default. `modules/` now has an
 off-by-default switch, `embabel-smith.builder.skill-scripts.enabled`, that additionally offers the with-skill
 arm a tool per script the skill carries — so a lift measured with it on is measuring "a skill you can
 execute" against "no skill", and is **not** comparable with the figures here. See
@@ -97,16 +97,16 @@ scenarios. Ceiling compression, not weak skills.
 
 POC 25 asks the model how many skills a process needs (*The pipeline* above); the builder's seam asks
 nothing. `SkillBuilderService.buildFromAgentsPack(AgentsPack, PublishTarget, BuildOptions)`
-(`skill/SkillBuilderService.java:151`) takes a decomposed agents-pack and reads each member `AgentSpec` as
-one stage — the only place `AgentsPack` reaches `skill/` at all (import `:31`, signature `:151`). Each
-brief is assembled in Java at `:173` from fields the pack already declares: `Stage <name>`, then per
+(`skill/SkillBuilderService.java:87`) takes a decomposed agents-pack and reads each member `AgentSpec` as
+one stage — the only place `AgentsPack` reaches `skill/` at all (import `:30`, signature `:87`). Each
+brief is assembled in Java at `:109` from fields the pack already declares: `Stage <name>`, then per
 step its name, its description, the types it consumes and the type it produces — no model call. Each
-brief then runs the same `build(String, …)` (`:194`) that a typed description takes, so the frontmatter,
+brief then runs the same `build(String, …)` (`:130`) that a typed description takes, so the frontmatter,
 inspection and lift gates of [[skill-output-target]] apply and the seam adds none of its own. The first
 stage a gate refuses ends the run and is the report, with no aggregate.
 
-What it does **not** do: no shortlisting — every stage buys a skill (`:151`) — and no caller. The CLI's
-`--target skill` still hands `build` free text (`cli/BuildCommand.java:346-347`), so the only caller is the
+What it does **not** do: no shortlisting — every stage buys a skill (`:87`) — and no caller. The CLI's
+`--target skill` still hands `build` free text (`cli/BuildCommand.java:236-237`), so the only caller is the
 offline test with a stand-in `SpecPromptCaller` (`skill/SkillBuilderServiceFromAgentsPackTest`). The
 `builder-skill-from-process` pack named after the seam is inventory-only: no builder main source names
 it, no JVM code parses its `SkillBriefs`. **Status: implemented, offline-tested, unwired** —
@@ -125,7 +125,7 @@ caller"), and `docs/evidence/backlog.md` carries that half as open.
   an earlier run collapsed Aurora to 1–2. Per-skill numbers are only comparable across runs once the
   decomposition is pinned (temperature 0 / caching).
 - **A skill is a description, not an executable spec** — as measured here. It improves understanding and
-  decisions, not execution. Execution came afterwards and off by default: `prod/` runs a skill's
+  decisions, not execution. Execution came afterwards and off by default: `modules/` runs a skill's
   `scripts/*.js` in-JVM under `embabel-smith.builder.skill-scripts.enabled` ([[skill-scripts-graaljs]]), and the
   runtime offers the same shared engine over a pack's own skill folders under its own switch,
   `embabel-smith.tools.scripts.engine=graaljs`; the one

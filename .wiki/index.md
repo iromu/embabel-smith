@@ -3,14 +3,14 @@ title: "Embabel Smith Wiki"
 type: "index"
 status: "active"
 language: "default"
-last_commit: "57f95804e615292bc24022aaa6400764aa90f8a3"
-updated_at: "2026-12-11"
+last_commit: "4b031c07c4e46662d26723eb5f9acb3297c2c880"
+updated_at: "2026-12-12"
 ---
 # Embabel Smith
 
 A **GOAP-based agent builder** on the Embabel platform (v1.5.4, Java 21). One part *builds* a
 spec; the other part *runs* one. The POCs under `poc/` prove the idea end to end; the product
-modules under `prod/` ([[product-phase]]) turn that proven logic into a working builder and runtime.
+modules under `modules/` ([[product-phase]]) turn that proven logic into a working builder and runtime.
 This wiki explains how the pieces fit so a newcomer can orient fast and verify claims in code.
 
 ## 1. What is this?
@@ -25,7 +25,7 @@ capability that the builder emits and the runtime ingests. See [[agent-spec-form
 ## 2. Get started
 
 - **Build & test everything (offline):** `mvn -q verify` — that is the **default reactor**
-  (`embabel-smith-common` + `prod/`); the POCs sit behind `-Ppoc` / `POC=1`. Tests pass with no model endpoint
+  (`modules/`); the POCs sit behind `-Ppoc` / `POC=1`. Tests pass with no model endpoint
   because the model-touching ones carry the `live` tag, which the build excludes by default.
 - **Prefer the Makefile targets** (`make build`, `make test`, `make test-module MODULE=…`, `make lint`)
   — those are what CI runs. `make test` sources `~/.config/env/llm.env` first, but the tag exclusion
@@ -53,9 +53,9 @@ capability that the builder emits and the runtime ingests. See [[agent-spec-form
   `EMBABEL_MODELS_DEFAULT_LLM` naming the model. Without any of them, endpoint-gated POCs fail with a
   **clear configuration error**, not an opaque model error — see [[model-endpoint]].
 - **First files to read:** `README.md`, `docs/index.md` (the map of `docs/`),
-  `docs/architecture/spec-format.md`, `agent-specs/explainer/` (the sample pack), then
+  `docs/reference/spec-format.md`, `agent-specs/explainer/` (the sample pack), then
   `poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/SpecRunner.java`.
-  To run something rather than read it, `docs/guide/` is the task-shaped half of the docs: one page
+  To run something rather than read it, `docs/guides/` is the task-shaped half of the docs: one page
   per thing you do, each with prerequisites, the command, what you should see, and what to check when
   it fails.
 - **One safe first change:** edit a prompt in `agent-specs/explainer/steps/writeExplainer.yml` and
@@ -142,8 +142,9 @@ Three entry points matter:
 
 ## 6. What are the important moving parts?
 
-- `embabel-smith-common` — the **format owner**: data model, YAML I/O, and validation. Framework-free.
+- `spec-format` — the **format owner**: data model, YAML I/O, and validation. Framework-free.
   See [[agent-spec-model]] and [[validation-codes]].
+- `trace` — the run-trace record and store: the runtime writes it, the studio and the builder read it.
 - `poc/poc-1-no-code-runtime` (POC 1, **keystone**) — proves the no-compilation ingest + run path.
   See [[runtime-run]].
 - `poc/poc-3-builder-agent` (POC 3) — the builder as a code-backed `@Agent`. See
@@ -160,7 +161,7 @@ Three entry points matter:
   Embabel NL compiler ([[generation-approaches]]), blueprint → Agent Skills ([[skill-generation]]),
   in-JVM GraalJS skill scripts ([[skill-scripts-graaljs]]), and whether the builder can improve the
   process it builds with — verdict *not proven* ([[what-the-pocs-prove]]).
-- `prod/` — the **product phase** ([[product-phase]]): `specsource` (folder/git sources +
+- `modules/` — the **product phase** ([[product-phase]]): `spec-sources` (folder/git sources +
   content hash), the runtime (the engine now — a library, not a command: multi-pack ingest + trust
   tiers + the retired-pack gate +
   JSONL trace + the remote-action bridge the studio's Remote pane drives), the
@@ -172,9 +173,9 @@ Three entry points matter:
   [[skill-output-target]]), and the `studio` (the driver of the self-improvement loop that rewrites
   failing steps from traces and republishes on proven improvement — the engine itself,
   `builder/improve/`, has lived in the builder since 2026-11-21 — exposed as a web product: REST
-  surface + Vue UI + loop scheduling + the process workspace). All model calls in `prod/` go through Embabel's `Ai`,
+  surface + Vue UI + loop scheduling + the process workspace). All model calls in `modules/` go through Embabel's `Ai`,
   not the endpoint directly. The served A2A and platform-introspection surface is its own module,
-  `embabel-smith-runtime-a2a`: it depends on the runtime and runs the engine in-process, and it is the
+  `runtime-a2a`: it depends on the runtime and runs the engine in-process, and it is the
   prod module that declares `embabel-agent-starter-a2a` and `spring-boot-starter-web`, so it is the one
   that gains a servlet engine and serves runs — its launcher boots a servlet host that answers `/a2a`
   and the platform's introspection endpoints, on by default (`embabel-smith.a2a.enabled`, overridable
@@ -182,9 +183,9 @@ Three entry points matter:
   `embabel-agent-starter-a2a` itself; the classes reached it through the runtime's declaration, which
   moved out of the runtime — and binds a port anyway because it is the UI. The served endpoint is an unauthenticated local development surface for another
   process to ask for a run ([[a2a-endpoint]]). The old standalone `embabel-smith-a2a-starter`
-  module is gone; its classes moved into the runtime, and then into runtime-a2a when the runtime
+  module is gone; its classes moved into the runtime, and then into `runtime-a2a` when the runtime
   became the engine alone.
-  `skillevaluator` is the Tier 1 **static skill validator** — a
+  `skill-evaluator` is the Tier 1 **static skill validator** — a
   zero-model-call port of a Python `tier1` validator — and its only consumer is the `inspect`
   gate of the builder's skill target ([[skill-output-target]]). See
   [[spec-sources]], [[embabel-smith-runtime]], [[embabel-smith-builder]], [[embabel-smith-studio]], [[embabel-smith-studio-web]],
@@ -199,15 +200,15 @@ Three entry points matter:
 - **Validate-before-write** (design D5): the builder must never write a draft that fails
   validation. See [[validate-before-write]].
 - **The format contract**: builder (producer) and runtime (consumer) both depend on
-  `embabel-smith-common`; changing field names or the layout breaks both sides. See [[agent-spec-format]].
+  `spec-format`; changing field names or the layout breaks both sides. See [[agent-spec-format]].
 - **Endpoint gating**: keep the model endpoint env-driven and keep the "clear config error when
   unresolvable" behaviour. See [[model-endpoint]].
 - **The style gate**: SpringChecks + the mandatory SPDX license / author header run at Maven's
   `validate` phase for every module's main sources, so a violation fails the build before
   compilation. See [[build-tooling]].
-- **No direct endpoint calls in `prod/`**: every production model call goes through Embabel's `Ai`,
+- **No direct endpoint calls in `modules/`**: every production model call goes through Embabel's `Ai`,
   and two source-level tests — the builder's and the studio's — fail the build on a `java.net.http` import
-  under `src/main/java`. The ban is per-module: `prod/embabel-smith-runtime` carries no such test and its
+  under `src/main/java`. The ban is per-module: `modules/runtime/runtime-common` carries no such test and its
   `remote/RemoteActionBridge.java` already uses that client for a remote-action sidecar, a different
   endpoint, so in the runtime this is a convention a reviewer holds rather than a gate. Adding a raw model
   caller reintroduces a second, silent model-name decision. See [[model-calls-go-through-ai]].
@@ -220,7 +221,7 @@ Three entry points matter:
 - **The `Publishable` seam**: `Publisher.publish(Publishable, overwrite, push)` is the one abstract
   method every artifact publishes through. Changing its signature breaks *dependent modules' test
   lambdas*, not their main code — so it stays invisible until someone test-compiles another module.
-  Run `mvn -pl <module> -am test-compile` across `prod/` after touching it.
+  Run `mvn -pl <module> -am test-compile` across `modules/` after touching it.
 - **The reply envelope named in the drafting steps**: three of the six builder packs — the three that
   draft an agent spec — spell the one-key object (`{"json": …}`) their goal type declares
   (`builder-spec-one-shot`, `builder-agentic-blueprint`, `builder-harness`). No validator reads prose about
@@ -232,10 +233,10 @@ Three entry points matter:
 
 | Question | Start here |
 | --- | --- |
-| How do I actually do a thing (build a pack, run one, start the studio, run the loop, re-run a POC)? | `docs/guide/` — `quickstart`, `build-a-pack`, `run-a-pack`, `operate-the-studio`, `run-the-loop`, `build-and-run-containers`, `rerun-a-poc` |
+| How do I actually do a thing (build a pack, run one, start the studio, run the loop, re-run a POC)? | `docs/guides/` — `quickstart`, `build-a-pack`, `run-a-pack`, `operate-the-studio`, `run-the-loop`, `build-and-run-containers`, `rerun-a-poc` |
 | What did the POCs actually prove? | [[what-the-pocs-prove]] · `docs/research/04-poc-run-results.md` |
-| How is an agent spec laid out? | [[agent-spec-format]] · `docs/architecture/spec-format.md` |
-| What are the data classes? | [[agent-spec-model]] · `embabel-smith-common/.../model/` |
+| How is an agent spec laid out? | [[agent-spec-format]] · `docs/reference/spec-format.md` |
+| What are the data classes? | [[agent-spec-model]] · `modules/spec/spec-format/.../specformat/model/` |
 | How does a spec run? | [[runtime-run]] · `SpecRunner.java` |
 | How is a spec built? | [[builder-pipeline]] · `BuilderAgent.java` |
 | How are specs composed? | [[spec-composition]] · `CompositionRunner.java` |
@@ -251,18 +252,18 @@ Three entry points matter:
 | How does progressive disclosure bound context? | [[progressive-disclosure]] |
 | What is an "exported goal"? | [[exported-goal-as-spec]] |
 | How does zero-compilation work? | [[no-code-ingestion]] |
-| How do the POCs become the product? | [[product-phase]] · `prod/` |
+| How do the POCs become the product? | [[product-phase]] · `modules/` |
 | How are spec sources (folder/git) resolved? | [[spec-sources]] |
 | How does the runtime work (served surface + trace)? | [[embabel-smith-runtime]] |
-| How does another process ask this product to run a goal (A2A)? | [[a2a-endpoint]] · `prod/embabel-smith-runtime-a2a/` (`org.iromu.embabel.smith.a2a`) |
-| How does a person see a run in a browser? | [[a2ui-surface]] · `prod/embabel-smith-runtime-a2ui/` |
-| How does a person run a goal at the terminal? | [[cli-surface]] · `prod/embabel-smith-runtime-cli/` |
-| How does a person run a goal in a full-screen terminal? | [[tui-surface]] · `prod/embabel-smith-runtime-tui/` |
+| How does another process ask this product to run a goal (A2A)? | [[a2a-endpoint]] · `modules/runtime/runtime-a2a/` (`org.iromu.embabel.smith.a2a`) |
+| How does a person see a run in a browser? | [[a2ui-surface]] · `modules/runtime/runtime-a2ui/` |
+| How does a person run a goal at the terminal? | [[cli-surface]] · `modules/runtime/runtime-cli/` |
+| How does a person run a goal in a full-screen terminal? | [[tui-surface]] · `modules/runtime/runtime-tui/` |
 | How does the `embabel-smith build` builder work (pipeline + publish)? | [[embabel-smith-builder]] |
 | How does the build choose between a single agent and an agents-pack? | [[two-candidate-build]] · `builder/core/CandidateRecommender.java` |
 | How do I build a `SKILL.md` instead of a pack? | [[skill-output-target]] · `builder/skill/` |
 | How is a drafted skill vetted before the eval is paid for? | [[skill-output-target]] · `builder/skill/SkillInspector.java` |
-| How does a spec self-improve from its traces? | [[embabel-smith-builder]] · `builder/improve/` · control surface in [[embabel-smith-studio-web]] (`studio/loop/`) |
+| How does a spec self-improve from its traces? | [[embabel-smith-builder]] · `builder/improve/` · control surface in [[embabel-smith-studio-web]] (`studio/improve/`) |
 | How is the studio exposed as a web product (REST + UI + loop control)? | [[embabel-smith-studio-web]] |
 | How does the studio store packs/traces in Postgres (hot-swap + pluggable traces)? | [[embabel-smith-studio-storage]] |
 | How do I author a process from business documents in the studio? | [[studio-process-workspace]] · `examples/blueprints/` |
@@ -278,12 +279,12 @@ Three entry points matter:
 | How do I get a `embabel-smith` binary with no JVM, and what does its CI prove? | [[native-binary]] · `make native` |
 | Can the portable unit be a `SKILL.md` instead of a YAML spec? | [[skill-generation]] (POC 25) |
 | How does a skill's JavaScript run inside the agent? | [[skill-scripts-graaljs]] (POC 26) |
-| How do I write a skill script that runs on both hosts? | [[skill-script-javascript]] · `docs/architecture/skill-scripts.md` |
+| How do I write a skill script that runs on both hosts? | [[skill-script-javascript]] · `docs/concepts/skill-scripts.md` |
 | What build commands should I use? | [[build-tooling]] · `Makefile` |
 | How do I run the product in containers, and what does CI prove there? | [[containers]] · `docker/docker-compose.yml` · `.github/workflows/docker.yml` |
 | How does a step borrow another pack's skills, documents, or brief? | [[pack-references]] · `runtime/core/ReferenceAwareStepSpecRepository.java` |
 | What actually stops a run — cost, actions, tokens — and what is inert? | [[run-bounds-and-posture]] · `runtime/core/RunBounds.java` |
-| Where do the `file` and `command` tool groups come from? | [[coding-tool-addon]] · `prod/embabel-smith-tools/embabel-smith-tools-coding/` |
+| Where do the `file` and `command` tool groups come from? | [[coding-tool-addon]] · `modules/tools/tools-coding/` |
 | What do real upstream agents look like rewritten as specs, and what breaks? | [[upstream-example-corpus]] · `examples/embabel/embabel-examples/README.md` |
 
 ## Page catalog
@@ -314,7 +315,7 @@ Never a wiki source: not selected for ingest, not the basis of a page, never lis
 
 - `docs/research/**` — the research and design history (`01`–`03`) and the POC record read against it
   (`04`). Inquiry and argument, kept in the register they were written in. Current state lives in
-  `docs/architecture/`, `docs/guide/` and `docs/evidence/`.
+  `docs/architecture/`, `docs/guides/` and `docs/evidence/`.
 
 When exporting a bundle, pass the folder names here to `--ignored-folders` as well.
 
@@ -326,6 +327,8 @@ the rest was found clean, and a held checkpoint is why a full ingest is owed.
 
 | Date | Pass | Scope | `last_commit` |
 | --- | --- | --- | --- |
+| 2026-12-12 | Full | ~1280 files changed since `04c5c2b4`: 132 added, 114 modified, 1 deleted, ~1040 renames across four waves — the studio feature packages + first ban enforcement (`5cbc2aa3`, `0bead5c4`), the family-prefix rename (`6871c402`, `f4c6630b`), the `embabel-smith-common` dissolution with POC isolation (`5fc79033`…`79383818`, `26462fcb`), and the spec/skills family extraction (`1617b4fc`, `1b45fdc2`). Three wiki sweeps had already landed inside those commits, so this pass verified rather than rewrote: all 731 `source_paths` across 57 pages resolve, the lint is clean (the broken-link hits are dated ingest-log history and two false positives), and the content spot-checks land on HEAD — four workflows, `docker/README.md:7`, 14 folders/15 packs, 28 POCs, the widened ban wording. `check-specs.sh`'s dead `-pl` path — which had broken [[upstream-example-corpus]]'s run commands — fixed in `4b031c07` | advanced to `4b031c07` |
+| 2026-12-11 | Full | 1146 files changed since `57f9580`: 1011 renames (951 R100, 60 non-R100), 46 modified, 81 added, 8 deleted. The repo restructure wave moved `prod/` → `modules/` with nested aggregators (`builder/`, `runtime/`), renamed runtime-common, and split docs into task-oriented folders. This pass verified all java/ts-file line citations across ~20+ pages against HEAD and corrected stale package-path references: controllers cited under `rest/` actually live in functional packages (`store/`, `extract/`, `compose/`, `status/`, `source/`, `run/`, `remote/`, `skill/`, `build/`, `retrieve/`). Comment-hygiene sweeps condensed javadoc blocks shifting many declarations upward; formatter auto-apply re-wrapped long comment lines. Fixed usePackFiles.ts function lines, upload.ts, client.ts, SpaWebConfig.java, LoopPublishPolicy.java, ValidationToolGroup.java, BuildCommand.java, PackSkills twin block, stageDescription brief assembly. All edits applied cleanly after reading files first | advanced to `04c5c2b4` |
 | 2026-12-11 | Full | The checkpoint `316d464` is off-lineage (it sits on `poc/iteration-5_backup`), so a whole-corpus verification rather than an incremental diff. The package rename (`com.embabel.smith` → `org.iromu.embabel.smith`) had already reconciled the pages' source paths and inline citations at `244cd244`; this pass closed the content coverage — three images and five compose services, the manual-only binary/docker workflows with wiki-pages as the fourth workflow, the `exports`/`run-tui`/`run-cli` targets, dependabot and its runtime-tui gap, the ArchUnit invariant and golden-fixture gates, the a2ui default-source correction and the runtime seam invariants — and added the TUI surface page. Every page's `source_paths` resolve at HEAD; the only broken links are dated ingest-log entries naming pre-rename pages, left as history | advanced to `57f9580` |
 | 2026-12-09 | Verification | Two commits since `9034a22`: the Test→IT split and the live Maven profile — its wiki half landed inside that commit, 18 pages — then the three deferred `modules.md` corrections. Corpus verified against both: zero stale test citations, no stale counts or attributions, Makefile and pom agree with the pages' new wording, lint clean after a non-vacuity injection | advanced to `316d464` |
 | 2026-12-09 | Full | 100 files, 25 commits since `aa3d77e` (the true content baseline — the saved checkpoint `152d1c5` is off-lineage), six areas: A2UI surface, shared skill-scripts module, studio import preview, decker example + guides, evidence docs, architecture docs. 21 pages corrected, 1 added | advanced to `9034a22` |

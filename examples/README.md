@@ -1,4 +1,4 @@
-# Examples
+# Complete usage scenarios
 
 Business-process blueprints, and the scripts that build an agent spec or a skill from one.
 

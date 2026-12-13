@@ -5,7 +5,7 @@
 
 package org.iromu.embabel.smith.selfimprove.innerloop;
 
-import org.iromu.embabel.smith.common.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceRecord;
 
 /**
  * One line of the frozen labelled corpus: the trace, the human label it is scored

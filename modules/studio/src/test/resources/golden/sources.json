@@ -1,0 +1,7 @@
+[ {
+  "uri" : "folder:/srv/embabel/agent-specs",
+  "kind" : "folder"
+}, {
+  "uri" : "git:https://github.com/embabel/agent-specs.git",
+  "kind" : "git"
+} ]

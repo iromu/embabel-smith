@@ -5,7 +5,7 @@
 
 package org.iromu.embabel.smith.unified;
 
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.iromu.embabel.smith.unified.dto.RunRequest;
 import org.iromu.embabel.smith.unified.dto.RunResponse;
 

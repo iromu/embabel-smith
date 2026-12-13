@@ -4,26 +4,26 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "docs/architecture/skill-scripts.md"
+  - "docs/concepts/skill-scripts.md"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
-  - "prod/embabel-smith-skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
-  - "prod/embabel-smith-skill-scripts/pom.xml"
-  - "prod/embabel-smith-skill-scripts/src/test/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngineFetchTest.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
-  - "prod/embabel-smith-builder/src/main/resources/prompts/generate_skill.jinja"
-  - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
-  - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/render_card.js"
-  - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/validate_submission.js"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillCardGeneratorScriptsTest.java"
-  - "prod/embabel-smith-builder/pom.xml"
-  - "prod/embabel-smith-studio/pom.xml"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java"
+  - "modules/skills/skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
+  - "modules/skills/skill-scripts/pom.xml"
+  - "modules/skills/skill-scripts/src/test/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngineFetchTest.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
+  - "modules/builder/builder-cli/src/main/resources/prompts/generate_skill.jinja"
+  - "modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
+  - "modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/scripts/render_card.js"
+  - "modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/scripts/validate_submission.js"
+  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillCardGeneratorScriptsTest.java"
+  - "modules/builder/builder-cli/pom.xml"
+  - "modules/studio/pom.xml"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java"
   - "pom.xml"
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/Es2026Conformance.java"
-updated_at: "2026-12-09"
+updated_at: "2026-12-12"
 ---
 
 # JavaScript for both skill-script hosts
@@ -32,7 +32,7 @@ A generated skill may carry `scripts/*.js` beside its `SKILL.md`. Those scripts 
 host JVM on embedded GraalJS — the builder's or the runtime's ([[skill-scripts-graaljs]]) — and — once a
 reader copies the published folder out — under whatever `node` that reader already has. A script written for
 only one of the two works until it does not: the in-JVM engine has no `require`, and Node has no `args`
-global. The durable statement of the shared surface is `docs/architecture/skill-scripts.md`; this page is its
+global. The durable statement of the shared surface is `docs/concepts/skill-scripts.md`; this page is its
 summary and its wiring.
 
 ## The two hosts
@@ -47,11 +47,11 @@ is `embabel-smith.builder.skill-scripts.enabled`, gated with `@ConditionalOnProp
 `matchIfMissing`, so an unset property leaves Embabel's own default engine in place — one that claims no
 language and therefore offers no script tool at all. It is switched on with a JVM system property rather
 than a CLI flag — `EMBABEL_SMITH_JAVA_OPTS=-Dembabel-smith.builder.skill-scripts.enabled=true` — so `--help` cannot show it
-(`docs/architecture/skill-scripts.md`). A *served run* chooses its engine a different way:
+(`docs/concepts/skill-scripts.md`). A *served run* chooses its engine a different way:
 `embabel-smith.tools.scripts.engine`, read by the runtime's `core/ScriptEngineConfig`, is `none` when unset and
 otherwise one of `process`, `docker`, `podman` — the three engines `embabel-agent-skills` ships — or
 **`graaljs`, which installs the very engine of the table above**: since 2026-12-08 it lives in the shared
-module `prod/embabel-smith-skill-scripts` that builder and runtime both depend on, and the runtime
+module `modules/skills/skill-scripts` that builder and runtime both depend on, and the runtime
 selects it like any other value. A value that is none of the five is refused at start-up rather than read
 as `none`, and `graaljs` additionally takes its `fetch` allowlist from
 `embabel-smith.tools.scripts.fetch-domains` (comma-separated; unset installs no `fetch`). Whichever of the four
@@ -121,7 +121,7 @@ behaves under Node. Module mode buys syntax, not reach.
 ## The portability surface, measured
 
 Three arms: Node v26.13.1, and GraalJS on the two versions this repository builds with — `25.0.2`, which
-the skill-scripts module's pom pins for the shipped artifact (`prod/embabel-smith-skill-scripts/pom.xml`;
+the skill-scripts module's pom pins for the shipped artifact (`modules/skills/skill-scripts/pom.xml`;
 the builder's and the runtime's poms restate it), and `25.4.4.1.1`, the root
 `graalvm.version` POC 26 measured against. All on Zulu OpenJDK 25 with no GraalVM distribution, which is the
 configuration the engine is designed for. 64 probes over the language and host surface, each executed as one
@@ -145,7 +145,7 @@ Two readings matter more than the rows.
 `--js.ecmascript-version=2026` fails with *"Supported values are 5 to 16 or 2015 to 2025"* — so on the
 version the shipped artifact runs the ceiling is ES2025 and no configuration lifts it. The shipping modules
 pin that version for native-image compatibility
-(`prod/embabel-smith-skill-scripts/pom.xml`, restated in the builder's and the runtime's poms); the root
+(`modules/skills/skill-scripts/pom.xml`, restated in the builder's and the runtime's poms); the root
 property stays at 25.4.4.1.1 because POC 26 measured its ES2026 claims on that pair and `poc/` is frozen
 evidence. POC 26's 14/14 conformance is true of 25.4.4.1.1 and is not true of the artifact that ships.
 
@@ -208,7 +208,7 @@ configuration rather than through `SkillRunCommand`, so if the two ever drift th
    non-zero exit is intelligible and never to tell the agent to work the figures out itself; a script that
    dies with `TypeError: undefined is not an object` invites exactly that fallback.
 
-The reference instance is `docs/architecture/skill-scripts.md`'s invoice script: it produced byte-identical stdout and identical exit
+The reference instance is `docs/concepts/skill-scripts.md`'s invoice script: it produced byte-identical stdout and identical exit
 codes under Node 26 and under the engine on both version arms across four scenarios, including two rule
 refusals (exit 4 for an unapproved discount, exit 3 for an unknown category). The rounding is the point of
 the exercise — `[0.1, 0.2, 0.3]` sums to `0.6000000000000001` by `reduce` on every arm and to `0.6` through
@@ -218,7 +218,7 @@ the guarded helper on every arm.
 
 The engine arm needs no GraalVM, only the two artifacts on a classpath — which is the design's whole claim.
 The Node arm is `echo "$INPUT" | node scripts/<name>.js`, and the engine arm is the same file against the
-builder's runtime classpath (`mvn -pl prod/embabel-smith-builder dependency:build-classpath`, then a
+builder's runtime classpath (`mvn -pl modules/builder/builder-cli dependency:build-classpath`, then a
 `java --class-path … Harness.java <script>` whose fifteen lines mirror the engine's `Context` builder and
 `PROLOGUE`; copying both rather than reinventing them is what stops the arm measuring the harness). Neither
 command is committed as a script in this repository. What *is* committed is the engine half for the shipped
@@ -244,21 +244,21 @@ switched on, and without it they are listed as text and never run.
 
 | Thing | Where |
 | --- | --- |
-| the engine | `skill/script/GraalJsSkillScriptExecutionEngine` in `prod/embabel-smith-skill-scripts` — the shared module the builder and the runtime both depend on |
+| the engine | `skill/script/GraalJsSkillScriptExecutionEngine` in `modules/skills/skill-scripts` — the shared module the builder and the runtime both depend on |
 | enablement | builder: `builder/skill/script/SkillScriptEngineConfiguration`, `embabel-smith.builder.skill-scripts.enabled`, off by default, set as a JVM system property (`EMBABEL_SMITH_JAVA_OPTS`); runtime: `core/ScriptEngineConfig`, `embabel-smith.tools.scripts.engine`, unset means `none`, `graaljs` selects this engine, `embabel-smith.tools.scripts.fetch-domains` is its fetch allowlist |
 | installed via | Embabel's `Skills.withScriptExecutionEngine(engine)` |
 | call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/PackSkills` and `core/PackReferences` over a pack's own skill folders, when `embabel-smith.tools.scripts.engine` selects one |
 | what the generator is told | `prompts/generate_skill.jinja` — the surface, *"Write plain ECMAScript against that surface: it runs in the reader's own JVM, not in Node and not in a browser"*, and the `{"path": "scripts/<name>.js"}` contract |
 | the rules around the surface | `docs/architecture/builder.md` states them in prose — a published folder has a host (`skill/PublishedSkillHost`, reached by `cli/SkillRunCommand`), the engine is off by default, a script's reach is stated by the scanner and the sandbox rather than by a tier, and a folder the loader refuses is *named* by `loading()`; `docs/evidence/backlog.md` §Builder — skill scripts carries what still stays open |
-| GraalJS version | `graalvm.polyglot.version` = 25.0.2 in the skill-scripts module pom and the builder's, restated in the runtime's and the studio's poms (`prod/embabel-smith-studio/pom.xml:31`); root `graalvm.version` = 25.4.4.1.1 |
-| shipped scripted skill | `prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/` — nothing in `prod/` main names it; the test unpacks it from the classpath |
+| GraalJS version | `graalvm.polyglot.version` = 25.0.2 in the skill-scripts module pom and the builder's, restated in the runtime's and the studio's poms (`modules/studio/pom.xml:31`); root `graalvm.version` = 25.4.4.1.1 |
+| shipped scripted skill | `modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/` — nothing in `modules/` main names it; the test unpacks it from the classpath |
 | published tier | `security/AgentSpecSecurityScanner` reports `T3_PARTNER` for a skill that ships JavaScript and `T1_COMMUNITY` for the same skill scriptless |
 | the evidence | `poc/poc-26-graaljs-skill-scripts`, `docs/research/04-poc-run-results.md` §7.4 |
 
 The tier row needs a qualifier so it is not read as a gate: it is a **report**. A trust tier is a set of
 tool-group roles a pack declares and a script declares none, so no loader consults a tier about a `.js` file
 ([[trust-tiers]]). Nothing in the tier machinery stops, or permits, the engine. Two ways of turning the tier
-into a gate were tried and refused (`docs/architecture/skill-scripts.md`): making the loader refuse an
+into a gate were tried and refused (`docs/concepts/skill-scripts.md`): making the loader refuse an
 executable skill is empty, because the check would be a predicate that never sees its subject; and
 registering a tool group so the tier has something to read does make the check real, which is still the wrong
 move — it retracts the pinned fact that installing the engine adds no tool group, so the surface cannot

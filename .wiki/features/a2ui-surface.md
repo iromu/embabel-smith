@@ -4,34 +4,34 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiController.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiEmitter.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/ActionRequest.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiSurfaceApplication.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiRunConfiguration.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiTheme.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/theme/SmithPalette.java"
-  - "prod/embabel-smith-runtime-a2ui/src/main/resources/application.yml"
-  - "prod/embabel-smith-runtime-a2ui/src/main/resources/static/app.js"
-  - "prod/embabel-smith-runtime-a2ui/pom.xml"
-  - "prod/embabel-smith-runtime-a2ui/src/test/resources/poc-parity/emitted-detail.json"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/Presentation.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiController.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiEmitter.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/ActionRequest.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiSurfaceApplication.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiRunConfiguration.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiTheme.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/theme/SmithPalette.java"
+  - "modules/runtime/runtime-a2ui/src/main/resources/application.yml"
+  - "modules/runtime/runtime-a2ui/src/main/resources/static/app.js"
+  - "modules/runtime/runtime-a2ui/pom.xml"
+  - "modules/runtime/runtime-a2ui/src/test/resources/poc-parity/emitted-detail.json"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/Presentation.java"
   - "agent-specs/topic-brief/a2ui.yml"
-  - "docs/architecture/presentation-declaration.md"
+  - "docs/concepts/presentation-declaration.md"
   - "docs/architecture/runtime.md"
-updated_at: "2026-12-11"
+updated_at: "2026-12-12"
 ---
 
 # The A2UI surface
 
-`prod/embabel-smith-runtime-a2ui` is the product's browser UI: one page that renders a run of **any**
+`modules/runtime/runtime-a2ui` is the product's browser UI: one page that renders a run of **any**
 installed pack, composed from the pack's presentation declaration and the run's own trace record, and
 presented by the unmodified official A2UI renderers. The runtime stays **surfaceless** — it owns no
 browser-facing endpoint of its own, and every browser-facing endpoint lives in this module (the module
 pom's own description says so, and `docs/architecture/runtime.md` §A2UI surface is the durable
 statement). The A2A surface is JSON-RPC for programs ([[a2a-endpoint]]); this is the surface for a
-person, and it rides the same engine: the module depends on `embabel-smith-runtime` and runs the
+person, and it rides the same engine: the module depends on runtime's `runtime-common` module and runs the
 engine in-process, so the page and its run request are same-origin and need no cross-origin grant
 and no second service.
 
@@ -54,7 +54,7 @@ native binary (see below). It carries **no authentication and no TLS**: anyone w
 can start a real run and pay for its model calls, so exposure is a deployment decision, not something
 the module opens on its own. The surface also carries a theme that is not in the file: `A2uiTheme`
 (prefix `embabel-smith.a2ui.theme`) is a configuration record — the palette and the welcome banner,
-each key defaulting to the deep-space palette `embabel-smith-common`'s `SmithPalette` holds, the same
+each key defaulting to the deep-space palette `runtime-common`'s `SmithPalette` holds, the same
 one the TUI surface mirrors and the studio frontend's `tokens.css` defines.
 
 Traces of surface runs land under the module's `target/a2ui-traces/runs.jsonl`, not the shared
@@ -68,7 +68,7 @@ runtime's launcher and never component-scanned), so a host that depends on the r
 A pack declares how its result is presented in its own `a2ui.yml` — flat top-level keys: a `flow`
 (`detail`, `list`, `compare`, `form` or `timeline`) and `bindings` from binding names to types the
 flow presents
-([[agent-spec-format]]; the full contract is `docs/architecture/presentation-declaration.md`). The
+([[agent-spec-format]]; the full contract is `docs/concepts/presentation-declaration.md`). The
 wiring from declaration to rendered flow is one link long:
 
 1. `AgentSpecRunService.run(...)` resolves the goal's pack from the ingested source and carries that
@@ -81,7 +81,9 @@ wiring from declaration to rendered flow is one link long:
    pack-specific branch. The flow name selects one of the fixed patterns; a null declaration selects
    the surface's own default, `detail`. The pack's data enters only
    through the data model, never through the component graph. Rendering adds no cost beyond the run
-   it renders, and one run rendered twice presents byte-identical messages.
+   it renders, and one run rendered twice presents byte-identical messages — which
+   `A2uiEmitterTest` pins by comparing each rendering whole against a golden JSON under
+   `src/test/resources/golden/`, the determinism claim included.
 
 `agent-specs/topic-brief` is the catalog's one declaring pack: its `a2ui.yml` declares the `detail`
 flow (`agent-specs/topic-brief/a2ui.yml`). `DeclaringPackSharesTheSurfacePathIT` walks it through the
@@ -94,7 +96,10 @@ one.
 `GET /api/goals` answers with the goals **this deployment would accept**, filtered by the same
 per-pack checks a run applies: the lifecycle exclusion `RuntimeCore.ingest` makes before a pack is
 ever read, and the tier predicate on declared tool groups. The page therefore cannot offer a goal
-whose run the module would refuse (`SurfaceOffersOnlyWhatARunWouldAcceptTest`). The source is
+whose run the module would refuse (`SurfaceOffersOnlyWhatARunWouldAcceptTest`, and
+`OfferingAgreementTest` diffs the offering against the canonical `OfferingContract` library in
+`testsupport`'s test-jar at both tiers, so this surface cannot drift into disagreeing with
+[[cli-surface]]). The source is
 resolved lazily on the first call — not in the constructor, or an unreachable source at startup would
 fail a boot that has nothing to do with it, and not per request, or a `git:` source would re-clone on
 every page load — and only a successful read is cached, so a source that arrives later is offered.
@@ -104,7 +109,7 @@ registry: the module's own package registers exactly those endpoints, and the on
 context is Spring MVC's own introspection machinery — a grant of nothing, with
 `SurfaceIsServedSameOriginIT` proving a preflight is granted nothing behaviourally.
 
-One Jackson seam is worth knowing: the emitter composes **Jackson 2** nodes (embabel-smith-common's line),
+One Jackson seam is worth knowing: the emitter composes **Jackson 2** nodes (spec-format's line),
 but Spring Boot 4 renders responses with Jackson 3, which would serialize a Jackson 2 node as a bean;
 the controller's `convertValue` hands Jackson 3 a plain structure it serializes natively.
 

@@ -1,13 +1,13 @@
 # Notes on the skill-first packs
 
-Nothing here iterates. The spec format has no loop construct — `docs/architecture/spec-format.md` lists a
+Nothing here iterates. The spec format has no loop construct — `docs/reference/spec-format.md` lists a
 step's fields and none of them repeat a step — so a run of these packs that visits the same step
 twice got there by re-planning: a step reported something the plan did not anticipate, the platform
 was asked for a new plan, and the next step was chosen against the new state. Two things decide
 whether a step runs again, and only one of them belongs to the pack.
 
 - **`canRerun` is the pack's say-so, and these packs give none.** It is a step field, listed among
-  the optional and nullable ones at `docs/architecture/spec-format.md:117`, and it decides whether a step may
+  the optional and nullable ones at `docs/reference/spec-format.md:117`, and it decides whether a step may
   execute a second time at all. No step in this folder sets it, so nothing here repeats by permission:
   a run that revisits `orient` or `verify` did it because the planner rebuilt the plan, not because a
   step asked to be run again.

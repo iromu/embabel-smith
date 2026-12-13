@@ -1,0 +1,5 @@
+---
+name: "TransactionProposal"
+description: "The Trader's concrete proposal for entry, exit, and sizing."
+ownProperties: []
+parents: []

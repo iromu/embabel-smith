@@ -1,0 +1,14 @@
+{
+  "packDb" : {
+    "url" : "jdbc:postgresql://localhost:5433/embabel_smith",
+    "user" : "embabel_smith",
+    "password" : null,
+    "configured" : true
+  },
+  "trace" : {
+    "type" : "postgres-same",
+    "url" : null,
+    "user" : null,
+    "password" : null
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "runId": "run-2",
+  "timestamp": "2026-11-05T12:00:00Z",
+  "source": {
+    "uri": "folder:/tmp/packs",
+    "ref": null,
+    "resolvedAt": null
+  },
+  "pack": null,
+  "goal": "nope",
+  "input": "input",
+  "planner": null,
+  "trustTier": "standard",
+  "steps": [],
+  "success": false,
+  "error": "the error",
+  "outputExcerpt": null
+}
