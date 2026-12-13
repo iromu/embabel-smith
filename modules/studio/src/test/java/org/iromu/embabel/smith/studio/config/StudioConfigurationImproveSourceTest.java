@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class StudioConfigurationImproveSourceTest {
 
-	private static final Path SOURCE_PACKS = Path.of("modules", "builder", "builder-cli", "src", "main", "resources",
+	private static final Path SOURCE_PACKS = Path.of("modules", "builder", "builder-common", "src", "main", "resources",
 			"specs");
 
 	private final AgentSpecWriter writer = new AgentSpecWriter();

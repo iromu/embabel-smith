@@ -7,7 +7,6 @@ package org.iromu.embabel.smith.builder;
 
 import java.util.List;
 
-import org.iromu.embabel.smith.builder.cli.BuildFlow;
 import org.iromu.embabel.smith.builder.core.Recommendation;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.publish.PublishResult;

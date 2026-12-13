@@ -8,6 +8,7 @@ updates:
       - "/"
       - "/modules"
       - "/modules/builder"
+      - "/modules/builder/builder-common"
       - "/modules/builder/builder-cli"
       - "/modules/model-endpoints"
       - "/modules/runtime"

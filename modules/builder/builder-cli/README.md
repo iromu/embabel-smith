@@ -1,7 +1,9 @@
 # builder-cli
 
-The standalone builder product: takes a natural-language description and produces a published,
-validated capability. Two output targets share the CLI — an executable agent spec (the default) and
+The standalone builder product's CLI surface: the launcher, the picocli commands and the native
+binary over the builder machinery in [`builder-common`](../builder-common/README.md), the library
+that takes a natural-language description and produces a published, validated capability. Two output
+targets share the CLI — an executable agent spec (the default) and
 a portable Agent Skill (`SKILL.md`) — selected with `--target`; see
 [Output targets](#output-targets). The spec build is a deterministic pipeline — generate both
 candidates → validate → write, then score both → bounded refine, then recommend, then a static
@@ -13,8 +15,9 @@ technique-selectable (single-shot by default, Embabel's NL compiler on request) 
 emit the same agent-spec format, so every later stage is identical whichever one is used. Exposes a
 picocli `embabel-smith build` CLI.
 
-Non-launcher packages are plain classes (no Spring) so the studio product (change 05) can reuse
-the `BuilderService` and the pipeline stages directly. The product extracts proven POC logic
+The pipeline lives in the `builder-common` library rather than in this module, so the studio
+product (change 05) can reuse the `BuilderService` and the pipeline stages directly. The product
+extracts proven POC logic
 (POC 2/3 builder, POC 5 eval, POC 9 refiner, POC 21 security, POC 18 lifecycle, POC 25 skill
 generation and its with/without-skill eval) and never depends on a `poc-*` artifact (enforced by the
 `prod` enforcer rule).
@@ -52,7 +55,7 @@ embabel-smith build ("<description>" | --docs <path>) --out <source-uri>
   (see [Generation techniques](#generation-techniques)). An unknown value is a usage error
   (exit **2**). Applies to the `agent-spec` target.
 - `--flow` — who issues the generation call: `java` (default), `pack`, `agentic` or `harness`. The three
-  pack flows deploy one of this module's own packs under `src/main/resources/specs/` instead of calling the Java
+  pack flows deploy one of the builder's own packs under `builder-common`'s `src/main/resources/specs/` instead of calling the Java
   generator; `agentic` and `harness` also run the validator and the security scanner from the driver between
   model calls. An unknown value is a usage error (exit **2**), and any pack flow combined with
   `--technique embabel` is refused before anything is spent, because no pack exists for the NL compiler. The

@@ -71,7 +71,7 @@ execute half of the product lives behind that endpoint, over the engine of `modu
 `modules/builder/builder-cli`, which attaches a published skill folder's tools to one request.
 
 The baked sample is one agent pack (`agent-specs/explainer`) and the builder's own shipped skill
-(`modules/builder/builder-cli/src/main/resources/skills/`). One pack in the source means the served run
+(`modules/builder/builder-common/src/main/resources/skills/`). One pack in the source means the served run
 resolves its single exported goal with no `goal` in the request's metadata, so the default needs no
 arguments; `EMBABEL_SMITH_AGENT_GOAL` is what puts one there when the source exports several. The repo's
 other packs mount in the same way:

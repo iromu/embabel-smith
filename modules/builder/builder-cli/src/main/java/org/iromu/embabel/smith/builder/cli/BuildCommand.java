@@ -16,6 +16,7 @@ import java.util.concurrent.Callable;
 import com.embabel.agent.api.common.Ai;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
+import org.iromu.embabel.smith.builder.BuildFlow;
 import org.iromu.embabel.smith.builder.BuildOptions;
 import org.iromu.embabel.smith.builder.BuildResult;
 import org.iromu.embabel.smith.builder.BuilderService;

@@ -371,7 +371,7 @@
             </dependency>
             <dependency>
                 <groupId>org.iromu.embabel.smith.builder</groupId>
-                <artifactId>builder-cli</artifactId>
+                <artifactId>builder-common</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

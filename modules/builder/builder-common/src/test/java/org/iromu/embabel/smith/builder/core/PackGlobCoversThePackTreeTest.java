@@ -34,8 +34,10 @@ class PackGlobCoversThePackTreeTest {
 	void everyPackFileIsNamedByAResourceGlobInTheNativeHints() throws IOException {
 		Path packs = BuilderPackSurface.root();
 		Path resources = packs.getParent();
-		Path hints = resources.resolve(HINTS);
-		assertThat(hints).as("the native hints that ship beside the packs under %s", resources).isRegularFile();
+		// The hints ship in the module that builds the binary, builder-cli, which also
+		// registers its own command classes — not beside the packs they register.
+		Path hints = Path.of("..", "builder-cli", "src", "main", "resources").resolve(HINTS);
+		assertThat(hints).as("the native hints that ship with the binary, in builder-cli").isRegularFile();
 
 		List<PathMatcher> globs = specsGlobs(hints);
 		assertThat(globs).as("resource globs registered for '%s/' in %s", BuilderPackPaths.ROOT, hints).isNotEmpty();

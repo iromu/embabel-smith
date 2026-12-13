@@ -27,7 +27,7 @@ public final class BuilderPackSurface {
 	 * The pack directory below the repository root, for a loop launched from the checkout
 	 * rather than from the module.
 	 */
-	private static final Path PACKS_BELOW_REPO = Path.of("modules", "builder", "builder-cli", "src", "main",
+	private static final Path PACKS_BELOW_REPO = Path.of("modules", "builder", "builder-common", "src", "main",
 			"resources", "specs");
 
 	/**
@@ -35,7 +35,7 @@ public final class BuilderPackSurface {
 	 * unambiguous: a parent that is not the builder module is not offered its
 	 * {@code src/main/resources}.
 	 */
-	private static final String BUILDER_MODULE = "builder-cli";
+	private static final String BUILDER_MODULE = "builder-common";
 
 	/**
 	 * How many directories above the working directory the checkout is looked for.

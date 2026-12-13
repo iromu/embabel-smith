@@ -11,7 +11,7 @@ The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC t
 
 | Tree | Contents |
 | --- | --- |
-| `modules/` | The shared contracts — the `spec` family (`spec-format`: the agent-spec format, data model, YAML I/O, validation, sample packs; `spec-sources`: the folder:/git: sources those specs live in), `trace` (the run-trace record and store), `model-endpoints` (the env-driven endpoint gate), `testsupport` (the shared test fixtures, published as a test-jar) — and the product: the `skills` family (`skill-scripts`, `skill-evaluator`), `runtime-common`, `runtime-a2a`, `runtime-a2ui`, `runtime-cli`, `runtime-tui`, `builder` (`builder-cli`), `studio`, the `tools` addon tree (`tools-coding`). |
+| `modules/` | The shared contracts — the `spec` family (`spec-format`: the agent-spec format, data model, YAML I/O, validation, sample packs; `spec-sources`: the folder:/git: sources those specs live in), `trace` (the run-trace record and store), `model-endpoints` (the env-driven endpoint gate), `testsupport` (the shared test fixtures, published as a test-jar) — and the product: the `skills` family (`skill-scripts`, `skill-evaluator`), `runtime-common`, `runtime-a2a`, `runtime-a2ui`, `runtime-cli`, `runtime-tui`, `builder` (`builder-common`, `builder-cli`), `studio`, the `tools` addon tree (`tools-coding`). |
 | `poc/` | 28 numbered proof-of-concept modules. Frozen evidence; outside the default reactor — they build with `-Ppoc`, and depend on no product module: `poc-support` carries verbatim copies of what they consume. |
 
 - `spec-sources` is the only piece shared across the builder, runtime and studio trees: the runtime reads it, the builder

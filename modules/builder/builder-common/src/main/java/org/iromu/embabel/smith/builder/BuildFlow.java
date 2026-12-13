@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-package org.iromu.embabel.smith.builder.cli;
+package org.iromu.embabel.smith.builder;
 
 import java.util.Arrays;
 import java.util.stream.Collectors;

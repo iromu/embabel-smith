@@ -34,7 +34,7 @@ goes into it.
 | Module | What it does with the contract |
 |---|---|
 | `runtime-common` | The engine appends one record per run (`AgentSpecRunService`); the JSONL implementation lives here — see below. |
-| `builder-cli` | The improvement loop (`improve/`) judges runs from their `TraceRecord`s; the `traces` tool group serves a `TraceStore`. |
+| `builder-common` | The improvement loop (`improve/`) judges runs from their `TraceRecord`s; the `traces` tool group serves a `TraceStore`. |
 | `studio` | Persists the records, serves them, and maps them to its run views. |
 | `runtime-a2a`, `runtime-a2ui` | Named rather than left to arrive through the runtime: each reads the records of the runs it serves in its own right — the A2UI emitter composes wire messages from the run's `TraceRecord`. |
 

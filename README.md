@@ -220,7 +220,8 @@ through `arithmetic`.
 `spec-format` format and the `spec-sources` sources and publishing — the skill machinery in the
 `skills` family (the
 `skill-scripts` engine and the `skill-evaluator` static gates), generation in `builder`
-(`builder-cli`), execution in `runtime-common` and the served surfaces over it, and the studio in
+(`builder-common` the library, `builder-cli` its CLI surface), execution in `runtime-common` and the
+served surfaces over it, and the studio in
 `studio`. The 29 modules under `poc/` — the 28 numbered POCs and `poc-support` — are frozen
 evidence: they sit behind the `poc` Maven profile, and a build-enforcer rule stops any product
 module from depending on one.

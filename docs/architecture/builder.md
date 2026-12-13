@@ -1,7 +1,8 @@
 # Builder
 
-`modules/builder/builder-cli` turns a natural-language description into a deployable capability. The
-output is a *target*: an `agent-spec` or an Agent `skill`.
+`modules/builder/builder-common` turns a natural-language description into a deployable capability,
+and `modules/builder/builder-cli` is the CLI surface over it — the launcher, the picocli commands
+and the native binary. The output is a *target*: an `agent-spec` or an Agent `skill`.
 
 `core/BuilderAgent` is a code-backed `@Agent` whose actions have typed pre- and postconditions. The
 actions are code-backed rather than LLM-backed because downstream steps depend on the typed
@@ -112,7 +113,7 @@ property, no field in `BuildOptions`.
 - Asking a pack flow for `--technique embabel` is refused before any model call, for all three pack
   flows — each pack restates the single-shot prompt, and there is no pack for the NL compiler.
 - Pack flows address classpath resources under
-  `modules/builder/builder-cli/src/main/resources/specs/` through `core/BuilderPackPaths` (`ROOT` =
+  `modules/builder/builder-common/src/main/resources/specs/` through `core/BuilderPackPaths` (`ROOT` =
   `specs`) over `spec-format`'s `SpecFolders.classpath`, which returns the class directory when
   classes are exploded and a temporary copy when they sit inside a jar, so the directory a build
   starts in decides nothing about whether its pack loads. What the native binary does with them is
@@ -222,7 +223,7 @@ each with an output type the pack declares itself (`DocumentInventory`, `Reading
 
 ### Pack steps
 
-Six packs ship under `modules/builder/builder-cli/src/main/resources/specs/` and three are wired:
+Six packs ship under `modules/builder/builder-common/src/main/resources/specs/` and three are wired:
 `builder-spec-one-shot` (1 step, `--flow pack`), `builder-agentic-blueprint` (2 steps, `--flow agentic`)
 and `builder-harness` (3 steps, `--flow harness`). `builder-single-spec` (5 steps),
 `builder-process-composition` (4) and `builder-skill-from-process` (3) are read by tests and by POC 27

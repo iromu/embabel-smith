@@ -232,7 +232,7 @@ COPY --chown=smith:smith --chmod=0755 docker/embabel-smith-runner.sh /opt/smith/
 # source, not just the ones a plan picks, so adding it would make every default run refuse at
 # standard tier. One pack means the demo needs no goal.
 COPY --chown=smith:smith agent-specs/explainer/ /opt/smith/samples/agents/explainer/
-COPY --chown=smith:smith modules/builder/builder-cli/src/main/resources/skills/ /opt/smith/samples/skills/
+COPY --chown=smith:smith modules/builder/builder-common/src/main/resources/skills/ /opt/smith/samples/skills/
 
 WORKDIR /opt/smith
 USER smith

@@ -183,7 +183,7 @@ Sources are named by the same `folder:` / `git:` grammar the studio's own parser
   `agent-specs/explainer` itself answers `contains no agent specs`, and the pack belongs one level down.
 - The runner's baked sample is `agent-specs/explainer` as a one-pack source — what lets the default run
   resolve its single exported goal with no `--goal` — and the builder's own shipped skill at
-  `modules/builder/builder-cli/src/main/resources/skills/` as the published skill directory.
+  `modules/builder/builder-common/src/main/resources/skills/` as the published skill directory.
 - Mounting the repository's whole `agent-specs/` instead raises one difference. `agent-specs/shell-runner`
   declares the `shell` tool group, and the trust gate checks every pack in a source rather than only the steps
   a plan selects, so a source containing it refuses at the default `standard` tier:

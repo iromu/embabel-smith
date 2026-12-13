@@ -161,7 +161,7 @@ restrict which provider serves a model chosen in a pane.
   key, which is what satisfies the starters' key checks at construction time; the gate then answers
   `MODEL_NOT_CONFIGURED` for model-backed actions while the offline panes keep working.
 - **With no improve source the loop reads the checkout, and publishes nothing into it.** Unset, the
-  loop's source is the builder's own packs under `modules/builder/builder-cli/src/main/resources/specs` —
+  loop's source is the builder's own packs under `modules/builder/builder-common/src/main/resources/specs` —
   the source tree, never `target/classes`, because a build recopies that and would silently revert
   a candidate. Reading it needs no decision; naming a destination does, so an approved candidate
   still refuses to publish until `embabel-smith.studio.improve-source` is set, and the studio never publishes

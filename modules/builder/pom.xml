@@ -20,7 +20,9 @@
     </description>
 
     <modules>
-        <!-- The builder application. -->
+        <!-- The builder machinery as a library: the pipeline, the gates, the packs. -->
+        <module>builder-common</module>
+        <!-- The CLI surface over that library, and the native binary. -->
         <module>builder-cli</module>
     </modules>
 

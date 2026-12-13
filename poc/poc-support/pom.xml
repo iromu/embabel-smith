@@ -22,7 +22,7 @@
 
     <dependencies>
         <!-- The closure imports com.embabel.agent.api/core/spi/domain/tools, spec, skills.
-             The provider starters ride along the way builder-cli and runtime-common carried
+             The provider starters ride along the way builder-common and runtime-common carried
              them: POC 27 declares no starter of its own and assembles its platform through
              these copies. -->
         <dependency>
