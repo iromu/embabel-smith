@@ -40,7 +40,7 @@
         <dependency>
             <groupId>com.microsoft.onnxruntime</groupId>
             <artifactId>onnxruntime</artifactId>
-            <version>1.27.0</version>
+            <version>1.32.0</version>
         </dependency>
 
         <dependency>
@@ -60,7 +60,7 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
-                <version>3.1.0</version>
+                <version>3.8.0</version>
                 <configuration>
                     <mainClass>org.iromu.embabel.smith.retrieval.gliner.GlinerRetrievalApp</mainClass>
                 </configuration>
