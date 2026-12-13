@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>modules</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>testsupport</artifactId>
+    <name>The shared test fixtures</name>
+    <properties>
+        <!-- The module publishes fixtures, it runs no tests of its own — and the root's
+             surefire group policy needs a test engine on the classpath even to say so.
+             Test classes still compile; only the run is skipped. -->
+        <maven.test.skip.exec>true</maven.test.skip.exec>
+    </properties>
+    <description>
+        The fixtures surfaces share so their contract tests cannot drift apart: the
+        in-process sidecar stub the remote-action clients speak to, and the canonical
+        pack library the goal-offering filters are diffed against. Published as a
+        test-jar and JDK-only, so it never puts a dependency on a consumer's test
+        classpath.
+    </description>
+
+    <build>
+        <plugins>
+            <!-- Publishes src/test/java so other modules can depend on these fixtures
+                 with <type>test-jar</type> rather than copying them per module. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.1</version>
+                <executions>
+                    <execution>
+                        <id>test-jar</id>
+                        <goals>
+                            <goal>test-jar</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

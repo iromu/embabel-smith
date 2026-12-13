@@ -1,0 +1,45 @@
+{#-
+  Template: compare.jinja
+  Renders: the compare flow's three A2UI v1.0 wire messages — createSurface,
+  updateComponents and updateDataModel — as one JSON array: a header row of field and item
+  labels plus one row per binding, every cell bound to /items/<n>/<field>, with the goal
+  output array as the data model.
+  Expected variables (A2uiEmitter.context):
+    surfaceId (string): the run id
+    catalogId (string): the Basic Catalog URL
+    goalOutput (JSON array): the emitter refuses any goal output that is not an array
+    rootChildren (list of string): the header row plus one row per binding
+    headerChildren (list of string): the field header plus one header per item
+    itemNumbers (list of int): 1-based item numbers
+    compareRows (list): of {name, label, rowChildren}, one per binding
+  Maintained in: modules/runtime/runtime-a2ui/src/main/resources/a2ui/flows/, rendered by
+  A2uiEmitter through jinjava; every dynamic value passes through the | json filter.
+-#}
+{% import "a2ui/flows/_macros.jinja" as m -%}
+[
+{{ m.create_surface(surfaceId, catalogId) }},
+{
+	"version": "1.0",
+	"updateComponents": {
+		"surfaceId": {{ surfaceId | json }},
+		"components": [
+			{{ m.column("root", rootChildren) }},
+			{{ m.row("headerRow", headerChildren) }},
+			{{ m.text("fieldHeader", "Field") }}{% for i in itemNumbers %},
+			{{ m.text("itemHeader_" ~ i, "Item " ~ i) }}{% endfor %}{% for row in compareRows %},
+			{{ m.row("row_" ~ row.name, row.rowChildren) }},
+			{{ m.text("label_" ~ row.name, row.label) }}{# itemNumbers count from 1 for display; /items indexes from 0, hence the (i - 1). #}{% for i in itemNumbers %},
+			{{ m.bound_text("cell_" ~ row.name ~ "_" ~ i, "/items/" ~ (i - 1) ~ "/" ~ row.name) }}{% endfor %}{% endfor %}
+		]
+	}
+},
+{
+	"version": "1.0",
+	"updateDataModel": {
+		"surfaceId": {{ surfaceId | json }},
+		"value": {
+			"items": {{ goalOutput | json }}
+		}
+	}
+}
+]

@@ -4,19 +4,19 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/SpecSource.java"
-  - "prod/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/FolderSpecSource.java"
-  - "prod/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/GitSpecSource.java"
-  - "prod/embabel-smith-specsource/src/main/java/org/iromu/embabel/smith/specsource/PackContentHasher.java"
-  - "prod/embabel-smith-specsource/src/test/java/org/iromu/embabel/smith/specsource/FolderSpecSourceTest.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/lifecycle/SpecContentHash.java"
-  - "prod/embabel-smith-specsource/README.md"
-updated_at: "2026-12-09"
+  - "modules/spec/spec-sources/src/main/java/org/iromu/embabel/smith/specsource/SpecSource.java"
+  - "modules/spec/spec-sources/src/main/java/org/iromu/embabel/smith/specsource/FolderSpecSource.java"
+  - "modules/spec/spec-sources/src/main/java/org/iromu/embabel/smith/specsource/GitSpecSource.java"
+  - "modules/spec/spec-sources/src/main/java/org/iromu/embabel/smith/specsource/PackContentHasher.java"
+  - "modules/spec/spec-sources/src/test/java/org/iromu/embabel/smith/specsource/FolderSpecSourceTest.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/lifecycle/SpecContentHash.java"
+  - "modules/spec/spec-sources/README.md"
+updated_at: "2026-12-12"
 ---
 
 # Spec sources (folder: and git:)
 
-`prod/embabel-smith-specsource` is how the product names a *library* of agent specs. Both the
+`modules/spec/spec-sources` is how the product names a *library* of agent specs. Both the
 runtime (which reads packs to run) and the builder (which publishes packs) speak this one grammar,
 so a `folder:` or `git:` URI is the single unit of "where do specs come from / go to". It is a
 plain, framework-free module — no Embabel, no Spring — fully offline-testable.
@@ -41,7 +41,8 @@ URI.
 ## Two ways a folder source comes up empty
 
 Both are the reading rather than a bug, and `FolderSpecSourceTest` pins each direction
-(`FolderSpecSource.java:28`, `:41`):
+(`FolderSpecSourceTest.java:107`, `:90`; the rule itself is `FolderSpecSource.java:22`'s javadoc and
+the one-level scan at `:57-59`):
 
 - **A folder pointed at directly yields nothing.** Being a library is the root's only role, so the
   root's own `manifest.yml` is never consulted — only its children are listed. A source addressed
@@ -64,7 +65,7 @@ resolved.warnings(); // non-fatal findings (invalid packs, empty source)
 ```
 
 `packs()` holds only packs that pass `AgentSpecValidator` structure validation (from
-`embabel-smith-common`); candidates that fail are excluded and named in `warnings`. A source with no valid
+`spec-format`); candidates that fail are excluded and named in `warnings`. A source with no valid
 packs resolves to an **empty** pack set plus a warning, not an error. Materialization failures
 (missing folder, unreachable remote, unknown ref, non-git directory) throw
 `SpecSourceException` naming the source and the underlying failure.
@@ -88,13 +89,13 @@ builder's separate write path ([[embabel-smith-builder]]).
 
 Each resolved pack carries a **SHA-256 content hash** computed over its format-owned files —
 `manifest.yml`, `goal.yml`, `a2ui.yml`, `references.yml`, and the YAML under `steps/` and `types/`
-(`PackContentHasher.java:61`). Files are fed in sorted relative-path order, so the hash is
+(`PackContentHasher.java:30-43`). Files are fed in sorted relative-path order, so the hash is
 order-independent, stable for identical content, and changes when any format-owned file changes.
 Non-format files (READMEs, scratch, `types/.gitkeep`) do not affect it. This is the quantity POC 18's
 drift detection consumes ([[spec-lifecycle]]).
 
-`references.yml` is in that list because the parsed model does not hold it (`PackContentHasher.java:27`):
-the other root files — manifest, goal, and the optional `a2ui.yml` — are read by `embabel-smith-common` into
+`references.yml` is in that list because the parsed model does not hold it (`PackContentHasher.java:43`):
+the other root files — manifest, goal, and the optional `a2ui.yml` — are read by `spec-format` into
 the model, but the reference definitions are not — the runtime reads them at run time and they never
 reach an `AgentSpec`. So **this hash is the only drift detector that can see an edit confined to
 that file**. The builder's semantic
@@ -105,7 +106,7 @@ catches a changed *declaration* but not a retargeted path or a narrowed file lis
 
 ## Tests
 
-`mvn -pl prod/embabel-smith-specsource test` — fully offline: the URI parser (well-formed URIs,
+`mvn -pl modules/spec/spec-sources test` — fully offline: the URI parser (well-formed URIs,
 default ref, last-`@` split, malformed scheme, empty fields), the folder source (one-level discovery,
 a pack pointed at directly not discovered, nested packs passed by, invalid-pack exclusion with a
 warning, empty-folder warning, missing-root error), the git source (clone on first use, fetch on

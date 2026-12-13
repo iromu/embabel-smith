@@ -1,0 +1,66 @@
+{
+  "pack" : {
+    "manifest" : {
+      "name" : "coding",
+      "version" : "1.0.0"
+    },
+    "goal" : {
+      "stepType" : "goal",
+      "name" : "change",
+      "description" : "The asked-for change has been made in the working directory",
+      "outputTypeName" : "ChangeSet",
+      "export" : true
+    },
+    "steps" : [ {
+      "stepType" : "action",
+      "name" : "locate",
+      "description" : "Find the files the request has to touch, and the tests that cover them",
+      "inputTypeNames" : [ "UserInput" ],
+      "outputTypeName" : "RepoMap",
+      "prompt" : "Locate the paths the request below has to touch. Read before editing, and report paths rather than guesses.\n\nUser request: {{userInput.content}}",
+      "pre" : [ ],
+      "post" : [ ],
+      "toolGroups" : [ "file" ],
+      "references" : [ ]
+    }, {
+      "stepType" : "action",
+      "name" : "patch",
+      "description" : "Make the change the request asks for in the working directory",
+      "inputTypeNames" : [ "UserInput", "RepoMap" ],
+      "outputTypeName" : "ChangeSet",
+      "prompt" : "Make the change asked for below in the working directory, starting from the paths located earlier. Change no more than the request asks.\n\nUser request: {{userInput.content}}",
+      "pre" : [ ],
+      "post" : [ ],
+      "toolGroups" : [ "file" ],
+      "references" : [ ]
+    }, {
+      "stepType" : "action",
+      "name" : "check",
+      "description" : "Run the working directory's own check once and report what it said",
+      "inputTypeNames" : [ "UserInput", "ChangeSet" ],
+      "outputTypeName" : "BuildReport",
+      "prompt" : "Run the repository's check and report the first failure verbatim.",
+      "pre" : [ ],
+      "post" : [ ],
+      "toolGroups" : [ "shell" ],
+      "references" : [ ]
+    } ],
+    "types" : [ {
+      "name" : "RepoMap",
+      "description" : "Where the relevant code lives, as paths",
+      "ownProperties" : [ ],
+      "parents" : [ ]
+    }, {
+      "name" : "ChangeSet",
+      "description" : "The files touched, with what changed in each",
+      "ownProperties" : [ ],
+      "parents" : [ ]
+    }, {
+      "name" : "BuildReport",
+      "description" : "What the check said, pass or fail",
+      "ownProperties" : [ ],
+      "parents" : [ ]
+    } ]
+  },
+  "error" : null
+}

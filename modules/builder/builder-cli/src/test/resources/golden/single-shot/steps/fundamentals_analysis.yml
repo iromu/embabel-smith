@@ -1,0 +1,18 @@
+---
+stepType: "action"
+name: "fundamentals_analysis"
+description: "Examines the company's financial statements, profile, and insider trading\
+  \ to assess fundamental health."
+inputTypeNames:
+- "UserInput"
+outputTypeName: "FundamentalsReport"
+prompt: "You are the Fundamentals Analyst. Based on the user's request for {{userInput}},\
+  \ analyze the company's financial health using its profile, income statement, balance\
+  \ sheet, cash flow, and insider trading data. For US filers, use SEC filings 'as\
+  \ filed' with filing dates to ensure point-in-time integrity. If the instrument\
+  \ is crypto or data is unavailable, state that fundamentals are not applicable or\
+  \ unavailable."
+pre: []
+post: []
+toolGroups: []
+references: []

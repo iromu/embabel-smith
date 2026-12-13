@@ -1,6 +1,6 @@
 # Builder
 
-`prod/embabel-smith-builder` turns a natural-language description into a deployable capability. The
+`modules/builder/builder-cli` turns a natural-language description into a deployable capability. The
 output is a *target*: an `agent-spec` or an Agent `skill`.
 
 `core/BuilderAgent` is a code-backed `@Agent` whose actions have typed pre- and postconditions. The
@@ -20,7 +20,7 @@ time; the emitted prompts are model-generated.
 | 5 | inspect | The skill `inspect` gate runs the skill writing guidelines before any eval call is paid for. |
 | 6 | security scan | `security/AgentSpecSecurityScanner` is the install-time static scan proven in POC 21. A `CRITICAL` finding blocks publication; `WARN` findings force review without blocking. |
 | 7 | lifecycle stamp | `lifecycle/LifecycleStamper` writes a `lifecycle.yml` sidecar carrying content hash, baseline pass-rate, state `incubating`. |
-| 8 | publish | A build stores both candidates and publishes only the recommended one, through the source grammar owned by [spec sources](spec-sources.md). |
+| 8 | publish | A build stores both candidates and publishes only the recommended one, through the source grammar owned by [spec sources](../reference/spec-sources.md). |
 
 An unachieved goal yields no output and fails the eval task, so the refinement loop acts rather than
 the build aborting. The pass-rate that clears the gate becomes the pack's recorded **baseline**, which
@@ -112,8 +112,8 @@ property, no field in `BuildOptions`.
 - Asking a pack flow for `--technique embabel` is refused before any model call, for all three pack
   flows — each pack restates the single-shot prompt, and there is no pack for the NL compiler.
 - Pack flows address classpath resources under
-  `prod/embabel-smith-builder/src/main/resources/specs/` through `core/BuilderPackPaths` (`ROOT` =
-  `specs`) over `embabel-smith-common`'s `SpecFolders.classpath`, which returns the class directory when
+  `modules/builder/builder-cli/src/main/resources/specs/` through `core/BuilderPackPaths` (`ROOT` =
+  `specs`) over `spec-format`'s `SpecFolders.classpath`, which returns the class directory when
   classes are exploded and a temporary copy when they sit inside a jar, so the directory a build
   starts in decides nothing about whether its pack loads. What the native binary does with them is
   open in the backlog.
@@ -164,7 +164,7 @@ here applies to both. The reachable set is a closed list:
   written by deterministic Java — so a model-writable memory file would be a mutable surface with no
   validator and no gate.
 - `web_fetch`/`web_search` are refused: the bounded fetch (shallow clone, 180 s, non-interactive) stays
-  a driver stage, no search backend exists under `prod/`, and neither role resolves to anything.
+  a driver stage, no search backend exists under `modules/`, and neither role resolves to anything.
 - The resolved set on a booted context: `availableToolGroups()` returns exactly `validate`,
   `blueprint`, `library`, `security`, `traces`, `process` and `math` — the last registered by Embabel's
   own autoconfigure. `web`, `maps`, `github`, `browser_automation`, `shell`, `file`, `search`, `agent`
@@ -222,7 +222,7 @@ each with an output type the pack declares itself (`DocumentInventory`, `Reading
 
 ### Pack steps
 
-Six packs ship under `prod/embabel-smith-builder/src/main/resources/specs/` and three are wired:
+Six packs ship under `modules/builder/builder-cli/src/main/resources/specs/` and three are wired:
 `builder-spec-one-shot` (1 step, `--flow pack`), `builder-agentic-blueprint` (2 steps, `--flow agentic`)
 and `builder-harness` (3 steps, `--flow harness`). `builder-single-spec` (5 steps),
 `builder-process-composition` (4) and `builder-skill-from-process` (3) are read by tests and by POC 27
@@ -243,7 +243,7 @@ alone.
   stayed in Java.
 - A step that declares an input its prompt never interpolates is refused
   (`PROMPT_IGNORES_DECLARED_INPUT`) — a prompt is a literal template, and an input it never names is
-  never sent to the model. See [spec format](spec-format.md) §Validation.
+  never sent to the model. See [spec format](../reference/spec-format.md) §Validation.
 
 ## Evaluation and refinement
 
@@ -268,7 +268,7 @@ the pack and `runAgentFrom`s the goal it declares — the runtime's path — rat
   outside its pattern set can slip through, and a capability smuggled through a bundled script is
   beyond a static YAML scan.
 - `lifecycle.yml` is a sidecar rather than a manifest field because the manifest is format-owned by
-  `embabel-smith-common` and shared with the frozen POCs; the sidecar carries the lifecycle contract without
+  `spec-format` and shared with the frozen POCs; the sidecar carries the lifecycle contract without
   touching the format. Lifecycle state and trust tiers: [trust and lifecycle](trust-and-lifecycle.md).
 - The pack name is a deterministic slug of the **whole** description — lowercased, non-alphanumerics
   collapsed to hyphens, trimmed to 40 characters, falling back to `built-spec`. No noun-phrase
@@ -285,7 +285,7 @@ for — a second set of model calls per build, not surfaced in `--help`.
 
 ### `agent-spec` (default)
 
-The pipeline above, publishing through the grammar in [spec sources](spec-sources.md).
+The pipeline above, publishing through the grammar in [spec sources](../reference/spec-sources.md).
 
 ### `skill`
 
@@ -295,7 +295,7 @@ constraints: name 1–64 lowercase alphanumeric-or-hyphen, description ≤ 1024.
 
 - Inspection runs after the frontmatter check and *before* the model drafts the `evals.json` suite.
   `skill/SkillInspector` writes the draft to `SKILL.md` in a temp folder named after the skill and runs
-  `embabel-smith-skillevaluator`'s `Tier1Runner` over it.
+  `skill-evaluator`'s `Tier1Runner` over it.
 - Six checks block the build — `schema`, `version`, `quality`, `unicode`, `lint` and `license`. `pii`
   runs but never blocks: it is advisory by check name, not by severity, so a stricter PII heuristic
   cannot quietly gain blocking authority.
@@ -383,7 +383,7 @@ running.
   reader's alternative is silent — `DefaultDirectorySkillDefinitionLoader` drops the **whole skill** on a
   missing reference, logging where the builder cannot see it.
 - Execution is a separate, mostly dormant surface:
-  `skill/script/GraalJsSkillScriptExecutionEngine` in the shared `prod/embabel-smith-skill-scripts` module
+  `skill/script/GraalJsSkillScriptExecutionEngine` in the shared `modules/skills/skill-scripts` module
   implements Embabel's `SkillScriptExecutionEngine` seam
   with an embedded GraalJS (host access denied, files confined to the skill folder, statement and time
   limits), published as a bean in the builder only under `embabel-smith.builder.skill-scripts.enabled`, **off by default**.
@@ -395,9 +395,9 @@ running.
   launcher's bean provider offered one, and reports which folders loaded and which the loader refused.
   The runtime assembles its own `Skills` over a pack's skill folders through `core/PackSkills` and
   `core/PackReferences`, selecting the engine by `embabel-smith.tools.scripts.engine`
-  ([`skill-scripts.md`](skill-scripts.md) §Where this is wired).
+  ([`skill-scripts.md`](../concepts/skill-scripts.md) §Where this is wired).
 - `cli/SkillRunCommand` (`embabel-smith skill-run --skill-dir <dir> <request>`) is the route that attaches a
-  published script to a model call, so a published script does execute in `prod/`.
+  published script to a model call, so a published script does execute in `modules/`.
 - Neither `embabel-smith build` nor `embabel-smith skill-run` takes a flag for the engine — it is a JVM property — and
   `examples/embabel-smith-cli.sh` passes `EMBABEL_SMITH_JAVA_OPTS` ahead of `-cp`, so
   `EMBABEL_SMITH_JAVA_OPTS=-Dembabel-smith.builder.skill-scripts.enabled=true examples/generate-skill.sh X` is the
@@ -451,7 +451,7 @@ embabel-smith blueprint (--repo <git-url> | --zip <archive> | --path <dir>) --ou
                 [--subdir <directory-in-the-repo>] [--overwrite]
 ```
 
-Runnable commands: [build a pack](../guide/build-a-pack.md).
+Runnable commands: [build a pack](../guides/build-a-pack.md).
 
 - Exactly one of `<description>` and `--docs` is required; naming neither, or naming both, is a usage
   error. `--docs` reads `.md`/`.markdown`/`.txt` only, so what belongs behind it is a repository's
@@ -475,7 +475,7 @@ Runnable commands: [build a pack](../guide/build-a-pack.md).
 
 ## Native binary
 
-`make native` produces `prod/embabel-smith-builder/target/embabel-smith`: the same CLI, AOT-processed and compiled
+`make native` produces `modules/builder/builder-cli/target/embabel-smith`: the same CLI, AOT-processed and compiled
 `--no-fallback`, so it starts without a JVM and needs no runtime on the machine.
 
 - `scripts/native.sh` is the same command with a GraalVM JDK (with `native-image`) selected through
@@ -552,7 +552,7 @@ runner spends four calls per scenario.
   iterating on an example means pointing the script at an archive.
 - `BUILD OK` is a published-candidate assertion, so the parity bar is not soft. The line prints for any
   `Status.BUILT` (`BuildResult.java:89`) and the `published:` line follows only when the field is
-  non-null (`BuildResult.java:114`). Nothing in `prod/` constructs a `BUILT` carrying no publish result:
+  non-null (`BuildResult.java:114`). Nothing in `modules/` constructs a `BUILT` carrying no publish result:
   the only production caller of `BuildResult.built` is `BuilderService.java:172`, inside the publisher's
   try-with-resources and *after* `publisher.publish(...)` returned; a same-named pack raises
   `CollisionException` and the build reports `BUILD BLOCKED at publish`; an IO failure throws rather than

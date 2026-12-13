@@ -15,7 +15,7 @@ import com.embabel.agent.core.AgentProcess;
 import com.embabel.agent.core.AgentScope;
 import com.embabel.agent.core.ProcessOptions;
 import com.embabel.agent.domain.io.UserInput;
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;

@@ -1,6 +1,6 @@
 # Model layer
 
-Every model call under `prod/` goes through Embabel's `Ai` layer. No production class opens its own HTTP
+Every model call under `modules/` goes through Embabel's `Ai` layer. No production class opens its own HTTP
 connection to a model endpoint. The runtime's own endpoint posture — inert defaults, a failed run rather
 than a named configuration error — is in [`runtime.md`](runtime.md) §Model endpoint.
 
@@ -24,14 +24,14 @@ Which provider a run uses is decided once, by `ModelEndpointConfig.detect`, in a
 
 - The two catalog providers take their endpoint from Embabel's own defaults; the base URL is overridable by
   `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL`. The full env-and-property table is
-  [`prod/embabel-smith-studio/README.md`](../../prod/embabel-smith-studio/README.md).
+  [`modules/studio/README.md`](../../modules/studio/README.md).
 - `EMBABEL_MODELS_DEFAULT_LLM` names the model whichever way the provider was chosen. It is the configured
-  default the role resolves to; nothing in `prod/` picks a model by list position instead.
+  default the role resolves to; nothing in `modules/` picks a model by list position instead.
 - `configError()` lists only the variables that provider still lacks.
 
 ## The gate and the bridge
 
-`ModelEndpointConfig` (in `embabel-smith-common`) survives as two things, and neither is the product's source of
+`ModelEndpointConfig` (in `model-endpoints`) survives as two things, and neither is the product's source of
 model names:
 
 - the **endpoint gate** controllers consult — `configError()` → `MODEL_NOT_CONFIGURED`;
@@ -43,7 +43,7 @@ model names:
   `builder/NoDirectModelRequestTest` and `studio/NoDirectModelRequestTest` — the two modules that talk to a
   model. Checkstyle and tests run in the normal build, so a violation fails `make test` with no endpoint
   needed.
-- `runtime`, `specsource` and `skillevaluator` carry no guard because they hold no model call. The runtime
+- `runtime`, `spec-sources` and `skill-evaluator` carry no guard because they hold no model call. The runtime
   reaches the model only by executing actions on the platform; the A2A surface, whose classes now live in that
   same module, reaches it by calling `AgentSpecRunService`.
 - The guard is **prod-only**. The POCs keep raw callers on purpose: they are the legitimate comparison arms
@@ -61,11 +61,11 @@ Both came with moving onto `Ai`, and both are intended:
 
 ## Evidence
 
-- No `prod/` production source imports `java.net.http.` — `builder/NoDirectModelRequestTest`,
+- No `modules/` production source imports `java.net.http.` — `builder/NoDirectModelRequestTest`,
   `studio/NoDirectModelRequestTest`; the import walk is offline.
 - Provider detection order, the `NONE` refusal, and `configError()` naming only the missing variables —
-  `embabel-smith-common`'s `ModelEndpointConfig` tests.
-- The absence of a guard in `runtime`, `specsource` and `skillevaluator` rests on those modules holding no
+  `model-endpoints`'s `ModelEndpointConfig` tests.
+- The absence of a guard in `runtime`, `spec-sources` and `skill-evaluator` rests on those modules holding no
   model call — an **absence asserted by module, not by test**; no check fails if one of them later imports a
   client.
 - The two behaviour changes are asserted by the callers' own tests (outcome assertions, not wire text);

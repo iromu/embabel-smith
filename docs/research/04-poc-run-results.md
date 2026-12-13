@@ -10,7 +10,7 @@ hypothesis of [doc 01](01-embabel-agent-builder-research.md), [doc 02](02-skill-
 [doc 03](03-embabel-spec-agent-builder-design.md). POC 23 (§7.1), POC 26 (§7.4), POC 27 (§7.5) and the
 `skill-first-agent-example` run (§7.6) contribute later results; POC 22, POC 24 and POC 25 are not
 covered here — their measured results live in their own `poc/poc-N-*/README.md` files. Re-run commands:
-[`../guide/rerun-a-poc.md`](../guide/rerun-a-poc.md). Open gaps:
+[`../guide/rerun-a-poc.md`](../guides/rerun-a-poc.md). Open gaps:
 [`../evidence/backlog.md`](../evidence/backlog.md). Per-POC verdicts are in each module's README
 "Conclusion".
 
@@ -336,7 +336,7 @@ separate hand-started JVM that loads no skill folder and opens no Graal `Context
 never generate the code that grades it.
 
 Candidate shape (retargeted 2026-11-22): a candidate is `builder-single-spec`, one of the packs under
-`prod/embabel-smith-builder/builder-agent-specs/` as that directory stood on that date (it holds six
+`modules/embabel-smith-builder/builder-agent-specs/` as that directory stood on that date (it holds six
 now — `builder-harness` arrived 2026-11-23 as the fourth flow's pack, see
 [`../architecture/builder.md`](../architecture/builder.md)), read off disk, renamed to the variant id,
 with the generated policy **appended** to one step prompt — `scopeCoreProcess`, the entry step (what
@@ -441,7 +441,7 @@ Honest limits (six, per its README): the corpus is saturated and the three lines
 been re-run through the inner loop; 29 corpus lines is still not a judge; gate and human disagree on
 2 of 6 tasks (those two now leave the deciding denominator rather than decide it); the outer loop is
 unmeasured — candidate-shape gaps closed, no live pass recorded; the prompt bug is a product gap no
-`prod/` test covers; `prod/` untouched throughout, rollback is the module directory and two lines in
+`modules/` test covers; `modules/` untouched throughout, rollback is the module directory and two lines in
 `poc/pom.xml`. Last recorded offline count: 142 tests, no endpoint; the baseline, noise-floor and
 outer-loop launchers are **endpoint-gated**. Shared section:
 [poc-27-recursive-self-improvement](../../poc/poc-27-recursive-self-improvement/README.md).
@@ -457,7 +457,7 @@ files with known figures (347 bytes, 16 lines, `c.md`≡`d.md`).
 
 ```bash
 cd /tmp/66run && EMBABEL_SMITH_TOOLS_SCRIPTS_ENGINE=process EMBABEL_SMITH_TOOLS_CODING_ROOT=/tmp/66run \
-  java -jar prod/embabel-smith-runtime/target/embabel-smith-runtime-0.1.0-SNAPSHOT-exec.jar run \
+  java -jar modules/embabel-smith-runtime/target/embabel-smith-runtime-0.1.0-SNAPSHOT-exec.jar run \
     --source folder:…/agent-specs/skill-first-agent --goal figuresFromScript \
     --input "How many .md files … are any two of them identical?" --trust-tier high
 ```
@@ -535,7 +535,7 @@ needs them. Full verdict and numbers in [`../../poc/poc-28-a2ui-generic-ui/READM
 ## Re-run
 
 Reproducing any of these numbers is a task-shaped page of its own:
-[`../guide/rerun-a-poc.md`](../guide/rerun-a-poc.md) — the `mvn -Ppoc` requirement, the endpoint
+[`../guide/rerun-a-poc.md`](../guides/rerun-a-poc.md) — the `mvn -Ppoc` requirement, the endpoint
 variables, the offline, local-model, Docker and web launchers, and the failure modes.
 
 ## Where this connects

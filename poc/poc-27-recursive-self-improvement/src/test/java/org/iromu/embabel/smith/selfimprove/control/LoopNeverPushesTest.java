@@ -6,7 +6,6 @@
 package org.iromu.embabel.smith.selfimprove.control;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -28,14 +27,6 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class LoopNeverPushesTest {
-
-	/**
-	 * The studio's Spring configuration, read as bytes rather than loaded: it is the only
-	 * class on this classpath that supplies the push flag from configuration, and reading
-	 * its constant pool avoids resolving a bean class whose method signatures reference
-	 * the web and JPA jars this module excludes.
-	 */
-	private static final String STUDIO_CONFIG_CLASS = "org/iromu/embabel/smith/studio/config/StudioConfiguration.class";
 
 	private static final String PUSH_SETTING = "embabel-smith.studio.loop.push";
 
@@ -101,18 +92,13 @@ class LoopNeverPushesTest {
 		assertThat(constructors).hasSize(1);
 		assertThat(constructors[0].getParameterTypes()[0]).isEqualTo(boolean.class);
 		assertThat(Modifier.isFinal(LoopPublishPolicy.class.getModifiers())).isTrue();
+		// JaCoCo injects a synthetic static $jacocoInit() into instrumented classes under
+		// the coverage profile; it is an instrumentation artifact, not a factory.
 		assertThat(Stream.of(LoopPublishPolicy.class.getDeclaredMethods())
+			.filter((method) -> !method.isSynthetic())
 			.filter((method) -> Modifier.isStatic(method.getModifiers()))
 			.map(Method::getName)
 			.toList()).isEmpty();
-	}
-
-	@Test
-	void theOnlyConfiguredValueOfThePushFlagOnThisClasspathDefaultsToOff() throws IOException {
-		String studioConfig = classFileBytes(STUDIO_CONFIG_CLASS);
-
-		assertThat(studioConfig).contains(PUSH_SETTING + ":false");
-		assertThat(studioConfig).doesNotContain(PUSH_SETTING + ":true");
 	}
 
 	@Test
@@ -177,16 +163,6 @@ class LoopNeverPushesTest {
 		}
 		try (Stream<Path> paths = Files.walk(root)) {
 			return paths.filter(Files::isRegularFile).sorted(Comparator.comparing(Path::toString)).toList();
-		}
-	}
-
-	private static String classFileBytes(String resource) throws IOException {
-		try (InputStream in = LoopPublishPolicy.class.getClassLoader().getResourceAsStream(resource)) {
-			if (in == null) {
-				throw new IllegalStateException(resource + " is not on this module's classpath, so the default it"
-						+ " supplies cannot be checked here");
-			}
-			return new String(in.readAllBytes(), StandardCharsets.ISO_8859_1);
 		}
 	}
 

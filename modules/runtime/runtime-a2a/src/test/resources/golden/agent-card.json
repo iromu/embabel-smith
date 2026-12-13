@@ -1,0 +1,62 @@
+{
+  "name": "default-agent-platform",
+  "description": "Default Agent Platform",
+  "url": "http://127.0.0.1:<port>/a2a",
+  "provider": {
+    "organization": "Embabel",
+    "url": "https://embabel.com"
+  },
+  "version": "0.1.0-SNAPSHOT",
+  "documentationUrl": "https://embabel.com/docs",
+  "capabilities": {
+    "streaming": true,
+    "pushNotifications": false,
+    "stateTransitionHistory": false,
+    "extensions": []
+  },
+  "defaultInputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "skills": [
+    {
+      "id": "explainDone",
+      "name": "explainDone",
+      "description": "A complete explanation has been produced",
+      "tags": [],
+      "examples": [],
+      "inputModes": [
+        "application/json"
+      ],
+      "outputModes": [
+        "application/json"
+      ]
+    },
+    {
+      "id": "briefDone",
+      "name": "briefDone",
+      "description": "The topic brief has been extracted",
+      "tags": [],
+      "examples": [],
+      "inputModes": [
+        "application/json"
+      ],
+      "outputModes": [
+        "application/json"
+      ]
+    }
+  ],
+  "supportsAuthenticatedExtendedCard": false,
+  "additionalInterfaces": [
+    {
+      "transport": "JSONRPC",
+      "url": "http://127.0.0.1:<port>/a2a"
+    }
+  ],
+  "preferredTransport": "JSONRPC",
+  "protocolVersion": "0.3.0"
+}

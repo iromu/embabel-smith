@@ -4,12 +4,12 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - prod/embabel-smith-runtime/src/main/resources/application.yml
-  - prod/embabel-smith-runtime-a2a/src/main/resources/application.yml
-  - prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RunBounds.java
-  - prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RePlanEvents.java
-  - prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ServedRunConfiguration.java
-  - prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/guardrails
+  - modules/runtime/runtime-common/src/main/resources/application.yml
+  - modules/runtime/runtime-a2a/src/main/resources/application.yml
+  - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RunBounds.java
+  - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RePlanEvents.java
+  - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ServedRunConfiguration.java
+  - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/guardrails
 updated_at: "2026-12-10"
 ---
 # Run bounds and posture
@@ -28,7 +28,7 @@ carries a `notes` component, so the same facts are machine-readable and not only
 `actions: 50`, `tokens: 1000000`. Handing the platform a `Budget` object does not, by
 itself, make anything stop: on 1.5.4 nothing reads a `Budget` to decide whether a run continues.
 
-So the runtime enforces them itself. `RunBounds.java:109` builds an
+So the runtime enforces them itself. `RunBounds.java:56` builds an
 `EarlyTerminationPolicy.firstOf(maxActions, maxTokens, hardBudgetLimit)` and attaches it, and when a
 bound fires the one that tripped is appended to the failure message by `RuntimeCore.boundClause`. An
 untouched boot resolves to `Budget.DEFAULT` by identity and installs no policy at all — which is the

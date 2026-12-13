@@ -4,38 +4,38 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
-  - "prod/embabel-smith-skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/ScriptExecutionResults.java"
-  - "prod/embabel-smith-skill-scripts/pom.xml"
-  - "prod/embabel-smith-skill-scripts/src/test/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngineFetchTest.java"
-  - "prod/pom.xml"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/EvalRunner.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/publish/PublishedSkillScriptToolSurfaceTest.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHostTest.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHostModelCallIT.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/cli/SkillRunCommandTest.java"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/EmbabelSmithBuilderScriptEngineWiringTest.java"
-  - "prod/embabel-smith-builder/pom.xml"
-  - "prod/embabel-smith-studio/pom.xml"
+  - "modules/skills/skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
+  - "modules/skills/skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/ScriptExecutionResults.java"
+  - "modules/skills/skill-scripts/pom.xml"
+  - "modules/skills/skill-scripts/src/test/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngineFetchTest.java"
+  - "modules/pom.xml"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/EvalRunner.java"
+  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/publish/PublishedSkillScriptToolSurfaceTest.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
+  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHostTest.java"
+  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHostModelCallIT.java"
+  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/cli/SkillRunCommandTest.java"
+  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/EmbabelSmithBuilderScriptEngineWiringTest.java"
+  - "modules/builder/builder-cli/pom.xml"
+  - "modules/studio/pom.xml"
   - "pom.xml"
-  - "prod/embabel-smith-runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/SpecSourceSkills.java"
-  - "prod/embabel-smith-runtime/pom.xml"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/PackSkills.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/PackReferences.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/RecordingScriptExecutionEngine.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptCallLog.java"
-  - "docs/architecture/skill-scripts.md"
+  - "modules/runtime/runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/SpecSourceSkills.java"
+  - "modules/runtime/runtime-common/pom.xml"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackSkills.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackReferences.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RecordingScriptExecutionEngine.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptCallLog.java"
+  - "docs/concepts/skill-scripts.md"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
-  - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
-  - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/render_card.js"
-  - "prod/embabel-smith-builder/src/main/resources/skills/skill-card-generator/scripts/validate_submission.js"
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillCardGeneratorScriptsTest.java"
+  - "modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
+  - "modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/scripts/render_card.js"
+  - "modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/scripts/validate_submission.js"
+  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillCardGeneratorScriptsTest.java"
   - "poc/poc-26-graaljs-skill-scripts/README.md"
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/GraalJsSkillScriptExecutionEngine.java"
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/Es2026Conformance.java"
@@ -44,7 +44,7 @@ source_paths:
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/ScriptExecutionResults.java"
   - "poc/poc-26-graaljs-skill-scripts/src/main/resources/skills/invoice-totalling/SKILL.md"
   - "poc/poc-26-graaljs-skill-scripts/pom.xml"
-updated_at: "2026-12-10"
+updated_at: "2026-12-12"
 ---
 
 # Skill scripts in the JVM (GraalJS — POC 26, now a shared module)
@@ -56,16 +56,16 @@ have is an **in-JVM JavaScript runner**: the default engine logs *"script execut
 supported"*, and the only JavaScript implementation it ships spawns an external `node`.
 
 POC 26 supplied the missing engine, and the product now ships it. **POC 26 is the measurement, not the
-location**: since 2026-12-08 the engine lives in `prod/embabel-smith-skill-scripts`
+location**: since 2026-12-08 the engine lives in `modules/skills/skill-scripts`
 (`org.iromu.embabel.smith.skill.script`) — `GraalJsSkillScriptExecutionEngine.java` (one class, now ~850 lines
 with the sandboxed `fetch`), `ScriptExecutionResults.java` (the Kotlin-interop shim) and the pom that
-carries the version pin. It is a **shared module both builder and runtime depend on** (`prod/pom.xml`
+carries the version pin. It is a **shared module both builder and runtime depend on** (`modules/pom.xml`
 builds it before either), so the two siblings run the same script the same way and never meet except
 through the engine. What stayed in the builder is the wiring: `builder/skill/script/SkillScriptEngineConfiguration`
 (the gate that publishes it as a bean), `skill/SkillScriptHost`, `skill/PublishedSkillHost` and
 `cli/SkillRunCommand`. It embeds **GraalJS on a stock JDK** on the POC's terms — two Maven dependencies
 (`org.graalvm.polyglot:polyglot` plus the `js` POM, which pulls js-language, regex and the Truffle runtime),
-no GraalVM, no `node` (`prod/embabel-smith-skill-scripts/pom.xml:42-51`). So the guardrail numbers below are
+no GraalVM, no `node` (`modules/skills/skill-scripts/pom.xml:43-53`). So the guardrail numbers below are
 cited from the prod file and the measurements stay cited to the POC. Claim C11 ([[what-the-pocs-prove]])
 extended from "a spec reaches an external CLI" ([[runtime-adapter]]) to "a skill carries its own script and
 has it executed".
@@ -80,20 +80,20 @@ tool list: `[activate, listResources, readResource]` becomes
 basename joined **without sanitizing either** — so a hyphenated skill gives
 `cold-store-goods-receipt_check-temperature`, at the listing — on a reference-carrying call the reference's
 own sanitized name sits in front of that whole join, which [[skill-output-target]] keeps
-(`publish/PublishedSkillScriptToolSurfaceTest.java:73`).
+(`publish/PublishedSkillScriptToolSurfaceTest.java:35`).
 
 ## Why in-JVM is the point
 
 Because the engine is a library rather than a subprocess, the host can enforce things a spawned
 interpreter will not: `HostAccess.EXPLICIT` and no host-class lookup
-(`skill/script/GraalJsSkillScriptExecutionEngine.java:287-288`), no IO, no environment, no threads,
-no native access, no child processes (`:287-293`) — plus a statement budget, a wall-clock watchdog, and
-capped output. Defaults (`:93-108`): `DEFAULT_TIMEOUT_MILLIS` 5 000 ms, `DEFAULT_STATEMENT_LIMIT`
+(`skill/script/GraalJsSkillScriptExecutionEngine.java:224-225`), no IO, no environment, no threads,
+no native access, no child processes (`:222-231`) — plus a statement budget, a wall-clock watchdog, and
+capped output. Defaults (`:51-70`): `DEFAULT_TIMEOUT_MILLIS` 5 000 ms, `DEFAULT_STATEMENT_LIMIT`
 25 000 000 statements, `DEFAULT_MAX_OUTPUT_CHARS` 100 000 chars, `DEFAULT_MAX_SCRIPT_BYTES` 512 000
 (512 KB). Those four are **unchanged from the POC**
-  (`poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/GraalJsSkillScriptExecutionEngine.java:64-75`
+  (`poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/GraalJsSkillScriptExecutionEngine.java:46-57`
 — the port moved the citation, not the number), as are the engine's identity `NAME = "graaljs-in-jvm"`
-(`:90`) and `SUPPORTED = {JAVASCRIPT}` (`:166`).
+(`:52`) and `SUPPORTED = {JAVASCRIPT}` (`:121`).
 
 **The one capability the engine can add back is `fetch`, and it is sandboxed.** A non-empty
 allowed-domain list installs a guest-side `fetch` (`FETCH_PROLOGUE`) whose requests are serialised to
@@ -115,7 +115,7 @@ global, budget by budget — is [[skill-script-javascript]]'s, and this page doe
 
 ## The gate, and who installs it in the product
 
-Nothing installs the engine implicitly. The builder's `skill/script/SkillScriptEngineConfiguration.java:47-48`
+Nothing installs the engine implicitly. The builder's `skill/script/SkillScriptEngineConfiguration.java:28`
 publishes it as a `SkillScriptExecutionEngine` bean under
 `@ConditionalOnProperty(name = "embabel-smith.builder.skill-scripts.enabled", havingValue = "true")` with **no
 `matchIfMissing`**: unset means absent, which is Embabel's default engine claiming no language. The reason
@@ -130,8 +130,8 @@ selects a script engine with `embabel-smith.tools.scripts.engine`
 rather than through `@ConditionalOnProperty` — a native image would freeze a condition at whatever the
 build saw, which would end the switch. Unset is `none`; the other four values are `process`, `docker`
 and `podman` — the three engines `embabel-agent-skills` ships — plus **`graaljs`, which installs this
-very engine** (`ScriptEngineConfig.graaljsEngine`, `:268`), confined to the run root like the others and
-given its fetch allowlist from `embabel-smith.tools.scripts.fetch-domains` (`:89`, comma-separated, unset means
+very engine** (`ScriptEngineConfig.graaljsEngine`, `:195`), confined to the run root like the others and
+given its fetch allowlist from `embabel-smith.tools.scripts.fetch-domains` (`:78`, comma-separated, unset means
 no `fetch`). A value that is none of the five is refused at start-up rather than read as `none`, because
 the isolation is the reason a container choice was made. So the in-JVM GraalJS engine runs JavaScript
 inside a *build* (and inside `cli/SkillRunCommand`), and a served run runs it in the runtime's own JVM
@@ -140,21 +140,21 @@ reads `process`, and nowhere when it reads nothing ([[skill-script-javascript]],
 
 All four executable choices are confined, and to a single root: `embabel-smith.tools.coding.root`, the property
 the file tools take their root from, read as a key rather than a bound field
-(`ScriptEngineConfig.java:75`, resolved at `:290-292`, handed to each engine at `:241` and `:268`), so a
+(`ScriptEngineConfig.java:64`, resolved at `:211-215`, handed to each engine at `:105-108` and `:165`), so a
 script reaches no further than the files a run can already open. Every served script call is also
 written down: the boot hands out the engine it chose wrapped in `RecordingScriptExecutionEngine`
-(`:128`), which appends a `ScriptCallLog.Call(skill, callable, engine, status, elapsedMs)` per call
-(the record at `core/ScriptCallLog.java:88`, written from
-`core/RecordingScriptExecutionEngine.java:107`). The no-op engine is the one value left unwrapped — it
+(`:120-123`), which appends a `ScriptCallLog.Call(skill, callable, engine, status, elapsedMs)` per call
+(the record at `core/ScriptCallLog.java:59`, written from
+`core/RecordingScriptExecutionEngine.java:83`). The no-op engine is the one value left unwrapped — it
 claims no language, so there is no call to record. What one call may hand back is bounded by
-`embabel-smith.tools.scripts.output-cap` (`:82`), whose default of 16 000 characters is unchanged; zero or less
+`embabel-smith.tools.scripts.output-cap` (`:71`), whose default of 16 000 characters is unchanged; zero or less
 leaves output uncapped, which is Embabel's own behaviour and is said rather than implied.
 
-Four call sites in `prod/` main install it, across two modules and different folders. The builder's two:
-`skill/SkillScriptHost.java:90-91` writes the skill *under
+Four call sites in `modules/` main install it, across two modules and different folders. The builder's two:
+`skill/SkillScriptHost.java:48-49` writes the skill *under
 build* out as an Agent Skill folder under a temporary directory and hands back a `Skills` built with
 `withLocalSkills(root().toString())` then `withScriptExecutionEngine(engine)`;
-`skill/EvalRunner.java:116-118` attaches
+`skill/EvalRunner.java:95` attaches
 that reference to the **with-skill arm only**, which is why the two arms are still one prompt substitution
 each with the switch off — the default — and why the lift numbers taken with it off still mean what they
 measured. The scratch folder is registered for removal at JVM exit rather than deleted when the call ends
@@ -166,15 +166,15 @@ offering no script tool at all.
 **A published folder now has a host.** The builder's other call site: `skill/PublishedSkillHost` takes a
 directory as `publish` wrote it, loads it through Embabel's own `Skills.withLocalSkills(root)`, and
 attaches the engine only when one was
-handed in (`skill/PublishedSkillHost.java:104`); `cli/SkillRunCommand --skill-dir` is the route that hands the
+handed in (`skill/PublishedSkillHost.java:74`); `cli/SkillRunCommand --skill-dir` is the route that hands the
 resulting tools to a model call. The runtime's two attach it over **a pack's own skill folders** —
-`core/PackSkills` (`PackSkills.java:194`, over a definition's `skills/` and its parent's shared `skills/`)
-and `core/PackReferences` (`PackReferences.java:367`, for a `skills`-kind declaration pointing outside
+`core/PackSkills` (`PackSkills.java:149`, over a definition's `skills/` and its parent's shared `skills/`)
+and `core/PackReferences` (`PackReferences.java:280`, for a `skills`-kind declaration pointing outside
 those two folders) — and only when the boot selected an engine. With one selected, `PackSkills` also
-builds a scriptless twin of every container under the platform's no-op engine (`PackSkills.java:214-220`),
+builds a scriptless twin of every container under the platform's no-op engine (`PackSkills.java:174-176`),
 the only way this version of `Skills` offers a skill without offering its scripts while keeping the
 reference name — and so the wire prefix — unchanged. Neither runtime route reads a folder `publish`
-wrote. `a2a/SpecSourceSkills` (now in `prod/embabel-smith-runtime-a2a`) still publishes
+wrote. `a2a/SpecSourceSkills` (now in `modules/runtime/runtime-a2a`) still publishes
 `io.a2a.spec.AgentSkill` card entries, which describe a capability rather than load one — `docs/architecture/builder.md`
 says that of it in prose, and keeps the three neighbours of that rule with it: the engine is published as a
 bean only under `embabel-smith.builder.skill-scripts.enabled`, **off by default**; a script's reach is stated by the
@@ -191,18 +191,18 @@ the host, which is what `skill/PublishedSkillHostTest` pins.
 
 ## The GraalJS version is an image constraint, not taste
 
-The pin now lives where the engine lives: `prod/embabel-smith-skill-scripts/pom.xml:29` sets
-`graalvm.polyglot.version` to **25.0.2**, the builder's pom (`:34`) and the runtime's pom (`:30`) each
-restate the same value, and the root `pom.xml:38` keeps `graalvm.version` at 25.4.4.1.1. That is not
+The pin now lives where the engine lives: `modules/skills/skill-scripts/pom.xml:30` sets
+`graalvm.polyglot.version` to **25.0.2**, the builder's pom (`:35`) and the runtime's pom (`:31`) each
+restate the same value, and the root `pom.xml:41` keeps `graalvm.version` at 25.4.4.1.1. That is not
 drift: at 25.4.4.1.1 the native-image build dies inside `TruffleBaseFeature` with a `NoSuchMethodError`,
 because the distributions this repo builds the shipped artifacts with — `scripts/native.sh` on sdkman
 25-graalce, `.github/workflows/binary.yml` on `GRAAL_VERSION` 25.0.2 — are both on the 25.0.x line,
 whose `OptimizedTruffleRuntime` exposes the `getLoopNodeFactory()` that `SubstrateTruffleRuntime` asks
-for (the reason is on the record at `prod/embabel-smith-builder/pom.xml:22-33`, and in the module pom's
+for (the reason is on the record at `modules/builder/builder-cli/pom.xml:22-33`, and in the module pom's
 shorter copy). The root property stays put because `poc/` is frozen evidence and POC 26 measured its
 ES2026 claims against the 25.4.4.1.1 pair, so the divergence is scoped to the modules that ship as
 binaries — and now that the runtime consumes the engine, it ships a binary too, so it restates the pin
-consumer-side for the same reason. `prod/embabel-smith-studio/pom.xml:31` does the same: the studio runs
+consumer-side for the same reason. `modules/studio/pom.xml:31` does the same: the studio runs
 no JavaScript of its own, but the engine arrives there transitively through the builder, and a builder
 property does not travel — the root's `dependencyManagement` would otherwise set 25.4.4.1.1 for those
 coordinates. Restating it lands every image on one Truffle line. Bump it only together with the
@@ -265,7 +265,7 @@ scripts). Two live logs from this machine — `/tmp/sentinel-skill-off-baseline.
 executing, `listResources` returning `No scripts found` for the skill, and no script-shaped tool name in any
 offered list; that is an absence of evidence in logs that were never built to answer the question, the same
 question the POC's tool-loop demo answered only for a fixture skill ([[model-endpoint]]). The scripted skill
-folders in the repository at HEAD are the POC 26 fixture, `embabel-smith-skillevaluator`'s Python fixtures,
+folders in the repository at HEAD are the POC 26 fixture, `skill-evaluator`'s Python fixtures,
 and the hand-ported `skill-card-generator` pack under the builder's own resources (below) — none of them
 generator output. So the mechanism is proven and the generator's habit is not.
 
@@ -317,8 +317,8 @@ conformance, comparison) — the `-Ppoc` is not optional, because the POC reacto
 Maven can only select a module already in the reactor. The launcher is
 `mvn -pl poc/poc-26-graaljs-skill-scripts spring-boot:run` (its sections 1–5 print before Spring starts and
 need no endpoint; section 6, the model calling the script through the tool loop, is
-**endpoint-gated** ([[model-endpoint]])) — `docs/guide/rerun-a-poc.md` is the run book. The product half
-runs with the shared module's own tests (`mvn -pl prod/embabel-smith-skill-scripts test`) and the
-builder module's (`mvn -pl prod/embabel-smith-builder test`). Related: [[skill-generation]] and [[skill-output-target]] —
+**endpoint-gated** ([[model-endpoint]])) — `docs/guides/rerun-a-poc.md` is the run book. The product half
+runs with the shared module's own tests (`mvn -pl modules/skills/skill-scripts test`) and the
+builder module's (`mvn -pl modules/builder/builder-cli test`). Related: [[skill-generation]] and [[skill-output-target]] —
 the skills whose scripts this engine executes, and the target that writes the folder it reads — plus
 [[skill-script-javascript]], the host-neutral JavaScript those scripts are written against.

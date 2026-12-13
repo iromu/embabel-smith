@@ -12,12 +12,12 @@ source_paths:
   - "poc/poc-13-remote-mcp/src/main/java/org/iromu/embabel/smith/remote/RemoteMcpServerApp.java"
   - "poc/poc-16-remote-action/src/main/java/org/iromu/embabel/smith/remote/RemoteActionSidecar.java"
   - "poc/poc-16-remote-action/src/main/java/org/iromu/embabel/smith/remote/RemoteActionApp.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteBridges.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/RemoteController.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteBridges.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/remote/RemoteController.java"
   - "docs/architecture/runtime.md"
-  - "docs/guide/rerun-a-poc.md"
-updated_at: "2026-11-26"
+  - "docs/guides/rerun-a-poc.md"
+updated_at: "2026-12-11"
 ---
 
 # Runtime adapter: CLI + remote/MCP + remote-action invocation (POC 7, POC 13, POC 16)
@@ -31,7 +31,7 @@ network. POC 16 covers the **remote-action bridge**: a GOAP plan plans over, and
 HTTP, an action running in a separate sidecar process. All three bridges are now exercised (see
 [[what-the-pocs-prove]]).
 
-**Where to launch them:** `docs/guide/rerun-a-poc.md` holds the per-POC commands (POC 7 with
+**Where to launch them:** `docs/guides/rerun-a-poc.md` holds the per-POC commands (POC 7 with
 `BUILDER_PACK_DIR=…/agent-specs/shell-runner`, POC 13 with `SERVER_PORT=` plus `BUILDER_MCP_URL=`, POC 16
 with `spring-boot:run`), and it opens by saying what the README no longer does — every `mvn -pl poc/…`
 needs `-Ppoc`, because the POC reactor sits behind that profile and Maven can only select a module that
@@ -125,8 +125,8 @@ contract. See `poc/poc-16-remote-action/README.md` and `docs/research/04-poc-run
 
 **In the product.** The POC's client is not what shipped. `runtime/remote/RemoteActionBridge` in
 [[embabel-smith-runtime]] is the product's client for the same three-endpoint contract — plain
-`java.net.http`, no remote library — and its only consumer is the studio's `rest/RemoteController`.
+`java.net.http`, no remote library — and its only consumer is the studio's `remote/RemoteController`.
 It lists what a sidecar advertises and runs the action a person names; it does not plan over it.
-`embabel-agent-remote` is not a dependency of any `prod/` module, and the pack format has no step
+`embabel-agent-remote` is not a dependency of any `modules/` module, and the pack format has no step
 kind that can name a remote action, so the `RestAction` chaining described above stays POC-only
 (`docs/architecture/trust-and-lifecycle.md` §"Remote action bridges").

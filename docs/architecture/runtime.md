@@ -1,16 +1,16 @@
 # No-code runtime
 
-`prod/embabel-smith-runtime` ingests agent specs from a source and runs an exported goal over them with
+`modules/runtime/runtime-common` ingests agent specs from a source and runs an exported goal over them with
 **zero compilation**. It is the engine, and nothing more: it ships no launcher and serves nothing itself.
 The served surface — A2A plus the platform's webmvc endpoints — is the sibling module
-`embabel-smith-runtime-a2a`, which depends on this one and runs it in-process (§Served surface below);
-the browser surface `embabel-smith-runtime-a2ui` does the same (§A2UI surface below), and the shell
-`embabel-smith-runtime-cli` and the full-screen TUI `embabel-smith-runtime-tui` run it for a person at
+`runtime-a2a`, which depends on this one and runs it in-process (§Served surface below);
+the browser surface `runtime-a2ui` does the same (§A2UI surface below), and the shell
+`runtime-cli` and the full-screen TUI `runtime-tui` run it for a person at
 a terminal (§Terminal surface below). The format is in
-[`spec-format.md`](spec-format.md), where specs come from in [`spec-sources.md`](spec-sources.md), the
+[`spec-format.md`](../reference/spec-format.md), where specs come from in [`spec-sources.md`](../reference/spec-sources.md), the
 module map and ports in [`modules.md`](modules.md), the trust and lifecycle gates in
 [`trust-and-lifecycle.md`](trust-and-lifecycle.md), and the commands in
-[`../guide/run-a-pack.md`](../guide/run-a-pack.md).
+[`../guide/run-a-pack.md`](../guides/run-a-pack.md).
 
 ## How a run happens
 
@@ -25,7 +25,7 @@ every pack into one platform, selects the goal, and executes a plan.
 - **An ingest that resolves to nothing says why.** A `folder:` source resolves the *children* of the directory
   it names, so pointing it at one pack rather than at a directory of packs yields
   `spec source '…' contains no agent specs` — a correct read of nothing, not a failure
-  ([`spec-sources.md`](spec-sources.md) §Discovery). An ingest that resolves to nothing appends the warnings
+  ([`spec-sources.md`](../reference/spec-sources.md) §Discovery). An ingest that resolves to nothing appends the warnings
   the source reported to the message that ends the run, so a pack the validator turned away is named together
   with the rule that refused it: `refused by the source: pack '…' failed validation: [action '…' declares
   reference 'repo-map' …]`. A root holding no candidate at all leaves only
@@ -63,13 +63,13 @@ every pack into one platform, selects the goal, and executes a plan.
 
 ## Re-planning
 
-The spec format has no loop construct — [`spec-format.md`](spec-format.md) lists a step's fields and none of
+The spec format has no loop construct — [`spec-format.md`](../reference/spec-format.md) lists a step's fields and none of
 them iterate — so a step appearing twice in one run comes from the planner being asked to plan again, not
 from anything the pack wrote.
 
 - The machinery is the platform's: `ReplanRequestedEvent`, `ConditionalReplanningTool`, `ReplanContext`,
   `ReplanDecider` and `ReplanDecision` are `embabel-agent-api` types, and no declaration in `agent-specs/`
-  asks for any of them. What this module does is listen — the only `replan` names in `prod/` are
+  asks for any of them. What this module does is listen — the only `replan` names in `modules/` are
   `core/RePlanEvents` and the wiring that puts it in the context, which record the platform's event rather
   than request one.
 - A step's `canRerun` field decides whether it is eligible to run a second time at all. No checked-in pack
@@ -148,7 +148,7 @@ the addon's `role: reason` shape); and the script state in force.
 ## References and skills
 
 A step's `references:` entry names something its definition carries — a skill of its folders, or an entry its
-`references.yml` declares. Kinds and format: [`spec-format.md`](spec-format.md).
+`references.yml` declares. Kinds and format: [`spec-format.md`](../reference/spec-format.md).
 
 - `core/PackReferences` reads both kinds for one definition, and `core/RuntimeCore` hands the scope builder a
   `core/ReferenceAwareStepSpecRepository` over the step repository. The scope builder takes tool groups and
@@ -181,7 +181,7 @@ A step's `references:` entry names something its definition carries — a skill 
   and names the switch — `embabel-smith.tools.scripts.engine` — rather than leaving the absence to be mistaken for a
   tier refusal. Installing `embabel-agent-skills` changes none of this: the jar ships no auto-configuration,
   so a `Skills` reference exists only where this module constructs one. Surface and authoring rules:
-  [`skill-scripts.md`](skill-scripts.md).
+  [`skill-scripts.md`](../concepts/skill-scripts.md).
 - **Marking, not filtering, decides which step gets the script-bearing surface.** `SkillFilter.WITHOUT_SCRIPTS`
   filters nothing on 1.5.4 — `Skills.tools()` never calls `SkillFilter.accept`, it walks every loaded skill and
   asks each for its script tools, which is also why scripts of a skill nobody activated are in the list. What
@@ -244,9 +244,9 @@ the goal output. The run's `input` is stored **verbatim** — only outputs are e
 
 `trace/TraceStore` is the seam; `trace/JsonlTraceStore` is the default implementation at
 `~/.embabel-smith/traces/runs.jsonl` (directory created on first use; `embabel-smith.trace-dir`, `EMBABEL_SMITH_TRACE_DIR`, overrides).
-`prod/embabel-smith-studio` contributes `storage/JpaTraceStore` implementing the same interface.
+`modules/studio` contributes `storage/JpaTraceStore` implementing the same interface.
 
-- The SPI lives in **embabel-smith-common** (`common/trace/`) and is record-shaped — `TraceRecord` in, nothing
+- The SPI lives in the **trace** module (`org.iromu.embabel.smith.trace`) and is record-shaped — `TraceRecord` in, nothing
   storage-specific out — so a future backend drops in without reworking the Postgres one; the runtime module
   holds only the implementations (`trace/JsonlTraceStore`, `trace/TraceRecorder`, `trace/TraceRecordJson`).
 - The trace-directory contract did not change when the database option arrived: the boot's environment names
@@ -255,7 +255,7 @@ the goal output. The run's `input` is stored **verbatim** — only outputs are e
 
 ## Served surface
 
-The runtime stays surfaceless. The served surface is `embabel-smith-runtime-a2a`, a sibling that depends on
+The runtime stays surfaceless. The served surface is `runtime-a2a`, a sibling that depends on
 this module for the engine and runs it in-process — a long-lived web application.
 `EmbabelSmithA2aApplication.main` reads no arguments; it sets
 `spring.main.web-application-type=SERVLET` and `embabel-smith.a2a.enabled` as system properties before `run`.
@@ -269,7 +269,7 @@ this module for the engine and runs it in-process — a long-lived web applicati
 - **There is no run command.** The runtime module shipped a picocli `cli/` package (`cli/SmithCommand` as the
   root, `cli/RunCommand` as `run`) and retired it; it ships no launcher at all now. The substance of that
   command is `AgentSpecRunService`, a plain class: a run is made by a request to the served surface, by an
-  embedder calling that class in-process, or by `embabel-smith-runtime-cli`'s `run` command, which is the
+  embedder calling that class in-process, or by the `cli` surface's `run` command, which is the
   retired command's work driving the same service. The surface's launcher takes no run arguments: one
   AOT-frozen artifact cannot both run-and-exit and serve-and-stay-up.
 
@@ -281,10 +281,10 @@ this module for the engine and runs it in-process — a long-lived web applicati
 | `GET /api/v1/process/{id}`, `DELETE /api/v1/process/{id}`, `GET /events/process/{id}` | the platform's own process status, kill and event stream, each gated by its `embabel.agent.platform.rest.process-*-enabled` property and present unless one is turned off |
 
 Those rows are not this module's code: they come from `com.embabel.agent:embabel-agent-webmvc`, which the
-`embabel-agent-starter-webmvc` runtime-a2a's pom names pulls in transitively, because the compose health
+`embabel-agent-starter-webmvc` the `runtime-a2a` module's pom names pulls in transitively, because the compose health
 check, `docker/smoke.sh` and the CI native probe ask those paths of a compiled image. A dependency on the
 runtime hands no part of the table to a dependent, though: the runtime declares no web starter, and
-`embabel-smith-studio` — which depends on the runtime — serves none of these paths. The `process-*-enabled`
+`studio` — which depends on the runtime — serves none of these paths. The `process-*-enabled`
 switches, all three on unless the surface's host turns one off, are the only lever.
 
 - The source, the tier and the trace location are the boot's environment (`EMBABEL_SMITH_AGENT_SOURCE`,
@@ -296,13 +296,13 @@ switches, all three on unless the surface's host turns one off, are the only lev
   `docker/docker-compose.yml` gives the runtime service a 35s stop window rather than leaving Docker's 10s
   default, which would kill a service still draining.
 - The shipped artifact is the native binary: the same `-Pnative` package that builds this reactor compiles
-  runtime-a2a into `target/embabel-smith-runtime-a2a`, which is what the container image and `binary.yml`
+  the `runtime-a2a` module into `target/embabel-smith-runtime-a2a`, which is what the container image and `binary.yml`
   boot. There is no executable jar — the runtime is a plain library jar its siblings compile against, and
   the surface module is an application only as a compiled image.
 
 ## A2A surface
 
-`org.iromu.embabel.smith.a2a` classes live in `prod/embabel-smith-runtime-a2a`, served by that module's own
+`org.iromu.embabel.smith.a2a` classes live in `modules/runtime/runtime-a2a`, served by that module's own
 launcher. The studio hosts no part of it: it never named the starter itself — the A2A classes reached it
 through the runtime's declaration, which moved out of the runtime — so `embabel-smith.a2a.enabled` on a
 studio boot opens nothing. The surface is
@@ -313,7 +313,7 @@ studio boot opens nothing. The surface is
   rulings, not gaps: the posture is a development posture widened to a port anyone on the network can open.
 - It speaks **A2A protocol 0.3**, which is what `embabel-agent-starter-a2a:1.5.4` implements; a client
   expecting the current 1.0 specification will not find it.
-- `embabel-agent-starter-a2a` is declared by runtime-a2a alone: `make run-a2a` boots that module and needs no
+- `embabel-agent-starter-a2a` is declared by the `runtime-a2a` module alone: `make run-a2a` boots that module and needs no
   flag, because its `main` sets `embabel-smith.a2a.enabled` itself — on, unless
   `EMBABEL_SMITH_A2A_ENABLED` says otherwise — and passes `SERVER_PORT`, 18090 by default, the port
   `docker/docker-compose.yml` publishes for this service.
@@ -324,7 +324,7 @@ studio boot opens nothing. The surface is
   under `org.springframework.boot.EnvironmentPostProcessor` in that module's `META-INF/spring.factories`; a host's
   own entries are carried through rather than replaced.
 - A host that merely depends on the runtime carries none of the surface's classes and registers no endpoint:
-  `EmbabelSmithA2aAutoConfiguration` — in runtime-a2a — is conditional on that property — no `matchIfMissing`
+  `EmbabelSmithA2aAutoConfiguration` — in the `runtime-a2a` module — is conditional on that property — no `matchIfMissing`
   default — as well as on the host being a servlet web application and on the library's `AgentCardHandler`
   being on its classpath. The library's own
   `AgentA2AAutoConfiguration` — whose Autonomy-backed card handler would run goals with no trust-tier gate and no
@@ -335,9 +335,9 @@ studio boot opens nothing. The surface is
 | --- | --- | --- |
 | `EMBABEL_SMITH_A2A_ENABLED` | `embabel-smith.a2a.enabled` | the opt-in. Unset or `false`: no beans, no endpoint, no port. `true`: the surface, plus the servlet mode and the `18090` default it needs. The surface's launcher defaults it to `true` |
 | `SERVER_PORT` | `server.port` | port to serve (default 18090) |
-| `EMBABEL_SMITH_A2A_SOURCE` | `embabel-smith.a2a.source` | spec source every run executes against, and the only thing the card's skills come from — unset, the card answers 500. The runtime-a2a boot takes the same value from `EMBABEL_SMITH_AGENT_SOURCE`, which its own `application.yml` binds |
-| `EMBABEL_SMITH_A2A_TRUST_TIER` | `embabel-smith.a2a.trust-tier` | `STANDARD` (default) or `HIGH`; the runtime-a2a boot takes it from `EMBABEL_SMITH_TRUST_TIER` |
-| `EMBABEL_SMITH_A2A_TRACE_DIR` | `embabel-smith.a2a.trace-dir` | trace directory (default `~/.embabel-smith/traces`) for a host that has no store of its own; the runtime-a2a boot reads its own `embabel-smith.trace-dir` (`EMBABEL_SMITH_TRACE_DIR`) and the surface's key then decides nothing for that process |
+| `EMBABEL_SMITH_A2A_SOURCE` | `embabel-smith.a2a.source` | spec source every run executes against, and the only thing the card's skills come from — unset, the card answers 500. The `runtime-a2a` module's boot takes the same value from `EMBABEL_SMITH_AGENT_SOURCE`, which its own `application.yml` binds |
+| `EMBABEL_SMITH_A2A_TRUST_TIER` | `embabel-smith.a2a.trust-tier` | `STANDARD` (default) or `HIGH`; the `runtime-a2a` module's boot takes it from `EMBABEL_SMITH_TRUST_TIER` |
+| `EMBABEL_SMITH_A2A_TRACE_DIR` | `embabel-smith.a2a.trace-dir` | trace directory (default `~/.embabel-smith/traces`) for a host that has no store of its own; the `runtime-a2a` module's boot reads its own `embabel-smith.trace-dir` (`EMBABEL_SMITH_TRACE_DIR`) and the surface's key then decides nothing for that process |
 
 **Five operations, never six:** `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`, plus the card
 document. Listing tasks is not among them, and a client that asks gets HTTP 500 with
@@ -385,11 +385,11 @@ trace file directly, which is what both operations are built on.
 ## A2UI surface
 
 The runtime stays surfaceless: it owns no browser-facing endpoint of its own. The browser surface is
-`embabel-smith-runtime-a2ui`, a module that depends on this one for the engine and runs it in-process. It
-serves one page and three endpoints — `GET /api/run`, `POST /api/action` and `GET /api/goals` — from a
-single origin, so the page and its requests are same-origin and need no cross-origin configuration and no
-second service; the module's own code registers exactly those endpoints, pinned by
-`ServesNothingBeyondTheSurfaceIT`. `GET /api/goals` offers only the goals this deployment would accept:
+`runtime-a2ui`, a module that depends on this one for the engine and runs it in-process. It
+serves one page and four endpoints — `GET /api/run`, `POST /api/action`, `GET /api/goals` and
+`GET /api/status` — from a single origin, so the page and its requests are same-origin and need no
+cross-origin configuration and no second service; the module's own code registers exactly those
+endpoints, pinned by `ServesNothingBeyondTheSurfaceIT`. `GET /api/goals` offers only the goals this deployment would accept:
 each pack passes the same lifecycle and tier checks a run applies, so the surface never offers a goal its
 own run would refuse.
 
@@ -414,15 +414,15 @@ own run would refuse.
   which steps ran, which one failed and the failure reason, a run that found no goal states that outcome —
   never as an empty or successful result.
 
-The declaration the surface renders and the flows it owns: [`presentation-declaration.md`](presentation-declaration.md).
+The declaration the surface renders and the flows it owns: [`presentation-declaration.md`](../concepts/presentation-declaration.md).
 
 ## Terminal surface
 
-The terminal surface is `embabel-smith-runtime-tui`, the engine's fourth sibling and the shell
+The terminal surface is `runtime-tui`, the engine's fourth sibling and the shell
 surface's: it depends on this module, runs the engine in-process, and adds presentation only — no new
 run path and no engine seam. The screens, their keys, the environment-driven source and tier, and the
 launch command live in the module's own
-[README](../../prod/embabel-smith-runtime-tui/README.md); what this page states is the contract.
+[README](../../modules/runtime/runtime-tui/README.md); what this page states is the contract.
 
 - **No web layer.** The launcher pins `spring.main.web-application-type` to `none` as a system
   property, the way the shell's does, and `TuiBootsWithoutAWebLayerIT` proves the booted context holds
@@ -465,8 +465,8 @@ The endpoint is pluggable and env-driven (`OPENAI_CUSTOM_*`). **The runtime appl
 `application.yml` feeds every provider an inert but well-formed default (`…:sk-embabel-smith-no-endpoint`,
 `…:http://127.0.0.1:9/v1`) so the app boots with nothing set, and an unconfigured endpoint surfaces as a
 *failed run* — a `RunOutcome.failed` — not a named configuration error. The `MODEL_NOT_CONFIGURED` gate is a
-studio-layer concern (`embabel-smith-common`'s `ModelEndpointConfig`, consulted by its controllers). Provider detection
-and role resolution: [`model-layer.md`](model-layer.md), including the rule that no model call in `prod/`
+studio-layer concern (`model-endpoints`'s `ModelEndpointConfig`, consulted by its controllers). Provider detection
+and role resolution: [`model-layer.md`](model-layer.md), including the rule that no model call in `modules/`
 bypasses Embabel's `Ai` layer.
 
 Offline tests cover the core with the endpoint pointed at an inert local target — an in-process 404
@@ -506,7 +506,7 @@ value. The model-touching cases are endpoint-gated.
 - That the event-listener fan-out is live in a booted platform, and the `@Import` registration —
   `RePlanEventRecordingIT`'s counting listener.
 - Script output cap and its placement — `ScriptOutputCapTest`. Script surface and engine wiring —
-  [`skill-scripts.md`](skill-scripts.md) §Evidence.
+  [`skill-scripts.md`](../concepts/skill-scripts.md) §Evidence.
 - A2A deviations, each posted over HTTP and asserted as answered:
   - `tasks/list` not served — `A2aEndpointOverHttpIT.aMethodTheFacadeDoesNotDispatchIsAFiftyHundredRatherThanAProtocolErrorCode`
   - `historyLength` required on `tasks/get` — `A2aEndpointOverHttpIT.omittingThePrimitiveBackedHistoryLengthFailsInsideTheFacadeBeforeTheHandlerRuns`
@@ -518,12 +518,12 @@ value. The model-touching cases are endpoint-gated.
   - no card signing, no `securitySchemes`, no `security` — `A2aDeviationRecordIT.theCardDeclaresNoSecuritySchemes`
   - `tasks/cancel` never stops a run — `A2aEndpointOverHttpIT.cancellingAFinishedTaskRefusesOverTheWire`
 - The library's own A2A auto-configuration stays excluded — `A2aSurfaceDisabledByDefaultIT` in
-  runtime-a2a, which asserts neither the embabel-smith beans nor the library's register with the flag unset. The
+  the `runtime-a2a` module, which asserts neither the embabel-smith beans nor the library's register with the flag unset. The
   studio's pair (`NoA2aEndpointIT`, `A2aEndpointWhenEnabledIT`) went with the studio's drop of A2A
   hosting; `CodingToolGroupsAbsentIT` remains as the studio's side of the coding addon's provided edge.
 - The callable names a skill's tools reach the model under are pinned by test; the validator's refusals of
   unresolvable and unbuildable references are pinned in
-  [`spec-format.md`](spec-format.md) §Evidence. No test is named in the source for the container naming
+  [`spec-format.md`](../reference/spec-format.md) §Evidence. No test is named in the source for the container naming
   (`<agent>-skills`, `shared-skills`) itself.
 - **Live-only run receipts, measured by hand 2026-11-28 against the executable jar and the run command this
   module has since retired** (same five arguments now go to a boot whose `EMBABEL_SMITH_AGENT_SOURCE` and
@@ -535,7 +535,7 @@ value. The model-touching cases are endpoint-gated.
   `runCommand` called three times and the report reading `ours switched on [shell]`, and the same command at
   the default tier refusing and running nothing; `arithmeticAnswered` at the high tier in PT2.8S with no tool
   property set, and the default tier refusing first. Commands and expected output:
-  [`../guide/run-a-pack.md`](../guide/run-a-pack.md).
+  [`../guide/run-a-pack.md`](../guides/run-a-pack.md).
 - **Live-only, one leg each, 2026-11-28:** the four-planner sweep on the staged generic pack — `GOAP` and
   `SUPERVISOR` selected `orient` then `select` and were killed at a 420s cap after 419 s wall, at 101 model calls
   (44 `listResources`, 32 `activate`, 24 `readResource`, 1 `listFiles`) and 77 (42 / 18 / 16 / 1) respectively;
@@ -587,8 +587,8 @@ value. The model-touching cases are endpoint-gated.
   generic pack against a skill nobody wrote it for, so those results belong to the pack rather than to the
   runtime.
 - A pack needs a `types/` directory to survive validation at all, even an empty one, which is why
-  `agent-specs/arithmetic` carries a `types/.gitkeep` no step reads — the rule is `embabel-smith-common`'s
-  `LAYOUT_MISSING_TYPES` ([`spec-format.md`](spec-format.md) §Validation), measured 2026-11-28 against two
+  `agent-specs/arithmetic` carries a `types/.gitkeep` no step reads — the rule is `spec-format`'s
+  `LAYOUT_MISSING_TYPES` ([`spec-format.md`](../reference/spec-format.md) §Validation), measured 2026-11-28 against two
   staging directories differing in that one directory alone: the one with `types/` deployed the pack, the one
   without printed the empty-source line.
 - Whether the tier gate should consider only the planned steps — open,
@@ -597,8 +597,8 @@ value. The model-touching cases are endpoint-gated.
   re-render, the no-model-call emitter, the approved-catalog check, the offering filter and the same-origin
   serving — pinned by `A2uiEmitterTest`, `ActionStartsANewRunIT`,
   `SurfaceOffersOnlyWhatARunWouldAcceptTest`, `SurfaceIsServedSameOriginIT` and
-  `ServesNothingBeyondTheSurfaceIT` in `prod/embabel-smith-runtime-a2ui`.
+  `ServesNothingBeyondTheSurfaceIT` in `modules/runtime/runtime-a2ui`.
 - The terminal surface's contracts — the source-wide tier gate in the listing, the retired-pack
   exclusion, the input gate, the liveness-until-completion presentation, the session history, the async
   run and its trace record — pinned by `TuiGoalListingTest`, `TuiSessionTest`, `TuiRunExecutorTest`,
-  `TuiRenderTest` and `TuiBootsWithoutAWebLayerIT` in `prod/embabel-smith-runtime-tui`.
+  `TuiRenderTest` and `TuiBootsWithoutAWebLayerIT` in `modules/runtime/runtime-tui`.

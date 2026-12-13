@@ -3,7 +3,7 @@
 Every directory here converts one example from
 [`embabel/embabel-agent-examples`](https://github.com/embabel/embabel-agent-examples) — at
 `origin/main` `311ec52` (2026-11-19) — into a blueprint that can seed generation, and an
-[agent spec](../../../docs/architecture/spec-format.md) that the no-code runtime ingests without compiling.
+[agent spec](../../../docs/reference/spec-format.md) that the no-code runtime ingests without compiling.
 The conversion rules the packs were written to are in [`AUTHORING.md`](AUTHORING.md).
 
 19 agent declarations, 15 distinct agents, 15 packs. The 19 count an `@Agent`-annotation sweep
@@ -126,7 +126,7 @@ the planner route one example's step into a run asked for another; run one folde
 run you mean. `handoff/` is the one folder whose two packs are meant to load together.
 
 `./check-specs.sh [dir]` runs `AgentSpecValidator` over every pack and adds a plan-reachability pass
-per pack and per folder. It needs `embabel-smith-common` compiled and resolves its own classpath; it is the
+per pack and per folder. It needs `spec-format` compiled and resolves its own classpath; it is the
 same check whose two controls are the existing `agent-specs/` catalog (16 packs, all valid) and a
 deliberately broken pack that produces `UNKNOWN_STEP_KEY`, two `DANGLING_TYPE_REF` and
 `PROMPT_IGNORES_DECLARED_INPUT`.

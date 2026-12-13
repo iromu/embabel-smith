@@ -19,11 +19,11 @@ import com.embabel.agent.eval.support.FullScores;
 import com.embabel.agent.spec.StepSpecAgentScopeBuilder;
 import com.embabel.agent.spec.model.BackgroundMessage;
 import com.embabel.agent.spec.yml.YmlStepSpecRepository;
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
 import org.iromu.embabel.smith.common.io.AgentSpecReader;
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.common.validation.AgentSpecValidator;
 import org.iromu.embabel.smith.common.validation.ValidationResult;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.iromu.embabel.smith.runtime.AgentSpecTypeMapper;
 import org.iromu.embabel.smith.runtime.StepSpecAssembler;
 

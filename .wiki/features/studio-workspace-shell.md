@@ -4,31 +4,31 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-studio/frontend/src/App.vue"
-  - "prod/embabel-smith-studio/frontend/src/main.ts"
-  - "prod/embabel-smith-studio/frontend/src/router.ts"
-  - "prod/embabel-smith-studio/frontend/src/components/FlowCanvas.vue"
-  - "prod/embabel-smith-studio/frontend/src/components/FlowNodeCard.vue"
-  - "prod/embabel-smith-studio/frontend/src/components/FlowInspector.vue"
-  - "prod/embabel-smith-studio/frontend/src/components/SimplifiedPanel.vue"
-  - "prod/embabel-smith-studio/frontend/src/components/PaneSurface.vue"
-  - "prod/embabel-smith-studio/frontend/src/components/RunQueuePopover.vue"
-  - "prod/embabel-smith-studio/frontend/src/components/ShortcutsMenu.vue"
-  - "prod/embabel-smith-studio/frontend/src/components/WorkspaceShell.vue"
-  - "prod/embabel-smith-studio/frontend/src/components/FileToolbar.vue"
-  - "prod/embabel-smith-studio/frontend/src/components/ImportPreviewDialog.vue"
-  - "prod/embabel-smith-studio/frontend/src/composables/useWorkspace.ts"
-  - "prod/embabel-smith-studio/frontend/src/composables/useStudioData.ts"
-  - "prod/embabel-smith-studio/frontend/src/composables/usePackFiles.ts"
-  - "prod/embabel-smith-studio/frontend/src/workspace/model.ts"
-  - "prod/embabel-smith-studio/frontend/src/workspace/graph.ts"
-  - "prod/embabel-smith-studio/frontend/src/workspace/keys.ts"
-  - "prod/embabel-smith-studio/frontend/src/workspace/upload.ts"
-  - "prod/embabel-smith-studio/frontend/src/workspace/importPreview.ts"
-  - "prod/embabel-smith-studio/frontend/src/assets/tokens.css"
-  - "prod/embabel-smith-studio/frontend/src/assets/global.css"
-  - "prod/embabel-smith-studio/frontend/src/assets/shell.css"
-  - "prod/embabel-smith-studio/frontend/scripts/layout-contract.mjs"
+  - "modules/studio/frontend/src/App.vue"
+  - "modules/studio/frontend/src/main.ts"
+  - "modules/studio/frontend/src/router.ts"
+  - "modules/studio/frontend/src/components/FlowCanvas.vue"
+  - "modules/studio/frontend/src/components/FlowNodeCard.vue"
+  - "modules/studio/frontend/src/components/FlowInspector.vue"
+  - "modules/studio/frontend/src/components/SimplifiedPanel.vue"
+  - "modules/studio/frontend/src/components/PaneSurface.vue"
+  - "modules/studio/frontend/src/components/RunQueuePopover.vue"
+  - "modules/studio/frontend/src/components/ShortcutsMenu.vue"
+  - "modules/studio/frontend/src/components/WorkspaceShell.vue"
+  - "modules/studio/frontend/src/components/FileToolbar.vue"
+  - "modules/studio/frontend/src/components/ImportPreviewDialog.vue"
+  - "modules/studio/frontend/src/composables/useWorkspace.ts"
+  - "modules/studio/frontend/src/composables/useStudioData.ts"
+  - "modules/studio/frontend/src/composables/usePackFiles.ts"
+  - "modules/studio/frontend/src/workspace/model.ts"
+  - "modules/studio/frontend/src/workspace/graph.ts"
+  - "modules/studio/frontend/src/workspace/keys.ts"
+  - "modules/studio/frontend/src/workspace/upload.ts"
+  - "modules/studio/frontend/src/workspace/importPreview.ts"
+  - "modules/studio/frontend/src/assets/tokens.css"
+  - "modules/studio/frontend/src/assets/global.css"
+  - "modules/studio/frontend/src/assets/shell.css"
+  - "modules/studio/frontend/scripts/layout-contract.mjs"
 updated_at: "2026-12-09"
 ---
 
@@ -54,8 +54,8 @@ to open to find out whether a model endpoint is configured tells you nothing unt
 
 **The header's file cluster.** Import, open from the database, save and export sit in
 `components/FileToolbar.vue` (import `:17`, open-from-DB `:21-48`, save `:51`, export `:58`). The work is
-in `composables/usePackFiles.ts` (`openStoredPack:62`, `saveLoadedPack:97`, `exportLoadedPack:120`,
-`importFromFolder:158`), and `workspace/upload.ts:31` (`buildUploadForm`) assembles the multipart body the
+in `composables/usePackFiles.ts` (`openStoredPack:47`, `saveLoadedPack:82`, `exportLoadedPack:105`,
+`importFromFolder:137`), and `workspace/upload.ts:23` (`buildUploadForm`) assembles the multipart body the
 upload route expects. The convention the cluster holds to: an action returns what to say rather than
 saying it, and the toolbar renders a result rather than computing one.
 

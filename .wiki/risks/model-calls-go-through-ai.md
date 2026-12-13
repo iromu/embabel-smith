@@ -4,20 +4,20 @@ type: "risk"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-builder/src/test/java/org/iromu/embabel/smith/builder/NoDirectModelRequestTest.java"
-  - "prod/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/NoDirectModelRequestTest.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/core/AiSpecPromptCaller.java"
-  - "prod/embabel-smith-builder/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
+  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/BuilderArchitectureTest.java"
+  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/StudioArchitectureTest.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/AiSpecPromptCaller.java"
+  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
-updated_at: "2026-12-10"
+updated_at: "2026-12-12"
 ---
 
 # Production model calls go through `Ai`, never the open endpoint
 
-**Every model call in `prod/` goes through Embabel's `Ai` service** (`com.embabel.agent.api.common.Ai`).
+**Every model call in `modules/` goes through Embabel's `Ai` service** (`com.embabel.agent.api.common.Ai`).
 No production class opens its own HTTP connection to a model endpoint. The invariant's settled wording —
 why it exists, what the guard covers, that it is deliberately `prod`-only, and the two behaviour changes
 the migration carried — is `docs/architecture/model-layer.md`. This page records the enforcement
@@ -30,27 +30,30 @@ With a raw call, a class needs its own base URL, API key and **model name**, so 
 Embabel's role config (`EMBABEL_MODELS_DEFAULT_LLM`, per-provider roles) and whatever the raw caller
 guessed — change the model in one place and the other keeps calling the old one. Routing through `Ai`
 also buys role-based selection, retry and cost tracking for free. `grep -rn 'models.split'
-prod/*/src/main/java` is empty at HEAD, which is what that claim rests on.
+modules/*/src/main/java` is empty at HEAD, which is what that claim rests on.
 
 ## How it is enforced
 
-Two offline tests walk the source tree and fail on a forbidden import — one per module that talks to a
-model, `builder/NoDirectModelRequestTest` and `studio/NoDirectModelRequestTest`:
+Two ArchUnit rules over compiled bytecode — one per module that talks to a model,
+`builder/BuilderArchitectureTest.noProductionClassDependsOnTheJdkHttpClient` and
+`studio/StudioArchitectureTest.noProductionClassDependsOnTheJdkHttpClient`:
 
 ```java
-offenders = files.filter(p -> p.toString().endsWith(".java"))
-                 .filter(this::importsHttpClient)   // contains "import java.net.http."
+noClasses().should().dependOnClassesThat().resideInAnyPackage("java.net.http..").check(BUILDER);
 ```
 
-Each is the same walk in its own module's package — the two files differ only in the `package` line — so
-each module pins its own copy, and each walks that module's `src/main/java` (`Path.of("src","main","java")`)
-with no `@Tag`, so `make test` catches a violation with no endpoint needed. A module that carries no copy
-is asserting nothing: `prod/embabel-smith-runtime` is the only `prod/` module that imports `java.net.http`
+Each imports its own module's production classes only (`ImportOption.Predefined.DO_NOT_INCLUDE_TESTS`),
+so the check reads bytecode rather than source text — which also catches a fully-qualified
+`java.net.http` use, something the import-text scan these replaced (`NoDirectModelRequestTest`, deleted
+in the testing wave) missed. Neither rule carries a `@Tag`, so `make test` catches a violation with no
+endpoint needed. The builder's test additionally holds a layering rule (core depends on no feature
+package). A module that carries no such rule is asserting nothing:
+`modules/runtime/runtime-common` is the only `modules/` module that imports `java.net.http`
 in production sources at all, and it has **no** guard: its
 `remote/RemoteActionBridge.java` legitimately calls a remote-action sidecar's catalog and execute
-endpoints — a different endpoint, not a model call. `specsource`, `skillevaluator` and the `tools` addons
+endpoints — a different endpoint, not a model call. `spec-sources`, `skill-evaluator` and the `tools` addons
 likewise carry no guard because they hold no model call. The A2A surface lives inside
-`prod/embabel-smith-runtime-a2a` (the old `a2a-starter` module is gone), and its request handler
+`modules/runtime/runtime-a2a` (the old `a2a-starter` module is gone), and its request handler
 (`a2a/RunBackedA2ARequestHandler`) is a transport into `AgentSpecRunService` rather than a model caller
 of its own — so that module carries no guard either, and **do not add a guard to
 the A2A handler**: it is a transport, and a guard there would imply it has a model call to route.
@@ -91,11 +94,11 @@ attached.
 
 ## Do not
 
-- Do not add a `java.net.http` (or other direct-**model**-endpoint) import under a `prod/*/src/main/java`
+- Do not add a `java.net.http` (or other direct-**model**-endpoint) import under a `modules/*/src/main/java`
   that carries one of the guard tests. The ban is per-module, not repo-wide, so nothing fails the build if
   you route a *model* call through a raw client inside the runtime — that is exactly why this rule needs a
   human reviewer and not only a green reactor. Add a collaborator on `Ai` instead.
-- Do not read a model name out of `ModelEndpointConfig` in `prod/`. It survives there only as the endpoint
+- Do not read a model name out of `ModelEndpointConfig` in `modules/`. It survives there only as the endpoint
   gate ([[model-endpoint]]) and as the configured-default readout in `rest/StatusController.java`; the
   platform chooses the model.
 - The guard is deliberately **prod-only**: the POCs keep raw callers on purpose (POC 24's raw-prompt arm,

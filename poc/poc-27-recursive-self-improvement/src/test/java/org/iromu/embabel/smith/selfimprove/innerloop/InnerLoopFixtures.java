@@ -14,8 +14,8 @@ import java.util.Map;
 import java.util.Set;
 
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
-import org.iromu.embabel.smith.common.trace.TraceRecord;
 import org.iromu.embabel.smith.skillscripts.GraalJsSkillScriptExecutionEngine;
+import org.iromu.embabel.smith.trace.TraceRecord;
 
 /**
  * Test helpers for the inner loop: the corpus splits, a policy run, and synthetic cases

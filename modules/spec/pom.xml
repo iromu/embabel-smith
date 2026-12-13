@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>modules</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>spec</artifactId>
+    <packaging>pom</packaging>
+    <name>Agent-spec contract family</name>
+    <description>
+        The agent-spec contract in two pieces: the format (what a spec is) and its sources
+        (where specs live, how they are resolved and published). The sources module builds
+        on the format; both the builder and the runtime consume them.
+    </description>
+
+    <modules>
+        <module>spec-format</module>
+        <module>spec-sources</module>
+    </modules>
+</project>

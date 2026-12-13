@@ -7,13 +7,13 @@ source_paths:
   - "README.md"
   - "pom.xml"
   - ".github/workflows/offline-verification.yml"
-updated_at: "2026-11-26"
+updated_at: "2026-12-12"
 ---
 
 # What is Embabel Smith?
 
 Embabel Smith is a **multi-module Maven project** on **Embabel 1.5.4** and **Java 21** — POC evidence
-under `poc/`, a working product under `prod/` (see [[product-phase]]). `README.md` is the overview of it
+under `poc/`, a working product under `modules/` (see [[product-phase]]). `README.md` is the overview of it
 — two diagrams, the sample pack, and pointers to `docs/index.md` and this wiki — and holds no command
 reference. It proves one idea end to end:
 
@@ -26,7 +26,7 @@ Two roles, one contract:
 
 - **Producer** — `poc/poc-3-builder-agent` (POC 3) writes the agent spec.
 - **Consumer** — `poc/poc-1-no-code-runtime` (POC 1) reads it and runs it.
-- **Shared contract** — `embabel-smith-common` owns the agent spec format so both sides are checked
+- **Shared contract** — `spec-format` owns the agent spec format so both sides are checked
   against the same schema. See [[agent-spec-format]] and [[agent-spec-model]].
 
 ## The core idea: "specs, not agents"
@@ -108,6 +108,6 @@ logic without any model: `.github/workflows/offline-verification.yml` runs the M
 live group by tag.
 
 Two things that trip people up: the POCs sit **outside the default reactor** (they build with `-Ppoc`,
-so a plain `mvn verify` covers `embabel-smith-common` + `prod/` only), and the endpoint-gated tests are
+so a plain `mvn verify` covers `modules/` only), and the endpoint-gated tests are
 excluded by tag by default — `make test-live` is the opt-in, not `make test`. See
 [[getting-started]] and [[build-tooling]].

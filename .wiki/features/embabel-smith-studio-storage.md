@@ -4,29 +4,29 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageContext.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageBinding.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigration.java"
-  - "prod/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigrationTest.java"
-  - "prod/embabel-smith-studio/src/test/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigrationPostgresIT.java"
-  - "prod/embabel-smith-studio/src/main/resources/application-local.sample.yaml"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/PackEntity.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageSettings.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/JpaTraceStore.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/trace/TraceStore.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/trace/TraceRecord.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/trace/JsonlTraceStore.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/ProcessStore.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/store/PackSkillFiles.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/PackFileEntity.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/StorageSettingsController.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/StoreController.java"
-  - "prod/embabel-smith-studio/src/main/java/org/iromu/embabel/smith/studio/rest/PackUploadController.java"
-  - "prod/embabel-smith-studio/src/main/resources/application.yml"
-  - "prod/embabel-smith-studio/frontend/src/panes/StoragePane.vue"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageContext.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageBinding.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigration.java"
+  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigrationTest.java"
+  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigrationPostgresIT.java"
+  - "modules/studio/src/main/resources/application-local.sample.yaml"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/PackEntity.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageSettings.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/JpaTraceStore.java"
+  - "modules/trace/src/main/java/org/iromu/embabel/smith/trace/TraceStore.java"
+  - "modules/trace/src/main/java/org/iromu/embabel/smith/trace/TraceRecord.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/trace/JsonlTraceStore.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/ProcessStore.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackSkillFiles.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/PackFileEntity.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageSettingsController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/StoreController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackUploadController.java"
+  - "modules/studio/src/main/resources/application.yml"
+  - "modules/studio/frontend/src/panes/StoragePane.vue"
   - "Makefile"
   - "docker/docker-compose-infra.yml"
-updated_at: "2026-12-10"
+updated_at: "2026-12-12"
 ---
 
 # The embabel-smith studio's durable storage
@@ -67,7 +67,7 @@ rebind.
 would map to Postgres' non-portable `oid` large-object type): `packs` (**`(name, version)` primary
 key**, so every version of a pack is its own row; denormalized goal/steps/saved_at, content = the
 `AgentSpec` as JSON; a bare name read back means that pack's highest version, compared in Java rather
-than in a query — see [[embabel-smith-studio]] and `docs/architecture/spec-sources.md`), `discovery_history`,
+than in a query — see [[embabel-smith-studio]] and `docs/reference/spec-sources.md`), `discovery_history`,
 `traces` (the scalar fields of a run trace; per-step records as a JSON array in `steps_json`), and
 `pack_files` (**`(pack name, path within the pack)` primary key**, `LONGVARCHAR` content): the text files
 a pack carries in its `skills/` folders, captured at import through `store/PackSkillFiles` so the
@@ -94,7 +94,7 @@ database they configure.
 ## The pack store API
 
 The durable-pack surface is **nine routes over two controllers**, and all of them go through
-`ProcessStore`. `rest/StoreController.java` holds eight:
+`ProcessStore`. `store/StoreController.java` holds eight:
 
 - `POST /api/store/packs` — save an assembled pack; `GET /api/store/packs` — list what is stored
   (name + goal + step summary); `GET /api/store/packs/{name}` — load one back as JSON.
@@ -104,27 +104,27 @@ The durable-pack surface is **nine routes over two controllers**, and all of the
   the database.
 - `GET /api/store/packs/{name}/skill-files` and `PUT /api/store/packs/{name}/skill-files` — read and
   save one of the pack's stored `skills/` text files; the PUT refuses any path that is not relative
-  under `skills/` (`:279`).
+  under `skills/` (`:219`).
 - `GET /api/store/discoveries` — the discovery history.
 
-The ninth, `POST /api/store/packs/upload`, is in its own controller, `rest/PackUploadController.java:101`,
+The ninth, `POST /api/store/packs/upload`, is in its own controller, `store/PackUploadController.java:56`,
 because it takes a different shape of input: a folder picked in the browser arrives as **one multipart part
 per file, each named by its path inside the folder**, which the path-taking import route cannot carry. Its
-request is `files` plus an optional `prefix`, it refuses more than `MAX_FILES = 400` (`:76`), and a part
+request is `files` plus an optional `prefix`, it refuses more than `MAX_FILES = 400` (`:41`), and a part
 over the configured size limit never reaches the method — Spring's multipart parsing fails it and an
-`@ExceptionHandler(MultipartException.class)` (`:155`) reports it in the same outcome shape. The client
-side is `api/client.ts:246` (`uploadPackFiles`), and the form it posts comes from
-`workspace/upload.ts:31` (`buildUploadForm`). Both **import** routes also capture the pack's `skills/`
-text files with `store/PackSkillFiles.capture` as they store them (`StoreController.java:230`,
-`PackUploadController.java:298`), best-effort: a capture failure is logged, never fails the import.
+`@ExceptionHandler(MultipartException.class)` (`:106`) reports it in the same outcome shape. The client
+side is `api/client.ts:241` (`uploadPackFiles`), and the form it posts comes from
+`workspace/upload.ts:23` (`buildUploadForm`). Both **import** routes also capture the pack's `skills/`
+text files with `store/PackSkillFiles.capture` as they store them (`StoreController.java:152`,
+`PackUploadController.java:200`), best-effort: a capture failure is logged, never fails the import.
 
 Nothing reaches the upload route from a pick in the browser until the user confirms: the toolbar's
 folder pick opens an import preview first, and only its Import button posts the parts
 ([[studio-workspace-shell]]).
 
-Save and import both refuse a pack whose **goal output is unreachable**: `StoreController.java:98` and
-`:175` call `FlowValidator.goalOutputIssue` (`generate/FlowValidator.java:68`), and
-`PackUploadController.java:242` applies the same check to each agent as its parts arrive. It is the rule the
+Save and import both refuse a pack whose **goal output is unreachable**: `StoreController.java:81` and
+`:141` call `FlowValidator.goalOutputIssue` (`generate/FlowValidator.java:51`), and
+`PackUploadController.java:193` applies the same check to each agent as its parts arrive. It is the rule the
 Compose canvas enforces while you draw ([[studio-compose-editor]]), so an unreachable goal never becomes a
 stored row wherever it arrives.
 
@@ -136,7 +136,7 @@ pack on screen.
 
 ## Pluggable trace backends
 
-The `TraceStore` SPI (`append` / `read`) and its `TraceRecord` live in `embabel-smith-common`
+The `TraceStore` SPI (`append` / `read`) and its `TraceRecord` live in the `trace` module
 (`common/trace/`), not in the runtime module; the implementations stayed there — `JsonlTraceStore` is
 the default and the CLI `--trace-dir` is unchanged. The studio adds `JpaTraceStore` against a storage
 binding (same or separate database). `StorageContext` exposes a **delegating** `TraceStore` that
@@ -153,13 +153,13 @@ a `pg_isready` healthcheck. It is the documented endpoint the Storage pane's exa
 coexists with a Postgres already on the conventional 5432), and the compose file's header comment states
 the same three names as its `environment:` block.
 
-A gitignored `application-local.yaml` at `prod/embabel-smith-studio/src/main/resources/` supplies the
+A gitignored `application-local.yaml` at `modules/studio/src/main/resources/` supplies the
 dev settings: it sets `embabel-smith.studio.storage.url` to that endpoint and turns on
 `spring.docker.compose`, so a plain dev run auto-starts the container and binds to it. It is reached
 via `spring.profiles.default: local` in `application.yml`, which applies **only when no profile is
 set** — an explicit profile skips it, so a packaged run never spawns the container; the studio's own
 dev run is the case this rule governs. `make run-a2a` boots the **served surface**
-(`embabel-smith-runtime-a2a`) instead, which serves
+(`a2a`) instead, which serves
 against a spec source, needs no database, and sets no profile — its `EMBABEL_SMITH_AGENT_SOURCE` and
 `EMBABEL_SMITH_TRUST_TIER` come from the environment ([[a2a-endpoint]]). Note that the
 file is gitignored by a bare `application-local.yaml` pattern (it would be ignored anywhere), and a
@@ -174,7 +174,7 @@ The module's own `src/main/resources/application.yml` carries two settings the s
 `spring.servlet.multipart` is raised to **2MB per file / 50MB per request**, because the import toolbar
 uploads whole agent-spec folders — dozens of YAML files — and Boot's single-attachment defaults run out
 first; the caps are sized for spec YAML, not media, and they bite before the upload controller's own
-400-part limit. And `embabel-smith.studio.skills-dir` (`application.yml:52`, env `EMBABEL_SMITH_STUDIO_SKILLS_DIR`) has no
+400-part limit. And `embabel-smith.studio.skills-dir` (`application.yml:49`, env `EMBABEL_SMITH_STUDIO_SKILLS_DIR`) has no
 default anywhere, so an unset value means the studio publishes skills nowhere and `GET /api/skills` lists
 nothing rather than failing ([[embabel-smith-studio-web]]).
 

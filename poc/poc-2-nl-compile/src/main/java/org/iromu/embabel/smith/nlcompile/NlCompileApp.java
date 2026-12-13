@@ -12,8 +12,8 @@ import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.spec.compile.AgentCompilationResult;
 import com.embabel.agent.spec.model.PromptedActionSpec;
 import com.embabel.common.ai.model.LlmOptions;
-import org.iromu.embabel.smith.common.config.ModelEndpointConfig;
 import org.iromu.embabel.smith.common.model.DraftQuality;
+import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;

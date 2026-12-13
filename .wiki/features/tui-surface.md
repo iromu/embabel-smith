@@ -4,36 +4,36 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "prod/embabel-smith-runtime-tui/src/main/java/org/iromu/embabel/smith/tui/EmbabelSmithTuiApplication.java"
-  - "prod/embabel-smith-runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiSurface.java"
-  - "prod/embabel-smith-runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiSession.java"
-  - "prod/embabel-smith-runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiGoalListing.java"
-  - "prod/embabel-smith-runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiKeyHandler.java"
-  - "prod/embabel-smith-runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiRunExecutor.java"
-  - "prod/embabel-smith-runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiRunConfiguration.java"
-  - "prod/embabel-smith-runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiTheme.java"
-  - "prod/embabel-smith-runtime-tui/src/main/resources/application.yml"
-  - "prod/embabel-smith-runtime-tui/src/main/resources/logback-spring.xml"
-  - "prod/embabel-smith-runtime-tui/pom.xml"
-  - "prod/embabel-smith-runtime-tui/README.md"
-  - "prod/embabel-smith-runtime-tui/src/test/java/org/iromu/embabel/smith/tui/TuiBootsWithoutAWebLayerIT.java"
-  - "prod/embabel-smith-runtime-tui/src/test/java/org/iromu/embabel/smith/tui/TuiGoalListingTest.java"
-  - "prod/embabel-smith-runtime-tui/src/test/java/org/iromu/embabel/smith/tui/TuiRenderTest.java"
-  - "prod/embabel-smith-runtime-tui/src/test/java/org/iromu/embabel/smith/tui/TuiRunExecutorTest.java"
-  - "prod/embabel-smith-runtime-tui/src/test/java/org/iromu/embabel/smith/tui/TuiSessionTest.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/theme/SmithPalette.java"
-  - "prod/embabel-smith-runtime/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
+  - "modules/runtime/runtime-tui/src/main/java/org/iromu/embabel/smith/tui/EmbabelSmithTuiApplication.java"
+  - "modules/runtime/runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiSurface.java"
+  - "modules/runtime/runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiSession.java"
+  - "modules/runtime/runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiGoalListing.java"
+  - "modules/runtime/runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiKeyHandler.java"
+  - "modules/runtime/runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiRunExecutor.java"
+  - "modules/runtime/runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiRunConfiguration.java"
+  - "modules/runtime/runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiTheme.java"
+  - "modules/runtime/runtime-tui/src/main/resources/application.yml"
+  - "modules/runtime/runtime-tui/src/main/resources/logback-spring.xml"
+  - "modules/runtime/runtime-tui/pom.xml"
+  - "modules/runtime/runtime-tui/README.md"
+  - "modules/runtime/runtime-tui/src/test/java/org/iromu/embabel/smith/tui/TuiBootsWithoutAWebLayerIT.java"
+  - "modules/runtime/runtime-tui/src/test/java/org/iromu/embabel/smith/tui/TuiGoalListingTest.java"
+  - "modules/runtime/runtime-tui/src/test/java/org/iromu/embabel/smith/tui/TuiRenderTest.java"
+  - "modules/runtime/runtime-tui/src/test/java/org/iromu/embabel/smith/tui/TuiRunExecutorTest.java"
+  - "modules/runtime/runtime-tui/src/test/java/org/iromu/embabel/smith/tui/TuiSessionTest.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/theme/SmithPalette.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
   - "Makefile"
-updated_at: "2026-12-11"
+updated_at: "2026-12-12"
 ---
 
 # The TUI surface
 
-`prod/embabel-smith-runtime-tui` is the product's terminal-UI surface: a full-screen rich TUI that puts
+`modules/runtime/runtime-tui` is the product's terminal-UI surface: a full-screen rich TUI that puts
 the same goals the other surfaces run in front of a person at the terminal, built on
 [Tamboui](https://github.com/tamboui/tamboui) — its fluent retained-mode toolkit layer over its JLine 3
 backend, pinned to GA 0.7.0 by the root POM's `tamboui-bom` import (`pom.xml:38`, `:376-378`). It is the
-fourth sibling over the engine: the module depends on `embabel-smith-runtime` and runs it in-process, so
+fourth sibling over the engine: the module depends on runtime's `runtime-common` module and runs it in-process, so
 the runtime stays surfaceless, and the runs it drives go through the same `AgentSpecRunService` the
 shell and web surfaces wire ([[cli-surface]], [[a2ui-surface]], [[runtime-run]]). There is no web layer
 and no port. The module's own `README.md` is the terminal-facing map of all of it: the screens, the run
@@ -42,13 +42,13 @@ thread, configuration, where traces and logs go, and what the surface deliberate
 ## How you run it
 
 `make run-tui` installs the module and runs the `-exec` jar
-(`Makefile:111-113`). The jar is the artifact: the module declares the same `repackage`-with-classifier
+(`Makefile:116-118`). The jar is the artifact: the module declares the same `repackage`-with-classifier
 pattern the shell surface uses and **no `native` opt-in and no container image** — unlike the a2ui
 sibling, nothing builds this module into a binary ([[native-binary]] covers why that opt-in exists where
 it does). The `java` line rides `--enable-native-access=ALL-UNNAMED`: both terminal surfaces drive
 JLine, whose FFM terminal provider draws the JEP 472 warning on JDK 25 without it, and the flag rides
 per-command rather than through a global `JDK_JAVA_OPTIONS`, which would add a "Picked up" note to every
-java and Maven call (`Makefile:108-110`).
+java and Maven call (`Makefile:113-115`).
 
 The launcher refuses a process with no attached console before Spring starts: a TUI can neither draw to
 nor read keys from pipes, so an IDE Run console or piped stdio gets a message naming both routes and
@@ -97,8 +97,9 @@ cancellation seam and nothing to navigate through mid-run. The session's state �
 the in-flight run, the history — lives in plain Java (`TuiSession`, "free of terminal types so the
 screens test without a terminal"), which is what lets the whole behavior be unit-tested without a
 terminal (`TuiSessionTest`); the screens themselves are drawn through Tamboui's toolkit and verified
-headlessly by rendering them into a buffer (`TuiRenderTest` asserts the goal, input, form-error,
-outcome and welcome-banner text out of a Tamboui `Buffer`).
+headlessly by rendering them into a buffer (`TuiRenderTest` compares each screen whole against a
+golden fixture under `src/test/resources/golden/` — the goal, input, form-error, outcome and
+welcome-banner screens at a fixed canvas).
 
 ## Configuration
 
@@ -108,7 +109,7 @@ case-insensitive), beside the model endpoint (`OPENAI_CUSTOM_BASE_URL`, `OPENAI_
 `OPENAI_CUSTOM_MODELS`, `EMBABEL_MODELS_DEFAULT_LLM`) — the full table is the module README's. The
 surface also carries a theme that is not in the file: `TuiTheme` (prefix `embabel-smith.tui.theme`,
 `:18-19`) is a configuration record — the palette and the welcome banner, each key defaulting to the
-deep-space palette `embabel-smith-common`'s `SmithPalette` holds, the same one the A2UI surface mirrors
+deep-space palette `runtime-common`'s `SmithPalette` holds, the same one the A2UI surface mirrors
 and the studio frontend's `tokens.css` defines; the banner defaults are "Embabel Smith" and "the agent-
 spec engine, from the terminal" (`:32-33`).
 

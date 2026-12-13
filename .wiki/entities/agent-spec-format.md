@@ -4,17 +4,17 @@ type: "entity"
 status: "active"
 language: "default"
 source_paths:
-  - "docs/architecture/spec-format.md"
-  - "docs/architecture/presentation-declaration.md"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/AgentSpec.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/ActionStepSpec.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/Presentation.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentSpecValidator.java"
+  - "docs/reference/spec-format.md"
+  - "docs/concepts/presentation-declaration.md"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/AgentSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ActionStepSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/Presentation.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/AgentSpecValidator.java"
   - "agent-specs/explainer/manifest.yml"
   - "agent-specs/explainer/goal.yml"
   - "agent-specs/topic-brief/goal.yml"
   - "agent-specs/topic-brief/a2ui.yml"
-updated_at: "2026-12-09"
+updated_at: "2026-12-12"
 ---
 
 # The agent spec format
@@ -23,7 +23,7 @@ An **agent spec** is the on-disk unit of capability. It is a *directory*, not a 
 is **pure data** (YAML) — no compiled code, no build step. The builder emits one; the no-code
 runtime ingests one with zero compilation. A pack exposes **exactly one** callable spec, and that
 spec *is* the exported goal. The format's settled statement — layout, per-file contract, validation
-codes, and the mapping to Embabel — is `docs/architecture/spec-format.md`; this page is the orientation
+codes, and the mapping to Embabel — is `docs/reference/spec-format.md`; this page is the orientation
 around it. See [[exported-goal-as-spec]].
 
 ## Layout
@@ -43,7 +43,7 @@ around it. See [[exported-goal-as-spec]].
 
 `types/` may be empty (`AgentSpecWriter` writes a `.gitkeep` so the layout still validates), and a pack
 carrying no `skills/` is a complete agent spec. The
-format is owned by `embabel-smith-common` (`org.iromu.embabel.smith.common.model` for the data model, `.io` for
+format is owned by `spec-format` (`org.iromu.embabel.smith.specformat.model` for the data model, `.io` for
 YAML I/O, `.validation` for the checks). See [[agent-spec-model]].
 
 ## `manifest.yml`
@@ -89,7 +89,7 @@ The catalog's one declaring pack is `agent-specs/topic-brief`, and it declares t
 `flow: detail` and no bindings: the surface renders the brief from the run's own trace
 ([[a2ui-surface]]).
 
-`embabel-smith-common` owns it: `Presentation` is the record and `AgentSpec` carries it as a component — the
+`spec-format` owns it: `Presentation` is the record and `AgentSpec` carries it as a component — the
 canonical five-arg form, with a four-arg convenience constructor that keeps callers that declare
 nothing compiling. `AgentSpecReader` reads the optional file; `AgentSpecWriter` owns it the way it
 owns `steps/`: it writes the file when the pack carries a declaration and deletes it when the pack
@@ -102,7 +102,7 @@ validation (`PRESENTATION_UNKNOWN_FLOW`), as is any top-level key beyond `flow` 
 otherwise drop keys in silence), and a binding that resolves nowhere is refused
 (`PRESENTATION_DANGLING_BINDING`). A `presentation` key written in `goal.yml` or in any step file is
 refused as `UNKNOWN_STEP_KEY` — the format has no presentation key anywhere. The full contract is
-`docs/architecture/presentation-declaration.md`; the codes are in [[validation-codes]]; the surface
+`docs/concepts/presentation-declaration.md`; the codes are in [[validation-codes]]; the surface
 that renders the declaration is [[a2ui-surface]].
 
 ## `steps/<name>.yml` — an action
@@ -127,13 +127,13 @@ that resolves nowhere (`DANGLING_TYPE_REF`), a declared reference that names not
 their own. A non-empty `toolGroups` list (e.g. `[shell]`) marks the action as tool-backed rather than
 LLM-only — see [[runtime-adapter]] and [[trust-tiers]]. `references` names what the step asks to be in
 play for its model call — a request for a capability, not a grant of reach and not a tool group. See
-`docs/architecture/spec-format.md` §References.
+`docs/reference/spec-format.md` §References.
 
 Three keys sit between implemented and refused: `llm`, `tools` and `export` are upstream's own
 `PromptedActionSpec` fields. The runtime stages step YAML verbatim, so all three reach the upstream
 reader and are **honored at deploy**; the writer serializes `ActionStepSpec`, so they are **dropped on
 rewrite**. The validator says precisely that, as the advisory `KEY_NOT_PRESERVED_ON_REWRITE`
-(`AgentSpecValidator.java:679`, the key sets at `:118-136`). It is a report about a pack that deploys,
+(`AgentSpecValidator.java:566`, the key sets at `:86-120`). It is a report about a pack that deploys,
 not a refusal.
 
 ### Prompt references
@@ -153,7 +153,7 @@ The converse also binds: a prompt is a literal template, so a step that declares
 never names is refused (`PROMPT_IGNORES_DECLARED_INPUT`) — the binding would be a blackboard write
 the model never sees, and the step would answer every distinct request with the same call. The check
 fires only when *none* of the declared inputs is named, so a step ignoring one of several still
-validates. See `docs/architecture/spec-format.md` §Validation (the group-1 checks) for the POC 27 failure it exists to catch.
+validates. See `docs/reference/spec-format.md` §Validation (the group-1 checks) for the POC 27 failure it exists to catch.
 
 ## `references.yml` — optional, and outside the model
 
@@ -170,7 +170,7 @@ The file has **no representation in the parsed model**: the runtime reads it at 
 ever reaches an `AgentSpec`. The consequence is that a pack carrying it survives a deploy but not a
 save — a studio save or a builder repair rewrites the pack from the model, and `references.yml` goes
 with it, taking the references it declares. The validator states this once per pack as the advisory
-`REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` (`AgentSpecValidator.java:578-586`), and it fires on the
+`REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` (`AgentSpecValidator.java:482-490`), and it fires on the
 file being there rather than on a step using it, because the drop happens either way. The pack-level
 content hash does include the file, which is the only drift detector that can see an edit confined to
 it — see [[spec-sources]].
@@ -200,12 +200,12 @@ format has; that a `references.yml` is flagged as one the writer will drop; and 
 actually reaches its step's prompt. It also checks the pack's optional `a2ui.yml` declaration — the
 flow must be one the system owns, every binding must resolve like a prompt variable, and a
 `presentation` key written in `goal.yml` or a step file is refused as `UNKNOWN_STEP_KEY` — though the
-class javadoc's nine-group list does not name it; `docs/architecture/spec-format.md` §Validation is
+class javadoc's nine-group list does not name it; `docs/reference/spec-format.md` §Validation is
 where the group is written down. Some codes are *advisory* — recorded against a pack that still
 validates and deploys — so `isValid()` means no error finding, not no finding. The full issue-code
 list, with which codes block and which only report, is in [[validation-codes]].
 
-**Well-formed is not the same as runnable.** `docs/architecture/spec-format.md` §What the format
+**Well-formed is not the same as runnable.** `docs/reference/spec-format.md` §What the format
 cannot express lists twelve constructs that have a form in annotated Embabel code and none in a spec —
 deterministic actions, subagents, `@Condition`, a planner choice, `aggregate` / `parallelMap` /
 consensus, `WaitFor.formSubmission`, remote `@Export`, `@SecureAgentTool`, `@Tool`, per-step

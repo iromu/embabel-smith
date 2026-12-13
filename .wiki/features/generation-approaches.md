@@ -14,9 +14,9 @@ source_paths:
   - "poc/poc-24-generation-approaches/src/main/java/org/iromu/embabel/smith/gencmp/ComparisonReport.java"
   - "poc/poc-24-generation-approaches/src/main/java/org/iromu/embabel/smith/gencmp/OpenAiLlmCaller.java"
   - "examples/blueprints"
-  - "prod/embabel-smith-builder/src/main/resources/prompts/process_to_flow.jinja"
-  - "prod/embabel-smith-builder/src/main/resources/specs/builder-spec-one-shot/steps/draftAgentSpec.yml"
-updated_at: "2026-12-04"
+  - "modules/builder/builder-cli/src/main/resources/prompts/process_to_flow.jinja"
+  - "modules/builder/builder-cli/src/main/resources/specs/builder-spec-one-shot/steps/draftAgentSpec.yml"
+updated_at: "2026-12-12"
 ---
 
 # Generation approaches (POC 24)
@@ -33,7 +33,7 @@ Both are driven by `GenerationComparisonApp` over the blueprints in `examples/bl
 modes — `flat` (one agent) and `multi` (a decomposed team) — and the report lands in
 `results/comparison.md`. The directory now holds six corpora (Aurora, Sentinel, TradingAgents,
 agentic-software-factory, deer-flow, `user-guide-validator`); the committed run covers the first three,
-which are the `cmp.blueprints` default (`GenerationComparisonApp.java:65`).
+which are the `cmp.blueprints` default (`GenerationComparisonApp.java:57`).
 
 ## What each side actually does
 
@@ -42,7 +42,7 @@ model's output into the POC-local `ProcessSpec` (process name + its agents). Bec
 the whole process at once, it is *able* to make sibling agents agree on shared type names.
 
 **embabel** calls `DefaultNaturalLanguageCompiler` (`com.embabel.agent.spec.compile`, built with
-`LlmOptions.withDefaultLlm()` and a `StepSpecContext` from the platform, `EmbabelGenerator.java:95-97`)
+`LlmOptions.withDefaultLlm()` and a `StepSpecContext` from the platform, `EmbabelGenerator.java:94-97`)
 once per agent, and `CompilationResultToAgentSpec` maps each `AgentCompilationResult` back into the
 project's own `AgentSpec` ([[agent-spec-model]]). The compiler never sees the sibling agents.
 
@@ -95,7 +95,7 @@ mvn -pl poc/poc-24-generation-approaches spring-boot:run \
   -Dspring-boot.run.arguments="--cmp.examples=/abs/path/examples/blueprints --cmp.blueprints=Aurora,Sentinel,TradingAgents --cmp.modes=flat,multi"
 ```
 
-**Endpoint-gated** via `embabel-smith-common`'s `ModelEndpointConfig.configError()`, which checks
+**Endpoint-gated** via `model-endpoints`'s `ModelEndpointConfig.configError()`, which checks
 `OPENAI_CUSTOM_BASE_URL` / `_API_KEY` / `_MODELS` only; `EMBABEL_MODELS_DEFAULT_LLM` is read but not
 gated ([[model-endpoint]]). `OpenAiLlmCaller` uses `max_tokens` 12000, temperature 0.2, 300 s timeout
 (`:30-32,55-56,67`). Offline tests cover `SingleShotGenerator` and `ProcessValidator` only —
@@ -108,6 +108,6 @@ and recommends one ([[two-candidate-build]]).
 
 A third variant now ships in the builder rather than in this POC: `embabel-smith build --flow pack` issues the same
 one-call, whole-spec-JSON job from a prompt that lives in the builder's own pack, under
-`prod/embabel-smith-builder/src/main/resources/specs/` rather than in the `prompts/` directory beside it,
+`modules/builder/builder-cli/src/main/resources/specs/` rather than in the `prompts/` directory beside it,
 which puts a validator tool loop around the single
 call this table's `single-shot` row makes ([[embabel-smith-builder]]).

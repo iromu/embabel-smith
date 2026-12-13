@@ -3,12 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import org.iromu.embabel.smith.common.io.AgentSpecReader;
-import org.iromu.embabel.smith.common.model.ActionStepSpec;
-import org.iromu.embabel.smith.common.model.AgentSpec;
-import org.iromu.embabel.smith.common.validation.AgentSpecValidator;
-import org.iromu.embabel.smith.common.validation.ValidationIssue;
-import org.iromu.embabel.smith.common.validation.ValidationResult;
+import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
+import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
+import org.iromu.embabel.smith.specformat.model.AgentSpec;
+import org.iromu.embabel.smith.specformat.validation.AgentSpecValidator;
+import org.iromu.embabel.smith.specformat.validation.ValidationIssue;
+import org.iromu.embabel.smith.specformat.validation.ValidationResult;
 
 import java.io.IOException;
 import java.nio.file.Files;

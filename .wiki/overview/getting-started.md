@@ -11,22 +11,22 @@ source_paths:
   - "run-loop.sh"
   - "scripts/native.sh"
   - "poc/poc-1-no-code-runtime/src/main/resources/application.yml"
-  - "prod/embabel-smith-studio/README.md"
+  - "modules/studio/README.md"
   - ".github/workflows/offline-verification.yml"
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
-  - "docs/guide/quickstart.md"
-  - "docs/guide/rerun-a-poc.md"
-updated_at: "2026-12-09"
+  - "docs/guides/quickstart.md"
+  - "docs/guides/rerun-a-poc.md"
+updated_at: "2026-12-12"
 ---
 
 # Get started
 
 A smart newcomer's first ten minutes. `README.md` is an overview — two diagrams, the sample pack, and
 pointers to `docs/index.md` and `.wiki/index.md` — and holds no command reference, so the run book this
-page summarizes lives in [`docs/guide/`](../../docs/guide/):
-[`docs/guide/quickstart.md`](../../docs/guide/quickstart.md) for the build, test and live-opt-in commands,
-[`docs/guide/rerun-a-poc.md`](../../docs/guide/rerun-a-poc.md) for the per-POC launchers. The mechanism
+page summarizes lives in [`docs/guides/`](../../docs/guides/):
+[`docs/guides/quickstart.md`](../../docs/guides/quickstart.md) for the build, test and live-opt-in commands,
+[`docs/guides/rerun-a-poc.md`](../../docs/guides/rerun-a-poc.md) for the per-POC launchers. The mechanism
 those commands rest on — module map, gating taxonomy, ports — is
 [`docs/architecture/modules.md`](../../docs/architecture/modules.md), and the verdicts a POC launcher
 reproduces are in `docs/research/04-poc-run-results.md`.
@@ -38,7 +38,7 @@ mvn -q verify
 ```
 
 Builds every module in the **default reactor** and runs every **offline** test — that is
-`embabel-smith-common` and `prod/`; the POCs sit behind a profile, so add `POC=1` / `-Ppoc` to build them.
+the `modules/` tree; the POCs sit behind a profile, so add `POC=1` / `-Ppoc` to build them.
 This needs no model endpoint and no network beyond Maven's first-time dependency fetch (Embabel comes
 from `repo.embabel.com`, declared in the parent `pom.xml`). A green `mvn -q verify` is the local
 baseline: it proves the format round-trips, validation, the builder's validate/write steps, eval
@@ -52,10 +52,10 @@ knowing are `test`, `test-module`, `lint`, and `module`. **CI runs those targets
 differ from the bare command in that they interpolate `$(POC_FLAG)` and, for `test`, source
 `~/.config/env/llm.env` first. One more target is worth knowing before you go looking for it:
 `make native` builds the builder's native `embabel-smith` binary into
-`prod/embabel-smith-builder/target/embabel-smith` (`Makefile:103-104`), and needs a GraalVM JDK with
+`modules/builder/builder-cli/target/embabel-smith` (`Makefile:125-126`), and needs a GraalVM JDK with
 `native-image` on `PATH` — `scripts/native.sh` is the sdkman variant, which prefers the **25.0.2** patch
 CI pins and warns when it falls back to a rolling candidate. The same build puts a `specs/` folder beside
-the binary, at `prod/embabel-smith-builder/target/specs`: an image carries its resources as a flat named
+the binary, at `modules/builder/builder-cli/target/specs`: an image carries its resources as a flat named
 set with no directory entries, so a pack flow reads that folder from disk rather than from inside the
 image, and a `embabel-smith` with nothing beside it refuses on its first pack flow. What that
 binary is for is on [[native-binary]]. The README names no target but `make build`, `make test` and
@@ -69,8 +69,8 @@ test-live` is the only supported opt-in**: the `live` Maven profile clears the e
 group together (`mvn -Plive verify` — live tests are failsafe `*IT`s, so `test` alone would not reach
 them). An IDE launch that did not inherit your shell environment will skip them silently instead
 ([[model-endpoint]]). For one module:
-`make test-module MODULE=prod/embabel-smith-studio` — that target passes `$(POC_FLAG)`, and a `poc/...`
-`MODULE` value switches the profile on by itself (`Makefile:12`), so
+`make test-module MODULE=modules/studio` — that target passes `$(POC_FLAG)`, and a `poc/...`
+`MODULE` value switches the profile on by itself (`Makefile:17`), so
 `make test-module MODULE=poc/poc-1-no-code-runtime` needs no `POC=1`.
 
 Before your first commit, run `make setup` once — it installs the pre-commit hooks (gitleaks,
@@ -93,7 +93,7 @@ Which provider a run resolves to is decided once, in a fixed first-match order: 
 OpenAI catalog, else `ANTHROPIC_API_KEY` selects the bundled Anthropic catalog, else the provider is
 `NONE` and every model-backed call is refused before it reaches a client
 ([`docs/architecture/model-layer.md`](../../docs/architecture/model-layer.md)). The POC launchers read the same bridge but are OpenAI-compatible only; the
-full env-and-property table is in `prod/embabel-smith-studio/README.md`.
+full env-and-property table is in `modules/studio/README.md`.
 
 Then install the modules once so sibling artifacts resolve, and run a single module by `-pl`. The
 `-Ppoc` profile is **required** — the POCs are not in the default reactor, so `-pl poc/...` matches
@@ -132,9 +132,9 @@ output if the built draft fails validation (design D5 — an invalid spec is nev
 ## First files to read (in order)
 
 1. `README.md` — the short overview: what the project does and one command to run it. The commands that
-   build, test and re-run a POC are in `docs/guide/quickstart.md` and `docs/guide/rerun-a-poc.md`; what
+   build, test and re-run a POC are in `docs/guides/quickstart.md` and `docs/guides/rerun-a-poc.md`; what
    makes them behave that way is in `docs/architecture/modules.md`.
-2. `docs/architecture/spec-format.md` — the on-disk contract. See [[agent-spec-format]].
+2. `docs/reference/spec-format.md` — the on-disk contract. See [[agent-spec-format]].
 3. `agent-specs/explainer/` — the concrete sample pack (manifest, goal, two steps, one type).
 4. `poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/SpecRunner.java` — the
    keystone run path. See [[runtime-run]].

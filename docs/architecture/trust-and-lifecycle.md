@@ -25,7 +25,7 @@ Two gates decide whether a pack may run at all: the **trust tier**, which reads 
 
 A tier is a set of tool-group role names and nothing else, so it cannot restrict a capability that registers no
 role — a script, a reference, or any tool that does not answer to a role
-([`skill-scripts.md`](skill-scripts.md) §Where this is wired: the security scanner *reports* a script-bearing
+([`skill-scripts.md`](../concepts/skill-scripts.md) §Where this is wired: the security scanner *reports* a script-bearing
 skill at a higher tier, and no loader consults a tier about a `.js` file). A group may also register from
 upstream rather than from this project's switches, which the tier still gates: `arithmetic`'s single step
 declares `math`, and at the default tier the run refuses before execution —
@@ -112,7 +112,7 @@ The builder owns it — `lifecycle/LifecycleState` is the four-valued enum and `
 writes it — while the runtime reads `state` **as a string** and compares it only against its own local
 `RETIRED` constant, so the reader side never depends on the writer side. The loop's `Detector` on the builder
 side likewise matches `LifecycleBlockedException`'s message prefix instead of importing the class. The settled
-plan is to move these types down into `embabel-smith-common` *when a second reader appears*, not to add a
+plan is to move these types down into a shared contract module *when a second reader appears*, not to add a
 builder-to-runtime edge in the meantime — which leaves the contract between the two modules as one state string
 and one message prefix, so renaming either is a change in both places.
 
@@ -161,7 +161,7 @@ Three things stand between the two, and none of them is in this module today:
 
 - the pack format has no step kind that can name a remote action, so there is nothing for a planner to select —
   POC 16 chained the two by hand in Java, which is not a format;
-- `embabel-agent-remote`, which supplies `RestAction`, is not a dependency of any `prod/` module and must not
+- `embabel-agent-remote`, which supplies `RestAction`, is not a dependency of any `modules/` module and must not
   become one before that format decision is made;
 - remote actions would have to be registered into the platform the planner searches
   (`RestServer(…).agentScope(platform)`), which the current ingest path never does.

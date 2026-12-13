@@ -1,39 +1,39 @@
 ---
-title: "The embabel-smith-common data model"
+title: "The agent-spec data model"
 type: "entity"
 status: "active"
 language: "default"
 source_paths:
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/AgentSpec.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/AgentsPack.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/AgentsPackManifest.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/io/AgentSpecReader.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/io/AgentSpecWriter.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/io/SpecFolders.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/io/AgentsPackReader.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/io/AgentsPackWriter.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentsPackValidator.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/AgentSpecValidator.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/ValidationIssue.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/validation/ValidationResult.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/ActionStepSpec.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/GoalStepSpec.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/samples/SampleAgentSpecs.java"
-  - "embabel-smith-common/src/test/java/org/iromu/embabel/smith/common/io/AgentSpecWriterGoldenTest.java"
-  - "embabel-smith-common/src/test/resources/golden/full/manifest.yml"
-  - "embabel-smith-common/src/test/resources/golden/minimal/manifest.yml"
-updated_at: "2026-12-11"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/AgentSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/AgentsPack.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/AgentsPackManifest.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/io/AgentSpecReader.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/io/AgentSpecWriter.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/io/SpecFolders.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/io/AgentsPackReader.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/io/AgentsPackWriter.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/AgentsPackValidator.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/AgentSpecValidator.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/ValidationIssue.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/ValidationResult.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ActionStepSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/GoalStepSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/samples/SampleAgentSpecs.java"
+  - "modules/spec/spec-format/src/test/java/org/iromu/embabel/smith/specformat/io/AgentSpecWriterGoldenTest.java"
+  - "modules/spec/spec-format/src/test/resources/golden/full/manifest.yml"
+  - "modules/spec/spec-format/src/test/resources/golden/minimal/manifest.yml"
+updated_at: "2026-12-12"
 ---
 
-# The embabel-smith-common data model
+# The agent-spec data model
 
-`embabel-smith-common` is the **format owner** (design D3). It holds the agent spec data model, the YAML
+`spec-format` is the **format owner** (design D3). It holds the agent spec data model, the YAML
 I/O, and validation — and it is **framework-free** (no Embabel or Spring imports), so it is fully
 offline-testable. Both the builder (producer) and the runtime (consumer) depend on it, so the
 format has exactly one owner and both sides are checked against the same schema. The on-disk shape
 is documented in [[agent-spec-format]].
 
-## The model records (`org.iromu.embabel.smith.common.model`)
+## The model records (`org.iromu.embabel.smith.specformat.model`)
 
 All are Java `record`s annotated for Jackson YAML (de)serialization:
 
@@ -62,7 +62,7 @@ All are Java `record`s annotated for Jackson YAML (de)serialization:
 A compact constructor in each record normalizes null lists to empty immutable lists, so downstream
 code never sees null collections.
 
-## YAML I/O (`org.iromu.embabel.smith.common.io`)
+## YAML I/O (`org.iromu.embabel.smith.specformat.io`)
 
 - **`AgentSpecReader.read(Path)`** — reads `manifest.yml`, `goal.yml`, the optional `a2ui.yml`,
   every `steps/*.yml`, and every `types/*.yml` into a `AgentSpec`. Non-YAML files (e.g. the
@@ -113,22 +113,22 @@ the runtime ([[spec-composer]]), the build-time use in [[two-candidate-build]].
 ## Validation severity and the reference checks
 
 `AgentSpecValidator` is the single-pack validator, and its issues now carry a `Severity` — `ERROR` or
-`ADVISORY` (`validation/ValidationIssue.java:26`) — with `ValidationIssue.advisory(code, message,
+`ADVISORY` (`validation/ValidationIssue.java:18-27`) — with `ValidationIssue.advisory(code, message,
 location)` as the factory for the soft kind and `isError()` as the discriminator. `ValidationResult`
 follows: an advisory is reported without failing the pack, so a check that names a smell rather than a
 break no longer blocks a build.
 
 Four of its check families exist because a pack now carries files beyond YAML, all over `references.yml`
-and `skills/SKILL.md`: `checkSkillFolders` (`AgentSpecValidator.java:310`) on the skills the pack ships,
-`checkPackReferences` (`:427`) on the `references:` a step names — including that each names a kind the
-runtime can actually construct from a path, which is `skills`, `directory`, `document` or `brief` (`:96`)
-— `checkReferencesFilePreserved` (`:578`) that a rewrite did not drop the file, and `checkStepFileKeys`
-(`:607`) on the step files' own keys. These are the checks a runtime that silently served nothing would
+and `skills/SKILL.md`: `checkSkillFolders` (`AgentSpecValidator.java:265`) on the skills the pack ships,
+`checkPackReferences` (`:356`) on the `references:` a step names — including that each names a kind the
+runtime can actually construct from a path, which is `skills`, `directory`, `document` or `brief` (`:64`)
+— `checkReferencesFilePreserved` (`:482`) that a rewrite did not drop the file, and `checkStepFileKeys`
+(`:494`) on the step files' own keys. These are the checks a runtime that silently served nothing would
 never surface, which is why they sit on the format side.
 
 ## Canonical samples (`SampleAgentSpecs`)
 
-`SampleAgentSpecs` is part of the shared contract, used by `embabel-smith-common`'s own tests and by the
+`SampleAgentSpecs` is part of the shared contract, used by `spec-format`'s own tests and by the
 POCs as well-formed fixtures, so every module is checked against the same sample:
 
 - `explainer()` — the two-step spec:
@@ -138,4 +138,4 @@ POCs as well-formed fixtures, so every module is checked against the same sample
   `types/` round-trip.
 
 The round-trip guarantee (write then read back losslessly) is covered by
-`embabel-smith-common/src/test/java/org/iromu/embabel/smith/common/io/AgentSpecRoundTripTest.java`.
+`modules/spec/spec-format/src/test/java/org/iromu/embabel/smith/specformat/io/AgentSpecRoundTripTest.java`.

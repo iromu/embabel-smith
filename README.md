@@ -14,6 +14,37 @@ The consequence is the point of the project: an agent is a folder, not a binary.
 a model, validated before it is written, diffed in git, published to a source, and re-run by a process
 that never invokes a compiler.
 
+### **Dependency direction**
+
+```mermaid
+flowchart LR
+    FORMAT["spec-format<br/>spec format · validation"]
+    SOURCE["spec-sources<br/>folder: and git: sources · publish"]
+    EVAL["skill-evaluator<br/>static Tier 1 inspection"]
+    SCRIPTS["skill-scripts<br/>GraalJS skill scripts"]
+    BUILDER["builder<br/>generate · validate · eval · publish"]
+    RUNTIME["runtime common<br/>the no-code engine"]
+    SURFACES["a2a · a2ui<br/>cli · tui"]
+    STUDIO["studio<br/>authoring and operating UI"]
+
+    FORMAT --> SOURCE
+    SOURCE --> BUILDER
+    EVAL --> BUILDER
+    SCRIPTS --> BUILDER
+    FORMAT --> BUILDER
+    FORMAT --> RUNTIME
+    SOURCE --> RUNTIME
+    SCRIPTS --> RUNTIME
+    RUNTIME --> SURFACES
+    BUILDER --> STUDIO
+    FORMAT --> STUDIO
+    SOURCE --> STUDIO
+    RUNTIME --> STUDIO
+```
+
+Arrows are Maven dependencies. Two absences are load-bearing and enforced: no runtime module depends
+on the builder (ADR 0002), and no product module depends on anything under `poc/`.
+
 ## The shape of it
 
 ```mermaid
@@ -63,7 +94,7 @@ flowchart LR
     TR[("Traces<br/>one record per run,<br/>pass or fail")]
     LOOP["Auto-improve<br/>detect failure and drift<br/>refine · re-gate · transition state"]
     SIDE["Remote action bridge<br/>a sidecar action, started by hand"]
-    A2A["A2A 0.3 endpoint<br/>opt-in, hosted by the studio"]
+    A2A["A2A 0.3 endpoint<br/>served by the a2a module of its own"]
     DB[("Studio store<br/>saved packs · discoveries<br/>traces once rebound")]
 
     D --> G
@@ -140,7 +171,7 @@ prompt: |
 
 The planner links actions through their types rather than their names:
 `UserInput → TopicBrief → … → BackgroundMessage`. No two steps call each other; the chain is decided at
-run time. [`docs/architecture/spec-format.md`](docs/architecture/spec-format.md) is the format and its nine invariants.
+run time. [`docs/reference/spec-format.md`](docs/reference/spec-format.md) is the format and its nine invariants.
 
 
 ## The example packs
@@ -170,6 +201,8 @@ feature, so the interesting part is usually what a step declares rather than wha
 - [`skill-first-agent`](agent-specs/skill-first-agent) — seven definitions that follow a skill the pack has
   never seen, carrying their progression through named types because the format has no loop or branch
   construct. No prompt in it names a subject matter.
+- [`topic-brief`](agent-specs/topic-brief) — the one pack carrying an `a2ui.yml`: its goal's result is
+  presented through the `detail` flow, which is where the presentation declaration is visible.
 - [`throwaway`](agent-specs/throwaway) — not a pack: a skill folder, scripts and reference files included,
   which is what dropping an unfamiliar capability into a running source looks like.
 
@@ -180,19 +213,25 @@ through `arithmetic`.
 ## What ships, and what is evidence
 
 <p align="center">
-  <img src="docs/assets/readme-repository.svg" width="100%" alt="The shipped product: embabel-smith-common plus six modules under prod/, against 27 frozen POC modules under poc/ that no product module depends on." />
+  <img src="docs/assets/readme-repository.svg" width="100%" alt="The shipped product: the modules under modules/, against the frozen POC modules under poc/ that no product module depends on." />
 </p>
 
-`prod/` holds the product — the format in `embabel-smith-common`, spec sources and publishing in
-`embabel-smith-specsource`, generation in `embabel-smith-builder` (with
-`embabel-smith-skillevaluator` as its static inspection gate), execution in `embabel-smith-runtime`, and
-two surfaces: the browser UI in `embabel-smith-studio` and the A2A protocol served by
-`embabel-smith-runtime` itself, which stays shut in any other host until that host enables it.
-The 27 modules under `poc/` are
-frozen evidence: they sit behind the `poc` Maven profile, and a build-enforcer rule stops any product
+[`modules/`](modules/README.md) holds the product: the spec contract in the `spec` family — the
+`spec-format` format and the `spec-sources` sources and publishing — the skill machinery in the
+`skills` family (the
+`skill-scripts` engine and the `skill-evaluator` static gates), generation in `builder`
+(`builder-cli`), execution in `runtime-common` and the served surfaces over it, and the studio in
+`studio`. The 29 modules under `poc/` — the 28 numbered POCs and `poc-support` — are frozen
+evidence: they sit behind the `poc` Maven profile, and a build-enforcer rule stops any product
 module from depending on one.
 
 ## Run it
+
+The shipped form is the container images: `docker/docker-compose.yml` brings the studio, the runtime's
+A2A and A2UI surfaces, and their Postgres up together —
+[`docs/guides/build-and-run-containers.md`](docs/guides/build-and-run-containers.md) is the guide.
+
+From source, the whole product builds and tests offline, with no model endpoint:
 
 ```bash
 make build && make test      # the whole product, offline, no model endpoint
@@ -219,6 +258,10 @@ embeds it. `make help` lists the entry points.
 
 - [`docs/index.md`](docs/index.md) — the durable reference: how the system works now, the design
   history behind it, and the measured POC results.
+- [`docs/guides/quickstart.md`](docs/guides/quickstart.md) — the two-command start;
+  [`docs/guides/run-a-pack.md`](docs/guides/run-a-pack.md) and
+  [`docs/guides/operate-the-studio.md`](docs/guides/operate-the-studio.md) for the everyday paths.
+- [`agent-specs/`](agent-specs/) — the pack catalog, each pack exercising one feature.
 - [`.wiki/index.md`](.wiki/index.md) — the orientation map of cross-linked pages, also published at
   <https://iromu.github.io/embabel-smith/>.
 - [`AGENTS.md`](AGENTS.md) — the working conventions for AI agents editing this repository.

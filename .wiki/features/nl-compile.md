@@ -7,8 +7,8 @@ source_paths:
   - "poc/poc-2-nl-compile/src/main/java/org/iromu/embabel/smith/nlcompile/NlCompileRunner.java"
   - "poc/poc-2-nl-compile/src/main/java/org/iromu/embabel/smith/nlcompile/StepSpecContextFactory.java"
   - "poc/poc-2-nl-compile/src/main/java/org/iromu/embabel/smith/nlcompile/NlCompileApp.java"
-  - "embabel-smith-common/src/main/java/org/iromu/embabel/smith/common/model/DraftQuality.java"
-updated_at: "2026-11-02"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/DraftQuality.java"
+updated_at: "2026-12-12"
 ---
 
 # NL compile (POC 2)
@@ -39,7 +39,7 @@ platform's `DataDictionary` (the types the draft may reference) plus the availab
 tools, and LLM references. The POC agent specs are pure-LLM, so the tool/tool/reference lists are
 empty. `NlCompileApp` is the launcher (endpoint-gated); it prints the actions, goal, intermediate
 types, and issues — and now the draft's **goal-shape quality** via the `DraftQuality` classifier
-(`embabel-smith-common`): a `HEALTHY`/degenerate verdict with a reason (doc 02 caveat #2 — "LLM-authored
+(`spec-format`): a `HEALTHY`/degenerate verdict with a reason (doc 02 caveat #2 — "LLM-authored
 spec quality is weak at the source"). The classifier detects `void`/no-op/scalar goals and the
 *orphan* goal (no action produces the goal's output type, so the plan STUCKs). It is a read-only
 measurement; the builder's `normalizeGoalOutput` is the part that repairs the deterministic

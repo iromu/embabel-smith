@@ -1,0 +1,17 @@
+---
+stepType: "action"
+name: "sentiment_analysis"
+description: "Evaluates retail and community mood from news headlines and social chatter\
+  \ to produce a structured sentiment read."
+inputTypeNames:
+- "UserInput"
+outputTypeName: "SentimentReport"
+prompt: "You are the Sentiment Analyst. Based on the user's request for {{userInput}},\
+  \ analyze retail and community mood using news headlines and social media chatter.\
+  \ Produce a structured sentiment read including a six-level band (Bullish to Bearish),\
+  \ a 0-10 score, a confidence level, and a narrative explanation. Note that social\
+  \ feeds may not be fully point-in-time for historical dates."
+pre: []
+post: []
+toolGroups: []
+references: []
