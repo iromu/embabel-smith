@@ -31,7 +31,7 @@
         <spring-boot.version>4.2.0</spring-boot.version>
         <!-- Spring AI arrives transitively through Embabel 1.5.5; this is the line it brings,
              kept here because the builder names one of its artifacts explicitly. -->
-        <spring-ai.version>2.0.1</spring-ai.version>
+        <spring-ai.version>2.1.0</spring-ai.version>
         <jackson.version>2.23.0</jackson.version>
         <picocli.version>4.7.7</picocli.version>
         <jinjava.version>2.8.5</jinjava.version>
@@ -49,8 +49,8 @@
         <slf4j.version>2.0.20</slf4j.version>
 
         <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
-        <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
-        <maven-failsafe-plugin.version>3.6.1</maven-failsafe-plugin.version>
+        <maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
+        <maven-failsafe-plugin.version>3.7.0</maven-failsafe-plugin.version>
         <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
         <!-- 1.1.x writes the new reachability-metadata schema, which GraalVM for JDK 25
              cannot read (no lib/svm/schemas in that distribution); 0.11.x hands the
