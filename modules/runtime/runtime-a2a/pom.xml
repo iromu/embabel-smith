@@ -24,13 +24,11 @@
 
     <properties>
         <!-- The GraalJS line the shared skill-script engine arrives on transitively through the
-             runtime, pinned here for the reason the runtime, the builder and the A2UI surface
-             each name in their own pom: native-image fails when the classpath Truffle and the
-             distribution's SVM Truffle feature disagree, and this module ships a native binary
-             built on the 25.0.x line, where the root-managed 25.4.4.1.1 Truffle kills
-             native-image. The direct declarations below hold the classpath to 25.0.2 against the
-             root's dependency management. -->
-        <graalvm.polyglot.version>25.0.2</graalvm.polyglot.version>
+             runtime, restated so this image's classpath names the engine line it ships — the
+             same line the root manages. The reason is the one the builder names in its own pom:
+             native-image fails when the classpath Truffle and the distribution's SVM Truffle
+             feature disagree, and this module ships a native binary. -->
+        <graalvm.polyglot.version>25.6.5.1</graalvm.polyglot.version>
     </properties>
 
     <dependencies>

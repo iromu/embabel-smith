@@ -16,7 +16,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Import;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -28,12 +27,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ForeignGroupAttributionIT {
 
-	// Both annotations sit here: the assertions need the imported configuration and this
-	// addon's own auto-configuration together.
-	@SpringBootTest(properties = "spring.main.web-application-type=none")
+	// Explicit classes: Framework 7.1 would make the detected SomebodyElsesGroups the
+	// whole context, and the report bean comes from the addon's own auto-configuration.
+	@SpringBootTest(classes = { CodingToolsTestApplication.class, SomebodyElsesGroups.class },
+			properties = "spring.main.web-application-type=none")
 	@org.junit.jupiter.api.Nested
 	@DisplayName("a context holding one group of ours and one of theirs")
-	@Import(ForeignGroupAttributionIT.SomebodyElsesGroups.class)
 	class OneOfOursOneOfTheirs {
 
 		@Autowired

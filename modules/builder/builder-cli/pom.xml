@@ -20,19 +20,13 @@
     </description>
 
     <properties>
-        <!-- The GraalJS line this module builds its skill-script engine against, overriding the
-             root's graalvm.version (25.4.4.1.1) for these two artifacts only. This is an image
-             compatibility constraint, not a preference: native-image fails when the classpath
-             Truffle and the distribution's SVM Truffle feature disagree, and the distributions
-             this repo builds the shipped artifact with — scripts/native.sh on sdkman 25-graalce
-             (GraalVM CE 25+37.1) and .github/workflows/binary.yml on GRAAL_VERSION 25.0.2
-             — are both on the 25.0.x line, whose OptimizedTruffleRuntime exposes the
-             getLoopNodeFactory() that SubstrateTruffleRuntime asks for. At 25.4.4.1.1 the build
-             dies inside TruffleBaseFeature with a NoSuchMethodError. The root property stays at
-             25.4.4.1.1 because poc-26 measured its ES2026 claims on that pair and poc/ is frozen
-             evidence, so the divergence is scoped to the module that ships as a binary. Bump it
+        <!-- The GraalJS line this module builds its skill-script engine against, the same
+             line the root manages. This is an image compatibility constraint, not a
+             preference: native-image fails when the classpath Truffle and the distribution's
+             SVM Truffle feature disagree — the build dies inside TruffleBaseFeature with a
+             NoSuchMethodError on OptimizedTruffleRuntime.getLoopNodeFactory(). Bump this line
              only together with the distribution: the pairing, not the number, is what matters. -->
-        <graalvm.polyglot.version>25.0.2</graalvm.polyglot.version>
+        <graalvm.polyglot.version>25.6.5.1</graalvm.polyglot.version>
     </properties>
 
     <dependencies>

@@ -31,11 +31,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class UpstreamIncludesCollisionIT {
 
-	@SpringBootTest(properties = { "spring.main.web-application-type=none",
-			"embabel.agent.platform.tools.includes.file.tools=anything" })
+	// Explicit classes: Framework 7.1 would make the detected UpstreamGroups the whole
+	// context, and the report bean comes from the addon's own auto-configuration.
+	@SpringBootTest(classes = { CodingToolsTestApplication.class, UpstreamGroups.class },
+			properties = { "spring.main.web-application-type=none",
+					"embabel.agent.platform.tools.includes.file.tools=anything" })
 	@org.junit.jupiter.api.Nested
 	@DisplayName("with upstream's configuration present")
-	@Import(UpstreamIncludesCollisionIT.UpstreamGroups.class)
 	class WithUpstreamConfiguration {
 
 		@Autowired
@@ -74,8 +76,11 @@ class UpstreamIncludesCollisionIT {
 
 	}
 
-	@SpringBootTest(properties = { "spring.main.web-application-type=none",
-			"embabel.agent.platform.tools.includes.file.tools=anything" })
+	// Explicit classes: without them the boot would detect UpstreamGroups from the
+	// enclosing class and load the very configuration this case says is absent.
+	@SpringBootTest(classes = CodingToolsTestApplication.class,
+			properties = { "spring.main.web-application-type=none",
+					"embabel.agent.platform.tools.includes.file.tools=anything" })
 	@org.junit.jupiter.api.Nested
 	@DisplayName("without it")
 	class WithoutUpstreamConfiguration {

@@ -20,6 +20,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.PreFlightRequestHandler;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
@@ -103,18 +104,17 @@ class ServesNothingBeyondTheSurfaceIT {
 
 	@Test
 	void noCrossOriginSourceIsConfigured() {
-		List<String> corsSources = List.of(this.context.getBeanNamesForType(CorsConfigurationSource.class));
-		// Positive control: Spring MVC's introspector is the CORS machinery in every
-		// servlet host, so the absence below is real.
-		assertThat(corsSources).contains("mvcHandlerMappingIntrospector");
+		// Positive control: Framework 7.1 removed the HandlerMappingIntrospector and
+		// moved the pre-flight machinery into this handler, so its presence says the
+		// CORS machinery the absence below is measured against is real.
+		assertThat(this.context.getBeanNamesForType(PreFlightRequestHandler.class))
+			.contains("mvcPreFlightRequestHandler");
 		// The claim: the module and its dependencies register no cross-origin source of
 		// their own, so the surface and its run request share the module's one address by
 		// construction. SurfaceIsServedSameOriginIT proves the same claim
-		// behaviourally.
-		List<String> beyondSpring = corsSources.stream()
-			.filter((name) -> !name.equals("mvcHandlerMappingIntrospector"))
-			.toList();
-		assertThat(beyondSpring).as("cross-origin sources beyond Spring MVC's own").isEmpty();
+		// behaviourally. In Framework 7.1 Spring MVC's own machinery contributes none
+		// either, so the whole set is empty.
+		assertThat(this.context.getBeanNamesForType(CorsConfigurationSource.class)).isEmpty();
 	}
 
 }

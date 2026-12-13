@@ -93,13 +93,14 @@ class A2aAgentCardIT {
 	}
 
 	@Test
-	void discoveryIsServedAtTheLibrarysWellKnownAgentJsonPathNotTheSpecificationSection8Point2AgentCardJsonPath() {
+	void discoveryIsServedAtTheLibrarysPathAndAlsoAtTheSpecificationSection8Point2PathButNotAtTheServerRoot() {
 		A2aClient client = new A2aClient(this.port);
 
 		assertThat(client.get("/a2a/.well-known/agent.json").statusCode()).isEqualTo(200);
+		// Embabel 1.5.5 registered section 8.2's filename under the endpoint's path too.
 		assertThat(client.get("/a2a/.well-known/agent-card.json").statusCode())
 			.as("section 8.2's filename under this endpoint's path")
-			.isEqualTo(404);
+			.isEqualTo(200);
 		assertThat(client.get("/.well-known/agent-card.json").statusCode()).as("section 8.2's path at the server root")
 			.isEqualTo(404);
 	}

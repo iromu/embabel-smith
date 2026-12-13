@@ -23,8 +23,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The second test is the control the first one's absence needs: a live context, so the
  * missing web server is real.
  */
+// The default runner reads stdin until EOF, which never arrives in a forked test JVM.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE,
-		properties = { "embabel.agent.shell.interactive.enabled=false" })
+		properties = { "spring.shell.interactive.enabled=false" })
 class CliBootsWithoutAWebLayerIT {
 
 	@Autowired

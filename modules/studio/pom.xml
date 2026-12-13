@@ -19,16 +19,15 @@
     <properties>
         <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
         <frontend-maven-plugin.nodeVersion>v26.13.1</frontend-maven-plugin.nodeVersion>
-        <!-- The GraalJS line this module's native image is compiled against. The builder carries the
-             same pin and gives the reason (modules/builder/builder-cli/pom.xml): native-image dies
-             inside TruffleBaseFeature with a NoSuchMethodError on
-             OptimizedTruffleRuntime.getLoopNodeFactory() when a classpath Truffle from 25.4.4.1.1
-             meets a 25.0.x distribution's SVM, and every distribution this repository compiles with
-             is on 25.0.x. The studio runs no JavaScript of its own — the engine arrives transitively
-             through the builder, whose own pin does not travel here because the root pom's
-             dependencyManagement sets 25.4.4.1.1 for these coordinates. So the pin is restated rather
-             than inherited, and it lands the two modules' images on one Truffle line. -->
-        <graalvm.polyglot.version>25.0.2</graalvm.polyglot.version>
+        <!-- The GraalJS line this module's native image is compiled against, the same line the
+             root manages. The builder carries the same pin and gives the reason
+             (modules/builder/builder-cli/pom.xml): native-image dies inside TruffleBaseFeature
+             with a NoSuchMethodError on OptimizedTruffleRuntime.getLoopNodeFactory() when the
+             classpath Truffle and the distribution's SVM Truffle feature disagree. The studio
+             runs no JavaScript of its own — the engine arrives transitively through the builder —
+             so the pin is restated rather than inherited, and it lands every image on one
+             Truffle line. -->
+        <graalvm.polyglot.version>25.6.5.1</graalvm.polyglot.version>
     </properties>
     <dependencyManagement>
         <dependencies>
