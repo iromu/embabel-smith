@@ -72,6 +72,28 @@ class AgentsPackRoundTripTest {
 		}
 	}
 
+	@Test
+	void writesUnnamedPacksUnderPositionalDirectories(@TempDir Path dir) throws Exception {
+		AgentSpec unnamed = new AgentSpec(new AgentSpecManifest("", "0.1.0"), SampleAgentSpecs.singleStep().goal(),
+				SampleAgentSpecs.singleStep().steps(), SampleAgentSpecs.singleStep().types());
+
+		Path written = this.writer.write(agentsPack("nameless", unnamed, unnamed), dir);
+
+		assertThat(written).isEqualTo(dir);
+		assertThat(Files.isDirectory(dir.resolve("agent-0"))).isTrue();
+		assertThat(Files.isDirectory(dir.resolve("agent-1"))).isTrue();
+	}
+
+	@Test
+	void ignoresASubdirectoryThatIsNotAPack(@TempDir Path dir) throws Exception {
+		this.writer.write(agentsPack("explainer_process", pack("research")), dir);
+		Files.createDirectories(dir.resolve("notes"));
+
+		AgentsPack read = this.reader.read(dir);
+
+		assertThat(read.agents()).extracting(AgentSpec::name).containsExactly("research");
+	}
+
 	private static AgentsPack agentsPack(String name, AgentSpec... agents) {
 		return new AgentsPack(name, List.of(agents));
 	}
