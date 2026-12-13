@@ -154,6 +154,14 @@ class GitSpecSourceTest {
 		assertThat(Files.isRegularFile(cache.resolve("explainer").resolve("manifest.yml"))).isTrue();
 	}
 
+	@Test
+	void defaultsItsCacheRootUnderTheUsersHome() {
+		assertThat(GitSpecSource.defaultCacheRoot())
+			.isEqualTo(Path.of(System.getProperty("user.home"), ".embabel-smith", "spec-sources"));
+		assertThat(new GitSpecSource("git:example", "example", null).cacheRoot())
+			.isEqualTo(GitSpecSource.defaultCacheRoot());
+	}
+
 	// --- helpers --------------------------------------------------------------
 
 	private GitSpecSource source(String ref) {

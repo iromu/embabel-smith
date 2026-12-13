@@ -110,4 +110,18 @@ class SpecSourceParseTest {
 			.withMessageContaining("git:/tmp/repo.git@");
 	}
 
+	@Test
+	@DisplayName("URI starting with the colon is rejected as having no scheme")
+	void uriStartingWithTheColonIsRejectedAsSchemeless() {
+		assertThatIllegalArgumentException().isThrownBy(() -> SpecSource.parse(":specs"))
+			.withMessageContaining("no scheme");
+	}
+
+	@Test
+	@DisplayName("git URI with nothing before the @ is rejected as malformed")
+	void gitUriWithNothingBeforeTheAtIsRejectedAsMalformed() {
+		assertThatIllegalArgumentException().isThrownBy(() -> SpecSource.parse("git:@main"))
+			.withMessageContaining("malformed");
+	}
+
 }
