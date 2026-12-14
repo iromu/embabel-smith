@@ -35,18 +35,18 @@
         <dependency>
             <groupId>com.microsoft.onnxruntime</groupId>
             <artifactId>onnxruntime</artifactId>
-            <version>1.27.0</version>
+            <version>1.32.0</version>
         </dependency>
         <!-- HuggingFace tokenizer for the ONNX encoder (bundles its native lib; pulls in djl api). -->
         <dependency>
             <groupId>ai.djl</groupId>
             <artifactId>api</artifactId>
-            <version>0.31.0</version>
+            <version>0.41.0</version>
         </dependency>
         <dependency>
             <groupId>ai.djl.huggingface</groupId>
             <artifactId>tokenizers</artifactId>
-            <version>0.31.0</version>
+            <version>0.41.0</version>
         </dependency>
 
         <dependency>
@@ -66,7 +66,7 @@
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
-                <version>3.1.0</version>
+                <version>3.8.0</version>
                 <configuration>
                     <mainClass>org.iromu.embabel.smith.retrieval.embedding.EmbeddingRetrievalApp</mainClass>
                 </configuration>
