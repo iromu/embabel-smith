@@ -16,7 +16,7 @@ GOAL ?= compile
 # Set POC=1 to include it (`make test POC=1`); a poc/ MODULE implies it.
 POC_FLAG := $(if $(filter poc/%,$(MODULE)),-Ppoc,$(if $(POC),-Ppoc,))
 
-.PHONY: help build test test-live test-module test-frontend coverage mutation bugs dead exports checkstyle checkstyle-module module run-a2a run-tui run-cli native docker-build docker-smoke docker-demo docker-clean clean install setup layout-check e2e
+.PHONY: help build test test-live test-module test-frontend coverage mutation bugs dead exports checkstyle checkstyle-module module run-a2a run-tui run-cli native docker-build docker-smoke docker-clean clean install setup layout-check e2e
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -44,13 +44,15 @@ test-module: ## Test one module + its upstream deps (MODULE=modules/studio)
 	$(MVN) $(POC_FLAG) verify -pl $(MODULE) -am
 
 # Vitest is not bound to a Maven phase: -DskipTests does not skip phase-bound npm executions,
-# so a binding would run this suite inside every hermetic image build. Invoking vitest.mjs
+# so a binding would run these suites inside every hermetic image build. Invoking vitest.mjs
 # through node runs no npm, so package-lock.json is never touched; the node
 # frontend-maven-plugin installs into frontend/node is preferred, falling back to PATH.
-test-frontend: ## Run the studio frontend's Vitest suite offline
-	@cd modules/studio/frontend && \
-	node_bin=$$( [ -x node/node ] && echo node/node || echo node ) && \
-	"$$node_bin" node_modules/vitest/vitest.mjs run
+test-frontend: ## Run the studio and admin-server frontends' Vitest suites offline
+	@for frontend in modules/studio/frontend modules/admin/admin-server/frontend; do \
+		( cd $$frontend && \
+		node_bin=$$( [ -x node/node ] && echo node/node || echo node ) && \
+		"$$node_bin" node_modules/vitest/vitest.mjs run ) || exit 1; \
+	done
 
 coverage: ## Measure per-module coverage (POCs: POC=1; reports under target/site/jacoco)
 	$(MVN) $(POC_FLAG) -Pcoverage verify
@@ -104,20 +106,20 @@ module: ## Run a goal on one module + upstream deps (MODULE=... GOAL=compile|tes
 # because 8080 belongs to an unrelated long-running service on this machine. The source defaults
 # to this checkout's agent-specs; EMBABEL_SMITH_TRUST_TIER is the deployment's answer, not a field
 # of the request.
-run-a2a: ## Serve the A2A surface from the runtime-a2a module (SERVER_PORT=, EMBABEL_SMITH_AGENT_SOURCE=, EMBABEL_SMITH_TRUST_TIER=)
+run-a2a: ## Serve the A2A surface from the runtime-a2a module (SERVER_PORT=, EMBABEL_SMITH_SOURCE=, EMBABEL_SMITH_TRUST_TIER=)
 	$(MVN) -q install -DskipTests -pl modules/runtime/runtime-a2a -am
-	EMBABEL_SMITH_AGENT_SOURCE=$(if $(EMBABEL_SMITH_AGENT_SOURCE),$(EMBABEL_SMITH_AGENT_SOURCE),folder:$(CURDIR)/agent-specs) \
+	EMBABEL_SMITH_SOURCE=$(if $(EMBABEL_SMITH_SOURCE),$(EMBABEL_SMITH_SOURCE),folder:$(CURDIR)/agent-specs) \
 	EMBABEL_SMITH_TRUST_TIER=$(if $(EMBABEL_SMITH_TRUST_TIER),$(EMBABEL_SMITH_TRUST_TIER),standard) \
 	SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl modules/runtime/runtime-a2a spring-boot:run
 
 # Both surfaces drive JLine, so on JDK 25 both need --enable-native-access=ALL-UNNAMED or JLine's
 # FFM terminal provider draws the JEP 472 warning. The flag rides on these command lines, not a
 # global JDK_JAVA_OPTIONS env var, which would add a "Picked up" note to every java and maven call.
-run-tui: ## Run the terminal-UI surface in a real terminal (EMBABEL_SMITH_TUI_SOURCE=, EMBABEL_SMITH_TUI_TRUST_TIER= pass through)
+run-tui: ## Run the terminal-UI surface in a real terminal (EMBABEL_SMITH_SOURCE=, EMBABEL_SMITH_TRUST_TIER= pass through)
 	$(MVN) -q install -DskipTests -pl modules/runtime/runtime-tui -am
 	java --enable-native-access=ALL-UNNAMED -jar modules/runtime/runtime-tui/target/runtime-tui-*-exec.jar
 
-run-cli: ## Run the Spring Shell REPL in a real terminal (EMBABEL_SMITH_CLI_SOURCE=, EMBABEL_SMITH_CLI_TRUST_TIER= pass through)
+run-cli: ## Run the Spring Shell REPL in a real terminal (EMBABEL_SMITH_SOURCE=, EMBABEL_SMITH_TRUST_TIER= pass through)
 	$(MVN) -q install -DskipTests -pl modules/runtime/runtime-cli -am
 	java --enable-native-access=ALL-UNNAMED -jar modules/runtime/runtime-cli/target/runtime-cli-*-exec.jar
 
@@ -129,30 +131,26 @@ native: ## Build the builder's native `embabel-smith` binary (GraalVM JDK + nati
 # later targets is mostly cache hits on the first. The build is a container build, not `$(MVN)`:
 # the reactor compiles inside the image, which is the point — it proves a clean checkout with no
 # host ~/.m2 and no host Node produces a working artifact.
-docker-build: ## Build the studio, runner and a2ui images (docker/Dockerfile, all three targets)
+docker-build: ## Build the studio, runtime-a2a and runtime-a2ui images (docker/Dockerfile, all three targets)
 	docker build -f docker/Dockerfile --target studio -t embabel-smith-studio:local .
-	docker build -f docker/Dockerfile --target runner -t embabel-smith-runner:local .
-	docker build -f docker/Dockerfile --target a2ui -t embabel-smith-a2ui:local .
+	docker build -f docker/Dockerfile --target runtime-a2a -t embabel-smith-runtime-a2a:local .
+	docker build -f docker/Dockerfile --target runtime-a2ui -t embabel-smith-runtime-a2ui:local .
 
 # The same script .github/workflows/docker.yml runs, so a local pass and a CI pass mean one
 # thing. It makes no model call: the studio is checked to the point where it serves with no
-# endpoint, the runtime binary is booted as a service and asked both halves of its surface, and the
-# runner with `probe`. STUDIO_PORT and RUNTIME_PORT move the two off busy ports.
-docker-smoke: ## Boot both images and check they serve (no model endpoint needed)
-	STUDIO_IMAGE=embabel-smith-studio:local RUNNER_IMAGE=embabel-smith-runner:local \
+# endpoint, the runtime binary is booted as a service and asked both halves of its surface, and
+# the a2ui surface is booted and asked for its status and its page. STUDIO_PORT, RUNTIME_PORT
+# and A2UI_PORT move the three off busy ports.
+docker-smoke: ## Boot the three images and check they serve (no model endpoint needed)
+	STUDIO_IMAGE=embabel-smith-studio:local \
+		RUNTIME_IMAGE=embabel-smith-runtime-a2a:local \
+		A2UI_IMAGE=embabel-smith-runtime-a2ui:local \
 		STUDIO_PORT=$(if $(STUDIO_PORT),$(STUDIO_PORT),18080) \
-		RUNTIME_PORT=$(if $(RUNTIME_PORT),$(RUNTIME_PORT),18091) docker/smoke.sh
-
-# The end-to-end demonstration: the studio and the runtime as services, then the runner as a one-shot
-# job that asks the runtime to run a goal over the repo's agent packs and answers with the shipped
-# skill attached. It needs a model endpoint in the environment, so the endpoint variables pass
-# through from the caller's shell rather than being sourced here — this target starts no model call
-# of its own.
-docker-demo: ## Studio on :8080, runtime on :18090, then the runner's prove verdict (needs a model endpoint)
-	docker compose -f docker/docker-compose.yml --profile demo up --abort-on-container-exit
+		RUNTIME_PORT=$(if $(RUNTIME_PORT),$(RUNTIME_PORT),18091) \
+		A2UI_PORT=$(if $(A2UI_PORT),$(A2UI_PORT),18092) docker/smoke.sh
 
 docker-clean: ## Remove the local images
-	docker rmi embabel-smith-studio:local embabel-smith-runner:local 2>/dev/null || true
+	docker rmi embabel-smith-studio:local embabel-smith-runtime-a2a:local embabel-smith-runtime-a2ui:local 2>/dev/null || true
 
 # The layout contract is a headless-Chrome check over five studio routes; Chrome is
 # not provisioned in CI, so this is a make target, not a workflow. The script prints

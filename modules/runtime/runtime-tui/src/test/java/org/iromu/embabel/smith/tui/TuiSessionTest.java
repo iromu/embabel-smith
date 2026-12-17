@@ -5,13 +5,19 @@
 
 package org.iromu.embabel.smith.tui;
 
+import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
+import org.iromu.embabel.smith.specformat.model.Presentation;
+import org.iromu.embabel.smith.specformat.model.ResponseWidget;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -211,6 +217,106 @@ class TuiSessionTest {
 
 	}
 
+	@Nested
+	class CollapsibleResponse {
+
+		@Test
+		void togglingExpandsAndCollapsesTheSelectedField() throws IOException {
+			var session = sessionOver(stubRunService(new AtomicReference<>(), responseResult()));
+			session.openGoal();
+			session.submitInput("the input");
+			runToCompletion(session);
+			var collapsibles = ResponseRenderer.collapsibleFields(session.viewed().result());
+			assertThat(collapsibles).isEqualTo(List.of("sql"));
+			assertThat(session.expandedFields()).isEmpty();
+
+			session.toggleCollapsible(collapsibles);
+			assertThat(session.expandedFields()).containsExactly("sql");
+
+			session.toggleCollapsible(collapsibles);
+			assertThat(session.expandedFields()).isEmpty();
+		}
+
+		@Test
+		void theSelectionMovesWithinTheDeclaredFieldsAndClampsAtBothEnds() throws IOException {
+			var session = sessionOver(stubRunService(new AtomicReference<>(), twoCollapsibleResult()));
+			session.openGoal();
+			session.submitInput("the input");
+			runToCompletion(session);
+			var collapsibles = ResponseRenderer.collapsibleFields(session.viewed().result());
+			assertThat(collapsibles).isEqualTo(List.of("sql", "reasoning"));
+
+			session.moveCollapsible(1, collapsibles);
+			assertThat(session.collapsibleSelection()).isEqualTo(1);
+			session.moveCollapsible(1, collapsibles);
+			assertThat(session.collapsibleSelection()).isEqualTo(1);
+			session.moveCollapsible(-1, collapsibles);
+			assertThat(session.collapsibleSelection()).isZero();
+			session.moveCollapsible(-1, collapsibles);
+			assertThat(session.collapsibleSelection()).isZero();
+		}
+
+		@Test
+		void aNewRunStartsEveryCollapsibleFieldClosed() throws IOException {
+			var session = sessionOver(stubRunService(new AtomicReference<>(), responseResult()));
+			session.openGoal();
+			session.submitInput("the input");
+			runToCompletion(session);
+			session.toggleCollapsible(ResponseRenderer.collapsibleFields(session.viewed().result()));
+			assertThat(session.expandedFields()).isNotEmpty();
+
+			session.backToGoals();
+			session.openGoal();
+			session.submitInput("the input");
+			runToCompletion(session);
+
+			assertThat(session.expandedFields()).isEmpty();
+			assertThat(session.collapsibleSelection()).isZero();
+		}
+
+	}
+
+	@Nested
+	class ResponseScroll {
+
+		@Test
+		void scrollingMovesOverTheDeclaredFieldsAndClampsAtBothEnds() throws IOException {
+			var session = sessionOver(stubRunService(new AtomicReference<>(), twoCollapsibleResult()));
+			session.openGoal();
+			session.submitInput("the input");
+			runToCompletion(session);
+			var fields = ResponseRenderer.responseFields(session.viewed().result());
+			assertThat(fields).containsExactly("sql", "reasoning");
+
+			session.scrollResponse(1, fields.size());
+			assertThat(session.responseScroll()).isEqualTo(1);
+			session.scrollResponse(1, fields.size());
+			assertThat(session.responseScroll()).isEqualTo(1);
+			session.scrollResponse(-1, fields.size());
+			assertThat(session.responseScroll()).isZero();
+			session.scrollResponse(-1, fields.size());
+			assertThat(session.responseScroll()).isZero();
+		}
+
+		@Test
+		void aNewRunScrollsBackToTheTop() throws IOException {
+			var session = sessionOver(stubRunService(new AtomicReference<>(), twoCollapsibleResult()));
+			session.openGoal();
+			session.submitInput("the input");
+			runToCompletion(session);
+			session.scrollResponse(1, 2);
+			assertThat(session.responseScroll()).isEqualTo(1);
+
+			session.backToGoals();
+			session.openGoal();
+			session.submitInput("the input");
+			runToCompletion(session);
+
+			assertThat(session.responseScroll()).isZero();
+		}
+
+	}
+
 	private record RunCall(String sourceUri, String goal, String input, String planner, TrustTier tier) {
 	}
 
@@ -254,6 +360,33 @@ class TuiSessionTest {
 				throw new IllegalStateException(message);
 			}
 		};
+	}
+
+	private static AgentSpecRunService.RunResult responseResult() throws IOException {
+		return resultFrom("""
+				{ "sql": "SELECT model, units FROM sales" }
+				""", responseOf("sql"));
+	}
+
+	private static AgentSpecRunService.RunResult twoCollapsibleResult() throws IOException {
+		return resultFrom("""
+				{ "sql": "SELECT model, units FROM sales", "reasoning": "two rows match" }
+				""", responseOf("sql", "reasoning"));
+	}
+
+	private static Map<String, ResponseWidget> responseOf(String... collapsibleFields) {
+		var response = new LinkedHashMap<String, ResponseWidget>();
+		for (var field : collapsibleFields) {
+			response.put(field, new ResponseWidget("code", null, true));
+		}
+		return response;
+	}
+
+	private static AgentSpecRunService.RunResult resultFrom(String json, Map<String, ResponseWidget> response)
+			throws IOException {
+		var output = new ObjectMapper().readTree(json);
+		return new AgentSpecRunService.RunResult(true, output.toString(), output, null, null, List.of(),
+				new Presentation("detail", Map.of(), response));
 	}
 
 }

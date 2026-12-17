@@ -9,8 +9,8 @@ package. What a source resolves is an agent spec — format in [`spec-format.md`
 
 | Scheme | Meaning |
 | --- | --- |
-| `folder:<path>` | a directory whose immediate subdirectories are candidate packs |
-| `git:<path-or-url>[@ref]` | a git repository, optionally pinned to a branch, tag or commit |
+| `file:<path>` (`folder:` accepted as an alias) | a directory whose immediate subdirectories are candidate packs |
+| `git:<path-or-url>[#ref]` | a git repository, optionally pinned to a branch, tag or commit — the ref rides in the standard URI fragment |
 
 - An unknown scheme is rejected by `SpecSource.parse` with an `IllegalArgumentException` naming the offending
   URI; it does not list the accepted schemes.
@@ -129,7 +129,7 @@ but not the accepted schemes.
 
 ## Evidence
 
-- URI grammar and rejections — `SpecSourceParseTest` (`unknownSchemeIsRejected`, `gitUriSplitsOnLastAt`,
+- URI grammar and rejections — `SpecSourceParseTest` (`unknownSchemeIsRejected`, `gitUriWithUserinfoAndFragmentParses`,
   `gitUriWithEmptyRefIsRejected`).
 - Discovery, skip-on-invalid, git resolution, cache, pinning — `FolderSpecSourceTest`, `GitSpecSourceTest`
   (`pinnedShaIsImmutableWhenTheRepoGainsCommits`, `unpinnedSourceFollowsTheDefaultBranchTip`,

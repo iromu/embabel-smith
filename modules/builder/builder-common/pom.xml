@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>builder</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <groupId>org.iromu.embabel.smith.builder</groupId>
+    <artifactId>builder-common</artifactId>
+    <name>Agent generation and refinement library</name>
+    <description>
+        The builder machinery as a library: compile → validate → write, eval, bounded refine,
+        security gate, lifecycle metadata, and publish. builder-cli exposes it as a CLI and the
+        studio hosts it in-process; neither re-implements a stage.
+    </description>
+
+    <dependencies>
+        <!-- The trace SPI the improvement loop reads and the trace tool group serves: the
+             builder's improve/ package judges runs from their TraceRecords. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>trace</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.iromu.embabel.smith.spec</groupId>
+            <artifactId>spec-format</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.iromu.embabel.smith.spec</groupId>
+            <artifactId>spec-sources</artifactId>
+        </dependency>
+        <!-- Skill authoring checks for the skill target's inspect gate. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.skills</groupId>
+            <artifactId>skill-evaluator</artifactId>
+        </dependency>
+        <!-- The in-JVM script engines the builder installs behind
+             embabel-smith.builder.skill-scripts.enabled, shared with the runtime so the two
+             never drift into running the same script differently. A property picks GraalPy over
+             GraalJS; one language runs per builder instance. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.skills</groupId>
+            <artifactId>skill-scripts-js</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.iromu.embabel.smith.skills</groupId>
+            <artifactId>skill-scripts-py</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-starter</artifactId>
+        </dependency>
+        <!-- The provider starters ride along the library: a host of the builder (the CLI, the
+             studio) gets its model providers transitively, the same carry the runtime-common
+             module makes. -->
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-starter-openai</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-starter-openai-custom</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-starter-anthropic</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-spec</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-eval</artifactId>
+        </dependency>
+        <!-- Agent Skills, for the SkillScriptExecutionEngine SPI the in-JVM script engine
+             implements (skill/script/). The SPI is the whole reason for the dependency:
+             Embabel loads a skill's scripts/ folder itself and asks an installed engine to
+             run them, so the builder needs the interface and nothing else from here. -->
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-skills</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-jsr310</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Brings Mockito, which the loop tests double with. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Publishes the test fixtures builder-cli's app-booting ITs share with this
+                 module — the shipped-pack step reader, not a copy per module. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.1</version>
+                <executions>
+                    <execution>
+                        <id>test-jar</id>
+                        <goals>
+                            <goal>test-jar</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

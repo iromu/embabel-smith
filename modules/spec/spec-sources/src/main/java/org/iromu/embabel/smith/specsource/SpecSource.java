@@ -8,7 +8,8 @@ package org.iromu.embabel.smith.specsource;
 import java.nio.file.Path;
 
 /**
- * Source URIs: {@code folder:<path>} or {@code git:<url>[@ref]}.
+ * Source URIs: {@code file:<path>} (with {@code folder:} accepted as an alias) or
+ * {@code git:<url>[#ref]}.
  *
  * @author Ivan Rodriguez
  */
@@ -34,7 +35,7 @@ public interface SpecSource {
 			throw new IllegalArgumentException("spec source URI '" + uri + "' has no path");
 		}
 		return switch (scheme) {
-			case "folder" -> new FolderSpecSource(uri, Path.of(rest));
+			case "file", "folder" -> new FolderSpecSource(uri, Path.of(rest));
 			case "git" -> parseGit(uri, rest);
 			default ->
 				throw new IllegalArgumentException("spec source URI '" + uri + "' has unknown scheme '" + scheme + "'");
@@ -42,14 +43,14 @@ public interface SpecSource {
 	}
 
 	private static SpecSource parseGit(String uri, String rest) {
-		int at = rest.lastIndexOf('@');
-		if (at < 0) {
+		int hash = rest.indexOf('#');
+		if (hash < 0) {
 			return new GitSpecSource(uri, rest, null);
 		}
-		String url = rest.substring(0, at);
-		String ref = rest.substring(at + 1);
+		String url = rest.substring(0, hash);
+		String ref = rest.substring(hash + 1);
 		if (url.isBlank() || ref.isBlank()) {
-			throw new IllegalArgumentException("spec source URI '" + uri + "' is malformed around '@'");
+			throw new IllegalArgumentException("spec source URI '" + uri + "' is malformed around '#'");
 		}
 		return new GitSpecSource(uri, url, ref);
 	}

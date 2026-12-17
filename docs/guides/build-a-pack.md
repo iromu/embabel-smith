@@ -11,7 +11,7 @@ the `--flow` drivers, evaluation bounds.
   `OPENAI_CUSTOM_MODELS`, `EMBABEL_MODELS_DEFAULT_LLM`.
 - Input, one of: a description, a directory of `.md`/`.markdown`/`.txt` documents (`--docs`), or a
   blueprint directory. `--docs` reads those extensions only, never source code.
-- An output source: `folder:<path>` or `git:<url>[@ref]`.
+- An output source: `folder:<path>` or `git:<url>[#ref]`.
 
 ## The command
 

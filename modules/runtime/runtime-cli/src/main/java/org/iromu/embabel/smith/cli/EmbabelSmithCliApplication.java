@@ -5,12 +5,16 @@
 
 package org.iromu.embabel.smith.cli;
 
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
+
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 // Web mode NONE is a system property: it outranks every config file a jar on the classpath might ship.
 @SpringBootApplication
+@EnableConfigurationProperties(EmbabelSmithProperties.class)
 public class EmbabelSmithCliApplication {
 
 	public static void main(String[] args) {

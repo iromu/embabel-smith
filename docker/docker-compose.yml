@@ -16,8 +16,8 @@ services:
       # 8080 is a contested port on a developer machine.
       - "${EMBABEL_SMITH_STUDIO_PORT:-8080}:8080"
     environment:
-      EMBABEL_SMITH_STUDIO_SOURCES: "folder:/opt/smith/specs"
-      EMBABEL_SMITH_STUDIO_TRACE_DIR: /home/smith/.embabel-smith/traces
+      EMBABEL_SMITH_SOURCE: "folder:/opt/smith/specs"
+      EMBABEL_SMITH_TRACE_DIR: /home/smith/.embabel-smith/traces
     volumes:
       # Mounting the whole source means shell-runner is in it, and the gate checks every pack in a source:
       # a standard-tier run against it is refused before any model call. Browsing is unaffected.
@@ -37,19 +37,19 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-      target: runner
-    image: embabel-smith-runner:local
+      target: runtime-a2a
+    image: embabel-smith-runtime-a2a:local
     restart: unless-stopped
-    entrypoint: ["/opt/smith/bin/runtime"]
-    # Exec form keeps the binary as PID 1 so `docker stop` reaches it with SIGTERM. The grace outlasts the
-    # runtime's own shutdown-phase timeout — Docker's 10s default SIGKILLs a service still draining a run.
+    # The image's entrypoint execs the binary as PID 1, so `docker stop` reaches it with SIGTERM. The
+    # grace outlasts the runtime's own shutdown-phase timeout — Docker's 10s default SIGKILLs a
+    # service still draining a run.
     stop_grace_period: 35s
     ports:
       # 18090 is the A2A surface's conventional port and may be taken.
       - "${EMBABEL_SMITH_RUNTIME_PORT:-18090}:8080"
     environment:
       SERVER_PORT: "8080"
-      EMBABEL_SMITH_AGENT_SOURCE: "folder:/opt/smith/specs"
+      EMBABEL_SMITH_SOURCE: "folder:/opt/smith/specs"
       EMBABEL_SMITH_TRUST_TIER: "${EMBABEL_SMITH_TRUST_TIER:-standard}"
       EMBABEL_SMITH_TRACE_DIR: /home/smith/.embabel-smith/traces
       # Valueless on purpose — Compose's pass-through form. Do not "tidy" these into `${VAR:-}`: an empty
@@ -62,6 +62,9 @@ services:
     volumes:
       - ../agent-specs:/opt/smith/specs:ro
       - smith-home:/home/smith/.embabel-smith
+    # A `.local` (mDNS) endpoint name does not resolve inside the container — the image has no mDNS resolver.
+    # extra_hosts:
+    #   - "model-host.local:192.168.1.10"
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$$SERVER_PORT/api/v1/platform-info"]
       interval: 15s
@@ -78,16 +81,16 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
-      target: a2ui
-    image: embabel-smith-a2ui:local
+      target: runtime-a2ui
+    image: embabel-smith-runtime-a2ui:local
     restart: unless-stopped
     ports:
       # 18029 is the surface's own default port and may be taken.
       - "${EMBABEL_SMITH_A2UI_PORT:-18029}:8080"
     environment:
       SERVER_PORT: "8080"
-      EMBABEL_SMITH_A2UI_SOURCE: "folder:/opt/smith/specs"
-      EMBABEL_SMITH_A2UI_TRUST_TIER: "${EMBABEL_SMITH_A2UI_TRUST_TIER:-high}"
+      EMBABEL_SMITH_SOURCE: "folder:/opt/smith/specs"
+      EMBABEL_SMITH_TRUST_TIER: "${EMBABEL_SMITH_TRUST_TIER:-high}"
       # Valueless on purpose — Compose's pass-through form; see the note on the runtime service.
       OPENAI_CUSTOM_BASE_URL:
       OPENAI_CUSTOM_API_KEY:
@@ -104,39 +107,6 @@ services:
       timeout: 5s
       retries: 10
       start_period: 90s
-
-  # Asks the runtime over HTTP rather than invoking it, so a green run is a statement about the surface a
-  # caller would use, not about a harness written for this file.
-  demo:
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile
-      target: runner
-    image: embabel-smith-runner:local
-    profiles: ["demo"]
-    command: ["prove"]
-    environment:
-      # Valueless pass-through, as on the runtime service; the note there says why not `${VAR:-}`.
-      OPENAI_CUSTOM_BASE_URL:
-      OPENAI_CUSTOM_API_KEY:
-      OPENAI_CUSTOM_MODELS:
-      EMBABEL_MODELS_DEFAULT_LLM:
-      EMBABEL_SMITH_AGENT_SOURCE: "folder:/opt/smith/specs"
-      EMBABEL_SMITH_RUNTIME_URL: "http://runtime:8080"
-      EMBABEL_SMITH_AGENT_INPUT: "${EMBABEL_SMITH_AGENT_INPUT:-Explain how a coffee machine works}"
-      EMBABEL_SMITH_SKILL_REQUEST: "${EMBABEL_SMITH_SKILL_REQUEST:-What can this skill do for me?}"
-    volumes:
-      # One level down: `folder:` names a directory that contains packs, not a pack.
-      - ../agent-specs/explainer:/opt/smith/specs/explainer:ro
-    # A `.local` (mDNS) endpoint name does not resolve inside the container — the image has no mDNS resolver.
-    # extra_hosts:
-    #   - "model-host.local:192.168.1.10"
-    depends_on:
-      studio:
-        condition: service_healthy
-      runtime:
-        condition: service_healthy
-    mem_limit: 1g
 
   # Optional: the studio runs storage-unbound. Bringing this up does not point the studio at it — that needs
   # embabel-smith.studio.storage.url set on the studio service by hand.

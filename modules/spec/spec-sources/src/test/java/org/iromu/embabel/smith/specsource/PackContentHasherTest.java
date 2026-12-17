@@ -6,8 +6,12 @@
 package org.iromu.embabel.smith.specsource;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.List;
 
 import org.iromu.embabel.smith.specformat.io.AgentSpecWriter;
 import org.iromu.embabel.smith.specformat.samples.SampleAgentSpecs;
@@ -95,6 +99,35 @@ class PackContentHasherTest {
 		Files.writeString(pack.resolve("README.md"), "notes about the pack");
 		Files.writeString(pack.resolve("steps").resolve("scratch.txt"), "not a step");
 		Files.writeString(pack.resolve("types").resolve(".gitkeep"), "changed");
+
+		assertThat(PackContentHasher.hash(pack)).isEqualTo(before);
+	}
+
+	// The sorted order is what keeps the hash stable across filesystems, whose listings
+	// disagree: a hash computed here in sorted order must equal the hasher's, so neither
+	// a dropped update nor a dropped sort can pass for one.
+	@Test
+	void hashesTheFormatFilesInSortedPathOrder() throws Exception {
+		Path pack = writer.write(SampleAgentSpecs.singleStep(), temp.resolve("pack"));
+
+		MessageDigest digest = MessageDigest.getInstance("SHA-256");
+		for (String relative : List.of("goal.yml", "manifest.yml", "steps/say.yml")) {
+			digest.update(relative.getBytes(StandardCharsets.UTF_8));
+			digest.update((byte) 0);
+			digest.update(Files.readAllBytes(pack.resolve(relative)));
+			digest.update((byte) 0);
+		}
+
+		assertThat(PackContentHasher.hash(pack)).isEqualTo(HexFormat.of().formatHex(digest.digest()));
+	}
+
+	@Test
+	void hashIgnoresADirectoryOrANonYamlFileInsideSteps() throws IOException {
+		Path pack = writer.write(SampleAgentSpecs.singleStep(), temp.resolve("pack"));
+		String before = PackContentHasher.hash(pack);
+
+		Files.createDirectories(pack.resolve("steps").resolve("nested.yml"));
+		Files.writeString(pack.resolve("steps").resolve("notes.txt"), "not a step");
 
 		assertThat(PackContentHasher.hash(pack)).isEqualTo(before);
 	}

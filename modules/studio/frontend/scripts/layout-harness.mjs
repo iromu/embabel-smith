@@ -28,7 +28,7 @@ export const ROUTES = [
   { path: '/process', canvas: '.pw-canvas' },
   { path: '/compose', canvas: '.compose-canvas' },
   { path: '/retrieve', canvas: null },
-  { path: '/storage', canvas: null },
+  { path: '/traces', canvas: null },
 ]
 
 // The measured value is `m` (one route's geometry). A check returns true (pass) or false (fail);

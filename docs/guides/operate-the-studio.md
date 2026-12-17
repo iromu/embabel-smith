@@ -7,7 +7,7 @@ table's backing classes, storage rebinding, the layout contract.
 
 ## Prerequisites
 
-- JDK 21 and Node for the frontend build.
+- JDK 25 and Node for the frontend build.
 - Docker, only for the development Postgres. The studio is designed to run without a database.
 - A model endpoint for the model-backed panes; the studio boots and serves without one.
 
@@ -73,11 +73,14 @@ A failure to bring the container up does not kill the boot — the studio degrad
 
 ## What each route is for
 
+The studio boots onto a start screen — author a spec, open a stored pack, or continue to the canvas;
+nothing opens by itself. The routes:
+
 | Route | Use it to |
 | --- | --- |
 | `/`, `/process` | describe → generate → edit the flow → dry-run → publish |
 | `/run` | pick a source and goal, submit an input, read the goal output |
-| `/author` | build a pack from a description and publish it to a source |
+| `/author` | build an agent spec or a skill from a description or uploaded documents, and publish it to a source |
 | `/compose` | chain packs into one flow and export the composite |
 | `/eval` | score a pack over its tasks and refine the prompt from failures |
 | `/lifecycle` | read each pack's lifecycle state and content-hash drift |
@@ -85,14 +88,16 @@ A failure to bring the container up does not kill the boot — the studio degrad
 | `/trust` | check a pack's tool groups against a trust tier |
 | `/traces` | read a pack's recent runs, newest first, with per-step drill-down |
 | `/improve` | run the loop, approve or reject held candidates |
-| `/storage` | point the studio at a database and pick the trace backend |
 | `/retrieve` | rank a source's packs for a query |
 | `/remote` | probe the sidecars this installation configured and run one of their actions |
 | `/scale` | nothing — a POC-only stub with no controller behind it |
 
+The rail's **Build** button opens `/author`; the remaining panes are reached by deep link.
+
 ## Switch storage
 
-Bind it from the Storage pane, or over the API:
+Bind it from the studio's Settings rail button — the same panel holds the model layer and the price
+map — or over the API:
 
 ```bash
 curl -s http://localhost:8080/api/storage-settings
@@ -129,9 +134,9 @@ curl -s http://localhost:8080/api/models    # the names the model pickers offer
   or an empty host.
 - **The boot logs a Compose failure** — a container could not start (a taken port is the usual cause).
   Storage stays unbound and the studio stays usable.
-- **`/api/sources` answers `[]`** — set `EMBABEL_SMITH_STUDIO_SOURCES` to a comma-separated list of
-  `folder:<path>` / `git:<url>[@ref]` sources.
-- **The loop refuses to publish** — `embabel-smith.studio.improve-source` is empty with no sources configured.
+- **`/api/sources` answers `[]`** — set `EMBABEL_SMITH_SOURCE` to a comma-separated list of
+  `folder:<path>` / `git:<url>[#ref]` sources.
+- **The loop refuses to publish** — `embabel-smith.studio.improve-source` is empty with no source configured.
   Naming one is what the refusal asks for; the loop never defaults the destination to the temporary
   directory.
 - **`/scale` shows a disabled badge** — by design. What it displays is a benchmark, not a capability.

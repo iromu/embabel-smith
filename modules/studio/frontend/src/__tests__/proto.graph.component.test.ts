@@ -144,6 +144,16 @@ describe('packToGraph', () => {
     expect(g.edges.filter((e) => e.target === 'goal:reporter').map((e) => e.source)).toEqual(['type:Report'])
   })
 
+  it('draws the goal output type as a node even when no step produces it', () => {
+    // The goal edge names the goal's output type, so the enumeration must carry it even when
+    // no step produces it and no declaration names it — or the edge dangles off a missing node.
+    const p = pack()
+    p.goal.outputTypeName = 'Ghost'
+    const g = packToGraph(p)
+    expect(nodeOf(g, 'type:Ghost').data.kind).toBe('type')
+    expect(connected(g, 'type:Ghost', 'out:Ghost', 'goal:reporter', 'in:Ghost')).toBe(true)
+  })
+
   it('routes each type through its own node between producer and consumers', () => {
     const g = packToGraph(pack())
     expect(connected(g, 'step:gather', 'out:Notes', 'type:Notes', 'in:Notes')).toBe(true)
@@ -187,6 +197,35 @@ describe('packToGraph', () => {
       { id: 'in:com.embabel.agent.domain.io.UserInput', label: 'UserInput', kind: 'TYPE' },
     ])
     expect(connected(g, 'type:com.embabel.agent.domain.io.UserInput', 'out:com.embabel.agent.domain.io.UserInput', 'step:draft', 'in:com.embabel.agent.domain.io.UserInput')).toBe(true)
+  })
+
+  it('draws a framework type a step outputs as a type node, not an entry', () => {
+    // BackgroundMessage is a framework type like UserInput, but it is what a step outputs — the
+    // goal's usual output — not a start the run is given, so it must not wear the entry kind.
+    const bgPack: ComposePack = {
+      manifest: { name: 'reporter', version: '1.0.0' },
+      goal: { stepType: 'goal', name: 'reporter', description: '', outputTypeName: 'BackgroundMessage', export: true },
+      steps: [
+        {
+          stepType: 'action',
+          name: 'gather',
+          description: '',
+          inputTypeNames: ['UserInput'],
+          outputTypeName: 'BackgroundMessage',
+          prompt: 'read {{userInput.content}}',
+          toolGroups: [],
+        },
+      ],
+      types: [],
+    }
+    const g = packToGraph(bgPack)
+    const output = nodeOf(g, 'type:BackgroundMessage')
+    expect(output.data.kind).toBe('type')
+    expect(output.data.meta).toContainEqual(['origin', 'embabel framework'])
+    expect(connected(g, 'step:gather', 'out:BackgroundMessage', 'type:BackgroundMessage', 'in:BackgroundMessage'))
+      .toBe(true)
+    // The entry is still the type the runtime supplies into the graph.
+    expect(nodeOf(g, 'type:UserInput').data.kind).toBe('entry')
   })
 
   it('joins every edge to a handle its node actually declares', () => {

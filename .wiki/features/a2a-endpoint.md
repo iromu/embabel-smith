@@ -24,12 +24,11 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleBlockedException.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ServedRunConfiguration.java"
   - "docker/docker-compose.yml"
-  - "docker/embabel-smith-runner.sh"
   - "docs/architecture/runtime.md"
   - "docs/evidence/backlog.md"
   - "docs/evidence/blockers.md"
   - "Makefile"
-updated_at: "2026-12-11"
+updated_at: "2026-12-15"
 ---
 
 # The A2A endpoint (`make run-a2a`)
@@ -56,7 +55,7 @@ real GOAP run and pay for its model calls ([[model-endpoint]]).
 ## What is served
 
 `GET /a2a/.well-known/agent.json` (the agent card) and `POST /a2a` (JSON-RPC), over **A2A protocol
-0.3** — the card's own `protocolVersion` is `0.3.0`, which is what `embabel-agent-starter-a2a` 1.5.4
+0.3** — the card's own `protocolVersion` is `0.3.0`, which is what `embabel-agent-starter-a2a` 1.5.5
 implements. Two consequences for a client written against the current 1.0 specification: discovery lives
 at `/a2a/.well-known/agent.json`, not 1.0's `/.well-known/agent-card.json`, so a 1.0 client does not find
 this endpoint by looking where its specification says; and dispatch keys off the 0.3 method names.
@@ -66,23 +65,24 @@ ruling already rejected — so it is a **non-goal** that waits on an upstream re
 `install -DskipTests -pl modules/runtime/runtime-a2a -am` — `spring-boot:run` cannot be given `-am`, because Maven
 would then run the goal on the aggregator and every library too, so the reactor dependencies have to be
 installed for the boot to resolve them — and only then boots the `runtime-a2a` module with `spring-boot:run` under
-`SERVER_PORT` (18090 by default), `EMBABEL_SMITH_AGENT_SOURCE` and `EMBABEL_SMITH_TRUST_TIER` —
+`SERVER_PORT` (18090 by default), `EMBABEL_SMITH_SOURCE` and `EMBABEL_SMITH_TRUST_TIER` —
 nothing baked. The `runtime-a2a` module's `application.yml`
-reads those as `embabel-smith.a2a.source: ${EMBABEL_SMITH_AGENT_SOURCE:folder:./agent-specs}` and `embabel-smith.a2a.trust-tier:
-${EMBABEL_SMITH_TRUST_TIER:STANDARD}` — the committed default reads the repository's own `agent-specs/`
+reads those as `embabel-smith.source: ${EMBABEL_SMITH_SOURCE:folder:./agent-specs}` and `embabel-smith.trust-tier:
+${EMBABEL_SMITH_TRUST_TIER:HIGH}` — the committed default reads the repository's own `agent-specs/`
 folder, but a relative `folder:` resolves against the process's working directory, so it reads only from
 a repo-root CWD; `make run-a2a` passes an absolute `folder:$(CURDIR)/agent-specs` and never depends on
-that. The surface's own keys (`EMBABEL_SMITH_A2A_SOURCE`, `EMBABEL_SMITH_A2A_TRUST_TIER`,
-`EMBABEL_SMITH_A2A_TRACE_DIR`) are what a host that merely embeds it sets. For a boot of this launcher
-`embabel-smith.trace-dir` (`EMBABEL_SMITH_TRACE_DIR`) decides where its runs land, and it does so by bean rather than by
-precedence: the runtime's `core/ServedRunConfiguration` — `@Import`ed by name, because the launcher scans
-nothing — declares this process's `TraceStore` from that key, so the
-store the A2A wiring would otherwise contribute backs off and `embabel-smith.a2a.trace-dir` stops deciding
-anything here. The served runs
+that. The source, tier and trace location are the product's own keys (`embabel-smith.source`,
+`embabel-smith.trust-tier`, `embabel-smith.trace-dir`) — the same ones a host that merely embeds the
+surface sets. For a boot of this launcher `embabel-smith.trace-dir` (`EMBABEL_SMITH_TRACE_DIR`) decides
+where its runs land, and it does so by bean rather than by precedence: the runtime's
+`core/ServedRunConfiguration` — `@Import`ed by name, because the launcher scans nothing — declares this
+process's `TraceStore` from that key, so the store the A2A wiring would otherwise contribute backs off.
+The served runs
 are the product's own, so `docs/architecture/runtime.md` §"A2A surface" is the runtime-facing version of
 the same page, and the module's own `README.md` lists every endpoint the boot answers — the A2A
 surface's own and the inherited introspection paths — in one table. The same binary runs as a container service (`docker/docker-compose.yml`, host port
-18090), and `docker/embabel-smith-runner.sh`'s `agents` leg drives it over `POST $EMBABEL_SMITH_RUNTIME_URL/a2a`.
+18090, image `embabel-smith-runtime-a2a`), and a caller drives it over `POST /a2a` with a
+`message/send`.
 
 **Five operations, never six:** `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`, plus the
 card. **Listing tasks is not one of them**: protocol 0.3 has no `tasks/list`, so the library's facade
@@ -120,7 +120,7 @@ have run the goal through Embabel Autonomy and skipped both the tier gate and th
 - A success is a `COMPLETED` task carrying the goal output as an artifact; a failure (missing goal,
   tier block, unreadable source) is a `FAILED` task carrying the run's error.
 - The **trust tier** and the **spec source** are configured once for the endpoint
-  (`embabel-smith.a2a.trust-tier`, default `STANDARD`; `embabel-smith.a2a.source`) because the protocol request carries
+  (`embabel-smith.trust-tier`, default `HIGH`; `embabel-smith.source`) because the protocol request carries
   no caller identity and no source. Goal and planner *are* per-request, in the message `metadata` under
   `goal` and `planner` ([[spec-sources]]).
 - **Nothing stops a run.** The trace record is written after the run returns, so every stored task is

@@ -14,8 +14,13 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # graalvm/graalvm-ce-builds release tag jdk-<version>; bump with the sdkman channel in scripts/native.sh.
-  GRAAL_VERSION: '25.0.2'
+  # graalvm/graalvm-ce-builds release tag at the root pom's graalvm.version -- classpath Truffle
+  # and the distribution's SVM Truffle feature must agree. The 25 Innovation line tags as
+  # graal-<version>; bump with scripts/native.sh and docker/Dockerfile.
+  GRAAL_VERSION: '25.6.5.1'
+  # Asset stem: the graal-* archives name the JDK version and innovation number, not the GraalVM
+  # version -- 25.6.5.1 ships as jdk 25.0.5.1, innovation 6. Read both off the release's assets.
+  GRAAL_ASSET: 'graalvm-community-jdk-25i6-25.0.5.1'
 
 jobs:
   binary:
@@ -64,8 +69,8 @@ jobs:
             aarch64) arch=aarch64 ;;
             *) echo "unsupported architecture: $(uname -m)"; exit 1 ;;
           esac
-          name=graalvm-community-jdk-${GRAAL_VERSION}_linux-${arch}_bin.tar.gz
-          url=https://github.com/graalvm/graalvm-ce-builds/releases/download/jdk-${GRAAL_VERSION}/$name
+          name=${GRAAL_ASSET}_linux-${arch}_bin.tar.gz
+          url=https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-${GRAAL_VERSION}/$name
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/graalvm.tar.gz" "$url"
           expected=$(curl -fsSL "$url.sha256" | awk '{print $1}')
           echo "$expected  $RUNNER_TEMP/graalvm.tar.gz" | sha256sum -c -
@@ -145,7 +150,7 @@ jobs:
           {
             echo "- Runtime binary: \`$RUNTIME_BIN\` ($(du -h "$RUNTIME_BIN" | cut -f1))"
           } >> "$GITHUB_STEP_SUMMARY"
-          EMBABEL_SMITH_AGENT_SOURCE="folder:$PWD/agent-specs" SERVER_PORT=18097 \
+          EMBABEL_SMITH_SOURCE="folder:$PWD/agent-specs" SERVER_PORT=18097 \
             "$RUNTIME_BIN" > /tmp/runtime-native.log 2>&1 &
           runtime_pid=$!
           ready=1
@@ -170,6 +175,23 @@ jobs:
           fi
           grep -q '"skills"' /tmp/card.json || {
             echo "the card lists no skills"
+            kill "$runtime_pid" 2>/dev/null
+            exit 1
+          }
+          # The admin client rides with the enabled host, and its controller and record
+          # types answer only if the image's reachability metadata carries them: the
+          # JVM build proves the wiring, this leg proves the compiled one.
+          runs=$(curl -sS -o /tmp/runs.json -w '%{http_code}' http://127.0.0.1:18097/api/admin/runs)
+          echo "- admin listing (/api/admin/runs): $runs" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$runs" != "200" ]; then
+            echo "the compiled runtime answers its surface but not the admin listing ($runs)"
+            tail -40 /tmp/runtime-native.log
+            kill "$runtime_pid" 2>/dev/null
+            exit 1
+          fi
+          grep -q '^\[' /tmp/runs.json || {
+            echo "the admin listing answered $runs with no JSON array"
+            head -c 400 /tmp/runs.json; echo
             kill "$runtime_pid" 2>/dev/null
             exit 1
           }
@@ -198,7 +220,7 @@ jobs:
             tail -40 /tmp/runtime-native.log
             exit 1
           }
-          echo "smoke: the compiled runtime serves both halves of its surface and accepts a request" \
+          echo "smoke: the compiled runtime serves its surface and admin listing and accepts a request" \
             >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the binary

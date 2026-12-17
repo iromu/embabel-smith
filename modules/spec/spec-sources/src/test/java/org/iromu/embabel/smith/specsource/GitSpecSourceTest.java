@@ -56,7 +56,7 @@ class GitSpecSourceTest {
 
 		assertThat(resolved.packs()).hasSize(1);
 		assertThat(resolved.packs().get(0).name()).isEqualTo("explainer");
-		assertThat(resolved.origin().root()).isEqualTo(cacheRoot.resolve(cacheKeyOf("git:" + bare + "@main")));
+		assertThat(resolved.origin().root()).isEqualTo(cacheRoot.resolve(cacheKeyOf("git:" + bare + "#main")));
 		assertThat(Files.isRegularFile(resolved.origin().root().resolve("explainer").resolve("manifest.yml"))).isTrue();
 		assertThat(resolved.warnings()).isEmpty();
 	}
@@ -154,6 +154,14 @@ class GitSpecSourceTest {
 		assertThat(Files.isRegularFile(cache.resolve("explainer").resolve("manifest.yml"))).isTrue();
 	}
 
+	@Test
+	void defaultsItsCacheRootUnderTheUsersHome() {
+		assertThat(GitSpecSource.defaultCacheRoot())
+			.isEqualTo(Path.of(System.getProperty("user.home"), ".embabel-smith", "spec-sources"));
+		assertThat(new GitSpecSource("git:example", "example", null).cacheRoot())
+			.isEqualTo(GitSpecSource.defaultCacheRoot());
+	}
+
 	// --- helpers --------------------------------------------------------------
 
 	private GitSpecSource source(String ref) {
@@ -161,7 +169,7 @@ class GitSpecSourceTest {
 	}
 
 	private GitSpecSource sourceAt(String url, String ref) {
-		return new GitSpecSource("git:" + url + (ref == null ? "" : "@" + ref), url, ref, cacheRoot);
+		return new GitSpecSource("git:" + url + (ref == null ? "" : "#" + ref), url, ref, cacheRoot);
 	}
 
 	private void pushPack(String dirName, AgentSpec pack) throws IOException {

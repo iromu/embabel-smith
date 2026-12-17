@@ -14,7 +14,7 @@ make run-a2a
 
 The target installs the module and its dependencies (`-DskipTests -am`, because
 `spring-boot:run` cannot be given `-am`) and then boots it with `SERVER_PORT` — 18090 by
-default — `EMBABEL_SMITH_AGENT_SOURCE` and `EMBABEL_SMITH_TRUST_TIER`, nothing baked. The
+default — `EMBABEL_SMITH_SOURCE` and `EMBABEL_SMITH_TRUST_TIER`, nothing baked. The
 same launcher builds as a native image and runs as the container's runner service
 (`docker/docker-compose.yml`, host port 18090).
 
@@ -83,8 +83,8 @@ checks the request-mapping registry rather than a status.
 
 | Variable | Property | Purpose |
 | --- | --- | --- |
-| `EMBABEL_SMITH_AGENT_SOURCE` | `embabel-smith.a2a.source` | the spec source every run executes against — `folder:<path>` or `git:<url>[@ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — launch from the repository root, or point it at a folder whose immediate subdirectories are the packs |
-| `EMBABEL_SMITH_TRUST_TIER` | `embabel-smith.a2a.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `STANDARD`. The tier is configured once for the endpoint because the protocol request carries no caller identity to select one from |
+| `EMBABEL_SMITH_SOURCE` | `embabel-smith.source` | the spec source every run executes against — `folder:<path>` or `git:<url>[#ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — launch from the repository root, or point it at a folder whose immediate subdirectories are the packs |
+| `EMBABEL_SMITH_TRUST_TIER` | `embabel-smith.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `HIGH`. The tier is configured once for the endpoint because the protocol request carries no caller identity to select one from |
 | `EMBABEL_SMITH_A2A_ENABLED` | `embabel-smith.a2a.enabled` | on by default on this boot: the launcher sets it as a system property before the context reads its config — and before the native build evaluates the surface's conditions — passing the environment's answer through where it has one. Set it `false` to boot without the surface |
 | `SERVER_PORT` | `server.port` | the module's post-processor contributes `18090` at the lowest precedence when the surface is enabled, so a host's own config, `SERVER_PORT` and `SPRING_APPLICATION_JSON` all outrank it; `make run-a2a` sets it explicitly |
 | `EMBABEL_SMITH_TRACE_DIR` | `embabel-smith.trace-dir` | where this boot's served runs land — the runtime's `ServedRunConfiguration` builds the process's `TraceStore` from it, defaulting to the shared `~/.embabel-smith/traces/runs.jsonl` the studio's run list reads |

@@ -32,10 +32,23 @@ user input, which is what the input form collects.
 | --- | --- | --- |
 | Goals | `up`/`down` select, `Enter` open, `q` quit | the source's runnable goals |
 | Input | type the input, `Enter` run, `Esc` back | the goal's name and its prompt; a goal that needs input is refused until the form is filled |
-| Run | `h` history, `Enter`/`Esc` back, `q` quit | liveness while the run is in flight, then the outcome — success or failure, the output or the error, the ingest's notes, and whether a trace was recorded |
+| Run | `h` history, `Enter`/`Esc` back, `q` quit; a declared response adds `up`/`down` select or scroll, `Space` expand, `PgUp`/`PgDn` scroll | liveness while the run is in flight, then the outcome — success or failure, the declared response's widgets or the raw output, the ingest's notes, and whether a trace was recorded |
 | History | `up`/`down` select, `Enter` view, `Esc` back, `q` quit | the session's runs, oldest first; viewing one returns to the run screen |
 
 `Ctrl+C` quits from every screen; on the input screen `q` is text, not quit.
+
+## The declared response
+
+When the pack's `a2ui.yml` declares a `response` mapping, the run screen reads the result
+through it instead of drawing the raw output: each declared field draws as its widget, in the
+declared order — `text` as a labelled line, `code` as a text area, `graph` as a chart inferred
+from the rows exactly as the browser surface infers it. The readings diverge only where the
+terminal has no widget for the browser's: a pie degrades to bars, and rows carrying no numeric
+column degrade to their text form. A collapsible `code` field draws as one summary line while
+closed, and `Space` expands the selected one. The fields scroll as whole units, the offset
+living in the session the way every other piece of session state does; a new run starts every
+field closed and at the top. A run whose output the mapping does not name falls back to the raw
+text.
 
 ## The run is off the render thread
 
@@ -55,8 +68,8 @@ The source and the tier are environment-driven, beside the model endpoint:
 
 | Variable | Property | Purpose |
 | --- | --- | --- |
-| `EMBABEL_SMITH_TUI_SOURCE` | `embabel-smith.tui.source` | spec source URI, `folder:<path>` or `git:<url>[@ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — launch from the repository root, or point it at the folder whose immediate subdirectories are the packs |
-| `EMBABEL_SMITH_TUI_TRUST_TIER` | `embabel-smith.tui.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `HIGH`, because the gate is source-wide — sibling packs in the same folder block the whole run under `STANDARD`, even when the pack the surface runs declares no tool groups |
+| `EMBABEL_SMITH_SOURCE` | `embabel-smith.source` | spec source URI, `folder:<path>` or `git:<url>[#ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — launch from the repository root, or point it at the folder whose immediate subdirectories are the packs |
+| `EMBABEL_SMITH_TRUST_TIER` | `embabel-smith.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `HIGH`, because the gate is source-wide — sibling packs in the same folder block the whole run under `STANDARD`, even when the pack the surface runs declares no tool groups |
 | `OPENAI_CUSTOM_BASE_URL`, `OPENAI_CUSTOM_API_KEY`, `OPENAI_CUSTOM_MODELS` | the platform's model providers | the OpenAI-compatible endpoint, its key and the model list |
 | `EMBABEL_MODELS_DEFAULT_LLM` | `embabel.models.default-llm` | the model the action bodies use |
 
@@ -76,8 +89,9 @@ terminal and a second writer on the console would corrupt the screen.
 
 ## What the surface deliberately is not
 
-It renders no presentation: a pack's `a2ui.yml` declaration is the browser surface's concern,
-and the TUI draws the goal's output as text. It carries no streaming surface and no
+It reads the response mapping and no flow: a pack's presentation flow and bindings are the
+browser surface's concern, and the TUI draws the declared response fields, falling back to the
+goal's output as text. It carries no streaming surface and no
 cancellation — a run is submitted, holds the screen, and shows when it completes. It resumes
 no finished run: the history is the session's own, in memory, and ends with the process. The
 module declares no `native` opt-in and no container image; the TUI is the `-exec` jar above,

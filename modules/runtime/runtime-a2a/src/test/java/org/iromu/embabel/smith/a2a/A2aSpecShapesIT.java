@@ -35,7 +35,7 @@ import static org.mockito.Mockito.when;
 		properties = { "embabel-smith.a2a.enabled=true", "spring.main.web-application-type=SERVLET",
 				"OPENAI_CUSTOM_BASE_URL=http://127.0.0.1:9/v1", "OPENAI_CUSTOM_API_KEY=sk-a2a-test",
 				"OPENAI_CUSTOM_MODELS=a2a-test-model", "embabel.models.default-llm=a2a-test-model",
-				"embabel-smith.a2a.source=folder:/tmp/a2a-library", })
+				"embabel-smith.source=folder:/tmp/a2a-library", })
 class A2aSpecShapesIT {
 
 	private static final Path TRACE_DIR = createTempDir("embabel-smith-a2a-shapes-");
@@ -53,7 +53,7 @@ class A2aSpecShapesIT {
 
 	@DynamicPropertySource
 	static void traceDir(DynamicPropertyRegistry registry) {
-		registry.add("embabel-smith.a2a.trace-dir", TRACE_DIR::toString);
+		registry.add("embabel-smith.trace-dir", TRACE_DIR::toString);
 	}
 
 	@Test

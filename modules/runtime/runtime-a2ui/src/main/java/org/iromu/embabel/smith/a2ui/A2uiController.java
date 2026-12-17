@@ -13,6 +13,7 @@ import java.util.Map;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.core.LifecycleSidecar;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.runtime.core.TrustTierPolicy;
@@ -22,7 +23,6 @@ import org.iromu.embabel.smith.specsource.ResolvedSpec;
 import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
 import org.iromu.embabel.smith.specsource.SpecSource;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -56,17 +56,29 @@ public class A2uiController {
 
 	private final TrustTier tier;
 
+	private final String layoutSpec;
+
+	private final LayoutDocuments layouts;
+
 	// Only a successful read is cached, and never in the constructor: see goals().
 	private volatile List<String> cachedGoals;
 
-	// The default source is relative: folder: resolves against the working directory,
-	// which is this module's.
-	public A2uiController(AgentSpecRunService runService,
-			@Value("${embabel-smith.a2ui.source:folder:../../../agent-specs}") String sourceUri,
-			@Value("${embabel-smith.a2ui.trust-tier:HIGH}") String trustTier) {
+	public A2uiController(AgentSpecRunService runService, EmbabelSmithProperties settings) {
 		this.runService = runService;
-		this.sourceUri = sourceUri;
-		this.tier = TrustTier.valueOf(trustTier.toUpperCase(Locale.ROOT));
+		this.sourceUri = settings.sourceOr("");
+		this.tier = TrustTier.valueOf(settings.trustTierOr("HIGH").toUpperCase(Locale.ROOT));
+		this.layoutSpec = settings.layoutOr("chat");
+		this.layouts = new LayoutDocuments(this.layoutSpec);
+	}
+
+	// The shell the page renders: the runtime's layout property names the built-in chat
+	// or
+	// points at a document, and this serves that document. The page's shell renderer
+	// reads
+	// the roles out of it, so the shell's shape is data, not a compiled component.
+	@GetMapping("/api/layout")
+	public Map<String, Object> layout() {
+		return Map.of("layout", this.layoutSpec, "surface", MAPPER.convertValue(this.layouts.document(), Object.class));
 	}
 
 	// Offers only what a run would accept: the same lifecycle and tier checks a run

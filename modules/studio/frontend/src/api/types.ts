@@ -74,23 +74,38 @@ export interface RunResponse {
   runId: string | null
 }
 
+/** The build target: an executable pack, or a skill with its scripts. */
+export type BuildTargetKind = 'agent-spec' | 'skill'
+
 export interface BuildRequest {
-  description: string
+  /** Exactly one of description and docsPath — the backend refuses both or neither. */
+  description?: string
   outputSource: string
   maxRefine?: number
   overwrite?: boolean
   push?: boolean
   model?: string
+  /** A docs directory the backend can read — an upload's returned path, or a server path. */
+  docsPath?: string
+  /** Run the discovery prompt over the docs first, as the CLI's --extract does. */
+  extract?: boolean
+  /** Defaults to agent-spec. */
+  target?: BuildTargetKind
 }
 export interface BuildResponse {
   status: 'BUILT' | 'BLOCKED'
   stage: string
   packName: string | null
+  /** An agent-spec build's eval score; null on a skill build, which carries the lift instead. */
   score: number | null
   issues: string[]
   scan: ScanInfo | null
   lifecycle: LifecycleInfo | null
   published: PublishInfo | null
+  /** A skill build's with/without-skill lift and the two pass rates behind it. */
+  lift: number | null
+  withPassRate: number | null
+  withoutPassRate: number | null
   errorCode: string | null
   error: string | null
 }
@@ -115,6 +130,8 @@ export type GenerateTechnique = 'single-shot' | 'embabel'
 export interface GenerateRequest {
   blueprint?: string
   path?: string
+  /** A repository URL to load the docs from, as the discover and extract sources take. */
+  url?: string
   technique?: GenerateTechnique
   model?: string
 }
@@ -175,6 +192,8 @@ export interface StoredPackInfo {
 export interface StoredPackResponse {
   pack: ComposePack | null
   error: string | null
+  /** The pack's validation findings — empty when the spec validates clean. */
+  warnings: string[]
 }
 
 /** A saved agents-pack's listing entry: its name, how many member agents it holds, and when it was saved. */
@@ -187,6 +206,8 @@ export interface StoredAgentsPackInfo {
 export interface StoredAgentsPackResponse {
   pack: ComposeAgentsPack | null
   error: string | null
+  /** The pack's validation findings — empty when the spec validates clean. */
+  warnings: string[]
 }
 export interface SavePackRequest {
   pack: ComposePack
@@ -316,6 +337,30 @@ export interface UploadPackResponse {
   ok: boolean
   imported: ImportedPack[]
   failed: FailedImport[]
+  error: string | null
+}
+
+// ---- Document upload (multipart, from the browser's own file pickers) -------
+/** One document the upload kept, keyed by its path inside the upload. */
+export interface UploadedDoc {
+  name: string
+  chars: number
+}
+/** One file the upload set aside, and the backend's reason for it. */
+export interface RejectedDoc {
+  name: string
+  reason: string
+}
+/**
+ * The result of uploading business-process documents. The `path` is what the discover, extract,
+ * generate and build endpoints read from; the rest of the flow references it, so it outlives the
+ * upload request itself.
+ */
+export interface DocsUploadResponse {
+  ok: boolean
+  path: string | null
+  docs: UploadedDoc[]
+  rejected: RejectedDoc[]
   error: string | null
 }
 

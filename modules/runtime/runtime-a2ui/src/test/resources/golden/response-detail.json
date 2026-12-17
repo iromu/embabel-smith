@@ -1,0 +1,189 @@
+[ {
+  "version" : "1.0",
+  "createSurface" : {
+    "surfaceId" : "run-response-golden",
+    "catalogId" : "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  }
+}, {
+  "version" : "1.0",
+  "updateComponents" : {
+    "surfaceId" : "run-response-golden",
+    "components" : [ {
+      "id" : "root",
+      "component" : "Column",
+      "children" : [ "goalLabel", "goal", "inputLabel", "input", "stepsLabel", "steps", "questionLabel", "field_question", "answerLabel", "field_answer", "sqlLabel", "field_sql", "rowsLabel", "field_rows", "row_countLabel", "field_row_count", "truncatedLabel", "field_truncated", "reasoningLabel", "field_reasoning", "termsUsedLabel", "field_termsUsed" ]
+    }, {
+      "id" : "goalLabel",
+      "component" : "Text",
+      "text" : "Goal"
+    }, {
+      "id" : "goal",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/goal"
+      }
+    }, {
+      "id" : "inputLabel",
+      "component" : "Text",
+      "text" : "Asked for"
+    }, {
+      "id" : "input",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/input"
+      }
+    }, {
+      "id" : "stepsLabel",
+      "component" : "Text",
+      "text" : "Steps"
+    }, {
+      "id" : "steps",
+      "component" : "List",
+      "children" : {
+        "path" : "/steps",
+        "componentId" : "step"
+      }
+    }, {
+      "id" : "step",
+      "component" : "Row",
+      "children" : [ "stepName", "stepStatus", "stepDuration" ]
+    }, {
+      "id" : "stepName",
+      "component" : "Text",
+      "text" : {
+        "@path" : "name"
+      }
+    }, {
+      "id" : "stepStatus",
+      "component" : "Text",
+      "text" : {
+        "@path" : "status"
+      }
+    }, {
+      "id" : "stepDuration",
+      "component" : "Text",
+      "text" : {
+        "@path" : "durationMs"
+      }
+    }, {
+      "id" : "questionLabel",
+      "component" : "Text",
+      "text" : "Question"
+    }, {
+      "id" : "field_question",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/fields/question"
+      }
+    }, {
+      "id" : "answerLabel",
+      "component" : "Text",
+      "text" : "Answer"
+    }, {
+      "id" : "field_answer",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/fields/answer"
+      }
+    }, {
+      "id" : "sqlLabel",
+      "component" : "Text",
+      "text" : "Sql"
+    }, {
+      "id" : "field_sql",
+      "component" : "Code",
+      "text" : {
+        "@path" : "/fields/sql"
+      },
+      "collapsible" : true
+    }, {
+      "id" : "rowsLabel",
+      "component" : "Text",
+      "text" : "Rows"
+    }, {
+      "id" : "field_rows",
+      "component" : "Chart",
+      "chartType" : "line",
+      "title" : "Rows",
+      "data" : {
+        "@path" : "/fields/rows"
+      },
+      "xKey" : "ts",
+      "series" : [ "pnl" ]
+    }, {
+      "id" : "row_countLabel",
+      "component" : "Text",
+      "text" : "Row count"
+    }, {
+      "id" : "field_row_count",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/fields/row_count"
+      }
+    }, {
+      "id" : "truncatedLabel",
+      "component" : "Text",
+      "text" : "Truncated"
+    }, {
+      "id" : "field_truncated",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/fields/truncated"
+      }
+    }, {
+      "id" : "reasoningLabel",
+      "component" : "Text",
+      "text" : "Reasoning"
+    }, {
+      "id" : "field_reasoning",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/fields/reasoning"
+      }
+    }, {
+      "id" : "termsUsedLabel",
+      "component" : "Text",
+      "text" : "TermsUsed"
+    }, {
+      "id" : "field_termsUsed",
+      "component" : "Text",
+      "text" : {
+        "@path" : "/fields/termsUsed"
+      }
+    } ]
+  }
+}, {
+  "version" : "1.0",
+  "updateDataModel" : {
+    "surfaceId" : "run-response-golden",
+    "value" : {
+      "goal" : "explainerComplete",
+      "input" : "input",
+      "steps" : [ {
+        "name" : "writeExplainer",
+        "status" : "completed",
+        "durationMs" : 10
+      } ],
+      "output" : "excerpt",
+      "fields" : {
+        "question" : "what was the last pnl",
+        "answer" : "The most recent profit-and-loss snapshot is from 2026-03-12 22:00.",
+        "sql" : "SELECT ts, pnl FROM main.pnl ORDER BY ts DESC LIMIT 3",
+        "rows" : [ {
+          "ts" : "2026-03-12 22:00:00",
+          "pnl" : 1250.5
+        }, {
+          "ts" : "2026-03-12 21:00:00",
+          "pnl" : 1180.25
+        }, {
+          "ts" : "2026-03-12 20:00:00",
+          "pnl" : 990.0
+        } ],
+        "row_count" : "3",
+        "truncated" : "false",
+        "reasoning" : "Queried main.pnl for the latest snapshots.",
+        "termsUsed" : "[ \"pnl\", \"snapshot\" ]"
+      }
+    }
+  }
+} ]

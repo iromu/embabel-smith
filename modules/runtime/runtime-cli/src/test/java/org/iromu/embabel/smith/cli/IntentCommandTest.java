@@ -18,6 +18,7 @@ import com.embabel.agent.core.Agent;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.Goal;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.junit.jupiter.api.Test;
 
@@ -75,7 +76,8 @@ class IntentCommandTest {
 	}
 
 	private IntentCommand command(Autonomy autonomy) {
-		return new IntentCommand(stubRunService(), autonomy, SOURCE, "HIGH");
+		return new IntentCommand(stubRunService(), autonomy,
+				new EmbabelSmithProperties(List.of(SOURCE), "HIGH", null, null));
 	}
 
 	private static Autonomy autonomyOver(List<Ranking<Goal>> rankings) {

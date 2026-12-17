@@ -42,6 +42,9 @@
         <module>skills</module>
         <!-- The no-code execution engine and its served surfaces (A2A, A2UI, CLI, TUI). -->
         <module>runtime</module>
+        <!-- The read-only administration surface: the client library the runtime hosts
+             install, and the server that registers and watches them. -->
+        <module>admin</module>
         <module>studio</module>
     </modules>
 

@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.core.LifecycleSidecar;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.junit.jupiter.api.Nested;
@@ -117,10 +118,12 @@ class EmbabelSmithCliCommandsTest {
 			// shell tool group under STANDARD, the shell-runner pack's shape.
 			writePack(library.resolve("shell"), "shell-pack", "shellPackGoal", "shell");
 
-			var standard = new EmbabelSmithCliCommands(null, DEFAULT_SOURCE, "STANDARD");
+			var standard = new EmbabelSmithCliCommands(null,
+					new EmbabelSmithProperties(List.of(DEFAULT_SOURCE), "STANDARD", null, null));
 			assertThat(standard.goals("folder:" + library)).contains("plainPackGoal").doesNotContain("shellPackGoal");
 
-			var high = new EmbabelSmithCliCommands(null, DEFAULT_SOURCE, "HIGH");
+			var high = new EmbabelSmithCliCommands(null,
+					new EmbabelSmithProperties(List.of(DEFAULT_SOURCE), "HIGH", null, null));
 			assertThat(high.goals("folder:" + library)).contains("shellPackGoal");
 		}
 
@@ -155,7 +158,8 @@ class EmbabelSmithCliCommandsTest {
 	}
 
 	private static EmbabelSmithCliCommands commandsOver(AgentSpecRunService runService) {
-		return new EmbabelSmithCliCommands(runService, DEFAULT_SOURCE, DEFAULT_TIER);
+		return new EmbabelSmithCliCommands(runService,
+				new EmbabelSmithProperties(List.of(DEFAULT_SOURCE), DEFAULT_TIER, null, null));
 	}
 
 	// Line-for-line so the blank line separating the ingest notes from the goal output

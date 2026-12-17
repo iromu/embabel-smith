@@ -101,7 +101,7 @@ Two settings widen that set without anyone editing a pack. `embabel-smith.tools.
 the `shell` group, which carries `runCommand` and nothing else. And an MCP connection —
 `spring.ai.mcp.client.stdio.connections.<name>.command` set for any name — adds `browser_automation`,
 `github`, `maps` and `web`, because upstream's `@ConditionalOnMcpConnection` keys off the property
-being present rather than off a credential working. `web` already sits inside the default tier's
+being present rather than off a credential working. `web` already sits inside the `standard` tier's
 allowlist, so machine configuration alone widens what a standard-tier run can reach. The addon's boot
 line records which of these a given process booted with, and `not ours` in that line is how `math`
 appears — a role the run resolves that nothing here registered. The addon's own README owns its
@@ -117,7 +117,7 @@ everything.
 
 The consequence worth knowing before writing a pack is that `math` needs no switch and still needs the
 higher tier, because it is registered rather than allowed. `agent-specs/arithmetic` shows it from that
-side — at the default tier it refuses before executing anything, with
+side — at the `standard` tier it refuses before executing anything, with
 
 ```
 Run blocked by trust tier: pack 'arithmetic' declares tool group(s) [math] that require a higher trust tier (granted: standard). Re-run with the higher tier to allow these steps.

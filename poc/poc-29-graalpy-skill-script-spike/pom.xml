@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>embabel-smith-poc</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>poc-29-graalpy-skill-script-spike</artifactId>
+    <name>poc-29-graalpy-skill-script-spike</name>
+    <description>
+        POC 29: measures whether GraalPy can run an Agent Skill's scripts/*.py from inside the JVM
+        the way the GraalJS engine runs scripts/*.js. Four pre-registered probes on a plain Zulu
+        OpenJDK 25 — embed and evaluate under the GraalJS hardening set, cold Context plus stdlib
+        import cost against the 5 s watchdog, statement-limit classification, and what os.environ
+        exposes under EnvironmentAccess.NONE — decide between building a JVM-only
+        GraalPySkillScriptExecutionEngine (verdict A) and keeping Python an external-engine
+        language (verdict C). No shipped module changes; the verdict and its numbers land in the
+        README.
+    </description>
+
+    <dependencies>
+        <!-- GraalPy embedded: "python" is a POM that pulls python-language, python-resources and
+             the Truffle runtime. Pinned at the line the root pom ships, not the frozen 25.4.4.1.1
+             line the poc aggregator manages for POC 26's ES2026 evidence. -->
+        <dependency>
+            <groupId>org.graalvm.polyglot</groupId>
+            <artifactId>polyglot</artifactId>
+            <version>25.6.5.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.graalvm.polyglot</groupId>
+            <artifactId>python</artifactId>
+            <version>25.6.5.1</version>
+            <type>pom</type>
+        </dependency>
+        <!-- The documented GraalPyResources embedding entry point lives in a separate artifact
+             that the umbrella POM above does not pull; probe 1 tries it as the fallback. -->
+        <dependency>
+            <groupId>org.graalvm.python</groupId>
+            <artifactId>python-embedding</artifactId>
+            <version>25.6.5.1</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

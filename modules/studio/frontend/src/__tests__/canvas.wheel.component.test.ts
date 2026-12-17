@@ -5,12 +5,13 @@ import { flushPromises, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Mock } from 'vitest'
-import { Quasar } from 'quasar'
+import { Notify, Quasar } from 'quasar'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { VueFlow } from '@vue-flow/core'
 
 import App from '../App.vue'
 import * as api from '../api/client'
+import { state } from '../composables/useWorkspace'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver and Vue Flow both need it to render.
 vi.stubGlobal(
@@ -68,8 +69,11 @@ async function mountShell() {
   })
   router.push('/')
   await router.isReady()
-  const wrapper = mount(App, { global: { plugins: [router, [Quasar]] } })
+  const wrapper = mount(App, { global: { plugins: [router, [Quasar, { plugins: { Notify } }]] } })
   mounted.push(wrapper)
+  await flushPromises()
+  // The shell now boots onto the start screen; these tests are about the canvas, so they say so.
+  state.view = 'canvas'
   await flushPromises()
   return wrapper
 }

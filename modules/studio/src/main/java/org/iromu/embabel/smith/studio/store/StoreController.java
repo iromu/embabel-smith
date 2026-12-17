@@ -65,11 +65,17 @@ public class StoreController {
 
 	@GetMapping("/api/store/packs/{name}")
 	public StoredPackResponse loadPack(@PathVariable("name") String name) {
-		AgentSpec pack = this.store.loadPack(name);
+		AgentSpec pack;
+		try {
+			pack = this.store.loadPack(name);
+		}
+		catch (RuntimeException ex) {
+			return StoredPackResponse.failed(messageOf(ex));
+		}
 		if (pack == null) {
 			return StoredPackResponse.failed("No saved pack named '" + name + "'.");
 		}
-		return StoredPackResponse.of(pack);
+		return StoredPackResponse.of(pack, PackValidation.issuesOf(pack));
 	}
 
 	@PostMapping("/api/store/packs")
@@ -142,6 +148,10 @@ public class StoreController {
 		if (goalProblem != null) {
 			return ImportPackResponse.failed(goalProblem);
 		}
+		List<String> issues = PackValidation.issuesOf(pack);
+		if (!issues.isEmpty()) {
+			return ImportPackResponse.failed("The agent spec is not valid: " + String.join("; ", issues));
+		}
 		String name;
 		try {
 			name = this.store.savePack(pack).name();
@@ -163,6 +173,10 @@ public class StoreController {
 		}
 		if (pack.process() == null || pack.process().isBlank()) {
 			return ImportPackResponse.failed("The agents-pack directory has no name (process.yml).");
+		}
+		List<String> issues = PackValidation.issuesOf(pack);
+		if (!issues.isEmpty()) {
+			return ImportPackResponse.failed("The agents-pack is not valid: " + String.join("; ", issues));
 		}
 		String name;
 		try {

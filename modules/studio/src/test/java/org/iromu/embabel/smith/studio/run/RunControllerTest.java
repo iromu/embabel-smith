@@ -62,14 +62,14 @@ class RunControllerTest {
 	}
 
 	@Test
-	void defaultsToStandardTierWhenUnspecified() {
+	void defaultsToHighTierWhenUnspecified() {
 		AtomicReference<TrustTier> seenTier = new AtomicReference<>();
 		RunController controller = new RunController((src, goal, input, planner, tier, model) -> {
 			seenTier.set(tier);
 			return new AgentSpecRunService.RunResult(true, "ok", null, trace("run-2"));
 		}, configured());
 		controller.run(new RunRequest("folder:/tmp", "goal", "input", null, null, null));
-		assertThat(seenTier.get()).isEqualTo(TrustTier.STANDARD);
+		assertThat(seenTier.get()).isEqualTo(TrustTier.HIGH);
 	}
 
 	@Test

@@ -3,20 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The A2UI surface's frontend leg: the pinned official A2UI renderers at 0.17.0, bundled into the static resources the module serves.",
+  "description": "The A2UI surface's frontend leg: a CopilotKit Vue app that drives the module's AG-UI endpoint and renders the A2UI it carries, built by Vite into the static resources the module serves.",
   "scripts": {
-    "build": "node ../../../../scripts/frontend-gate.mjs build:bundle ../src/main/resources/static/renderer-bundle.js",
-    "build:bundle": "node scripts/build-bundle.mjs",
+    "dev": "vite",
+    "build": "node ../../../../scripts/frontend-gate.mjs build:raw ../src/main/resources/static/index.html",
+    "build:raw": "vite build",
     "test": "vitest run"
   },
   "dependencies": {
-    "@a2ui/lit": "0.17.0",
-    "@a2ui/markdown-it": "^0.2.5",
-    "@a2ui/web_core": "0.17.0"
+    "@a2ui/web_core": "0.15.0",
+    "@copilotkit/vue": "1.92.1",
+    "chart.js": "^4.4.0",
+    "vue": "^3.5.13",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
-    "esbuild": "^0.21.5",
+    "@vitejs/plugin-vue": "^5.2.1",
     "jsdom": "^25.0.1",
+    "vite": "^5.4.11",
     "vitest": "^2.1.8"
   }
 }

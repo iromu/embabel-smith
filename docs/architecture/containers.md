@@ -1,18 +1,19 @@
 # Containers
 
-Three images, built from one Maven build. The files are in `docker/`, and `docker/README.md` is the run guide.
+Three images — one per image-bearing module, each named after its artifact ID — built from one Maven
+build. The files are in `docker/`, and `docker/README.md` is the run guide.
 Commands and the pipeline's run steps:
-[`../guide/build-and-run-containers.md`](../guides/build-and-run-containers.md); ports:
+[`build-and-run-containers.md`](../guides/build-and-run-containers.md); ports:
 [`modules.md`](modules.md) §Ports.
 
 ```mermaid
 flowchart LR
     subgraph BUILD["one Maven build (docker/Dockerfile, stage build)\nGraalVM native-image, -Pnative"]
-        R["reactor: modules\nstudio, a2a, builder, a2ui surface\nfour native binaries"]
+        R["reactor: modules\nstudio, runtime-a2a, runtime-a2ui\nthree native binaries"]
     end
     S["target studio\nwolfi-base\nbin/studio\nuid 10001, :8080"]
-    X["target runner\nwolfi-base\nbin/runtime + bin/builder\n+ samples/agents + samples/skills"]
-    A["target a2ui\nwolfi-base\nbin/a2ui\nuid 10001, :8080"]
+    X["target runtime-a2a\nwolfi-base\nbin/runtime-a2a\nuid 10001, :8080"]
+    A["target runtime-a2ui\nwolfi-base\nbin/runtime-a2ui\nuid 10001, :8080"]
     R --> S
     R --> X
     R --> A
@@ -20,15 +21,14 @@ flowchart LR
     UIA["browser"] --> A
     S --> SRC["spec source\nfolder: / git:"]
     A --> SRC
-    X -->|"boots as a service"| RS["runtime service\nbin/runtime\nPOST /a2a · :18090"]
-    RS --> SRC
-    X -->|"embabel-smith skill-run"| SK["published skill directory"]
-    SVC["studio :8080 (healthy)"] -.-> DEMO["runner one-shot\nprove -> verdict"]
-    RS -.->|"message/send"| DEMO
-    X -.-> DEMO
+    X --> SRC
 ```
 
 ## The three images
+
+The matrix is exactly the modules that ship as images: `modules/studio`,
+`modules/runtime/runtime-a2a` and `modules/runtime/runtime-a2ui`. The builder has no image —
+`binary.yml` compiles its binary on the host.
 
 **studio** runs `org.iromu.embabel.smith.studio.EmbabelSmithStudioApplication` and serves the UI plus its REST routes on
 `SERVER_PORT` (8080).
@@ -40,24 +40,25 @@ flowchart LR
   unbound — the studio runs without a database rather than failing without one. Postgres is an optional
   Compose service, not a dependency.
 
-**runner** carries the product's two programs and a sample of the repository's own artifacts.
+**runtime-a2a** runs `modules/runtime/runtime-a2a`'s native binary as a service.
 
-- `bin/runtime`, from `modules/runtime/runtime-a2a`, is a service and not a command: it boots a servlet host,
-  answers `POST /a2a` and the platform's own introspection endpoints, and stays up, reading no arguments.
-- `embabel-smith skill-run`, from `modules/builder/builder-cli`, is a command line.
-- Together they are the end-to-end demonstration that the pieces fit: an agent-spec source in, a goal out, a
-  skill folder in, an answer out, with no compiler anywhere in the loop.
-- The agents leg asks the runtime over HTTP rather than invoking the binary, and Compose runs that same binary
-  as a long-lived service with its own published host port — so the proof exercises the surface a caller uses,
-  not a route only the image could reach.
+- It boots a servlet host, answers `POST /a2a` and the platform's own introspection endpoints, and stays
+  up, reading no arguments. Its source, tier and port come from its environment:
+  `EMBABEL_SMITH_SOURCE` names the source, `EMBABEL_SMITH_TRUST_TIER` the tier and `SERVER_PORT`
+  the bound port.
+- The engine of `modules/runtime/runtime-common` runs in-process; a run is a `message/send` posted to
+  `/a2a`, and the agent card advertises only the goals a run under the granted tier can reach — the card
+  is the tier's verdict.
+- The image carries an empty `/opt/smith/specs` and names it as the default source; mounting a source
+  over it is the normal way to give it something to serve.
 
-**a2ui** runs `org.iromu.embabel.smith.a2ui.A2uiSurfaceApplication` and serves the one browser surface that renders
+**runtime-a2ui** runs `org.iromu.embabel.smith.a2ui.A2uiSurfaceApplication` and serves the one browser surface that renders
 a run of any installed pack, over the engine it runs in-process.
 
 - It needs nothing to boot either: its `application.yml` carries the same inert placeholders, and its own
   `/api/status` answers 200 with or without a model endpoint, naming whether the configured spec source
   reads. A run needs the endpoint the runtime's needs.
-- `EMBABEL_SMITH_A2UI_SOURCE` names the spec source and `EMBABEL_SMITH_A2UI_TRUST_TIER` the tier every run executes under;
+- `EMBABEL_SMITH_SOURCE` names the spec source and `EMBABEL_SMITH_TRUST_TIER` the tier every run executes under;
   the tier defaults to HIGH because the gate is source-wide — a source holding the `shell-runner` pack
   blocks every run in it at standard.
 
@@ -67,13 +68,12 @@ so a read-only root filesystem needs that path mounted writable.
 ## How one build makes all three
 
 Every process an image runs is a GraalVM native image, compiled by the same `-Pnative` profile `make native`
-uses. One reactor invocation produces four binaries — `embabel-smith-studio` from `modules/studio`,
-`embabel-smith-runtime-a2a` from `modules/runtime/runtime-a2a`, `embabel-smith` from
-`modules/builder/builder-cli` and `embabel-smith-runtime-a2ui` from
+uses. One reactor invocation produces three binaries — `embabel-smith-studio` from `modules/studio`,
+`embabel-smith-runtime-a2a` from `modules/runtime/runtime-a2a` and `embabel-smith-runtime-a2ui` from
 `modules/runtime/runtime-a2ui` — and the
 three final stages divide them: the
-studio image carries `/opt/smith/bin/studio`; the runner carries `/opt/smith/bin/runtime` and
-`/opt/smith/bin/builder`; the a2ui image carries `/opt/smith/bin/a2ui`.
+studio image carries `/opt/smith/bin/studio`; the runtime-a2a image carries `/opt/smith/bin/runtime-a2a`;
+the runtime-a2ui image carries `/opt/smith/bin/runtime-a2ui`.
 
 - All three final stages are `cgr.dev/chainguard/wolfi-base` — a glibc base of around 18 MB, in which the
   native binaries need only `libc.so.6` and `libz.so.1`, both present. The only package any of them installs
@@ -87,14 +87,14 @@ studio image carries `/opt/smith/bin/studio`; the runner carries `/opt/smith/bin
   `native-maven-plugin:compile-no-fork` at `package`. The builder has carried the opt-in since `make native`
   existed; the mechanics, including the two hint directories under `META-INF/native-image/` and how they grow
   by failure rather than by guesswork, are in [`builder.md`](builder.md) §Native binary.
-- The root profile supplies what is common to all four — the GraalVM reachability-metadata repository and
+- The root profile supplies what is common to all three — the GraalVM reachability-metadata repository and
   `--no-fallback` — so an application that static analysis cannot close fails the build instead of shipping a
   fallback.
 - The compiler is downloaded because there is nothing to inherit from: `ghcr.io/graalvm/jdk-community:25`
   ships no `native-image`, and there is no `native-community` tag for 25. The build stage is `debian:12-slim`
   with `build-essential`, `zlib1g-dev`, `ca-certificates`, `curl` and `libatomic1`, plus GraalVM Community
-  `jdk-25.0.2` from the graalvm-ce-builds release — the same artifact `binary.yml` downloads, which
-  keeps the container's compiler and the CI's on one version.
+  25.6.5.1 (`graal-25.6.5.1` on the graalvm-ce-builds release) — the same artifact `binary.yml`
+  downloads, which keeps the container's compiler and the CI's on one version.
 - `build-essential` and `zlib1g-dev` are there only to finish the link: GraalVM's analysis runs to completion
   and the last step shells out to `gcc`. A slim stage then fails in two ways that both read as a broken
   GraalVM: no compiler → `Default native-compiler executable 'gcc' not found`; compiler but no zlib
@@ -109,11 +109,7 @@ studio image carries `/opt/smith/bin/studio`; the runner carries `/opt/smith/bin
   where an ordinary classpath cannot see them — so repackaging *in place* would have left that module
   compiling against a jar it cannot read. The runtime module no longer repackages at all: it is a library
   now, its plain jar the whole of its artifact, and the served surface it once hosted ships as the
-  `runtime-a2a` module's native binary. What changed is only that the images stopped reading the artifact
-  that motivated it.
-- The runner's two legs stay two programs, as they were two mechanisms, and were never merged into one
-  classpath: both modules ship an `application.yml` at their classpath root, so one merged artifact would let
-  one silently answer for the other.
+  `runtime-a2a` module's native binary.
 
 ## Packaging traps
 
@@ -170,23 +166,22 @@ All three set `SPRING_PROFILES_ACTIVE=container` — a profile name with no conf
   inside an image, and a container starting a container is not what anyone wants.
 - Setting it to `local` inside a container asks the studio to run Compose; the base config keeps
   `required: false`, so the attempt is survivable rather than fatal.
-- The runner and a2ui images carry the same setting although neither module's own configuration names a
+- The runtime-a2a and runtime-a2ui images carry the same setting although neither module's own configuration names a
   Compose file — for those processes the value is symmetry rather than a fix.
 
 ## Spec sources from a container
 
 Sources are named by the same `folder:` / `git:` grammar the studio's own parser accepts —
-[`spec-sources.md`](../reference/spec-sources.md). `EMBABEL_SMITH_STUDIO_SOURCES` takes a comma-separated list; the runner's
-`EMBABEL_SMITH_AGENT_SOURCE` takes one URI.
+[`spec-sources.md`](../reference/spec-sources.md). `EMBABEL_SMITH_SOURCE` takes a comma-separated list
+of them: the studio offers every source it names, and a runtime surface runs the first.
 
 - `folder:` names a directory that *contains* pack directories, not a pack: pointing it at
   `agent-specs/explainer` itself answers `contains no agent specs`, and the pack belongs one level down.
-- The runner's baked sample is `agent-specs/explainer` as a one-pack source — what lets the default run
-  resolve its single exported goal with no `--goal` — and the builder's own shipped skill at
-  `modules/builder/builder-cli/src/main/resources/skills/` as the published skill directory.
-- Mounting the repository's whole `agent-specs/` instead raises one difference. `agent-specs/shell-runner`
+- No image bakes a sample: each carries an empty `/opt/smith/specs` and names it as the default source.
+  Mounting the repository's packs over that path is the normal way to give a surface something to serve.
+- Mounting the repository's whole `agent-specs/` raises one difference. `agent-specs/shell-runner`
   declares the `shell` tool group, and the trust gate checks every pack in a source rather than only the steps
-  a plan selects, so a source containing it refuses at the default `standard` tier:
+  a plan selects, so a source containing it refuses at the `standard` tier:
 
   ```text
   Run blocked by trust tier: pack 'shell-runner' declares tool group(s) [shell]
@@ -195,30 +190,29 @@ Sources are named by the same `folder:` / `git:` grammar the studio's own parser
   ```
 
   The refusal happens before any model call, which makes it the cheapest available proof that the gate is
-  live. `EMBABEL_SMITH_TRUST_TIER=high` is the answer when the pack is meant to run —
-  [`trust-and-lifecycle.md`](trust-and-lifecycle.md) §Trust tiers.
+  live. The images' default tier is `high`, which admits the pack; `EMBABEL_SMITH_TRUST_TIER=standard`
+  is the setting that produces the refusal — [`trust-and-lifecycle.md`](trust-and-lifecycle.md) §Trust tiers.
 
 ## The container leg
 
-`.github/workflows/docker.yml` builds the studio and runner targets with BuildKit cache scopes that each
-build reads both of — a `type=gha` cache is addressed by scope and the targets share one build stage, so a
+`.github/workflows/docker.yml` builds the three targets with BuildKit cache scopes that each
+build reads all of — a `type=gha` cache is addressed by scope and the targets share one build stage, so a
 build restricted to its own scope would rebuild the reactor — then runs `docker/smoke.sh`, scans the images
-with Trivy, and publishes `ghcr.io/<owner>/embabel-smith-{studio,runner}` on a push to `main`, the
-repository's default branch, or a `v*` tag. Pull requests build and smoke-test and do not publish. The
-`a2ui` target is not in the workflow's matrix yet: the Dockerfile builds and boots the binary inside the
-build stage, but the publish matrix and `smoke.sh` still name only the two older images.
+with Trivy, and publishes `ghcr.io/<owner>/embabel-smith-{studio,runtime-a2a,runtime-a2ui}` on a push to `main`, the
+repository's default branch, or a `v*` tag. Pull requests build and smoke-test and do not publish.
 
 `docker/smoke.sh` is the gate, and it is the same script a developer runs, so a green CI run means the same
 thing as a local one. It asserts:
 
 - the studio answers `/api/status`, serves the SPA bundle at `/`, answers `/api/sources` with JSON, and
   returns 404 rather than the SPA fallback for an unknown `/api` route;
-- the runner's `probe` sees an agent-spec source and a skill directory;
-- the runtime binary, booted from the runner image as its own container, answers `/api/v1/platform-info` and
-  each of its sub-paths and serves an agent card that lists skills — with a control request to a path nothing
-  registers answering 404, so a pass cannot come from a catch-all. That group is the check that proves the
-  native build decided to serve: a JVM test evaluates the same conditions at startup and can be green while
-  the compiled artifact answers 405.
+- the runtime binary, booted as its own container with the repository's packs mounted, answers
+  `/api/v1/platform-info` and each of its sub-paths and serves an agent card that lists skills — with a control
+  request to a path nothing registers answering 404, so a pass cannot come from a catch-all. That group is the
+  check that proves the native build decided to serve: a JVM test evaluates the same conditions at startup and can
+  be green while the compiled artifact answers 405.
+- the a2ui surface answers `/api/status` reporting the mounted source readable, and serves an index.html
+  naming its renderer bundle — the same two assertions the build stage makes against the binary.
 
 The leg compiles the binaries itself, so it is also the container's native gate: reachability metadata
 or AOT hints that go missing fail the build rather than the smoke. The gap it cannot close is a native-only
@@ -239,10 +233,10 @@ half of a pushed image is a function of the commit, and the SPA bundle a functio
 **What a green container run does not cover:**
 
 - **No model call from the checks.** There is no endpoint and no key on a runner, and none of the paths these
-  checks take consults a model: the studio is checked to the point where it serves without one, and the runner
-  is checked with `probe`, which reads its inputs and calls nothing. That is a property of the checks, not of
-  the image's placeholders. Generation, eval, running a goal and answering with a skill stay with the
-  `@Tag("live")` tests and `examples/`.
+  checks take consults a model: the studio is checked to the point where it serves without one, the runtime
+  is checked to its card and its introspection, and the a2ui surface to its status and its page. That is a
+  property of the checks, not of the image's placeholders. Generation, eval, running a goal and answering with
+  a skill stay with the `@Tag("live")` tests and `examples/`.
 - **No publish from a pull request**, matching the rule that publishing commits and never pushes —
   [`modules.md`](modules.md) §Cross-cutting invariants.
 - **The scan reports and does not gate.** What ships is a slim Wolfi userland around a compiled binary, and
@@ -257,7 +251,7 @@ half of a pushed image is a function of the commit, and the SPA bundle a functio
 
 ## Evidence
 
-- Image contents, healthcheck behaviour, the SPA at `/`, `probe`, and the runtime service's two halves with a
+- Image contents, healthcheck behaviour, the SPA at `/`, and the runtime service's two halves with a
   404 control — `docker/smoke.sh`, run identically in CI and by a developer.
 - The native build deciding to serve — the `docker/Dockerfile` boot assertion of an HTTP answer plus a card
   naming skills, and the same pair in `binary.yml` on the host.

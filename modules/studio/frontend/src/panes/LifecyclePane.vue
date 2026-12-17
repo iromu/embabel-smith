@@ -63,16 +63,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
-
 import EmptyState from '../components/EmptyState.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SectionCard from '../components/SectionCard.vue'
 import { useSourceSpec } from '../composables/useSourceSpec'
 import { lifecycleColor } from '../improve/model'
 
-const { source, specs, sourceOptions, loading, loadSpecs } = useSourceSpec()
-const error = ref<string | null>(null)
+const { source, specs, sourceOptions, loading, error, loadSpecs } = useSourceSpec()
 
 function shortHash(hash: string): string {
   return hash.length <= 12 ? hash : hash.slice(0, 12)

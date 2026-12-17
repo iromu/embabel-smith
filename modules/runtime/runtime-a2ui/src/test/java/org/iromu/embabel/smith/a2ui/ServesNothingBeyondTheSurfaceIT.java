@@ -20,6 +20,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.PreFlightRequestHandler;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
@@ -34,7 +35,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 				"OPENAI_CUSTOM_MODELS=test-model", "embabel.models.default-llm=test-model",
 				// Action execution retries failures (ActionQos default: 5 attempts, 10s
 				// backoff x5); the fake 404 endpoint must fail fast instead.
-				"embabel.agent.platform.action-qos.default.max-attempts=1" })
+				"embabel.agent.platform.action-qos.default.max-attempts=1",
+				// The admin client the launcher enables, inline for the test JVM: its
+				// listing endpoint is part of this boot's served surface.
+				"embabel-smith.admin-client.enabled=true" })
 class ServesNothingBeyondTheSurfaceIT {
 
 	/** Serves 404 on a random port so model calls fail fast without SDK retry backoff. */
@@ -81,40 +85,43 @@ class ServesNothingBeyondTheSurfaceIT {
 	private ApplicationContext context;
 
 	@Test
-	void theOnlyEndpointsOfItsOwnAreRunActionGoalsAndStatus() {
+	void theOnlyEndpointsOfItsOwnAreTheSurfaceTheAguiRouteAndTheAdminListing() {
 		RequestMappingHandlerMapping mappings = this.context.getBean(RequestMappingHandlerMapping.class);
-		List<HandlerMethod> ownHandlers = mappings.getHandlerMethods()
-			.values()
-			.stream()
-			.filter(handler -> handler.getBeanType().getPackageName().startsWith("org.iromu.embabel.smith.a2ui"))
-			.toList();
+		List<HandlerMethod> ownHandlers = mappings.getHandlerMethods().values().stream().filter(handler -> {
+			String packageName = handler.getBeanType().getPackageName();
+			return packageName.startsWith("org.iromu.embabel.smith.a2ui")
+					|| packageName.startsWith("org.iromu.embabel.smith.admin.client");
+		}).toList();
 
 		// The surface is the module's whole web footprint: it renders a run, turns a
-		// dispatched action into the next run, offers the goals a run would accept, and
-		// reports readiness without raising. Any endpoint of the module's own beyond
-		// these four would show up here and fail the count.
+		// dispatched action into the next run, offers the goals a run would accept, names
+		// the layout the shell renders, and reports readiness without raising. The AG-UI
+		// route is the discovery handshake and the run stream the page's CopilotKit
+		// client speaks. The admin client the host enables adds its run listing — part of
+		// the served surface, not a leak past it. Any endpoint beyond these eight would
+		// show up here and fail the count.
 		List<String> ownEndpoints = ownHandlers.stream()
 			.map(handler -> handler.getBeanType().getSimpleName() + "#" + handler.getMethod().getName())
 			.toList();
 		assertThat(ownEndpoints).as("endpoints the module's own code registers")
 			.containsExactlyInAnyOrder("A2uiController#run", "A2uiController#action", "A2uiController#goals",
-					"A2uiController#status");
+					"A2uiController#status", "A2uiController#layout", "AguiController#info", "AguiController#agui",
+					"AdminRunsController#runs");
 	}
 
 	@Test
 	void noCrossOriginSourceIsConfigured() {
-		List<String> corsSources = List.of(this.context.getBeanNamesForType(CorsConfigurationSource.class));
-		// Positive control: Spring MVC's introspector is the CORS machinery in every
-		// servlet host, so the absence below is real.
-		assertThat(corsSources).contains("mvcHandlerMappingIntrospector");
+		// Positive control: Framework 7.1 removed the HandlerMappingIntrospector and
+		// moved the pre-flight machinery into this handler, so its presence says the
+		// CORS machinery the absence below is measured against is real.
+		assertThat(this.context.getBeanNamesForType(PreFlightRequestHandler.class))
+			.contains("mvcPreFlightRequestHandler");
 		// The claim: the module and its dependencies register no cross-origin source of
 		// their own, so the surface and its run request share the module's one address by
 		// construction. SurfaceIsServedSameOriginIT proves the same claim
-		// behaviourally.
-		List<String> beyondSpring = corsSources.stream()
-			.filter((name) -> !name.equals("mvcHandlerMappingIntrospector"))
-			.toList();
-		assertThat(beyondSpring).as("cross-origin sources beyond Spring MVC's own").isEmpty();
+		// behaviourally. In Framework 7.1 Spring MVC's own machinery contributes none
+		// either, so the whole set is empty.
+		assertThat(this.context.getBeanNamesForType(CorsConfigurationSource.class)).isEmpty();
 	}
 
 }

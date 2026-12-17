@@ -5,13 +5,16 @@
 
 package org.iromu.embabel.smith.tui;
 
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
+import org.iromu.embabel.smith.runtime.theme.EmbabelSmithTheme;
+
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 @SpringBootApplication
-@EnableConfigurationProperties(TuiTheme.class)
+@EnableConfigurationProperties({ EmbabelSmithTheme.class, EmbabelSmithProperties.class })
 public class EmbabelSmithTuiApplication {
 
 	public static void main(String[] args) throws Exception {

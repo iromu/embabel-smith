@@ -29,6 +29,7 @@ import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.iromu.embabel.smith.specformat.model.Presentation;
+import org.iromu.embabel.smith.specformat.model.ResponseWidget;
 
 /**
  * Validates an agent pack's spec files before deploy.
@@ -125,12 +126,28 @@ public class AgentSpecValidator {
 	public static final Set<String> PRESENTATION_FLOWS = Set.of("detail", "list", "compare", "form", "timeline");
 
 	/**
+	 * The widget kinds a {@code response} entry may name, equal to the set the surface
+	 * will render — a widget the format does not own is refused here rather than at run
+	 * time. The set is centrally owned, so a widget is added once, to the emitter and
+	 * here together, rather than per pack.
+	 */
+	public static final Set<String> PRESENTATION_WIDGETS = Set.of("text", "code", "graph");
+
+	/**
+	 * The chart kinds a {@code graph} widget may carry, including {@code auto}, which
+	 * asks the surface to infer the chart from the data. Centrally owned for the same
+	 * reason as {@link #PRESENTATION_WIDGETS}: the format refuses what it does not
+	 * render.
+	 */
+	public static final Set<String> PRESENTATION_CHART_KINDS = Set.of("auto", "bar", "line", "pie");
+
+	/**
 	 * The keys the pack's {@code a2ui.yml} may carry — the components of
 	 * {@link Presentation}. The databind layer drops an unknown key in silence while the
 	 * declaration still takes effect, so the file is read as written and anything beyond
-	 * these two is refused.
+	 * these three is refused.
 	 */
-	private static final Set<String> A2UI_FILE_KEYS = Set.of("flow", "bindings");
+	private static final Set<String> A2UI_FILE_KEYS = Set.of("flow", "bindings", "response");
 
 	private final AgentSpecReader reader = new AgentSpecReader();
 
@@ -213,6 +230,7 @@ public class AgentSpecValidator {
 			checkGoalTypeReference(pack.goal(), declaredTypes, issues);
 		}
 		checkGoalPresentation(pack.presentation(), declaredTypes, issues);
+		checkResponseDeclaration(pack, issues);
 		return new ValidationResult(issues);
 	}
 
@@ -577,11 +595,11 @@ public class AgentSpecValidator {
 
 	/**
 	 * Refuses a key written in the pack's {@code a2ui.yml} that the format does not
-	 * implement. The databind layer drops an unknown key in silence while the declaration
+	 * implement: the databind layer drops an unknown key in silence while the declaration
 	 * still takes effect, so the file is read as written and its top-level keys are
-	 * compared against {@link #A2UI_FILE_KEYS}; the values under {@code bindings} are
-	 * free-form binding names, so this check never looks inside them. A pack without the
-	 * file declares nothing and renders through the default, so nothing fires for it.
+	 * compared against {@link #A2UI_FILE_KEYS}. {@code bindings} values are free-form
+	 * names this check never opens; {@code response} values are checked by
+	 * {@link #checkResponseDeclaration(AgentSpec, List)}.
 	 * @param dir the pack's directory
 	 * @return one refusal per offending key
 	 */
@@ -606,7 +624,7 @@ public class AgentSpecValidator {
 			if (!A2UI_FILE_KEYS.contains(key)) {
 				issues.add(ValidationIssue.of("PRESENTATION_UNKNOWN_KEY",
 						"a2ui.yml carries '" + key + "', which the format does not implement; the declaration may"
-								+ " carry 'flow' and 'bindings' only",
+								+ " carry 'flow', 'bindings' and 'response' only",
 						"a2ui.yml"));
 			}
 		}
@@ -708,6 +726,56 @@ public class AgentSpecValidator {
 				issues.add(ValidationIssue.of(
 						"PRESENTATION_DANGLING_BINDING", "presentation binding '" + binding.getKey() + "' names type '"
 								+ binding.getValue() + "', which is neither framework-provided nor declared in types/",
+						"a2ui.yml"));
+			}
+		}
+	}
+
+	/**
+	 * Checks the pack's {@code response} mapping: every entry names a widget the system
+	 * owns, a chart kind rides only a graph widget, and every key is a property of the
+	 * goal's declared output type — the check that only fires when the goal names an
+	 * {@code outputTypeName} resolving to a type declared in {@code types/}, since a
+	 * framework type has no own-property list to resolve against.
+	 * @param pack the in-memory agent spec to check
+	 * @param issues the issues to add to
+	 */
+	private void checkResponseDeclaration(AgentSpec pack, List<ValidationIssue> issues) {
+		Presentation presentation = pack.presentation();
+		if (presentation == null || presentation.response() == null) {
+			return;
+		}
+		String outputTypeName = pack.goalOutputType();
+		DynamicTypeDef outputType = null;
+		if (outputTypeName != null) {
+			outputType = pack.type(outputTypeName);
+			if (outputType == null) {
+				outputType = pack.type(shortName(outputTypeName));
+			}
+		}
+		for (Map.Entry<String, ResponseWidget> entry : presentation.response().entrySet()) {
+			ResponseWidget widget = entry.getValue();
+			String widgetName = (widget != null) ? widget.widget() : null;
+			if (widgetName == null || !PRESENTATION_WIDGETS.contains(widgetName)) {
+				issues.add(ValidationIssue.of("PRESENTATION_UNKNOWN_WIDGET",
+						"a2ui.yml response field '" + entry.getKey() + "' names widget '" + widgetName
+								+ "', which the system does not implement; the widgets it owns are "
+								+ PRESENTATION_WIDGETS,
+						"a2ui.yml"));
+			}
+			if (widget != null && widget.kind() != null
+					&& (!"graph".equals(widgetName) || !PRESENTATION_CHART_KINDS.contains(widget.kind()))) {
+				issues.add(ValidationIssue.of("PRESENTATION_UNKNOWN_CHART_KIND",
+						"a2ui.yml response field '" + entry.getKey() + "' declares chart kind '" + widget.kind()
+								+ "' on widget '" + widgetName + "', which the system does not implement; a chart"
+								+ " kind rides a graph widget only, and the chart kinds it owns are "
+								+ PRESENTATION_CHART_KINDS,
+						"a2ui.yml"));
+			}
+			if (outputType != null && !outputType.hasProperty(entry.getKey())) {
+				issues.add(ValidationIssue.of(
+						"PRESENTATION_DANGLING_RESPONSE_FIELD", "a2ui.yml response field '" + entry.getKey()
+								+ "' is not a property of the goal's output type '" + outputType.name() + "'",
 						"a2ui.yml"));
 			}
 		}

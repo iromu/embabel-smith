@@ -160,14 +160,14 @@ public class TraceRecorder {
 	}
 
 	/**
-	 * The pinned ref of a {@code git:<url>[@<ref>]} URI, or {@code null} when unpinned.
+	 * The pinned ref of a {@code git:<url>[#<ref>]} URI, or {@code null} when unpinned.
 	 * @param uri the git source URI
 	 * @return the pinned ref, or {@code null} when unpinned
 	 */
 	private static String pinnedRef(String uri) {
 		String rest = uri.substring("git:".length());
-		int at = rest.lastIndexOf('@');
-		return (at < 0) ? null : rest.substring(at + 1);
+		int hash = rest.indexOf('#');
+		return (hash < 0) ? null : rest.substring(hash + 1);
 	}
 
 	private static String resolvedCommit(ResolvedSpecSource.Origin origin) {

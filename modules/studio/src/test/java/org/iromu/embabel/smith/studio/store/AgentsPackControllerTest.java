@@ -17,6 +17,7 @@ import org.iromu.embabel.smith.specformat.model.AgentsPack;
 import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.iromu.embabel.smith.studio.storage.StorageContext;
+import org.iromu.embabel.smith.studio.storage.StorageNotConfiguredException;
 import org.iromu.embabel.smith.studio.storage.StorageSettings;
 import org.iromu.embabel.smith.studio.storage.StorageSettingsService;
 import org.junit.jupiter.api.AfterEach;
@@ -25,6 +26,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * Offline tests for the agents-pack store surface: the list and load-by-name endpoints
@@ -69,6 +72,17 @@ class AgentsPackControllerTest {
 		return new AgentSpec(new AgentSpecManifest(name, "1.0.0"), goalSpec, List.of(step), List.of(type));
 	}
 
+	/**
+	 * An agent whose only input is one no member produces — disconnected on both checks.
+	 */
+	private static AgentSpec disconnectedAgent(String name) {
+		ActionStepSpec step = ActionStepSpec.action(name + "_step", "a step", List.of("Ghost"), name + "_Out",
+				"Produce {{ghost}} into the result.");
+		GoalStepSpec goalSpec = GoalStepSpec.exportedGoal(name + "_goal", "the goal", name + "_Out");
+		DynamicTypeDef type = new DynamicTypeDef(name + "_Out", "an output", null, null, null);
+		return new AgentSpec(new AgentSpecManifest(name, "1.0.0"), goalSpec, List.of(step), List.of(type));
+	}
+
 	@Test
 	void listReturnsTheStoredAgentsPack() {
 		this.store.saveAgentsPack(new AgentsPack("loan-intake", List.of(agent("alpha"), agent("beta"))));
@@ -89,6 +103,18 @@ class AgentsPackControllerTest {
 		assertThat(response.pack()).isNotNull();
 		assertThat(response.pack().process()).isEqualTo("loan-intake");
 		assertThat(response.pack().agents()).extracting(AgentSpec::name).containsExactly("alpha", "beta");
+		assertThat(response.warnings()).isEmpty();
+	}
+
+	@Test
+	void loadReportsTheFindingsOfAnAgentsPackThatDoesNotValidate() {
+		this.store.saveAgentsPack(new AgentsPack("broken", List.of(agent("alpha"), disconnectedAgent("beta"))));
+
+		StoredAgentsPackResponse response = this.controller.loadAgentsPack("broken");
+		assertThat(response.error()).isNull();
+		assertThat(response.pack()).isNotNull();
+		assertThat(response.warnings()).isNotEmpty();
+		assertThat(String.join("; ", response.warnings())).contains("Ghost").contains("agent 'beta'");
 	}
 
 	@Test
@@ -96,6 +122,17 @@ class AgentsPackControllerTest {
 		StoredAgentsPackResponse response = this.controller.loadAgentsPack("nope");
 		assertThat(response.pack()).isNull();
 		assertThat(response.error()).isEqualTo("No saved agents-pack named 'nope'.");
+	}
+
+	@Test
+	void reportsAStorageFailureAsAStructuredError() {
+		ProcessStore failing = mock(ProcessStore.class);
+		when(failing.loadAgentsPack("loan-intake")).thenThrow(new StorageNotConfiguredException());
+
+		StoredAgentsPackResponse response = new AgentsPackController(failing).loadAgentsPack("loan-intake");
+
+		assertThat(response.pack()).isNull();
+		assertThat(response.error()).contains("Storage not configured");
 	}
 
 }

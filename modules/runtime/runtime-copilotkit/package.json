@@ -1,0 +1,27 @@
+{
+  "name": "embabel-smith-copilotkit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "CopilotKit chat surface for the Embabel Smith runtime-a2ui agent: a Vue 3 frontend plus a standalone Copilot Runtime process that mounts the agent's AG-UI endpoint.",
+  "scripts": {
+    "dev": "vite",
+    "dev:runtime": "tsx --env-file=.env server/copilotkit.ts",
+    "build": "vite build",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@ag-ui/client": "1.0.5",
+    "@copilotkit/runtime": "1.93.0",
+    "@copilotkit/vue": "1.93.0",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^5.2.4",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "vite": "^5.4.21",
+    "vue-tsc": "^3.4.2"
+  }
+}

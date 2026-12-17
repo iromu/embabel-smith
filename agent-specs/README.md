@@ -11,13 +11,18 @@ are in [`docs/architecture/runtime.md`](../docs/architecture/runtime.md).
 Most of these are a single pack: `manifest.yml`, `goal.yml`, `steps/`, `types/` at its own top level.
 Two are a **folder of definitions** — `coding-agent/` and `skill-first-agent/` hold no manifest of their
 own; each of their children is a pack, which is what lets a planner chain one definition into the next
-inside one source. And `throwaway/` is not a pack at all: it is a skill folder, with a script and a
+inside one source. `coding-agent/` additionally carries a `process.yml`, which groups its three
+definitions as an **agents-pack** — the format is in
+[`docs/reference/spec-format.md`](../docs/reference/spec-format.md) §Process specs, and the studio
+imports a `process.yml` folder as one agents-pack. The runtime's folder source does not read the file,
+so `folder:agent-specs/coding-agent` still gives the three definitions as independent packs. And
+`throwaway/` is not a pack at all: it is a skill folder, with a script and a
 reference file, which is the shape you drop into a running source to hand it a capability it has never
 seen.
 
 The shape costs something when you name a source. A folder source lists the root's *immediate*
 subdirectories and keeps the ones holding a `manifest.yml`; deeper nesting is not scanned, and nothing
-warns about what that skips. So `--source folder:agent-specs` gets the seven flat packs and passes
+warns about what that skips. So `--source folder:agent-specs` gets the eight flat packs and passes
 `coding-agent/` and `skill-first-agent/` by without a word — name the folder of definitions itself
 (`folder:agent-specs/coding-agent`) to get those. Pointing *at* a pack rather than at the folder that
 contains it resolves zero packs, and the error is the generic
@@ -43,22 +48,35 @@ Every goal below is exported, and every pack asks for `defaultPlanner: GOAP`.
 - [`shell-runner`](shell-runner/) — `cliDone`. Declares `toolGroups: [shell]`, a role no deployment
   registers by default, so it is the pack that shows a run naming a role that was not there rather than
   quietly offering nothing.
+- [`auto-ontology`](auto-ontology/) — `ontologyQuestionAnswered`. One step declaring
+  `toolGroups: [auto-ontology]`, the catalog's first role a *property* registers rather than a
+  deployment: `embabel.agent.platform.tools.includes` exposes the nine read-only tools of an Auto
+  Ontology MCP server under that name. Its goal carries a named `OntologyAnswer` type — the answer,
+  the SQL, the rows and the terms behind it — where the other flat packs end at `BackgroundMessage`.
+  The group and the streamable-http connection behind it are wired through the gitignored
+  `application-local.yaml`, not this tree, and the default tier forbids the role as it forbids
+  `math` and `shell`. Its `a2ui.yml` declares a `response` mapping for `OntologyAnswer`'s
+  attributes — the SQL as collapsible code, the rows as a graph whose chart kind is inferred —
+  documented in [`docs/concepts/presentation-declaration.md`](../docs/concepts/presentation-declaration.md).
 - [`topic-brief`](topic-brief/) — `topicBriefProduced`. One LLM-prompted step, `writeBrief`, taking the
   submitted topic as `UserInput` and writing the brief, plus the named type `BriefRequest` — topic and
   audience — that a form submission carries into the run. The pack POC 28's live leg runs for real, and
-  the catalog's one declaring pack: its goal declares the `detail` presentation flow documented in
+  it is one of the catalog's two declaring packs, alongside `auto-ontology`: its goal declares the
+  `detail` presentation flow documented in
   [`docs/concepts/presentation-declaration.md`](../docs/concepts/presentation-declaration.md),
   rendered through the same surface path as every undeclared pack.
 - [`coding-agent`](coding-agent/) — `codebaseMapped`, `codeChangeApplied`, `buildVerified`. Three
   definitions in one folder, with a `skills/` folder shared by the folder and a second skill local to one
-  definition — which is where the local-wins-on-a-name-clash rule is visible at all.
+  definition — a step references both, which is the layout the local-wins-on-a-name-clash rule is written
+  against, though no pair here actually collides.
 - [`skill-first-agent`](skill-first-agent/) — seven definitions, `runBriefEstablished` through
   `taskReported` plus `decisionEscalated`, that follow a skill the pack has never seen. Their progression
   is carried by named types, because the format has no loop or branch construct, and no prompt in the
   folder names a subject matter. The `first` in the name is an ordering inside one run, not a method: the
   run reads the skill before it decides anything, and what it does is derived from that skill's folder
   rather than authored in this one.
-- [`throwaway`](throwaway/) — not a pack: one skill, its script, and the reference file that script reads.
+- [`throwaway`](throwaway/) — not a pack: one skill, its script, and the reference file the skill's
+  workflow reads.
 
 ## Two ways a run here refuses before it starts
 
@@ -66,10 +84,11 @@ Both are properties of the *source* rather than of the goal you named, which is 
 once and documented twice:
 
 - **The trust tier is checked source-wide, once before execution.** A single pack declaring a role the tier
-  forbids aborts a run of a goal that would never have touched it. Here that is `math` in `arithmetic` and
-  `shell` in `shell-runner` — and `shell` in `coding-agent/verify` and `skill-first-agent/act` once you name
-  those folders — so a default-tier run over this catalog is refused before it plans. `--trust-tier high` is
-  the documented way through, and the two commands that show both sides are in `docs/architecture/runtime.md`.
+  forbids aborts a run of a goal that would never have touched it. Here that is `math` in `arithmetic`,
+  `shell` in `shell-runner` and `auto-ontology` in the pack of that name — and `shell` in
+  `coding-agent/verify` and `skill-first-agent/act` once you name those folders — so a default-tier run
+  over this catalog is refused before it plans. `--trust-tier high` is
+  the documented way through, and the two commands that show both sides are in `docs/guides/run-a-pack.md`.
 - **Planning is source-wide too.** The planner sees every step the source deployed, so a broad source can
   route an unrelated pack's step into a run that was asked for something else. Run one pack when that is the
   run you mean.

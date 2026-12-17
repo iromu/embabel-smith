@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import com.embabel.agent.core.AgentPlatform;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
+import org.iromu.embabel.smith.trace.TraceStore;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,9 +19,16 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 public class A2uiRunConfiguration {
 
+	// A bean rather than a construction the run service hides: the admin client's listing
+	// reads the same store for the runs that never became a process.
 	@Bean
-	public AgentSpecRunService agentSpecRunService(AgentPlatform platform) {
-		return new AgentSpecRunService(platform, new JsonlTraceStore(Path.of("target", "a2ui-traces", "runs.jsonl")));
+	public TraceStore traceStore() {
+		return new JsonlTraceStore(Path.of("target", "a2ui-traces", "runs.jsonl"));
+	}
+
+	@Bean
+	public AgentSpecRunService agentSpecRunService(AgentPlatform platform, TraceStore traceStore) {
+		return new AgentSpecRunService(platform, traceStore);
 	}
 
 }

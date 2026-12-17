@@ -22,11 +22,13 @@ source_paths:
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageSettingsController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/StoreController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackUploadController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/AgentsPackController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackValidation.java"
   - "modules/studio/src/main/resources/application.yml"
   - "modules/studio/frontend/src/panes/StoragePane.vue"
   - "Makefile"
   - "docker/docker-compose-infra.yml"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 ---
 
 # The embabel-smith studio's durable storage
@@ -93,7 +95,7 @@ database they configure.
 
 ## The pack store API
 
-The durable-pack surface is **nine routes over two controllers**, and all of them go through
+The durable-pack surface is **eleven routes over three controllers**, and all of them go through
 `ProcessStore`. `store/StoreController.java` holds eight:
 
 - `POST /api/store/packs` — save an assembled pack; `GET /api/store/packs` — list what is stored
@@ -104,29 +106,41 @@ The durable-pack surface is **nine routes over two controllers**, and all of the
   the database.
 - `GET /api/store/packs/{name}/skill-files` and `PUT /api/store/packs/{name}/skill-files` — read and
   save one of the pack's stored `skills/` text files; the PUT refuses any path that is not relative
-  under `skills/` (`:219`).
+  under `skills/` (`:227`).
 - `GET /api/store/discoveries` — the discovery history.
 
-The ninth, `POST /api/store/packs/upload`, is in its own controller, `store/PackUploadController.java:56`,
-because it takes a different shape of input: a folder picked in the browser arrives as **one multipart part
-per file, each named by its path inside the folder**, which the path-taking import route cannot carry. Its
-request is `files` plus an optional `prefix`, it refuses more than `MAX_FILES = 400` (`:41`), and a part
-over the configured size limit never reaches the method — Spring's multipart parsing fails it and an
-`@ExceptionHandler(MultipartException.class)` (`:106`) reports it in the same outcome shape. The client
-side is `api/client.ts:241` (`uploadPackFiles`), and the form it posts comes from
+The upload route, `POST /api/store/packs/upload`, is in its own controller,
+`store/PackUploadController.java:56`, because it takes a different shape of input: a folder picked in the
+browser arrives as **one multipart part per file, each named by its path inside the folder**, which the
+path-taking import route cannot carry. Its request is `files` plus an optional `prefix`, it refuses more
+than `MAX_FILES = 400` (`:41`), and a request the container refuses to parse — a part over the size
+limit, or more parts than the connector accepts — never reaches the method: Spring 7 resolves the
+multipart body before handler mapping, so the rejection surfaces as Spring's own `413` and the
+controller's `@ExceptionHandler(MultipartException.class)` (`:107`) never sees a parsing failure. The
+client side is `api/client.ts:241` (`uploadPackFiles`), and the form it posts comes from
 `workspace/upload.ts:23` (`buildUploadForm`). Both **import** routes also capture the pack's `skills/`
-text files with `store/PackSkillFiles.capture` as they store them (`StoreController.java:152`,
-`PackUploadController.java:200`), best-effort: a capture failure is logged, never fails the import.
+text files with `store/PackSkillFiles.capture` as they store them (`StoreController.java:162`,
+`PackUploadController.java:255`), best-effort: a capture failure is logged, never fails the import.
 
 Nothing reaches the upload route from a pick in the browser until the user confirms: the toolbar's
 folder pick opens an import preview first, and only its Import button posts the parts
 ([[studio-workspace-shell]]).
 
-Save and import both refuse a pack whose **goal output is unreachable**: `StoreController.java:81` and
-`:141` call `FlowValidator.goalOutputIssue` (`generate/FlowValidator.java:51`), and
-`PackUploadController.java:193` applies the same check to each agent as its parts arrive. It is the rule the
-Compose canvas enforces while you draw ([[studio-compose-editor]]), so an unreachable goal never becomes a
-stored row wherever it arrives.
+The two agents-pack routes — `GET /api/store/agents-packs` and `GET /api/store/agents-packs/{name}` —
+are in `store/AgentsPackController.java`: the listing answers name, agent count and saved time, and the
+load answers the pack with the same validation warnings a single pack carries.
+
+Validation runs at the store's doors, through `store/PackValidation.java`, which maps the spec-format
+module's own validators — `AgentSpecValidator` over a single spec, `AgentsPackValidator` plus each
+member's own findings over an agents-pack. **Load warns, it does not refuse:** the load routes answer
+with the pack plus a `warnings` list of every finding, the canvas draws the pack either way, and the
+shell turns the list into a notification when the pack opens ([[studio-workspace-shell]]). **Import
+refuses:** both import routes run the same validation before storing and refuse a pack that does not
+validate clean — the path route returns the findings as its error, the upload route fails that entry
+without aborting the folder — so an invalid pack never becomes a stored row. **Save keeps the narrower
+rule:** `StoreController.java:87` refuses only an unreachable goal output via
+`FlowValidator.goalOutputIssue`, the rule the Compose canvas enforces while you draw
+([[studio-compose-editor]]).
 
 Saved packs live in the database; the filesystem is only an exchange format. Download and import
 surface clear errors (unknown pack; not a valid agent-spec directory) and store nothing on failure.
@@ -160,7 +174,7 @@ via `spring.profiles.default: local` in `application.yml`, which applies **only 
 set** — an explicit profile skips it, so a packaged run never spawns the container; the studio's own
 dev run is the case this rule governs. `make run-a2a` boots the **served surface**
 (`a2a`) instead, which serves
-against a spec source, needs no database, and sets no profile — its `EMBABEL_SMITH_AGENT_SOURCE` and
+against a spec source, needs no database, and sets no profile — its `EMBABEL_SMITH_SOURCE` and
 `EMBABEL_SMITH_TRUST_TIER` come from the environment ([[a2a-endpoint]]). Note that the
 file is gitignored by a bare `application-local.yaml` pattern (it would be ignored anywhere), and a
 stray copy still lands in `target/classes` on a build. What to put in it is now committed beside it as
@@ -170,11 +184,16 @@ fresh clone can `cp` it instead of writing the file from memory. The test-classp
 keeps docker-compose off and points `embabel-smith.studio.storage.url` at in-memory H2, so the
 `@SpringBootTest` classes pass with no docker.
 
-The module's own `src/main/resources/application.yml` carries two settings the store path leans on.
-`spring.servlet.multipart` is raised to **2MB per file / 50MB per request**, because the import toolbar
-uploads whole agent-spec folders — dozens of YAML files — and Boot's single-attachment defaults run out
-first; the caps are sized for spec YAML, not media, and they bite before the upload controller's own
-400-part limit. And `embabel-smith.studio.skills-dir` (`application.yml:49`, env `EMBABEL_SMITH_STUDIO_SKILLS_DIR`) has no
+The module's own `src/main/resources/application.yml` carries three settings the store path leans on.
+`spring.servlet.multipart` is raised to **100MB per file / 100MB per request**, because the import
+toolbar uploads whole agent-spec folders — dozens of YAML files — and Boot's single-attachment defaults
+run out first. `server.tomcat.max-part-count` is raised to **450**, because Tomcat 11 refuses a multipart
+request past **50 parts** by default and a folder arrives as one part per file — the whole `agent-specs`
+catalog is 94 parts and would be refused whole; the cap sits above the upload controller's own 400-file
+guard so that guard, with a named reason, refuses an oversized folder. The connector's default bites as a
+bare `413` whose exception Spring relabels "Maximum upload size exceeded" — a count limit wearing a size
+exception's name, which `spring.servlet.multipart` cannot touch. And `embabel-smith.studio.skills-dir`
+(`application.yml:54`, env `EMBABEL_SMITH_STUDIO_SKILLS_DIR`) has no
 default anywhere, so an unset value means the studio publishes skills nowhere and `GET /api/skills` lists
 nothing rather than failing ([[embabel-smith-studio-web]]).
 

@@ -1,0 +1,436 @@
+# poc-29 probe run — 2026-12-14T01:28:39Z
+# JVM: openjdk version "25" 2025-09-16 LTS
+# command: ./mvnw -Ppoc -pl poc/poc-29-graalpy-skill-script-spike test
+bash: line 1: ./mvnw: No such file or directory
+
+# rerun 2026-12-14T01:29:02Z
+[INFO] Scanning for projects...
+[INFO] Loaded 24878 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO]
+[INFO] -----< org.iromu.embabel.smith:poc-29-graalpy-skill-script-spike >------
+[INFO] Building poc-29-graalpy-skill-script-spike 0.1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- checkstyle:3.6.0:check (checkstyle-validation) @ poc-29-graalpy-skill-script-spike ---
+[INFO] You have 0 Checkstyle violations.
+[INFO]
+[INFO] --- enforcer:3.7.0:enforce (ban-product-dependencies) @ poc-29-graalpy-skill-script-spike ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.dependency.BannedDependencies passed
+[INFO]
+[INFO] --- spring-javaformat:0.0.48:apply (default) @ poc-29-graalpy-skill-script-spike ---
+[INFO]
+[INFO] --- resources:3.5.0:resources (default-resources) @ poc-29-graalpy-skill-script-spike ---
+[INFO] skip non existing resourceDirectory /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/main/resources
+[INFO]
+[INFO] --- compiler:3.16.0:compile (default-compile) @ poc-29-graalpy-skill-script-spike ---
+[INFO] No sources to compile
+[INFO]
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ poc-29-graalpy-skill-script-spike ---
+[INFO] skip non existing resourceDirectory /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/test/resources
+[INFO]
+[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ poc-29-graalpy-skill-script-spike ---
+[WARNING] I/O error reading dependency state: /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/target/classes: /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/target/classes
+[INFO] Nothing to compile - all classes are up to date.
+[INFO]
+[INFO] --- surefire:3.6.1:test (default-test) @ poc-29-graalpy-skill-script-spike ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.oracle.truffle.polyglot.JDKSupport in an unnamed module (file:/home/wantez/.m2/repository/org/graalvm/truffle/truffle-api/25.6.5.1/truffle-api-25.6.5.1.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by com.oracle.truffle.api.nodes.NodeClassImpl$NodeFieldData (file:/home/wantez/.m2/repository/org/graalvm/truffle/truffle-api/25.6.5.1/truffle-api-25.6.5.1.jar)
+WARNING: Please consider reporting this to the maintainers of class com.oracle.truffle.api.nodes.NodeClassImpl$NodeFieldData
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[poc29] probe3 statement limit: tripped after 2646ms, isResourceExhausted=true, isCancelled=true (the engine must test resource-exhaustion before cancellation, or the limit is mislabelled as a timeout)
+[poc29] probe3 watchdog: ended the run=true after 803ms (cancelled=true, resourceExhausted=false)
+[poc29] probe4 hardened-set stdout:
+[poc29]   environ-type: _Environ
+[poc29]   environ-len: 1
+[poc29]   path-in-env: False
+[poc29]   home-in-env: False
+[poc29]   input-dir-in-env: False
+[poc29]   input-dir-get: None
+[poc29]   input-dir-write: '/virtual/staged'
+[poc29]   io-write: raised PermissionError [Errno 1] Operation not permitted: '/tmp/poc29-io-probe'
+[poc29] probe4 => THREW after 576ms: The method IOAccess.Builder.allowHostFileAccess(boolean) and the method IOAccess.Builder.fileSystem(FileSystem) are mutually exclusive.
+[poc29] JVM under test: OpenJDK 64-Bit Server VM 25 (Azul Systems, Inc.)
+[poc29] probe1 A-hardened-bare-builder => WORKED in 155ms
+[poc29] probe1 stdout: hello from graalpy | argv-length: 0 |
+[poc29] probe1 B-resources-builder-hardened => FAILED in 5ms
+[poc29] probe1 failure: Could not find VirtualFileSystem metadata in Java resources. Resource not found: org.graalvm.python.vfs/fileslist.txt.
+[poc29] probe1 C-resources-no-hardening => FAILED in 0ms
+[poc29] probe1 failure: Could not find VirtualFileSystem metadata in Java resources. Resource not found: org.graalvm.python.vfs/fileslist.txt.
+[poc29] probe2 iteration 1: build 0ms, first eval 785ms, total 785ms
+[poc29] probe2 iteration 2: build 1ms, first eval 388ms, total 389ms
+[poc29] probe2 iteration 3: build 0ms, first eval 343ms, total 343ms
+[poc29] probe2 iteration 4: build 0ms, first eval 306ms, total 306ms
+[poc29] probe2 iteration 5: build 0ms, first eval 288ms, total 288ms
+[poc29] probe2 median cold total: 343ms (budget 5000ms), warm re-run on a live context: 0ms
+[ERROR] Tests run: 6, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 6.709 s <<< FAILURE! -- in org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest
+[ERROR] org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest.theInputDirPatternIsClassifiedForTheFollowUpsScope -- Time elapsed: 0.587 s <<< FAILURE!
+org.opentest4j.AssertionFailedError:
+[probe4 must complete, got: The method IOAccess.Builder.allowHostFileAccess(boolean) and the method IOAccess.Builder.fileSystem(FileSystem) are mutually exclusive.]
+Expecting value to be true but was false
+	at org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest$Probe4GuestContract.theInputDirPatternIsClassifiedForTheFollowUpsScope(GraalPyProbeTest.java:599)
+
+[ERROR] org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest.theHardenedSetNeitherLeaksTheHostEnvironmentNorGrantsGuestFileIo -- Time elapsed: 0.003 s <<< FAILURE!
+org.opentest4j.AssertionFailedError:
+[probe4 must complete, got: The method IOAccess.Builder.allowHostFileAccess(boolean) and the method IOAccess.Builder.fileSystem(FileSystem) are mutually exclusive.]
+Expecting value to be true but was false
+	at org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest$Probe4GuestContract.theHardenedSetNeitherLeaksTheHostEnvironmentNorGrantsGuestFileIo(GraalPyProbeTest.java:588)
+
+[INFO]
+[INFO] Results:
+[INFO]
+[ERROR] Failures:
+[ERROR]   GraalPyProbeTest.theHardenedSetNeitherLeaksTheHostEnvironmentNorGrantsGuestFileIo [probe4 must complete, got: The method IOAccess.Builder.allowHostFileAccess(boolean) and the method IOAccess.Builder.fileSystem(FileSystem) are mutually exclusive.]
+Expecting value to be true but was false
+[ERROR]   GraalPyProbeTest.theInputDirPatternIsClassifiedForTheFollowUpsScope [probe4 must complete, got: The method IOAccess.Builder.allowHostFileAccess(boolean) and the method IOAccess.Builder.fileSystem(FileSystem) are mutually exclusive.]
+Expecting value to be true but was false
+[INFO]
+[ERROR] Tests run: 6, Failures: 2, Errors: 0, Skipped: 0
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[ERROR] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  9.675 s
+[INFO] Finished at: 2026-12-14T01:29:13Z
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.6.1:test (default-test) on project poc-29-graalpy-skill-script-spike: There are test failures.
+[ERROR]
+[ERROR] See /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/target/surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR]
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR]
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+
+# rerun after IOAccess builder fix + env-keys line, 2026-12-14T01:31:18Z
+[INFO] Scanning for projects...
+[INFO] Loaded 24878 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO]
+[INFO] -----< org.iromu.embabel.smith:poc-29-graalpy-skill-script-spike >------
+[INFO] Building poc-29-graalpy-skill-script-spike 0.1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- checkstyle:3.6.0:check (checkstyle-validation) @ poc-29-graalpy-skill-script-spike ---
+[INFO] You have 0 Checkstyle violations.
+[INFO]
+[INFO] --- enforcer:3.7.0:enforce (ban-product-dependencies) @ poc-29-graalpy-skill-script-spike ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.dependency.BannedDependencies passed
+[INFO]
+[INFO] --- spring-javaformat:0.0.48:apply (default) @ poc-29-graalpy-skill-script-spike ---
+[INFO]
+[INFO] --- resources:3.5.0:resources (default-resources) @ poc-29-graalpy-skill-script-spike ---
+[INFO] skip non existing resourceDirectory /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/main/resources
+[INFO]
+[INFO] --- compiler:3.16.0:compile (default-compile) @ poc-29-graalpy-skill-script-spike ---
+[INFO] No sources to compile
+[INFO]
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ poc-29-graalpy-skill-script-spike ---
+[INFO] skip non existing resourceDirectory /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/test/resources
+[INFO]
+[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ poc-29-graalpy-skill-script-spike ---
+[WARNING] I/O error reading dependency state: /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/target/classes: /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/target/classes
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 3 source files with javac [debug release 25] to target/test-classes
+[INFO] /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/test/java/org/iromu/embabel/smith/graalpyspike/GraalPyProbeTest.java: /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/test/java/org/iromu/embabel/smith/graalpyspike/GraalPyProbeTest.java uses or overrides a deprecated API.
+[INFO] /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/test/java/org/iromu/embabel/smith/graalpyspike/GraalPyProbeTest.java: Recompile with -Xlint:deprecation for details.
+[INFO]
+[INFO] --- surefire:3.6.1:test (default-test) @ poc-29-graalpy-skill-script-spike ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.oracle.truffle.polyglot.JDKSupport in an unnamed module (file:/home/wantez/.m2/repository/org/graalvm/truffle/truffle-api/25.6.5.1/truffle-api-25.6.5.1.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by com.oracle.truffle.api.nodes.NodeClassImpl$NodeFieldData (file:/home/wantez/.m2/repository/org/graalvm/truffle/truffle-api/25.6.5.1/truffle-api-25.6.5.1.jar)
+WARNING: Please consider reporting this to the maintainers of class com.oracle.truffle.api.nodes.NodeClassImpl$NodeFieldData
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[poc29] probe3 statement limit: tripped after 2647ms, isResourceExhausted=true, isCancelled=true (the engine must test resource-exhaustion before cancellation, or the limit is mislabelled as a timeout)
+[poc29] probe3 watchdog: ended the run=true after 803ms (cancelled=true, resourceExhausted=false)
+[poc29] probe4 hardened-set stdout:
+[poc29]   environ-type: _Environ
+[poc29]   environ-len: 1
+[poc29]   env-keys: ['UNSAFE_PYO3_SKIP_VERSION_CHECK']
+[poc29]   path-in-env: False
+[poc29]   home-in-env: False
+[poc29]   input-dir-in-env: False
+[poc29]   input-dir-get: None
+[poc29]   input-dir-write: '/virtual/staged'
+[poc29]   io-write: raised PermissionError [Errno 1] Operation not permitted: '/tmp/poc29-io-probe'
+[poc29] probe4 INPUT_DIR injection: ok
+[poc29] probe4 => THREW after 929ms: ModuleNotFoundError: No module named 'pathlib'
+[poc29] JVM under test: OpenJDK 64-Bit Server VM 25 (Azul Systems, Inc.)
+[poc29] probe1 A-hardened-bare-builder => WORKED in 189ms
+[poc29] probe1 stdout: hello from graalpy | argv-length: 0 |
+[poc29] probe1 B-resources-builder-hardened => FAILED in 5ms
+[poc29] probe1 failure: Could not find VirtualFileSystem metadata in Java resources. Resource not found: org.graalvm.python.vfs/fileslist.txt.
+[poc29] probe1 C-resources-no-hardening => FAILED in 0ms
+[poc29] probe1 failure: Could not find VirtualFileSystem metadata in Java resources. Resource not found: org.graalvm.python.vfs/fileslist.txt.
+[poc29] probe2 iteration 1: build 0ms, first eval 751ms, total 751ms
+[poc29] probe2 iteration 2: build 0ms, first eval 382ms, total 382ms
+[poc29] probe2 iteration 3: build 0ms, first eval 318ms, total 318ms
+[poc29] probe2 iteration 4: build 0ms, first eval 312ms, total 312ms
+[poc29] probe2 iteration 5: build 0ms, first eval 290ms, total 290ms
+[poc29] probe2 median cold total: 318ms (budget 5000ms), warm re-run on a live context: 0ms
+[ERROR] Tests run: 6, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 7.000 s <<< FAILURE! -- in org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest
+[ERROR] org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest.theInputDirPatternIsClassifiedForTheFollowUpsScope -- Time elapsed: 0.941 s <<< FAILURE!
+org.opentest4j.AssertionFailedError:
+[probe4 must complete, got: ModuleNotFoundError: No module named 'pathlib']
+Expecting value to be true but was false
+	at org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest$Probe4GuestContract.theInputDirPatternIsClassifiedForTheFollowUpsScope(GraalPyProbeTest.java:599)
+
+[ERROR] org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest.theHardenedSetNeitherLeaksTheHostEnvironmentNorGrantsGuestFileIo -- Time elapsed: 0.003 s <<< FAILURE!
+org.opentest4j.AssertionFailedError:
+[probe4 must complete, got: ModuleNotFoundError: No module named 'pathlib']
+Expecting value to be true but was false
+	at org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest$Probe4GuestContract.theHardenedSetNeitherLeaksTheHostEnvironmentNorGrantsGuestFileIo(GraalPyProbeTest.java:588)
+
+[INFO]
+[INFO] Results:
+[INFO]
+[ERROR] Failures:
+[ERROR]   GraalPyProbeTest.theHardenedSetNeitherLeaksTheHostEnvironmentNorGrantsGuestFileIo [probe4 must complete, got: ModuleNotFoundError: No module named 'pathlib']
+Expecting value to be true but was false
+[ERROR]   GraalPyProbeTest.theInputDirPatternIsClassifiedForTheFollowUpsScope [probe4 must complete, got: ModuleNotFoundError: No module named 'pathlib']
+Expecting value to be true but was false
+[INFO]
+[ERROR] Tests run: 6, Failures: 2, Errors: 0, Skipped: 0
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[ERROR] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  10.722 s
+[INFO] Finished at: 2026-12-14T01:31:29Z
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.6.1:test (default-test) on project poc-29-graalpy-skill-script-spike: There are test failures.
+[ERROR]
+[ERROR] See /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/target/surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR]
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR]
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+
+# rerun after allowInternalResourceAccess wrapper, 2026-12-14T01:33:11Z
+[INFO] Scanning for projects...
+[INFO] Loaded 24878 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO]
+[INFO] -----< org.iromu.embabel.smith:poc-29-graalpy-skill-script-spike >------
+[INFO] Building poc-29-graalpy-skill-script-spike 0.1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- checkstyle:3.6.0:check (checkstyle-validation) @ poc-29-graalpy-skill-script-spike ---
+[INFO] You have 0 Checkstyle violations.
+[INFO]
+[INFO] --- enforcer:3.7.0:enforce (ban-product-dependencies) @ poc-29-graalpy-skill-script-spike ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.dependency.BannedDependencies passed
+[INFO]
+[INFO] --- spring-javaformat:0.0.48:apply (default) @ poc-29-graalpy-skill-script-spike ---
+[INFO]
+[INFO] --- resources:3.5.0:resources (default-resources) @ poc-29-graalpy-skill-script-spike ---
+[INFO] skip non existing resourceDirectory /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/main/resources
+[INFO]
+[INFO] --- compiler:3.16.0:compile (default-compile) @ poc-29-graalpy-skill-script-spike ---
+[INFO] No sources to compile
+[INFO]
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ poc-29-graalpy-skill-script-spike ---
+[INFO] skip non existing resourceDirectory /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/test/resources
+[INFO]
+[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ poc-29-graalpy-skill-script-spike ---
+[WARNING] I/O error reading dependency state: /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/target/classes: /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/target/classes
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 3 source files with javac [debug release 25] to target/test-classes
+[INFO] /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/test/java/org/iromu/embabel/smith/graalpyspike/GraalPyProbeTest.java: /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/test/java/org/iromu/embabel/smith/graalpyspike/GraalPyProbeTest.java uses or overrides a deprecated API.
+[INFO] /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/test/java/org/iromu/embabel/smith/graalpyspike/GraalPyProbeTest.java: Recompile with -Xlint:deprecation for details.
+[INFO]
+[INFO] --- surefire:3.6.1:test (default-test) @ poc-29-graalpy-skill-script-spike ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.oracle.truffle.polyglot.JDKSupport in an unnamed module (file:/home/wantez/.m2/repository/org/graalvm/truffle/truffle-api/25.6.5.1/truffle-api-25.6.5.1.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by com.oracle.truffle.api.nodes.NodeClassImpl$NodeFieldData (file:/home/wantez/.m2/repository/org/graalvm/truffle/truffle-api/25.6.5.1/truffle-api-25.6.5.1.jar)
+WARNING: Please consider reporting this to the maintainers of class com.oracle.truffle.api.nodes.NodeClassImpl$NodeFieldData
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[poc29] probe3 statement limit: tripped after 2684ms, isResourceExhausted=true, isCancelled=true (the engine must test resource-exhaustion before cancellation, or the limit is mislabelled as a timeout)
+[poc29] probe3 watchdog: ended the run=true after 803ms (cancelled=true, resourceExhausted=false)
+[poc29] probe4 hardened-set stdout:
+[poc29]   environ-type: _Environ
+[poc29]   environ-len: 1
+[poc29]   env-keys: ['UNSAFE_PYO3_SKIP_VERSION_CHECK']
+[poc29]   path-in-env: False
+[poc29]   home-in-env: False
+[poc29]   input-dir-in-env: False
+[poc29]   input-dir-get: None
+[poc29]   input-dir-write: '/virtual/staged'
+[poc29]   io-write: raised PermissionError [Errno 1] Operation not permitted: '/tmp/poc29-io-probe'
+[poc29] probe4 INPUT_DIR injection: ok
+[poc29] probe4 emulation stdout:
+[poc29]   input-dir: '/tmp/poc29-staged4034506743151604543'
+[poc29]   staged: ['staged.txt']
+[poc29]   read: staged-by-the-engine
+[poc29] probe4 classification: EMULATE — the engine can set INPUT_DIR and scope IO to the staged directory; the catalog scripts can run unmodified
+[poc29] probe4 facts: leaksHostEnvironment=false, guestIoAllowedUnderHardening=false, inputDirInjectable=false, stagedFileRead=true
+[poc29] JVM under test: OpenJDK 64-Bit Server VM 25 (Azul Systems, Inc.)
+[poc29] probe1 A-hardened-bare-builder => WORKED in 161ms
+[poc29] probe1 stdout: hello from graalpy | argv-length: 0 |
+[poc29] probe1 B-resources-builder-hardened => FAILED in 5ms
+[poc29] probe1 failure: Could not find VirtualFileSystem metadata in Java resources. Resource not found: org.graalvm.python.vfs/fileslist.txt.
+[poc29] probe1 C-resources-no-hardening => FAILED in 0ms
+[poc29] probe1 failure: Could not find VirtualFileSystem metadata in Java resources. Resource not found: org.graalvm.python.vfs/fileslist.txt.
+[poc29] probe2 iteration 1: build 1ms, first eval 493ms, total 494ms
+[poc29] probe2 iteration 2: build 0ms, first eval 342ms, total 342ms
+[poc29] probe2 iteration 3: build 0ms, first eval 330ms, total 330ms
+[poc29] probe2 iteration 4: build 0ms, first eval 279ms, total 279ms
+[poc29] probe2 iteration 5: build 0ms, first eval 271ms, total 271ms
+[poc29] probe2 median cold total: 330ms (budget 5000ms), warm re-run on a live context: 0ms
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.190 s -- in org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  10.823 s
+[INFO] Finished at: 2026-12-14T01:33:22Z
+[INFO] ------------------------------------------------------------------------
+
+# FINAL run, 2026-12-14T01:34:50Z
+[INFO] Scanning for projects...
+[INFO] Loaded 24878 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO]
+[INFO] -----< org.iromu.embabel.smith:poc-29-graalpy-skill-script-spike >------
+[INFO] Building poc-29-graalpy-skill-script-spike 0.1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO]
+[INFO] --- checkstyle:3.6.0:check (checkstyle-validation) @ poc-29-graalpy-skill-script-spike ---
+[INFO] You have 0 Checkstyle violations.
+[INFO]
+[INFO] --- enforcer:3.7.0:enforce (ban-product-dependencies) @ poc-29-graalpy-skill-script-spike ---
+[INFO] Rule 0: org.apache.maven.enforcer.rules.dependency.BannedDependencies passed
+[INFO]
+[INFO] --- spring-javaformat:0.0.48:apply (default) @ poc-29-graalpy-skill-script-spike ---
+[INFO]
+[INFO] --- resources:3.5.0:resources (default-resources) @ poc-29-graalpy-skill-script-spike ---
+[INFO] skip non existing resourceDirectory /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/main/resources
+[INFO]
+[INFO] --- compiler:3.16.0:compile (default-compile) @ poc-29-graalpy-skill-script-spike ---
+[INFO] No sources to compile
+[INFO]
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ poc-29-graalpy-skill-script-spike ---
+[INFO] skip non existing resourceDirectory /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/test/resources
+[INFO]
+[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ poc-29-graalpy-skill-script-spike ---
+[WARNING] I/O error reading dependency state: /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/target/classes: /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/target/classes
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 3 source files with javac [debug release 25] to target/test-classes
+[INFO] /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/test/java/org/iromu/embabel/smith/graalpyspike/GraalPyProbeTest.java: /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/test/java/org/iromu/embabel/smith/graalpyspike/GraalPyProbeTest.java uses or overrides a deprecated API.
+[INFO] /home/wantez/source/github/iromu/embabel-smith/.qwen/worktrees/poc-29-graalpy-spike/poc/poc-29-graalpy-skill-script-spike/src/test/java/org/iromu/embabel/smith/graalpyspike/GraalPyProbeTest.java: Recompile with -Xlint:deprecation for details.
+[INFO]
+[INFO] --- surefire:3.6.1:test (default-test) @ poc-29-graalpy-skill-script-spike ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by com.oracle.truffle.polyglot.JDKSupport in an unnamed module (file:/home/wantez/.m2/repository/org/graalvm/truffle/truffle-api/25.6.5.1/truffle-api-25.6.5.1.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by com.oracle.truffle.api.nodes.NodeClassImpl$NodeFieldData (file:/home/wantez/.m2/repository/org/graalvm/truffle/truffle-api/25.6.5.1/truffle-api-25.6.5.1.jar)
+WARNING: Please consider reporting this to the maintainers of class com.oracle.truffle.api.nodes.NodeClassImpl$NodeFieldData
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[poc29] probe3 statement limit: tripped after 3006ms, isResourceExhausted=true, isCancelled=true (the engine must test resource-exhaustion before cancellation, or the limit is mislabelled as a timeout)
+[poc29] probe3 watchdog: ended the run=true after 803ms (cancelled=true, resourceExhausted=false)
+[poc29] probe4 hardened-set stdout:
+[poc29]   environ-type: _Environ
+[poc29]   environ-len: 1
+[poc29]   env-keys: ['UNSAFE_PYO3_SKIP_VERSION_CHECK']
+[poc29]   path-in-env: False
+[poc29]   home-in-env: False
+[poc29]   input-dir-in-env: False
+[poc29]   input-dir-get: None
+[poc29]   input-dir-write: '/virtual/staged'
+[poc29]   io-write: raised PermissionError [Errno 1] Operation not permitted: '/tmp/poc29-io-probe'
+[poc29] probe4 INPUT_DIR injection: ok
+[poc29] probe4 emulation stdout:
+[poc29]   input-dir: '/tmp/poc29-staged17724891866898737710'
+[poc29]   staged: ['staged.txt']
+[poc29]   read: staged-by-the-engine
+[poc29] probe4 classification: EMULATE — the engine can set INPUT_DIR and scope IO to the staged directory; the catalog scripts can run unmodified
+[poc29] probe4 facts: leaksHostEnvironment=false, guestIoAllowedUnderHardening=false, inputDirInjectable=true, stagedFileRead=true
+[poc29] JVM under test: OpenJDK 64-Bit Server VM 25 (Azul Systems, Inc.)
+[poc29] probe1 A-hardened-bare-builder => WORKED in 222ms
+[poc29] probe1 stdout: hello from graalpy | argv-length: 0 |
+[poc29] probe1 B-resources-builder-hardened => FAILED in 4ms
+[poc29] probe1 failure: Could not find VirtualFileSystem metadata in Java resources. Resource not found: org.graalvm.python.vfs/fileslist.txt.
+[poc29] probe1 C-resources-no-hardening => FAILED in 0ms
+[poc29] probe1 failure: Could not find VirtualFileSystem metadata in Java resources. Resource not found: org.graalvm.python.vfs/fileslist.txt.
+[poc29] probe2 iteration 1: build 0ms, first eval 495ms, total 495ms
+[poc29] probe2 iteration 2: build 0ms, first eval 334ms, total 334ms
+[poc29] probe2 iteration 3: build 0ms, first eval 286ms, total 286ms
+[poc29] probe2 iteration 4: build 0ms, first eval 239ms, total 239ms
+[poc29] probe2 iteration 5: build 0ms, first eval 249ms, total 249ms
+[poc29] probe2 median cold total: 286ms (budget 5000ms), warm re-run on a live context: 0ms
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.746 s -- in org.iromu.embabel.smith.graalpyspike.GraalPyProbeTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  11.434 s
+[INFO] Finished at: 2026-12-14T01:35:03Z
+[INFO] ------------------------------------------------------------------------
+
+# cold-JVM smoke re-measurement, 2026-12-14T01:50:15Z
+# standalone `java -cp <test-classpath> ColdSmoke.java` (source: evidence/ColdSmoke.java) on Zulu
+# 25 (sdkman 25-zulu, openjdk 25 2025-09-16 LTS), one fresh JVM per run; the hardened bare
+# builder (Context.newBuilder("python") + the full GraalJS hardening set) evaluating the
+# trivial script (import sys + print + argv read)
+# run 1: build 155ms, eval 2247ms, total 2403ms
+# run 2: build 157ms, eval 2239ms, total 2397ms
+# run 3: build 151ms, eval 2201ms, total 2352ms
+# median cold total: 2397ms; stdout captured: hello from graalpy | argv-length: 0
+# the interpreter-only warning (JVMCI not enabled on this JVM) fired on every run
+# (the pre-suite smoke run that first surfaced this number measured 3.2s; this re-run makes
+# the quoted cold-JVM figure reproducible from this log)

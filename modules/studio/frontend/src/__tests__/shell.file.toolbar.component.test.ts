@@ -11,7 +11,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../App.vue'
 import * as api from '../api/client'
 import { loadedPack } from '../workspace/graph'
-import { saveLoadedPack } from '../composables/usePackFiles'
+import { openStoredPack, saveLoadedPack } from '../composables/usePackFiles'
 import { state } from '../composables/useWorkspace'
 import type { ComposePack } from '../compose/model'
 
@@ -92,7 +92,10 @@ async function mountShell() {
   const wrapper = mount(App, { global: { plugins: [router, [Quasar, { plugins: { Notify } }]] } })
   mounted.push(wrapper)
   await flushPromises()
+  // The shell boots onto the start screen and opens nothing by itself; the toolbar's save and
+  // export gate on a loaded pack, so the shell holds one the way the UI would put it there.
   state.view = 'canvas'
+  await openStoredPack('pipeline')
   await flushPromises()
   return wrapper
 }
@@ -280,6 +283,24 @@ describe('the header file toolbar', () => {
     expect(loadStoredPack).toHaveBeenCalledWith('ui-verify-pack')
     expect(loadedPack.value?.manifest.name).toBe('ui-verify-pack')
     expect(said()).toContain('Opened from the database')
+  })
+
+  it('reports what the store found wrong with a pack it opened', async () => {
+    const wrapper = await mountShell()
+    await tool(wrapper, 'Open a pack from the database').trigger('click')
+    await flushPromises()
+
+    loadStoredPack.mockResolvedValue({
+      pack: { ...PACK, manifest: { name: 'ui-verify-pack', version: '1.0.0' } },
+      error: null,
+      warnings: ["input type 'Ghost' is neither framework-provided nor declared in types/"],
+    })
+    const target = [...document.body.querySelectorAll('.q-item')].find((i) => i.textContent?.includes('ui-verify-pack')) as HTMLElement
+    target.click()
+    await vi.waitFor(() => expect(state.pack).toBe('ui-verify-pack'))
+
+    expect(said()).toContain('1 spec issue')
+    expect(said()).toContain('Ghost')
   })
 
   it('posts the picked folder with each file named by its path inside the folder', async () => {

@@ -106,7 +106,7 @@ class ShippedSurfaceMatchesThePocResultTest {
 	}
 
 	@Test
-	void theFormFlowDiffersFromThePocOnlyByTheLabelAndGatingAdditions() throws Exception {
+	void theFormFlowDiffersFromThePocOnlyByTheLabelGatingAndChecksKeySpelling() throws Exception {
 		var poc = fixture("form");
 		var product = new A2uiEmitter().emit(RECORD, FORM, null);
 
@@ -115,9 +115,11 @@ class ShippedSurfaceMatchesThePocResultTest {
 
 		// The product labels each field from the binding name's capitalised form; the
 		// POC labelled from the binding's type value, and the field's message follows
-		// the label. Put the POC's label and message back on the product's fields, drop
-		// the button's checks the POC never carried, and the component graph is
-		// byte-identical.
+		// the label. The product spells the checks key per the v1.0 spec (`checks`);
+		// the frozen POC rendering predates that fix and carries `@checks`. Put the
+		// POC's label and message back on the product's fields, rename the product's
+		// checks key to the POC's spelling, drop the button's checks the POC never
+		// carried, and the component graph is byte-identical.
 		var pocComponents = poc.get(1).get("updateComponents").get("components");
 		var stripped = (ObjectNode) product.get(1).deepCopy();
 		for (var component : stripped.get("updateComponents").get("components")) {
@@ -130,12 +132,13 @@ class ShippedSurfaceMatchesThePocResultTest {
 				assertThat(pocField.get("label").asText()).isEqualTo("BriefRequest");
 				((ObjectNode) component).put("label", pocField.get("label").asText());
 				var pocMessage = pocField.get("@checks").get(0).get("message").asText();
-				((ObjectNode) ((ObjectNode) component.get("@checks").get(0))).put("message", pocMessage);
+				((ObjectNode) ((ObjectNode) component.get("checks").get(0))).put("message", pocMessage);
+				((ObjectNode) component).set("@checks", ((ObjectNode) component).remove("checks"));
 			}
 			if ("submit".equals(id)) {
-				assertThat(component.has("@checks")).isTrue();
+				assertThat(component.has("checks")).isTrue();
 				assertThat(componentById(pocComponents, "submit").has("@checks")).isFalse();
-				((ObjectNode) component).remove("@checks");
+				((ObjectNode) component).remove("checks");
 			}
 		}
 		assertThat(text(stripped)).isEqualTo(text(poc.get(1)));

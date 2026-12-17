@@ -16,19 +16,21 @@ import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
 import org.iromu.embabel.smith.trace.TraceStore;
 
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 // Imported by name by the A2A launcher, never scanned: a second run-service bean would make injection ambiguous.
 @Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(EmbabelSmithProperties.class)
 public class ServedRunConfiguration {
 
 	// Wins the A2A wiring's @ConditionalOnMissingBean race, so served runs land where
 	// this boot points.
 	@Bean
-	public TraceStore traceStore(@Value("${embabel-smith.trace-dir:}") String traceDir) {
+	public TraceStore traceStore(EmbabelSmithProperties settings) {
+		var traceDir = settings.traceDir();
 		if (traceDir == null || traceDir.isBlank()) {
 			return new JsonlTraceStore(JsonlTraceStore.defaultPath());
 		}

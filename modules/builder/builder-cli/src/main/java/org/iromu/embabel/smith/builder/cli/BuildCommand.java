@@ -16,6 +16,7 @@ import java.util.concurrent.Callable;
 import com.embabel.agent.api.common.Ai;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
+import org.iromu.embabel.smith.builder.BuildFlow;
 import org.iromu.embabel.smith.builder.BuildOptions;
 import org.iromu.embabel.smith.builder.BuildResult;
 import org.iromu.embabel.smith.builder.BuilderService;
@@ -59,7 +60,7 @@ public class BuildCommand implements Callable<Integer> {
 	boolean extract;
 
 	@Option(names = "--out", required = true,
-			description = "Source URI to publish to: folder:<abs-path> or git:<url>[@ref]")
+			description = "Source URI to publish to: folder:<abs-path> or git:<url>[#ref]")
 	String out;
 
 	@Option(names = "--max-refine", description = "Maximum refinement rounds (default ${DEFAULT-VALUE})")

@@ -56,10 +56,10 @@ exit 1 (`EmbabelSmithTuiApplication:18-26`). What does start boots with
 `spring.main.web-application-type` pinned to `none` as a **system property** — it outranks every config
 file a jar on the classpath might ship (`:28`) — and `TuiBootsWithoutAWebLayerIT` proves the booted
 context holds no `WebServer` and holds the run service and the surface. Its `application.yml` decides
-three things, the way the shell's does: the spec source (`embabel-smith.tui.source`, default
+three things, the way the shell's does: the spec source (`embabel-smith.source`, default
 `folder:./agent-specs` — a `folder:` source resolves against the process's working directory, so the
 committed default reads the packs only from a repo-root CWD), the tier every run executes under
-(`embabel-smith.tui.trust-tier`, default **HIGH** — because the tier gate is source-wide, sibling packs
+(`embabel-smith.trust-tier`, default **HIGH** — because the tier gate is source-wide, sibling packs
 in the same folder such as `shell-runner`'s shell block the whole source under STANDARD even when the
 pack being run declares no tool groups), and inert but well-formed model placeholders so the platform
 boots with no endpoint: the surface comes up offline and lists its goals; a real goal needs a live
@@ -103,8 +103,8 @@ welcome-banner screens at a fixed canvas).
 
 ## Configuration
 
-The source and the tier are environment-driven (`EMBABEL_SMITH_TUI_SOURCE` → `embabel-smith.tui.source`,
-`EMBABEL_SMITH_TUI_TRUST_TIER` → `embabel-smith.tui.trust-tier`, `STANDARD` or `HIGH`,
+The source and the tier are environment-driven (`EMBABEL_SMITH_SOURCE` → `embabel-smith.source`,
+`EMBABEL_SMITH_TRUST_TIER` → `embabel-smith.trust-tier`, `STANDARD` or `HIGH`,
 case-insensitive), beside the model endpoint (`OPENAI_CUSTOM_BASE_URL`, `OPENAI_CUSTOM_API_KEY`,
 `OPENAI_CUSTOM_MODELS`, `EMBABEL_MODELS_DEFAULT_LLM`) — the full table is the module README's. The
 surface also carries a theme that is not in the file: `TuiTheme` (prefix `embabel-smith.tui.theme`,

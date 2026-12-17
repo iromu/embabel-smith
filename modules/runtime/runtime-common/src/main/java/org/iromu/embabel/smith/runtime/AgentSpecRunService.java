@@ -9,10 +9,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.embabel.agent.api.event.AgenticEventListener;
 import com.embabel.agent.core.Agent;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.Budget;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.iromu.embabel.smith.runtime.core.GoalNotFoundException;
 import org.iromu.embabel.smith.runtime.core.IngestedSource;
 import org.iromu.embabel.smith.runtime.core.LifecycleBlockedException;
@@ -115,6 +117,13 @@ public class AgentSpecRunService {
 
 	public RunResult run(String sourceUri, String goal, String input, String plannerOverride, TrustTier tier,
 			String model) {
+		return run(sourceUri, goal, input, plannerOverride, tier, model, null);
+	}
+
+	// A listener hears the run's own process events while it runs — a host rendering the
+	// run live gets its progress from the run itself, not from polling its result.
+	public RunResult run(String sourceUri, String goal, String input, String plannerOverride, TrustTier tier,
+			String model, AgenticEventListener listener) {
 		String effectiveInput = (input != null) ? input : "";
 		ResolvedSpecSource resolved = null;
 		IngestedSource ingested = null;
@@ -131,7 +140,7 @@ public class AgentSpecRunService {
 			announce(ingested, tier);
 			effectiveGoal = (goal != null && !goal.isBlank()) ? goal : singleGoal(ingested);
 			try {
-				outcome = this.core.run(ingested, effectiveGoal, effectiveInput, plannerOverride, tier);
+				outcome = this.core.run(ingested, effectiveGoal, effectiveInput, plannerOverride, tier, listener);
 			}
 			catch (GoalNotFoundException | LifecycleBlockedException | TrustTierBlockedException ex) {
 				outcome = RunOutcome.failed(ex.getMessage());
@@ -144,7 +153,7 @@ public class AgentSpecRunService {
 		}
 
 		TraceRecord record = safeRecord(sourceUri, resolved, ingested, effectiveGoal, effectiveInput, tier, outcome);
-		return new RunResult(outcome.success(), outcome.output(), outcome.error(), record,
+		return new RunResult(outcome.success(), outcome.output(), outcome.outputJson(), outcome.error(), record,
 				reportLines(ingested, outcome), presentationFor(ingested, effectiveGoal));
 	}
 
@@ -211,15 +220,20 @@ public class AgentSpecRunService {
 				"The source exports multiple goals: " + goals + ". Name one explicitly to run it.");
 	}
 
-	public record RunResult(boolean success, String output, String error, TraceRecord trace, List<String> notes,
-			Presentation presentation) {
+	public record RunResult(boolean success, String output, JsonNode outputJson, String error, TraceRecord trace,
+			List<String> notes, Presentation presentation) {
 
 		public RunResult {
 			notes = List.copyOf(notes);
 		}
 
 		public RunResult(boolean success, String output, String error, TraceRecord trace) {
-			this(success, output, error, trace, List.of(), null);
+			this(success, output, null, error, trace, List.of(), null);
+		}
+
+		public RunResult(boolean success, String output, String error, TraceRecord trace, List<String> notes,
+				Presentation presentation) {
+			this(success, output, null, error, trace, notes, presentation);
 		}
 	}
 

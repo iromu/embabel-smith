@@ -13,6 +13,7 @@ import org.iromu.embabel.smith.studio.rest.RestTestFixtures;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleState;
 import org.iromu.embabel.smith.builder.lifecycle.SpecContentHash;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.specformat.io.Yaml;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.junit.jupiter.api.Test;
@@ -21,23 +22,23 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Offline tests for the sources surface: the configured sources and the packs' lifecycle
- * + drift.
+ * Offline tests for the sources surface: the configured source and the packs' lifecycle +
+ * drift.
  */
 class SourceControllerTest {
 
 	@Test
-	void listsConfiguredSourcesWithKind() {
-		SourceService sourceService = new SourceService("folder:/a, git:https://x/repo@main", "");
+	void listsTheConfiguredSourceWithKind() {
+		SourceService sourceService = new SourceService(
+				new EmbabelSmithProperties(List.of("folder:/a"), null, null, null), "");
 		SourceController controller = new SourceController(sourceService);
-		List<SourceInfo> sources = controller.sources();
-		assertThat(sources).containsExactly(new SourceInfo("folder:/a", "folder"),
-				new SourceInfo("git:https://x/repo@main", "git"));
+		assertThat(controller.sources()).containsExactly(new SourceInfo("folder:/a", "folder"));
 	}
 
 	@Test
 	void listsNoSourcesWhenUnconfigured() {
-		SourceController controller = new SourceController(new SourceService("", ""));
+		SourceController controller = new SourceController(
+				new SourceService(new EmbabelSmithProperties(null, null, null, null), ""));
 		assertThat(controller.sources()).isEmpty();
 	}
 
@@ -51,7 +52,8 @@ class SourceControllerTest {
 		writeSidecar(tmp.resolve("active"), SpecContentHash.of(active), LifecycleState.ACTIVE, 1.0);
 		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("plain", "s1"));
 
-		SourceController controller = new SourceController(new SourceService("folder:" + tmp, ""));
+		SourceController controller = new SourceController(
+				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null), ""));
 		List<PackInfo> packs = controller.packs("folder:" + tmp);
 		assertThat(packs).hasSize(2);
 
@@ -71,7 +73,8 @@ class SourceControllerTest {
 		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("drifted", "s1"));
 		writeSidecar(tmp.resolve("drifted"), "a-stale-hash", LifecycleState.ACTIVE, 0.5);
 
-		SourceController controller = new SourceController(new SourceService("folder:" + tmp, ""));
+		SourceController controller = new SourceController(
+				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null), ""));
 		List<PackInfo> packs = controller.packs("folder:" + tmp);
 		assertThat(packs).hasSize(1);
 		assertThat(packs.get(0).drift()).isTrue();
@@ -83,7 +86,8 @@ class SourceControllerTest {
 		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("alpha", "s1"));
 		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("beta", "s1"));
 
-		SourceController controller = new SourceController(new SourceService("folder:" + tmp, ""));
+		SourceController controller = new SourceController(
+				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null), ""));
 		// Each pack exports the goal named in its goal spec; the Run pane runs a goal,
 		// not a pack.
 		assertThat(controller.goals("folder:" + tmp)).containsExactlyInAnyOrder("alpha", "beta");

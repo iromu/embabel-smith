@@ -5,5 +5,10 @@
 
 package org.iromu.embabel.smith.studio.store;
 
-public record GenerateRequest(String blueprint, String path, String technique, String model) {
+/**
+ * The generate request: a blueprint text, a docs {@code path}, or a repository
+ * {@code url} — the same three sources the discover and extract steps take — plus the
+ * technique and the model.
+ */
+public record GenerateRequest(String blueprint, String path, String url, String technique, String model) {
 }

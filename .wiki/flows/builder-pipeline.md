@@ -8,17 +8,17 @@ source_paths:
   - "poc/poc-3-builder-agent/src/main/java/org/iromu/embabel/smith/builder/DraftToAgentSpec.java"
   - "poc/poc-3-builder-agent/src/main/java/org/iromu/embabel/smith/builder/BuilderApp.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/DraftQuality.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/eval/BuilderPackTools.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/eval/BuilderPackTools.java"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
   - "docs/guides/build-a-pack.md"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/DraftToAgentSpec.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/DraftToAgentSpec.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
-  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/core/BuildCoreTest.java"
+  - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/core/BuildCoreTest.java"
   - "poc/poc-27-recursive-self-improvement/src/main/java/org/iromu/embabel/smith/selfimprove/process/BuilderPipelineStages.java"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 ---
 
 # Builder pipeline (POC 3)

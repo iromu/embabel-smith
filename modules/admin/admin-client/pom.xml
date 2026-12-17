@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>admin</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <groupId>org.iromu.embabel.smith.admin</groupId>
+    <artifactId>admin-client</artifactId>
+    <name>Runtime admin client</name>
+    <description>
+        The opt-in library a web-serving runtime installs to expose its own runs: an
+        event ledger and a trace reader behind one listing endpoint, and a configurable
+        push that registers the runtime with an admin server and snapshots its run list
+        to it. It observes the platform through its event SPI and reads the trace store
+        through its contract — no edge to the runtime engine — so a module that merely
+        depends on this jar registers nothing until it enables the client.
+    </description>
+
+    <dependencies>
+        <!-- The platform's event SPI the ledger listens on. It brings spring-boot-starter
+             itself, which is where @AutoConfiguration and @ConditionalOnProperty come from,
+             the same way the tool addons take it. -->
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-api</artifactId>
+        </dependency>
+        <!-- The trace store contract the listing reads for the runs that never became a
+             process. The contract only — the host contributes the store implementation. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>trace</artifactId>
+        </dependency>
+        <!-- The controller annotations and the RestClient the push speaks. The host brings
+             the servlet machinery that serves the controller; this library names neither
+             a starter nor an engine. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-web</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- The listing's JSON wire shape: the host serializes these records through the
+             same mapper the tests exercise. The version is the Boot BOM's Jackson 3 line. -->
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- MockMvc and the web context runner need the servlet machinery the host brings;
+             the library itself names no engine. -->
+        <dependency>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-webmvc</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

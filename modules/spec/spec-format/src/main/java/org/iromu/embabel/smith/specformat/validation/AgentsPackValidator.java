@@ -65,9 +65,11 @@ public class AgentsPackValidator {
 				issues.add(label + " has no action steps.");
 				continue;
 			}
-			String goalOutput = shortName(agent.goal().outputTypeName());
-			if (goalOutput == null
-					|| agent.steps().stream().noneMatch((s) -> goalOutput.equals(shortName(s.outputTypeName())))) {
+			// The missing goal already stands as the issue above, so the goal-output
+			// checks inspect one only when there is one.
+			String goalOutput = (agent.goal() != null) ? shortName(agent.goal().outputTypeName()) : null;
+			if (agent.goal() != null && (goalOutput == null
+					|| agent.steps().stream().noneMatch((s) -> goalOutput.equals(shortName(s.outputTypeName()))))) {
 				issues.add(label + " goal output '" + agent.goal().outputTypeName()
 						+ "' is not produced by any of its own steps.");
 			}

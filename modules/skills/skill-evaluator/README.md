@@ -34,7 +34,7 @@ reported as an error result, never ignored.
 
 ## The consumer
 
-The builder's skill target. `skill/SkillInspector` in `builder-cli` is the only production class
+The builder's skill target. `skill/SkillInspector` in `builder-common` is the only production class
 outside this module that imports `org.iromu.embabel.smith.skill.evaluator`; it materialises a
 generated draft as `SKILL.md` in a temp folder and runs the binary-free subset — `schema`,
 `version`, `quality`, `unicode`, `lint`, `license`, `pii`. The binary-backed checks (`security`,

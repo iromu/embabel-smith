@@ -2,7 +2,7 @@
   "runId": "run-1",
   "timestamp": "2026-11-05T12:00:00Z",
   "source": {
-    "uri": "git:example.com/repo.git@main",
+    "uri": "git:example.com/repo.git#main",
     "ref": "main",
     "resolvedAt": "abc123"
   },

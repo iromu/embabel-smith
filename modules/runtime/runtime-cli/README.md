@@ -78,8 +78,8 @@ The source and the tier are environment-driven, beside the model endpoint:
 
 | Variable | Property | Purpose |
 | --- | --- | --- |
-| `EMBABEL_SMITH_CLI_SOURCE` | `embabel-smith.cli.source` | spec source URI, `folder:<path>` or `git:<url>[@ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — launch from the repository root, or point it at the folder whose immediate subdirectories are the packs |
-| `EMBABEL_SMITH_CLI_TRUST_TIER` | `embabel-smith.cli.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `HIGH`, because the gate is source-wide — sibling packs in the same folder (arithmetic's `math`, shell-runner's `shell`) block the whole run under `STANDARD`, even when the pack the shell runs declares no tool groups |
+| `EMBABEL_SMITH_SOURCE` | `embabel-smith.source` | spec source URI, `folder:<path>` or `git:<url>[#ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — launch from the repository root, or point it at the folder whose immediate subdirectories are the packs |
+| `EMBABEL_SMITH_TRUST_TIER` | `embabel-smith.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `HIGH`, because the gate is source-wide — sibling packs in the same folder (arithmetic's `math`, shell-runner's `shell`) block the whole run under `STANDARD`, even when the pack the shell runs declares no tool groups |
 | `OPENAI_CUSTOM_BASE_URL`, `OPENAI_CUSTOM_API_KEY`, `OPENAI_CUSTOM_MODELS` | the platform's model providers | the OpenAI-compatible endpoint, its key and the model list |
 | `EMBABEL_MODELS_DEFAULT_LLM` | `embabel.models.default-llm` | the model the action bodies use |
 

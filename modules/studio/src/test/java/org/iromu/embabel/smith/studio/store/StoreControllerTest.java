@@ -11,13 +11,17 @@ import java.util.List;
 import java.util.Map;
 
 import org.iromu.embabel.smith.specformat.io.AgentSpecWriter;
+import org.iromu.embabel.smith.specformat.io.AgentsPackWriter;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
+import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.iromu.embabel.smith.studio.skill.SaveSkillFileRequest;
 import org.iromu.embabel.smith.studio.skill.SaveSkillFileResponse;
 import org.iromu.embabel.smith.studio.skill.SkillFilesResponse;
+import org.iromu.embabel.smith.studio.storage.StorageNotConfiguredException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -57,10 +61,42 @@ class StoreControllerTest {
 
 	private static AgentSpec packWithGoalOutputType(String goalOutput) {
 		GoalStepSpec goal = new GoalStepSpec(GoalStepSpec.STEP_TYPE, "insight", "", goalOutput, true);
+		return new AgentSpec(new AgentSpecManifest("ui-verify-pack", "1.0.0"), goal,
+				List.of(ActionStepSpec.action("summarise", "summarise the input", List.of("UserInput"), "Insight",
+						"summarise {{userInput.content}}")),
+				List.of(new DynamicTypeDef("Insight", "the insight", null, null, null)));
+	}
+
+	/**
+	 * The same pack with one step input no type declaration or framework type answers to.
+	 */
+	private static AgentSpec packWithDanglingInput() {
+		GoalStepSpec goal = new GoalStepSpec(GoalStepSpec.STEP_TYPE, "insight", "", "Insight", true);
+		return new AgentSpec(new AgentSpecManifest("ui-verify-pack", "1.0.0"), goal,
+				List.of(ActionStepSpec.action("summarise", "summarise the input", List.of("UserInput", "Ghost"),
+						"Insight", "summarise {{userInput.content}} and {{ghost.content}}")),
+				List.of(new DynamicTypeDef("Insight", "the insight", null, null, null)));
+	}
+
+	/**
+	 * A connected agents-pack member: it reads UserInput and produces its own goal
+	 * output.
+	 */
+	private static AgentSpec connectedAgent(String name) {
+		GoalStepSpec goal = new GoalStepSpec(GoalStepSpec.STEP_TYPE, name + "-goal", "", name + "_Out", true);
+		return new AgentSpec(new AgentSpecManifest(name, "1.0.0"), goal,
+				List.of(ActionStepSpec.action("work", "does the work", List.of("UserInput"), name + "_Out",
+						"do the work on {{userInput.content}}")),
+				List.of(new DynamicTypeDef(name + "_Out", "the output", null, null, null)));
+	}
+
+	/** A member no earlier agent feeds: its only input is one nothing produces. */
+	private static AgentSpec disconnectedAgent(String name) {
+		GoalStepSpec goal = new GoalStepSpec(GoalStepSpec.STEP_TYPE, name + "-goal", "", name + "_Out", true);
 		return new AgentSpec(
-				new AgentSpecManifest("ui-verify-pack", "1.0.0"), goal, List.of(ActionStepSpec.action("summarise",
-						"summarise the input", List.of("UserInput"), "Insight", "summarise {{userInput.content}}")),
-				List.of());
+				new AgentSpecManifest(name, "1.0.0"), goal, List.of(ActionStepSpec.action("work", "works the ghost",
+						List.of("Ghost"), name + "_Out", "work the ghost")),
+				List.of(new DynamicTypeDef(name + "_Out", "the output", null, null, null)));
 	}
 
 	private void storeSaves() {
@@ -99,6 +135,44 @@ class StoreControllerTest {
 	}
 
 	@Nested
+	class LoadingAPack {
+
+		@Test
+		void carriesNoWarningsForAPackThatValidatesClean() {
+			when(StoreControllerTest.this.store.loadPack("ui-verify-pack")).thenReturn(goalWithOutputType());
+
+			StoredPackResponse response = controller.loadPack("ui-verify-pack");
+
+			assertThat(response.error()).isNull();
+			assertThat(response.warnings()).isEmpty();
+		}
+
+		@Test
+		void carriesTheFindingsOfAPackThatDoesNotValidate() {
+			when(StoreControllerTest.this.store.loadPack("ui-verify-pack")).thenReturn(packWithDanglingInput());
+
+			StoredPackResponse response = controller.loadPack("ui-verify-pack");
+
+			assertThat(response.error()).isNull();
+			assertThat(response.pack()).isNotNull();
+			assertThat(response.warnings()).isNotEmpty();
+			assertThat(response.warnings()).anyMatch((warning) -> warning.contains("Ghost"));
+		}
+
+		@Test
+		void reportsAStorageFailureAsAStructuredError() {
+			when(StoreControllerTest.this.store.loadPack("ui-verify-pack"))
+				.thenThrow(new StorageNotConfiguredException());
+
+			StoredPackResponse response = controller.loadPack("ui-verify-pack");
+
+			assertThat(response.pack()).isNull();
+			assertThat(response.error()).contains("Storage not configured");
+		}
+
+	}
+
+	@Nested
 	class ImportingAPackFromDisk {
 
 		@Test
@@ -119,6 +193,54 @@ class StoreControllerTest {
 			ImportPackResponse response = controller.importPack(new ImportPackRequest(dir.toString()));
 			assertThat(response.ok()).isTrue();
 			assertThat(response.name()).isEqualTo("ui-verify-pack");
+		}
+
+		@Test
+		void refusesAPackWithADanglingTypeWithoutStoringIt() throws IOException {
+			Path dir = sourceRoot.resolve("ui-verify-pack");
+			new AgentSpecWriter().write(packWithDanglingInput(), dir);
+
+			ImportPackResponse response = controller.importPack(new ImportPackRequest(dir.toString()));
+
+			assertThat(response.ok()).isFalse();
+			assertThat(response.error()).contains("not valid").contains("Ghost");
+			verify(StoreControllerTest.this.store, never()).savePack(any());
+		}
+
+	}
+
+	@Nested
+	class ImportingAnAgentsPackFromDisk {
+
+		@Test
+		void storesAWellFormedAgentsPackFolder() throws IOException {
+			when(StoreControllerTest.this.store.saveAgentsPack(any())).thenAnswer((invocation) -> {
+				AgentsPack saved = invocation.getArgument(0);
+				return new ProcessStore.AgentsPackRecord(saved.process(), saved.agents().size(),
+						"2026-12-03T00:00:00Z");
+			});
+			Path dir = sourceRoot.resolve("coding-agent");
+			new AgentsPackWriter().write(new AgentsPack("coding-agent", List.of(connectedAgent("survey"))), dir);
+
+			ImportPackResponse response = controller.importPack(new ImportPackRequest(dir.toString()));
+
+			assertThat(response.ok()).isTrue();
+			assertThat(response.name()).isEqualTo("coding-agent");
+			verify(StoreControllerTest.this.store).saveAgentsPack(any());
+			verify(StoreControllerTest.this.store, never()).savePack(any());
+		}
+
+		@Test
+		void refusesAnAgentsPackWithADisconnectedAgent() throws IOException {
+			Path dir = sourceRoot.resolve("broken-pack");
+			new AgentsPackWriter()
+				.write(new AgentsPack("broken-pack", List.of(connectedAgent("alpha"), disconnectedAgent("beta"))), dir);
+
+			ImportPackResponse response = controller.importPack(new ImportPackRequest(dir.toString()));
+
+			assertThat(response.ok()).isFalse();
+			assertThat(response.error()).contains("not valid").contains("Ghost");
+			verify(StoreControllerTest.this.store, never()).saveAgentsPack(any());
 		}
 
 	}

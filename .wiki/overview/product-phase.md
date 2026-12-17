@@ -21,7 +21,7 @@ source_paths:
   - "docs/architecture/self-improvement-loop.md"
   - "docs/architecture/model-layer.md"
   - "docs/evidence/backlog.md"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 ---
 
 # The product phase
@@ -129,7 +129,7 @@ is now on that mutable side and asks the model to author `scripts/*.js` beside t
 three are the scoring instrumentation — `grade_eval` plus the two eval arms `agent_baseline` and
 `agent_with_skill` — and stay off the mutable surface **by placement**: they are classpath resources
 under `src/main/resources/prompts`, while the builder's flow also lives as packs under
-`modules/builder/builder-cli/src/main/resources/specs/` — classpath resources too now, which is the half
+`modules/builder/builder-common/src/main/resources/specs/` — classpath resources too now, which is the half
 that moved. The boundary is directory rather than class membership: `prompts/` holds the referee and
 `specs/` the surface an improvement loop rewrites, and each pack-driving generator names its pack as
 `core/BuilderPackPaths.directory(<pack>)` over `spec-format`'s `SpecFolders.classpath` instead of a

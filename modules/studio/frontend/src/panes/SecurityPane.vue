@@ -96,6 +96,7 @@ function severityColor(s: string): string {
 
 async function doScan() {
   if (source.value === '' || spec.value === '') {
+    error.value = 'Pick a source and a spec to scan.'
     return
   }
   error.value = null

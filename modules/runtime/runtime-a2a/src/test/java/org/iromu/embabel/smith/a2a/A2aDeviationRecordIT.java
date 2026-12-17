@@ -35,7 +35,7 @@ class A2aDeviationRecordIT {
 
 	@DynamicPropertySource
 	static void endpoint(DynamicPropertyRegistry registry) {
-		registry.add("embabel-smith.a2a.source", () -> "folder:" + LIBRARY);
+		registry.add("embabel-smith.source", () -> "folder:" + LIBRARY);
 	}
 
 	/**

@@ -18,9 +18,9 @@ import com.embabel.agent.api.common.ranking.Rankings;
 import com.embabel.agent.core.Agent;
 import com.embabel.agent.core.Goal;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.shell.core.command.Command;
 import org.springframework.shell.core.command.CommandContext;
 import org.springframework.shell.core.command.ExitStatus;
@@ -47,13 +47,11 @@ public class IntentCommand implements Command {
 
 	private final TrustTier tier;
 
-	public IntentCommand(AgentSpecRunService runService, Autonomy autonomy,
-			@Value("${embabel-smith.cli.source:folder:../../../agent-specs}") String sourceUri,
-			@Value("${embabel-smith.cli.trust-tier:HIGH}") String configuredTier) {
+	public IntentCommand(AgentSpecRunService runService, Autonomy autonomy, EmbabelSmithProperties settings) {
 		this.runService = runService;
 		this.autonomy = autonomy;
-		this.sourceUri = sourceUri;
-		this.tier = EmbabelSmithCliCommands.parseTier(configuredTier);
+		this.sourceUri = settings.sourceOr("");
+		this.tier = EmbabelSmithCliCommands.parseTier(settings.trustTierOr("HIGH"));
 	}
 
 	/**

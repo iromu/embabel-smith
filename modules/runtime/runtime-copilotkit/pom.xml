@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>runtime</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>runtime-copilotkit</artifactId>
+    <name>No-code execution engine copilotkit</name>
+    <description>
+        The CopilotKit surface over the runtime engine: a Node Copilot Runtime serves
+        /api/copilotkit on its own port and reaches the engine through the AG-UI endpoint
+        runtime-a2ui serves; the Vue chat is the browser side. No Java sources — this pom
+        exists so the module sits in the runtime family and the reactor skips it.
+    </description>
+</project>

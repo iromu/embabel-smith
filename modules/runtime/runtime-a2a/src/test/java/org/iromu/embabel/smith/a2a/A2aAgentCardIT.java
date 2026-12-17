@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 		properties = { "embabel-smith.a2a.enabled=true", "spring.main.web-application-type=SERVLET",
 				"OPENAI_CUSTOM_BASE_URL=http://127.0.0.1:9/v1", "OPENAI_CUSTOM_API_KEY=sk-a2a-test",
 				"OPENAI_CUSTOM_MODELS=a2a-test-model", "embabel.models.default-llm=a2a-test-model",
-				"embabel-smith.a2a.trust-tier=STANDARD", })
+				"embabel-smith.trust-tier=STANDARD", })
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class A2aAgentCardIT {
 
@@ -50,8 +50,8 @@ class A2aAgentCardIT {
 
 	@DynamicPropertySource
 	static void endpoint(DynamicPropertyRegistry registry) {
-		registry.add("embabel-smith.a2a.trace-dir", TRACE_DIR::toString);
-		registry.add("embabel-smith.a2a.source", () -> "folder:" + LIBRARY);
+		registry.add("embabel-smith.trace-dir", TRACE_DIR::toString);
+		registry.add("embabel-smith.source", () -> "folder:" + LIBRARY);
 	}
 
 	@Test
@@ -93,13 +93,14 @@ class A2aAgentCardIT {
 	}
 
 	@Test
-	void discoveryIsServedAtTheLibrarysWellKnownAgentJsonPathNotTheSpecificationSection8Point2AgentCardJsonPath() {
+	void discoveryIsServedAtTheLibrarysPathAndAlsoAtTheSpecificationSection8Point2PathButNotAtTheServerRoot() {
 		A2aClient client = new A2aClient(this.port);
 
 		assertThat(client.get("/a2a/.well-known/agent.json").statusCode()).isEqualTo(200);
+		// Embabel 1.5.5 registered section 8.2's filename under the endpoint's path too.
 		assertThat(client.get("/a2a/.well-known/agent-card.json").statusCode())
 			.as("section 8.2's filename under this endpoint's path")
-			.isEqualTo(404);
+			.isEqualTo(200);
 		assertThat(client.get("/.well-known/agent-card.json").statusCode()).as("section 8.2's path at the server root")
 			.isEqualTo(404);
 	}

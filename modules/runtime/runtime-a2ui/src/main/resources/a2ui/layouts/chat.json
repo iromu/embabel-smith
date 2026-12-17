@@ -1,0 +1,43 @@
+[
+	{
+		"version": "1.0",
+		"createSurface": {
+			"surfaceId": "smith-layout",
+			"catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+		}
+	},
+	{
+		"version": "1.0",
+		"updateComponents": {
+			"surfaceId": "smith-layout",
+			"components": [
+				{ "id": "root", "component": "Column", "children": ["header", "thread", "composer"] },
+				{ "id": "header", "component": "Column", "children": ["title", "description"] },
+				{ "id": "title", "component": "Text", "text": "Embabel Smith" },
+				{
+					"id": "description",
+					"component": "Text",
+					"text": "A chat over the installed packs. Pick an agent or just write — the runtime selects the agents that act, and each pack answers through the widget its a2ui.yml declares, or in plain text."
+				},
+				{ "id": "starters", "component": "Column", "children": ["starterBrief", "starterExplainer"] },
+				{ "id": "starterBrief", "component": "Text", "text": "Write a brief on the history of computing" },
+				{ "id": "starterExplainer", "component": "Text", "text": "Explain what a trie is" },
+				{ "id": "thread", "component": "List", "children": { "path": "/messages", "componentId": "turn" } },
+				{ "id": "turn", "component": "Card", "child": "turnText" },
+				{ "id": "turnText", "component": "Text", "text": { "@path": "content" } },
+				{ "id": "composer", "component": "Row", "children": ["agentPicker", "draft", "send"] },
+				{ "id": "agentPicker", "component": "ChoicePicker", "value": { "@path": "/goal" } },
+				{ "id": "draft", "component": "TextField", "value": { "@path": "/draft" }, "placeholder": "Write to the runtime…" },
+				{ "id": "send", "component": "Button", "child": "sendLabel", "variant": "primary" },
+				{ "id": "sendLabel", "component": "Text", "text": "Send" }
+			]
+		}
+	},
+	{
+		"version": "1.0",
+		"updateDataModel": {
+			"surfaceId": "smith-layout",
+			"value": { "messages": [], "goal": "", "draft": "" }
+		}
+	}
+]

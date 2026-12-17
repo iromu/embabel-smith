@@ -34,7 +34,7 @@ goes into it.
 | Module | What it does with the contract |
 |---|---|
 | `runtime-common` | The engine appends one record per run (`AgentSpecRunService`); the JSONL implementation lives here — see below. |
-| `builder-cli` | The improvement loop (`improve/`) judges runs from their `TraceRecord`s; the `traces` tool group serves a `TraceStore`. |
+| `builder-common` | The improvement loop (`improve/`) judges runs from their `TraceRecord`s; the `traces` tool group serves a `TraceStore`. |
 | `studio` | Persists the records, serves them, and maps them to its run views. |
 | `runtime-a2a`, `runtime-a2ui` | Named rather than left to arrive through the runtime: each reads the records of the runs it serves in its own right — the A2UI emitter composes wire messages from the run's `TraceRecord`. |
 
@@ -48,7 +48,7 @@ The JSONL store is not here — `JsonlTraceStore` and its codec live in `runtime
 (`org.iromu.embabel.smith.runtime.trace`):
 
 - Default trace file: `~/.embabel-smith/traces/runs.jsonl`. The studio overrides the
-  directory with `embabel-smith.studio.trace-dir` (`EMBABEL_SMITH_STUDIO_TRACE_DIR` in the
+  directory with `embabel-smith.trace-dir` (`EMBABEL_SMITH_TRACE_DIR` in the
   containers); the file inside the directory is `runs.jsonl`.
 - Corrupt-line tolerance: a read skips blank lines and unparseable lines, reporting each
   skipped line as a warning (`skipping corrupt line <n>: …`) rather than failing the read.

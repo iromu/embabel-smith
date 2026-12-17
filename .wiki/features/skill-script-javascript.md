@@ -10,20 +10,20 @@ source_paths:
   - "modules/skills/skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
   - "modules/skills/skill-scripts/pom.xml"
   - "modules/skills/skill-scripts/src/test/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngineFetchTest.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
-  - "modules/builder/builder-cli/src/main/resources/prompts/generate_skill.jinja"
-  - "modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
-  - "modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/scripts/render_card.js"
-  - "modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/scripts/validate_submission.js"
-  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillCardGeneratorScriptsTest.java"
+  - "modules/builder/builder-common/src/main/resources/prompts/generate_skill.jinja"
+  - "modules/builder/builder-common/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
+  - "modules/builder/builder-common/src/main/resources/skills/skill-card-generator/scripts/render_card.js"
+  - "modules/builder/builder-common/src/main/resources/skills/skill-card-generator/scripts/validate_submission.js"
+  - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillCardGeneratorScriptsTest.java"
   - "modules/builder/builder-cli/pom.xml"
   - "modules/studio/pom.xml"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java"
   - "pom.xml"
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/Es2026Conformance.java"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 ---
 
 # JavaScript for both skill-script hosts
@@ -120,12 +120,11 @@ behaves under Node. Module mode buys syntax, not reach.
 
 ## The portability surface, measured
 
-Three arms: Node v26.13.1, and GraalJS on the two versions this repository builds with — `25.0.2`, which
-the skill-scripts module's pom pins for the shipped artifact (`modules/skills/skill-scripts/pom.xml`;
-the builder's and the runtime's poms restate it), and `25.4.4.1.1`, the root
-`graalvm.version` POC 26 measured against. All on Zulu OpenJDK 25 with no GraalVM distribution, which is the
-configuration the engine is designed for. 64 probes over the language and host surface, each executed as one
-unmodified plain-script file under every arm, passing by completing rather than by feature-sniffing.
+Three arms: Node v26.13.1, and GraalJS on the two lines this repository builds with — `25.6.5.1`,
+the root-managed pair every shipped module resolves, and `25.4.4.1.1`, the frozen `poc/` line POC 26
+measured against. The GraalJS arms run interpreter-only on a stock JDK 25, the configuration the engine
+is designed for. 64 probes over the language and host surface, each executed as one unmodified
+plain-script file under every arm, passing by completing rather than by feature-sniffing.
 
 The rows that decide how a script is written:
 
@@ -133,21 +132,20 @@ The rows that decide how a script is written:
   iterator helpers, `Intl`, `String.replaceAll`, `toSorted`, `RegExp` `hasIndices`, `Error.cause`,
   `Float16Array`): present on all three arms. This is the shared surface.
 - ES2026 (`Iterator.concat`, `Array.fromAsync`, `Error.isError`, `Map`/`WeakMap.getOrInsert*`,
-  `Uint8Array.toBase64`, `JSON.rawJSON`): absent on 25.0.2, present on 25.4.4.1.1, present on Node.
-  `Math.sumPrecise` is the odd one — absent on Node 26, absent on 25.0.2, present on 25.4.4.1.1.
+  `Uint8Array.toBase64`, `JSON.rawJSON`): present on all three arms. `Math.sumPrecise` is the odd one —
+  absent on Node 26, present on both GraalJS arms.
 - `Temporal`: Node only. `Worker`: nowhere.
 - The Node-only host globals (`require`, `Buffer`, timers, `URL`, `crypto`, `fetch`, …) are all absent from
   the engine, and the engine's `args`, `stdin`, `readFile`, `writeFile` are absent from Node.
 
 Two readings matter more than the rows.
 
-**The ES2026 row is a version accident, not a design.** GraalJS 25.0.2 rejects the option outright —
-`--js.ecmascript-version=2026` fails with *"Supported values are 5 to 16 or 2015 to 2025"* — so on the
-version the shipped artifact runs the ceiling is ES2025 and no configuration lifts it. The shipping modules
-pin that version for native-image compatibility
-(`modules/skills/skill-scripts/pom.xml`, restated in the builder's and the runtime's poms); the root
-property stays at 25.4.4.1.1 because POC 26 measured its ES2026 claims on that pair and `poc/` is frozen
-evidence. POC 26's 14/14 conformance is true of 25.4.4.1.1 and is not true of the artifact that ships.
+**The ES2026 row used to be a version accident; the bump ended it.** The pre-bump shipped pin, GraalJS
+25.0.2, rejected the option outright — `--js.ecmascript-version=2026` failed with *"Supported values are
+5 to 16 or 2015 to 2025"* — so the shipped builder's ceiling was ES2025 and no configuration lifted it.
+The shipping line is now 25.6.5.1: it accepts the 2026 pin, and the shipped engine carries all fourteen
+of POC 26's ES2026 probes, 14/14 re-measured 2026-12-13 — the same count the frozen 25.4.4.1.1 line
+records.
 
 **Node is not a superset.** Node 26 lacks `Math.sumPrecise`, the headline ES2026 numeric feature, while the
 newer GraalJS has it. There is no host whose feature list can simply be targeted.
@@ -158,8 +156,9 @@ having turned it.
 
 Three limits travel with the numbers: they are probes, not the ECMA-262 conformance suite, so a feature
 outside the list is unverified rather than known-good; they are pinned to these versions, and the ES2026 row
-moves with the artifact; and the engine arm ran through a faithful reimplementation of the engine's
-configuration rather than through `SkillRunCommand`, so if the two ever drift the tree wins.
+moves with the artifact; and the original measurement ran the engine arm through a faithful
+reimplementation of the engine's configuration rather than through `SkillRunCommand` — the 2026-12-13
+re-measurement drove the shipped engine itself — so if the two ever drift the tree wins.
 
 ## Rules that follow
 
@@ -181,9 +180,11 @@ configuration rather than through `SkillRunCommand`, so if the two ever drift th
    the file with a call returning `undefined`, and say the code out loud with `process.exit`.
 4. **Feature-detect the standard library, never assume it.** `Math.sumPrecise`, `Object.groupBy`,
    `Uint8Array.prototype.toBase64` and `Error.isError` each get a one-line guard and a fallback that does the
-   work. This is not ceremony on the shipped 25.0.2 pin, where all four are absent and the fallback branch is
-   the one that runs — and a script with no fallback does not fail loudly there, it fails with
-   `TypeError: … is not a function`, which reads like a bug in the script. Iterator helpers, generators,
+   work. The guards are not ceremony: on the pre-bump 25.0.2 pin all four were absent and the fallback
+   branch was the one that runs, and Node 26 still lacks `Math.sumPrecise`, so a script shared with Node
+   takes the guard branch there even where the shipping GraalJS line has the feature. A script with no
+   fallback does not fail loudly, it fails with `TypeError: … is not a function`, which reads like a bug in
+   the script. Iterator helpers, generators,
    tagged templates, private fields, `Map`/`Set` algebra, `BigInt` and `Intl` are inside the shared surface.
 5. **No waiting, no streaming, no children.** `setTimeout` and `setInterval` do not exist in an embedded
    `Context` — GraalVM's own boundary between the `node` launcher and a Java embedding, not this engine's
@@ -198,8 +199,9 @@ configuration rather than through `SkillRunCommand`, so if the two ever drift th
    `ScriptArtifact`s, so a script cannot write into the skill it came from. Never build a path from
    model-supplied text.
 7. **Numbers as cents, strings, or nothing.** Money is integer cents or `Math.sumPrecise` — rule 4's fallback
-   is the cents path. Identifiers wider than a double travel as strings: measured on the 25.0.2 pin, the same
-   serializer emitted `91827364550123456789` under Node and `"91827364550123456789"` in the engine.
+   is the cents path. Identifiers wider than a double travel as strings: measured on the pre-bump 25.0.2
+   pin, the same serializer emitted `91827364550123456789` under Node and `"91827364550123456789"` in the
+   engine's fallback, while the shipping line keeps them raw through `JSON.rawJSON`.
 8. **Stay inside the budgets.** Five seconds and 25 million statements is generous for parse-and-compute work
    and tight for anything iterative over a large corpus. Bound every loop, cap every excerpt — output beyond
    100 000 characters is truncated mid-stream, and a truncated JSON is worse than a short one.
@@ -250,8 +252,8 @@ switched on, and without it they are listed as text and never run.
 | call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/PackSkills` and `core/PackReferences` over a pack's own skill folders, when `embabel-smith.tools.scripts.engine` selects one |
 | what the generator is told | `prompts/generate_skill.jinja` — the surface, *"Write plain ECMAScript against that surface: it runs in the reader's own JVM, not in Node and not in a browser"*, and the `{"path": "scripts/<name>.js"}` contract |
 | the rules around the surface | `docs/architecture/builder.md` states them in prose — a published folder has a host (`skill/PublishedSkillHost`, reached by `cli/SkillRunCommand`), the engine is off by default, a script's reach is stated by the scanner and the sandbox rather than by a tier, and a folder the loader refuses is *named* by `loading()`; `docs/evidence/backlog.md` §Builder — skill scripts carries what still stays open |
-| GraalJS version | `graalvm.polyglot.version` = 25.0.2 in the skill-scripts module pom and the builder's, restated in the runtime's and the studio's poms (`modules/studio/pom.xml:31`); root `graalvm.version` = 25.4.4.1.1 |
-| shipped scripted skill | `modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/` — nothing in `modules/` main names it; the test unpacks it from the classpath |
+| GraalJS version | root `graalvm.version` (25.6.5.1) manages the `polyglot`/`js` pair for every shipped module, which declare it versionless; the `poc/` reactor pins 25.4.4.1.1 — the pair poc-26 measured — in its own `dependencyManagement` |
+| shipped scripted skill | `modules/builder/builder-common/src/main/resources/skills/skill-card-generator/` — nothing in `modules/` main names it; the test unpacks it from the classpath |
 | published tier | `security/AgentSpecSecurityScanner` reports `T3_PARTNER` for a skill that ships JavaScript and `T1_COMMUNITY` for the same skill scriptless |
 | the evidence | `poc/poc-26-graaljs-skill-scripts`, `docs/research/04-poc-run-results.md` §7.4 |
 

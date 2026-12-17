@@ -30,7 +30,7 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/AdvertisedAction.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/BridgeState.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/ExecuteResult.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/eval/StepSpecAssembler.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/eval/StepSpecAssembler.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/run/RunController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/remote/RemoteController.java"
   - "modules/runtime/runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aApplication.java"
@@ -42,7 +42,7 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/resources/application.yml"
   - "modules/trace/src/main/java/org/iromu/embabel/smith/trace/TraceRecord.java"
   - "modules/runtime/runtime-common/README.md"
-updated_at: "2026-12-12"
+updated_at: "2026-12-15"
 ---
 
 # The embabel-smith runtime product
@@ -83,8 +83,8 @@ Spring Boot's AOT pass decides the web application type when the native image is
 that serves cannot also be a one-shot command. The substance of the retired command is
 `AgentSpecRunService`, and the CLI surface's `run` command drives it ([[cli-surface]]). Everything the
 old flags carried is now environmental:
-`SERVER_PORT`, `EMBABEL_SMITH_AGENT_SOURCE` (`folder:<path>` or `git:<url>[@ref]`), `EMBABEL_SMITH_TRUST_TIER`
-(`STANDARD` default, or `HIGH`), `EMBABEL_SMITH_TRACE_DIR` (default `~/.embabel-smith/traces`, file `runs.jsonl`), and
+`SERVER_PORT`, `EMBABEL_SMITH_SOURCE` (`folder:<path>` or `git:<url>[#ref]`), `EMBABEL_SMITH_TRUST_TIER`
+(`HIGH` default, or `STANDARD`), `EMBABEL_SMITH_TRACE_DIR` (default `~/.embabel-smith/traces`, file `runs.jsonl`), and
 the model env vars — nothing baked. The trust tier gates a run: it is refused when a pack declares
 tool groups the configured tier does not allow ([[trust-tiers]]). What resolves at all, before any tier is
 consulted, is narrower than the addon list: this module carries the edge to the coding addon
@@ -118,7 +118,7 @@ than record a preference.
   so naming a class there is the whole install: **delete those three lines and the boot has no guardrail
   at all**, not a default set.
 - **Tool loop**: `max-iterations: 20` and `tool-not-found.max-retries: 3`. The file's
-  own comment records that `max-iterations` is unread on the platform's 1.5.4 classpath, so the
+  own comment records that `max-iterations` is unread on the platform's 1.5.5 classpath, so the
   retries knob is the live one.
 - **Run budget**: `embabel-smith.runs.budget.cost: 2.0`, `.actions: 50`, `.tokens: 1000000` —
   `Budget.DEFAULT`'s own values, so a host that composes no run service of its own runs under the same
@@ -280,12 +280,12 @@ by the surface's launcher (`EmbabelSmithA2aApplication`) rather than component-s
 process's `TraceStore` from `embabel-smith.trace-dir` and the `AgentSpecRunService` a served request
 drives, handing that run service the script engine, the budget and the guardrail posture it read from
 the boot's own environment. The A2A wiring carries an equivalent store bean behind `@ConditionalOnMissingBean`, so
-with this one present `embabel-smith.trace-dir` outranks `embabel-smith.a2a.trace-dir` for this process — a run the binary
+with this one present `embabel-smith.trace-dir` outranks `embabel-smith.trace-dir` for this process — a run the binary
 serves lands where the binary's environment points, which is the same file the studio's run list reads.
 
 ## Budgets that stop a run
 
-A budget that is only reported is decorative, and on the platform's 1.5.4 classpath nothing reads a
+A budget that is only reported is decorative, and on the platform's 1.5.5 classpath nothing reads a
 `Budget` to decide whether a run continues. `core/RunBounds.terminationPolicy` (`core/RunBounds.java:56`)
 is the enforcement half: when the budget in force differs from `Budget.DEFAULT` it returns
 `EarlyTerminationPolicy.firstOf(maxActions, maxTokens, hardBudgetLimit)` (`:64-66`), composed with the

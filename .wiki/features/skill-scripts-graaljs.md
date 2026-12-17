@@ -9,13 +9,13 @@ source_paths:
   - "modules/skills/skill-scripts/pom.xml"
   - "modules/skills/skill-scripts/src/test/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngineFetchTest.java"
   - "modules/pom.xml"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/EvalRunner.java"
-  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/publish/PublishedSkillScriptToolSurfaceTest.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/EvalRunner.java"
+  - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/publish/PublishedSkillScriptToolSurfaceTest.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
-  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHostTest.java"
+  - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHostTest.java"
   - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHostModelCallIT.java"
   - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/cli/SkillRunCommandTest.java"
   - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/EmbabelSmithBuilderScriptEngineWiringTest.java"
@@ -32,10 +32,10 @@ source_paths:
   - "docs/concepts/skill-scripts.md"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
-  - "modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
-  - "modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/scripts/render_card.js"
-  - "modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/scripts/validate_submission.js"
-  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillCardGeneratorScriptsTest.java"
+  - "modules/builder/builder-common/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
+  - "modules/builder/builder-common/src/main/resources/skills/skill-card-generator/scripts/render_card.js"
+  - "modules/builder/builder-common/src/main/resources/skills/skill-card-generator/scripts/validate_submission.js"
+  - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillCardGeneratorScriptsTest.java"
   - "poc/poc-26-graaljs-skill-scripts/README.md"
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/GraalJsSkillScriptExecutionEngine.java"
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/Es2026Conformance.java"
@@ -44,12 +44,12 @@ source_paths:
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/ScriptExecutionResults.java"
   - "poc/poc-26-graaljs-skill-scripts/src/main/resources/skills/invoice-totalling/SKILL.md"
   - "poc/poc-26-graaljs-skill-scripts/pom.xml"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 ---
 
 # Skill scripts in the JVM (GraalJS — POC 26, now a shared module)
 
-An Agent Skill may carry `scripts/*.js`. Embabel 1.5.4 already has the **extension point** —
+An Agent Skill may carry `scripts/*.js`. Embabel 1.5.5 already has the **extension point** —
 `SkillScriptExecutionEngine`, installed with `Skills.withScriptExecutionEngine(engine)` and wired
 into the tool surface by `Skills.tools()` → `LoadedSkill.getScriptTools(engine)`. What it does not
 have is an **in-JVM JavaScript runner**: the default engine logs *"script execution is not yet
@@ -58,14 +58,14 @@ supported"*, and the only JavaScript implementation it ships spawns an external 
 POC 26 supplied the missing engine, and the product now ships it. **POC 26 is the measurement, not the
 location**: since 2026-12-08 the engine lives in `modules/skills/skill-scripts`
 (`org.iromu.embabel.smith.skill.script`) — `GraalJsSkillScriptExecutionEngine.java` (one class, now ~850 lines
-with the sandboxed `fetch`), `ScriptExecutionResults.java` (the Kotlin-interop shim) and the pom that
-carries the version pin. It is a **shared module both builder and runtime depend on** (`modules/pom.xml`
+with the sandboxed `fetch`), `ScriptExecutionResults.java` (the Kotlin-interop shim) and the pom that declares the pair
+versionless under the root's management. It is a **shared module both builder and runtime depend on** (`modules/pom.xml`
 builds it before either), so the two siblings run the same script the same way and never meet except
 through the engine. What stayed in the builder is the wiring: `builder/skill/script/SkillScriptEngineConfiguration`
 (the gate that publishes it as a bean), `skill/SkillScriptHost`, `skill/PublishedSkillHost` and
 `cli/SkillRunCommand`. It embeds **GraalJS on a stock JDK** on the POC's terms — two Maven dependencies
 (`org.graalvm.polyglot:polyglot` plus the `js` POM, which pulls js-language, regex and the Truffle runtime),
-no GraalVM, no `node` (`modules/skills/skill-scripts/pom.xml:43-53`). So the guardrail numbers below are
+no GraalVM, no `node` (`modules/skills/skill-scripts/pom.xml:30-40`). So the guardrail numbers below are
 cited from the prod file and the measurements stay cited to the POC. Claim C11 ([[what-the-pocs-prove]])
 extended from "a spec reaches an external CLI" ([[runtime-adapter]]) to "a skill carries its own script and
 has it executed".
@@ -191,22 +191,20 @@ the host, which is what `skill/PublishedSkillHostTest` pins.
 
 ## The GraalJS version is an image constraint, not taste
 
-The pin now lives where the engine lives: `modules/skills/skill-scripts/pom.xml:30` sets
-`graalvm.polyglot.version` to **25.0.2**, the builder's pom (`:35`) and the runtime's pom (`:31`) each
-restate the same value, and the root `pom.xml:41` keeps `graalvm.version` at 25.4.4.1.1. That is not
-drift: at 25.4.4.1.1 the native-image build dies inside `TruffleBaseFeature` with a `NoSuchMethodError`,
-because the distributions this repo builds the shipped artifacts with — `scripts/native.sh` on sdkman
-25-graalce, `.github/workflows/binary.yml` on `GRAAL_VERSION` 25.0.2 — are both on the 25.0.x line,
-whose `OptimizedTruffleRuntime` exposes the `getLoopNodeFactory()` that `SubstrateTruffleRuntime` asks
-for (the reason is on the record at `modules/builder/builder-cli/pom.xml:22-33`, and in the module pom's
-shorter copy). The root property stays put because `poc/` is frozen evidence and POC 26 measured its
-ES2026 claims against the 25.4.4.1.1 pair, so the divergence is scoped to the modules that ship as
-binaries — and now that the runtime consumes the engine, it ships a binary too, so it restates the pin
-consumer-side for the same reason. `modules/studio/pom.xml:31` does the same: the studio runs
-no JavaScript of its own, but the engine arrives there transitively through the builder, and a builder
-property does not travel — the root's `dependencyManagement` would otherwise set 25.4.4.1.1 for those
-coordinates. Restating it lands every image on one Truffle line. Bump it only together with the
-distribution: the pairing, not the number, is what matters.
+The constraint is real, but it now has one owner. The root `pom.xml` manages the
+`org.graalvm.polyglot` pair at `graalvm.version` — **25.6.5.1**, the shipping line every shipped module
+inherits; the skill-scripts module declares the pair versionless as the only module importing the types,
+and the five consumer modules that used to restate a pin dropped their declarations entirely — the
+interpreter arrives through skill-scripts (`modules/skills/skill-scripts/README.md` §Version pin). The
+pins existed because root dependencyManagement overrides transitive versions, and native-image dies
+inside `TruffleBaseFeature` when the classpath's Truffle and the build distribution's SVM Truffle
+feature disagree — every image-shipping module carried its own 25.0.2 override against the root's
+25.4.4.1.1 until the bump wave moved root and all six pins to 25.6.5.1 and voided the divergence's
+premise (`2b5afae3`). `poc/` is the exception by design: `poc/pom.xml` pins 25.4.4.1.1 — the pair POC
+26's ES2026 claims were measured on — in its own `dependencyManagement`, one block covering the whole
+POC reactor. The distributions match the shipping line: `.github/workflows/binary.yml` and
+`scripts/native.sh` both build on 25.6.5.1. Bump the managed pair only together with the distribution:
+the pairing, not the number, is what matters.
 
 ## Measured, and where it falls short
 
@@ -226,7 +224,7 @@ distribution: the pairing, not the number, is what matters.
 - **Hardened, not a security boundary.** GraalJS 25.4's `SandboxPolicy.CONSTRAINED` and above reject
   a builder that sets stdout/stderr — which a script engine must do — so this engine relies on the
   explicit `allow*` lockdowns instead. Untrusted third-party scripts belong in the Docker/Podman
-  engines. (Observed on the POC's 25.4 pair; the product ships 25.0.2 — see the version note above.)
+  engines. (Observed on the POC's 25.4 pair; the product ships 25.6.5.1 — see the version note above.)
 - **Kotlin interop is reflective.** Embabel's result types use `@JvmSynthetic` default-argument
   constructors and a `kotlin.time.Duration` value class, so `ScriptExecutionResults` builds them
   reflectively (`box-impl`, `DurationKt.toDuration`).

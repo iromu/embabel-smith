@@ -22,13 +22,15 @@ import org.springframework.context.annotation.Import;
 public class EmbabelSmithA2aApplication {
 
 	public static void main(String[] args) {
-		// Both keys are set before the context reads its config, so that neither a
+		// These keys are set before the context reads its config, so that neither a
 		// classpath
 		// application.properties nor the build's own reading of the surface can overrule
 		// it.
 		System.setProperty("spring.main.web-application-type", WebApplicationType.SERVLET.name());
 		System.setProperty("embabel-smith.a2a.enabled",
 				System.getenv().getOrDefault("EMBABEL_SMITH_A2A_ENABLED", "true"));
+		System.setProperty("embabel-smith.admin-client.enabled",
+				System.getenv().getOrDefault("EMBABEL_SMITH_ADMIN_CLIENT_ENABLED", "true"));
 		// No argument is read here, and none is needed: the source, tier, trace location,
 		// model endpoint and port all arrive from the environment, which is the contract
 		// the container and every caller of this binary is written against.

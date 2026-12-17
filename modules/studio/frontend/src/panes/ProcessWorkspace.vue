@@ -63,6 +63,7 @@
               v-if="sourceKind === 'path'"
               v-model="pathInput"
               label="Business-process docs (server path)"
+              placeholder="/path/to/docs"
               outlined
               data-test="pw-path"
             />
@@ -73,6 +74,53 @@
               outlined
               data-test="pw-url"
             />
+            <div v-else-if="sourceKind === 'upload'" data-test="pw-upload-zone">
+              <div class="row q-gutter-sm items-center">
+                <q-btn
+                  label="Pick files"
+                  icon="attach_file"
+                  outline
+                  :loading="uploading"
+                  @click="filesRef?.click()"
+                  data-test="pw-upload-files"
+                />
+                <q-btn
+                  label="Pick folder"
+                  icon="folder_open"
+                  outline
+                  :loading="uploading"
+                  @click="folderRef?.click()"
+                  data-test="pw-upload-folder"
+                />
+              </div>
+              <!-- The browser owns the pickers: `webkitdirectory` is what makes a folder pick arrive
+                   with its files' paths, so a nested document keeps its place in the upload. -->
+              <input
+                ref="filesRef"
+                type="file"
+                multiple
+                accept=".md,.markdown,.txt"
+                class="pw-upload-input"
+                data-test="pw-upload-files-input"
+                @change="onDocsPicked"
+              />
+              <input
+                ref="folderRef"
+                type="file"
+                webkitdirectory
+                class="pw-upload-input"
+                data-test="pw-upload-folder-input"
+                @change="onDocsPicked"
+              />
+              <div
+                v-if="rejectedDocs.length > 0"
+                class="text-negative text-caption q-mt-xs"
+                data-test="pw-upload-rejected"
+              >
+                Set aside:
+                <span v-for="r in rejectedDocs" :key="r.name">{{ r.name }} ({{ r.reason }}) </span>
+              </div>
+            </div>
             <q-input
               v-else
               v-model="textInput"
@@ -90,7 +138,7 @@
                 label="Load docs"
                 icon="folder_open"
                 outline
-                :disable="sourceKind === 'text'"
+                :disable="!sourceReady"
                 :loading="loading"
                 @click="doLoad"
                 data-test="pw-load"
@@ -99,7 +147,7 @@
                 label="Extract process"
                 icon="summarize"
                 outline
-                :disable="sourceKind === 'text'"
+                :disable="!sourceReady"
                 :loading="extracting"
                 @click="doExtract"
                 data-test="pw-extract"
@@ -693,17 +741,9 @@
               <div class="kv"><span>generation</span><b>{{ techniqueLabel }}</b></div>
               <div class="kv"><span>model</span><b>{{ selectedModel || 'endpoint default' }}</b></div>
               <div class="note">
-                The endpoint and its roles are configured once for every pane rather than duplicated
-                here.
+                The endpoint, its roles and the storage settings live under the studio's Settings
+                rail button, configured once for every pane.
               </div>
-              <router-link to="/storage" class="pw-rail-link" data-test="pw-rail-storage">
-                <span class="entry__sw entry__sw--link"><i class="material-icons">dns</i></span>
-                <span class="entry__t">
-                  <b>Storage and model settings</b>
-                  <span>endpoint, embedding roles, trace backend</span>
-                </span>
-                <i class="material-icons entry__go">near_me</i>
-              </router-link>
             </div>
 
             <div class="grp">
@@ -992,7 +1032,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { Handle, Position, useVueFlow, VueFlow } from '@vue-flow/core'
 
 import EmptyState from '../components/EmptyState.vue'
@@ -1015,6 +1055,7 @@ import {
   loadStoredPack,
   savePack,
   simulate,
+  uploadDocs,
 } from '../api/client'
 import { isModelNotConfigured } from '../api/types'
 import { useDropLoad } from '../composables/useDropLoad'
@@ -1023,11 +1064,13 @@ import type {
   DiscoveryRecord,
   DiscoverResponse,
   GenerateRequest,
+  RejectedDoc,
   SimulateResponse,
   SkillInfo,
   SourceInfo,
   StoredPackInfo,
 } from '../api/types'
+import { buildDocsUploadForm } from '../workspace/docsUpload'
 import {
   assemblePack,
   layoutFlow,
@@ -1044,24 +1087,27 @@ import {
 import { saveToDisk } from '../composables/usePackFiles'
 import { errorMessage } from '../workspace/errors'
 
-const DEFAULT_DOCS_PATH =
-  '/home/wantez/source/github/TauricResearch/TradingAgents/docs/business'
-
 const sourceKinds = [
   { label: 'Docs path', value: 'path' },
   { label: 'Repo URL', value: 'url' },
+  { label: 'Upload docs', value: 'upload' },
   { label: 'Text', value: 'text' },
 ]
-const sourceKind = ref<'path' | 'url' | 'text'>('path')
+const sourceKind = ref<'path' | 'url' | 'upload' | 'text'>('path')
 const techniqueOptions = [
   { label: 'Single-shot', value: 'single-shot' },
   { label: 'Embabel NL compiler', value: 'embabel' },
 ]
 const technique = ref<'single-shot' | 'embabel'>('single-shot')
 const selectedModel = ref<string>()
-const pathInput = ref(DEFAULT_DOCS_PATH)
+const pathInput = ref('')
 const urlInput = ref('')
 const textInput = ref('')
+const uploading = ref(false)
+const uploadedDocsPath = ref<string | null>(null)
+const rejectedDocs = ref<RejectedDoc[]>([])
+const filesRef = useTemplateRef<HTMLInputElement>('filesRef')
+const folderRef = useTemplateRef<HTMLInputElement>('folderRef')
 const autoGenerate = ref(false)
 const loading = ref(false)
 const discovered = ref<DiscoverResponse | null>(null)
@@ -1139,7 +1185,13 @@ const sourceLocation = computed(() =>
     ? pathInput.value
     : sourceKind.value === 'url'
       ? urlInput.value
-      : textInput.value,
+      : sourceKind.value === 'upload'
+        ? (uploadedDocsPath.value ?? '')
+        : textInput.value,
+)
+/** Whether the selected source can be read yet: an upload waits for its files to arrive. */
+const sourceReady = computed(() =>
+  sourceKind.value === 'text' ? false : sourceKind.value === 'upload' ? !!uploadedDocsPath.value : true,
 )
 const discoveredCount = computed(() => Object.keys(discovered.value?.docs ?? {}).length)
 
@@ -1410,12 +1462,47 @@ const stages = computed(() => {
   }))
 })
 
+/** The docs path the selected source reads from; an upload's is the path its upload returned. */
+function docsPath(): string {
+  return sourceKind.value === 'upload' ? (uploadedDocsPath.value ?? '') : pathInput.value.trim()
+}
+
+/** The browser's pickers hand the files over; the upload turns them into a server-side docs dir. */
+async function onDocsPicked(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const files = Array.from(input.files ?? [])
+  // Clearing the field makes re-picking the same files still fire a change event.
+  input.value = ''
+  if (files.length === 0) return
+  await doDocsUpload(files)
+}
+
+async function doDocsUpload(files: File[]): Promise<void> {
+  uploading.value = true
+  loadError.value = null
+  try {
+    const res = await uploadDocs(buildDocsUploadForm(files))
+    rejectedDocs.value = res.rejected
+    if (res.error || !res.ok || !res.path) {
+      loadError.value = res.error ?? 'The upload brought no documents.'
+      return
+    }
+    uploadedDocsPath.value = res.path
+    // The docs are on the server now: load them, so the badges and the extraction see them.
+    await doLoad()
+  } catch (e) {
+    loadError.value = errorMessage(e)
+  } finally {
+    uploading.value = false
+  }
+}
+
 async function doLoad() {
   loadError.value = null
   discovered.value = null
   loading.value = true
   try {
-    const req = sourceKind.value === 'url' ? { url: urlInput.value.trim() } : { path: pathInput.value.trim() }
+    const req = sourceKind.value === 'url' ? { url: urlInput.value.trim() } : { path: docsPath() }
     const res = await discover(req)
     if (res.error) {
       loadError.value = res.error
@@ -1439,7 +1526,7 @@ async function doExtract() {
   extracting.value = true
   try {
     const req =
-      sourceKind.value === 'url' ? { url: urlInput.value.trim() } : { path: pathInput.value.trim() }
+      sourceKind.value === 'url' ? { url: urlInput.value.trim() } : { path: docsPath() }
     const res = await extract({ ...req, model: selectedModel.value })
     if (res.errorCode === 'MODEL_NOT_CONFIGURED') {
       extractError.value = 'Model not configured: ' + res.error
@@ -1463,11 +1550,11 @@ async function doGenerate() {
     // A previously extracted process is the generation blueprint; otherwise the raw source is.
     const source = extracted.value
       ? { blueprint: extracted.value }
-      : sourceKind.value === 'path'
-        ? { path: pathInput.value.trim() }
-        : sourceKind.value === 'url'
-          ? { url: urlInput.value.trim() }
-          : { blueprint: textInput.value.trim() }
+      : sourceKind.value === 'url'
+        ? { url: urlInput.value.trim() }
+        : sourceKind.value === 'text'
+          ? { blueprint: textInput.value.trim() }
+          : { path: docsPath() }
     const res = await generate({
       ...source,
       technique: technique.value,
@@ -1583,8 +1670,8 @@ async function doDownload(name: string) {
   }
 }
 
-// A browser drop exposes only the file's name — that is what the blueprint path field receives.
-const BLUEPRINT_DOC = /\.(md|markdown|txt|json|ya?ml)$/i
+// The document extensions the upload reads — the same set the backend's loaders read.
+const UPLOAD_DOC = /\.(md|markdown|txt)$/i
 const dropNote = ref<string | null>(null)
 let dropNoteTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -1608,14 +1695,17 @@ function droppedPath(event: DragEvent): string | null {
 
 function onCanvasDrop(at: { x: number; y: number }, event: DragEvent): void {
   void at
-  const path = droppedPath(event)
-  if (!path) return
-  if (BLUEPRINT_DOC.test(path)) {
-    sourceKind.value = 'path'
-    pathInput.value = path
-    noteDrop(`Blueprint docs set to ${path}`)
+  const file = event.dataTransfer?.files?.[0]
+  // A dropped document is uploaded: the browser hands the bytes over, and a dropped file's name
+  // alone would only ever be a lie in a server-path field.
+  if (file && UPLOAD_DOC.test(file.name)) {
+    sourceKind.value = 'upload'
+    noteDrop(`Uploading ${file.name}…`)
+    void doDocsUpload([file])
     return
   }
+  const path = droppedPath(event)
+  if (!path) return
   importPath.value = path
   noteDrop(`Pack directory set to ${path}`)
 }
@@ -1673,6 +1763,11 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* The pickers the browser owns: hidden, clicked by the upload buttons. */
+.pw-upload-input {
+  display: none;
+}
+
 /* The progress strip sits on its own subtle surface between the blueprint and the canvas. */
 .pw-progress {
   padding: 10px 14px;

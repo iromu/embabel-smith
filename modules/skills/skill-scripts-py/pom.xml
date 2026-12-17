@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>skills</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <groupId>org.iromu.embabel.smith.skills</groupId>
+    <artifactId>skill-scripts-py</artifactId>
+    <name>GraalPy skill-script engine</name>
+    <description>
+        The in-JVM GraalPy engine that runs a skill's scripts/*.py inside the host JVM — no
+        Python interpreter and no GraalVM on the host. It is the Python sibling of the GraalJS
+        engine: the same SkillScriptExecutionEngine SPI, the same budgets, and the same hardened
+        polyglot context. Kept as its own module so a consumer that does not offer the graalpy
+        choice never carries GraalPy's jars. GraalPy has no native-image support, so a consumer
+        that does offer it must refuse the choice in a native binary.
+    </description>
+
+    <dependencies>
+        <!-- The SkillScriptExecutionEngine SPI the engine implements, plus the SkillScript,
+             ScriptExecutionResult and ScriptArtifact types its methods speak. -->
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-skills</artifactId>
+        </dependency>
+        <!-- Embedded GraalPy: the interpreter that runs the scripts in this JVM. "python" is a
+             POM that brings python-language, python-resources and the Truffle runtime; it runs
+             interpreter-only on a plain JDK. -->
+        <dependency>
+            <groupId>org.graalvm.polyglot</groupId>
+            <artifactId>polyglot</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.graalvm.polyglot</groupId>
+            <artifactId>python</artifactId>
+            <type>pom</type>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

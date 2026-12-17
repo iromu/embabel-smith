@@ -6,13 +6,13 @@ language: "default"
 source_paths:
   - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/BuilderArchitectureTest.java"
   - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/StudioArchitectureTest.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/AiSpecPromptCaller.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/AiSpecPromptCaller.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 ---
 
 # Production model calls go through `Ai`, never the open endpoint

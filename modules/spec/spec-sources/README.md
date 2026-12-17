@@ -1,21 +1,23 @@
 # spec-sources
 
-Spec sources: `git:` and `folder:` URIs, pack discovery, ref pinning, local cache, and
-content hashing. Read by the runtime and the studio (each resolving packs from a source);
-the builder publishes packs into a source through its own write path.
+Spec sources: `git:` and `file:` URIs (`folder:` is accepted as an alias of `file:`), pack
+discovery, ref pinning, local cache, and content hashing. Read by the runtime and the studio
+(each resolving packs from a source); the builder publishes packs into a source through its
+own write path.
 
 ## URI grammar
 
 ```
-folder:<absolute-or-relative-path>
-git:<local-path-or-remote-url>[@<ref>]
+file:<absolute-or-relative-path>
+git:<local-path-or-remote-url>[#<ref>]
 ```
 
-- `folder:` — the path is a *library* of packs: each immediate subdirectory holding a
-  `manifest.yml` is a pack candidate. Deeper nesting is not scanned.
-- `git:` — a git repository (local path or remote URL). `@<ref>` pins a branch, tag, or commit
-  SHA; without a ref, the repository's default branch is followed. The `@` is split on its last
-  occurrence, so URLs containing `user@host` parse correctly.
+- `file:` — the path is a *library* of packs: each immediate subdirectory holding a
+  `manifest.yml` is a pack candidate. Deeper nesting is not scanned. `folder:` is accepted
+  as an alias of `file:`.
+- `git:` — a git repository (local path or remote URL). `#<ref>` pins a branch, tag, or commit
+  SHA — the standard URI fragment — so a URL's own `user@host` userinfo needs no special-casing;
+  without a fragment, the repository's default branch is followed.
 
 Unknown schemes, empty URIs, and empty paths/refs are rejected with an error naming the
 offending URI.
@@ -23,7 +25,7 @@ offending URI.
 ## Usage
 
 ```java
-SpecSource source = SpecSource.parse("git:https://example.com/org/skills.git@v1.2");
+SpecSource source = SpecSource.parse("git:https://example.com/org/skills.git#v1.2");
 ResolvedSpecSource resolved = source.resolve();
 
 resolved.origin();   // Origin(uri, root)
@@ -77,10 +79,10 @@ together.
 
 ## Tests
 
-`mvn -pl modules/spec/spec-sources test` — 42 tests, fully offline (no network, no model):
+`mvn -pl modules/spec/spec-sources test` — 49 tests, fully offline (no network, no model):
 
-- **URI parser** — well-formed `folder:`/`git:` URIs, default ref, last-`@` split, malformed
-  scheme, empty URI/path/ref.
+- **URI parser** — well-formed `file:`/`folder:`/`git:` URIs, default ref, fragment ref with
+  userinfo, malformed scheme, empty URI/path/ref.
 - **Folder source** — one-level discovery, invalid-pack exclusion with a warning naming the
   directory and the validation issue, empty-folder warning, missing-root error.
 - **Git source** — against a local bare repository: clone on first use, fetch on re-resolution

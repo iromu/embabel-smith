@@ -121,7 +121,7 @@ finished still states what it stood on. The line carries:
   failure; a run under all three gains nothing.
 - Of the two tool-loop bounds, `embabel.agent.platform.toolloop.tool-not-found.max-retries` is the one that
   reaches the loop, becoming the retry count of the `AutoCorrectionPolicy` the `ToolLoopConfiguration` bean
-  consults. The bean's own `max-iterations` is bound and read by nothing on 1.5.4's classpath; the ceiling a
+  consults. The bean's own `max-iterations` is bound and read by nothing on 1.5.5's classpath; the ceiling a
   step dies on is `LlmInteraction`'s `maxToolIterations`, whose Kotlin default is 20. A run the ceiling stops
   arrives as its effect, not as a named bound.
 
@@ -183,7 +183,7 @@ A step's `references:` entry names something its definition carries — a skill 
   so a `Skills` reference exists only where this module constructs one. Surface and authoring rules:
   [`skill-scripts.md`](../concepts/skill-scripts.md).
 - **Marking, not filtering, decides which step gets the script-bearing surface.** `SkillFilter.WITHOUT_SCRIPTS`
-  filters nothing on 1.5.4 — `Skills.tools()` never calls `SkillFilter.accept`, it walks every loaded skill and
+  filters nothing on 1.5.5 — `Skills.tools()` never calls `SkillFilter.accept`, it walks every loaded skill and
   asks each for its script tools, which is also why scripts of a skill nobody activated are in the list. What
   narrows a step is which container the name it declared resolves to, and the pack says that on its own
   `references.yml`: an entry marked `scripts: true` is built with the engine and hands its scripts out as calls;
@@ -287,7 +287,11 @@ runtime hands no part of the table to a dependent, though: the runtime declares 
 `studio` — which depends on the runtime — serves none of these paths. The `process-*-enabled`
 switches, all three on unless the surface's host turns one off, are the only lever.
 
-- The source, the tier and the trace location are the boot's environment (`EMBABEL_SMITH_AGENT_SOURCE`,
+The two web-served runtimes also install `admin-client`: `GET /api/admin/runs` lists the host's
+in-flight and recent runs, including the runs the platform never made into processes. The contract —
+the ledger, the opt-in, the push direction — lives in [`admin.md`](admin.md).
+
+- The source, the tier and the trace location are the boot's environment (`EMBABEL_SMITH_SOURCE`,
   `EMBABEL_SMITH_TRUST_TIER`, `EMBABEL_SMITH_TRACE_DIR`); the goal and the planner are per request, in the `message/send`
   `metadata` under `goal` and `planner`.
 - **A run in progress survives a stop.** `message/send` blocks until the run ends, so an accepted request is
@@ -311,7 +315,7 @@ studio boot opens nothing. The surface is
 - **It is a local development surface on an explicit non-default port (18090) with no authentication and no
   TLS**, so anyone who can reach the port can start a real run and pay for its model calls. Both halves are
   rulings, not gaps: the posture is a development posture widened to a port anyone on the network can open.
-- It speaks **A2A protocol 0.3**, which is what `embabel-agent-starter-a2a:1.5.4` implements; a client
+- It speaks **A2A protocol 0.3**, which is what `embabel-agent-starter-a2a:1.5.5` implements; a client
   expecting the current 1.0 specification will not find it.
 - `embabel-agent-starter-a2a` is declared by the `runtime-a2a` module alone: `make run-a2a` boots that module and needs no
   flag, because its `main` sets `embabel-smith.a2a.enabled` itself — on, unless
@@ -335,9 +339,9 @@ studio boot opens nothing. The surface is
 | --- | --- | --- |
 | `EMBABEL_SMITH_A2A_ENABLED` | `embabel-smith.a2a.enabled` | the opt-in. Unset or `false`: no beans, no endpoint, no port. `true`: the surface, plus the servlet mode and the `18090` default it needs. The surface's launcher defaults it to `true` |
 | `SERVER_PORT` | `server.port` | port to serve (default 18090) |
-| `EMBABEL_SMITH_A2A_SOURCE` | `embabel-smith.a2a.source` | spec source every run executes against, and the only thing the card's skills come from — unset, the card answers 500. The `runtime-a2a` module's boot takes the same value from `EMBABEL_SMITH_AGENT_SOURCE`, which its own `application.yml` binds |
-| `EMBABEL_SMITH_A2A_TRUST_TIER` | `embabel-smith.a2a.trust-tier` | `STANDARD` (default) or `HIGH`; the `runtime-a2a` module's boot takes it from `EMBABEL_SMITH_TRUST_TIER` |
-| `EMBABEL_SMITH_A2A_TRACE_DIR` | `embabel-smith.a2a.trace-dir` | trace directory (default `~/.embabel-smith/traces`) for a host that has no store of its own; the `runtime-a2a` module's boot reads its own `embabel-smith.trace-dir` (`EMBABEL_SMITH_TRACE_DIR`) and the surface's key then decides nothing for that process |
+| `EMBABEL_SMITH_SOURCE` | `embabel-smith.source` | spec source every run executes against, and the only thing the card's skills come from — unset, the card answers 500. A product-level key every surface reads; the `runtime-a2a` module's boot binds a `folder:./agent-specs` default for it |
+| `EMBABEL_SMITH_TRUST_TIER` | `embabel-smith.trust-tier` | `STANDARD` or `HIGH`, default `HIGH`; a product-level key, so the same host value reaches every surface the boot carries |
+| `EMBABEL_SMITH_TRACE_DIR` | `embabel-smith.trace-dir` | trace directory (default `~/.embabel-smith/traces`) for a host that has no store of its own; the product-level key the runtime's `ServedRunConfiguration` already reads |
 
 **Five operations, never six:** `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`, plus the card
 document. Listing tasks is not among them, and a client that asks gets HTTP 500 with
@@ -352,8 +356,8 @@ trace file directly, which is what both operations are built on.
   without a second registry. A success is a `COMPLETED` task carrying the goal output as an artifact; a failure
   is a `FAILED` task carrying the run's error in its status message, because a missing goal, a trust-tier block
   and an unresolvable source are runs the service already reports, not HTTP errors.
-- **The tier is configured once for the endpoint** (`embabel-smith.a2a.trust-tier`, default `STANDARD`) because the
-  protocol request carries no caller identity to select one from; `embabel-smith.a2a.source` configures the spec source
+- **The tier is configured once for the endpoint** (`embabel-smith.trust-tier`, default `HIGH` on this surface) because the
+  protocol request carries no caller identity to select one from; `embabel-smith.source` configures the spec source
   the same way. The goal and the planner *are* per-request. The card's skill list is filtered by the same
   per-pack tool-group check the run gate makes, so the two cannot disagree about which packs are the problem.
 - **The card's skills come from that configured source**, one per exported goal, read once on the first card
@@ -389,7 +393,8 @@ The runtime stays surfaceless: it owns no browser-facing endpoint of its own. Th
 serves one page and four endpoints — `GET /api/run`, `POST /api/action`, `GET /api/goals` and
 `GET /api/status` — from a single origin, so the page and its requests are same-origin and need no
 cross-origin configuration and no second service; the module's own code registers exactly those
-endpoints, pinned by `ServesNothingBeyondTheSurfaceIT`. `GET /api/goals` offers only the goals this deployment would accept:
+endpoints plus the `admin-client` run listing the host enables, pinned by
+`ServesNothingBeyondTheSurfaceIT`. `GET /api/goals` offers only the goals this deployment would accept:
 each pack passes the same lifecycle and tier checks a run applies, so the surface never offers a goal its
 own run would refuse.
 
@@ -398,7 +403,7 @@ own run would refuse.
 - It carries **no authentication and no TLS**, so anyone who can reach the port can start a real run and pay
   for its model calls — the same development posture as the A2A surface. Exposure stays a deployment
   decision; the module does not widen it on its own.
-- The source and the tier are the boot's environment (`EMBABEL_SMITH_A2UI_SOURCE`, `EMBABEL_SMITH_A2UI_TRUST_TIER`, default
+- The source and the tier are the boot's environment (`EMBABEL_SMITH_SOURCE`, `EMBABEL_SMITH_TRUST_TIER`, default
   `HIGH`); the goal and the input are per request, on the run endpoint's query. The surface's traces land
   under the module's `target/`, not the shared `~/.embabel-smith` default — a surface run is evidence for this
   module, not a record of the machine's runs.
@@ -407,12 +412,12 @@ own run would refuse.
   run rendered twice presents byte-identical messages.
 - One surface renders a run of **any** installed pack: no pack contributes interface code of its own, and a
   pack that joins the source renders with no change to the surface. A rendering is built from the approved
-  component set alone — the official `@a2ui/lit` and `@a2ui/web_core` renderers at 0.17.0, unmodified — so
-  an unmodified generic renderer presents the run; content the set cannot express is presented with an
-  approved component rather than by naming one outside it. A run that produced nothing renders as a refusal
-  carrying its reason — a tier or lifecycle block states it was blocked and why, a mid-run failure shows
-  which steps ran, which one failed and the failure reason, a run that found no goal states that outcome —
-  never as an empty or successful result.
+  component set alone — the v1.0 basic catalog's eighteen components plus `Code` and `Chart`, which the
+  response widgets need — so the emitter never names a component the surface's catalog does not render;
+  content the set cannot express is presented with an approved component rather than by naming one outside
+  it. A run that produced nothing renders as a refusal carrying its reason — a tier or lifecycle block
+  states it was blocked and why, a mid-run failure shows which steps ran, which one failed and the
+  failure reason, a run that found no goal states that outcome — never as an empty or successful result.
 
 The declaration the surface renders and the flows it owns: [`presentation-declaration.md`](../concepts/presentation-declaration.md).
 
@@ -440,6 +445,15 @@ launch command live in the module's own
   the output or the error, the ingest's notes, success or failure, and whether a trace was recorded.
   Nothing shows step-by-step content the engine has not produced, and a run in flight holds the
   screen: there is no cancellation seam.
+- **The result rides the pack's declared response.** When the pack's presentation declares a `response`
+  mapping, the run screen reads the result through it instead of drawing the raw output: each declared
+  field draws as its widget, in the declared order — `text` as a labelled line, `code` as a text area,
+  `graph` as a chart whose kind the rows infer and whose axes the data scales. The readings diverge
+  from the browser surface's only where the terminal has no widget for the browser's: a pie degrades
+  to bars, rows carrying no numeric column degrade to their text form, and a collapsible `code` field
+  draws as one summary line until `Space` expands the selected one. The fields scroll as whole units
+  with the offset living in the session, a new run starts every field closed and at the top, and a run
+  whose output the mapping does not name falls back to the raw text (`tui/ResponseRenderer`).
 - **The session keeps its history.** The session's runs are retained in memory and can be moved back
   through; the history ends with the process.
 - **Runs trace to the shared store.** `tui/TuiRunConfiguration` produces the run service with no
@@ -458,6 +472,12 @@ launch command live in the module's own
   root POM's `tamboui-bom` import. A bump is a deliberate act that re-verifies the pin and the
   surface; the module stays thin, its engine-facing logic separate from Tamboui rendering, so a
   Tamboui break is contained to one droppable module and a revert is dropping it from the reactor.
+
+The run screen through a pack's declared response, rendered headlessly from the fixture the render
+tests pin — the `text` fields as labelled lines, the collapsible `code` field closed to its summary
+line, the `graph` field as the bars the rows infer:
+
+![The terminal surface's run screen through the auto-ontology pack's declared response](../assets/runtime-tui-response.png)
 
 ## Model endpoint
 
@@ -487,7 +507,7 @@ value. The model-touching cases are endpoint-gated.
   listener settles the channel's liveness. The retry line needs no such help: a run against an endpoint that
   fails produces it, and that the platform's LLM-operations attempt counter publishes `LlmRetryEvent` is read
   from the platform's types rather than observed in this repo.
-- Blacklist semantics — read off Embabel **1.5.4 bytecode** with `javap`, not observed in this repo:
+- Blacklist semantics — read off Embabel **1.5.5 bytecode** with `javap`, not observed in this repo:
   `getReplanBlacklist()` is `protected final` on `com.embabel.agent.core.support.SimpleAgentProcess` and names
   nothing on the public `AgentProcess` interface, so no test here can read what a process has blacklisted. The
   bytecode shows a `private final Set<String> replanBlacklist`; `handleReplanRequest(Action,
@@ -526,7 +546,7 @@ value. The model-touching cases are endpoint-gated.
   [`spec-format.md`](../reference/spec-format.md) §Evidence. No test is named in the source for the container naming
   (`<agent>-skills`, `shared-skills`) itself.
 - **Live-only run receipts, measured by hand 2026-11-28 against the executable jar and the run command this
-  module has since retired** (same five arguments now go to a boot whose `EMBABEL_SMITH_AGENT_SOURCE` and
+  module has since retired** (same five arguments now go to a boot whose `EMBABEL_SMITH_SOURCE` and
   `EMBABEL_SMITH_TRUST_TIER` name them, or to `AgentSpecRunService.run(source, goal, input, planner, tier)`):
   `codebaseMapped` in PT3M11 with `readFile` called 42 times and no property set, boot line
   `ours by default [file] … decided by {file=no switch set (documented default)}`; `codeChangeApplied` in
@@ -599,6 +619,8 @@ value. The model-touching cases are endpoint-gated.
   `SurfaceOffersOnlyWhatARunWouldAcceptTest`, `SurfaceIsServedSameOriginIT` and
   `ServesNothingBeyondTheSurfaceIT` in `modules/runtime/runtime-a2ui`.
 - The terminal surface's contracts — the source-wide tier gate in the listing, the retired-pack
-  exclusion, the input gate, the liveness-until-completion presentation, the session history, the async
-  run and its trace record — pinned by `TuiGoalListingTest`, `TuiSessionTest`, `TuiRunExecutorTest`,
-  `TuiRenderTest` and `TuiBootsWithoutAWebLayerIT` in `modules/runtime/runtime-tui`.
+  exclusion, the input gate, the liveness-until-completion presentation, the declared-response
+  rendering with its collapsible fields and session-held scroll, the session history, the async run
+  and its trace record — pinned by `TuiGoalListingTest`, `TuiSessionTest`, `TuiRunExecutorTest`,
+  `TuiRenderTest` (the response screen against the `golden/run-response.txt` fixture) and
+  `TuiBootsWithoutAWebLayerIT` in `modules/runtime/runtime-tui`.

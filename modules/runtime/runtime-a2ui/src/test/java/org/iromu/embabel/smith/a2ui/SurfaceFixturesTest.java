@@ -7,12 +7,15 @@ package org.iromu.embabel.smith.a2ui;
 
 import java.nio.file.Files;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import org.iromu.embabel.smith.specformat.model.Presentation;
+import org.iromu.embabel.smith.specformat.model.ResponseWidget;
 import org.iromu.embabel.smith.trace.TraceRecord;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +39,40 @@ class SurfaceFixturesTest {
 				emitter.emit(success("run-form"), new Presentation("form", Map.of("topic", "TopicBrief")), null));
 		var timeline = Fixtures.write("emitted-timeline",
 				emitter.emit(success("run-timeline"), new Presentation("timeline", Map.of()), null));
-		assertThat(List.of(fallback, detail, list, compare, form, timeline)).allMatch(Files::exists);
+		var response = Fixtures.write("emitted-response", emitter.emit(success("run-response"),
+				new Presentation("detail", Map.of(), ontologyResponse()), ontologyOutput()));
+		assertThat(List.of(fallback, detail, list, compare, form, timeline, response)).allMatch(Files::exists);
+	}
+
+	// The auto-ontology answer shape and the pack's own response mapping, so the headless
+	// test
+	// renders the same surface the runtime emits for a structured goal output.
+	private static JsonNode ontologyOutput() {
+		var rows = MAPPER.createArrayNode();
+		rows.addObject().put("ts", "2026-03-12 22:00:00").put("pnl", 1250.5);
+		rows.addObject().put("ts", "2026-03-12 21:00:00").put("pnl", 1180.25);
+		rows.addObject().put("ts", "2026-03-12 20:00:00").put("pnl", 990.0);
+		var output = MAPPER.createObjectNode();
+		output.put("question", "what was the last pnl");
+		output.put("answer", "The most recent profit-and-loss snapshot is from 2026-03-12 22:00.");
+		output.put("sql", "SELECT ts, pnl FROM main.pnl ORDER BY ts DESC LIMIT 3");
+		output.set("rows", rows);
+		output.put("row_count", 3);
+		output.put("truncated", false);
+		output.put("reasoning", "Queried main.pnl for the latest snapshots.");
+		return output;
+	}
+
+	private static Map<String, ResponseWidget> ontologyResponse() {
+		var response = new LinkedHashMap<String, ResponseWidget>();
+		response.put("question", new ResponseWidget("text", null, null));
+		response.put("answer", new ResponseWidget("text", null, null));
+		response.put("sql", new ResponseWidget("code", null, true));
+		response.put("rows", new ResponseWidget("graph", "auto", null));
+		response.put("row_count", new ResponseWidget("text", null, null));
+		response.put("truncated", new ResponseWidget("text", null, null));
+		response.put("reasoning", new ResponseWidget("text", null, null));
+		return response;
 	}
 
 	private static TraceRecord success(String runId) {

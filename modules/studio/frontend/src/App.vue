@@ -59,7 +59,7 @@
         <button
           class="seg__b"
           role="tab"
-          :data-on="state.view === 'canvas' ? '1' : '0'"
+          :data-on="state.view === 'canvas' ? '1' : ''"
           :aria-selected="state.view === 'canvas'"
           @click="showView('canvas')"
         >
@@ -68,7 +68,7 @@
         <button
           class="seg__b"
           role="tab"
-          :data-on="state.view === 'app' ? '1' : '0'"
+          :data-on="state.view === 'app' ? '1' : ''"
           :aria-selected="state.view === 'app'"
           @click="showView('app')"
         >
@@ -99,6 +99,9 @@
     </header>
 
     <div class="stage">
+      <!-- The first screen: directions and doors, not a canvas holding a pack nobody asked for. -->
+      <start-splash v-if="state.view === 'start'" @opened="report" />
+
       <flow-canvas ref="canvas" v-show="state.view === 'canvas'" @run="start" />
 
       <transition name="fade">
@@ -161,6 +164,55 @@
 
             <template v-else-if="state.rail === 'settings'">
               <div class="grp">
+                <div class="grp__h">Model layer</div>
+                <q-select v-model="state.modelRole" :options="MODEL_ROLES" label="role in use" dense filled dark emit-value map-options />
+                <div class="kv" style="margin-top: 8px"><span>endpoint</span><b>{{ state.endpoint }}</b></div>
+                <div class="kv"><span>planner</span><b>{{ state.planner }}</b></div>
+                <div class="kv"><span>cost budget</span><b>{{ state.budget.toFixed(2) }}</b></div>
+              </div>
+
+              <div class="grp">
+                <div class="grp__h">Storage</div>
+                <q-input
+                  v-model="dbUrl"
+                  dense
+                  filled
+                  dark
+                  label="Pack database endpoint"
+                  placeholder="jdbc:postgresql://localhost:5433/embabel_smith"
+                  data-test="storage-url"
+                />
+                <div style="display: flex; gap: 8px; margin-top: 8px">
+                  <q-input v-model="dbUser" dense filled dark label="User" style="flex: 1" data-test="storage-user" />
+                  <q-input v-model="dbPassword" dense filled dark label="Password" type="password" style="flex: 1" data-test="storage-password" />
+                </div>
+                <q-select
+                  v-model="traceType"
+                  :options="TRACE_BACKENDS"
+                  label="Trace backend"
+                  dense
+                  filled
+                  dark
+                  emit-value
+                  map-options
+                  data-test="storage-trace-type"
+                  style="margin-top: 8px"
+                />
+                <template v-if="traceType === 'postgres-separate'">
+                  <q-input v-model="traceUrl" dense filled dark label="Trace database endpoint" style="margin-top: 8px" data-test="storage-trace-url" />
+                  <div style="display: flex; gap: 8px; margin-top: 8px">
+                    <q-input v-model="traceUser" dense filled dark label="User" style="flex: 1" data-test="storage-trace-user" />
+                    <q-input v-model="tracePassword" dense filled dark label="Password" type="password" style="flex: 1" data-test="storage-trace-password" />
+                  </div>
+                </template>
+                <div class="note" style="margin-top: 8px">A blank password means unchanged — saving never wipes the stored one.</div>
+                <button class="cbtn" style="margin-top: 8px" :disabled="savingStorage" data-test="storage-save" @click="saveStorage">
+                  <i class="material-icons">save</i>{{ savingStorage ? 'Saving…' : 'Save storage' }}
+                </button>
+                <div v-if="storageError" class="text-negative text-caption" style="margin-top: 8px" data-test="storage-error">{{ storageError }}</div>
+              </div>
+
+              <div class="grp">
                 <div class="grp__h">Price per step (USD)</div>
                 <div v-for="m in priceModels" :key="m" class="kv">
                   <span>{{ m }}<span v-if="m === platformModel" style="color: var(--p-ink-4)"> · default</span></span>
@@ -192,13 +244,6 @@
             </template>
 
             <template v-else>
-              <div class="grp">
-                <div class="grp__h">Model layer</div>
-                <q-select v-model="state.modelRole" :options="MODEL_ROLES" label="role in use" dense filled dark emit-value map-options />
-                <div class="kv" style="margin-top: 8px"><span>endpoint</span><b>{{ state.endpoint }}</b></div>
-                <div class="kv"><span>planner</span><b>{{ state.planner }}</b></div>
-                <div class="kv"><span>cost budget</span><b>{{ state.budget.toFixed(2) }}</b></div>
-              </div>
               <div class="grp">
                 <div class="grp__h">Trust tier</div>
                 <div
@@ -254,9 +299,16 @@
         </button>
         <span class="rail__sep"></span>
         <div class="rail__foot">
+          <button
+            class="rail__b"
+            aria-label="Build — author an agent spec or a skill"
+            :data-on="route.name === 'author' ? '1' : '0'"
+            @click="router.push('/author')"
+          ><i class="material-icons">build</i><q-tooltip>Build — author an agent spec or a skill</q-tooltip></button>
           <button class="rail__b" aria-label="Simplified view" @click="showView('app')"><i class="material-icons">auto_awesome</i><q-tooltip>Simplified view</q-tooltip></button>
-          <!-- The fourth rail panel: what a step costs per model. Same panel mechanism as the
-               three above, so the entry is a normal rail button — enabled, and in the tab order. -->
+          <!-- The fourth rail panel: the studio's settings — model layer, storage, prices. Same
+               panel mechanism as the three above, so the entry is a normal rail button — enabled,
+               and in the tab order. -->
           <button
             class="rail__b"
             aria-label="Settings"
@@ -282,7 +334,7 @@
       <span class="fright">
         <span class="fmono">{{ state.trustTier }} tier</span>
         <span class="fmono">{{ nodes.length }} nodes · {{ edges.length }} links</span>
-        <span class="fhere">{{ state.view === 'canvas' ? 'Canvas' : 'Simplified' }}</span>
+        <span class="fhere">{{ state.view === 'canvas' ? 'Canvas' : state.view === 'app' ? 'Simplified' : 'Get started' }}</span>
       </span>
     </footer>
   </div>
@@ -291,15 +343,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useQuasar } from 'quasar'
+import { useRoute, useRouter } from 'vue-router'
+import { getStorageSettings, saveStorageSettings } from './api/client'
 import FileToolbar from './components/FileToolbar.vue'
 import FlowCanvas from './components/FlowCanvas.vue'
 import PaneSurface from './components/PaneSurface.vue'
 import RunQueuePopover from './components/RunQueuePopover.vue'
 import ShortcutsMenu from './components/ShortcutsMenu.vue'
+import StartSplash from './components/StartSplash.vue'
 import SimplifiedPanel from './components/SimplifiedPanel.vue'
 import { goals, liveError, loadCatalog, loadPrices, loadSkills, loadStatus, packNames, platformModel, prices, runGoal, savePrices, simulatePack, skills, sourceUri } from './composables/useStudioData'
 import { useModelCatalog } from './composables/useModelCatalog'
-import { openStoredPack } from './composables/usePackFiles'
+import { openStoredPack, type Report } from './composables/usePackFiles'
 import { loadedPack } from './workspace/graph'
 import { isTypingTarget } from './workspace/keys'
 import { moneyText, runMeta } from './workspace/format'
@@ -323,11 +378,13 @@ import type { Kind, QueueItem, Run } from './workspace/model'
 const RAIL: Array<['pack' | 'runs' | 'model', string, string]> = [
   ['pack', 'account_tree', 'This pack'],
   ['runs', 'history', 'Run history'],
-  ['model', 'memory', 'Model and trust'],
+  ['model', 'memory', 'Trust and skills'],
 ]
-const PANEL_TITLE = { pack: 'Loaded pack', runs: 'Run history', model: 'Model layer', settings: 'Settings' } as const
+const PANEL_TITLE = { pack: 'Loaded pack', runs: 'Run history', model: 'Trust & skills', settings: 'Settings' } as const
 
 const $q = useQuasar()
+const route = useRoute()
+const router = useRouter()
 const search = ref('')
 const queueOpen = ref(false)
 const canvasRef = useTemplateRef<{ focus: (id: string) => void }>('canvas')
@@ -384,6 +441,70 @@ async function savePriceRows(): Promise<void> {
   }
 }
 
+// ---- Settings rail: storage (pack database + trace backend) ----------------
+const TRACE_BACKENDS = [
+  { label: 'JSONL file (default)', value: 'jsonl' },
+  { label: 'Postgres — same as packs', value: 'postgres-same' },
+  { label: 'Postgres — separate database', value: 'postgres-separate' },
+]
+
+const dbUrl = ref('')
+const dbUser = ref('')
+const dbPassword = ref('')
+const traceType = ref('jsonl')
+const traceUrl = ref('')
+const traceUser = ref('')
+const tracePassword = ref('')
+const savingStorage = ref(false)
+const storageError = ref<string | null>(null)
+
+async function loadStorage(): Promise<void> {
+  try {
+    const s = await getStorageSettings()
+    dbUrl.value = s.packDb.url ?? ''
+    dbUser.value = s.packDb.user ?? ''
+    // The password is never echoed back: a blank box means "unchanged", so a save without
+    // retyping it keeps the stored one instead of wiping it.
+    dbPassword.value = ''
+    traceType.value = s.trace.type || 'jsonl'
+    traceUrl.value = s.trace.url ?? ''
+    traceUser.value = s.trace.user ?? ''
+    tracePassword.value = ''
+    storageError.value = null
+  } catch {
+    // Settings not readable; the form stays empty.
+  }
+}
+
+async function saveStorage(): Promise<void> {
+  if (dbUrl.value.trim() === '') {
+    storageError.value = 'A JDBC endpoint is required.'
+    return
+  }
+  savingStorage.value = true
+  storageError.value = null
+  try {
+    const res = await saveStorageSettings({
+      url: dbUrl.value.trim(),
+      user: dbUser.value.trim(),
+      password: dbPassword.value,
+      traceType: traceType.value,
+      traceUrl: traceType.value === 'postgres-separate' ? traceUrl.value.trim() : undefined,
+      traceUser: traceType.value === 'postgres-separate' ? traceUser.value.trim() : undefined,
+      tracePassword: traceType.value === 'postgres-separate' ? tracePassword.value : undefined,
+    })
+    if (!res.ok) {
+      storageError.value = res.error ?? 'The studio kept its previous settings.'
+      return
+    }
+    $q.notify({ type: 'positive', message: 'Storage saved', timeout: 3000 })
+  } catch (e) {
+    storageError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    savingStorage.value = false
+  }
+}
+
 interface Entry {
   id: string
   kind: Kind
@@ -428,16 +549,22 @@ function descOf(agent: string): string {
   return findNode(`agent:${agent}`)?.data.desc ?? ''
 }
 
+/** The shell's voice for a file report — what the toolbar says out loud, the selector and boot say too. */
+function report(r: Report): void {
+  $q.notify({ type: r.tone, message: r.message, caption: r.caption, timeout: 6000 })
+}
+
+/** The header's pack picker asks for a pack to work on, so the press lands on the canvas holding it. */
 function selectPack(pack: string): void {
   state.pack = pack
-  void openStoredPack(pack)
+  state.view = 'canvas'
+  void openStoredPack(pack).then(report)
 }
 
 onMounted(async () => {
   // Prices load with the rest of the boot data: the run list arrives from loadRuns and prices itself
   // against this map, so a run rendered before the settings panel was ever opened still shows a cost.
   await Promise.all([loadStatus(), loadSkills(), loadCatalog(), loadPrices()])
-  void openStoredPack(packNames.value[0] ?? state.pack)
 })
 
 function showView(view: 'canvas' | 'app'): void {
@@ -449,9 +576,12 @@ function pickRail(rail: 'pack' | 'runs' | 'model' | 'settings'): void {
   else {
     state.rail = rail
     state.panelOpen = true
-    // Prices are also read on boot, so a run priced before the panel was ever opened is not missing
-    // its cost; opening the panel re-reads them in case another tab changed them.
-    if (rail === 'settings') void loadPrices()
+    // Opening the panel re-reads what it shows — prices in case another tab changed them, storage
+    // so the form holds what the backend holds rather than a stale draft.
+    if (rail === 'settings') {
+      void loadPrices()
+      void loadStorage()
+    }
   }
 }
 

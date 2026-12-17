@@ -9,6 +9,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import App from '../App.vue'
 import * as api from '../api/client'
+import { openStoredPack } from '../composables/usePackFiles'
 import { state } from '../composables/useWorkspace'
 import type { ComposePack } from '../compose/model'
 
@@ -79,7 +80,10 @@ async function mountShell() {
   const wrapper = mount(App, { global: { plugins: [router, [Quasar, { plugins: { Notify } }]] } })
   mounted.push(wrapper)
   await flushPromises()
+  // The shell boots onto the start screen and opens nothing by itself; a run goes through a loaded
+  // pack, so the shell holds one the way the UI would put it there.
   state.view = 'canvas'
+  await openStoredPack('pipeline')
   await flushPromises()
   return wrapper
 }

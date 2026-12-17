@@ -13,12 +13,13 @@
     <packaging>pom</packaging>
     <name>Skill machinery family</name>
     <description>
-        The skill machinery the builder and the runtime share: the in-JVM GraalJS engine that
-        runs skill scripts, and the static Tier 1 evaluator the builder gates on.
+        The skill machinery the builder and the runtime share: the in-JVM GraalJS and GraalPy
+        engines that run skill scripts, and the static Tier 1 evaluator the builder gates on.
     </description>
 
     <modules>
-        <module>skill-scripts</module>
+        <module>skill-scripts-js</module>
+        <module>skill-scripts-py</module>
         <module>skill-evaluator</module>
     </modules>
 

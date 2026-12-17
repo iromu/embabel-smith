@@ -1,0 +1,20 @@
+{
+  "error": null,
+  "scorer": "lexical",
+  "results": [
+    {
+      "name": "compose-explain",
+      "description": "Explains how the compose surface assembles a pack",
+      "score": 0.72,
+      "outputType": "ChangeSet",
+      "lifecycleState": "PUBLISHED"
+    },
+    {
+      "name": "coding",
+      "description": "Makes the asked-for change in the working directory",
+      "score": 0.31,
+      "outputType": "ChangeSet",
+      "lifecycleState": "CANDIDATE"
+    }
+  ]
+}

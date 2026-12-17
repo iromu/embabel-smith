@@ -8,6 +8,7 @@ package org.iromu.embabel.smith.studio.retrieve;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.iromu.embabel.smith.studio.rest.RestTestFixtures;
 import org.iromu.embabel.smith.studio.source.SourceService;
 
@@ -16,6 +17,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleState;
 import org.iromu.embabel.smith.builder.lifecycle.SpecContentHash;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.specformat.io.Yaml;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.junit.jupiter.api.Test;
@@ -135,7 +137,9 @@ class RetrieveControllerTest {
 	 * with.
 	 */
 	private static MockMvc mvc(Path sourceRoot) {
-		return MockMvcBuilders.standaloneSetup(new RetrieveController(new SourceService("folder:" + sourceRoot, "")))
+		return MockMvcBuilders
+			.standaloneSetup(new RetrieveController(new SourceService(
+					new EmbabelSmithProperties(List.of("folder:" + sourceRoot), null, null, null), "")))
 			.build();
 	}
 

@@ -4,93 +4,101 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/BuildOptions.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/BuildResult.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/AgentSpecGenerator.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/AgentSpecGenerators.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/BuildTarget.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/GenerationTechnique.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/AiSpecPromptCaller.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/BuildOptions.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/BuildResult.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/AgentSpecGenerator.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/AgentSpecGenerators.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/BuildTarget.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/GenerationTechnique.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/AiSpecPromptCaller.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/BuildFlow.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/BuildFlow.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/EmbabelSmithBuilderCommand.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/BlueprintCommand.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/blueprint/ProcessExtractor.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/blueprint/ProcessExtractor.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/EmbabelSmithBuilderApplication.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/eval/RefinementLoop.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/eval/RefinementLoop.java"
   - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/BuilderArchitectureTest.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/tools/ValidationToolGroup.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/eval/BuilderPackTools.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/eval/PackDrivenAgentSpecGenerator.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/BuilderPackPaths.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/improve/BuilderPackSurface.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/tools/ValidationToolGroup.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/eval/BuilderPackTools.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/eval/PackDrivenAgentSpecGenerator.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/BuilderPackPaths.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/improve/BuilderPackSurface.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/io/SpecFolders.java"
-  - "modules/builder/builder-cli/src/main/resources/specs/builder-spec-one-shot/steps/draftAgentSpec.yml"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/eval/AgenticAgentSpecGenerator.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/tools/ToolSurface.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/tools/ToolGroups.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/tools/BlueprintToolGroup.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/tools/PackLibraryToolGroup.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/tools/SecurityScanToolGroup.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/tools/TraceToolGroup.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/tools/AgentsPackValidationToolGroup.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/tools/AgentsPackValidationTool.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/tools/ToolArguments.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/tools/ToolOutput.java"
+  - "modules/builder/builder-common/src/main/resources/specs/builder-spec-one-shot/steps/draftAgentSpec.yml"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/eval/AgenticAgentSpecGenerator.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/tools/ToolSurface.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/tools/ToolGroups.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/tools/BlueprintToolGroup.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/tools/PackLibraryToolGroup.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/tools/SecurityScanToolGroup.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/tools/TraceToolGroup.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/tools/AgentsPackValidationToolGroup.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/tools/AgentsPackValidationTool.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/tools/ToolArguments.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/tools/ToolOutput.java"
   - "docs/evidence/backlog.md"
   - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/tools/ExposedToolGroupsIT.java"
-  - "modules/builder/builder-cli/src/main/resources/specs/builder-agentic-blueprint/steps/draftAgentSpecFromBlueprint.yml"
-  - "modules/builder/builder-cli/src/main/resources/specs/builder-spec-one-shot/types/AgentSpecJson.yml"
+  - "modules/builder/builder-common/src/main/resources/specs/builder-agentic-blueprint/steps/draftAgentSpecFromBlueprint.yml"
+  - "modules/builder/builder-common/src/main/resources/specs/builder-spec-one-shot/types/AgentSpecJson.yml"
   - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/FlowGateParityTest.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/eval/HarnessAgentSpecGenerator.java"
-  - "modules/builder/builder-cli/src/main/resources/specs/builder-harness/steps/draftAgentSpecFromRoots.yml"
-  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/eval/HarnessAgentSpecGeneratorTest.java"
-  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/tools/HarnessDocumentCursorTest.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/eval/HarnessAgentSpecGenerator.java"
+  - "modules/builder/builder-common/src/main/resources/specs/builder-harness/steps/draftAgentSpecFromRoots.yml"
+  - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/eval/HarnessAgentSpecGeneratorTest.java"
+  - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/tools/HarnessDocumentCursorTest.java"
   - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/BuildResultFlowTest.java"
   - "examples/parity-agentic.sh"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/publish/Publishable.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/publish/SkillPublishable.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/Skill.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/publish/Publishable.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/publish/SkillPublishable.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/Skill.java"
   - "modules/skills/skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
   - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineBeanIT.java"
-  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptToolSurfaceTest.java"
-  - "modules/builder/builder-cli/src/main/resources/prompts/generate_skill.jinja"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/publish/Publisher.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/publish/GitPublisher.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/improve/ImprovementLoop.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/improve/GateChain.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/improve/Refiner.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/improve/LoopPublishPolicy.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/publish/PackVersion.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/tools/AgentSpecValidationTool.java"
-  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/tools/ValidationToolNormalizationTest.java"
+  - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptToolSurfaceTest.java"
+  - "modules/builder/builder-common/src/main/resources/prompts/generate_skill.jinja"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/publish/Publisher.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/publish/GitPublisher.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/improve/ImprovementLoop.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/improve/GateChain.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/improve/Refiner.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/improve/LoopPublishPolicy.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/publish/PackVersion.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/tools/AgentSpecValidationTool.java"
+  - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/tools/ValidationToolNormalizationTest.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/ProcessStore.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuildResult.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuildResult.java"
   - "docs/architecture/builder.md"
   - "docs/reference/spec-sources.md"
   - "docs/architecture/self-improvement-loop.md"
   - "docs/guides/build-a-pack.md"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/DraftToAgentSpec.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/DraftToAgentSpec.java"
   - "modules/builder/builder-cli/README.md"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 ---
 
 # The embabel-smith builder product (`embabel-smith build`)
 
-`modules/builder/builder-cli` is the product's builder: it takes a natural-language description and
-produces a **published, validated** artifact through a deterministic pipeline. It extracts the proven
-POC logic — POC 2/3 (build), POC 5 (eval), POC 9 (refine), POC 21 (security), POC 18 (lifecycle) —
-into one pipeline that ends in a publish to a `folder:` or `git:` source. Non-launcher packages are
-plain classes (no Spring) so the studio product can reuse `BuilderService` and the stages directly. It
-never depends on a `poc-*` artifact ([[product-phase]]).
+The product's builder is two modules. `modules/builder/builder-common` is the machinery as a library:
+it takes a natural-language description and produces a **published, validated** capability through a
+deterministic pipeline, and it ships no launcher and serves nothing itself.
+`modules/builder/builder-cli` is the CLI surface over it: the picocli `embabel-smith` commands and the
+native binary. The library extracts the proven POC logic — POC 2/3 (build), POC 5 (eval), POC 9 (refine),
+POC 21 (security), POC 18 (lifecycle), POC 25 (skill generation and its with/without-skill eval) —
+into one pipeline that ends in a publish to a `folder:` or `git:` source. Two consumers host the same
+stages: the CLI, and the studio, which reuses `BuilderService` and the pipeline stages in-process —
+the library is the one place a stage is implemented, and non-launcher packages are plain classes
+(no Spring) so that reuse needs no application. It never depends on a `poc-*` artifact ([[product-phase]]).
+
+Citations below use the builder tree's shorthand: `cli/` names builder-cli's sources; the bare package
+names (`core/`, `eval/`, `tools/`, `publish/`, `improve/`, `skill/`, `security/`, `blueprint/`, and the
+root package's `BuildFlow`, `BuildOptions` and `BuildResult`) name builder-common's.
 
 Since 2026-11-21 it also **hosts the self-improvement engine** (`builder/improve/`), which moved out of
 the studio; the studio drives that engine, it no longer contains it. What the engine does is described
@@ -117,7 +125,7 @@ in [`docs/guides/build-a-pack.md`](../../docs/guides/build-a-pack.md).
   business-process description it extracts rather than the documents themselves. It applies only to
   `--docs`, and naming it alone is a usage error (exit 2) — enforced in `call()`, because the pinned
   picocli jar ships no `dependsOn` validation.
-- `--out` (required) — source URI to publish to: `folder:<path>` or `git:<url>[@ref]`
+- `--out` (required) — source URI to publish to: `folder:<path>` or `git:<url>[#ref]`
   ([[spec-sources]]).
 - `--target` — `agent-spec` (default, an executable pack) or `skill` (a `SKILL.md` folder).
   `core/BuildTarget.parse` is **strict**, so an unknown name is a usage error, and the enum declares
@@ -126,7 +134,7 @@ in [`docs/guides/build-a-pack.md`](../../docs/guides/build-a-pack.md).
   separate service; see [[skill-output-target]].
 - `--technique` — `single-shot` (default) or `embabel`; see the seam below.
 - `--flow` — `java` (default), `pack`, `agentic` or `harness`: **who issues the generation call**, not how the
-  description becomes a spec. `cli/BuildFlow.parse` is strict, so an unknown name is a usage error (exit 2),
+  description becomes a spec. `BuildFlow.parse` is strict, so an unknown name is a usage error (exit 2),
   and a pack flow (`pack`, `agentic` or `harness`) combined with `--technique embabel` is refused with exit
   **1** from `call()` — before the service is built and before any model call — because there is no pack for
   the Embabel NL compiler and `docs/architecture/builder.md` §Who issues the generation call: `--flow` issues the generation call states that nothing falls
@@ -134,7 +142,7 @@ in [`docs/guides/build-a-pack.md`](../../docs/guides/build-a-pack.md).
   CLI adds to the result it prints: `BuildCommand` stamps it with `BuildResult.withFlow` and `report()`
   prints a `flow:` line, so a run is attributable from its output and not only from what was typed. That
   attribution is **agent-spec only**: the stamp happens on the `buildAgentSpec` branch
-  (`BuildCommand.java:264`), `skill/SkillBuildResult` (`:15`) has no flow field, and the skill branch
+  (`BuildCommand.java:265`), `skill/SkillBuildResult` (`:15`) has no flow field, and the skill branch
   (`cli/BuildCommand.java#buildSkill`) never consults `generators()`, so `--flow harness --target skill` parses, runs no pack and
   prints no `flow:` line — a skill run is attributable from its output on any flow exactly as on none.
   See the pack flow, the agentic flow and the harness flow below.
@@ -224,7 +232,7 @@ flow line rather than guessing `java`.
 
 The multi-agent candidate is untouched — the flag governs the shipped single-spec generation only, and
 `cli/BuildCommand.newService` wires `SingleShotAgentsPackGenerator` unconditionally
-(`BuildCommand.java:133`), so under `pack` the process candidate is still generated Java-side and still
+(`BuildCommand.java:134`), so under `pack` the process candidate is still generated Java-side and still
 spends Java-issued model calls.
 
 - **The pack address is the class loader, with two named fallbacks.** `eval/PackDrivenAgentSpecGenerator`
@@ -284,11 +292,11 @@ the default and `--flow pack`'s semantics are untouched.
 
 - **What it can reach is a closed list, and the list is a tested fact.** A booted builder resolves exactly
   seven roles (`tools/ExposedToolGroupsIT`: `validate`, `blueprint`, `library`, `security`, `traces`,
-  `process`, `math` as literals (`:91`), plus an absence assertion over
+  `process`, `math` as literals (`:45`), plus an absence assertion over
   `file shell browser_automation web maps github search osx agent` whose control is
-  `contains("validate", "math")` (`:106`) — and `math` is the load half of that control, because it is the
+  `contains("validate", "math")` (`:59-60`) — and `math` is the load half of that control, because it is the
   one role upstream registers and this repo never wrote, so an assertion that finds it cannot be reading an
-  empty registry). That is worth the sentence it costs: `embabel-agent-api-1.5.4.jar` carries 62 upstream tool
+  empty registry). That is worth the sentence it costs: `embabel-agent-api-1.5.5.jar` carries 62 upstream tool
   classes, including `com/embabel/agent/tools/file/` and `com/embabel/agent/tools/process/`, and no bean
   publishes them — presence on the classpath is not reach, and the exact-set assertion is what keeps it so.
   `blueprint`, `library`, `validate` and `security` are declared by a shipped step; `traces` and `process`
@@ -363,17 +371,17 @@ the default and `--flow pack`'s semantics are untouched.
   2-of-3 against these zero verdicts — and `docs/architecture/builder.md` says outright that it is *not* because a
   divergence was observed. A registry assertion is still not evidence about model behaviour.
 - **What the parity columns cannot mean.** `examples/parity-agentic.sh` counts `answered` as
-  `grep -c 'received LLM response'` (`:207`), and the platform prints that line for an *action*'s response
+  `grep -c 'received LLM response'` (`:95`), and the platform prints that line for an *action*'s response
   — `(action:surveyBlueprint) received LLM response …` — not for the per-round responses inside a tool loop
-  (`:47-49`), so `answered=0` sitting beside 386 tool calls is not "the model never answered": every one of
+  (`docs/architecture/builder.md:650`), so `answered=0` sitting beside 386 tool calls is not "the model never answered": every one of
   those calls is a model answer that column never sees, and only the java arm's 9-14 are comparable with
-  each other. `spent` is `grep -cE 'Retry attempt|timed out after'` (`:208`) — a line count over two
+  each other. `spent` is `grep -cE 'Retry attempt|timed out after'` (`:96`) — a line count over two
   patterns, so an event that logs under both is counted twice and the column runs above the event count
   rather than at it. `offered>0` says a step started a loop that named something, never that a validator was
-  declined, and the script's own comment is that the surface differs by input — `validatePack` and
-  `scan_spec` are on it for `parcel-claims` and absent for `TradingAgents` and `Sentinel` (`:57-62`) — which
-  is in tension with the decline this page records for a `TradingAgents` run (§The pack flow); the
-  disagreement is on the record and `offered` is not the column that settles it. And `called` before
+  declined, and the script's own comment (`:91-94`) states exactly that split — a zero in the column means
+  either a step that was offered tools and declined them, the recorded failure mode, or one that never
+  started a loop at all — so the column does not settle the decline this page records for a `TradingAgents`
+  run (§The pack flow). And `called` before
   `19df658` (18:45) is instrumentation rather than behaviour, because the old pattern could not match a
   snake_case tool name and printed 0 against logs holding hundreds of calls.
 
@@ -429,7 +437,7 @@ planner's, not the reader's.
   generation and the defect arrived with the draft rather than as a separate stage. Same stage named, one
   fewer recorded gate: that is what "the check moved into the flow" means as an assertion rather than prose.
 - **Unproven where it is about the model** — with the reason now on the record rather than as an absence.
-  `examples/parity-agentic.sh` takes the arm as `EMBABEL_SMITH_PARITY_FLOW` (`agentic` by default (`:121`),
+  `examples/parity-agentic.sh` takes the arm as `EMBABEL_SMITH_PARITY_FLOW` (`agentic` by default (`:9`),
   `harness` for this route), keeping the java arm's 2-of-3 bar and the answered / spent / offered / called
   columns — §The agentic flow states what those four can and cannot mean — and the harness arm pays a third
   step's tool loop on top, so it is budgeted *above* the agentic arm rather than beside it. What the runs
@@ -476,12 +484,12 @@ it:
 
 Because of that, `BuildCommand` receives no base URL, key or model name, and
 `EmbabelSmithBuilderApplication` no longer reads `OPENAI_CUSTOM_*` itself. What it does take grew at the other end:
-at HEAD the constructor is `(platform, ai, ToolSurface surface)` (`BuildCommand.java:118`), with a
-four-argument overload that adds the `SkillScriptExecutionEngine` (`:122`), and
+at HEAD the constructor is `(platform, ai, ToolSurface surface)` (`BuildCommand.java:119`), with a
+four-argument overload that adds the `SkillScriptExecutionEngine` (`:123`), and
 `EmbabelSmithBuilderApplication#run` resolves the surface from the context rather than building one. That is
 not tidiness: the tool groups are beans that were handed the context's `ToolSurface` when the context
 started, so a surface constructed inside the command would be populated and read by nobody — the comment at
-`BuildCommand.java:112-113` says so in those terms — and it is the injected instance that makes the tool
+`BuildCommand.java:113-114` says so in those terms — and it is the injected instance that makes the tool
 groups see the same opened roots the stages do. The endpoint
 env still decides whether a build can run at all; it just doesn't name the model
 ([[model-endpoint]]).
@@ -541,7 +549,7 @@ instead of carrying its own publisher.
   it improved while the version it replaced stays stored and addressable
   (`improve/Refiner.nextVersion`, `improve/LoopPublishPolicy.publish`; `publish/PackVersion` is the version
   held for an artifact declaring none). The prose for that rule is §Publishing of the page just named.
-- **`git:<url>[@ref]`** — cloned into a scratch work tree, written as a subdirectory named after the
+- **`git:<url>[#ref]`** — cloned into a scratch work tree, written as a subdirectory named after the
   artifact, committed (author `Embabel Smith Builder`). `--push` pushes; without it the commit stays local.
   Re-publishing an unchanged artifact stages nothing. All git runs non-interactively
   (`GIT_TERMINAL_PROMPT=0`, `core.askpass=false`).
@@ -594,7 +602,7 @@ capability rather than load a folder, a served run is offered nothing a publishe
 (the runtime's engine route runs a pack's *own* skill folders — `embabel-smith.tools.scripts.engine=graaljs` —
 and a pack's folder is not a published skill's folder), and
 on an ordinary build with the switch off a published script is still a file nothing executes
-(`docs/architecture/builder.md:449-461`). The native binary builds
+(`docs/architecture/builder.md:414-415`). The native binary builds
 and boots with the engine on its classpath, but the classpath is not the switch: `@ConditionalOnProperty`
 is decided during `process-aot`, so no runtime property turns the bean on inside the image, and the one
 live skill build attempted with the switch baked in at build time died at the eval stage in
@@ -632,7 +640,7 @@ the model's homework (`tools/AgentSpecValidationTool.validatePack`,
 `tools/ValidationToolNormalizationTest`).
 
 How they reach a model is the part worth knowing. `@LlmTool` carries no tool-group member and the platform's
-`@ToolGroup` annotation is referenced by no other class in the 1.5.4 jars, so a step's `toolGroups` entry
+`@ToolGroup` annotation is referenced by no other class in the 1.5.5 jars, so a step's `toolGroups` entry
 resolves only against `RegistryToolGroupResolver` — whose registry is the `ToolGroup` beans Spring can see.
 `tools/ValidationToolGroup` is the builder's: a `@Bean ToolGroup` whose role is `validate`, carrying exactly
 the tool `eval/BuilderPackTools.validationTool()` authors — whose schema names that tool's one argument
@@ -682,7 +690,7 @@ pass-through.
 
 ## The builder's own packs
 
-`modules/builder/builder-cli/src/main/resources/specs/` holds six agent specs that describe the builder's own
+`modules/builder/builder-common/src/main/resources/specs/` holds six agent specs that describe the builder's own
 flow — `builder-single-spec`, `builder-process-composition`, `builder-skill-from-process`,
 `builder-spec-one-shot`, `builder-agentic-blueprint` and `builder-harness` — as classpath resources
 addressed by `core/BuilderPackPaths` (`ROOT` = `specs`) over `spec-format`'s `SpecFolders.classpath`. A
@@ -786,14 +794,14 @@ of the declared inputs is named, so a step that ignores one of several, or decla
 validates — and `core/BuilderAgentSpecPackTest`'s validator case
 (`core/BuilderAgentSpecPackTest.java#eachBuilderPackPassesTheAgentSpecValidator`) is what runs it over the
 shipped packs rather than leaving it to a build. A step that performs a deterministic check instead of a
-prompt has no prompt to check, so `PROMPT_MISSING` — "action has no prompt" (`:216`) — is what keeps
+prompt has no prompt to check, so `PROMPT_MISSING` — "action has no prompt" (`:736`) — is what keeps
 deterministic work in host code rather than in the pack. How far that reaches, stated exactly: it catches a
 step with no prompt at all, and the deploy-time refusal
 (`eval/AgenticAgentSpecGenerator.refuse`) compares `toolGroups` and nothing else, so a
 deterministic check *wrapped* behind a prompt is indistinguishable from a cognitive stage — that rule is held
 by the construction already described (§The agentic flow: the checks are forced in Java, no gate moved into a
 pack), not by a check a pack could fail. But the no-`BackgroundMessage` rule is *not*
-validator-checkable: that type is on the validator's framework list (`frameworkTypes`, `:60`), so
+validator-checkable: that type is on the validator's framework list (`defaultFrameworkTypes()`, `:151-155`), so
 validation passes whether or not a step names it. What holds the rule is
 `core/BuilderAgentSpecPackTest`'s
 `everyBuilderPackDeclaresItsOwnTypeForEveryStepAndGoalOutput`, which asserts every step output and the goal

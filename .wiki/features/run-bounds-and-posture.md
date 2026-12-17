@@ -10,7 +10,7 @@ source_paths:
   - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RePlanEvents.java
   - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ServedRunConfiguration.java
   - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/guardrails
-updated_at: "2026-12-10"
+updated_at: "2026-12-13"
 ---
 # Run bounds and posture
 
@@ -26,7 +26,7 @@ carries a `notes` component, so the same facts are machine-readable and not only
 
 `application.yml` declares three numbers under `embabel-smith.runs.budget` — `cost: 2.0`,
 `actions: 50`, `tokens: 1000000`. Handing the platform a `Budget` object does not, by
-itself, make anything stop: on 1.5.4 nothing reads a `Budget` to decide whether a run continues.
+itself, make anything stop: on 1.5.5 nothing reads a `Budget` to decide whether a run continues.
 
 So the runtime enforces them itself. `RunBounds.java:56` builds an
 `EarlyTerminationPolicy.firstOf(maxActions, maxTokens, hardBudgetLimit)` and attaches it, and when a
@@ -40,7 +40,7 @@ reader should not conflate. `LiveRunEndedByABoundIT` pins the live case.
 The tool loop declares two bounds: `max-iterations: 20` and
 `tool-not-found.max-retries: 3`. They are not equally real. The retries figure becomes the
 correction policy the platform's tool-loop factory holds. `max-iterations` is a field of the same
-bean that nothing on the 1.5.4 classpath reads — the ceiling a step actually dies on comes from
+bean that nothing on the 1.5.5 classpath reads — the ceiling a step actually dies on comes from
 `LlmInteraction`, which a plain host cannot set. Both are written down precisely so nobody moves
 `max-iterations` believing it will change a run. If a run loops on missing tools, the number to
 change is the retries one.
@@ -61,7 +61,7 @@ mid-call cutoff — pinned by `GracefulShutdownOfServedRunsIT`.
 What supplies all of this to a served run is `ServedRunConfiguration`, imported by the surface's
 launcher rather than component-scanned; it hands the run service the script engine, the budget and the
 guardrail posture. One consequence worth remembering: for this process `embabel-smith.trace-dir` outranks
-`embabel-smith.a2a.trace-dir`.
+`embabel-smith.trace-dir`.
 
 ## Related
 

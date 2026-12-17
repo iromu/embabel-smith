@@ -5,10 +5,10 @@
 <module name="com.puppycrawl.tools.checkstyle.Checker">
     <module name="io.spring.javaformat.checkstyle.SpringChecks">
         <!-- The project's own license header (checkstyle-header.txt) in place of the Spring default. -->
-        <property name="headerFile" value="checkstyle-header.txt"/>
+        <property name="headerFile" value="${smith.root}/checkstyle-header.txt"/>
         <property name="headerCopyrightPattern" value="20\d\d(-20\d\d|-present)?"/>
     </module>
     <module name="SuppressionFilter">
-        <property name="file" value="checkstyle-suppressions.xml"/>
+        <property name="file" value="${smith.root}/checkstyle-suppressions.xml"/>
     </module>
 </module>

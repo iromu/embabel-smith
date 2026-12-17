@@ -11,7 +11,7 @@ The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC t
 
 | Tree | Contents |
 | --- | --- |
-| `modules/` | The shared contracts — the `spec` family (`spec-format`: the agent-spec format, data model, YAML I/O, validation, sample packs; `spec-sources`: the folder:/git: sources those specs live in), `trace` (the run-trace record and store), `model-endpoints` (the env-driven endpoint gate), `testsupport` (the shared test fixtures, published as a test-jar) — and the product: the `skills` family (`skill-scripts`, `skill-evaluator`), `runtime-common`, `runtime-a2a`, `runtime-a2ui`, `runtime-cli`, `runtime-tui`, `builder` (`builder-cli`), `studio`, the `tools` addon tree (`tools-coding`). |
+| `modules/` | The shared contracts — the `spec` family (`spec-format`: the agent-spec format, data model, YAML I/O, validation, sample packs; `spec-sources`: the folder:/git: sources those specs live in), `trace` (the run-trace record and store), `model-endpoints` (the env-driven endpoint gate), `testsupport` (the shared test fixtures, published as a test-jar) — and the product: the `skills` family (`skill-scripts-js`, `skill-scripts-py`, `skill-evaluator`), `runtime-common`, `runtime-a2a`, `runtime-a2ui`, `runtime-cli`, `runtime-tui`, `builder` (`builder-common`, `builder-cli`), `studio`, the `admin` family (`admin-client`: the run-listing library both web-served runtimes install; `admin-server`: the read-only fleet view), the `tools` addon tree (`tools-coding`). |
 | `poc/` | 28 numbered proof-of-concept modules. Frozen evidence; outside the default reactor — they build with `-Ppoc`, and depend on no product module: `poc-support` carries verbatim copies of what they consume. |
 
 - `spec-sources` is the only piece shared across the builder, runtime and studio trees: the runtime reads it, the builder
@@ -25,12 +25,13 @@ The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC t
   calls — and moved out when the runtime became the engine alone; the studio dropped A2A hosting in the same
   pass, so the `runtime-a2a` module is the dedicated A2A server. What it serves: [`runtime.md`](runtime.md) §A2A surface.
 - The A2UI surface is the other way round: it has a module of its own, `runtime-a2ui`, which
-  depends on the runtime's `runtime-common` module for the engine and runs it in-process. It serves one page and three
-  endpoints — `GET /api/run`, `POST /api/action`, `GET /api/goals` — from a single origin, so the page
+  depends on the runtime's `runtime-common` module for the engine and runs it in-process. It serves one page and four
+  endpoints — `GET /api/run`, `POST /api/action`, `GET /api/goals`, `GET /api/status` — from a single origin, so the page
   needs no cross-origin grant and no second service, and the runtime stays surfaceless — every
   browser-facing endpoint lives in this module. It binds port `18029` by
   default (`SERVER_PORT` overrides), carries no authentication and no TLS, and leaves exposure a deployment
-  decision rather than opening a port on its own. Its own code registers exactly those endpoints, pinned by
+  decision rather than opening a port on its own. Its own code registers exactly those endpoints plus the
+  `admin-client` run listing the host enables, pinned by
   `ServesNothingBeyondTheSurfaceIT`. What it serves: [`runtime.md`](runtime.md) §A2UI surface.
 - The Spring Shell surface is the A2UI surface's sibling: `runtime-cli` depends on
   the runtime's `runtime-common` module for the engine and runs it in-process, but puts the same goals in front of a
@@ -42,8 +43,8 @@ The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC t
   — the retired runtime `smith run` command's work, driving the same `AgentSpecRunService` the other
   surfaces drive — and `goals`, which lists the goal names a source exports that this deployment would
   accept, filtered by the same per-pack checks a run applies. Its deployment defaults mirror the A2UI
-  surface's — the spec source (`embabel-smith.cli.source`, default `folder:../../agent-specs`) and the tier every
-  run executes under (`embabel-smith.cli.trust-tier`, default **HIGH**) — but it binds no port, serves no
+  surface's — the spec source (`embabel-smith.source`, default `folder:./agent-specs`) and the tier every
+  run executes under (`embabel-smith.trust-tier`, default **HIGH**) — but it binds no port, serves no
   endpoint, and its traces land at the shared default (`~/.embabel-smith/traces/runs.jsonl`) rather than under
   the module's `target/` as the A2UI surface's do: the shell's runs are the machine's runs, readable by
   the studio's run list.
@@ -60,12 +61,21 @@ The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC t
   step content. The session's state lives in terminal-free plain Java, which is what lets every screen's
   behavior be unit-tested without a terminal — the screens themselves are verified by rendering them
   headlessly into a buffer. Its deployment defaults mirror the shell surface's — the spec source
-  (`embabel-smith.tui.source`, default `folder:./agent-specs`) and the tier every run executes under
-  (`embabel-smith.tui.trust-tier`, default **HIGH**) — and its traces land at the shared default, the
+  (`embabel-smith.source`, default `folder:./agent-specs`) and the tier every run executes under
+  (`embabel-smith.trust-tier`, default **HIGH**) — and its traces land at the shared default, the
   machine's runs again. Logging never touches the console: `logback-spring.xml` routes every line to
   `~/.embabel-smith/logs/embabel-smith-tui.log`, and the engine's own `System.err` posture announcements
   are redirected to a file beside it for the life of the UI, because Tamboui renders directly in the
   terminal and a second console writer would corrupt the screen.
+- The admin family is the fleet's read-only view, and the only product modules whose whole purpose is
+  observation: `admin-client` is a library that adds a run listing — `GET /api/admin/runs` — to
+  whichever web-serving host enables it, built from an event ledger plus a trace reader because the
+  platform API exposes no enumeration; `admin-server` is the application that registers runtimes
+  (manually and by self-registration, merged by identity), probes their standard surface, pulls their
+  listings and follows their buffered event streams, and renders it all read-only on a Vue 3 + Quasar
+  frontend at port 18091. Neither module carries an edge to `runtime-common`, the builder or the
+  studio — the family observes the platform and runs no engine. What it serves:
+  [`admin.md`](admin.md).
 - The opt-in is `EmbabelSmithA2aAutoConfiguration`, listed in the `runtime-a2a` module's
   `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`, and conditional on
   `embabel-smith.a2a.enabled` with no `matchIfMissing` — so a module that merely depends on the runtime opens
@@ -91,12 +101,15 @@ The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC t
   outside the module that imports `org.iromu.embabel.smith.skill.evaluator`; the root POM's
   `dependencyManagement` names it and the builder depends on it. Which checks block:
   [`builder.md`](builder.md) §`skill`.
-- `skill-scripts` is the shared home of the in-JVM skill-script engine:
-  `GraalJsSkillScriptExecutionEngine` runs a skill's `scripts/*.js` on GraalJS — no Node, no container, no
-  GraalVM distribution. The builder and the runtime both depend on it; the builder publishes the bean under
-  `embabel-smith.builder.skill-scripts.enabled` (off by default), the runtime selects it through
-  `embabel-smith.tools.scripts.engine`, `graaljs` being one of five selectable values. The surface a script is
-  written against: [`skill-scripts.md`](../concepts/skill-scripts.md).
+- `skill-scripts-js` and `skill-scripts-py` are the shared homes of the in-JVM skill-script engines:
+  `GraalJsSkillScriptExecutionEngine` runs a skill's `scripts/*.js` on GraalJS and
+  `GraalPySkillScriptExecutionEngine` its `scripts/*.py` on GraalPy — no Node, no Python interpreter, no
+  container, no GraalVM distribution. The builder and the runtime both depend on each; the builder publishes
+  the bean under `embabel-smith.builder.skill-scripts.enabled` (off by default) with
+  `embabel-smith.builder.skill-scripts.engine` picking one language per builder instance, the runtime
+  selects through `embabel-smith.tools.scripts.engine`, `graaljs` and `graalpy` being two of six selectable
+  values. GraalPy has no native-image support, so `graalpy` is refused in a native binary. The surface a
+  script is written against: [`skill-scripts.md`](../concepts/skill-scripts.md).
 
 ### The coding tool addon
 
@@ -235,6 +248,7 @@ no model.
 | `~/.embabel-smith/spec-sources/<uri-hash>` | `GitSpecSource` | one subdirectory per source, so two repositories cannot collide; re-resolve is `fetch` + `checkout`; a cache with no `.git` is replaced by a fresh clone — [`spec-sources.md`](../reference/spec-sources.md) |
 | `~/.embabel-smith/traces/runs.jsonl` | `JsonlTraceStore` | default trace file; `--trace-dir` overrides the directory |
 | `~/.embabel-smith/studio/` | `StorageSettingsService` | holds `storage.json` at mode `0600` — [`studio.md`](studio.md) §Storage |
+| `~/.embabel-smith/admin/` | `RegistryStore` | holds the fleet registry's `registry.json` at mode `0600`, the studio pattern; `EMBABEL_SMITH_ADMIN_DIR` overrides — [`admin.md`](admin.md) |
 
 ## Ports
 
@@ -246,6 +260,7 @@ Port 8080 is held by an unrelated local service, so the POCs and the studio take
 | 18081 | POC 19's llama.cpp container |
 | 18090 | the A2A surface — the port `EmbabelSmithA2aEnvironmentPostProcessor` contributes as that surface's default, the port `make run-a2a` passes as `SERVER_PORT` when it boots the `runtime-a2a` module, and the port `docker/docker-compose.yml` publishes for the runtime service |
 | 18029 | the A2UI surface — the port `runtime-a2ui` serves its page and its run endpoint on by default, overridable with `SERVER_PORT` |
+| 18091 | the admin server — the port `admin-server` binds by default, overridable with `SERVER_PORT` |
 | `SERVER_PORT` | anything else |
 
 POC 16's sidecar also defaults to 18090, so running that launcher and the A2A endpoint at the same time needs

@@ -6,8 +6,10 @@
 package org.iromu.embabel.smith.cli;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
 
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.testsupport.OfferingContract;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,7 +28,8 @@ class OfferingAgreementTest {
 	void theStandardTierOffersWhatTheContractExpects() {
 		OfferingContract.buildLibrary(library);
 
-		var offered = new EmbabelSmithCliCommands(null, "folder:configured-source", OfferingContract.STANDARD)
+		var offered = new EmbabelSmithCliCommands(null,
+				new EmbabelSmithProperties(List.of("folder:configured-source"), OfferingContract.STANDARD, null, null))
 			.goals("folder:" + library);
 
 		assertThat(Set.of(offered.split("\n"))).isEqualTo(OfferingContract.offeredUnder(OfferingContract.STANDARD));
@@ -36,7 +39,8 @@ class OfferingAgreementTest {
 	void theHighTierOffersWhatTheContractExpects() {
 		OfferingContract.buildLibrary(library);
 
-		var offered = new EmbabelSmithCliCommands(null, "folder:configured-source", OfferingContract.HIGH)
+		var offered = new EmbabelSmithCliCommands(null,
+				new EmbabelSmithProperties(List.of("folder:configured-source"), OfferingContract.HIGH, null, null))
 			.goals("folder:" + library);
 
 		assertThat(Set.of(offered.split("\n"))).isEqualTo(OfferingContract.offeredUnder(OfferingContract.HIGH));

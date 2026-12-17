@@ -14,10 +14,9 @@ embabel:
         anthropic:
           api-key: ${ANTHROPIC_API_KEY:sk-embabel-smith-no-endpoint}
 embabel-smith:
-  tui:
-    source: ${EMBABEL_SMITH_TUI_SOURCE:folder:./agent-specs}
-    # HIGH: the tier gate is source-wide, so sibling packs' tool groups block the whole folder under STANDARD.
-    trust-tier: ${EMBABEL_SMITH_TUI_TRUST_TIER:HIGH}
+  source: ${EMBABEL_SMITH_SOURCE:folder:./agent-specs}
+  # HIGH: the tier gate is source-wide, so sibling packs' tool groups block the whole folder under STANDARD.
+  trust-tier: ${EMBABEL_SMITH_TRUST_TIER:HIGH}
 spring:
   main:
     banner-mode: off

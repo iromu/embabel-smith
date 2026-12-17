@@ -24,6 +24,8 @@ import com.embabel.agent.skills.script.ProcessSkillScriptExecutionEngine;
 import com.embabel.agent.skills.script.ScriptLanguage;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
 import com.embabel.agent.tools.file.FileTools;
+import org.graalvm.nativeimage.ImageInfo;
+import org.iromu.embabel.smith.skill.graalpy.GraalPySkillScriptExecutionEngine;
 import org.iromu.embabel.smith.skill.script.GraalJsSkillScriptExecutionEngine;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -53,8 +55,15 @@ public class ScriptEngineConfig {
 	 */
 	public static final String GRAALJS = "graaljs";
 
+	/**
+	 * Runs a script in this JVM with the embedded GraalPy interpreter — no Python, no
+	 * GraalVM. GraalPy has no native-image support, so this choice is refused in a native
+	 * binary.
+	 */
+	public static final String GRAALPY = "graalpy";
+
 	/** A list, not a set, so the refusal names the choices in a readable order. */
-	public static final List<String> CHOICES = List.of(NONE, PROCESS, DOCKER, PODMAN, GRAALJS);
+	public static final List<String> CHOICES = List.of(NONE, PROCESS, DOCKER, PODMAN, GRAALJS, GRAALPY);
 
 	/**
 	 * The property the script root comes from, read as a key rather than as a class: the
@@ -163,6 +172,7 @@ public class ScriptEngineConfig {
 			case PODMAN ->
 				confinedIn(containers::podmanAvailable, PODMAN, root, PodmanSkillScriptExecutionEngine::confinedTo);
 			case GRAALJS -> graaljsEngine(root, fetchDomains);
+			case GRAALPY -> graalpyEngine(root);
 			default -> throw new IllegalStateException(PackSkills.SCRIPT_ENGINE_PROPERTY + "='" + choice
 					+ "' names no script engine. The choices are " + CHOICES
 					+ ". Nothing was installed, and an unrecognised value is refused rather than read as '" + NONE
@@ -197,6 +207,19 @@ public class ScriptEngineConfig {
 				GraalJsSkillScriptExecutionEngine.DEFAULT_STATEMENT_LIMIT,
 				GraalJsSkillScriptExecutionEngine.DEFAULT_MAX_OUTPUT_CHARS,
 				GraalJsSkillScriptExecutionEngine.DEFAULT_MAX_SCRIPT_BYTES, Paths.get(root), fetchDomains);
+	}
+
+	static SkillScriptExecutionEngine graalpyEngine(String root) {
+		if (ImageInfo.inImageCode()) {
+			throw new IllegalStateException(PackSkills.SCRIPT_ENGINE_PROPERTY + "='" + GRAALPY + "' asks for scripts"
+					+ " to run in the embedded GraalPy interpreter, and GraalPy has no native-image support: this is"
+					+ " a native binary, so no Python language was ever compiled into it. Refusing rather than"
+					+ " installing an engine whose first script would fail.");
+		}
+		return new GraalPySkillScriptExecutionEngine(GraalPySkillScriptExecutionEngine.DEFAULT_TIMEOUT_MILLIS,
+				GraalPySkillScriptExecutionEngine.DEFAULT_STATEMENT_LIMIT,
+				GraalPySkillScriptExecutionEngine.DEFAULT_MAX_OUTPUT_CHARS,
+				GraalPySkillScriptExecutionEngine.DEFAULT_MAX_SCRIPT_BYTES, Paths.get(root));
 	}
 
 	/**

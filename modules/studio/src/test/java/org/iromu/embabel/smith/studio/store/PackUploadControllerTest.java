@@ -18,6 +18,7 @@ import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
 import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -62,11 +63,34 @@ class PackUploadControllerTest {
 	}
 
 	private static AgentSpec packWithGoalOutput(String name, String goalOutput) {
-		GoalStepSpec goal = new GoalStepSpec(GoalStepSpec.STEP_TYPE, "insight", "", goalOutput, true);
-		return new AgentSpec(
-				new AgentSpecManifest(name, "1.0.0"), goal, List.of(ActionStepSpec.action("summarise",
-						"summarise the input", List.of("UserInput"), "Insight", "summarise {{userInput.content}}")),
-				List.of());
+		GoalStepSpec goal = new GoalStepSpec(GoalStepSpec.STEP_TYPE, name + "-goal", "", goalOutput, true);
+		return new AgentSpec(new AgentSpecManifest(name, "1.0.0"), goal,
+				List.of(ActionStepSpec.action("summarise", "summarise the input", List.of("UserInput"), "Insight",
+						"summarise {{userInput.content}}")),
+				List.of(new DynamicTypeDef("Insight", "the insight", null, null, null)));
+	}
+
+	/**
+	 * A pack whose step asks for an input no declaration or framework type answers to.
+	 */
+	private static AgentSpec packWithDanglingInput(String name) {
+		GoalStepSpec goal = new GoalStepSpec(GoalStepSpec.STEP_TYPE, name + "-goal", "", "Insight", true);
+		return new AgentSpec(new AgentSpecManifest(name, "1.0.0"), goal,
+				List.of(ActionStepSpec.action("summarise", "summarise the input", List.of("UserInput", "Ghost"),
+						"Insight", "summarise {{userInput.content}} and {{ghost.content}}")),
+				List.of(new DynamicTypeDef("Insight", "the insight", null, null, null)));
+	}
+
+	/**
+	 * An agents-pack member no earlier agent feeds: its only input is one nothing
+	 * produces.
+	 */
+	private static AgentSpec disconnectedAgent(String name) {
+		GoalStepSpec goal = new GoalStepSpec(GoalStepSpec.STEP_TYPE, name + "-goal", "", "Insight", true);
+		return new AgentSpec(new AgentSpecManifest(name, "1.0.0"), goal,
+				List.of(ActionStepSpec.action("summarise", "summarise the ghost", List.of("Ghost"), "Insight",
+						"summarise {{ghost.content}}")),
+				List.of(new DynamicTypeDef("Insight", "the insight", null, null, null)));
 	}
 
 	private void storeSaves() {
@@ -196,6 +220,21 @@ class PackUploadControllerTest {
 			verify(store, times(1)).savePack(any());
 		}
 
+		@Test
+		void refusesAnAgentsPackWithADisconnectedAgent() throws IOException {
+			writeAgentsPack(sourceRoot.resolve("broken-pack"), "broken-pack", pack("alpha"), disconnectedAgent("beta"));
+
+			List<MockMultipartFile> parts = partsUnder(sourceRoot, sourceRoot.resolve("broken-pack"));
+			UploadPacksResponse response = upload(controller, parts, "broken-pack");
+
+			assertThat(response.ok()).isFalse();
+			assertThat(response.imported()).isEmpty();
+			assertThat(response.failed()).hasSize(1);
+			assertThat(response.failed().get(0).path()).isEqualTo("broken-pack");
+			assertThat(response.failed().get(0).reason()).contains("not valid").contains("Ghost");
+			verify(store, never()).saveAgentsPack(any());
+		}
+
 	}
 
 	@Nested
@@ -216,6 +255,23 @@ class PackUploadControllerTest {
 			assertThat(response.failed()).hasSize(1);
 			assertThat(response.failed().get(0).path()).isEqualTo("broken");
 			assertThat(response.failed().get(0).reason()).contains("output type");
+			verify(store, times(1)).savePack(any());
+		}
+
+		@Test
+		void importsTheGoodAgentAndReportsTheOneWithADanglingType() throws IOException {
+			storeSaves();
+			writePack(sourceRoot.resolve("folder/good"), pack("good"));
+			writePack(sourceRoot.resolve("folder/broken"), packWithDanglingInput("broken"));
+			List<MockMultipartFile> parts = partsUnder(sourceRoot.resolve("folder"), sourceRoot.resolve("folder"));
+
+			UploadPacksResponse response = upload(controller, parts, null);
+
+			assertThat(response.ok()).isFalse();
+			assertThat(response.imported()).extracting("name").containsExactly("good");
+			assertThat(response.failed()).hasSize(1);
+			assertThat(response.failed().get(0).path()).isEqualTo("broken");
+			assertThat(response.failed().get(0).reason()).contains("not valid").contains("Ghost");
 			verify(store, times(1)).savePack(any());
 		}
 

@@ -161,7 +161,7 @@ restrict which provider serves a model chosen in a pane.
   key, which is what satisfies the starters' key checks at construction time; the gate then answers
   `MODEL_NOT_CONFIGURED` for model-backed actions while the offline panes keep working.
 - **With no improve source the loop reads the checkout, and publishes nothing into it.** Unset, the
-  loop's source is the builder's own packs under `modules/builder/builder-cli/src/main/resources/specs` —
+  loop's source is the builder's own packs under `modules/builder/builder-common/src/main/resources/specs` —
   the source tree, never `target/classes`, because a build recopies that and would silently revert
   a candidate. Reading it needs no decision; naming a destination does, so an approved candidate
   still refuses to publish until `embabel-smith.studio.improve-source` is set, and the studio never publishes
@@ -176,9 +176,9 @@ restrict which provider serves a model chosen in a pane.
 
 | Property | Env | Default | Purpose |
 |---|---|---|---|
-| `embabel-smith.studio.sources` | `EMBABEL_SMITH_STUDIO_SOURCES` | — | Comma-separated source URIs the UI offers (`folder:<path>` or `git:<url>[@ref]`). |
-| `embabel-smith.studio.improve-source` | `EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE` | first of `sources`, else the builder's pack sources | The source the loop watches and refines. |
-| `embabel-smith.studio.trace-dir` | `EMBABEL_SMITH_STUDIO_TRACE_DIR` | `~/.embabel-smith/traces` | Trace store dir; the store file is `<dir>/runs.jsonl`. |
+| `embabel-smith.source` | `EMBABEL_SMITH_SOURCE` | — | Comma-separated source URIs the UI offers (`folder:<path>` or `git:<url>[#ref]`). |
+| `embabel-smith.studio.improve-source` | `EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE` | the first configured `source`, else the builder's pack sources | The source the loop watches and refines. |
+| `embabel-smith.trace-dir` | `EMBABEL_SMITH_TRACE_DIR` | `~/.embabel-smith/traces` | Trace store dir; the store file is `<dir>/runs.jsonl`. |
 | `embabel-smith.studio.source-cache-dir` | `EMBABEL_SMITH_STUDIO_SOURCE_CACHE_DIR` | `~/.embabel-smith/spec-sources` | Git source cache root. |
 | `embabel-smith.studio.skills-dir` | `EMBABEL_SMITH_STUDIO_SKILLS_DIR` | — | Directory of published skills the studio lists; unset lists nothing, so the studio publishes skills nowhere by default. |
 | `embabel-smith.studio.remote-bridges` | `EMBABEL_SMITH_STUDIO_REMOTE_BRIDGES` | — | Sidecar bridges the studio lists and probes; it never starts one. |

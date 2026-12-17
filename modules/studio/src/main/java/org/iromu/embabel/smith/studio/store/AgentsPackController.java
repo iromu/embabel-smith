@@ -37,11 +37,17 @@ public class AgentsPackController {
 
 	@GetMapping("/api/store/agents-packs/{name}")
 	public StoredAgentsPackResponse loadAgentsPack(@PathVariable("name") String name) {
-		AgentsPack pack = this.store.loadAgentsPack(name);
+		AgentsPack pack;
+		try {
+			pack = this.store.loadAgentsPack(name);
+		}
+		catch (RuntimeException ex) {
+			return StoredAgentsPackResponse.failed((ex.getMessage() == null) ? ex.toString() : ex.getMessage());
+		}
 		if (pack == null) {
 			return StoredAgentsPackResponse.failed("No saved agents-pack named '" + name + "'.");
 		}
-		return StoredAgentsPackResponse.of(pack);
+		return StoredAgentsPackResponse.of(pack, PackValidation.issuesOf(pack));
 	}
 
 }

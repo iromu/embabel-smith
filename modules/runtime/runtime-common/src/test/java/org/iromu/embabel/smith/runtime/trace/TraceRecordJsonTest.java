@@ -67,7 +67,7 @@ class TraceRecordJsonTest {
 
 	private static TraceRecord sampleRecord() {
 		return new TraceRecord("run-1", Instant.parse("2026-11-05T12:00:00Z"),
-				new TraceRecord.SourceRef("git:example.com/repo.git@main", "main", "abc123"),
+				new TraceRecord.SourceRef("git:example.com/repo.git#main", "main", "abc123"),
 				new TraceRecord.PackRef("explainer", "sha256:deadbeef"), "explainerDone",
 				"Explain how a coffee machine works", "GOAP", "standard",
 				List.of(new TraceRecord.StepRecord("extractTopic", "completed", 1234, "excerpt")), true, null,

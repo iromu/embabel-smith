@@ -28,7 +28,7 @@ source_paths:
   - "docs/guides/build-and-run-containers.md"
   - "scripts/lint-comments.py"
   - "modules/studio/frontend/scripts/e2e-journey.mjs"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 ---
 
 # Build and contribution tooling
@@ -59,14 +59,14 @@ Maven version.
 | `checkstyle` | `$(MVN) $(POC_FLAG) checkstyle:check` — the pure style check; `lint` is no longer its alias |
 | `checkstyle-module` | `$(MVN) $(POC_FLAG) checkstyle:check -pl $(MODULE)` |
 | `module` | `$(MVN) $(POC_FLAG) $(GOAL) -pl $(MODULE) -am -DskipTests` |
-| `run-a2a` | installs the served surface (`$(MVN) -q install -DskipTests -pl modules/runtime/runtime-a2a -am`), then `EMBABEL_SMITH_AGENT_SOURCE=… EMBABEL_SMITH_TRUST_TIER=… SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl modules/runtime/runtime-a2a spring-boot:run` — the `runtime-a2a` module serves the A2A surface over the engine it runs in-process; **the only target that serves a fixed product port** (18090 by default, unauthenticated; see [[a2a-endpoint]]) |
-| `run-tui` | installs the TUI surface (`$(MVN) -q install -DskipTests -pl modules/runtime/runtime-tui -am`), then `java --enable-native-access=ALL-UNNAMED -jar modules/runtime/runtime-tui/target/runtime-tui-*-exec.jar` — the terminal-UI surface ([[tui-surface]]); `EMBABEL_SMITH_TUI_SOURCE` and `EMBABEL_SMITH_TUI_TRUST_TIER` pass through |
-| `run-cli` | the same shape over `modules/runtime/runtime-cli` — the Spring Shell REPL ([[cli-surface]]); `EMBABEL_SMITH_CLI_SOURCE` and `EMBABEL_SMITH_CLI_TRUST_TIER` pass through |
+| `run-a2a` | installs the served surface (`$(MVN) -q install -DskipTests -pl modules/runtime/runtime-a2a -am`), then `EMBABEL_SMITH_SOURCE=… EMBABEL_SMITH_TRUST_TIER=… SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl modules/runtime/runtime-a2a spring-boot:run` — the `runtime-a2a` module serves the A2A surface over the engine it runs in-process; **the only target that serves a fixed product port** (18090 by default, unauthenticated; see [[a2a-endpoint]]) |
+| `run-tui` | installs the TUI surface (`$(MVN) -q install -DskipTests -pl modules/runtime/runtime-tui -am`), then `java --enable-native-access=ALL-UNNAMED -jar modules/runtime/runtime-tui/target/runtime-tui-*-exec.jar` — the terminal-UI surface ([[tui-surface]]); `EMBABEL_SMITH_SOURCE` and `EMBABEL_SMITH_TRUST_TIER` pass through |
+| `run-cli` | the same shape over `modules/runtime/runtime-cli` — the Spring Shell REPL ([[cli-surface]]); `EMBABEL_SMITH_SOURCE` and `EMBABEL_SMITH_TRUST_TIER` pass through |
 | `native` | `$(MVN) package -Pnative -DskipTests -pl :builder-cli -am` — the builder's `embabel-smith` binary; needs a GraalVM JDK with `native-image` on `PATH` ([[native-binary]]) |
 | `install` / `clean` | `$(MVN) $(POC_FLAG) install -DskipTests` / `$(MVN) $(POC_FLAG) clean` |
 | `setup` | `./setup.sh` |
 
-Seven targets run no Maven at all: `docker-build`, `docker-smoke`, `docker-demo` and `docker-clean` drive
+Six targets run no Maven at all: `docker-build`, `docker-smoke` and `docker-clean` drive
 `docker/Dockerfile`, `docker/docker-compose.yml` and `docker/smoke.sh`
 ([`docs/guides/build-and-run-containers.md`](../../docs/guides/build-and-run-containers.md)); `exports`
 is the Python scan above; and two drive the studio's frontend under headless Chrome — `layout-check` through
@@ -129,14 +129,15 @@ reproduces with a command a developer can type. It is manual-only now: its one t
 `workflow_dispatch`, the file's comment saying the PR trigger and its path filters return when the
 iteration is ready. What its green does and does not prove is on [[native-binary]].
 
-A third workflow, `.github/workflows/docker.yml`, builds the studio and runner images, proves each one is
-usable, and scans them. Only its smoke step runs a repo script directly — `bash docker/smoke.sh`
-(`.github/workflows/docker.yml:131`); the image builds go through `docker/build-push-action@v6` with
-`target: studio` and `target: runner` (`:91`, `:109`), plus `docker/metadata-action` for the tags and
-`gha` cache scopes. A raw `docker build` appears only in the Makefile's `docker-build` target
-(`Makefile:133-134`) and in `docker/README.md`. Like binary.yml it is manual-only — one
-`workflow_dispatch` trigger (`:4-6`) — and its publish job is gated on `github.event_name == 'push'`
-(`:167`), so a dispatched run proves images and publishes nothing. The workflow's header says it is
+A third workflow, `.github/workflows/docker.yml`, builds the three images — studio, runtime-a2a and
+runtime-a2ui, one per image-bearing module — proves each one is usable, and scans them. Only its smoke
+step runs a repo script directly — `bash docker/smoke.sh` (`.github/workflows/docker.yml:164`); the
+image builds go through `docker/build-push-action@v6` with `target: studio`, `target: runtime-a2a` and
+`target: runtime-a2ui` (`:106`, `:125`, `:144`), plus `docker/metadata-action` for the tags and `gha`
+cache scopes. A raw `docker build` appears only in the Makefile's `docker-build` target
+(`Makefile:132-135`) and in `docker/README.md`. Like binary.yml it is manual-only — one
+`workflow_dispatch` trigger (`:6-8`) — and its publish job is gated on `github.event_name == 'push'`
+(`:214`), so a dispatched run proves images and publishes nothing. The workflow's header says it is
 images-only — the reactor is gated by offline-verification.yml, the builder binary by binary.yml — and
 its smoke makes no model call. Locally the same script backs `make docker-smoke`, so a local pass and a
 CI pass mean one thing; `docs/guides/build-and-run-containers.md` is the task-shaped version, and
@@ -171,7 +172,8 @@ same test-jar proves cli and a2ui offer the same goal set at both trust tiers.
 `.github/workflows/wiki-pages.yml` is the addition — and the two product workflows went manual-only:
 `binary.yml` and `docker.yml` each carry a single `workflow_dispatch` trigger, "manual-only while the
 fixes are debugged" per their own comments. The Makefile gained `docker-build`, `docker-smoke`,
-`docker-demo`, `docker-clean`, `layout-check` and `e2e`, and later `exports`, `run-tui` and `run-cli`.
+`docker-demo`, `docker-clean`, `layout-check` and `e2e`, and later `exports`, `run-tui` and `run-cli`;
+`docker-demo` was removed 2026-12-13 with the runner image it drove.
 `lint` gained a second command:
 `scripts/lint-comments.py`, a comment-hygiene gate with three decidable rules — comment banners and
 comment blocks over 120 lines fail the build, a dangling one-word line is advisory only. And the
@@ -323,7 +325,6 @@ end of the outer type, unused imports removed. Expect any new file to be held to
 ([[embabel-smith-studio-storage]]) on host port **5433** with a named volume and a `pg_isready` healthcheck.
 Its header comment and its `environment:` block agree on `embabel_smith`. The second file,
 `docker/docker-compose.yml`, is the service stack the container leg runs — the studio, the runtime and
-the a2ui surface as services, a `demo` profile one-shot that `make docker-demo` brings up, and a
-`storage` profile that raises postgres — and it is where port **18090** gets published for the runtime
-and **18029** for the a2ui surface
+the a2ui surface as services, and a `storage` profile that raises postgres — and it is where port
+**18090** gets published for the runtime and **18029** for the a2ui surface
 (`docs/architecture/containers.md`, `docs/guides/build-and-run-containers.md`).

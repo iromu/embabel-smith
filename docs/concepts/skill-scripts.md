@@ -83,19 +83,19 @@ file behaves under Node. Module mode buys syntax, not reach.
 
 ## The portability surface
 
-Three arms: Node v26.13.1, and GraalJS on the two versions this repository builds with — `25.0.2`,
-which `modules/builder/builder-cli/pom.xml` pins for the shipped artifact, and `25.4.4.1.1`, the root
-`graalvm.version` POC 26 measured against. All on Zulu OpenJDK 25 with no GraalVM distribution, the
-configuration the engine is designed for.
+Three arms: Node v26.13.1, and GraalJS on the two lines this repository builds with — `25.6.5.1`,
+the root-managed pair every shipped module resolves, and `25.4.4.1.1`, the frozen `poc/` line POC 26
+measured against. The GraalJS arms run interpreter-only on a stock JDK 25, the configuration the
+engine is designed for.
 
-| Surface | node 26 | GraalJS 25.0.2 | GraalJS 25.4.4.1.1 |
+| Surface | node 26 | GraalJS 25.6.5.1 | GraalJS 25.4.4.1.1 |
 | --- | :---: | :---: | :---: |
 | ES2022 `Array.at`, class fields, static blocks, `WeakRef`, `BigInt` | ✓ | ✓ | ✓ |
 | ES2023 `findLast` · ES2024 `Object.groupBy` · ES2025 iterator helpers | ✓ | ✓ | ✓ |
 | `Intl.Segmenter`, `NumberFormat`, `DateTimeFormat`, `Collator` | ✓ | ✓ | ✓ |
 | `String.replaceAll`, `Array.toSorted`, `RegExp` `hasIndices`, `Error.cause` | ✓ | ✓ | ✓ |
-| ES2026 `Iterator.concat`, `Array.fromAsync`, `Error.isError`, `Map`/`WeakMap.getOrInsert*`, `Uint8Array.toBase64`, `JSON.rawJSON`, `JSON.parse` source arg | ✓ | ✗ | ✓ |
-| ES2026 `Math.sumPrecise` | ✗ | ✗ | ✓ |
+| ES2026 `Iterator.concat`, `Array.fromAsync`, `Error.isError`, `Map`/`WeakMap.getOrInsert*`, `Uint8Array.toBase64`, `JSON.rawJSON`, `JSON.parse` source arg | ✓ | ✓ | ✓ |
+| ES2026 `Math.sumPrecise` | ✗ | ✓ | ✓ |
 | ES2026 `Float16Array` | ✓ | ✓ | ✓ |
 | `Temporal` | ✓ | ✗ | ✗ |
 | `Atomics`, `SharedArrayBuffer` (present; no threads to share them with) | ✓ | ✓ | ✓ |
@@ -104,14 +104,13 @@ configuration the engine is designed for.
 | `require`, `module`, `__dirname`, `Buffer`, timers, `performance`, `TextEncoder`/`TextDecoder`, `URL`, `structuredClone`, `AbortController`, `crypto`, `fetch`, `console.table`, `process.cwd`/`platform`/`stdout`/`nextTick` | ✓ | ✗ | ✗ |
 | `args`, `stdin`, `readFile`, `writeFile`, `Java` | ✗ | ✓ | ✓ |
 
-- **The ES2026 row is a version accident, not a design.** GraalJS 25.0.2 rejects the option outright —
-  `--js.ecmascript-version=2026` fails with *"Supported values are 5 to 16 or 2015 to 2025"* — so on
-  the shipped builder the ceiling is ES2025 and no configuration lifts it. The builder pom pins that
-  version for an image-compatibility reason and says so at the pin: the root property stays at
-  25.4.4.1.1 *"because poc-26 measured its ES2026 claims on that pair and poc/ is frozen evidence, so
-  the divergence is scoped to the module that ships as a binary."* POC 26's
-  [14/14](../../poc/poc-26-graaljs-skill-scripts/README.md) is true of 25.4.4.1.1 and not of the
-  artifact that ships.
+- **The ES2026 row used to be a version accident; the bump ended it.** The pre-bump shipped pin,
+  GraalJS 25.0.2, rejected the option outright — `--js.ecmascript-version=2026` failed with *"Supported
+  values are 5 to 16 or 2015 to 2025"* — so the shipped builder's ceiling was ES2025 and no
+  configuration lifted it. The shipping line is now 25.6.5.1: it accepts the 2026 pin, and the shipped
+  engine — driven directly, not through a reimplementation — carries all fourteen of POC 26's ES2026
+  probes, 14/14 re-measured 2026-12-13, the same count
+  [14/14](../../poc/poc-26-graaljs-skill-scripts/README.md) records on the frozen 25.4.4.1.1 line.
 - **Node is not a superset.** Node 26 lacks `Math.sumPrecise`, the headline ES2026 numeric feature,
   while the newer GraalJS has it. No host's feature list can simply be targeted.
 - **Write to ES2022–ES2025**, which every arm has, and feature-detect anything above it.
@@ -211,10 +210,12 @@ function isError(value) {
 }
 ```
 
-The fallbacks are not ceremony: on the shipped 25.0.2 pin `Math.sumPrecise`, `Iterator.concat`,
-`Error.isError`, `Map.getOrInsertComputed`, `Uint8Array.toBase64` and `JSON.rawJSON` are all absent, so
-the guard branch is the one that runs — and without a fallback the script fails there with a
-`TypeError: … is not a function` that reads like a bug in the script.
+The fallbacks are not ceremony: the pre-bump shipped pin, 25.0.2, lacked `Math.sumPrecise`,
+`Iterator.concat`, `Error.isError`, `Map.getOrInsertComputed`, `Uint8Array.toBase64` and
+`JSON.rawJSON` alike, so there the guard branch was the one that runs — and Node 26 still lacks
+`Math.sumPrecise`, so a script shared with Node takes the guard branch there even where GraalJS has
+the feature. Without a fallback a script fails with a `TypeError: … is not a function` that reads
+like a bug in the script.
 
 Iterator helpers exist on every arm, so a script may be built around generators and lazy pipelines:
 
@@ -270,9 +271,10 @@ build a path from model-supplied text.
 
 Money is integer cents or `Math.sumPrecise` — rule 4, where the fallback is the cents path. Identifiers
 wider than a double (ledger accounts, 20-digit order ids) travel as **strings**: `JSON.rawJSON` keeps
-them raw on a newer GraalJS and on Node, while on the 25.0.2 pin the fallback either loses digits or
-changes the JSON's type: the same `serializeLedger` emits `91827364550123456789` under Node and
-`"91827364550123456789"` under the engine. Quote them everywhere and the question does not arise.
+them raw on the shipping line and on Node, while on the pre-bump 25.0.2 pin the fallback either loses
+digits or changes the JSON's type: the same `serializeLedger` emitted `91827364550123456789` under
+Node and `"91827364550123456789"` under that engine's fallback. Quote them everywhere and the
+question does not arise.
 
 ### 8. Stay inside the budgets
 
@@ -456,12 +458,13 @@ ECMAScript, no Node API anywhere in 1 900 lines, and a `discover_assets.js` that
 
 | Thing | Where |
 | --- | --- |
-| the engine | `skill/script/GraalJsSkillScriptExecutionEngine` in `modules/skills/skill-scripts` — the shared module the builder and the runtime both depend on |
-| enablement | builder: `builder/skill/script/SkillScriptEngineConfiguration`, `embabel-smith.builder.skill-scripts.enabled`, off by default; runtime: `core/ScriptEngineConfig` + `core/PackSkills`, `embabel-smith.tools.scripts.engine`, unset means `none` |
+| the engine | `skill/script/GraalJsSkillScriptExecutionEngine` in `modules/skills/skill-scripts-js` — the shared module the builder and the runtime both depend on |
+| the Python engine | `skill/graalpy/GraalPySkillScriptExecutionEngine` in `modules/skills/skill-scripts-py` — the same seam for `scripts/*.py`; both products depend on it, and both refuse the `graalpy` choice in a native binary because GraalPy has no native-image support |
+| enablement | builder: `builder/skill/script/SkillScriptEngineConfiguration`, `embabel-smith.builder.skill-scripts.enabled`, off by default, with `embabel-smith.builder.skill-scripts.engine` picking `graaljs` (the default) or `graalpy` — one language per builder instance; runtime: `core/ScriptEngineConfig` + `core/PackSkills`, `embabel-smith.tools.scripts.engine`, unset means `none`, `graaljs` and `graalpy` among the choices |
 | installed via | Embabel's `Skills.withScriptExecutionEngine(engine)` |
 | call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/PackSkills` and `core/PackReferences` over a pack's own skill folders, when `embabel-smith.tools.scripts.engine` selects one |
 | what the generator is told | `prompts/generate_skill.jinja` — the surface, *"Write plain ECMAScript against that surface: it runs in the reader's own JVM, not in Node and not in a browser"*, and the `{"path": "scripts/<name>.js"}` output contract |
-| GraalJS version | `graalvm.polyglot.version` = 25.0.2 in the `skill-scripts` module pom and the builder's; root `graalvm.version` = 25.4.4.1.1 |
+| GraalVM version | root `graalvm.version` (25.6.5.1) manages the `polyglot`/`js`/`python` artifacts for every shipped module, which declare them versionless; the `poc/` reactor pins 25.4.4.1.1 — the pair poc-26 measured — in its own `dependencyManagement` |
 | native image | no GraalJS entry in the builder's `native-image/` config; the engine reaches a native image through the traced hints, and a script's own code is never AOT-compiled |
 | published tier | `security/AgentSpecSecurityScanner` reports `T3_PARTNER` for a skill that ships JavaScript and `T1_COMMUNITY` for the same skill scriptless |
 
@@ -478,7 +481,11 @@ enablement is pinned not to widen. Reasoning in [`trust-and-lifecycle.md`](../ar
   the language and host surface, one generated plain-script file run unmodified per arm, passing by
   completing rather than by feature-sniffing alone. Measured 2026-11-24 on branch `poc/iteration-3`:
   Zulu OpenJDK 25 (a stock JDK, no GraalVM), Node v26.13.1, GraalJS `25.0.2` and `25.4.4.1.1` resolved
-  from the builder's own runtime classpath.
+  from the builder's own runtime classpath. The matrix re-measured 2026-12-13 on `poc/iteration-8`,
+  after the GraalVM pairing bump: the shipping arm is GraalJS `25.6.5.1` driven through the shipped
+  engine itself — fourteen ES2026 conformance probes plus the full surface — Node v26.13.1 re-run
+  fresh, and `25.4.4.1.1` re-run as a fidelity check that reproduced its recorded column cell-for-cell;
+  the Zulu and GraalVM host JVMs agreed cell-for-cell.
 - The engine arm's fidelity — it reproduces `GraalJsSkillScriptExecutionEngine`'s `Context` builder,
   base prologue, module mode for `.mjs` and completion-value-as-exit-code. It ran through that
   reimplementation, not through `SkillRunCommand`; if the two drift, the tree wins.

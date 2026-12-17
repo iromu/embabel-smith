@@ -22,6 +22,7 @@ import com.embabel.agent.skills.script.PodmanSkillScriptExecutionEngine;
 import com.embabel.agent.skills.script.ProcessSkillScriptExecutionEngine;
 import com.embabel.agent.skills.script.ScriptLanguage;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
+import org.iromu.embabel.smith.skill.graalpy.GraalPySkillScriptExecutionEngine;
 import org.iromu.embabel.smith.skill.script.GraalJsSkillScriptExecutionEngine;
 import org.iromu.embabel.smith.tools.coding.RunRoot;
 import org.junit.jupiter.api.Test;
@@ -101,6 +102,20 @@ class ScriptEngineConfigTest {
 				assertThat(installed.supportedLanguages())
 					.as("the language the engine claims is what turns a pack's JavaScript into an offered tool")
 					.containsExactly(ScriptLanguage.JAVASCRIPT);
+			});
+	}
+
+	@Test
+	void graalpyIsTheSharedModulesInJvmEngine() {
+		choosing(ScriptEngineConfig.GRAALPY)
+			.withBean(ScriptEngineConfig.ContainerAvailability.class, () -> containers(false, false))
+			.run((context) -> {
+				SkillScriptExecutionEngine installed = ScriptEngineConfig
+					.underlying(context.getBean(SkillScriptExecutionEngine.class));
+				assertThat(installed).isInstanceOf(GraalPySkillScriptExecutionEngine.class);
+				assertThat(installed.supportedLanguages())
+					.as("the language the engine claims is what turns a pack's Python into an offered tool")
+					.containsExactly(ScriptLanguage.PYTHON);
 			});
 	}
 

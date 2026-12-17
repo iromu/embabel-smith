@@ -10,6 +10,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import App from '../App.vue'
 import * as api from '../api/client'
+import { openStoredPack } from '../composables/usePackFiles'
 import { state } from '../composables/useWorkspace'
 import type { ComposePack } from '../compose/model'
 
@@ -81,6 +82,11 @@ async function mountShell() {
   // The shell answers keys on the window, so an instance left mounted by the previous test would
   // answer them too. afterEach is what makes "the shell is gone" mean gone.
   mounted.push(wrapper)
+  await flushPromises()
+  // The shell boots onto the start screen and opens nothing by itself, so the pack these runs go
+  // through is opened the way the UI opens it.
+  state.view = 'canvas'
+  await openStoredPack('pipeline')
   await flushPromises()
   return wrapper
 }

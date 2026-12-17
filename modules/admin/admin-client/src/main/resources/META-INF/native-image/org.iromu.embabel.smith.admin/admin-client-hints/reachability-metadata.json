@@ -1,0 +1,23 @@
+{
+  "comment": "Record types the listing serializes; a native image needs a record's component accessors registered at build time to answer record-shape questions.",
+  "reflection": [
+    {
+      "type": "org.iromu.embabel.smith.admin.client.RunEntry",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.iromu.embabel.smith.admin.client.AdminPushPayload",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.iromu.embabel.smith.admin.client.RunStatus",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    }
+  ]
+}

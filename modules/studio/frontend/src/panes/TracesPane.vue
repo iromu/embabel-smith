@@ -36,10 +36,17 @@
 
         <div v-if="error" class="text-negative" data-test="traces-error">{{ error }}</div>
         <EmptyState
+          v-else-if="!loaded"
+          icon="history_toggle_off"
+          title="No load yet"
+          hint="Pick a source and a spec that has been run, then load to see its recent runs here."
+          data-test="traces-empty"
+        />
+        <EmptyState
           v-else-if="traceRows.length === 0"
           icon="history_toggle_off"
           title="No traces for this spec yet"
-          hint="Pick a source and a spec that has been run, then load to see its recent runs here."
+          hint="This spec has no recorded runs. Run it first, then load again."
           data-test="traces-empty"
         />
         <q-table
@@ -151,6 +158,7 @@ import {
 
 const { source, spec, sourceOptions, specOptions } = useSourceSpec()
 const traceRows = ref<TraceInfo[]>([])
+const loaded = ref(false)
 const error = ref<string | null>(null)
 const stepsOpen = ref(false)
 const selectedTrace = ref<TraceInfo | null>(null)
@@ -175,12 +183,14 @@ function openSteps(trace: TraceInfo) {
 
 async function loadTraces() {
   if (source.value === '' || spec.value === '') {
+    error.value = 'Pick a source and a spec to load its traces.'
     return
   }
   error.value = null
   traceRows.value = []
   try {
     traceRows.value = await traces(spec.value)
+    loaded.value = true
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
   }

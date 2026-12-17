@@ -29,7 +29,7 @@ source_paths:
   - "modules/studio/frontend/src/assets/global.css"
   - "modules/studio/frontend/src/assets/shell.css"
   - "modules/studio/frontend/scripts/layout-contract.mjs"
-updated_at: "2026-12-09"
+updated_at: "2026-12-13"
 ---
 
 # The studio's workspace shell: one frame, canvas first
@@ -54,10 +54,17 @@ to open to find out whether a model endpoint is configured tells you nothing unt
 
 **The header's file cluster.** Import, open from the database, save and export sit in
 `components/FileToolbar.vue` (import `:17`, open-from-DB `:21-48`, save `:51`, export `:58`). The work is
-in `composables/usePackFiles.ts` (`openStoredPack:47`, `saveLoadedPack:82`, `exportLoadedPack:105`,
-`importFromFolder:137`), and `workspace/upload.ts:23` (`buildUploadForm`) assembles the multipart body the
-upload route expects. The convention the cluster holds to: an action returns what to say rather than
-saying it, and the toolbar renders a result rather than computing one.
+in `composables/usePackFiles.ts` (`openStoredPack:68`, `openStoredAgentsPack:88`, `saveLoadedPack:103`,
+`exportLoadedPack:126`, `importFromFolder:158`), and `workspace/upload.ts:23` (`buildUploadForm`)
+assembles the multipart body the upload route expects. The convention the cluster holds to: an action
+returns what to say rather than saying it, and the toolbar renders a result rather than computing one.
+
+**An open reports what the store found wrong.** The load routes answer with the pack plus a `warnings`
+list — the spec-format module's validators run at the store's door ([[embabel-smith-studio-storage]]) —
+held in `workspace/graph.ts`'s `loadWarnings`. `usePackFiles.ts`'s `openReport:55` reads it: a pack with
+findings opens as a warning-tone report naming the first few, a clean pack with the positive
+"Opened from the database". The canvas draws the pack either way — a finding is a reason to look, not a
+block on editing.
 
 **Import opens a preview; it does not upload** (`508d3c2`, `376bf95`). Picking a folder — the same
 `webkitdirectory` input — opens `components/ImportPreviewDialog.vue`, and nothing is stored until Import
@@ -94,8 +101,11 @@ workspace across route changes, the way `useModelCatalog` shares a catalog.
 importing the module does no I/O. Pure vocabulary (kinds, port kinds, glyphs, the planner and model-role
 lists) is in `workspace/model.ts` with no Vue and no fetch, so both the reactive half and the pack-to-graph
 mapping can build on it without pulling a store into a unit test. `workspace/graph.ts` maps the backend's
-stored-pack DTO onto nodes and edges; `workspace/keys.ts` is the one shared keyboard guard — a letter
-typed into a field is text, not a shortcut.
+stored-pack DTO onto nodes and edges, and classifies a type by what the pack does with it: a framework
+type some step reads and no step produces is the run's **entry** node, while one a step outputs —
+`BackgroundMessage` as a goal's output, the common case — is an ordinary type node carrying an
+*embabel framework* origin line. The same rule runs across an agents-pack's members. `workspace/keys.ts`
+is the one shared keyboard guard — a letter typed into a field is text, not a shortcut.
 
 New components: `FlowCanvas.vue` (Vue Flow plus the floating chrome), `FlowNodeCard.vue` (a node drawn
 as a card), `FlowInspector.vue`, `SimplifiedPanel.vue`, `RunQueuePopover.vue`, `ShortcutsMenu.vue`,

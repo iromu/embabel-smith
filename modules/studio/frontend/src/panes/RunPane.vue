@@ -103,7 +103,7 @@ const goalOptions = computed(() => goals.value)
 const loadingGoals = ref(false)
 const input = ref('')
 const planner = ref('')
-const tier = ref('STANDARD')
+const tier = ref('HIGH')
 const selectedModel = ref<string>()
 const output = ref<string | null>(null)
 const error = ref<string | null>(null)
@@ -134,6 +134,7 @@ watch(
 
 async function doRun() {
   if (source.value === '' || goal.value === '') {
+    error.value = 'Pick a source and the goal it exports.'
     return
   }
   error.value = null

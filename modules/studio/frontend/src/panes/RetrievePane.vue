@@ -71,7 +71,7 @@
             Nothing in this source matched that task.
           </div>
           <div v-else-if="source === ''" class="text-grey-7" data-test="retrieve-none">
-            No source is configured; set EMBABEL_SMITH_STUDIO_SOURCES to list its packs.
+            No source is configured; set EMBABEL_SMITH_SOURCE to list its packs.
           </div>
           <div v-else class="text-grey-7" data-test="retrieve-none">This source has no packs yet.</div>
         </div>
@@ -158,10 +158,13 @@ async function doRetrieve() {
     const res = await retrieve({ source: source.value, query: query.value })
     if (res.error) {
       error.value = res.error
-    } else {
+    } else if (Array.isArray(res.results)) {
       results.value = res.results
       scorer.value = res.scorer
       searched.value = true
+    } else {
+      // A backend that answers without a results list is a failure, not an empty ranking.
+      error.value = 'The backend answered without a results list.'
     }
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)

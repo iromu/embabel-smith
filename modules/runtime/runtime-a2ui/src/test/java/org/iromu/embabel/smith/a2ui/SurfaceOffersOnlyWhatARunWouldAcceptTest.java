@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.core.LifecycleSidecar;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -60,14 +61,15 @@ class SurfaceOffersOnlyWhatARunWouldAcceptTest {
 
 	@Test
 	void thePlainSourceIsOfferedWholeUnderTheTierTheModuleBootsWith() throws Exception {
-		// The catalog the module runs by default: the seven flat packs, whose goals are
+		// The catalog the module runs by default: the eight flat packs, whose goals are
 		// the whole exported set under HIGH — the tier allows every tool group, so
 		// arithmetic's math and shell-runner's shell travel with the rest. The catalog's
 		// folders of definitions (coding-agent/, skill-first-agent/) are not flat packs,
 		// and a folder source passes them by without a word.
 		var offered = offered(controllerOver("folder:../../../agent-specs", "HIGH"));
 		assertThat(offered).containsExactlyInAnyOrder("arithmeticAnswered", "cliDone", "domainAnswer",
-				"explainerComplete", "explainerDone", "topicBriefProduced", "topicExtracted");
+				"explainerComplete", "explainerDone", "ontologyQuestionAnswered", "topicBriefProduced",
+				"topicExtracted");
 	}
 
 	@Test
@@ -125,7 +127,9 @@ class SurfaceOffersOnlyWhatARunWouldAcceptTest {
 	}
 
 	private static MockMvc controllerOver(String sourceUri, String tier) {
-		return MockMvcBuilders.standaloneSetup(new A2uiController(null, sourceUri, tier)).build();
+		return MockMvcBuilders
+			.standaloneSetup(new A2uiController(null, new EmbabelSmithProperties(List.of(sourceUri), tier, null, null)))
+			.build();
 	}
 
 	private static List<String> offered(MockMvc mvc) throws Exception {

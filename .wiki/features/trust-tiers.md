@@ -9,13 +9,13 @@ source_paths:
   - "poc/poc-10-trust-tiers/src/main/java/org/iromu/embabel/smith/trust/InputSanitizerGuardRail.java"
   - "poc/poc-10-trust-tiers/src/main/java/org/iromu/embabel/smith/trust/TrustRunner.java"
   - "poc/poc-21-agent-spec-security/src/main/java/org/iromu/embabel/smith/security/SpecSecurityScanner.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
   - "modules/skills/skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
-updated_at: "2026-12-12"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
+updated_at: "2026-12-15"
 ---
 
 # Trust tiers and guardrails (POC 10)
@@ -68,14 +68,14 @@ punctuation, other phrases, clean pass). The live run is in `docs/research/04-po
 
 ## What the tier does not bound
 
-In `modules/` the tier model is two-valued — `standard` (default) or `high`, chosen by the
+In `modules/` the tier model is two-valued — `standard` or `high` (default), chosen by the
 runtime's `EMBABEL_SMITH_TRUST_TIER` environment (or the studio) — and it bounds *names*, not capabilities. `core/TrustTierPolicy` collects the
 tool-group strings a pack's steps declare and keeps the ones the granted tier does not allow
 (`tier.allows(group)`); it resolves a name against nothing. So an unbacked name — a typo included — has
 to be absent from the allowlist to be refused, and the permissive tier allows `*`, which means a pack can
 land at the maximally privileged tier while reaching no extra capability whatsoever.
 
-Nothing in Embabel 1.5.4 maps a declared group to a service by itself: `@LlmTool` carries no group member,
+Nothing in Embabel 1.5.5 maps a declared group to a service by itself: `@LlmTool` carries no group member,
 the platform's `@ToolGroup` annotation is referenced by no other class in the shipped jars, and the
 resolver's registry is the `ToolGroup` beans Spring can see. Those beans are repo work, and the tree now has
 seven of them: POC 7's `shell` group, built by reflection in `ShellToolGroupFactory`, and six in the builder —
@@ -128,7 +128,7 @@ enforcement that actually bites is the engine's — host access denied, files co
 statement and time limits enforced. The engine sits behind `embabel-smith.builder.skill-scripts.enabled`, and the
 property really does default it off: the bean is `@ConditionalOnProperty(name = ENABLED_PROPERTY,
 havingValue = "true")` with no `matchIfMissing`
-(`modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java:28`).
+(`modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java:28`).
 Why it is a switch and not a default is that class's own argument (`:15-16`): Embabel offers a skill's
 script as a tool only when an engine claiming that script's language is installed, and its default engine
 claims nothing, so installing one *adds* tools to a build — a script that was inert text a run ago becomes
@@ -144,7 +144,7 @@ the runtime has two of its own over a pack's folders ([[skill-scripts-graaljs]])
 of this seam. The build-internal one is
 `skill/SkillScriptHost.skillsFor`, which writes the skill *under build* out as an Agent Skill folder and
 attaches the engine
-(`modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java:48-49`),
+(`modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java:48-49`),
 reached from `cli/BuildCommand.java:188`; `skill/EvalRunner.java:95` hands that reference to the
 with-skill arm (`docs/architecture/builder.md:382-385`). The reader-side one is `skill/PublishedSkillHost`, which
 points the same `withLocalSkills` at the directory `publish` wrote — the real folder, not a re-derived copy

@@ -6,7 +6,9 @@
 package org.iromu.embabel.smith.tui;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
@@ -39,6 +41,12 @@ final class TuiSession {
 	private final List<SessionRun> history = new ArrayList<>();
 
 	private int historyIndex;
+
+	private final Set<String> expandedFields = new HashSet<>();
+
+	private int collapsibleSelection;
+
+	private int responseScroll;
 
 	TuiSession(String sourceUri, TrustTier tier, List<TuiGoalListing.RunnableGoal> goals, TuiRunExecutor executor) {
 		this.sourceUri = sourceUri;
@@ -81,6 +89,44 @@ final class TuiSession {
 
 	int historyIndex() {
 		return this.historyIndex;
+	}
+
+	Set<String> expandedFields() {
+		return this.expandedFields;
+	}
+
+	int collapsibleSelection() {
+		return this.collapsibleSelection;
+	}
+
+	int responseScroll() {
+		return this.responseScroll;
+	}
+
+	void moveCollapsible(int delta, List<String> collapsibles) {
+		if (collapsibles.isEmpty()) {
+			return;
+		}
+		this.collapsibleSelection = Math.max(0, Math.min(collapsibles.size() - 1, this.collapsibleSelection + delta));
+	}
+
+	void toggleCollapsible(List<String> collapsibles) {
+		if (collapsibles.isEmpty()) {
+			return;
+		}
+		var field = collapsibles.get(Math.min(this.collapsibleSelection, collapsibles.size() - 1));
+		if (!this.expandedFields.remove(field)) {
+			this.expandedFields.add(field);
+		}
+	}
+
+	// The response area scrolls over whole fields; the key handler passes the declared
+	// field count as the bound.
+	void scrollResponse(int delta, int fieldCount) {
+		if (fieldCount <= 0) {
+			return;
+		}
+		this.responseScroll = Math.max(0, Math.min(fieldCount - 1, this.responseScroll + delta));
 	}
 
 	boolean isRunning() {
@@ -128,6 +174,7 @@ final class TuiSession {
 		var run = new SessionRun(this.activeGoal.name(), outcomeOf(future));
 		this.history.add(run);
 		this.viewed = run;
+		resetResponseState();
 	}
 
 	private static AgentSpecRunService.RunResult outcomeOf(CompletableFuture<AgentSpecRunService.RunResult> future) {
@@ -137,6 +184,14 @@ final class TuiSession {
 		catch (CompletionException ex) {
 			return new AgentSpecRunService.RunResult(false, null, String.valueOf(ex.getCause()), null);
 		}
+	}
+
+	// A new result names its own fields; the previous result's expansion and scroll
+	// offset are not carried over.
+	private void resetResponseState() {
+		this.expandedFields.clear();
+		this.collapsibleSelection = 0;
+		this.responseScroll = 0;
 	}
 
 	void backToGoals() {
@@ -169,6 +224,7 @@ final class TuiSession {
 		}
 		this.viewed = this.history.get(this.historyIndex);
 		this.screen = Screen.RUN;
+		resetResponseState();
 	}
 
 	enum Screen {

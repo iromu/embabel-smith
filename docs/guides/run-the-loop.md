@@ -9,7 +9,7 @@ detect, refine, gate, publish; the preconditions before a spend; what is advisor
 
 - The studio running — [`operate-the-studio.md`](operate-the-studio.md).
 - Traces to read. The loop consumes the runtime's JSONL trace store
-  (`~/.embabel-smith/traces/runs.jsonl`, or `EMBABEL_SMITH_STUDIO_TRACE_DIR`), so run goals first.
+  (`~/.embabel-smith/traces/runs.jsonl`, or `EMBABEL_SMITH_TRACE_DIR`), so run goals first.
 - A model endpoint. Refine and re-eval are model calls.
 - A destination to publish to: `embabel-smith.studio.improve-source` (`EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE`), a
   `folder:` or `git:` source. Unset, the loop reads the builder's own packs in the checkout and refuses

@@ -116,8 +116,10 @@ const ROUTES = {
   'POST /api/simulate': ['simulate-ok.json'],
   'POST /api/run': ['run-ok.json'],
   'POST /api/trust': ['check-trust.json'],
+  'POST /api/retrieve': ['retrieve-ok.json'],
   'POST /api/loop/trigger': ['improve-ok.json'],
   'GET /api/store/discoveries': ['discoveries.json'],
+  'GET /api/store/agents-packs': ['agents-packs.json'],
   'GET /api/improve/candidates': ['candidates.json'],
   'GET /api/remote/bridges': ['bridges.json'],
 }

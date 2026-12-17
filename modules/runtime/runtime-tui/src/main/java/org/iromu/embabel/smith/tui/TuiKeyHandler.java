@@ -83,6 +83,43 @@ final class TuiKeyHandler implements GlobalEventHandler {
 			// No keys while a run is in flight: there is no cancellation seam.
 			return EventResult.UNHANDLED;
 		}
+		var result = (this.session.viewed() == null) ? null : this.session.viewed().result();
+		var fields = ResponseRenderer.responseFields(result);
+		if (!fields.isEmpty()) {
+			if (key.isPageUp()) {
+				this.session.scrollResponse(-1, fields.size());
+				return EventResult.HANDLED;
+			}
+			if (key.isPageDown()) {
+				this.session.scrollResponse(1, fields.size());
+				return EventResult.HANDLED;
+			}
+			var collapsibles = ResponseRenderer.collapsibleFields(result);
+			if (!collapsibles.isEmpty()) {
+				if (key.isKey(KeyCode.UP)) {
+					this.session.moveCollapsible(-1, collapsibles);
+					return EventResult.HANDLED;
+				}
+				if (key.isKey(KeyCode.DOWN)) {
+					this.session.moveCollapsible(1, collapsibles);
+					return EventResult.HANDLED;
+				}
+				if (key.isChar(' ')) {
+					this.session.toggleCollapsible(collapsibles);
+					return EventResult.HANDLED;
+				}
+			}
+			else {
+				if (key.isKey(KeyCode.UP)) {
+					this.session.scrollResponse(-1, fields.size());
+					return EventResult.HANDLED;
+				}
+				if (key.isKey(KeyCode.DOWN)) {
+					this.session.scrollResponse(1, fields.size());
+					return EventResult.HANDLED;
+				}
+			}
+		}
 		if (key.isChar('h')) {
 			this.session.openHistory();
 			return EventResult.HANDLED;

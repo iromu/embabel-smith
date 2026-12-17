@@ -40,8 +40,8 @@ class EmbabelSmithA2aLiveIT {
 
 	@DynamicPropertySource
 	static void endpoint(DynamicPropertyRegistry registry) {
-		registry.add("embabel-smith.a2a.trace-dir", TRACE_DIR::toString);
-		registry.add("embabel-smith.a2a.source", () -> "folder:" + LIBRARY);
+		registry.add("embabel-smith.trace-dir", TRACE_DIR::toString);
+		registry.add("embabel-smith.source", () -> "folder:" + LIBRARY);
 	}
 
 	@Test

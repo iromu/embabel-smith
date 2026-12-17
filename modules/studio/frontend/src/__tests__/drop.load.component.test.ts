@@ -38,6 +38,7 @@ vi.mock('../api/client', async (importOriginal) => {
     loadStoredPack: vi.fn(),
     savePack: vi.fn(),
     simulate: vi.fn(),
+    uploadDocs: vi.fn(),
   }
 })
 
@@ -48,6 +49,7 @@ const listStoredPacks = api.listStoredPacks as Mock
 const listDiscoveries = api.listDiscoveries as Mock
 const discover = api.discover as Mock
 const extract = api.extract as Mock
+const uploadDocs = api.uploadDocs as Mock
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -58,6 +60,7 @@ beforeEach(() => {
   listDiscoveries.mockResolvedValue([])
   discover.mockResolvedValue({ docs: {}, sourceType: 'path', location: '' })
   extract.mockResolvedValue({ process: '', error: null })
+  uploadDocs.mockResolvedValue({ ok: true, path: '/srv/docs-upload-1', docs: [], rejected: [], error: null })
 })
 
 function mountPane(component: Component) {
@@ -122,30 +125,22 @@ const PACK: ComposePack = {
 }
 
 describe('dropping a blueprint document onto the process canvas', () => {
-  it('fills the docs-path field the Load-docs stage reads, and says so on the surface', async () => {
+  it('uploads the dropped document and reads the docs dir the upload returned', async () => {
     const wrapper = mountPane(ProcessWorkspace)
     await flushPromises()
 
-    const pathField = wrapper.find('[data-test="pw-path"]')
-    const before = (pathField.element as HTMLInputElement).value
-    expect(before).not.toBe('specification.md')
-
     await dropFiles(wrapper, '.pw-canvas', [fileNamed('specification.md')])
 
-    // The field feeding POST /api/discover now carries the dropped document. Browsers hand a drag no
-    // absolute path — only the name — so this is the whole of what a drop can say about a file.
-    expect((wrapper.find('[data-test="pw-path"]').element as HTMLInputElement).value).toBe(
-      'specification.md',
-    )
-    // And the quiet affordance confirms it without moving the work.
+    // A dropped file arrives with its bytes, not a server path, so it is uploaded: the path the
+    // upload returned is what the load reads, and the quiet affordance confirms the drop moved.
+    expect(uploadDocs).toHaveBeenCalledTimes(1)
+    const form = uploadDocs.mock.calls[0][0] as FormData
+    expect([...(form.getAll('files') as File[])].map((f) => f.name)).toEqual(['specification.md'])
+    expect(discover).toHaveBeenCalledWith({ path: '/srv/docs-upload-1' })
     expect(wrapper.find('[data-test="pw-drop-note"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="pw-drop-note"]').text()).toContain('specification.md')
-
-    // The field is the one the load actually posts: a click sends the dropped name, not the default.
-    await wrapper.find('[data-test="pw-load"]').trigger('click')
-    await flushPromises()
-    expect(discover).toHaveBeenCalledTimes(1)
-    expect(discover.mock.calls[0][0]).toEqual({ path: 'specification.md' })
+    // The source switched to the upload: the path field is not the one reading the document.
+    expect(wrapper.find('[data-test="pw-upload-zone"]').exists()).toBe(true)
   })
 
   it('routes a dropped entry that is not a blueprint document to the pack-import path', async () => {
