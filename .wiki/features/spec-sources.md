@@ -9,9 +9,9 @@ source_paths:
   - "modules/spec/spec-sources/src/main/java/org/iromu/embabel/smith/specsource/GitSpecSource.java"
   - "modules/spec/spec-sources/src/main/java/org/iromu/embabel/smith/specsource/PackContentHasher.java"
   - "modules/spec/spec-sources/src/test/java/org/iromu/embabel/smith/specsource/FolderSpecSourceTest.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/lifecycle/SpecContentHash.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/lifecycle/SpecContentHash.java"
   - "modules/spec/spec-sources/README.md"
-updated_at: "2026-12-12"
+updated_at: "2026-12-15"
 ---
 
 # Spec sources (folder: and git:)
@@ -24,16 +24,17 @@ plain, framework-free module — no Embabel, no Spring — fully offline-testabl
 ## URI grammar
 
 ```
-folder:<absolute-or-relative-path>
-git:<local-path-or-remote-url>[@<ref>]
+file:<absolute-or-relative-path>
+git:<local-path-or-remote-url>[#<ref>]
 ```
 
-- **`folder:`** — the path is a library: each immediate subdirectory holding a `manifest.yml` is a
-  pack candidate. Deeper nesting is not scanned. `FolderSpecSource` scans in place — nothing is
-  copied. See the next section for what that rule leaves out.
-- **`git:`** — a git repo (local path or remote URL). `@<ref>` pins a branch, tag, or commit SHA;
-  without it, the default branch is followed. The `@` splits on its **last** occurrence, so URLs
-  containing `user@host` parse correctly.
+- **`file:`** — the path is a library: each immediate subdirectory holding a `manifest.yml` is a
+  pack candidate. Deeper nesting is not scanned. `folder:` is accepted as an alias.
+  `FolderSpecSource` scans in place — nothing is copied. See the next section for what that rule
+  leaves out.
+- **`git:`** — a git repo (local path or remote URL). `#<ref>` pins a branch, tag, or commit SHA —
+  the standard URI fragment, so a URL's own `user@host` userinfo needs no special-casing; without
+  it, the default branch is followed.
 
 Unknown schemes, empty URIs, and empty paths/refs are rejected with an error naming the offending
 URI.
@@ -58,7 +59,7 @@ the one-level scan at `:57-59`):
 ## Resolve
 
 ```java
-SpecSource source = SpecSource.parse("git:https://example.com/org/specs.git@v1.2");
+SpecSource source = SpecSource.parse("git:https://example.com/org/specs.git#v1.2");
 ResolvedSpecSource resolved = source.resolve();
 resolved.packs();    // List<ResolvedSpec(root, name, contentHash, validationOk)>
 resolved.warnings(); // non-fatal findings (invalid packs, empty source)
@@ -107,7 +108,7 @@ catches a changed *declaration* but not a retargeted path or a narrowed file lis
 ## Tests
 
 `mvn -pl modules/spec/spec-sources test` — fully offline: the URI parser (well-formed URIs,
-default ref, last-`@` split, malformed scheme, empty fields), the folder source (one-level discovery,
+default ref, fragment ref with userinfo, malformed scheme, empty fields), the folder source (one-level discovery,
 a pack pointed at directly not discovered, nested packs passed by, invalid-pack exclusion with a
 warning, empty-folder warning, missing-root error), the git source (clone on first use, fetch on
 re-resolution, branch/tag/SHA pinning, default-branch

@@ -72,9 +72,9 @@ class RestIntegrationIT {
 
 	@DynamicPropertySource
 	static void props(DynamicPropertyRegistry registry) {
-		registry.add("embabel-smith.studio.sources", () -> "folder:" + SOURCE);
+		registry.add("embabel-smith.source", () -> "folder:" + SOURCE);
 		registry.add("embabel-smith.studio.improve-source", () -> "folder:" + SOURCE);
-		registry.add("embabel-smith.studio.trace-dir", () -> TRACE_DIR.toString());
+		registry.add("embabel-smith.trace-dir", () -> TRACE_DIR.toString());
 		registry.add("embabel-smith.studio.loop.interval", () -> "3600000");
 		registry.add("embabel-smith.studio.loop.auto-publish", () -> "false");
 	}
@@ -94,8 +94,8 @@ class RestIntegrationIT {
 		assertThat(run.output()).isNotBlank();
 
 		// 2. Build a pack through the builder core.
-		BuildResponse build = buildController
-			.build(new BuildRequest("Summarize a piece of text concisely", "folder:" + SOURCE, null, null, null, null));
+		BuildResponse build = buildController.build(new BuildRequest("Summarize a piece of text concisely",
+				"folder:" + SOURCE, null, null, null, null, null, null, null));
 		assertThat(build.errorCode()).isNull();
 		assertThat(build.status()).isIn("BUILT", "BLOCKED");
 

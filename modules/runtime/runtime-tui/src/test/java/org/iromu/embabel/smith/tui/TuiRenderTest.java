@@ -10,8 +10,12 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.tamboui.buffer.Buffer;
 import dev.tamboui.layout.Rect;
 import dev.tamboui.style.Color;
@@ -20,6 +24,9 @@ import dev.tamboui.toolkit.element.RenderContext;
 import dev.tamboui.widgets.input.TextInputState;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
+import org.iromu.embabel.smith.runtime.theme.EmbabelSmithTheme;
+import org.iromu.embabel.smith.specformat.model.Presentation;
+import org.iromu.embabel.smith.specformat.model.ResponseWidget;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +51,7 @@ class TuiRenderTest {
 		void theOfferedGoalsAndTheWelcomeBannerMatchTheGolden() throws IOException {
 			var session = sessionOver(stubRunService());
 
-			assertScreenMatchesGolden("goal-screen", session, TuiTheme.deepSpace());
+			assertScreenMatchesGolden("goal-screen", session, EmbabelSmithTheme.deepSpace());
 		}
 
 	}
@@ -57,7 +64,7 @@ class TuiRenderTest {
 			var session = sessionOver(stubRunService());
 			session.openGoal();
 
-			assertScreenMatchesGolden("input-screen", session, TuiTheme.deepSpace());
+			assertScreenMatchesGolden("input-screen", session, EmbabelSmithTheme.deepSpace());
 		}
 
 		@Test
@@ -66,7 +73,7 @@ class TuiRenderTest {
 			session.openGoal();
 			session.submitInput("   ");
 
-			assertScreenMatchesGolden("input-error", session, TuiTheme.deepSpace());
+			assertScreenMatchesGolden("input-error", session, EmbabelSmithTheme.deepSpace());
 		}
 
 	}
@@ -82,7 +89,7 @@ class TuiRenderTest {
 			session.submitInput("the input");
 			runToCompletion(session);
 
-			assertScreenMatchesGolden("run-success", session, TuiTheme.deepSpace());
+			assertScreenMatchesGolden("run-success", session, EmbabelSmithTheme.deepSpace());
 		}
 
 		@Test
@@ -93,7 +100,47 @@ class TuiRenderTest {
 			session.submitInput("the input");
 			runToCompletion(session);
 
-			assertScreenMatchesGolden("run-failure", session, TuiTheme.deepSpace());
+			assertScreenMatchesGolden("run-failure", session, EmbabelSmithTheme.deepSpace());
+		}
+
+	}
+
+	@Nested
+	class ResponseScreen {
+
+		// The fixture is the auto-ontology pack's own shape. Its rows carry one numeric
+		// series over two rows, which the inference reads as the browser surface's pie —
+		// the terminal draws no pie, so the same declaration degrades to bars here.
+		@Test
+		void theDeclaredWidgetsRenderWithTheSqlCollapsedByDefault() throws IOException {
+			var session = sessionOver(stubRunService(responseResult()));
+			session.openGoal();
+			session.submitInput("the input");
+			runToCompletion(session);
+
+			assertScreenMatchesGolden("run-response", session, EmbabelSmithTheme.deepSpace());
+		}
+
+		@Test
+		void togglingTheCollapsibleFieldRevealsTheCode() throws IOException {
+			var session = sessionOver(stubRunService(responseResult()));
+			session.openGoal();
+			session.submitInput("the input");
+			runToCompletion(session);
+
+			session.toggleCollapsible(ResponseRenderer.collapsibleFields(session.viewed().result()));
+
+			assertThat(renderToText(session, EmbabelSmithTheme.deepSpace())).contains("SELECT model, units FROM sales");
+		}
+
+		@Test
+		void aGraphWithoutNumbersDegradesToItsTextForm() throws IOException {
+			var session = sessionOver(stubRunService(nonNumericRowsResult()));
+			session.openGoal();
+			session.submitInput("the input");
+			runToCompletion(session);
+
+			assertThat(renderToText(session, EmbabelSmithTheme.deepSpace())).contains("{\"term\":\"sales\"}");
 		}
 
 	}
@@ -111,7 +158,7 @@ class TuiRenderTest {
 			session.backToGoals();
 			session.openHistory();
 
-			assertScreenMatchesGolden("history", session, TuiTheme.deepSpace());
+			assertScreenMatchesGolden("history", session, EmbabelSmithTheme.deepSpace());
 		}
 
 	}
@@ -122,7 +169,7 @@ class TuiRenderTest {
 		@Test
 		void aConfiguredThemeReplacesTheBannerTextAndCarriesItsPalette() throws IOException {
 			var session = sessionOver(stubRunService());
-			var theme = new TuiTheme("#ff0000", null, null, null, null, null, null, null, null, "The Forge",
+			var theme = new EmbabelSmithTheme("#ff0000", null, null, null, null, null, null, null, null, "The Forge",
 					"sparks fly");
 
 			assertScreenMatchesGolden("goal-screen-forge", session, theme);
@@ -135,7 +182,7 @@ class TuiRenderTest {
 		@Test
 		void thePageColourIsPaintedOverTheFrameBelowTheScreens() {
 			var session = sessionOver(stubRunService());
-			var buffer = renderToBuffer(session, TuiTheme.deepSpace());
+			var buffer = renderToBuffer(session, EmbabelSmithTheme.deepSpace());
 
 			assertThat(buffer.get(0, HEIGHT - 1).style().bg())
 				.hasValueSatisfying(color -> assertThat(color.toRgb()).isEqualTo(Color.hex("#0a0e21").toRgb()));
@@ -146,7 +193,8 @@ class TuiRenderTest {
 	// The goldens hold the rendered lines with the right-hand padding stripped and
 	// trailing blank lines dropped — the repo's pre-commit hooks cannot carry either in
 	// a fixture — while the fixed canvas above still pins the frame's size.
-	private static void assertScreenMatchesGolden(String name, TuiSession session, TuiTheme theme) throws IOException {
+	private static void assertScreenMatchesGolden(String name, TuiSession session, EmbabelSmithTheme theme)
+			throws IOException {
 		assertThat(normalizedLines(session, theme)).isEqualTo(goldenLines(name));
 	}
 
@@ -158,7 +206,7 @@ class TuiRenderTest {
 		}
 	}
 
-	private static List<String> normalizedLines(TuiSession session, TuiTheme theme) {
+	private static List<String> normalizedLines(TuiSession session, EmbabelSmithTheme theme) {
 		var lines = new ArrayList<>(renderToText(session, theme).lines().map(String::stripTrailing).toList());
 		while (!lines.isEmpty() && lines.getLast().isEmpty()) {
 			lines.removeLast();
@@ -166,7 +214,7 @@ class TuiRenderTest {
 		return lines;
 	}
 
-	private static String renderToText(TuiSession session, TuiTheme theme) {
+	private static String renderToText(TuiSession session, EmbabelSmithTheme theme) {
 		var buffer = renderToBuffer(session, theme);
 		var text = new StringBuilder();
 		for (var y = 0; y < buffer.height(); y++) {
@@ -178,7 +226,7 @@ class TuiRenderTest {
 		return text.toString();
 	}
 
-	private static Buffer renderToBuffer(TuiSession session, TuiTheme theme) {
+	private static Buffer renderToBuffer(TuiSession session, EmbabelSmithTheme theme) {
 		var buffer = Buffer.empty(new Rect(0, 0, WIDTH, HEIGHT));
 		var frame = Frame.forTesting(buffer);
 		TuiSurface.render(session, new TextInputState(), theme).render(frame, frame.area(), RenderContext.empty());
@@ -201,9 +249,14 @@ class TuiRenderTest {
 		return new TuiSession("folder:stub-source", TrustTier.HIGH, GOALS, new TuiRunExecutor(service));
 	}
 
-	// Bounded so a real stall fails the exit assertion instead of hanging the test.
+	// Bounded so a real stall fails the exit assertion instead of hanging the test. The
+	// bound is a wall-clock deadline, not a spin count: the run finishes on the
+	// executor's thread, and a loaded machine (a -T reactor) can starve that thread past
+	// any spin
+	// budget.
 	private static void runToCompletion(TuiSession session) {
-		for (var i = 0; (i < 10_000) && session.isRunning(); i++) {
+		var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+		while (session.isRunning() && System.nanoTime() < deadline) {
 			session.pollRun();
 			Thread.onSpinWait();
 		}
@@ -223,6 +276,49 @@ class TuiRenderTest {
 				return result;
 			}
 		};
+	}
+
+	private static AgentSpecRunService.RunResult responseResult() throws IOException {
+		return resultFrom("""
+				{
+				  "question": "which models sold?",
+				  "answer": "the luna family led",
+				  "sql": "SELECT model, units FROM sales",
+				  "rows": [ { "model": "luna", "units": 12 }, { "model": "sol", "units": 7 } ],
+				  "row_count": 2,
+				  "truncated": false,
+				  "reasoning": "two rows match the term",
+				  "termsUsed": [ "sales" ]
+				}
+				""", autoOntologyResponse());
+	}
+
+	private static AgentSpecRunService.RunResult nonNumericRowsResult() throws IOException {
+		return resultFrom("""
+				{
+				  "rows": [ { "term": "sales" }, { "term": "models" } ]
+				}
+				""", Map.of("rows", new ResponseWidget("graph", "auto", null)));
+	}
+
+	private static Map<String, ResponseWidget> autoOntologyResponse() {
+		var response = new LinkedHashMap<String, ResponseWidget>();
+		response.put("question", new ResponseWidget("text", null, null));
+		response.put("answer", new ResponseWidget("text", null, null));
+		response.put("sql", new ResponseWidget("code", null, true));
+		response.put("rows", new ResponseWidget("graph", "auto", null));
+		response.put("row_count", new ResponseWidget("text", null, null));
+		response.put("truncated", new ResponseWidget("text", null, null));
+		response.put("reasoning", new ResponseWidget("text", null, null));
+		response.put("termsUsed", new ResponseWidget("text", null, null));
+		return response;
+	}
+
+	private static AgentSpecRunService.RunResult resultFrom(String json, Map<String, ResponseWidget> response)
+			throws IOException {
+		var output = new ObjectMapper().readTree(json);
+		return new AgentSpecRunService.RunResult(true, output.toString(), output, null, null, List.of(),
+				new Presentation("detail", Map.of(), response));
 	}
 
 }

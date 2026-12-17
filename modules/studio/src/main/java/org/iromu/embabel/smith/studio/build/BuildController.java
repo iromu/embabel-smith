@@ -9,9 +9,12 @@ import java.util.List;
 
 import org.iromu.embabel.smith.builder.BuildOptions;
 import org.iromu.embabel.smith.builder.BuildResult;
+import org.iromu.embabel.smith.builder.blueprint.BlueprintLoader;
+import org.iromu.embabel.smith.builder.blueprint.ProcessExtractor;
 import org.iromu.embabel.smith.builder.core.BuildTarget;
 import org.iromu.embabel.smith.builder.core.GenerationTechnique;
 import org.iromu.embabel.smith.builder.publish.PublishTarget;
+import org.iromu.embabel.smith.builder.skill.SkillBuildResult;
 import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,18 +26,37 @@ public class BuildController {
 
 	private final BuildFn builder;
 
+	private final SkillBuildFn skillBuilder;
+
 	private final ModelEndpointConfig endpoint;
 
-	public BuildController(BuildFn builder, ModelEndpointConfig endpoint) {
+	private final BlueprintLoader loader;
+
+	private final ProcessExtractor extractor;
+
+	public BuildController(BuildFn builder, SkillBuildFn skillBuilder, ModelEndpointConfig endpoint,
+			BlueprintLoader loader, ProcessExtractor extractor) {
 		this.builder = builder;
+		this.skillBuilder = skillBuilder;
 		this.endpoint = endpoint;
+		this.loader = loader;
+		this.extractor = extractor;
 	}
 
 	@PostMapping("/api/build")
 	public BuildResponse build(@RequestBody BuildRequest request) {
-		if (request.description() == null || request.description().isBlank()) {
-			return BuildResponse.blocked("input", null, List.of("No description provided; describe the spec to build."),
-					"No description provided; describe the spec to build.");
+		boolean hasDescription = (request.description() != null) && !request.description().isBlank();
+		boolean hasDocs = (request.docsPath() != null) && !request.docsPath().isBlank();
+		if (hasDescription && hasDocs) {
+			return BuildResponse.blocked("input", null, List.of("Provide a description or a docs path, not both."),
+					"Provide a description or a docs path, not both.");
+		}
+		if (!hasDescription && !hasDocs) {
+			return BuildResponse.blocked("input", null,
+					List.of("No description provided; describe the spec to build, or point at a directory of "
+							+ "business-process docs."),
+					"No description provided; describe the spec to build, or point at a directory of "
+							+ "business-process docs.");
 		}
 		if (request.outputSource() == null || request.outputSource().isBlank()) {
 			return BuildResponse.blocked("input", null,
@@ -45,19 +67,53 @@ public class BuildController {
 		if (configError != null) {
 			return BuildResponse.noEndpoint(configError);
 		}
+		BuildTarget target;
 		try {
-			PublishTarget target = PublishTarget.parse(request.outputSource());
+			target = BuildTarget.parse((request.target() == null || request.target().isBlank())
+					? BuildTarget.AGENT_SPEC.id() : request.target());
+		}
+		catch (IllegalArgumentException ex) {
+			return BuildResponse.blocked("input", null, List.of(ex.getMessage()), ex.getMessage());
+		}
+		try {
+			PublishTarget publishTarget = PublishTarget.parse(request.outputSource());
+			String description = resolveDescription(request);
+			if (description == null || description.isBlank()) {
+				return BuildResponse.blocked("input", null,
+						List.of("The input produced no build description"
+								+ (hasDocs ? " from the documents at " + request.docsPath() : "") + "."),
+						"The input produced no build description.");
+			}
 			BuildOptions options = new BuildOptions(
 					(request.maxRefine() == null) ? BuildOptions.DEFAULT_MAX_REFINE : request.maxRefine(),
 					BuildOptions.DEFAULT_SCORE_GATE, request.overwrite() != null && request.overwrite(),
-					request.push() != null && request.push(), GenerationTechnique.SINGLE_SHOT, BuildTarget.AGENT_SPEC,
+					request.push() != null && request.push(), GenerationTechnique.SINGLE_SHOT, target,
 					BuildOptions.DEFAULT_MIN_LIFT, request.model());
-			return BuildResponse.of(this.builder.build(request.description(), target, options));
+			return (target == BuildTarget.SKILL)
+					? BuildResponse.of(this.skillBuilder.build(description, publishTarget, options))
+					: BuildResponse.of(this.builder.build(description, publishTarget, options));
 		}
 		catch (Exception ex) {
 			String message = (ex.getMessage() == null) ? ex.toString() : ex.getMessage();
 			return BuildResponse.blocked("build", null, List.of(message), message);
 		}
+	}
+
+	/**
+	 * The build description: the description itself, or the docs corpus, or — when
+	 * {@code extract} is asked for — the process the discovery prompt reconstructs from
+	 * the corpus, as the CLI's {@code --extract} does.
+	 */
+	private String resolveDescription(BuildRequest request) {
+		if (!hasText(request.docsPath())) {
+			return request.description();
+		}
+		String corpus = this.loader.resolve(null, request.docsPath());
+		return Boolean.TRUE.equals(request.extract()) ? this.extractor.extract(corpus, request.model()) : corpus;
+	}
+
+	private static boolean hasText(String value) {
+		return (value != null) && !value.isBlank();
 	}
 
 	/**
@@ -67,6 +123,17 @@ public class BuildController {
 	public interface BuildFn {
 
 		BuildResult build(String description, PublishTarget target, BuildOptions options);
+
+	}
+
+	/**
+	 * The model-dependent skill build: the same seam the agent-spec build offers, for the
+	 * skill target's own gates.
+	 */
+	@FunctionalInterface
+	public interface SkillBuildFn {
+
+		SkillBuildResult build(String description, PublishTarget target, BuildOptions options);
 
 	}
 

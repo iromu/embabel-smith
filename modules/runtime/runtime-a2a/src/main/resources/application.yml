@@ -37,12 +37,13 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 30s
 embabel-smith:
-  a2a:
-    # `enabled` is deliberately absent: EmbabelSmithA2aApplication.main sets it, because the native build decides the
-    # surface from it at build time, and a value only this file carried reads there as a host with no opinion.
-    source: ${EMBABEL_SMITH_AGENT_SOURCE:folder:./agent-specs}
-    trust-tier: ${EMBABEL_SMITH_TRUST_TIER:STANDARD}
-  # The surface's own key; a host with a trace store of its own ignores embabel-smith.a2a.trace-dir.
+  # The surface's own gate stays embabel-smith.a2a.enabled: EmbabelSmithA2aApplication.main sets it, because the
+  # native build decides the surface from it at build time, and a value only this file carried reads there as a host
+  # with no opinion.
+  source: ${EMBABEL_SMITH_SOURCE:folder:./agent-specs}
+  trust-tier: ${EMBABEL_SMITH_TRUST_TIER:HIGH}
+  # Where this boot's served runs land; a host that composes a TraceStore of its own wins the @ConditionalOnMissingBean
+  # race instead.
   trace-dir: ${EMBABEL_SMITH_TRACE_DIR:}
   # Budget.DEFAULT's own values, written down: a host that never boots this launcher runs under the same numbers.
   runs:

@@ -1,0 +1,4 @@
+name: auto-ontology
+version: 1.0.0
+defaultPlanner: GOAP
+sampleInput: "What does 'active customer' mean here, and how many active customers do we have?"

@@ -26,7 +26,7 @@ import org.iromu.embabel.smith.common.model.AgentSpecManifest;
 // an addressable directory.
 public final class BuilderPacks {
 
-	private static final Path PACK_ROOT = Path.of("modules", "builder", "builder-cli", "src", "main", "resources",
+	private static final Path PACK_ROOT = Path.of("modules", "builder", "builder-common", "src", "main", "resources",
 			"specs");
 
 	private static final int MAX_PARENTS = 8;

@@ -139,6 +139,83 @@ class AgentsPackValidatorTest {
 		assertThat(result.issues()).containsExactly("The agents-pack has no agents.");
 	}
 
+	@Test
+	void flagsAGoalOutputTheAgentsPackEntryNeverReaches() {
+		AgentsPack agentsPack = agentsPack("trading", agent("solo", "solo_goal", "Unreachable",
+				step("s1", List.of("UserInput"), "Mid"), step("s2", List.of("Missing"), "Unreachable")));
+
+		AgentsPackValidationResult result = this.validator.validate(agentsPack);
+
+		assertThat(result.issues()).anyMatch((i) -> i.contains("goal output 'Unreachable' is not reachable"));
+	}
+
+	@Test
+	void countsATypeProducedOnlyByAStepAsProduced() {
+		// The hand-off check and the shared count read the same production set from two
+		// sides: an unfed input the pack never wires, and a type two agents reference.
+		AgentsPack agentsPack = agentsPack("pipe",
+				agent("first", "first_goal", "GoalOut", step("emit", List.of("UserInput"), "Mid"),
+						step("wrap", List.of("Mid"), "GoalOut")),
+				agent("second", "second_goal", "Final2", step("consume", List.of("Mid"), "Final"),
+						step("goalStep", List.of("GoalOut"), "Final2")));
+
+		AgentsPackValidationResult result = this.validator.validate(agentsPack);
+
+		assertThat(result.isValid()).as(() -> result.issues().toString()).isTrue();
+		assertThat(result.sharedTypes()).isEqualTo(2);
+	}
+
+	@Test
+	void countsATypeOnlyAGoalProducesAsProduced() {
+		// A goal output no step makes is still a type the agent hands on, so the next
+		// agent's input of it is fed and the type counts as shared.
+		AgentsPack agentsPack = agentsPack("pipe",
+				agent("first", "first_goal", "GoalOut", step("emit", List.of("UserInput"), "Z")),
+				agent("second", "second_goal", "Final", step("consume", List.of("GoalOut"), "Final")));
+
+		AgentsPackValidationResult result = this.validator.validate(agentsPack);
+
+		assertThat(result.issues()).noneMatch((i) -> i.contains("needs input 'GoalOut'"));
+		assertThat(result.sharedTypes()).isEqualTo(1);
+	}
+
+	@Test
+	void toleratesAnAgentWithNoGoalAtAll() {
+		AgentsPack agentsPack = new AgentsPack("ghosts",
+				List.of(new AgentSpec(new AgentSpecManifest("ghost", "1.0.0"), null, List.of(), List.of())));
+
+		AgentsPackValidationResult result = this.validator.validate(agentsPack);
+
+		assertThat(result.issues()).anyMatch((i) -> i.contains("has no exported goal"));
+		assertThat(result.issues()).anyMatch((i) -> i.contains("has no action steps"));
+	}
+
+	@Test
+	void toleratesAnAgentWithStepsButNoGoalAtAll() {
+		// The steps make the check walk past the empty-steps exit, so the goal-output
+		// checks would dereference the absent goal: the missing goal stands reported
+		// once, and no goal-output issue may name it.
+		AgentsPack agentsPack = new AgentsPack("ghosts", List.of(new AgentSpec(new AgentSpecManifest("ghost", "1.0.0"),
+				null, List.of(step("analyze", List.of("UserInput"), "Out")), List.of())));
+
+		AgentsPackValidationResult result = this.validator.validate(agentsPack);
+
+		assertThat(result.issues()).anyMatch((i) -> i.contains("has no exported goal"));
+		assertThat(result.issues()).noneMatch((i) -> i.contains("goal output"));
+	}
+
+	@Test
+	void countsOnlyTypesOwnedByMoreThanOneAgent() {
+		AgentsPack agentsPack = agentsPack("shared",
+				agent("first", "first_goal", "Mid", step("emit", List.of("UserInput"), "Mid")),
+				agent("second", "second_goal", "Final", step("consume", List.of("Mid"), "Final"),
+						step("extra", List.of("Final"), "Extra")));
+
+		AgentsPackValidationResult result = this.validator.validate(agentsPack);
+
+		assertThat(result.sharedTypes()).isEqualTo(1);
+	}
+
 	private static AgentsPack agentsPack(String name, AgentSpec... agents) {
 		return new AgentsPack(name, List.of(agents));
 	}

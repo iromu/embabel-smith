@@ -25,14 +25,6 @@
     <properties>
         <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
         <frontend-maven-plugin.nodeVersion>v26.13.1</frontend-maven-plugin.nodeVersion>
-        <!-- The GraalJS line the shared skill-script engine arrives on transitively through the
-             runtime, pinned here for the reason the runtime and the builder each name in their own
-             pom: native-image fails when the classpath Truffle and the distribution's SVM Truffle
-             feature disagree, and this module ships a native binary built on the 25.0.x line, where
-             the root-managed 25.4.4.1.1 Truffle kills native-image at startup with a
-             NoSuchMethodError in SubstrateTruffleRuntime. The direct declarations below hold the
-             classpath to 25.0.2 against the root's dependency management. -->
-        <graalvm.polyglot.version>25.0.2</graalvm.polyglot.version>
     </properties>
 
     <dependencies>
@@ -42,6 +34,13 @@
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
             <artifactId>trace</artifactId>
+        </dependency>
+        <!-- The admin client this surface installs: with its flag on, the runs it renders
+             gain a listing endpoint an admin observer pulls, and push to an admin server
+             when one is configured. The launcher sets the flag. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.admin</groupId>
+            <artifactId>admin-client</artifactId>
         </dependency>
         <dependency>
             <groupId>org.iromu.embabel.smith.spec</groupId>
@@ -71,23 +70,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
-        <!-- The interpreter the shared engine runs on, pinned for this module's classpath rather
-             than left to arrive through the runtime: the root manages these artifacts at the
-             version poc-26 measured, which would silently replace the shared module's pin here —
-             and the mismatch is fatal to the native build, not merely to a version check. Same
-             pair the runtime and the builder carry, for the same reason. -->
-        <dependency>
-            <groupId>org.graalvm.polyglot</groupId>
-            <artifactId>polyglot</artifactId>
-            <version>${graalvm.polyglot.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.graalvm.polyglot</groupId>
-            <artifactId>js</artifactId>
-            <version>${graalvm.polyglot.version}</version>
-            <type>pom</type>
-        </dependency>
-
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

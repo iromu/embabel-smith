@@ -14,6 +14,7 @@ import java.util.List;
 
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.lifecycle.SpecContentHash;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
 import org.iromu.embabel.smith.specformat.io.Yaml;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
@@ -34,9 +35,9 @@ public class SourceService {
 
 	private final AgentSpecReader reader = new AgentSpecReader();
 
-	public SourceService(@Value("${embabel-smith.studio.sources:}") String sources,
+	public SourceService(EmbabelSmithProperties settings,
 			@Value("${embabel-smith.studio.source-cache-dir:}") String cacheDir) {
-		this.configuredSources = split(sources);
+		this.configuredSources = settings.sources();
 		this.cacheRoot = cacheRoot(cacheDir);
 	}
 
@@ -144,18 +145,6 @@ public class SourceService {
 			return null; // a corrupt sidecar is treated as absent (drift is then not
 							// reported)
 		}
-	}
-
-	private static List<String> split(String sources) {
-		List<String> out = new ArrayList<>();
-		if (sources != null) {
-			for (String s : sources.split(",")) {
-				if (!s.isBlank()) {
-					out.add(s.trim());
-				}
-			}
-		}
-		return List.copyOf(out);
 	}
 
 	private static Path cacheRoot(String configured) {

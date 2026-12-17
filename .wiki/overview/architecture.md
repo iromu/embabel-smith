@@ -10,17 +10,18 @@ source_paths:
   - "modules/builder/pom.xml"
   - "modules/runtime/pom.xml"
   - "docs/architecture/modules.md"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 ---
 
 # Architecture and module map
 
 Embabel Smith is a Maven **multi-module** project (design D1). The parent POM (`pom.xml`)
-centralizes the Embabel version (1.5.4), the `repo.embabel.com` repository, the Spring Boot BOM,
+centralizes the Embabel version (1.5.5), the `repo.embabel.com` repository, the Spring Boot BOM,
 and the test dependencies. There are two trees: the POCs under a `poc/` aggregator
 (`poc/pom.xml`) — each independently buildable and runnable, so a failure isolates to one claim —
-and the product under a `modules/` aggregator (`modules/pom.xml`) — **twelve** product modules behind two
-nested aggregators (`builder/`, `runtime/`) plus the tools addon tree and the studio, extracting
+and the product under a `modules/` aggregator (`modules/pom.xml`) — **16 leaf modules**: five nested
+families (`spec/`, `builder/`, `skills/`, `runtime/`, `tools/`) wrapping twelve of them and four
+standalones (`trace`, `model-endpoints`, `testsupport`, `studio`), extracting
 proven POC logic (see [[product-phase]] for the six changes that built the first six). The durable module map is
 [`docs/architecture/modules.md`](../../docs/architecture/modules.md); `README.md` carries only prose about what
 ships, no table.
@@ -40,17 +41,18 @@ embabel-smith/            parent POM (pom packaging; default reactor = modules)
 │   ├── model-endpoints         the env-driven model endpoint + Gemini profiles
 │   ├── testsupport             the shared test fixtures, published as a test-jar
 │   ├── builder/                nested aggregator: the builder tree
-│   │   └── builder             the builder product: embabel-smith build CLI + pipeline (change 04)
+│   │   ├── builder-common      the builder machinery as a library: pipeline, eval, security, publish, the improvement loop
+│   │   └── builder-cli         the CLI surface: the picocli embabel-smith commands + the native binary
 │   ├── tools                   tool addons, itself an aggregator of one submodule per capability family (coding); a2a depends on it at provided scope
 │   ├── skills/                 nested aggregator: the skill machinery
 │   │   ├── skill-scripts       the in-JVM GraalJS skill-script engine — a shared module; the builder and the runtime both depend on it
 │   │   └── skill-evaluator     Tier 1 static skill checks; the builder's inspect gate is its only prod consumer
 │   ├── runtime/                nested aggregator: the runtime tree
-│   │   ├── common              the runtime engine: run service, JSONL trace, remote-action bridge (change 03)
-│   │   ├── a2a                 the A2A surface: serves runs over JSON-RPC + platform introspection
-│   │   ├── a2ui                the A2UI surface: renders a pack's declared presentation into a browser surface — one page and three endpoints (:18029)
-│   │   ├── cli                 the CLI surface: a Spring Shell REPL over the engine
-│   │   └── tui                 the TUI surface: a Tamboui full-screen terminal UI over the engine
+│   │   ├── runtime-common      the runtime engine: run service, JSONL trace, remote-action bridge (change 03)
+│   │   ├── runtime-a2a         the A2A surface: serves runs over JSON-RPC + platform introspection
+│   │   ├── runtime-a2ui        the A2UI surface: renders a pack's declared presentation into a browser surface — one page and three endpoints (:18029)
+│   │   ├── runtime-cli         the CLI surface: a Spring Shell REPL over the engine
+│   │   └── runtime-tui         the TUI surface: a Tamboui full-screen terminal UI over the engine
 │   └── studio                  the self-improving studio (changes 05–06; the loop engine now lives in the builder)
 └── poc/                  aggregator for the POC modules — built only with -Ppoc; they consume poc-support's verbatim copies, never a product module
     ├── poc-1-no-code-runtime          POC 1 — keystone: ingest a pack, run a plan
@@ -130,9 +132,10 @@ harder rule: they depend on the shared contract modules (`spec-format`, `trace`)
 **never** on a `poc-*` artifact (enforced by the enforcer ban in `modules/pom.xml`) — and the POCs,
 conversely, depend on no product module at all, consuming `poc-support`'s verbatim copies (enforced by
 `ban-product-dependencies` in `poc/pom.xml`). `spec-sources` is framework-free like
-`spec-format`; runtime's `runtime-common` and `builder` are Spring Boot CLI apps that reuse the same ingest/build
-seams the POCs proved, and the three served surfaces (`runtime-a2a`, `runtime-cli`, `runtime-tui`, plus the
-browser-facing `runtime-a2ui`) ride runtime's `runtime-common` as an engine rather than owning one.
+`spec-format`; runtime's `runtime-common` is the engine the four served surfaces ride rather than own
+one — `runtime-a2a`, `runtime-cli`, `runtime-tui` and the browser-facing `runtime-a2ui` all depend on
+it and run it in-process — and the builder's `builder-common` is the library the `builder-cli` app
+exposes; both trees reuse the same ingest/build seams the POCs proved.
 See [[product-phase]] for the six changes that build them.
 
 ## The two "seams"

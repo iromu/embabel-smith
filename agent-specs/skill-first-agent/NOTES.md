@@ -7,8 +7,9 @@ was asked for a new plan, and the next step was chosen against the new state. Tw
 whether a step runs again, and only one of them belongs to the pack.
 
 - **`canRerun` is the pack's say-so, and these packs give none.** It is a step field, listed among
-  the optional and nullable ones at `docs/reference/spec-format.md:117`, and it decides whether a step may
-  execute a second time at all. No step in this folder sets it, so nothing here repeats by permission:
+  the optional and nullable ones in the `docs/reference/spec-format.md` action-step field table, and it
+  decides whether a step may execute a second time at all. No step in this folder sets it, so nothing
+  here repeats by permission:
   a run that revisits `orient` or `verify` did it because the planner rebuilt the plan, not because a
   step asked to be run again.
 - **The platform's guard against rebuilding into the same step immediately is the replan blacklist,
@@ -19,7 +20,7 @@ whether a step runs again, and only one of them belongs to the pack.
   re-plan, and a run that does stall ends as a stalled process with the goal's unmet preconditions
   named rather than as a loop.
 
-`docs/architecture/runtime.md` carries the receipts: the `javap`-level reading of Embabel 1.5.4 that the
+`docs/architecture/runtime.md` carries the receipts: the `javap`-level reading of Embabel 1.5.5 that the
 blacklist claim rests on — including why it is read off the platform rather than asserted by a test,
 which is that the blacklist getter is `protected` on the process implementation and absent from the
 public `AgentProcess` interface — and the run-report line a re-plan request becomes.

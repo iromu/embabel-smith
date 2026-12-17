@@ -267,6 +267,30 @@ class AgentSpecPackReferenceTest {
 		assertThat(issues).allMatch((i) -> i.message().contains(DOC) && i.message().contains("typo-guide"));
 	}
 
+	@Test
+	void namesTheDeclaredReferenceInWhatAPackCarries(@TempDir Path dir) throws Exception {
+		write(packDeclaring(List.of("ghost")), dir);
+		referencesYml(dir, "- name: " + DOC + "\n  kind: brief\n");
+
+		ValidationResult result = validator.validate(dir);
+
+		List<ValidationIssue> issues = result.issuesWithCode("DANGLING_REFERENCE");
+		assertThat(issues).hasSize(2);
+		assertThat(issues).allMatch((i) -> i.message().contains("it carries ('" + DOC + "')"));
+	}
+
+	@Test
+	void namesTheCarriedSkillInWhatAPackCarries(@TempDir Path dir) throws Exception {
+		write(packDeclaring(List.of("ghost")), dir);
+		skill(dir.resolve("skills"), "repo-notes");
+
+		ValidationResult result = validator.validate(dir);
+
+		List<ValidationIssue> issues = result.issuesWithCode("DANGLING_REFERENCE");
+		assertThat(issues).hasSize(2);
+		assertThat(issues).allMatch((i) -> i.message().contains("it carries ('repo-notes')"));
+	}
+
 	// --- a goal that declares references --------------------------------------
 
 	@Test

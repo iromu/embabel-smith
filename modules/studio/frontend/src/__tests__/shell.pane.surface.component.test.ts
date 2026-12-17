@@ -151,6 +151,6 @@ describe('the pane surface', () => {
     expect(appRouter.resolve('/').meta.canvas).toBe(true)
     expect(appRouter.resolve('/process').meta.canvas).toBe(true)
     expect(appRouter.resolve('/eval').meta.canvas).toBeUndefined()
-    expect(appRouter.resolve('/storage').meta.canvas).toBeUndefined()
+    expect(appRouter.resolve('/traces').meta.canvas).toBeUndefined()
   })
 })

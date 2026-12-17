@@ -102,7 +102,11 @@ const packs: PackInfo[] = packsFixture
 const goals: string[] = goalsFixture
 const skills: SkillInfo[] = skillsFixture
 const storedPacks: StoredPackInfo[] = storedPacksFixture
-const storedPack: StoredPackResponse = { pack: asComposePack(storedPackFixture.pack), error: storedPackFixture.error }
+const storedPack: StoredPackResponse = {
+  pack: asComposePack(storedPackFixture.pack),
+  error: storedPackFixture.error,
+  warnings: storedPackFixture.warnings,
+}
 const traces: TraceInfo[] = tracesFixture
 const simulateOk: SimulateResponse = simulateOkFixture
 const runOk: RunResponse = runOkFixture
@@ -149,7 +153,7 @@ describe('api contract fixtures — keys the frontend reads', () => {
   })
 
   it('a stored pack carries the canvas graph the flow builder draws', () => {
-    readsKeys(storedPackFixture, ['pack', 'error'])
+    readsKeys(storedPackFixture, ['pack', 'error', 'warnings'])
     const pack = storedPackFixture.pack
     readsKeys(pack, ['manifest', 'goal', 'steps', 'types'])
     readsKeys(pack.manifest, ['name', 'version'])
@@ -193,7 +197,7 @@ describe('api contract fixtures — keys the frontend reads', () => {
     expect(costRefusal.error).toBeTruthy()
   })
 
-  it('storage settings carry the pack database and the trace selection the pane binds', () => {
+  it('storage settings carry the pack database and the trace selection the storage form binds', () => {
     // The GET response also carries packDb.configured — DbSettings.isConfigured() is a derived
     // accessor, serialized beside the components but not one of them, and no StorageDbSettings
     // field declares it. It stays out of the fixture and out of this list; DtoFixtureTest names it.

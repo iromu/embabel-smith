@@ -5,14 +5,14 @@ status: "active"
 language: "default"
 source_paths:
   - "poc/poc-3-builder-agent/src/main/java/org/iromu/embabel/smith/builder/BuilderAgent.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/AgentSpecValidator.java"
   - "docs/architecture/modules.md"
   - "docs/architecture/builder.md"
   - "poc/poc-3-builder-agent/src/test/java/org/iromu/embabel/smith/builder/BuilderAgentTest.java"
-  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/core/BuildCoreTest.java"
-updated_at: "2026-12-12"
+  - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/core/BuildCoreTest.java"
+updated_at: "2026-12-13"
 ---
 
 # Validate-before-write (D5)

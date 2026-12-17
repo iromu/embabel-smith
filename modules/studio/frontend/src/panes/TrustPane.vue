@@ -84,13 +84,14 @@ import type { TrustResponse } from '../api/types'
 import { useSourceSpec } from '../composables/useSourceSpec'
 
 const { source, spec, sourceOptions, specOptions } = useSourceSpec()
-const tier = ref('STANDARD')
+const tier = ref('HIGH')
 const tiers = ['STANDARD', 'HIGH']
 const result = ref<TrustResponse | null>(null)
 const error = ref<string | null>(null)
 
 async function doCheck() {
   if (source.value === '' || spec.value === '') {
+    error.value = 'Pick a source and a spec to check.'
     return
   }
   error.value = null

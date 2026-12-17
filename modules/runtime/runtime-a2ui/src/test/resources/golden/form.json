@@ -19,7 +19,7 @@
       "value" : {
         "@path" : "/form/topic"
       },
-      "@checks" : [ {
+      "checks" : [ {
         "condition" : {
           "@call" : "required",
           "args" : {
@@ -35,7 +35,7 @@
       "component" : "Button",
       "child" : "submitLabel",
       "variant" : "primary",
-      "@checks" : [ {
+      "checks" : [ {
         "condition" : {
           "@call" : "required",
           "args" : {

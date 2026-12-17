@@ -4,7 +4,6 @@ name: Offline verification
 # The poc profile is not built here -- poc/ is frozen evidence, not a gate.
 on:
   push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -17,7 +16,7 @@ concurrency:
 
 env:
   # Keep this equal to <java.version> in pom.xml; the first step checks it.
-  JAVA_VERSION: '21'
+  JAVA_VERSION: '25'
 
 jobs:
   verify:

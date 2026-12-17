@@ -15,8 +15,13 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 // Only production classes are analyzed: core's own tests legitimately reach into the feature packages.
 class BuilderArchitectureTest {
 
+	// The built-in test filter knows build-directory paths, not jars, and the library
+	// ships its
+	// fixtures as a test-jar: without the second option its fixtures would be read as
+	// production.
 	private static final JavaClasses BUILDER = new ClassFileImporter()
 		.withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+		.withImportOption(location -> !location.toString().contains("-tests.jar"))
 		.importPackages("org.iromu.embabel.smith.builder");
 
 	@Test

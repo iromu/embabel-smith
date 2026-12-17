@@ -95,6 +95,17 @@ class AgentSpecStepKeyTest {
 	}
 
 	@Test
+	void keepsANonYamlFileOutOfTheStepKeyCheck(@TempDir Path dir) throws Exception {
+		write(pack(), dir);
+		Files.writeString(dir.resolve("steps/scratch.txt"), "scratchKey: 1\n");
+
+		ValidationResult result = validator.validate(dir);
+
+		assertThat(result.issuesWithCode("UNKNOWN_STEP_KEY")).isEmpty();
+		assertThat(result.isValid()).isTrue();
+	}
+
+	@Test
 	void reportsAnUnknownKeyInGoalFileToo(@TempDir Path dir) throws Exception {
 		write(pack(), dir);
 		Files.writeString(dir.resolve("goal.yml"),

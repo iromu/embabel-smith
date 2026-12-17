@@ -1,5 +1,10 @@
 server:
   port: ${SERVER_PORT:8080}
+  tomcat:
+    # Tomcat 11 refuses a multipart request past 50 parts; a whole agent-specs folder arrives as one
+    # part per file, so the cap must sit above the upload controller's own 400-file guard — that
+    # guard, not the connector, is what refuses an oversized folder, with a named reason.
+    max-part-count: 450
 spring:
   # Default profile so a plain dev run picks up the gitignored application-local.yaml; a packaged run sets its own
   # profile, so that file and the container it starts never apply there.
@@ -39,10 +44,10 @@ embabel:
           api-key: ${ANTHROPIC_API_KEY:sk-studio-no-endpoint}
 
 embabel-smith:
+  source: ${EMBABEL_SMITH_SOURCE:}
+  trace-dir: ${EMBABEL_SMITH_TRACE_DIR:}
   studio:
-    sources: ${EMBABEL_SMITH_STUDIO_SOURCES:}
     improve-source: ${EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE:}
-    trace-dir: ${EMBABEL_SMITH_STUDIO_TRACE_DIR:}
     source-cache-dir: ${EMBABEL_SMITH_STUDIO_SOURCE_CACHE_DIR:}
     # No default anywhere, so unset lists nothing: the studio publishes skills nowhere by default, and whoever
     # does the publishing sets this.

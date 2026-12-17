@@ -1,0 +1,37 @@
+stepType: action
+name: answerQuestion
+description: "Answer the user's question about the organisation's data through the Auto Ontology semantic layer"
+inputTypeNames:
+  - UserInput
+outputTypeName: OntologyAnswer
+toolGroups:
+  - auto-ontology
+prompt: |
+  Answer the user's question about the organisation's data through Auto Ontology's semantic
+  layer: a glossary of business terms mapped onto real database columns and reviewed SQL
+  expressions. Work through the semantic layer, not around it — there is no tool for browsing
+  databases, schemas or raw columns.
+
+  User request: {{userInput.content}}
+
+  Reach for the tools in this order:
+  - check_readiness when you doubt the deployment can answer anything at all, or when a
+    question comes back empty — an empty answer is far more often an unconfigured deployment
+    than a misunderstood question.
+  - search_terms to find out what a business word means here; deployments define terms such as
+    "active customer" with specific SQL behind them, so never guess. get_term,
+    get_term_columns, get_term_sql_attributes and get_sql_attribute confirm a term's meaning
+    and show the reviewed SQL behind it, and describe_table says what a table means.
+  - check_answerable as the cheap pre-flight when you are unsure the question is in scope.
+  - ask_question for the answer itself: it runs the full text-to-SQL agent and returns the
+    answer, the SQL it ran, and the rows.
+
+  Every tool reads; nothing here modifies the catalog, the glossary or the databases.
+
+  Fill the answer record from what the tools returned: the question verbatim, the answer Auto
+  Ontology gave, the SQL it ran, the rows it returned as an array of row objects — one object
+  per row, keyed by the columns ask_question returned — the row count ask_question reported
+  before any truncation, whether it truncated, and its agent's reasoning one line per step,
+  exactly as the tool reported them — and the glossary terms the answer stands on as an array
+  of term names. When ask_question comes back empty, say so in the answer rather than inventing
+  one, and leave the rows empty.

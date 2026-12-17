@@ -6,9 +6,11 @@
 package org.iromu.embabel.smith.studio.config;
 
 import java.io.IOException;
+import java.time.Duration;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.resource.PathResourceResolver;
@@ -18,8 +20,16 @@ public class SpaWebConfig implements WebMvcConfigurer {
 
 	@Override
 	public void addResourceHandlers(ResourceHandlerRegistry registry) {
+		// Fingerprinted asset names make every build's files new URLs, so they cache for
+		// a
+		// year; the entry document revalidates, so the reload after a build picks it up
+		// instead of a heuristic-cached stale copy.
+		registry.addResourceHandler("/assets/**")
+			.addResourceLocations("classpath:/static/assets/")
+			.setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable());
 		registry.addResourceHandler("/**")
 			.addResourceLocations("classpath:/static/")
+			.setCacheControl(CacheControl.noCache())
 			.resourceChain(true)
 			.addResolver(new PathResourceResolver() {
 				@Override

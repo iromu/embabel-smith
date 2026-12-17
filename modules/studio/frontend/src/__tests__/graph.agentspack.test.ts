@@ -105,6 +105,14 @@ describe('agentsPackToGraph', () => {
     expect(connected(g, 'type:ChangeSet', 'out:ChangeSet', 'goal:changed', 'in:ChangeSet')).toBe(true)
   })
 
+  it('draws the goal output type as a node even when no step produces it', () => {
+    const pack = agentsPack()
+    pack.agents[1].goal.outputTypeName = 'Ghost'
+    const g = agentsPackToGraph(pack)
+    expect(nodeOf(g, 'type:Ghost').data.kind).toBe('type')
+    expect(connected(g, 'type:Ghost', 'out:Ghost', 'goal:changed', 'in:Ghost')).toBe(true)
+  })
+
   it('draws the skill and the entry type, and lays every node out in one pass', () => {
     const g = agentsPackToGraph(agentsPack())
     expect(nodeOf(g, 'skill:repo-map').data.kind).toBe('skill')
@@ -112,6 +120,15 @@ describe('agentsPackToGraph', () => {
     expect(nodeOf(g, 'type:UserInput').data.kind).toBe('entry')
     expect(g.nodes.every((n) => n.position !== undefined)).toBe(true)
     expect(g.nodes.some((n) => n.position.x !== 0 || n.position.y !== 0)).toBe(true)
+  })
+
+  it('draws a member output type that is a framework type as a type node, not an entry', () => {
+    const pack = agentsPack()
+    pack.agents[0].steps[0].outputTypeName = 'BackgroundMessage'
+    pack.agents[0].goal.outputTypeName = 'BackgroundMessage'
+    const g = agentsPackToGraph(pack)
+    expect(nodeOf(g, 'type:BackgroundMessage').data.kind).toBe('type')
+    expect(nodeOf(g, 'type:UserInput').data.kind).toBe('entry')
   })
 
   it('renders a one-agent agents-pack as the flat baseline', () => {

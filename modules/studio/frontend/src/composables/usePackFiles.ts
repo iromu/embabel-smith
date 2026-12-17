@@ -6,7 +6,7 @@
 import { computed, ref } from 'vue'
 
 import { downloadPackZip, savePack, uploadPackFiles } from '../api/client'
-import { loadedPack, loadAgentsPackGraph, loadPackGraph } from '../workspace/graph'
+import { loadedPack, loadAgentsPackGraph, loadPackGraph, loadWarnings } from '../workspace/graph'
 import { errorMessage } from '../workspace/errors'
 import { buildUploadForm } from '../workspace/upload'
 import { goalOf, goals, liveError, loadRuns, loadStoredPacks } from './useStudioData'
@@ -33,14 +33,35 @@ const EMPTY = 'Nothing loaded'
 const LOAD_FIRST = 'Open a pack from the database first.'
 
 /**
+ * A list as one caption line, as the backend named its items. The first few survive rather than
+ * collapsing into a count, because a notification is not a log.
+ */
+function listText(items: string[]): string {
+  const shown = items.slice(0, 3)
+  const rest = items.length - shown.length
+  return rest > 0 ? `${shown.join(' · ')} · and ${rest} more` : shown.join(' · ')
+}
+
+/**
  * The failures, one line each, as the backend named them. A partial import is the interesting case, so
  * the paths and reasons survive rather than collapsing into a count — but only the first few, because a
  * notification is not a log.
  */
 function failureText(failed: Array<{ path: string; reason: string }>): string {
-  const shown = failed.slice(0, 3).map((f) => `${f.path}: ${f.reason}`)
-  const rest = failed.length - shown.length
-  return rest > 0 ? `${shown.join(' · ')} · and ${rest} more` : shown.join(' · ')
+  return listText(failed.map((f) => `${f.path}: ${f.reason}`))
+}
+
+/** The open report a loaded pack's validation findings decide: a warning while any stand. */
+function openReport(name: string, opened: string, goal: string | null): Report {
+  const warnings = loadWarnings.value
+  if (warnings.length) {
+    return {
+      tone: 'warning',
+      message: `Opened ${name} with ${warnings.length} spec issue${warnings.length === 1 ? '' : 's'}`,
+      caption: listText(warnings),
+    }
+  }
+  return { tone: 'positive', message: opened, caption: goal ? `${name} · goal ${goal}` : name }
 }
 
 /** The pack stored under `name` becomes the workspace: its graph, the goal it exports, its run history. */
@@ -53,7 +74,7 @@ export async function openStoredPack(name: string): Promise<Report> {
     const goal = goalOf(name)
     goals.value = goal ? [goal] : []
     void loadRuns(name)
-    return { tone: 'positive', message: 'Opened from the database', caption: goal ? `${name} · goal ${goal}` : name }
+    return openReport(name, 'Opened from the database', goal)
   } finally {
     busy.value = ''
   }
@@ -72,7 +93,7 @@ export async function openStoredAgentsPack(name: string): Promise<Report> {
     }
     goals.value = []
     void loadRuns(name)
-    return { tone: 'positive', message: 'Opened agents-pack from the database', caption: name }
+    return openReport(name, 'Opened agents-pack from the database', null)
   } finally {
     busy.value = ''
   }

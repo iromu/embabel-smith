@@ -11,6 +11,9 @@
     error (string): null when the run succeeded
     steps (list): of {name, status, durationMs}
     rootChildren (list of string): the component ids
+    hasResponse (boolean): true when the pack's response mapping rendered widgets
+    responseComponents (list): of component maps, the response widgets in declaration order
+    responseData (map): the /fields data model the widgets bind to
   Maintained in: modules/runtime/runtime-a2ui/src/main/resources/a2ui/flows/, rendered by
   A2uiEmitter through jinjava; every dynamic value passes through the | json filter.
 -#}
@@ -32,9 +35,11 @@
 			{{ m.row("step", ["stepName", "stepStatus", "stepDuration"]) }},
 			{{ m.bound_text("stepName", "name") }},
 			{{ m.bound_text("stepStatus", "status") }},
-			{{ m.bound_text("stepDuration", "durationMs") }},
+			{{ m.bound_text("stepDuration", "durationMs") }}{# the response widgets replace the output section here, and success gates the reason component and the /error data below #}{% if hasResponse %},
+			{% for comp in responseComponents %}
+			{{ comp | json }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %},
 			{{ m.text("outputLabel", "Output") }},
-			{{ m.bound_text("output", "/output") }}{# success gates the reason component here and the /error data below #}{% if not success %},
+			{{ m.bound_text("output", "/output") }}{% endif %}{% if not success %},
 			{{ m.text("reasonLabel", "Result") }},
 			{{ m.bound_text("reason", "/error") }}{% endif %}
 		]
@@ -48,7 +53,8 @@
 			"goal": {{ goal | json }},
 			"input": {{ input | json }},
 			"steps": [{% for step in steps %}{"name": {{ step.name | json }}, "status": {{ step.status | json }}, "durationMs": {{ step.durationMs | json }}}{% if not loop.last %}, {% endif %}{% endfor %}],
-			"output": {{ output | json }}{% if not success %},
+			"output": {{ output | json }}{% if hasResponse %},
+			"fields": {{ responseData | json }}{% endif %}{% if not success %},
 			"error": {{ error | json }}{% endif %}
 		}
 	}

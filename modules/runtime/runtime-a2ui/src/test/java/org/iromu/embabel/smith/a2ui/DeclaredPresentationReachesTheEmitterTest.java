@@ -12,6 +12,7 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.specformat.model.Presentation;
 import org.iromu.embabel.smith.trace.TraceRecord;
 import org.junit.jupiter.api.Test;
@@ -40,7 +41,8 @@ class DeclaredPresentationReachesTheEmitterTest {
 			.thenReturn(new AgentSpecRunService.RunResult(true, "the brief", null, trace("run-the-declared-flow"),
 					List.of(), new Presentation("form", Map.of("topic", "TopicBrief"))));
 
-		var controller = new A2uiController(runService, "folder:../../../agent-specs", "HIGH");
+		var controller = new A2uiController(runService,
+				new EmbabelSmithProperties(List.of("folder:../../../agent-specs"), "HIGH", null, null));
 		var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
 		var result = mvc

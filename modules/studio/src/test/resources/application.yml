@@ -28,10 +28,10 @@ embabel:
           api-key: ${ANTHROPIC_API_KEY:sk-studio-no-endpoint}
 
 embabel-smith:
+  source: ${EMBABEL_SMITH_SOURCE:}
+  trace-dir: ${EMBABEL_SMITH_TRACE_DIR:}
   studio:
-    sources: ${EMBABEL_SMITH_STUDIO_SOURCES:}
     improve-source: ${EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE:}
-    trace-dir: ${EMBABEL_SMITH_STUDIO_TRACE_DIR:}
     source-cache-dir: ${EMBABEL_SMITH_STUDIO_SOURCE_CACHE_DIR:}
     # In-memory H2 so the database-backed paths run with no docker.
     storage:

@@ -9,7 +9,7 @@ ports, build entry points.
 
 | Need | Where it comes from |
 | --- | --- |
-| JDK 21 | root `pom.xml` sets `<java.version>21</java.version>` |
+| JDK 25 | root `pom.xml` sets `<java.version>25</java.version>` |
 | Maven | `./mvnw` at the root; the `Makefile` prefers it and falls back to a system `mvn` |
 | Docker | only for the studio's development Postgres — [`operate-the-studio.md`](operate-the-studio.md) |
 | A model endpoint | four env vars, below. Nothing is baked into any artifact |

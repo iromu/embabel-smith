@@ -12,111 +12,18 @@
 
     <groupId>org.iromu.embabel.smith.builder</groupId>
     <artifactId>builder-cli</artifactId>
-    <name>Agent generation and refinement</name>
+    <name>Agent generation and refinement CLI</name>
     <description>
-        The standalone builder product: compile → validate → write, eval, bounded refine,
-        security gate, and lifecycle metadata; publish to a folder or git source (local
-        commit, no push by default). Exposes a picocli `embabel-smith build` CLI.
+        The standalone builder product's CLI surface: the launcher and the picocli commands
+        (`embabel-smith build`, `blueprint`, `skill-run`) over the builder-common library, plus
+        the native-image build of the `embabel-smith` binary.
     </description>
 
-    <properties>
-        <!-- The GraalJS line this module builds its skill-script engine against, overriding the
-             root's graalvm.version (25.4.4.1.1) for these two artifacts only. This is an image
-             compatibility constraint, not a preference: native-image fails when the classpath
-             Truffle and the distribution's SVM Truffle feature disagree, and the distributions
-             this repo builds the shipped artifact with — scripts/native.sh on sdkman 25-graalce
-             (GraalVM CE 25+37.1) and .github/workflows/binary.yml on GRAAL_VERSION 25.0.2
-             — are both on the 25.0.x line, whose OptimizedTruffleRuntime exposes the
-             getLoopNodeFactory() that SubstrateTruffleRuntime asks for. At 25.4.4.1.1 the build
-             dies inside TruffleBaseFeature with a NoSuchMethodError. The root property stays at
-             25.4.4.1.1 because poc-26 measured its ES2026 claims on that pair and poc/ is frozen
-             evidence, so the divergence is scoped to the module that ships as a binary. Bump it
-             only together with the distribution: the pairing, not the number, is what matters. -->
-        <graalvm.polyglot.version>25.0.2</graalvm.polyglot.version>
-    </properties>
-
     <dependencies>
-        <!-- The trace SPI the improvement loop reads and the trace tool group serves: the
-             builder's improve/ package judges runs from their TraceRecords. -->
         <dependency>
-            <groupId>org.iromu.embabel.smith</groupId>
-            <artifactId>trace</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.iromu.embabel.smith.spec</groupId>
-            <artifactId>spec-format</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.iromu.embabel.smith.spec</groupId>
-            <artifactId>spec-sources</artifactId>
-        </dependency>
-        <!-- Skill authoring checks for the skill target's inspect gate. -->
-        <dependency>
-            <groupId>org.iromu.embabel.smith.skills</groupId>
-            <artifactId>skill-evaluator</artifactId>
-        </dependency>
-        <!-- The in-JVM GraalJS engine the builder installs behind
-             embabel-smith.builder.skill-scripts.enabled, shared with the runtime so the two never
-             drift into running the same script differently. -->
-        <dependency>
-            <groupId>org.iromu.embabel.smith.skills</groupId>
-            <artifactId>skill-scripts</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.embabel.agent</groupId>
-            <artifactId>embabel-agent-starter</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.embabel.agent</groupId>
-            <artifactId>embabel-agent-starter-openai</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.embabel.agent</groupId>
-            <artifactId>embabel-agent-starter-openai-custom</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.embabel.agent</groupId>
-            <artifactId>embabel-agent-starter-anthropic</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.embabel.agent</groupId>
-            <artifactId>embabel-agent-spec</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.embabel.agent</groupId>
-            <artifactId>embabel-agent-eval</artifactId>
-        </dependency>
-        <!-- Agent Skills, for the SkillScriptExecutionEngine SPI the in-JVM script engine
-             implements (skill/script/). The SPI is the whole reason for the dependency:
-             Embabel loads a skill's scripts/ folder itself and asks an installed engine to
-             run them, so the builder needs the interface and nothing else from here. -->
-        <dependency>
-            <groupId>com.embabel.agent</groupId>
-            <artifactId>embabel-agent-skills</artifactId>
-        </dependency>
-        <!-- Embedded GraalJS: the interpreter that runs those scripts in this JVM, so a
-             generated skill's JavaScript needs no Node and no GraalVM on the host. "js" is a
-             POM that brings js-language, regex and the Truffle runtime; it runs
-             interpreter-only on a plain JDK. Versions are pinned here rather than inherited,
-             for the reason in the <properties> block above: the image toolchain, not taste. -->
-        <dependency>
-            <groupId>org.graalvm.polyglot</groupId>
-            <artifactId>polyglot</artifactId>
-            <version>${graalvm.polyglot.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.graalvm.polyglot</groupId>
-            <artifactId>js</artifactId>
-            <version>${graalvm.polyglot.version}</version>
-            <type>pom</type>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
+            <groupId>org.iromu.embabel.smith.builder</groupId>
+            <artifactId>builder-common</artifactId>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>info.picocli</groupId>
@@ -151,6 +58,15 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- The library's shipped-pack test fixtures: the app-booting ITs assert against
+             the same step files the library's own tests read. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.builder</groupId>
+            <artifactId>builder-common</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -210,7 +126,8 @@
                                  there — next to target/embabel-smith, not inside it, because the route starts
                                  from the executable's own directory rather than the working
                                  directory. The classpath route still answers first wherever it can,
-                                 so this copy is inert on a JVM run. -->
+                                 so this copy is inert on a JVM run. The packs live in builder-common,
+                                 the library the binary is assembled from. -->
                             <execution>
                                 <id>pack-specs-beside-binary</id>
                                 <phase>prepare-package</phase>
@@ -221,7 +138,7 @@
                                     <outputDirectory>${project.build.directory}</outputDirectory>
                                     <resources>
                                         <resource>
-                                            <directory>${project.basedir}/src/main/resources/specs</directory>
+                                            <directory>${project.basedir}/../builder-common/src/main/resources/specs</directory>
                                             <targetPath>specs</targetPath>
                                         </resource>
                                     </resources>

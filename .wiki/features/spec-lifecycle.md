@@ -9,10 +9,10 @@ source_paths:
   - "poc/poc-18-agent-spec-lifecycle/src/main/java/org/iromu/embabel/smith/lifecycle/SpecContentHash.java"
   - "poc/poc-18-agent-spec-lifecycle/src/main/java/org/iromu/embabel/smith/lifecycle/LifecycleState.java"
   - "poc/poc-18-agent-spec-lifecycle/src/main/java/org/iromu/embabel/smith/lifecycle/LiveEvalRunner.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/lifecycle/LifecycleStamper.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/improve/LifecycleTransitions.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/lifecycle/LifecycleStamper.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/improve/LifecycleTransitions.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleSidecar.java"
-updated_at: "2026-11-22"
+updated_at: "2026-12-13"
 ---
 
 # Spec lifecycle and drift detection (POC 18)

@@ -16,6 +16,12 @@ import type { Field, PortKind, EmbabelSmithEdge, EmbabelSmithNode } from './mode
 /** The pack the canvas draws, kept so a run simulates from the graph on screen rather than a re-fetch. */
 export const loadedPack = ref<ComposePack | null>(null)
 
+/**
+ * The validation findings the last load returned, reset and refilled by both load functions so the
+ * open report can say what the store found about the spec it just drew.
+ */
+export const loadWarnings = ref<string[]>([])
+
 /** A description the DTO does not carry stays empty rather than becoming a sentence about itself. */
 function text(value: string | undefined): string {
   return value ?? ''
@@ -78,6 +84,7 @@ function typeNode(
   producer: string,
   consumers: string[],
   feedsGoal: boolean,
+  framework = false,
 ): EmbabelSmithNode {
   return {
     id: `type:${name}`,
@@ -90,6 +97,7 @@ function typeNode(
       meta: [
         ['type', name],
         ['produced by', producer || '—'],
+        ...(framework ? ([['origin', 'embabel framework']] as Array<[string, string]>) : []),
       ],
       in: [{ id: `in:${name}`, label: name, kind: 'TYPE' as PortKind }],
       out: [{ id: `out:${name}`, label: name, kind: 'TYPE' as PortKind }],
@@ -227,8 +235,9 @@ function goalNode(pack: ComposePack): EmbabelSmithNode {
 
 /**
  * The types the graph names. Declared types come first, in the pack's own order, then any type a
- * step mentions without declaring — a pack read from an older store still gets a node for it rather
- * than a dangling edge. Framework types are kept too: they become entry nodes rather than type nodes.
+ * step mentions without declaring and the goal's own output type — a pack read from an older store
+ * still gets a node for it rather than a dangling edge. Framework types are kept too: they become
+ * entry nodes when a step reads one, type nodes otherwise.
  */
 function domainTypes(pack: ComposePack): string[] {
   const names: string[] = []
@@ -240,6 +249,9 @@ function domainTypes(pack: ComposePack): string[] {
     add(s.outputTypeName)
     for (const i of s.inputTypeNames ?? []) add(i)
   }
+  // The goal edge names the goal's output type, so it must be enumerated even when no step
+  // produces it and no declaration names it — or the edge dangles off a node that does not exist.
+  add(pack.goal.outputTypeName)
   return names
 }
 
@@ -254,12 +266,18 @@ export function packToGraph(pack: ComposePack): { nodes: EmbabelSmithNode[]; edg
   }
 
   const graphNodes: EmbabelSmithNode[] = steps.map((s) => stepNode(s))
+  // A framework type is an entry only when the runtime supplies it into the graph — some step reads
+  // it and no step produces it. A framework type a step outputs (BackgroundMessage, the usual goal
+  // output) is a type node; an entry badge would claim a start the run does not have.
+  const produced = new Set(producerOf.keys())
+  const consumed = new Set(steps.flatMap((s) => s.inputTypeNames ?? []))
   for (const name of types) {
     const consumers = steps.filter((s) => (s.inputTypeNames ?? []).includes(name)).map((s) => s.name)
+    const entry = isFrameworkType(name) && consumed.has(name) && !produced.has(name)
     graphNodes.push(
-      isFrameworkType(name)
+      entry
         ? entryNode(name, declared.get(name) ?? '', consumers, pack.manifest?.sampleInput)
-        : typeNode(name, declared.get(name) ?? '', producerOf.get(name) ?? '', consumers, name === pack.goal.outputTypeName),
+        : typeNode(name, declared.get(name) ?? '', producerOf.get(name) ?? '', consumers, name === pack.goal.outputTypeName, isFrameworkType(name)),
     )
   }
   for (const name of skills) {
@@ -341,6 +359,8 @@ export function agentsPackToGraph(pack: ComposeAgentsPack): { nodes: EmbabelSmit
       for (const i of s.inputTypeNames ?? []) addType(i)
       for (const r of s.references ?? []) addSkill(r)
     }
+    // The member's goal edge names its output type the same way the single-pack goal edge does.
+    addType(member.goal?.outputTypeName)
   }
 
   // The entry node's ghost example is the first agent's sample input — the first agent is the one
@@ -349,12 +369,17 @@ export function agentsPackToGraph(pack: ComposeAgentsPack): { nodes: EmbabelSmit
   const goalOutputTypes = new Set(
     members.map((m) => m.goal?.outputTypeName).filter((n): n is string => typeof n === 'string' && n !== ''),
   )
+  // The same entry rule as the single-pack graph: a framework type is an entry only when a step
+  // reads it and no step produces it.
+  const producedTypes = new Set(producerOf.keys())
+  const consumedTypes = new Set(allSteps.flatMap((s) => s.step.inputTypeNames ?? []))
   for (const name of typeNames) {
     const consumers = allSteps.filter((s) => (s.step.inputTypeNames ?? []).includes(name)).map((s) => s.id)
+    const entry = isFrameworkType(name) && consumedTypes.has(name) && !producedTypes.has(name)
     graphNodes.push(
-      isFrameworkType(name)
+      entry
         ? entryNode(name, declared.get(name) ?? '', consumers, sample)
-        : typeNode(name, declared.get(name) ?? '', producerName.get(name) ?? '', consumers, goalOutputTypes.has(name)),
+        : typeNode(name, declared.get(name) ?? '', producerName.get(name) ?? '', consumers, goalOutputTypes.has(name), isFrameworkType(name)),
     )
   }
   for (const name of skillNames) {
@@ -526,6 +551,7 @@ export function isProjectedOut(id: string): boolean {
 }
 
 export async function loadPackGraph(name: string): Promise<boolean> {
+  loadWarnings.value = []
   let pack: ComposePack | null = null
   try {
     const res = await loadStoredPack(name)
@@ -534,6 +560,7 @@ export async function loadPackGraph(name: string): Promise<boolean> {
       return false
     }
     pack = res.pack
+    loadWarnings.value = res.warnings ?? []
   } catch (e) {
     fail('pack', e)
     return false
@@ -554,6 +581,7 @@ export async function loadPackGraph(name: string): Promise<boolean> {
 // loadedPack is cleared because the save and export buttons gate on it, and the backend offers
 // neither for an agents-pack.
 export async function loadAgentsPackGraph(name: string): Promise<boolean> {
+  loadWarnings.value = []
   let pack: ComposeAgentsPack | null = null
   try {
     const res = await loadStoredAgentsPack(name)
@@ -562,6 +590,7 @@ export async function loadAgentsPackGraph(name: string): Promise<boolean> {
       return false
     }
     pack = res.pack
+    loadWarnings.value = res.warnings ?? []
   } catch (e) {
     fail('agents-pack', e)
     return false

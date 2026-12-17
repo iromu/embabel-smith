@@ -134,6 +134,30 @@ class AgentSpecRoundTripTest {
 		assertThat(Files.readString(dir.resolve("manifest.yml"))).doesNotContain("sampleInput");
 	}
 
+	@Test
+	void ignoresANonFormatEntrySittingInsideSteps(@TempDir Path dir) throws Exception {
+		new AgentSpecWriter().write(SampleAgentSpecs.singleStep(), dir);
+		Files.createDirectories(dir.resolve("steps/trap.yml"));
+		Files.writeString(dir.resolve("steps/notes.txt"), "not a step");
+
+		AgentSpec readBack = new AgentSpecReader().read(dir);
+
+		assertThat(readBack.steps()).hasSize(1);
+		assertThat(readBack.steps().get(0).name()).isEqualTo("say");
+	}
+
+	@Test
+	void aRewriteLeavesASubdirectoryOfStepsAlone(@TempDir Path dir) throws Exception {
+		AgentSpecWriter writer = new AgentSpecWriter();
+		writer.write(SampleAgentSpecs.explainer(), dir);
+		Files.createDirectories(dir.resolve("steps/leftover"));
+		Files.writeString(dir.resolve("steps/leftover/note.txt"), "mine");
+
+		writer.write(SampleAgentSpecs.explainer(), dir);
+
+		assertThat(Files.isRegularFile(dir.resolve("steps/leftover/note.txt"))).isTrue();
+	}
+
 	private static AgentSpec packDeclaringReferences(String... references) {
 		GoalStepSpec goal = new GoalStepSpec("goal", "notesTaken", "Notes have been taken",
 				SampleAgentSpecs.BACKGROUND_MESSAGE, true);

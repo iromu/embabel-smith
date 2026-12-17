@@ -10,18 +10,24 @@ import java.util.Locale;
 
 import com.embabel.agent.a2a.server.AgentCardHandler;
 import com.embabel.agent.core.AgentPlatform;
+import com.embabel.agent.spec.model.StepSpec;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.fasterxml.jackson.annotation.JsonTypeInfo.Id;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
 import org.iromu.embabel.smith.trace.TraceStore;
+import tools.jackson.databind.module.SimpleModule;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 // Its card handler replaces the library's, which runs goals through Autonomy ungated and untraced.
 @Configuration(proxyBeanMethods = false)
+@EnableConfigurationProperties(EmbabelSmithProperties.class)
 public class A2aConfiguration {
 
 	/** The path the endpoint is served under: {@code /a2a}. */
@@ -29,8 +35,8 @@ public class A2aConfiguration {
 
 	@Bean
 	@ConditionalOnMissingBean
-	public TraceStore traceStore(@Value("${embabel-smith.a2a.trace-dir:}") String traceDir) {
-		return new JsonlTraceStore(traceFile(traceDir));
+	public TraceStore traceStore(EmbabelSmithProperties settings) {
+		return new JsonlTraceStore(traceFile(settings.traceDir()));
 	}
 
 	@Bean
@@ -41,17 +47,24 @@ public class A2aConfiguration {
 
 	@Bean
 	public RunBackedA2ARequestHandler runBackedA2ARequestHandler(AgentSpecRunService runService, TraceStore traceStore,
-			@Value("${embabel-smith.a2a.source:}") String sourceUri,
-			@Value("${embabel-smith.a2a.trust-tier:STANDARD}") String trustTier) {
-		return new RunBackedA2ARequestHandler(runService, traceStore, sourceUri, tierOf(trustTier));
+			EmbabelSmithProperties settings) {
+		return new RunBackedA2ARequestHandler(runService, traceStore, settings.sourceOr(""),
+				tierOf(settings.trustTierOr("HIGH")));
 	}
 
 	@Bean
 	public AgentCardHandler sourceDerivedAgentCardHandler(AgentPlatform platform,
-			RunBackedA2ARequestHandler requestHandler, @Value("${embabel-smith.a2a.source:}") String sourceUri,
-			@Value("${embabel-smith.a2a.trust-tier:STANDARD}") String trustTier) {
+			RunBackedA2ARequestHandler requestHandler, EmbabelSmithProperties settings) {
 		return new SourceDerivedAgentCardHandler(ENDPOINT_PATH, platform, requestHandler,
-				new SpecSourceSkills(sourceUri, tierOf(trustTier)));
+				new SpecSourceSkills(settings.sourceOr(""), tierOf(settings.trustTierOr("HIGH"))));
+	}
+
+	// StepSpec ships a Jackson-2 custom type-id resolver that Jackson 3 refuses to build,
+	// so every process event carrying a step fails serialization and the stream 500s;
+	// nothing on the wire consumes the type id, so the mixin drops it.
+	@Bean
+	public SimpleModule stepSpecTypeCompatModule() {
+		return new SimpleModule().setMixInAnnotation(StepSpec.class, StepSpecTypeMixin.class);
 	}
 
 	private static TrustTier tierOf(String trustTier) {
@@ -63,6 +76,11 @@ public class A2aConfiguration {
 			return JsonlTraceStore.defaultPath();
 		}
 		return Path.of(traceDir).resolve("runs.jsonl");
+	}
+
+	@JsonTypeInfo(use = Id.NONE)
+	interface StepSpecTypeMixin {
+
 	}
 
 }

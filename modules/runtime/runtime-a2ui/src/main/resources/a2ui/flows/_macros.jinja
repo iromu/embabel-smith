@@ -25,10 +25,10 @@
 {"@call": "required", "args": {"value": {"@path": {{ ("/form/" ~ field) | json }}}}}
 {%- endmacro -%}
 {%- macro text_field(id, label, field) -%}
-{"id": {{ id | json }}, "component": "TextField", "label": {{ label | json }}, "value": {"@path": {{ ("/form/" ~ field) | json }}}, "@checks": [{"condition": {{ required_condition(field) }}, "message": {{ (label ~ " is required") | json }}}]}
+{"id": {{ id | json }}, "component": "TextField", "label": {{ label | json }}, "value": {"@path": {{ ("/form/" ~ field) | json }}}, "checks": [{"condition": {{ required_condition(field) }}, "message": {{ (label ~ " is required") | json }}}]}
 {%- endmacro -%}
 {#- The space before the closing braces after endfor: jinjava swallows a `}` run that
     immediately follows a block tag, so the braces need a separator to survive. -#}
 {%- macro submit_button(fields) -%}
-{"id": "submit", "component": "Button", "child": "submitLabel", "variant": "primary", "@checks": [{% for field in fields %}{"condition": {{ required_condition(field) }}}{% if not loop.last %}, {% endif %}{% endfor %}], "action": {"event": {"name": "submit", "context": { {% for field in fields %}{{ field | json }}: {"@path": {{ ("/form/" ~ field) | json }}}{% if not loop.last %}, {% endif %}{% endfor %} }}}}
+{"id": "submit", "component": "Button", "child": "submitLabel", "variant": "primary", "checks": [{% for field in fields %}{"condition": {{ required_condition(field) }}}{% if not loop.last %}, {% endif %}{% endfor %}], "action": {"event": {"name": "submit", "context": { {% for field in fields %}{{ field | json }}: {"@path": {{ ("/form/" ~ field) | json }}}{% if not loop.last %}, {% endif %}{% endfor %} }}}}
 {%- endmacro -%}

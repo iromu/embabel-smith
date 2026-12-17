@@ -10,16 +10,16 @@ source_paths:
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/DiscoverController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/extract/ExtractController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/skill/SkillController.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/blueprint/BlueprintLoader.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/SpecPromptCaller.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/blueprint/BlueprintLoader.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/SpecPromptCaller.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/generate/FlowValidator.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackSkillFiles.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/blueprint/ProcessExtractor.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/blueprint/BusinessProcessDiscovery.java"
-  - "modules/builder/builder-cli/src/main/resources/prompts/business_process_discovery.jinja"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/blueprint/ProcessExtractor.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/blueprint/BusinessProcessDiscovery.java"
+  - "modules/builder/builder-common/src/main/resources/prompts/business_process_discovery.jinja"
   - "examples/blueprints"
-updated_at: "2026-12-11"
+updated_at: "2026-12-13"
 ---
 
 # The studio's process workspace
@@ -31,7 +31,7 @@ re-pointed at the production cores ([[embabel-smith-builder]], [[embabel-smith-r
 
 The wizard does not own the frame it renders in: `App.vue` is the workspace shell, and this stage flow
 sits inside it with its own canvas and corner controls ([[studio-workspace-shell]]). It keeps its own
-**Download** and **import** for the pack on screen (`ProcessWorkspace.vue:891,955,1576,1625`) — those now sit
+**Download** and **import** for the pack on screen (`ProcessWorkspace.vue:891,955,1574,1623`) — those now sit
 beside the header's file cluster rather than replacing it, which is the difference a pane makes to a
 wizard that used to draw the whole page. (Its import field takes a **filesystem path** — the shell's
 toolbar Import is a different route: a browser folder pick with a preview first,
@@ -44,7 +44,7 @@ The stages: **Discover → Generate → Simulate → Publish**.
 `POST /api/discover` (`store/DiscoverController.java:26`) runs
 `builder/blueprint/BusinessProcessDiscovery.java` over a **docs path** or a **repo URL** (cloned) —
 the UI's third source mode, pasted **text**, is carried into Generate as a blueprint rather than
-sent to Discover (`ProcessWorkspace.vue:1050-1055,1465-1470`). It uses the
+sent to Discover (`ProcessWorkspace.vue:1048-1053,1463-1468`). It uses the
 `prompts/business_process_discovery.jinja` prompt and returns the business processes it found. The
 controller is **offline-safe** and records each run to the discovery history best-effort, so a
 history-write failure never fails the request. History is readable at `GET /api/store/discoveries`.
@@ -70,7 +70,7 @@ checks the produced flow before the UI ever renders it (`config/StudioConfigurat
 `generateFn`).
 
 **The technique selector matters.** The request carries `technique`, and the UI offers
-*Single-shot* and *Embabel NL compiler* (`ProcessWorkspace.vue:1056-1059`). `StudioConfiguration`
+*Single-shot* and *Embabel NL compiler* (`ProcessWorkspace.vue:1054-1057`). `StudioConfiguration`
 dispatches over the builder's `Map<GenerationTechnique, AgentSpecGenerator>`, built with
 `AgentSpecGenerators.production(ai, platform)`. The studio owns **no** generator of its own. The two
 techniques are what POC 24 measured head to head; see [[generation-approaches]].

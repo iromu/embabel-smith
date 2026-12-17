@@ -12,6 +12,7 @@ import org.iromu.embabel.smith.builder.improve.LoopPushDisabledException;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleStamper;
 import org.iromu.embabel.smith.builder.publish.PublishResult;
 import org.iromu.embabel.smith.builder.publish.Publisher;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.samples.SampleAgentSpecs;
 import org.junit.jupiter.api.Test;
@@ -42,7 +43,8 @@ class StudioConfigurationLoopPublisherTest {
 		String tmpdir = System.getProperty("java.io.tmpdir");
 		System.setProperty("java.io.tmpdir", scratch.toString());
 		try {
-			Publisher publisher = new StudioConfiguration().loopPublisher(null, "", "", "");
+			Publisher publisher = new StudioConfiguration().loopPublisher(null, "",
+					new EmbabelSmithProperties(null, null, null, null), "");
 
 			assertThatThrownBy(
 					() -> publisher.publish(this.pack, new LifecycleStamper().stamp(this.pack, 1.0), true, true))
@@ -61,7 +63,8 @@ class StudioConfigurationLoopPublisherTest {
 
 	@Test
 	void aConfiguredImproveSourceStillGetsAPublisherThatWrites(@TempDir Path library) throws Exception {
-		Publisher publisher = new StudioConfiguration().loopPublisher(null, "folder:" + library, "", "");
+		Publisher publisher = new StudioConfiguration().loopPublisher(null, "folder:" + library,
+				new EmbabelSmithProperties(null, null, null, null), "");
 
 		PublishResult result = publisher.publish(this.pack, new LifecycleStamper().stamp(this.pack, 1.0), false, false);
 

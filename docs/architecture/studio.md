@@ -8,13 +8,15 @@ class from the runtime or builder. Module map: [`modules.md`](modules.md); comma
 ## Two rules the module is built on
 
 **Thin controllers, cores do the work.** One `@RestController` per pane, most 50–105 lines, delegating to
-`AgentSpecRunService`, `BuilderService`, the improvement loop, or the store; `StoreController` (391 lines)
-is the outlier because pack download and import zipping live in it. Collaborators arrive as narrow
+`AgentSpecRunService`, `BuilderService`, the improvement loop, or the store; the store's two heavy
+controllers, `StoreController` (324 lines) and `PackUploadController` (329), are the outliers because pack
+zipping and folder materialization live in them. Collaborators arrive as narrow
 functional interfaces, so a controller is testable offline with fakes and no live model.
 
 **Pure logic stays out of the views.** The flow-graph rules are pure modules — `compose/model.ts` owns
-connection typing and the derived layout, and the workspace's vocabulary (`workspace/model.ts`) and
-pack-to-graph mapping (`workspace/graph.ts`) carry no Vue and no fetch; `src/api/client.ts` is the
+connection typing and the derived layout, and the workspace's vocabulary (`workspace/model.ts`) carries no
+Vue and no fetch; the pack-to-graph mapping (`workspace/graph.ts`) maps in pure functions, with the canvas
+refs and the two load wrappers that call the client living beside them; `src/api/client.ts` is the
 **single** fetch site, so tests mock once; the DTO mirror in `src/api/types.ts` means a backend field
 change is caught by `vue-tsc`. The pyramid is four layers: `vue-tsc --noEmit` as the type gate, Vitest on
 pure logic, Vitest + `@vue/test-utils` on components, Spring Boot MockMvc per controller. The split exists
@@ -34,17 +36,20 @@ committed.
 Under `modules/studio/frontend/`. `src/App.vue` **is** the workspace shell: a frame fixed to the
 window, carrying a header (pack and agent crumbs, a Canvas ↔ Simplified switch, the file cluster —
 import, open from the database, save, export — the run-queue count, the shortcut list), an icon rail that
-opens one floating panel at a time, a status bar, and the canvas.
+opens one floating panel at a time, a status bar, and the canvas. The studio boots onto neither view:
+`components/StartSplash.vue` is the first screen — directions and doors (author a spec, open a stored
+pack, continue to the canvas) — and no pack opens by itself at boot.
 
 | Path | Role |
 | --- | --- |
 | `src/App.vue` | the shell: header, rail, status bar, canvas; binds `R` to the same `start()` the Run buttons call |
 | `components/WorkspaceShell.vue` | pass-through (`display: contents`), so pane markup that wrapped its surface in a shell renders unchanged |
 | `components/PaneSurface.vue` | floats the pane matching a route over the canvas, inside the same shell |
+| `components/StartSplash.vue` | the boot screen: the doors out — author, open a stored pack, continue to the canvas; emits an open's report for the shell to say |
 | `components/SimplifiedPanel.vue` | the simplified view; its `metric()` prints nothing for an absent or `NaN` value |
 | `components/FileToolbar.vue` | the header's file cluster (import, open, save, export); it renders an action's result, it does not compute one |
 | `main.ts` | boots Quasar in dark mode; imports `assets/shell.css` last |
-| `router.ts` | all fifteen routes; `meta.canvas` marks `/` and `/process` |
+| `router.ts` | all fourteen routes; `meta.canvas` marks `/` and `/process` |
 | `composables/useWorkspace.ts` | the reactive half as module-level state plus the node and edge refs |
 | `composables/useStudioData.ts` | every backend fetch behind an exported loader, so importing it performs no I/O |
 | `composables/useModelCatalog.ts` | the shared model catalog, module-level for the same reason |
@@ -52,6 +57,7 @@ opens one floating panel at a time, a status bar, and the canvas.
 | `workspace/model.ts` | the pure vocabulary: kinds, port kinds, glyphs, the planner and model-role lists |
 | `workspace/graph.ts` | the stored-pack DTO mapped onto nodes and edges |
 | `workspace/upload.ts` | the multipart body a picked folder becomes: one part per file, named by its path inside the folder |
+| `workspace/docsUpload.ts` | the same body for the document pickers: one part per `.md`/`.markdown`/`.txt` file, named by its path |
 | `workspace/keys.ts` | the shared keyboard guard |
 | `assets/tokens.css` | design tokens, `@import`ed by `assets/global.css` |
 | `assets/shell.css` | shell, canvas and inspector chrome plus the Quasar retunes |
@@ -61,6 +67,12 @@ opens one floating panel at a time, a status bar, and the canvas.
 State has two owners and no third: `useWorkspace.ts` holds the reactive half, `useStudioData.ts` holds the
 fetches, and `src/workspace/` holds what neither owns. Module-level state because both views and every
 route read one workspace, the way `useModelCatalog` shares a catalog.
+
+`workspace/graph.ts` classifies a stored pack's types by what the pack does with them: a framework type
+(`UserInput`, `BackgroundMessage`, …) that some step reads and no step produces is the run's **entry**
+node; one a step outputs — `BackgroundMessage` as a goal's output, the common case — is an ordinary type
+node carrying an *embabel framework* origin line. Framework membership alone is not the rule; the
+consumed-and-not-produced pair is, and the same rule runs across an agents-pack's members.
 
 ## Stylesheet order
 
@@ -93,9 +105,9 @@ the other.
 
 | Route | Pane | Backed by |
 | --- | --- | --- |
-| `/`, `/process` | ProcessWorkspace | `GenerateController`, `SimulateController`, `DiscoverController`, `ExtractController`, `SkillController` |
+| `/`, `/process` | ProcessWorkspace | `GenerateController`, `SimulateController`, `DiscoverController`, `ExtractController`, `DocsUploadController`, `SkillController` |
 | `/run` | RunPane | `RunController`, `SourceController` (the goal list) |
-| `/author` | AuthorPane | `BuildController`, `SourceController` (the source list) |
+| `/author` | AuthorPane | `BuildController`, `DocsUploadController`, `SourceController` (the source list) |
 | `/compose` | ComposePane | `ComposeController`, `SourceController` |
 | `/eval` | EvalPane | `EvalController` |
 | `/lifecycle` | LifecyclePane | `SourceController` (pack list) + the sidecar drift it reports |
@@ -103,7 +115,6 @@ the other.
 | `/trust` | TrustPane | `TrustController` |
 | `/traces` | TracesPane | `TraceController` |
 | `/improve` | AutoImprovePane | `ImproveController` |
-| `/storage` | StoragePane | `StorageSettingsController`, `StoreController` |
 | `/retrieve` | RetrievePane | `RetrieveController`, `SourceController` (the source list) |
 | `/remote` | RemotePane | `RemoteController` (the bridge client is the runtime's `RemoteActionBridge`) |
 | `/scale` | ScalePane | **none — POC-only stub** |
@@ -121,7 +132,7 @@ something a pane can offer a user, and not the retrieval capability it is groupe
 `/retrieve`. The type-checked canvas snap likewise survives only in the POC; the product's equivalent is
 the Compose pane's editable flow.
 
-## Published skills are listed, not built
+## Published skills: built in Author, listed everywhere else
 
 `/api/skills` returns the skills sitting in a directory of published skills — one folder per skill, the
 shape `publish` writes ([`spec-sources.md`](../reference/spec-sources.md)).
@@ -135,6 +146,9 @@ shape `publish` writes ([`spec-sources.md`](../reference/spec-sources.md)).
   model's node types stay `step` and `goal`, and no published skill becomes a canvas node. The workspace
   canvas does draw skills — a stored pack's step `references` become skill nodes the reading steps connect
   to — but those come from the pack, not from this directory.
+- **The Author pane builds them.** `/api/build` with `target: skill` routes to the builder's
+  `SkillBuilderService` — the CLI's `--target skill` — so a skill is authored in the studio through the
+  same gate chain, and its report carries the with/without-skill lift instead of an eval score.
 - The pack store (`/api/store/packs`) and the skill list are disjoint, and neither rail duplicates the
   other: `builder-skill-from-process` is a pack declared as `manifest.yml` plus `steps/` under the
   builder's `specs/`; `interpreter-escalate` has no repo source at all and exists only in the studio's
@@ -192,7 +206,7 @@ full width. The twelve panes that are forms and tables were not re-laid-out: the
 area, and only the owner of the scroll changed.
 
 `make layout-check` drives headless Chrome over CDP across `/`, `/process`, `/compose`, `/retrieve` and
-`/storage` and asserts document scroll zero, chrome fixed, canvas inside its region, canvas height
+`/traces` and asserts document scroll zero, chrome fixed, canvas inside its region, canvas height
 following the window, no per-pane hero band, chrome naming the pane. Chrome is not provisioned in CI, so
 this is a make target rather than a workflow; with the binary absent or the base unreachable it prints
 `skipped:` and exits non-zero instead of reporting a pass it did not run. Its `BASE` must be the Vite dev
@@ -242,14 +256,38 @@ Running requires either a stored pack or a configured source with an exported go
 reports that there is nothing to run. Durations are the backend's own — step durations from
 `/api/simulate`, wall-clock otherwise — and no surface fabricates a token count, a cost, or a duration.
 
+## The store validates at its doors
+
+A pack enters the studio by import and leaves by load, and both doors run the spec-format module's own
+validators through `store/PackValidation` — `AgentSpecValidator` over a single spec, `AgentsPackValidator`
+plus each member's own findings over an agents-pack. The same deterministic rules that gate the builder's
+write apply at the store's edges; the studio's own rule is `generate/FlowValidator`'s goal-output check,
+which gates save and every imported agent before that validation.
+
+- **Load warns, it does not refuse.** `GET /api/store/packs/{name}` and the agents-pack route answer with
+  the pack plus a `warnings` list of every finding — a dangling type reference, an unknown key, a
+  disconnected member. The canvas draws the pack either way, because a finding is a reason to look, not
+  a block on editing; the shell turns the list into a notification when the pack opens.
+- **Import refuses.** Both import routes — the path route and the multipart upload — run the same
+  validation before storing and refuse a pack that does not validate clean, every finding named. An
+  invalid pack never becomes a stored row, and in a folder upload one invalid agent fails its own entry
+  and never aborts the rest of the folder.
+- **Save keeps the narrower rule.** `POST /api/store/packs` still refuses only an unreachable goal
+  output — `generate/FlowValidator`, the rule the Compose canvas enforces while you draw.
+
 ## The process workspace
 
 - **Ingestion is the builder's.** Loading documents, assembling the corpus and extracting a description
-  live in `modules/builder/builder-cli`'s `blueprint/` package ([`builder.md`](builder.md)).
+  live in `modules/builder/builder-common`'s `blueprint/` package ([`builder.md`](builder.md)).
   `DiscoverController`, `ExtractController` and `GenerateController` delegate to those three stages and
   keep the stepwise interaction the UI depends on: each endpoint calls the one stage it is named for and
   never runs the next. `generate/FlowValidator` stayed here because it is static, makes no model call and
   mirrors the Compose editor's client-side rule — UI validation, not build core.
+- **Uploads land as server-side docs dirs.** `DocsUploadController` (`/api/docs/upload`) materialises the
+  picked files under a temp directory and answers with that path, so discover, extract, generate and build
+  read an upload by path exactly as they read a server path; non-document parts are set aside and named
+  in the response. The directory outlives the request — every later stage reads it — and is removed when
+  the studio shuts down.
 - **One pack, not "skills + tools."** The no-code format has no LLM-tool concept, and *tool* already means
   a trust-tier group ([`trust-and-lifecycle.md`](trust-and-lifecycle.md)). A second artifact type would be
   a generative process with no consumer.
@@ -307,7 +345,7 @@ The `embabel-smith.studio.loop.*` properties below, together with the source the
   [`self-improvement-loop.md`](self-improvement-loop.md) §Scheduling.
 - `embabel-smith.studio.improve-source` (default empty) — the source the loop watches and, when it names one,
   where an approved candidate is written: a `folder:` or `git:` destination, falling back to the first
-  configured `embabel-smith.studio.sources` entry. Empty with no sources configured, the loop **refuses to
+  configured `embabel-smith.source` entry. Empty with no source configured, the loop **refuses to
   publish** and names this setting rather than defaulting to the system temporary directory — a folder
   there is overwritten by the next iteration and may be discarded by the operating system. The candidate
   stays pending.
@@ -359,6 +397,10 @@ the delegates changed.
 
 - Controller shape, delegation, per-pane endpoints — Spring Boot MockMvc per controller. Frontend —
   `vue-tsc --noEmit`, Vitest on pure logic, Vitest + `@vue/test-utils` on components.
+- Validation at the store's doors and the canvas's entry rule — load warnings (`StoreControllerTest`,
+  `AgentsPackControllerTest`), import refusals (`StoreControllerTest`, `PackUploadControllerTest`), the
+  consumed-and-not-produced entry rule (`proto.graph.component.test.ts`, `graph.agentspack.test.ts`),
+  the warnings surfaced on open (`shell.file.toolbar.component.test.ts`).
 - Frame invariants at 1440×900 — document scroll 0 on every route (previously 1287px on `/`, 257px on
   `/compose`), header y=0 (45px), status bar y=871 (29px), chrome 1440 wide — `make layout-check`; **not
   run in CI**, Chrome is not provisioned there.

@@ -4,15 +4,23 @@
 set -uo pipefail
 
 STUDIO_IMAGE="${STUDIO_IMAGE:-embabel-smith-studio:local}"
-RUNNER_IMAGE="${RUNNER_IMAGE:-embabel-smith-runner:local}"
+RUNTIME_IMAGE="${RUNTIME_IMAGE:-embabel-smith-runtime-a2a:local}"
+A2UI_IMAGE="${A2UI_IMAGE:-embabel-smith-runtime-a2ui:local}"
 STUDIO_PORT="${STUDIO_PORT:-18080}"
 RUNTIME_PORT="${RUNTIME_PORT:-18091}"
+A2UI_PORT="${A2UI_PORT:-18092}"
 # Generous for a cold container on a shared runner; a warm boot is about 5s.
 WAIT_SECONDS="${WAIT_SECONDS:-180}"
+
+# The runtime and a2ui legs mount the repository's packs as the spec source: the images carry an
+# empty source directory, and `folder:` names a directory that CONTAINS pack directories.
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SPECS_DIR="$ROOT/agent-specs"
 
 failures=0
 studio_cid=""
 runtime_cid=""
+a2ui_cid=""
 
 check() {
 	local label="$1" ok="$2"
@@ -25,58 +33,27 @@ check() {
 }
 
 # Suffixed with the pid so two smoke runs on one machine cannot read each other's log.
-LOG_FILE="${TMPDIR:-/tmp}/embabel-smith-studio-smoke-$$.log"
+STUDIO_LOG_FILE="${TMPDIR:-/tmp}/embabel-smith-studio-smoke-$$.log"
 RUNTIME_LOG_FILE="${TMPDIR:-/tmp}/embabel-smith-runtime-smoke-$$.log"
+A2UI_LOG_FILE="${TMPDIR:-/tmp}/embabel-smith-a2ui-smoke-$$.log"
 
 capture_log() {
-	[ -n "$studio_cid" ] && docker logs "$studio_cid" > "$LOG_FILE" 2>&1 || true
+	[ -n "$studio_cid" ] && docker logs "$studio_cid" > "$STUDIO_LOG_FILE" 2>&1 || true
 	[ -n "$runtime_cid" ] && docker logs "$runtime_cid" > "$RUNTIME_LOG_FILE" 2>&1 || true
+	[ -n "$a2ui_cid" ] && docker logs "$a2ui_cid" > "$A2UI_LOG_FILE" 2>&1 || true
 }
 
 cleanup() {
-	if [ -n "$studio_cid" ]; then
-		capture_log
-		docker rm -f "$studio_cid" >/dev/null 2>&1 || true
-	fi
-	if [ -n "$runtime_cid" ]; then
-		capture_log
-		docker rm -f "$runtime_cid" >/dev/null 2>&1 || true
-	fi
+	for cid in "$studio_cid" "$runtime_cid" "$a2ui_cid"; do
+		if [ -n "$cid" ]; then
+			capture_log
+			docker rm -f "$cid" >/dev/null 2>&1 || true
+		fi
+	done
 }
 trap cleanup EXIT
 
-echo "images: studio=$STUDIO_IMAGE runner=$RUNNER_IMAGE"
-
-# --- runner script: the agents leg's scoring -----------------------------------
-# The leg scores the body it got rather than the run the service decides, so the check is the
-# six bodies it can meet, scored by the script itself. Neither an image nor a service is needed
-# to state them, and standing up a runtime to produce each one would make the check depend on
-# the thing it checks. The two that must score failed are a body with no JSON-RPC envelope and
-# no body at all — the first is what the compiled binary returned before its inbound types were
-# registered. The four that must score ran are each a run the SERVICE decided (a task that
-# reached its goal, a tier block, an ambiguity refusal, a JSON-RPC error), which the leg reports
-# without re-deciding any of them.
-echo "== runner script: the agents leg scores the body it got"
-runner_script="$(dirname "$0")/embabel-smith-runner.sh"
-
-score_case() {
-	local label="$1" want="$2" body="$3" got=0 verdict=ran
-	bash "$runner_script" score "$body" >/dev/null 2>&1 || got=$?
-	[ "$want" = 0 ] || verdict="failed ($want)"
-	if [ "$got" = "$want" ]; then
-		check "$label scores $verdict" 0
-	else
-		check "$label scores $verdict" 1
-		printf '        scored %s instead\n' "$got"
-	fi
-}
-
-score_case "an empty body" 1 ''
-score_case "a body with no JSON-RPC envelope" 1 '{}'
-score_case "a completed task" 0 '{"jsonrpc":"2.0","id":1,"result":{"kind":"task","id":"r-1","status":{"state":"completed"},"artifacts":[{"parts":[{"kind":"text","text":"A coffee machine heats water with an element and pumps it through the grounds."}]}]}}'
-score_case "a tier block" 0 '{"jsonrpc":"2.0","id":1,"result":{"kind":"task","id":"r-2","status":{"state":"failed","message":{"parts":[{"kind":"text","text":"Run blocked by trust tier: pack shell declares tool group(s) [shell] that require a higher trust tier (granted: standard)"}]}}}}'
-score_case "an ambiguity refusal" 0 '{"jsonrpc":"2.0","id":1,"result":{"kind":"task","id":"r-3","status":{"state":"failed","message":{"parts":[{"kind":"text","text":"More than one goal matches this request - choose between briefDone, explainDone and cliDone by naming metadata.goal"}]}}}}'
-score_case "a JSON-RPC error envelope" 0 '{"jsonrpc":"2.0","id":1,"error":{"code":-32601,"message":"Method not found"}}'
+echo "images: studio=$STUDIO_IMAGE runtime=$RUNTIME_IMAGE a2ui=$A2UI_IMAGE"
 
 # --- studio ------------------------------------------------------------------
 echo "== studio: boot and serve"
@@ -112,7 +89,7 @@ if [ "$ready" = "0" ]; then
 		;;
 	esac
 
-	# /api/sources is the spec-source seam. The image names a source (its EMBABEL_SMITH_STUDIO_SOURCES
+	# /api/sources is the spec-source seam. The image names a source (its EMBABEL_SMITH_SOURCE
 	# default), so an empty list here means an empty directory, which is inert; a non-JSON answer
 	# means the route is not there. A studio with no source named at all would not boot — see the
 	# BuilderPackSurface note in docker/README.md.
@@ -136,23 +113,17 @@ else
 	failures=$((failures + 3))
 fi
 
-# --- runtime -----------------------------------------------------------------
-# The runner image's own binary, run as the service docker-compose.yml runs it. Both halves are
-# asked because they are gated differently: /api/v1/platform-info comes with any servlet host, while
-# /a2a is behind a condition the AOT pass settled at build time. One answering and the other 404ing
-# is the signature of a build that served but did not register the surface.
-echo "== runtime: boot as a service and serve both halves"
-# The container's own port, named once and used on both sides of the mapping. The runner image's ENV
-# block sets no SERVER_PORT, so with nothing passed the binary takes its port from
-# EmbabelSmithA2aEnvironmentPostProcessor's default — 18090 — while the mapping above would publish 8080,
-# and the probe below could never connect to a port nothing binds. That is a port disagreement, not a
-# boot failure, and it used to read as one. SERVER_PORT is what docker-compose.yml sets for this same
-# service, so passing it here is also what makes "run as the service docker-compose.yml runs it"
-# above actually true.
-runtime_container_port=8080
-runtime_cid=$(docker run -d --entrypoint /opt/smith/bin/runtime \
-	-e SERVER_PORT="$runtime_container_port" \
-	-p "$RUNTIME_PORT:$runtime_container_port" "$RUNNER_IMAGE")
+# --- runtime-a2a ---------------------------------------------------------------
+# Both halves are asked because they are gated differently: /api/v1/platform-info comes with any
+# servlet host, while /a2a is behind a condition the AOT pass settled at build time. One answering
+# and the other 404ing is the signature of a build that served but did not register the surface.
+echo "== runtime-a2a: boot as a service and serve both halves"
+# The image's own ENV sets SERVER_PORT=8080 and the source default, so the container is the one
+# docker-compose.yml runs: the mount replaces the empty source directory, and the mapping's
+# container side is the port the binary binds.
+runtime_cid=$(docker run -d \
+	-v "$SPECS_DIR:/opt/smith/specs:ro" \
+	-p "$RUNTIME_PORT:8080" "$RUNTIME_IMAGE")
 
 runtime_ready=1
 runtime_stalled=""
@@ -176,10 +147,10 @@ if [ "$runtime_ready" = "0" ]; then
 	info=$(curl -fsS "http://127.0.0.1:$RUNTIME_PORT/api/v1/platform-info")
 	printf '        /api/v1/platform-info -> %s\n' "${info:0:120}"
 
-	# The image bakes one pack (agent-specs/explainer) as its source, so a card that answers 200
-	# with a skills list is the compiled surface reading a real source. An unreadable source answers
-	# 500 by design rather than publishing an empty card, so a 200 here is also the statement that
-	# the source mount and the tier filter work in the binary.
+	# The mount supplies the repository's packs, so a card that answers 200 with a skills list is
+	# the compiled surface reading a real source. An unreadable source answers 500 by design rather
+	# than publishing an empty card, so a 200 here is also the statement that the mount and the
+	# tier filter work in the binary.
 	card=$(curl -sS -o /tmp/embabel-smith-smoke-card-"$$".json -w '%{http_code}' \
 		"http://127.0.0.1:$RUNTIME_PORT/a2a/.well-known/agent.json" 2>/dev/null)
 	card_code=$?
@@ -217,7 +188,7 @@ else
 		# disagreement rather than a Spring boot failure, so say which, and print the line where
 		# the binary names the port it actually chose.
 		echo "        runtime is running but nothing answered http://127.0.0.1:$RUNTIME_PORT in ${WAIT_SECONDS}s."
-		echo "        published $RUNTIME_PORT -> container port $runtime_container_port, with SERVER_PORT=$runtime_container_port passed."
+		echo "        published $RUNTIME_PORT -> container port 8080, the SERVER_PORT the image sets."
 		echo "        the port the binary says it bound:"
 		docker logs "$runtime_cid" 2>&1 | grep -iE 'started on port|initialized with port' | tail -2
 	fi
@@ -225,27 +196,47 @@ else
 	failures=$((failures + 5))
 fi
 
-# --- runner ------------------------------------------------------------------
-echo "== runner: accepts agents and skills"
-probe_out=$(docker run --rm "$RUNNER_IMAGE" probe 2>&1)
-probe_rc=$?
-printf '%s\n' "$probe_out" | sed 's/^/        /'
-check "probe exits 0" "$probe_rc"
-packs=$(printf '%s\n' "$probe_out" | sed -n 's/^agent packs: //p' | tr -d '[:space:]')
-skills=$(printf '%s\n' "$probe_out" | sed -n 's/^skill folders: //p' | tr -d '[:space:]')
-if [ "${packs:-0}" -gt 0 ] 2>/dev/null; then
-	check "sees $packs agent pack(s) in the source" 0
+# --- runtime-a2ui --------------------------------------------------------------
+# The browser surface boots and serves its page offline; /api/status names whether the mounted
+# source reads, and the page must name its renderer bundle or the assets never reached the binary.
+echo "== runtime-a2ui: boot and serve the browser surface"
+a2ui_cid=$(docker run -d \
+	-v "$SPECS_DIR:/opt/smith/specs:ro" \
+	-p "$A2UI_PORT:8080" "$A2UI_IMAGE")
+
+a2ui_ready=1
+for _ in $(seq 1 "$WAIT_SECONDS"); do
+	if curl -fsS -o /dev/null "http://127.0.0.1:$A2UI_PORT/api/status" 2>/dev/null; then
+		a2ui_ready=0
+		break
+	fi
+	sleep 1
+done
+check "boots and answers /api/status within ${WAIT_SECONDS}s" "$a2ui_ready"
+
+if [ "$a2ui_ready" = "0" ]; then
+	status=$(curl -fsS "http://127.0.0.1:$A2UI_PORT/api/status")
+	printf '        /api/status -> %s\n' "${status:0:160}"
+	case "$status" in
+	*'"sourceReadable":true'*) check "the mounted spec source reads" 0 ;;
+	*)
+		check "the mounted spec source reads" 1
+		printf '        got: %s\n' "${status:0:160}"
+		;;
+	esac
+	page=$(curl -fsS "http://127.0.0.1:$A2UI_PORT/" 2>/dev/null)
+	case "$page" in
+	*'renderer-bundle.js'*) check "serves an index.html naming its renderer bundle" 0 ;;
+	*)
+		check "serves an index.html naming its renderer bundle" 1
+		printf '        got: %s\n' "$(printf '%s' "$page" | head -c 160)"
+		;;
+	esac
 else
-	check "sees at least one agent pack (reported: ${packs:-none})" 1
+	echo "        a2ui did not become ready; its log follows"
+	docker logs "$a2ui_cid" 2>&1 | tail -40
+	failures=$((failures + 2))
 fi
-if [ "${skills:-0}" -gt 0 ] 2>/dev/null; then
-	check "sees $skills skill folder(s) in the published directory" 0
-else
-	check "sees at least one skill folder (reported: ${skills:-none})" 1
-fi
-case "$probe_out" in
-*"endpoint: configured"*) printf '        note: this environment has a model endpoint\n' ;;
-esac
 
 echo
 if [ "$failures" -eq 0 ]; then
@@ -256,12 +247,16 @@ echo "smoke: $failures check(s) failed"
 # The EXIT trap has not run yet at this point, so the log has to be captured here rather than
 # relied upon from cleanup() — otherwise this prints a previous run's log, or nothing.
 capture_log
-[ -s "$LOG_FILE" ] && {
+[ -s "$STUDIO_LOG_FILE" ] && {
 	echo "--- studio log (tail) ---"
-	tail -40 "$LOG_FILE"
+	tail -40 "$STUDIO_LOG_FILE"
 }
 [ -s "$RUNTIME_LOG_FILE" ] && {
 	echo "--- runtime log (tail) ---"
 	tail -40 "$RUNTIME_LOG_FILE"
+}
+[ -s "$A2UI_LOG_FILE" ] && {
+	echo "--- a2ui log (tail) ---"
+	tail -40 "$A2UI_LOG_FILE"
 }
 exit 1

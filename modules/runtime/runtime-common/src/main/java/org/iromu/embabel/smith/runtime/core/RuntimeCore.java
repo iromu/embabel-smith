@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.embabel.agent.api.common.PlannerType;
+import com.embabel.agent.api.event.AgenticEventListener;
 import com.embabel.agent.core.Agent;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.AgentProcess;
@@ -37,6 +38,9 @@ import com.embabel.agent.spec.yml.YmlStepSpecRepository;
 import com.embabel.plan.common.condition.ConditionDetermination;
 import com.embabel.plan.common.condition.ConditionStep;
 import com.embabel.plan.common.condition.ConditionWorldState;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
@@ -44,6 +48,8 @@ import org.iromu.embabel.smith.specsource.ResolvedSpec;
 import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
 
 public class RuntimeCore {
+
+	private static final ObjectMapper MAPPER = new ObjectMapper();
 
 	private final AgentPlatform platform;
 
@@ -213,6 +219,13 @@ public class RuntimeCore {
 	// them to a failed outcome.
 	public RunOutcome run(IngestedSource ingested, String goalName, String input, String plannerOverride,
 			TrustTier tier) {
+		return run(ingested, goalName, input, plannerOverride, tier, null);
+	}
+
+	// A listener rides the run's own ProcessOptions, so it hears only this process's
+	// events — a host following the run live needs no correlation of its own.
+	public RunOutcome run(IngestedSource ingested, String goalName, String input, String plannerOverride,
+			TrustTier tier, AgenticEventListener listener) {
 		checkLifecycle(ingested, goalName);
 		AgentSpec goalPack = ingested.packForGoal(goalName);
 		checkTier(ingested.packs(), tier);
@@ -225,6 +238,9 @@ public class RuntimeCore {
 
 		try {
 			ProcessOptions options = ProcessOptions.DEFAULT.withBudget(this.budget).withPlannerType(planner);
+			if (listener != null) {
+				options = options.withListener(listener);
+			}
 			// A budget on its own stops nothing on 1.5.4 — see
 			// RunBounds#terminationPolicy —
 			// so a run whose operator moved one of the three knobs also gets the policy
@@ -359,12 +375,31 @@ public class RuntimeCore {
 		if (process.getStatus() == AgentProcessStatusCode.COMPLETED) {
 			Object last = process.lastResult();
 			if (last != null) {
-				String output = (last instanceof BackgroundMessage message) ? message.getContent()
-						: String.valueOf(last);
-				return new RunOutcome(process, true, output, null, planner.name(), choice);
+				if (last instanceof BackgroundMessage message) {
+					return new RunOutcome(process, true, message.getContent(), null, planner.name(), choice);
+				}
+				if (last instanceof String text) {
+					return new RunOutcome(process, true, text, null, planner.name(), choice);
+				}
+				// A structured goal output rides the outcome as a tree, so a surface
+				// binds
+				// its widgets to the fields; the text form is the same tree as JSON,
+				// never
+				// the class's toString.
+				var model = MAPPER.valueToTree(last);
+				return new RunOutcome(process, true, jsonText(model), model, null, planner.name(), choice);
 			}
 		}
 		return new RunOutcome(process, false, null, failureMessage(process, goal, ingested), planner.name(), choice);
+	}
+
+	private static String jsonText(JsonNode model) {
+		try {
+			return MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(model);
+		}
+		catch (JsonProcessingException ex) {
+			throw new IllegalStateException("the goal output could not be rendered as JSON", ex);
+		}
 	}
 
 	private String failureMessage(AgentProcess process, Goal goal, IngestedSource ingested) {

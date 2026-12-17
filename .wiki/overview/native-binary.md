@@ -10,7 +10,7 @@ source_paths:
   - "scripts/native.sh"
   - "scripts/native-hints.sh"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/io/SpecFolders.java"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/core/BuilderPackPaths.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/BuilderPackPaths.java"
   - ".github/workflows/binary.yml"
   - "modules/builder/builder-cli/src/main/resources/META-INF/native-image/org.iromu.embabel.smith/builder-native-hints/reachability-metadata.json"
   - "modules/builder/builder-cli/src/main/resources/META-INF/native-image/org.iromu.embabel.smith/builder-traced-hints/reachability-metadata.json"
@@ -24,7 +24,7 @@ source_paths:
   - "modules/studio/src/main/resources/META-INF/native-image/org.iromu.embabel.smith/studio-traced-hints/reachability-metadata.json"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 ---
 
 # The native `embabel-smith` binary
@@ -37,9 +37,10 @@ skill's JavaScript inside a live agent ([[skill-scripts-graaljs]]); same vendor,
 ## The `native` profile is opt-in per module
 
 The root profile is `pluginManagement` only: it turns on GraalVM's reachability-hint metadata repository
-and adds `--no-fallback` and `-H:+ReportExceptionStackTraces` (`pom.xml:137-160`), and pins
+and adds `--no-fallback`, `-H:+ReportExceptionStackTraces` and an `--exclude-config` that drops the stub
+jline metadata the kotlin-compiler jar ships (`pom.xml:141-172`), and pins
 `native-maven-plugin` to **0.11.5** because the 1.1.x line writes a hint schema the JDK-25 image tooling
-cannot read (`pom.xml:50-53`). A module gets a binary only once it declares the plugins itself. The
+cannot read (`pom.xml:55-58`). A module gets a binary only once it declares the plugins itself. The
 builder was the first to, and the served surface now does too: `modules/runtime/runtime-a2a`'s
 `native` profile carries the same three executions, with `native-maven-plugin` configured
 `imageName` `embabel-smith-runtime-a2a` and `mainClass org.iromu.embabel.smith.a2a.EmbabelSmithA2aApplication`, so
@@ -57,8 +58,8 @@ binary resolves no coding tool groups just as its JVM boot does, and
 the runtime jar's own native-image metadata travels with it, so the module adds a reflection entry
 only for a gap its own build reports (below). The studio declares it too —
 its pom runs the same three executions with `imageName` `embabel-smith-studio`
-and `mainClass org.iromu.embabel.smith.studio.EmbabelSmithStudioApplication` — but no CI leg or make target builds
-that image. `make native` stays the builder's; the served surface's, studio's and
+and `mainClass org.iromu.embabel.smith.studio.EmbabelSmithStudioApplication` — but no make target or
+`binary.yml` leg builds that image; the Containers workflow does ([[containers]]). `make native` stays the builder's; the served surface's, studio's and
 A2UI surface's images each come from a `-Pnative` invocation of their own. On the builder side the declared executions
 are: `spring-boot:process-aot`, then a
 `maven-resources-plugin` `fold-aot-output` execution at `prepare-package` that copies
@@ -69,7 +70,7 @@ path: pointing `process-aot` at `target/classes` **deletes the module's compiled
 `native-image` runs `compile-no-fork` at `package` with `imageName` `embabel-smith`.
 
 `make native` is `package -Pnative -DskipTests -pl :builder-cli -am` (`Makefile:125-126`);
-`scripts/native.sh` is that same call behind an sdkman selection that prefers the **25.0.2** patch the CI
+`scripts/native.sh` is that same call behind an sdkman selection that prefers the **25.6.5.1** patch the CI
 workflow pins (`GRAAL_VERSION` overrides it) and falls back to the rolling `25-graalce` with a printed
 warning when that candidate is not installed locally — asking sdkman for a version it does not have would
 hang the script on a network call. A local build can therefore run on a GraalVM other than the one CI
@@ -98,14 +99,19 @@ kotlin-reflect; `skills.Skills` itself, because `Skills.tools()` hands the refer
 those two fields still registers `embabel-smith skill-run` and then rejects its own arguments with
 `Unknown options: --skill-dir` and a usage line of `Usage: embabel-smith skill-run` with nothing after it, which
 reads as a mistyped flag rather than as the missing registration it is. `builder-traced-hints/` is **generated and
-committed** — 12 754 lines, 1 413 reflection entries and 490 resource globs — produced by
+committed** — 26 717 lines, 1 680 reflection entries and 3 568 resource globs — produced by
 `scripts/native-hints.sh`, which runs four CLI invocations and then the whole offline Surefire suite
-under the tracing agent. The suite is what leaks: of the file's 1 413 reflection entries, 92 name a
-`*Test` type, 88 of those carry a method list, and 47 name test methods verbatim
-(`DualCandidateBuildTest.aCycleTheReorderSettlesIsRepairedStoredAndPublished`). The agents-pack rename
-edited this file **in place** rather than re-running the tracer — six class names across 7 rewritten
-lines, 5 `type` entries and 2 resource globs, none added or removed — so every other entry still dates
-from the 2026-11-23 trace below.
+under the tracing agent. The suite is what leaks: of the file's 1 680 reflection entries, 157 name a
+`*Test` type, 141 of those carry a method list, and 634 name test methods verbatim
+(`DualCandidateBuildTest.aCycleTheReorderSettlesIsRepairedStoredAndPublished`). The file was fully
+regenerated for the Embabel 1.5.5 classpath (`812ab7d0`): the bump added thinking entries to the
+Anthropic model catalog, the loader binds `ThinkingConfiguration` through kotlin-reflect's
+default-argument call, and an image built without that registration died on the first context refresh
+with `MissingReflectionRegistrationError` — so the tracer was re-run on the pinned 25.6.5.1 JDK and the
+result copied in per the script's contract, the hand-written file untouched. The 53 types the old file
+carried that the new trace did not reach are old-path artifacts — test class names and pre-bump class
+names; the trace recipe's default model is the OpenAI-line endpoint, so the anthropic
+client-invocation path stays unmeasured, as it was before.
 Both directories are load-bearing — drop the hand-written one and the catalogs and prompts stop resolving,
 drop the traced one and the third-party, Jinjava and provider-SDK reflection goes with it. The pair grows
 "by failure rather than by guesswork": a `MissingReflectionRegistrationError` names the entry to add. The
@@ -136,22 +142,20 @@ exactly that pack: the validator answers `PARSE_ERROR`, the folder source drops 
 warning no surface endpoint shows, and the binary serves the catalog minus one goal. It is the one
 gap because the runtime jar's hints register every other spec-format model record and travel with
 this module's binary — the engine module ships no binary of its own; the served A2A surface is
-the `runtime-a2a` module's image and the browser endpoints live in the runtime-a2ui module ([[a2ui-surface]]). The module's pom carries one more native-adjacent pin: a
-direct `org.graalvm.polyglot` pair at **25.0.2** that holds the classpath to the Truffle line of the
-distribution building the image, against the root's dependency management at 25.4.4.1.1 — the same
-mismatch that kills `native-image` at startup with a `NoSuchMethodError` in `SubstrateTruffleRuntime`,
-named in the runtime's and the builder's poms for the same reason. The sixth and seventh are the
+the `runtime-a2a` module's image and the browser endpoints live in the runtime-a2ui module ([[a2ui-surface]]). The sixth and seventh are the
 studio's pair — `studio-native-hints/`, 17 hand-written lines, and `studio-traced-hints/`, 18 673
-generated ones — the one pair no check compiles: `make native` stays the builder's, the native-image
-workflow's other leg builds the runtime, and nothing builds `embabel-smith-studio` at all, so the repo holds
-no evidence about that image's boot.
+generated ones. No make target or `binary.yml` leg compiles that image, but the Containers workflow
+does ([[containers]]): `docker/Dockerfile`'s build stage compiles all three images from one reactor call
+and its probe boots the studio binary with `SPRING_PROFILES_ACTIVE=container`, requiring `/api/status`
+to answer and the served `index.html` to name an asset the image can serve. What no check does is
+regenerate the traced half or verify it against a live model.
 
 One path is untraced by construction: none of the four invocations passes `--flow pack`
-(`scripts/native-hints.sh:42-51`), and the one test that really deploys a pack is `@Tag("live")`, so the
+(`scripts/native-hints.sh:33-37`), and the one test that really deploys a pack is `@Tag("live")`, so the
 offline Surefire run skips it too ([[embabel-smith-builder]]). That is why the pack's *resource* half is written
 by hand rather than waited for: `builder-native-hints` registers `specs/*/*.yml` and `specs/**/*.yml`, and
 the `native` profile's `pack-specs-beside-binary` execution copies
-`modules/builder/builder-cli/src/main/resources/specs` to `target/specs`, next to the binary. Both halves
+`modules/builder/builder-common/src/main/resources/specs` to `target/specs`, next to the binary. Both halves
 are needed and neither alone is enough. Registering the globs puts the 48 pack files *in* the image, which
 makes an individual file resolve by name; it does not make a pack's directory listable, because an image
 carries resources as a flat named set with no directory entries. `spec-format`'s `io/SpecFolders.java`
@@ -169,9 +173,9 @@ the second does not) and whether the two globs carry all 48 files both stay open
 
 ## CI builds it, on demand
 
-`.github/workflows/binary.yml` is manual-only: its one trigger is `workflow_dispatch` (`:5-6` — "Manual-only
+`.github/workflows/binary.yml` is manual-only: its one trigger is `workflow_dispatch` (`:5-7` — "Manual-only
 while the fixes are debugged; the PR trigger and its path filters return when the iteration is ready"), so
-nothing builds the binary automatically today. It downloads **GraalVM 25.0.2** from
+nothing builds the binary automatically today. It downloads **GraalVM 25.6.5.1** from
 `graalvm-ce-builds` rather than a setup action, asserting `JAVA_HOME` is the unpack root because
 `bin/native-image` is a symlink into `lib/svm`; adds 6 G of swap and caps the compiler with
 `-J-Xmx14g`; then runs `make native` under a 75-minute timeout. Before invoking anything it asserts a
@@ -193,11 +197,12 @@ a port, the build did not decide to serve, and no later env var reopens that cho
 comes from the card. The POST is the point of the leg: a `GET` never touches inbound Jackson record
 construction, and a missing accessor answers 500 there and nowhere else. The tier blocks before a model,
 so this leg needs no endpoint or key. What a green run still does **not** cover is any live model call,
-any non-Linux platform, or the test suite — these two smokes are all the check is. See [[build-tooling]] for what the other workflow verifies. CI builds and boots the served surface's
-image, and nothing else: the runtime-a2ui module's opt-in is declared but no workflow or make target builds
-`embabel-smith-runtime-a2ui` yet, so what proved the `Presentation` reflection entry was a boot of that
-module's own image rather than a green CI run — the file's comment says the gap came from the boot,
-and no archived check has repeated it since.
+any non-Linux platform, or the test suite — these two smokes are all the check is. See [[build-tooling]] for what the other workflow verifies. `binary.yml` builds and boots the
+runtime-a2a image and nothing else: the runtime-a2ui module's opt-in is declared but the binary workflow
+never builds `embabel-smith-runtime-a2ui`, and the Containers workflow's a2ui leg ([[containers]]) boots
+it on `/api/status` and its renderer bundle rather than on the catalog completeness the `Presentation`
+entry was proved by — the file's comment says the gap came from a boot that served the catalog minus one
+goal, and no check has repeated that specific proof since.
 
 ## The skill path, measured on both binaries
 
@@ -217,11 +222,12 @@ reflection metadata rather than the wiring.
 That silence was the gap, and the hand-written half of it is now closed:
 `builder-native-hints/reachability-metadata.json` names `skills.spec.SkillDefinition`, `SkillMetadata` and
 `skills.Skills`.
-The committed traced file still greps no hit for `com.embabel.agent.skills.*`, and that silence is not
-evidence that nothing was missing: the traced hints came from `ab28a90` (2026-11-23 03:46), and `2b16c27`
-(13:08 the same day) is the commit that made the path reachable, so the tracer never saw a call site to
-record (the same bullet of `docs/evidence/backlog.md` §Builder — skill scripts, and the same
-reasoning at `docs/architecture/builder.md`). An entry being present is not
+The committed traced file's silence over those packages is now history: the trace the previous file came
+from (`ab28a90`, 2026-11-23 03:46) predated the bump wave and never saw a call site to record — `2b16c27`
+(13:08 the same day) is the commit that made the path reachable (the same bullet of
+`docs/evidence/backlog.md` §Builder — skill scripts, and the same reasoning at
+`docs/architecture/builder.md`) — and the regenerated file (`812ab7d0`, §Two hint directories) carries
+the `com.embabel.agent.skills.*` registrations itself. An entry being present is not
 the same claim as an entry working, so the claim here is a run: `target/embabel-smith skill-run --skill-dir
 <published-folder> <request>` on an image built from this tree prints `skills loaded: <name>`, answers the
 request, exits **0**, and logs **0** occurrences of `Unresolved class`. Two of the three entries were only
@@ -234,7 +240,7 @@ rejects its own arguments, because `addSubcommand` is a compile-time call while 
 command's shape is reflective. Neither gap was reachable from a trace or from the switch-OFF control build:
 with the engine off nothing in `modules/` constructs a `Skills` for `tools()` to run on, so this route is the
 first thing that ever asked. Two qualifiers on what that proves: the toolchain was `25-graalce`
-(GraalVM CE 25+37) rather than the `25.0.2` the workflow pins, and the run carries no engine — its own
+(GraalVM CE 25+37) rather than the `25.0.2` the workflow pinned then, and the run carries no engine — its own
 loader logs `Skill '…' contains scripts, but script execution is not yet supported`, which is the AOT rule
 below behaving as documented rather than a fresh gap. A script tool *callable* inside an image still needs
 one built with the switch baked in, and stays unmeasured.

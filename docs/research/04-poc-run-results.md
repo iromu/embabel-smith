@@ -68,6 +68,7 @@ The POCs were scoped to the feasibility core, not the full spec-first product.
 | C18 | Specs are vetted before install (static scan) | doc02 §5 caveat 3, §6.8 | 21 | PROVEN — §7.3; pattern-matcher caveat |
 | — | Recursive self-improvement of the builder's own process | — | 27 | UNPROVEN — §7.5 |
 | — | A generic renderer presents an arbitrary pack (A2UI) | `a2ui-generic-ui` change | 28 | PROVEN — §7.7; live leg run |
+| — | GraalPy runs a skill's `.py` in-JVM the way GraalJS runs `.js` (C11 follow-up) | `poc-29-graalpy-skill-script-spike` change | 29 | PROVEN (JVM path) — §7.8; native-image gap open |
 
 ## Validated
 
@@ -99,6 +100,7 @@ The POCs were scoped to the feasibility core, not the full spec-first product.
 | Remote `EmbeddingService` + scaling (C10) | `nomic-embed-text-v2` over the OpenAI-compatible `POST /embeddings` endpoint (llama.cpp proxied by LiteLLM on another machine): 100% P@1 to 1000 specs, per-query 0.48→1.27 ms, zero per-query model calls; under shadowing ties lexical at 17%; gate probes `{baseUrl}/models` | PROVEN | POC 23 |
 | Shipped CLI runs a pack folder | `smith run --source folder:…/coding-agent --goal codebaseMapped`: achieved in 45.97 s at `--trust-tier high` (7× `readFile`, 1× `findFile`, answers from actual bytes — `src/main.py` as the entry script whose `main()` prints `hello`, `notes/todo.txt` as a single todo line; boot line names the tool attribution `[smith-tools] coding addon: ours by default [file] … ours off by default [shell]`); attribution lines `[smith] locate -> [shared-skills]`, `[smith] patch -> [shared-skills, coding-agent-change-skills]` | PROVEN (refusal-routing open — backlog) | 2026-11-28 |
 | A generic renderer presents an arbitrary pack (A2UI) | A deterministic emitter turns a `TraceRecord` + presentation declaration into A2UI v1.0 wire messages the unmodified official renderer (`@a2ui/lit`/`@a2ui/web_core` 0.17.0) presents: two real packs (`explainer`, `arithmetic`) render through one code path with zero per-pack branch and no pack provenance in the wire (absence check with a control); the full Basic Catalog — all 18 components — mounts with no renderer change; three fixed patterns (`detail`, `list`, `form`) suffice for the shapes shown; the rendering is model-free (the emitter is a pure function, renderer-side required check, submission dispatched as an action carrying the resolved value); 33 Java + 17 headless-renderer tests offline, and the live end-to-end leg runs a real agent against a live Qwen-instruct endpoint; live screenshots in `frontend/shots/` | PROVEN (live leg run — task 1.8) | POC 28 — §7.7 |
+| GraalPy runs a skill's `.py` in-JVM (C11 follow-up) | The hardened bare builder (`Context.newBuilder("python")` + the GraalJS engine's full hardening set) evaluates Python 3.13 with no venv on plain Zulu OpenJDK 25 — the documented `GraalPyResources` entry points are broken at 25.6.5.1 (vfs metadata missing from the Maven artifacts); median cold cost 286 ms per fresh context against a 5 000 ms budget, warm re-run 0 ms, cold-JVM first context ~2.4 s; statement limit and watchdog classify and return exactly as the GraalJS engine expects; `INPUT_DIR` and staged-directory IO are emulatable under hardening, so the catalog's `.py` scripts run unmodified; 6 probe tests; **native-image gap open** (upstream #720/#898 unmerged at verdict time) — native binaries must refuse a `graalpy` choice | PROVEN (JVM path; native gap open) | POC 29 — §7.8 |
 
 ## Not proven, caveated, or blocked
 
@@ -165,7 +167,7 @@ The POCs were scoped to the feasibility core, not the full spec-first product.
 
 ## POCs still to create
 
-None for the hypothesis: all 21 POCs of the run are built, POC 22–28 have been built since, and every
+None for the hypothesis: all 21 POCs of the run are built, POC 22–29 have been built since, and every
 gap doc 03 §2 lists is closed (bridges POC 7/13/16, visual editor POC 15, lifecycle POC 18, real
 `EmbeddingService` POC 20, install-time scanning POC 21). What remains is hardening, not new
 capability POCs: the POC 15 canvas follow-ups (retrieval/author/eval-refine/curate panes) are wired,
@@ -531,6 +533,46 @@ the run and its step durations (`writeBrief` ~10.9s; the whole submission ~19.5s
 not capture token-level cost. The design's open pattern-set question is answered against what was rendered: three fixed
 patterns suffice for the shapes this protocol shows; `compare` and `timeline` stay in the set until a pack
 needs them. Full verdict and numbers in [`../../poc/poc-28-a2ui-generic-ui/README.md`](../../poc/poc-28-a2ui-generic-ui/README.md).
+
+### 7.8 GraalPy runs a skill's `.py` in-JVM (C11 follow-up) — POC 29 — **PROVEN** (JVM path; native-image gap open)
+
+The Python half of the POC 26 seam, measured before any engine is built. §7.4 proved the SPI runs
+`.js` inside the agent's own JVM; the catalog's two `.py` scripts (`workspace-inventory`,
+`release-notes`) still run only under the `process`/`docker`/`podman` engines, which need `python3`
+on the host. The `poc-29-graalpy-skill-script-spike` change pre-registers four probes and the
+verdict criteria (design D4) and applies them after the first measurement — no post-hoc
+re-weighting. Verdict against the pre-registered criteria: **A — build a
+`GraalPySkillScriptExecutionEngine` mirroring the GraalJS engine, JVM-only**; probe 4 scopes the
+follow-up's input story as **EMULATE** (the catalog scripts can run unmodified).
+
+Measured on plain Zulu OpenJDK 25, never a GraalVM-with-JIT JDK (design D1), against GraalPy
+25.6.5.1 — the exact line the root pom pins — 6/6 probe tests green; every number below is in the
+committed run log.
+
+| probe | gate (pre-registered) | measured |
+| --- | --- | --- |
+| 1 — embed + evaluate | some entry point evaluates a script, no venv init | the hardened bare builder — `Context.newBuilder("python")` with the GraalJS engine's full hardening set — works: 222 ms in a warm JVM, ~2.4 s in a cold one (median of 3 fresh JVMs); Python 3.13 stdlib resolves from `python-resources`, no virtualenv. Both documented `GraalPyResources` entry points **fail in 0–5 ms**: `org.graalvm.python.vfs/fileslist.txt` is missing from the 25.6.5.1 Maven artifacts |
+| 2 — cold cost | median cold total ≤ 5 000 ms watchdog budget | **median 286 ms** across 5 fresh contexts (495/334/286/239/249 ms); context build ~0 ms — the cost is the first stdlib import; warm re-run on a live context: **0 ms** |
+| 3 — limits | statementLimit trips and classifies as resource exhaustion before cancellation; the watchdog ends a hung run | the 100 000-statement limit trips in ~3.0 s with `isResourceExhausted=true` **and** `isCancelled=true` — the same classification trap as GraalJS (test resource exhaustion first, or the limit is mislabelled a timeout); the 800 ms watchdog's `close(true)` ends the infinite loop and the run returns at **803 ms** — no GIL deadlock |
+| 4 — guest contract | scope input for the follow-up, not a gate | **EMULATE** — under the hardening set `os.environ` is GraalPy's own `_Environ` with exactly one key, no host `PATH`/`HOME` leak, and is **writable guest-side**; guest file IO is refused; with `INPUT_DIR` injected and IO scoped to a staged directory, the `inventory.py` pattern lists and reads the staged file **unmodified** |
+
+Traps the follow-up engine inherits: the bare builder, not `GraalPyResources`, is the viable entry
+point — so the engine's security story is not weakened (it accepts the GraalJS hardening set
+whole); a scoped `FileSystem` must be wrapped in `FileSystem.allowInternalResourceAccess()` or
+GraalPy's internal resource loading starves (`import pathlib` fails while `import os` works), and
+`allowHostFileAccess`/`fileSystem` are mutually exclusive on the builder; the GraalJS engine's
+watchdog shape and classification order port unchanged.
+
+Limits: interpreter-only on a plain JDK — GraalPy's own docs put pure-Python-without-JIT at ~4×
+slower than CPython, and this spike measured in-JVM cost, not a CPython comparison; the ~2.4 s
+cold-JVM first context is real first-run latency; GraalPy's pip is restricted (no arbitrary
+CPython wheels) and the follow-up must answer which packages real skill scripts need; as with
+POC 26 this is *hardened, not a boundary* — untrusted scripts belong in the Docker/Podman engines.
+The native-image gap is real and stays open: `oracle/graalpython` #720 and #898 were still
+closed-unmerged at the 2026-12-14 verdict-time re-check, so shipped native binaries must refuse a
+`graalpy` choice. 6 probe tests pin it. Full verdict and numbers in
+[`../../poc/poc-29-graalpy-skill-script-spike/README.md`](../../poc/poc-29-graalpy-skill-script-spike/README.md);
+durable evidence in the module's `evidence/probe-run.log`.
 
 ## Re-run
 

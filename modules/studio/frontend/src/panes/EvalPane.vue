@@ -101,6 +101,7 @@ const noEndpoint = computed(() => isModelNotConfigured(last.value))
 
 async function doEval() {
   if (source.value === '' || spec.value === '') {
+    error.value = 'Pick a source and a spec to evaluate.'
     return
   }
   error.value = null

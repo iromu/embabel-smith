@@ -9,7 +9,9 @@ import { MODEL_ROLES, PLANNERS, SKILLS, TYPES, link } from '../workspace/model'
 import type { BindKey, NodeState, PortKind, QueueItem, Run, EmbabelSmithEdge, EmbabelSmithNode } from '../workspace/model'
 
 export const state = reactive({
-  view: 'canvas' as 'canvas' | 'app',
+  // The studio boots onto the start screen, not onto a canvas holding a pack: 'start' is the door
+  // the header's Canvas/Simplified switch and the splash's own buttons leave through.
+  view: 'start' as 'canvas' | 'app' | 'start',
   pack: 'coding-agent',
   agent: 'change',
   // The request the prompt fields bind to. Empty rather than a sample sentence: what goes here is

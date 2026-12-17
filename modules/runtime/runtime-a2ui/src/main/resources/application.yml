@@ -14,15 +14,17 @@ embabel:
         anthropic:
           api-key: ${ANTHROPIC_API_KEY:sk-embabel-smith-no-endpoint}
 embabel-smith:
-  a2ui:
-    # The spec source the surface runs: a folder whose immediate subdirectories are the packs,
-    # resolved against the process's working directory — this module's directory under both
-    # spring-boot:run and the test JVM.
-    source: ${EMBABEL_SMITH_A2UI_SOURCE:folder:./agent-specs}
-    # HIGH because the gate is source-wide: sibling packs in the same folder (arithmetic's math,
-    # shell-runner's shell) block the whole run under STANDARD, even though a pack the surface runs
-    # may declare no tool groups.
-    trust-tier: ${EMBABEL_SMITH_A2UI_TRUST_TIER:HIGH}
+  # The spec source the surface runs: a folder whose immediate subdirectories are the packs,
+  # resolved against the process's working directory — this module's directory under both
+  # spring-boot:run and the test JVM.
+  source: ${EMBABEL_SMITH_SOURCE:folder:./agent-specs}
+  # HIGH because the gate is source-wide: sibling packs in the same folder (arithmetic's math,
+  # shell-runner's shell) block the whole run under STANDARD, even though a pack the surface runs
+  # may declare no tool groups.
+  trust-tier: ${EMBABEL_SMITH_TRUST_TIER:HIGH}
+  # The app-level layout the shell renders — chat by default. The property names a layout; the
+  # page resolves the name through its layout registry, so an unregistered name still presents.
+  layout: ${EMBABEL_SMITH_LAYOUT:chat}
 server:
   # A known-free port by default; override with SERVER_PORT. 8080 is left to other local services.
   port: ${SERVER_PORT:18029}

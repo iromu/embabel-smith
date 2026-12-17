@@ -4,6 +4,13 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { quasar, transformAssetUrls } from '@quasar/vite-plugin'
 
+// Vite fingerprints every asset filename, so a new build's files are already new URLs;
+// the build-time stamp on the entry document's references additionally names fresh URLs
+// for anything that kept a cached copy of the document itself.
+function stampAssetUrls(html: string, buildTime: number): string {
+  return html.replace(/(\/assets\/[^"']+\.(?:js|css))(?:\?t=\d+)?/g, `$1?t=${buildTime}`)
+}
+
 export default defineConfig({
   plugins: [
     vue({ template: { transformAssetUrls } }),
@@ -13,6 +20,11 @@ export default defineConfig({
     quasar({
       sassVariables: fileURLToPath(new URL('./src/quasar-variables.sass', import.meta.url)),
     }),
+    {
+      name: 'stamp-build-time',
+      enforce: 'post',
+      transformIndexHtml: (html) => stampAssetUrls(html, Date.now()),
+    },
   ],
   resolve: {
     alias: {

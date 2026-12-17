@@ -12,12 +12,14 @@ Two gates decide whether a pack may run at all: the **trust tier**, which reads 
   disallowed pack aborts the whole run with `TrustTierBlockedException`, even if nothing in it was heading for
   that pack.
 - **Scope-wide, not plan-wide:** `RuntimeCore.checkTier` is handed every ingested pack. Pointed at the whole
-  `coding-agent` folder, a request for `codebaseMapped` refuses at the default tier for a `shell` step it never
+  `coding-agent` folder, a request for `codebaseMapped` refuses at the `standard` tier for a `shell` step it never
   needed; against the generic pack, `skill-first-act` is why nothing ran, and `act` was never going to run.
   Whether the gate should instead consider only the planned steps is open —
   [`../evidence/backlog.md`](../evidence/backlog.md).
-- A high-trust pack needs an explicit tier: a served run takes it from `embabel-smith.a2a.trust-tier`
+- A high-trust pack needs an explicit tier: a served run takes it from `embabel-smith.trust-tier`
   (`EMBABEL_SMITH_TRUST_TIER`), and an embedder passes it as the `tier` argument of `AgentSpecRunService.run`.
+- The product's default admits everything: every surface's tier defaults to `HIGH`, and `STANDARD` is the
+  explicit conservative choice.
 - The refusal: `Run blocked by trust tier: pack '<pack>' declares tool group(s) [group] that require a higher
   trust tier (granted: <tier>)`. Nothing executes.
 
@@ -28,7 +30,7 @@ role — a script, a reference, or any tool that does not answer to a role
 ([`skill-scripts.md`](../concepts/skill-scripts.md) §Where this is wired: the security scanner *reports* a script-bearing
 skill at a higher tier, and no loader consults a tier about a `.js` file). A group may also register from
 upstream rather than from this project's switches, which the tier still gates: `arithmetic`'s single step
-declares `math`, and at the default tier the run refuses before execution —
+declares `math`, and at the `standard` tier the run refuses before execution —
 `pack 'arithmetic' declares tool group(s) [math] that require a higher trust tier (granted: standard)`. No tool
 property is involved in either tier's outcome for that pack.
 

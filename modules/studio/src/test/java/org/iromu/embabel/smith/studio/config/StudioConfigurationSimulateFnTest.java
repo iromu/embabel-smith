@@ -5,12 +5,14 @@
 
 package org.iromu.embabel.smith.studio.config;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.specformat.io.AgentSpecWriter;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
@@ -44,37 +46,51 @@ class StudioConfigurationSimulateFnTest {
 	@Test
 	void theStoredSkillFilesAreRestoredUnderThePackBeforeTheRun() {
 		when(this.store.loadPackFiles("prepper")).thenReturn(Map.of("skills/web-search/SKILL.md", "# Search"));
-		AtomicReference<Path> packDir = new AtomicReference<>();
-		stubRun(packDir);
+		AtomicReference<String> skillSeenAtRun = new AtomicReference<>();
+		stubRun(skillSeenAtRun);
 
 		SimulateResponse response = simulate().simulate(packWithSkillReference(), "a meeting to prepare", null);
 
 		assertThat(response.success()).isTrue();
-		assertThat(packDir.get().resolve("skills/web-search/SKILL.md")).hasContent("# Search");
+		assertThat(skillSeenAtRun.get()).isEqualTo("# Search");
 	}
 
 	@Test
 	void anUnboundStorageRestoresNothingAndTheRunStillHappens() {
 		when(this.store.loadPackFiles("prepper")).thenThrow(new StorageNotConfiguredException());
-		AtomicReference<Path> packDir = new AtomicReference<>();
-		stubRun(packDir);
+		AtomicReference<String> skillSeenAtRun = new AtomicReference<>();
+		stubRun(skillSeenAtRun);
 
 		SimulateResponse response = simulate().simulate(packWithSkillReference(), "a meeting to prepare", null);
 
 		assertThat(response.success()).isTrue();
-		assertThat(packDir.get().resolve("skills")).doesNotExist();
+		assertThat(skillSeenAtRun.get()).isNull();
+	}
+
+	@Test
+	void theSimulateRunRunsAtTheHighTier() {
+		AtomicReference<TrustTier> seenTier = new AtomicReference<>();
+		when(this.runService.run(anyString(), any(), any(), any(), any(), any())).thenAnswer((invocation) -> {
+			seenTier.set(invocation.getArgument(4));
+			return new AgentSpecRunService.RunResult(true, "the briefing", null, null, List.of(), null);
+		});
+
+		SimulateResponse response = simulate().simulate(packWithSkillReference(), "a meeting to prepare", null);
+
+		assertThat(response.success()).isTrue();
+		assertThat(seenTier.get()).isEqualTo(TrustTier.HIGH);
 	}
 
 	@Test
 	void aPackWithNoStoredFilesRunsUnchanged() {
 		when(this.store.loadPackFiles("prepper")).thenReturn(Map.of());
-		AtomicReference<Path> packDir = new AtomicReference<>();
-		stubRun(packDir);
+		AtomicReference<String> skillSeenAtRun = new AtomicReference<>();
+		stubRun(skillSeenAtRun);
 
 		SimulateResponse response = simulate().simulate(packWithSkillReference(), "a meeting to prepare", null);
 
 		assertThat(response.success()).isTrue();
-		assertThat(packDir.get().resolve("skills")).doesNotExist();
+		assertThat(skillSeenAtRun.get()).isNull();
 		verify(this.store).loadPackFiles("prepper");
 	}
 
@@ -83,14 +99,16 @@ class StudioConfigurationSimulateFnTest {
 	}
 
 	/**
-	 * Stubs the run to capture the throwaway folder's pack directory and answer as a
-	 * successful run.
+	 * Stubs the run to read the skill file at run time — the moment the folder source
+	 * reads the pack — and answer as a successful run. The throwaway folder is deleted
+	 * after the call, so the observation has to happen inside the run.
 	 */
-	private void stubRun(AtomicReference<Path> packDir) {
+	private void stubRun(AtomicReference<String> skillSeenAtRun) {
 		when(this.runService.run(anyString(), any(), any(), any(), any(), any())).thenAnswer((invocation) -> {
 			String source = invocation.getArgument(0);
 			Path tmp = Path.of(source.substring("folder:".length()));
-			packDir.set(tmp.resolve("prepper"));
+			Path skill = tmp.resolve("prepper/skills/web-search/SKILL.md");
+			skillSeenAtRun.set(Files.exists(skill) ? Files.readString(skill) : null);
 			return new AgentSpecRunService.RunResult(true, "the briefing", null, null, List.of(), null);
 		});
 	}

@@ -177,6 +177,55 @@ class AgentSpecValidatorTest {
 		assertThat(validator.validate(written).isValid()).isTrue();
 	}
 
+	@Test
+	void rejectsAGoalOutputTypeNothingDeclares() {
+		ActionStepSpec step = ActionStepSpec.action("s", "step", List.of(USER_INPUT), BACKGROUND_MESSAGE,
+				"Say: {{userInput.content}}");
+		GoalStepSpec goal = new GoalStepSpec("goal", "g", "A goal", "NonexistentGoalOutput", true);
+		AgentSpec pack = new AgentSpec(new AgentSpecManifest("p", "1"), goal, List.of(step), List.of());
+
+		ValidationResult result = validator.validate(pack);
+
+		assertThat(result.isValid()).isFalse();
+		List<ValidationIssue> issues = result.issuesWithCode("DANGLING_TYPE_REF");
+		assertThat(issues).hasSize(1);
+		assertThat(issues.get(0).message()).contains("goal output type 'NonexistentGoalOutput'");
+	}
+
+	@Test
+	void reportsAnUndeclaredPromptReferenceOnceWhenThePromptRepeatsIt() {
+		ActionStepSpec step = ActionStepSpec.action("s", "step", List.of(USER_INPUT), BACKGROUND_MESSAGE,
+				"Hello {{someone.name}} and again {{someone.name}}");
+		AgentSpec pack = new AgentSpec(new AgentSpecManifest("p", "1"), exportedGoal(), List.of(step), List.of());
+
+		ValidationResult result = validator.validate(pack);
+
+		assertThat(result.issuesWithCode("PROMPT_UNDECLARED_INPUT")).hasSize(1);
+	}
+
+	@Test
+	void namesThePropertyInAnUndeclaredPromptReference() {
+		ActionStepSpec step = ActionStepSpec.action("s", "step", List.of(USER_INPUT), BACKGROUND_MESSAGE,
+				"Hello {{someone.name}}");
+		AgentSpec pack = new AgentSpec(new AgentSpecManifest("p", "1"), exportedGoal(), List.of(step), List.of());
+
+		ValidationResult result = validator.validate(pack);
+
+		assertThat(result.issuesWithCode("PROMPT_UNDECLARED_INPUT").get(0).message()).contains("{{someone.name}}");
+	}
+
+	@Test
+	void reportsEmptyStepsWhenStepsHoldsNothingTheFormatCounts(@TempDir Path dir) throws Exception {
+		new AgentSpecWriter().write(SampleAgentSpecs.singleStep(), dir);
+		Files.delete(dir.resolve("steps/say.yml"));
+		Files.createDirectories(dir.resolve("steps/trap.yml"));
+		Files.writeString(dir.resolve("steps/notes.txt"), "not a step");
+
+		ValidationResult result = validator.validate(dir);
+
+		assertThat(result.issuesWithCode("LAYOUT_EMPTY_STEPS")).hasSize(1);
+	}
+
 	private static GoalStepSpec exportedGoal() {
 		return new GoalStepSpec("goal", "g", "A goal", BACKGROUND_MESSAGE, true);
 	}

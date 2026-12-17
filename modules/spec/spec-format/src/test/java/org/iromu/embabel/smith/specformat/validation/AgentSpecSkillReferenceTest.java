@@ -99,6 +99,18 @@ class AgentSpecSkillReferenceTest {
 	}
 
 	@Test
+	void ignoresARegularFileSittingInsideSkills(@TempDir Path dir) throws Exception {
+		write(packDeclaring(List.of()), dir);
+		Files.createDirectories(dir.resolve("skills"));
+		Files.writeString(dir.resolve("skills/loose-note.txt"), "not a skill folder");
+
+		ValidationResult result = validator.validate(dir);
+
+		assertThat(result.issuesWithCode("SKILL_MISSING_DEFINITION")).isEmpty();
+		assertThat(result.isValid()).isTrue();
+	}
+
+	@Test
 	void carriesASkillByTheNameItsFrontMatterDeclares(@TempDir Path dir) throws Exception {
 		// A step names the declared skill rather than the folder, so the declared name is
 		// what has to resolve.

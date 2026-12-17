@@ -10,7 +10,8 @@ import java.util.Set;
 public enum TrustTier {
 
 	/**
-	 * The default tier: everything except high-trust tool groups such as {@code shell}.
+	 * The conservative tier: everything except high-trust tool groups such as
+	 * {@code shell}.
 	 */
 	STANDARD(Set.of("search", "web", "file")),
 

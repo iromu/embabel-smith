@@ -22,17 +22,6 @@
         starters that put it on a servlet host.
     </description>
 
-    <properties>
-        <!-- The GraalJS line the shared skill-script engine arrives on transitively through the
-             runtime, pinned here for the reason the runtime, the builder and the A2UI surface
-             each name in their own pom: native-image fails when the classpath Truffle and the
-             distribution's SVM Truffle feature disagree, and this module ships a native binary
-             built on the 25.0.x line, where the root-managed 25.4.4.1.1 Truffle kills
-             native-image. The direct declarations below hold the classpath to 25.0.2 against the
-             root's dependency management. -->
-        <graalvm.polyglot.version>25.0.2</graalvm.polyglot.version>
-    </properties>
-
     <dependencies>
         <!-- The engine this surface runs in-process: the module ingests agent specs, runs the
              multi-pack plans through the trust gate and drives AgentSpecRunService directly, so
@@ -47,6 +36,21 @@
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
             <artifactId>trace</artifactId>
+        </dependency>
+        <!-- The admin client this runtime installs: with its flag on, the served runs gain
+             a listing endpoint an admin observer pulls, and push to an admin server when
+             one is configured. The launcher sets the flag, as it does for the surface's own. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.admin</groupId>
+            <artifactId>admin-client</artifactId>
+        </dependency>
+        <!-- Test-only: the end-to-end observation chain boots the admin server in-process
+             against this runtime. The dependency stops at the test scope — the production
+             runtime never knows the admin surface exists. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.admin</groupId>
+            <artifactId>admin-server</artifactId>
+            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.iromu.embabel.smith.spec</groupId>
@@ -98,23 +102,6 @@
             <groupId>com.embabel.agent</groupId>
             <artifactId>embabel-agent-starter-webmvc</artifactId>
         </dependency>
-        <!-- The interpreter the shared engine runs on, pinned for this module's classpath rather
-             than left to arrive through the runtime: the root manages these artifacts at the
-             version poc-26 measured, which would silently replace the shared module's pin here —
-             and the mismatch is fatal to the native build, not merely to a version check. Same
-             pair the runtime, the builder and the A2UI surface carry, for the same reason. -->
-        <dependency>
-            <groupId>org.graalvm.polyglot</groupId>
-            <artifactId>polyglot</artifactId>
-            <version>${graalvm.polyglot.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.graalvm.polyglot</groupId>
-            <artifactId>js</artifactId>
-            <version>${graalvm.polyglot.version}</version>
-            <type>pom</type>
-        </dependency>
-
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

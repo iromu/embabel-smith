@@ -17,7 +17,7 @@ source_paths:
   - "docs/architecture/model-layer.md"
   - "docs/guides/quickstart.md"
   - "docs/guides/rerun-a-poc.md"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 ---
 
 # Get started
@@ -53,7 +53,7 @@ differ from the bare command in that they interpolate `$(POC_FLAG)` and, for `te
 `~/.config/env/llm.env` first. One more target is worth knowing before you go looking for it:
 `make native` builds the builder's native `embabel-smith` binary into
 `modules/builder/builder-cli/target/embabel-smith` (`Makefile:125-126`), and needs a GraalVM JDK with
-`native-image` on `PATH` — `scripts/native.sh` is the sdkman variant, which prefers the **25.0.2** patch
+`native-image` on `PATH` — `scripts/native.sh` is the sdkman variant, which prefers the **25.6.5.1** patch
 CI pins and warns when it falls back to a rolling candidate. The same build puts a `specs/` folder beside
 the binary, at `modules/builder/builder-cli/target/specs`: an image carries its resources as a flat named
 set with no directory entries, so a pack flow reads that folder from disk rather than from inside the

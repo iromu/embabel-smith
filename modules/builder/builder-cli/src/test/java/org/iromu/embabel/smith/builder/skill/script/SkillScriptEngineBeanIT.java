@@ -10,6 +10,7 @@ import java.util.List;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.ToolGroupDescription;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
+import org.iromu.embabel.smith.skill.graalpy.GraalPySkillScriptExecutionEngine;
 import org.iromu.embabel.smith.skill.script.GraalJsSkillScriptExecutionEngine;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -69,6 +70,19 @@ class SkillScriptEngineBeanIT {
 			// Byte-identical to the default boot: the engine is not a ToolGroup, so what
 			// a step can declare does not move when the engine arrives.
 			assertThat(roles()).containsExactlyInAnyOrderElementsOf(ORDINARY_TOOL_LIST);
+		}
+
+	}
+
+	@Nested
+	@TestPropertySource(properties = { SkillScriptEngineConfiguration.ENABLED_PROPERTY + "=true",
+			SkillScriptEngineConfiguration.ENGINE_PROPERTY + "=" + SkillScriptEngineConfiguration.GRAALPY })
+	class EngineSetToGraalPy {
+
+		@Test
+		void theEnginePropertyPublishesTheGraalPyEngineUnderTheSameSeamType() {
+			assertThat(context.getBean(SkillScriptExecutionEngine.class))
+				.isInstanceOf(GraalPySkillScriptExecutionEngine.class);
 		}
 
 	}

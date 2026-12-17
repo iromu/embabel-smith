@@ -51,10 +51,25 @@
         <module>poc-26-graaljs-skill-scripts</module>
         <module>poc-27-recursive-self-improvement</module>
         <module>poc-28-a2ui-generic-ui</module>
+        <module>poc-29-graalpy-skill-script-spike</module>
     </modules>
 
     <dependencyManagement>
         <dependencies>
+            <!-- The frozen evidence line: poc-26's ES2026 claims were measured on this pair and
+                 every recorded POC result resolved GraalJS at it, so the reactor holds it while
+                 the root manages the shipping line. Do not bump with the root. -->
+            <dependency>
+                <groupId>org.graalvm.polyglot</groupId>
+                <artifactId>polyglot</artifactId>
+                <version>25.4.4.1.1</version>
+            </dependency>
+            <dependency>
+                <groupId>org.graalvm.polyglot</groupId>
+                <artifactId>js</artifactId>
+                <version>25.4.4.1.1</version>
+                <type>pom</type>
+            </dependency>
             <dependency>
                 <groupId>org.iromu.embabel.smith</groupId>
                 <artifactId>poc-support</artifactId>

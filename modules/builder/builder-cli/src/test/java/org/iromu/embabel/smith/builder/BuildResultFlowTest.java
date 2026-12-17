@@ -7,7 +7,6 @@ package org.iromu.embabel.smith.builder;
 
 import java.util.List;
 
-import org.iromu.embabel.smith.builder.cli.BuildFlow;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

@@ -6,6 +6,8 @@
 package org.iromu.embabel.smith.studio.security;
 
 import java.nio.file.Path;
+import java.util.List;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.studio.rest.RestTestFixtures;
 import org.iromu.embabel.smith.studio.source.SourceService;
 
@@ -20,7 +22,8 @@ class SecurityControllerTest {
 	@Test
 	void scansPackAndReturnsVerdict(@TempDir Path tmp) {
 		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("summarizer", "summarize"));
-		SecurityController controller = new SecurityController(new SourceService("folder:" + tmp, ""));
+		SecurityController controller = new SecurityController(
+				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null), ""));
 		SecurityResponse response = controller.scan(new SecurityRequest("folder:" + tmp, "summarizer"));
 		assertThat(response.error()).isNull();
 		assertThat(response.scan().specName()).isEqualTo("summarizer");
@@ -30,14 +33,16 @@ class SecurityControllerTest {
 
 	@Test
 	void returnsErrorWhenNoSourceOrSpec() {
-		SecurityController controller = new SecurityController(new SourceService("", ""));
+		SecurityController controller = new SecurityController(
+				new SourceService(new EmbabelSmithProperties(null, null, null, null), ""));
 		SecurityResponse response = controller.scan(new SecurityRequest("", ""));
 		assertThat(response.error()).contains("No source or spec");
 	}
 
 	@Test
 	void returnsErrorForUnknownSpec(@TempDir Path tmp) {
-		SecurityController controller = new SecurityController(new SourceService("folder:" + tmp, ""));
+		SecurityController controller = new SecurityController(
+				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null), ""));
 		SecurityResponse response = controller.scan(new SecurityRequest("folder:" + tmp, "nope"));
 		assertThat(response.error()).contains("not found");
 	}

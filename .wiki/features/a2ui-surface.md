@@ -40,12 +40,12 @@ and no second service.
 `A2uiSurfaceApplication` boots a servlet host (web type stated as a system property, the same route the
 runtime's and the studio's launchers take) and serves `static/index.html` plus the three endpoints
 the controller registers. Its `application.yml` decides three things: the spec source
-(`embabel-smith.a2ui.source`, default `folder:./agent-specs` — a `folder:` source resolves against the
+(`embabel-smith.source`, default `folder:./agent-specs` — a `folder:` source resolves against the
 process's working directory, so the committed default reads the packs only from a repo-root CWD; under
 `spring-boot:run` or the test JVM the CWD is the module's directory, where that default fails with
 `folder source root does not exist`, which is why the source-dependent ITs pin `folder:../../agent-specs`,
 the module-directory form, in their own `@SpringBootTest` properties),
-the tier every run executes under (`embabel-smith.a2ui.trust-tier`, default **HIGH** — because the tier gate is
+the tier every run executes under (`embabel-smith.trust-tier`, default **HIGH** — because the tier gate is
 source-wide, sibling packs in the same folder such as `arithmetic`'s math or `shell-runner`'s shell
 block the whole run under STANDARD even when the pack being run declares no tool groups), and the port
 (**18029** by default, `SERVER_PORT` overrides — 18090 belongs to the A2A surface). There is no `make`

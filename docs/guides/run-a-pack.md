@@ -11,7 +11,7 @@ A2A deviations) and [`../architecture/trust-and-lifecycle.md`](../architecture/t
 - A model endpoint for anything that reaches the model: `OPENAI_CUSTOM_BASE_URL`,
   `OPENAI_CUSTOM_API_KEY`, `OPENAI_CUSTOM_MODELS`, `EMBABEL_MODELS_DEFAULT_LLM`. The runtime applies no
   endpoint gate — with nothing set it boots and the *run* fails.
-- A spec source: `folder:<path>` or `git:<url>[@ref]`. `folder:` resolves the **children** of the
+- A spec source: `folder:<path>` or `git:<url>[#ref]`. `folder:` resolves the **children** of the
   directory it names, so point it at a directory that *contains* packs, never at one pack.
 - Each pack needs a `types/` directory, even an empty one.
 
@@ -20,11 +20,11 @@ A2A deviations) and [`../architecture/trust-and-lifecycle.md`](../architecture/t
 From the checkout, in the foreground:
 
 ```bash
-make run-a2a                     # SERVER_PORT= EMBABEL_SMITH_AGENT_SOURCE= EMBABEL_SMITH_TRUST_TIER= are overridable
+make run-a2a                     # SERVER_PORT= EMBABEL_SMITH_SOURCE= EMBABEL_SMITH_TRUST_TIER= are overridable
 ```
 
 `make run-a2a` installs `modules/runtime/runtime-a2a` and its dependencies, then boots it with
-`EMBABEL_SMITH_AGENT_SOURCE` defaulting to this checkout's `agent-specs/`, `EMBABEL_SMITH_TRUST_TIER`
+`EMBABEL_SMITH_SOURCE` defaulting to this checkout's `agent-specs/`, `EMBABEL_SMITH_TRUST_TIER`
 to `standard` and `SERVER_PORT` to 18090. There is no executable jar to boot instead: the surface
 module is an application only as a compiled image, so `make run-a2a` — and the same
 `mvn -pl modules/runtime/runtime-a2a spring-boot:run` it runs underneath — is the host boot.
@@ -67,7 +67,7 @@ rm -rf /tmp/arith-src && mkdir -p /tmp/arith-src && cp -r agent-specs/arithmetic
 Boot at the default tier and send the same request:
 
 ```bash
-EMBABEL_SMITH_AGENT_SOURCE=folder:/tmp/arith-src \
+EMBABEL_SMITH_SOURCE=folder:/tmp/arith-src \
   mvn -q -pl modules/runtime/runtime-a2a spring-boot:run &
 ```
 
@@ -79,7 +79,7 @@ trust tier (granted: standard). Re-run with the higher tier to allow these steps
 Stop it and boot the same source with the tier raised, no tool property anywhere:
 
 ```bash
-EMBABEL_SMITH_AGENT_SOURCE=folder:/tmp/arith-src EMBABEL_SMITH_TRUST_TIER=HIGH \
+EMBABEL_SMITH_SOURCE=folder:/tmp/arith-src EMBABEL_SMITH_TRUST_TIER=HIGH \
   mvn -q -pl modules/runtime/runtime-a2a spring-boot:run &
 ```
 
@@ -88,7 +88,7 @@ That run achieves `arithmeticAnswered`, showing `calling tool math` then `multip
 
 The gate is scope-wide, not plan-wide: every ingested pack is checked, so a source containing one
 `shell`-declaring definition refuses the run even when the requested goal never routes through it.
-Pointing `EMBABEL_SMITH_AGENT_SOURCE` at this repository's whole `agent-specs/` is therefore a refusal at the
+Pointing `EMBABEL_SMITH_SOURCE` at this repository's whole `agent-specs/` is therefore a refusal at the
 default tier, because it contains `shell-runner`.
 
 ## Tool switches

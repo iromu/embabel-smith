@@ -26,6 +26,7 @@ import type {
   DiscoveryRecord,
   DiscoverRequest,
   DiscoverResponse,
+  DocsUploadResponse,
   EvalRequest,
   EvalResponse,
   ExtractRequest,
@@ -240,6 +241,10 @@ export const importPack = (req: ImportPackRequest): Promise<ImportPackResponse> 
 // No Content-Type is set — the multipart boundary belongs to the browser.
 export const uploadPackFiles = (form: FormData): Promise<UploadPackResponse> =>
   request<UploadPackResponse>('/api/store/packs/upload', { method: 'POST', body: form })
+// The document half of the builder's input: picked files become a server-side docs directory the
+// discover, extract, generate and build endpoints read from.
+export const uploadDocs = (form: FormData): Promise<DocsUploadResponse> =>
+  request<DocsUploadResponse>('/api/docs/upload', { method: 'POST', body: form })
 
 /** The skills published on disk, as the builder's own loader reads that directory. */
 export const listSkills = (): Promise<SkillInfo[]> => get<SkillInfo[]>('/api/skills')

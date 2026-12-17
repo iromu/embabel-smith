@@ -19,32 +19,7 @@
     <properties>
         <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
         <frontend-maven-plugin.nodeVersion>v26.13.1</frontend-maven-plugin.nodeVersion>
-        <!-- The GraalJS line this module's native image is compiled against. The builder carries the
-             same pin and gives the reason (modules/builder/builder-cli/pom.xml): native-image dies
-             inside TruffleBaseFeature with a NoSuchMethodError on
-             OptimizedTruffleRuntime.getLoopNodeFactory() when a classpath Truffle from 25.4.4.1.1
-             meets a 25.0.x distribution's SVM, and every distribution this repository compiles with
-             is on 25.0.x. The studio runs no JavaScript of its own — the engine arrives transitively
-             through the builder, whose own pin does not travel here because the root pom's
-             dependencyManagement sets 25.4.4.1.1 for these coordinates. So the pin is restated rather
-             than inherited, and it lands the two modules' images on one Truffle line. -->
-        <graalvm.polyglot.version>25.0.2</graalvm.polyglot.version>
     </properties>
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>org.graalvm.polyglot</groupId>
-                <artifactId>polyglot</artifactId>
-                <version>${graalvm.polyglot.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.graalvm.polyglot</groupId>
-                <artifactId>js</artifactId>
-                <version>${graalvm.polyglot.version}</version>
-                <type>pom</type>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
     <dependencies>
         <!-- The trace records the studio persists, serves and maps to its run views. -->
         <dependency>
@@ -70,7 +45,7 @@
         </dependency>
         <dependency>
             <groupId>org.iromu.embabel.smith.builder</groupId>
-            <artifactId>builder-cli</artifactId>
+            <artifactId>builder-common</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

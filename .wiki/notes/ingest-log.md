@@ -3,7 +3,7 @@ title: "Wiki ingest log"
 type: "note"
 status: "active"
 language: "default"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 ---
 
 # Wiki ingest log
@@ -14,6 +14,33 @@ still lands somewhere; shorthand mentions the sweep could not match (`docs/05`, 
 numbering of the day they were written. They record what each ingest pass covered, what it refused to
 believe, and why it did or did not move `last_commit`. They are not current state — for that read
 [[what-is-embabel-smith]] and the pages it links.
+
+<!-- Full ingest 2026-12-13 (the bump-and-split wave; 15 commits since `4b031c07`, 414 files,
++22 482/−7 745). Four waves: the iteration-7 landing merge (`2b400653`, `246ab8ea` — `prod/`
+becomes `modules/` of named families, the builder↔runtime ban in both directions, the two-minute
+verify), the dependency bump wave (`57dbd1ab`, `2e3685f9`, `2b5afae3`, `703c6944`, with the
+mutation-survivor kills `6193f137` and `1a8c75f3` — Embabel 1.5.5, GraalVM 25.6.5.1), the two
+builder-tree structural moves (`812ab7d0` regenerated `builder-traced-hints` for the 1.5.5
+classpath — the `ThinkingConfiguration` gap the bump's Anthropic catalog introduced; `5a6f6d0b`
+split builder-cli into the builder-common library plus the CLI surface), and the container matrix
+(`5b59cbf9` — one image per module: studio, runtime-a2a, runtime-a2ui). The path-remap pass had
+already landed as `d569f55f`; this pass rewrote the bodies the remap could not catch.
+[[architecture]]: twelve modules → 16 leaves under five families, the builder and runtime tree
+diagrams redrawn for the split. [[native-binary]]: hint statistics re-measured (26 717 lines,
+1 680 reflection entries, 3 568 resource globs; 157 test-named types, 141 with methods, 634 method
+names), the agents-pack-rename-in-place narrative replaced by the `812ab7d0` regeneration story,
+the `com.embabel.agent.skills.*` zero-hit claim replaced (38 entries present), the studio and a2ui
+"nothing builds it" claims corrected (docker.yml builds all three images, probes included), and the
+root-profile citations updated with the new `--exclude-config` buildArg. [[embabel-smith-builder]]:
+the intro now describes the two-module split with a shorthand convention note, `BuildFlow.parse`
+loses its `cli/` prefix, and every drifted citation re-verified at HEAD (BuildCommand +1 with the
+injected-surface comment at :113-114, ExposedToolGroupsIT :45 and :59-60, AgentSpecValidator
+PROMPT_MISSING :736 and defaultFrameworkTypes() :151-155, parity-agentic.sh :9/:95/:96 with the
+per-action claim re-pointed at `docs/architecture/builder.md:650`, builder.md :414-415). The
+per-input surface comment the old offered paragraph cited no longer exists in the script, so that
+clause was rewritten around the comment the script does carry (:91-94). The user's own `a9b74b06`
+(the connector part cap) updated [[embabel-smith-studio-storage]] itself and touches no cited file.
+`last_commit` advanced to `a9b74b06`. -->
 
 <!-- Full ingest 2026-12-12 (the extraction wave; 22 commits since `04c5c2b4`). The diff was ~1280
 files — 132 added, 114 modified, 1 deleted, ~1040 renames — across four structural waves: the studio

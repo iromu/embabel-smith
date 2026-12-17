@@ -82,9 +82,12 @@ class SurfaceIsServedSameOriginIT {
 	@Test
 	void thePageIsServedByTheModuleThatRunsTheEngine() throws Exception {
 		var mvc = MockMvcBuilders.webAppContextSetup(this.context).build();
+		// The bundle's hash moves per build, so the module's own page is recognized by
+		// the Vue mount point and the /assets/ prefix its script references.
 		mvc.perform(get("/index.html"))
 			.andExpect(status().isOk())
-			.andExpect(content().string(org.hamcrest.Matchers.containsString("renderer-bundle.js")));
+			.andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"app\"")))
+			.andExpect(content().string(org.hamcrest.Matchers.containsString("/assets/index-")));
 	}
 
 	@Test

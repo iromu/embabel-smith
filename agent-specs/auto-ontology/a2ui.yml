@@ -1,0 +1,14 @@
+flow: detail
+response:
+  question: text
+  answer: text
+  sql:
+    widget: code
+    collapsible: true
+  rows:
+    widget: graph
+    kind: auto
+  row_count: text
+  truncated: text
+  reasoning: text
+  termsUsed: text

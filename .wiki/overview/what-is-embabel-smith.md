@@ -7,12 +7,12 @@ source_paths:
   - "README.md"
   - "pom.xml"
   - ".github/workflows/offline-verification.yml"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 ---
 
 # What is Embabel Smith?
 
-Embabel Smith is a **multi-module Maven project** on **Embabel 1.5.4** and **Java 21** — POC evidence
+Embabel Smith is a **multi-module Maven project** on **Embabel 1.5.5** and **Java 25** — POC evidence
 under `poc/`, a working product under `modules/` (see [[product-phase]]). `README.md` is the overview of it
 — two diagrams, the sample pack, and pointers to `docs/index.md` and this wiki — and holds no command
 reference. It proves one idea end to end:
@@ -24,10 +24,13 @@ reference. It proves one idea end to end:
 
 Two roles, one contract:
 
-- **Producer** — `poc/poc-3-builder-agent` (POC 3) writes the agent spec.
-- **Consumer** — `poc/poc-1-no-code-runtime` (POC 1) reads it and runs it.
-- **Shared contract** — `spec-format` owns the agent spec format so both sides are checked
-  against the same schema. See [[agent-spec-format]] and [[agent-spec-model]].
+- **Producer** — POC 3 (`poc/poc-3-builder-agent`) writes the agent spec; the product's builder
+  (`modules/builder/builder-cli`, `embabel-smith build`) writes it today.
+- **Consumer** — POC 1 (`poc/poc-1-no-code-runtime`) reads and runs it; the product's runtime
+  (`modules/runtime/runtime-common`, served over A2A, the CLI and the browser) does so today
+  ([[a2a-endpoint]], [[cli-surface]], [[studio-workspace-shell]]).
+- **Shared contract** — `modules/spec/spec-format` owns the agent spec format so both sides are
+  checked against the same schema. See [[agent-spec-format]] and [[agent-spec-model]].
 
 ## The core idea: "specs, not agents"
 

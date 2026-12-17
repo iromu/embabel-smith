@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -21,6 +22,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.hubspot.jinjava.Jinjava;
 import org.iromu.embabel.smith.specformat.model.Presentation;
+import org.iromu.embabel.smith.specformat.model.ResponseWidget;
 import org.iromu.embabel.smith.specformat.validation.AgentSpecValidator;
 import org.iromu.embabel.smith.trace.TraceRecord;
 import org.junit.jupiter.api.Nested;
@@ -370,6 +372,190 @@ class A2uiEmitterTest {
 		void theFormFlowWithTwoFieldsMatchesItsGoldenRendering() throws Exception {
 			assertMatchesGolden("form-two-fields", new A2uiEmitter().emit(success("run-form-two-fields"),
 					new Presentation("form", Map.of("topic", "TopicBrief", "notes", "NotesBrief")), null));
+		}
+
+	}
+
+	@Nested
+	class ResponseDeclaration {
+
+		// The auto-ontology answer shape the response mapping renders: the question, the
+		// answer, the SQL behind it, the rows it returned, and the run's own accounting.
+		private static JsonNode ontologyOutput() {
+			var rows = MAPPER.createArrayNode();
+			rows.addObject().put("ts", "2026-03-12 22:00:00").put("pnl", 1250.5);
+			rows.addObject().put("ts", "2026-03-12 21:00:00").put("pnl", 1180.25);
+			rows.addObject().put("ts", "2026-03-12 20:00:00").put("pnl", 990.0);
+			var terms = MAPPER.createArrayNode().add("pnl").add("snapshot");
+			var output = MAPPER.createObjectNode();
+			output.put("question", "what was the last pnl");
+			output.put("answer", "The most recent profit-and-loss snapshot is from 2026-03-12 22:00.");
+			output.put("sql", "SELECT ts, pnl FROM main.pnl ORDER BY ts DESC LIMIT 3");
+			output.set("rows", rows);
+			output.put("row_count", 3);
+			output.put("truncated", false);
+			output.put("reasoning", "Queried main.pnl for the latest snapshots.");
+			output.set("termsUsed", terms);
+			return output;
+		}
+
+		// The auto-ontology pack's own response mapping, in declaration order.
+		private static Map<String, ResponseWidget> ontologyResponse() {
+			var response = new LinkedHashMap<String, ResponseWidget>();
+			response.put("question", new ResponseWidget("text", null, null));
+			response.put("answer", new ResponseWidget("text", null, null));
+			response.put("sql", new ResponseWidget("code", null, true));
+			response.put("rows", new ResponseWidget("graph", "auto", null));
+			response.put("row_count", new ResponseWidget("text", null, null));
+			response.put("truncated", new ResponseWidget("text", null, null));
+			response.put("reasoning", new ResponseWidget("text", null, null));
+			response.put("termsUsed", new ResponseWidget("text", null, null));
+			return response;
+		}
+
+		private static Presentation detailWithResponse(Map<String, ResponseWidget> response) {
+			return new Presentation("detail", Map.of(), response);
+		}
+
+		// The Chart component a graph widget emits for these rows, or null when the
+		// widget
+		// degraded to text because nothing numeric could be plotted.
+		private static JsonNode chartComponentFor(JsonNode rows, String kind) throws Exception {
+			var response = Map.of("rows", new ResponseWidget("graph", kind, null));
+			var output = MAPPER.createObjectNode();
+			output.set("rows", rows);
+			var messages = new A2uiEmitter().emit(success("run-chart"), detailWithResponse(response), output);
+			for (var component : messages.get(1).get("updateComponents").get("components")) {
+				if ("Chart".equals(component.get("component").asText())) {
+					return component;
+				}
+			}
+			return null;
+		}
+
+		@Test
+		void aResponseDeclarationRendersOneLabelAndWidgetPerFieldInOrder() throws Exception {
+			var messages = new A2uiEmitter().emit(success("run-response"), detailWithResponse(ontologyResponse()),
+					ontologyOutput());
+			var components = messages.get(1).get("updateComponents").get("components");
+			var ids = componentIds(components);
+			assertThat(ids).containsSubsequence("questionLabel", "field_question", "answerLabel", "field_answer",
+					"sqlLabel", "field_sql", "rowsLabel", "field_rows", "row_countLabel", "field_row_count",
+					"truncatedLabel", "field_truncated", "reasoningLabel", "field_reasoning", "termsUsedLabel",
+					"field_termsUsed");
+			// The widgets replace the output section.
+			assertThat(ids).doesNotContain("outputLabel", "output");
+			assertBindingsResolve(components, messages.get(2).get("updateDataModel").get("value"));
+		}
+
+		@Test
+		void theGraphWidgetCarriesItsInferredShapeAndBindsTheRows() throws Exception {
+			var messages = new A2uiEmitter().emit(success("run-response-chart"), detailWithResponse(ontologyResponse()),
+					ontologyOutput());
+			var components = messages.get(1).get("updateComponents").get("components");
+			JsonNode chart = null;
+			for (var component : components) {
+				if ("Chart".equals(component.get("component").asText())) {
+					chart = component;
+				}
+			}
+			assertThat(chart).isNotNull();
+			assertThat(chart.get("chartType").asText()).isEqualTo("line");
+			assertThat(chart.get("xKey").asText()).isEqualTo("ts");
+			assertThat(chart.get("series").get(0).asText()).isEqualTo("pnl");
+			assertThat(chart.get("data").get("@path").asText()).isEqualTo("/fields/rows");
+		}
+
+		@Test
+		void aTemporalRowSetInfersALineChart() throws Exception {
+			var rows = MAPPER.createArrayNode();
+			rows.addObject().put("ts", "2026-03-12 22:00:00").put("pnl", 1250.5);
+			rows.addObject().put("ts", "2026-03-12 21:00:00").put("pnl", 1180.25);
+			var chart = chartComponentFor(rows, "auto");
+			assertThat(chart).isNotNull();
+			assertThat(chart.get("chartType").asText()).isEqualTo("line");
+			assertThat(chart.get("xKey").asText()).isEqualTo("ts");
+		}
+
+		@Test
+		void aSmallSingleSeriesRowSetInfersAPieChart() throws Exception {
+			var rows = MAPPER.createArrayNode();
+			rows.addObject().put("region", "north").put("pnl", 100);
+			rows.addObject().put("region", "south").put("pnl", 200);
+			var chart = chartComponentFor(rows, "auto");
+			assertThat(chart.get("chartType").asText()).isEqualTo("pie");
+			assertThat(chart.get("xKey").asText()).isEqualTo("region");
+		}
+
+		@Test
+		void aMultiSeriesRowSetInfersABarChart() throws Exception {
+			var rows = MAPPER.createArrayNode();
+			rows.addObject().put("region", "north").put("pnl", 100).put("cost", 50);
+			rows.addObject().put("region", "south").put("pnl", 200).put("cost", 75);
+			var chart = chartComponentFor(rows, "auto");
+			assertThat(chart.get("chartType").asText()).isEqualTo("bar");
+			assertThat(chart.get("series").size()).isEqualTo(2);
+		}
+
+		@Test
+		void aRowSetWithNothingNumericFallsBackToText() throws Exception {
+			var rows = MAPPER.createArrayNode();
+			rows.addObject().put("note", "all text").put("label", "x");
+			assertThat(chartComponentFor(rows, "auto")).as("nothing numeric to plot, so no chart").isNull();
+			// The control: the field still renders, as a text widget bound to
+			// /fields/rows.
+			var response = Map.of("rows", new ResponseWidget("graph", "auto", null));
+			var output = MAPPER.createObjectNode();
+			output.set("rows", rows);
+			var messages = new A2uiEmitter().emit(success("run-chart-text"), detailWithResponse(response), output);
+			assertThat(componentIds(messages.get(1).get("updateComponents").get("components"))).contains("field_rows");
+		}
+
+		@Test
+		void aDeclaredKindOverridesTheInference() throws Exception {
+			var rows = MAPPER.createArrayNode();
+			rows.addObject().put("ts", "2026-03-12 22:00:00").put("pnl", 1250.5);
+			assertThat(chartComponentFor(rows, "pie").get("chartType").asText()).isEqualTo("pie");
+		}
+
+		@Test
+		void aCodeWidgetCarriesItsCollapsibleFlag() throws Exception {
+			var response = Map.of("sql", new ResponseWidget("code", null, true));
+			var output = MAPPER.createObjectNode().put("sql", "SELECT 1");
+			var messages = new A2uiEmitter().emit(success("run-code"), detailWithResponse(response), output);
+			JsonNode code = null;
+			for (var component : messages.get(1).get("updateComponents").get("components")) {
+				if ("Code".equals(component.get("component").asText())) {
+					code = component;
+				}
+			}
+			assertThat(code).isNotNull();
+			assertThat(code.get("collapsible").asBoolean()).isTrue();
+			assertThat(code.get("text").get("@path").asText()).isEqualTo("/fields/sql");
+		}
+
+		@Test
+		void aFailedRunRendersTheReasonNotTheWidgets() throws Exception {
+			var messages = new A2uiEmitter().emit(midRunFailure("run-response-failed"),
+					detailWithResponse(ontologyResponse()), null);
+			var ids = componentIds(messages.get(1).get("updateComponents").get("components"));
+			assertThat(ids).contains("reasonLabel", "reason");
+			assertThat(ids).doesNotContain("field_question");
+		}
+
+		@Test
+		void aResponseDeclarationOnANonDetailFlowIsRefused() {
+			var presentation = new Presentation("list", Map.of("title", "Title"),
+					Map.of("title", new ResponseWidget("text", null, null)));
+			assertThatThrownBy(() -> new A2uiEmitter().emit(success("r-list"), presentation, listOutput()))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("detail flow");
+		}
+
+		@Test
+		void theResponseRenderingMatchesItsGolden() throws Exception {
+			assertMatchesGolden("response-detail", new A2uiEmitter().emit(success("run-response-golden"),
+					detailWithResponse(ontologyResponse()), ontologyOutput()));
 		}
 
 	}

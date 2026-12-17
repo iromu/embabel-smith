@@ -7,9 +7,11 @@ package org.iromu.embabel.smith.a2ui;
 
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.testsupport.OfferingContract;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -50,7 +52,9 @@ class OfferingAgreementTest {
 	}
 
 	private static MockMvc controllerOver(String sourceUri, String tier) {
-		return MockMvcBuilders.standaloneSetup(new A2uiController(null, sourceUri, tier)).build();
+		return MockMvcBuilders
+			.standaloneSetup(new A2uiController(null, new EmbabelSmithProperties(List.of(sourceUri), tier, null, null)))
+			.build();
 	}
 
 	private static Set<String> offered(MockMvc mvc) throws Exception {

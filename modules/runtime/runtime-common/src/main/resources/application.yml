@@ -29,8 +29,7 @@ spring:
   main:
     banner-mode: off
 embabel-smith:
-  # The engine's own key; the served surface's embabel-smith.a2a.trace-dir decides nothing for a boot that has a
-  # store of its own.
+  # The product's own key: a host that composes a trace store of its own ignores it.
   trace-dir: ${EMBABEL_SMITH_TRACE_DIR:}
   # Budget.DEFAULT's own values, written down: a host that composes no run service of its own still runs under
   # the same numbers.

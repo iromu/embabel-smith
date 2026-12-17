@@ -51,13 +51,13 @@ public class TrustController {
 
 	private static TrustTier parseTier(String tier) {
 		if (tier == null || tier.isBlank()) {
-			return TrustTier.STANDARD;
+			return TrustTier.HIGH;
 		}
 		try {
 			return TrustTier.valueOf(tier.trim().toUpperCase());
 		}
 		catch (IllegalArgumentException ex) {
-			return TrustTier.STANDARD;
+			return TrustTier.HIGH;
 		}
 	}
 

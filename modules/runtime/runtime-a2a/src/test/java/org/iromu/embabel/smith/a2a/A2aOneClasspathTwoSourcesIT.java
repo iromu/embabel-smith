@@ -44,8 +44,8 @@ class A2aOneClasspathTwoSourcesIT {
 	private static ConfigurableApplicationContext serving(Path source, Path traceDir) {
 		return new SpringApplicationBuilder(EmbabelSmithA2aApplication.class).web(WebApplicationType.SERVLET)
 			.run("--spring.main.web-application-type=SERVLET", "--server.port=0", "--embabel-smith.a2a.enabled=true",
-					"--embabel-smith.a2a.trust-tier=STANDARD", "--embabel-smith.a2a.trace-dir=" + traceDir,
-					"--embabel-smith.a2a.source=folder:" + source, "--OPENAI_CUSTOM_BASE_URL=http://127.0.0.1:9/v1",
+					"--embabel-smith.trust-tier=STANDARD", "--embabel-smith.trace-dir=" + traceDir,
+					"--embabel-smith.source=folder:" + source, "--OPENAI_CUSTOM_BASE_URL=http://127.0.0.1:9/v1",
 					"--OPENAI_CUSTOM_API_KEY=sk-a2a-test", "--OPENAI_CUSTOM_MODELS=a2a-test-model",
 					"--embabel.models.default-llm=a2a-test-model");
 	}

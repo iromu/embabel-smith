@@ -1,0 +1,29 @@
+name: OntologyAnswer
+description: "What Auto Ontology answered, and the semantic-layer evidence behind the answer"
+ownProperties:
+  - name: question
+    type: string
+    description: "The question asked, verbatim"
+  - name: answer
+    type: string
+    description: "The answer Auto Ontology gave for the question"
+  - name: sql
+    type: string
+    description: "The SQL the text-to-SQL agent ran"
+  - name: rows
+    type: array
+    description: "The rows returned — an array of row objects, one per row with the columns ask_question returned"
+  - name: row_count
+    type: integer
+    description: "Rows the query returned before truncation"
+  - name: truncated
+    type: boolean
+    description: "True when the server withheld rows — it returns at most 100"
+  - name: reasoning
+    type: string
+    description: "What the text-to-SQL agent did, one line per step it took"
+  - name: termsUsed
+    type: array
+    description: "The glossary terms the answer stands on"
+parents: []
+creationPermitted: true

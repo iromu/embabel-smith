@@ -129,6 +129,16 @@ class SpecFolderFallbackTest {
 			.hasMessageContaining("classpath");
 	}
 
+	// The third location the refusal names is the one a native binary takes every run:
+	// the directory beside the running program. On a JVM the program is the java binary,
+	// so pinning this entry is what separates the native route from the two above it.
+	@Test
+	void namesTheDirectoryBesideTheRunningProgramWhenNothingHoldsThePack() {
+		assertThatThrownBy(() -> SpecFolders.classpath("specs/no-such-pack-beside-the-program"))
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("beside the running program");
+	}
+
 	// The same, for the failure a mistyped override actually produces: the named folder
 	// is there, the pack under it is not, and the message has to show the path it went
 	// looking for rather than only the variable's value.

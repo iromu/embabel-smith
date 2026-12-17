@@ -3,21 +3,23 @@ title: "Embabel Smith Wiki"
 type: "index"
 status: "active"
 language: "default"
-last_commit: "4b031c07c4e46662d26723eb5f9acb3297c2c880"
-updated_at: "2026-12-12"
+last_commit: "a9b74b065e19118d51aed55f80d45fab8161a509"
+updated_at: "2026-12-13"
 ---
 # Embabel Smith
 
-A **GOAP-based agent builder** on the Embabel platform (v1.5.4, Java 21). One part *builds* a
+A **GOAP-based agent builder** on the Embabel platform (v1.5.5, Java 25). One part *builds* a
 spec; the other part *runs* one. The POCs under `poc/` prove the idea end to end; the product
 modules under `modules/` ([[product-phase]]) turn that proven logic into a working builder and runtime.
 This wiki explains how the pieces fit so a newcomer can orient fast and verify claims in code.
 
 ## 1. What is this?
 
-Embabel Smith is a greenfield, multi-module Maven proof-of-concept (POC) that proves one idea end
-to end: **a builder agent can turn a natural-language description into a deployable, no-code
-"agent spec", and a fixed runtime can ingest that agent spec and run it — with zero compilation.**
+Embabel Smith is a multi-module Maven project that proves one idea end to end — **a builder agent
+can turn a natural-language description into a deployable, no-code "agent spec", and a fixed runtime
+can ingest that agent spec and run it — with zero compilation** — and ships it as a working product:
+the POCs under `poc/` are the evidence, claim by claim; the modules under `modules/` are a builder
+CLI, the served runtime surfaces, and a browser studio ([[product-phase]]).
 
 An **agent spec** is a small directory of pure YAML (no code, no build step). It is the unit of
 capability that the builder emits and the runtime ingests. See [[agent-spec-format]].

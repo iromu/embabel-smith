@@ -1,0 +1,16 @@
+server:
+  # A known-free port by default; override with SERVER_PORT. 8080 is held locally, 18090 is
+  # the A2A surface and 18029 the A2UI surface.
+  # The surface carries no authentication: keep this port on localhost or a trusted network.
+  port: ${SERVER_PORT:18091}
+
+embabel-smith:
+  admin:
+    # The registry store's directory; blank falls back to ~/.embabel-smith/admin.
+    dir: ${EMBABEL_SMITH_ADMIN_DIR:}
+    # The fleet probe's cadence.
+    probe-interval: ${EMBABEL_SMITH_ADMIN_PROBE_INTERVAL:30s}
+
+spring:
+  main:
+    banner-mode: off

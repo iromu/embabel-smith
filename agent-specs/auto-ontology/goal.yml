@@ -1,0 +1,5 @@
+stepType: goal
+name: ontologyQuestionAnswered
+description: "The question about the organisation's data has been answered through the Auto Ontology semantic layer"
+outputTypeName: OntologyAnswer
+export: true

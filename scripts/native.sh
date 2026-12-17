@@ -18,14 +18,14 @@ set +u
 source "$HOME/.sdkman/bin/sdkman-init.sh"
 
 # The GraalVM patch the shipped binary is built with -- the same value
-# .github/workflows/binary.yml pins as GRAAL_VERSION, and the patch the polyglot
-# artifacts in modules/builder/builder-cli/pom.xml are pinned to (a newer polyglot has
-# already broken a native build once). sdkman's rolling "25-graalce" is not a patch version,
-# so without this a local build silently runs on a different GraalVM than the one CI proves.
+# .github/workflows/binary.yml pins as GRAAL_VERSION, and the line the root pom's
+# graalvm.version manages the polyglot pair at (a newer polyglot has already broken a
+# native build once). sdkman's rolling "25-graalce" is not a patch version, so without
+# this a local build silently runs on a different GraalVM than the one CI proves.
 # The candidate is used only if it is already here: asking sdkman for a version it does not
 # have means an API call that hangs a build script with no network, which is worse than the
 # drift it is here to catch.
-GRAAL_VERSION=${GRAAL_VERSION:-25.0.2}
+GRAAL_VERSION=${GRAAL_VERSION:-25.6.5.1}
 if [[ -d "$HOME/.sdkman/candidates/java/$GRAAL_VERSION-graalce" ]]; then
   sdk use java "$GRAAL_VERSION-graalce" >/dev/null
 else

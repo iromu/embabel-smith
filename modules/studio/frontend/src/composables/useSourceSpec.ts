@@ -21,6 +21,8 @@ export interface SourceSpecState {
   specs: Ref<PackInfo[]>
   spec: Ref<string>
   loading: Ref<boolean>
+  /** Set when a read of the sources or the packs fails, so a pane never shows an empty state for it. */
+  error: Ref<string | null>
   sourceOptions: ComputedRef<string[]>
   specOptions: ComputedRef<string[]>
   loadSources: () => Promise<void>
@@ -33,12 +35,20 @@ export function useSourceSpec(): SourceSpecState {
   const specs = ref<PackInfo[]>([])
   const spec = ref('')
   const loading = ref(false)
+  const error = ref<string | null>(null)
 
   const sourceOptions = computed(() => sources.value.map((s) => s.uri))
   const specOptions = computed(() => specs.value.map((s) => s.name))
 
   async function loadSources() {
-    sources.value = await listSources()
+    try {
+      sources.value = await listSources()
+    } catch {
+      // A failed read must not masquerade as "no sources" — the panes would show their empty state.
+      sources.value = []
+      error.value = 'Could not load the configured sources.'
+      return
+    }
     if (sources.value.length > 0 && source.value === '') {
       source.value = sources.value[0].uri
     }
@@ -55,6 +65,9 @@ export function useSourceSpec(): SourceSpecState {
     loading.value = true
     try {
       specs.value = await listPacks(source.value)
+    } catch {
+      specs.value = []
+      error.value = `Could not load the packs of ${source.value}.`
     } finally {
       loading.value = false
     }
@@ -75,6 +88,7 @@ export function useSourceSpec(): SourceSpecState {
     specs,
     spec,
     loading,
+    error,
     sourceOptions,
     specOptions,
     loadSources,

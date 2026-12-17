@@ -49,7 +49,7 @@ the A2UI surface's does.
 `run --source … --goal … --input … --planner … --trustTier …` executes an exported goal over a source
 and prints the goal's output — the ingest's notes printed apart from it, the error printed on failure.
 The source and the tier are defaults of the deployment, not of the command: both are read from
-`embabel-smith.cli.source` and `embabel-smith.cli.trust-tier`, and either can be overridden per invocation. The run
+`embabel-smith.source` and `embabel-smith.trust-tier`, and either can be overridden per invocation. The run
 itself goes through the same `AgentSpecRunService` the other surfaces drive — the shell adds no run
 path of its own, and `CliRunConfiguration` wires the service the way the A2UI surface wires its own,
 over the booted platform.

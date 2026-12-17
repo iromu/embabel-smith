@@ -10,6 +10,7 @@ import java.util.List;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.trace.TraceRecord;
 import org.junit.jupiter.api.Test;
@@ -38,7 +39,8 @@ class FinishedRunIsNeverResumedTest {
 		when(runService.run(any(), any(), any(), any(), any())).thenReturn(new AgentSpecRunService.RunResult(true,
 				"the brief", null, trace("run-the-action-starts"), List.of(), null));
 
-		var controller = new A2uiController(runService, "folder:../../../agent-specs", "HIGH");
+		var controller = new A2uiController(runService,
+				new EmbabelSmithProperties(List.of("folder:../../../agent-specs"), "HIGH", null, null));
 		var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 
 		// An action arrives after the run that produced the surface has finished. The

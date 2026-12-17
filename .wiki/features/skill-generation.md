@@ -14,14 +14,14 @@ source_paths:
   - "poc/poc-25-skill-generation/src/main/java/org/iromu/embabel/smith/skillgen/Benchmark.java"
   - "poc/poc-25-skill-generation/results"
   - "examples/blueprints"
-  - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuilderService.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuilderService.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
-  - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/skill/SkillBuilderServiceFromAgentsPackTest.java"
-  - "modules/builder/builder-cli/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
+  - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/skill/SkillBuilderServiceFromAgentsPackTest.java"
+  - "modules/builder/builder-common/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
   - "docs/concepts/skill-scripts.md"
   - "docs/architecture/builder.md"
   - "docs/guides/rerun-a-poc.md"
-updated_at: "2026-12-09"
+updated_at: "2026-12-13"
 ---
 
 # Blueprint → Agent Skills (POC 25)

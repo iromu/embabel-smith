@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.core.LifecycleSidecar;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.runtime.core.TrustTierPolicy;
@@ -20,22 +21,19 @@ import org.iromu.embabel.smith.specsource.ResolvedSpec;
 import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
 import org.iromu.embabel.smith.specsource.SpecSource;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.shell.core.command.annotation.Command;
 import org.springframework.shell.core.command.annotation.Option;
 import org.springframework.stereotype.Component;
 
 @Component
-public record EmbabelSmithCliCommands(AgentSpecRunService runService,
-		@Value("${embabel-smith.cli.source:folder:../../../agent-specs}") String sourceUri,
-		@Value("${embabel-smith.cli.trust-tier:HIGH}") String configuredTier) {
+public record EmbabelSmithCliCommands(AgentSpecRunService runService, EmbabelSmithProperties settings) {
 
 	// Stateless, so one instance serves the record's whole life.
 	private static final TrustTierPolicy TIER_POLICY = new TrustTierPolicy();
 
 	@Command(name = "run", description = "Run an exported goal over the agent specs in a source")
 	public String run(@Option(longName = "source",
-			description = "Spec source URI: folder:<path> or git:<url>[@ref]; defaults to the configured source") String source,
+			description = "Spec source URI: folder:<path> or git:<url>[#ref]; defaults to the configured source") String source,
 			@Option(longName = "goal",
 					description = "Goal to run; defaults to the source's single exported goal") String goal,
 			@Option(longName = "input", description = "Input bound to the goal's UserInput") String input,
@@ -43,8 +41,8 @@ public record EmbabelSmithCliCommands(AgentSpecRunService runService,
 					description = "Planner override; defaults to the pack's manifest or the platform's") String planner,
 			@Option(longName = "trustTier",
 					description = "Trust tier: STANDARD or HIGH; defaults to the configured tier") String trustTier) {
-		var result = this.runService.run(orConfigured(source, this.sourceUri), goal, input, planner,
-				parseTier(orConfigured(trustTier, this.configuredTier)));
+		var result = this.runService.run(orConfigured(source, this.settings.sourceOr("")), goal, input, planner,
+				parseTier(orConfigured(trustTier, this.settings.trustTierOr("HIGH"))));
 		if (!result.success()) {
 			return result.error();
 		}
@@ -54,9 +52,9 @@ public record EmbabelSmithCliCommands(AgentSpecRunService runService,
 
 	@Command(name = "goals", description = "List the goal names this deployment would accept from a source")
 	public String goals(@Option(longName = "source",
-			description = "Spec source URI: folder:<path> or git:<url>[@ref]; defaults to the configured source") String source) {
-		var effectiveSource = orConfigured(source, this.sourceUri);
-		var goals = readGoals(effectiveSource, parseTier(this.configuredTier));
+			description = "Spec source URI: folder:<path> or git:<url>[#ref]; defaults to the configured source") String source) {
+		var effectiveSource = orConfigured(source, this.settings.sourceOr(""));
+		var goals = readGoals(effectiveSource, parseTier(this.settings.trustTierOr("HIGH")));
 		return goals.isEmpty() ? "No goals exported by " + effectiveSource : String.join("\n", goals);
 	}
 

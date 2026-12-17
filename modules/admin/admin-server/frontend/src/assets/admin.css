@@ -1,0 +1,464 @@
+/*
+ * SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/* The admin surface on the studio's deep-space palette. Brand colors are read back from
+   the Quasar custom properties the palette sheet sets on :root — nothing here repeats one. */
+
+html,
+body {
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  background: var(--q-dark-page);
+  color: #e8edf6;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 300px 340px 1fr;
+  gap: 1px;
+  height: 100vh;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.shell > * {
+  background: var(--q-dark);
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.shell__flow {
+  display: flex;
+  flex-direction: column;
+}
+
+.shell__hint {
+  margin: auto;
+  color: rgba(232, 237, 246, 0.45);
+}
+
+/* Fleet */
+
+.fleet {
+  padding: 12px;
+}
+
+.fleet__title,
+.board__title {
+  margin: 4px 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(232, 237, 246, 0.55);
+}
+
+.fleet__empty,
+.board__empty {
+  padding: 8px;
+  color: rgba(232, 237, 246, 0.4);
+  font-size: 13px;
+}
+
+.fleet__item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fleet__item:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.fleet__item--selected {
+  border-color: var(--q-primary);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.fleet__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fleet__name {
+  font-weight: 600;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fleet__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.fleet__dot--up {
+  background: var(--q-positive);
+}
+
+.fleet__dot--down {
+  background: var(--q-negative);
+}
+
+.fleet__dot--unknown {
+  background: rgba(232, 237, 246, 0.3);
+}
+
+.fleet__sub {
+  display: flex;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 11px;
+  color: rgba(232, 237, 246, 0.5);
+  overflow: hidden;
+}
+
+.fleet__via {
+  border: 1px solid rgba(232, 237, 246, 0.2);
+  border-radius: 4px;
+  padding: 0 4px;
+  flex: none;
+}
+
+.fleet__url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fleet__inv {
+  margin-top: 3px;
+  font-size: 11px;
+  color: rgba(232, 237, 246, 0.45);
+}
+
+/* Run board */
+
+.board {
+  padding: 12px;
+}
+
+.board__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 8px 10px;
+  font-size: 12px;
+  color: rgba(232, 237, 246, 0.6);
+}
+
+.board__runtime {
+  font-weight: 600;
+  color: #e8edf6;
+}
+
+.board__source {
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 11px;
+}
+
+.board__source--pulled {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--q-positive);
+}
+
+.board__source--pushed {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--q-warning);
+}
+
+.board__active {
+  margin-left: auto;
+}
+
+.board__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 7px 10px;
+  margin-bottom: 4px;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.board__row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.board__row--selected {
+  border-color: var(--q-primary);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.board__status {
+  flex: none;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.board__status--RUNNING {
+  background: rgba(56, 189, 248, 0.15);
+  color: var(--q-primary);
+}
+
+.board__status--COMPLETED {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--q-positive);
+}
+
+.board__status--FAILED {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--q-negative);
+}
+
+.board__status--TERMINATED {
+  background: rgba(232, 237, 246, 0.1);
+  color: rgba(232, 237, 246, 0.6);
+}
+
+.board__status--REFUSED {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--q-warning);
+}
+
+.board__goal {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board__when {
+  margin-left: auto;
+  flex: none;
+  color: rgba(232, 237, 246, 0.45);
+  font-size: 11px;
+}
+
+/* Flow canvas */
+
+.flow-canvas {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.flow-canvas__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px 8px;
+  flex-wrap: wrap;
+}
+
+.flow-canvas__id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.flow-canvas__goal {
+  color: rgba(232, 237, 246, 0.6);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flow-canvas__status {
+  border-radius: 4px;
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(232, 237, 246, 0.1);
+  color: rgba(232, 237, 246, 0.7);
+}
+
+.flow-canvas__status--running {
+  background: rgba(56, 189, 248, 0.15);
+  color: var(--q-primary);
+}
+
+.flow-canvas__status--completed {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--q-positive);
+}
+
+.flow-canvas__status--failed {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--q-negative);
+}
+
+.flow-canvas__status--refused {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--q-warning);
+}
+
+.flow-canvas__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--q-primary);
+}
+
+.flow-canvas__live::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--q-primary);
+}
+
+.flow-canvas__counters {
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+  color: rgba(232, 237, 246, 0.75);
+}
+
+.counter {
+  border: 1px solid rgba(232, 237, 246, 0.15);
+  border-radius: 6px;
+  padding: 2px 10px;
+}
+
+.flow-canvas__stage {
+  position: relative;
+  flex: 1;
+  min-height: 320px;
+}
+
+.flow-canvas__stage .vue-flow {
+  background: transparent;
+}
+
+.flow-canvas__empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(232, 237, 246, 0.4);
+  pointer-events: none;
+}
+
+/* Step nodes */
+
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 190px;
+  height: 56px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(232, 237, 246, 0.25);
+  background: var(--q-dark);
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.step__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.step--pending {
+  border-color: rgba(232, 237, 246, 0.25);
+  color: rgba(232, 237, 246, 0.6);
+}
+
+.step--running {
+  border-color: var(--q-primary);
+  color: var(--q-primary);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+}
+
+.step--completed {
+  border-color: var(--q-positive);
+  color: var(--q-positive);
+}
+
+.step--failed {
+  border-color: var(--q-negative);
+  color: var(--q-negative);
+}
+
+/* Failure signals */
+
+.flow-canvas__signals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 16px 14px;
+}
+
+.signal {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  border: 1px solid;
+  border-left-width: 3px;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.signal__label {
+  font-weight: 600;
+  flex: none;
+}
+
+.signal__tier {
+  flex: none;
+  border: 1px solid rgba(232, 237, 246, 0.25);
+  border-radius: 4px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+.signal__detail {
+  color: rgba(232, 237, 246, 0.6);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Vue Flow surface tweaks on the dark ground */
+
+.vue-flow__edge-path {
+  stroke: rgba(232, 237, 246, 0.35);
+}
+
+.vue-flow__controls button {
+  background: var(--q-dark);
+  fill: #e8edf6;
+}

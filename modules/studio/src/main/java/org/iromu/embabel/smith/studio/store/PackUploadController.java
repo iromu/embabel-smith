@@ -101,8 +101,9 @@ public class PackUploadController {
 		}
 	}
 
-	// An oversized part never reaches the upload method, so it is reported in the outcome
-	// shape here.
+	// The container resolves the multipart body before the request is mapped, so a
+	// parsing refusal never reaches this handler; it answers the multipart exceptions
+	// raised inside the handler call itself.
 	@ExceptionHandler(MultipartException.class)
 	public UploadPacksResponse uploadRejected(MultipartException ex) {
 		String reason = (ex.getMessage() == null) ? ex.toString() : ex.getMessage();
@@ -195,6 +196,12 @@ public class PackUploadController {
 				failed.add(new UploadPacksResponse.Failed(agentLabel(path, name, prefix), goalProblem));
 				return;
 			}
+			List<String> issues = PackValidation.issuesOf(pack);
+			if (!issues.isEmpty()) {
+				failed.add(new UploadPacksResponse.Failed(agentLabel(path, name, prefix),
+						"The agent spec is not valid: " + String.join("; ", issues)));
+				return;
+			}
 			ProcessStore.PackRecord record = this.store.savePack(pack);
 			String stored = (record != null) ? record.name() : name;
 			captureSkillFiles(dir, stored);
@@ -222,6 +229,12 @@ public class PackUploadController {
 			if (name == null || name.isBlank()) {
 				failed.add(
 						new UploadPacksResponse.Failed(agentLabel(path, null, prefix), "The agents-pack has no name."));
+				return;
+			}
+			List<String> issues = PackValidation.issuesOf(pack);
+			if (!issues.isEmpty()) {
+				failed.add(new UploadPacksResponse.Failed(agentLabel(path, name, prefix),
+						"The agents-pack is not valid: " + String.join("; ", issues)));
 				return;
 			}
 			ProcessStore.AgentsPackRecord record = this.store.saveAgentsPack(pack);

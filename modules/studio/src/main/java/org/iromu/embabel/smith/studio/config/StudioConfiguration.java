@@ -8,11 +8,13 @@ package org.iromu.embabel.smith.studio.config;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
 import com.embabel.agent.api.common.Ai;
 import com.embabel.agent.core.AgentPlatform;
+import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
 import com.embabel.common.ai.model.LlmOptions;
 import org.iromu.embabel.smith.builder.BuildOptions;
 import org.iromu.embabel.smith.builder.BuilderService;
@@ -40,8 +42,11 @@ import org.iromu.embabel.smith.builder.publish.FolderPublisher;
 import org.iromu.embabel.smith.builder.publish.GitPublisher;
 import org.iromu.embabel.smith.builder.publish.PublishTarget;
 import org.iromu.embabel.smith.builder.publish.Publisher;
+import org.iromu.embabel.smith.builder.skill.SkillBuilderService;
+import org.iromu.embabel.smith.builder.skill.SkillScriptHost;
 import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
 import org.iromu.embabel.smith.specformat.io.AgentSpecWriter;
@@ -67,13 +72,16 @@ import org.iromu.embabel.smith.studio.store.ProcessStoreCandidateStore;
 import org.iromu.embabel.smith.studio.store.SimulateController;
 import org.iromu.embabel.smith.studio.store.SimulateResponse;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration
 @EnableScheduling
+@EnableConfigurationProperties(EmbabelSmithProperties.class)
 public class StudioConfiguration {
 
 	private static final String IMPROVE_SOURCE_SETTING = "embabel-smith.studio.improve-source";
@@ -91,8 +99,8 @@ public class StudioConfiguration {
 	}
 
 	@Bean
-	public JsonlTraceStore jsonlTraceStore(@Value("${embabel-smith.studio.trace-dir:}") String traceDir) {
-		return new JsonlTraceStore(traceFile(traceDir));
+	public JsonlTraceStore jsonlTraceStore(EmbabelSmithProperties settings) {
+		return new JsonlTraceStore(traceFile(settings.traceDir()));
 	}
 
 	/**
@@ -173,6 +181,31 @@ public class StudioConfiguration {
 	}
 
 	/**
+	 * The skill target's builder: the same gates the CLI's {@code build --target skill}
+	 * runs. A null script host is an ordinary build — the in-JVM script engine is the
+	 * builder's own switch, and the studio does not install one.
+	 * @param specPromptCaller the builder's model layer.
+	 * @param scriptEngines an installed script engine, if anybody installed one.
+	 * @return the skill builder service.
+	 */
+	@Bean
+	public SkillBuilderService skillBuilderService(SpecPromptCaller specPromptCaller,
+			ObjectProvider<SkillScriptExecutionEngine> scriptEngines) {
+		SkillScriptExecutionEngine engine = scriptEngines.getIfAvailable();
+		return new SkillBuilderService(specPromptCaller, (engine != null) ? new SkillScriptHost(engine) : null);
+	}
+
+	/**
+	 * The Author pane's model-dependent skill build.
+	 * @param skillBuilderService the skill builder service to back the skill target with.
+	 * @return the model-dependent skill build for the Author pane.
+	 */
+	@Bean
+	public BuildController.SkillBuildFn skillBuildFn(SkillBuilderService skillBuilderService) {
+		return skillBuilderService::build;
+	}
+
+	/**
 	 * Resolves a generate blueprint from a description or a path to business-process
 	 * docs.
 	 * @return the blueprint resolver.
@@ -231,21 +264,44 @@ public class StudioConfiguration {
 	static SimulateController.SimulateFn simulateFn(AgentSpecRunService runService, ProcessStore store,
 			AgentSpecWriter writer) {
 		return (pack, input, model) -> {
+			Path tmp = null;
 			try {
 				// A folder source scans immediate subdirectories for packs, so the pack
 				// must live in its own named subdirectory, not at the folder root.
-				Path tmp = Files.createTempDirectory("embabel-smith-simulate-");
+				tmp = Files.createTempDirectory("embabel-smith-simulate-");
 				String name = (pack.name() == null || pack.name().isBlank()) ? "pack" : pack.name();
 				Path packDir = writer.write(pack, tmp.resolve(name));
 				restoreStoredSkillFiles(store, pack.name(), packDir);
 				AgentSpecRunService.RunResult result = runService.run("folder:" + tmp, pack.goal().name(), input,
-						"GOAP", TrustTier.STANDARD, model);
+						"GOAP", TrustTier.HIGH, model);
 				return SimulateResponse.of(result);
 			}
 			catch (IOException ex) {
 				throw new IllegalStateException("Simulate setup failed: " + ex.getMessage(), ex);
 			}
+			finally {
+				// The run reads the pack synchronously, so nothing outlives the call.
+				if (tmp != null) {
+					deleteTree(tmp);
+				}
+			}
 		};
+	}
+
+	private static void deleteTree(Path root) {
+		try (var files = Files.walk(root)) {
+			files.sorted(Comparator.reverseOrder()).forEach((p) -> {
+				try {
+					Files.deleteIfExists(p);
+				}
+				catch (IOException ignored) {
+					// Best-effort cleanup of the temp simulate directory.
+				}
+			});
+		}
+		catch (IOException ignored) {
+			// Best-effort cleanup.
+		}
 	}
 
 	private static void restoreStoredSkillFiles(ProcessStore store, String packName, Path packDir) throws IOException {
@@ -281,11 +337,11 @@ public class StudioConfiguration {
 
 	@Bean
 	public SpecSource improveSource(@Value("${embabel-smith.studio.improve-source:}") String improveSource,
-			@Value("${embabel-smith.studio.sources:}") String sources,
-			@Value("${embabel-smith.studio.source-cache-dir:}") String cacheDir) throws IOException {
+			EmbabelSmithProperties settings, @Value("${embabel-smith.studio.source-cache-dir:}") String cacheDir)
+			throws IOException {
 		String uri = improveSource;
 		if (uri == null || uri.isBlank()) {
-			uri = firstSource(sources);
+			uri = settings.sourceOr("");
 		}
 		if (uri == null || uri.isBlank()) {
 			// Not SpecFolders: it honours a read-only specs dir, and the loop rewrites
@@ -300,10 +356,9 @@ public class StudioConfiguration {
 	// it would let an unattended loop overwrite the working checkout.
 	@Bean
 	public Publisher loopPublisher(SpecSource improveSource,
-			@Value("${embabel-smith.studio.improve-source:}") String improveSourceUri,
-			@Value("${embabel-smith.studio.sources:}") String sources,
+			@Value("${embabel-smith.studio.improve-source:}") String improveSourceUri, EmbabelSmithProperties settings,
 			@Value("${embabel-smith.studio.source-cache-dir:}") String cacheDir) {
-		String uri = improveSourceUri(improveSourceUri, sources);
+		String uri = improveSourceUri(improveSourceUri, settings);
 		if (uri == null || uri.isBlank()) {
 			// The destination is a decision, not a default.
 			return (unit, overwrite, push) -> {
@@ -332,9 +387,9 @@ public class StudioConfiguration {
 	// destination replaced.
 	@Bean
 	public LoopPublishPolicy loopPublishPolicy(@Value("${embabel-smith.studio.loop.push:false}") boolean push,
-			@Value("${embabel-smith.studio.improve-source:}") String improveSourceUri,
-			@Value("${embabel-smith.studio.sources:}") String sources, ProcessStore packStore) {
-		return new LoopPublishPolicy(push, improveSourceUri(improveSourceUri, sources),
+			@Value("${embabel-smith.studio.improve-source:}") String improveSourceUri, EmbabelSmithProperties settings,
+			ProcessStore packStore) {
+		return new LoopPublishPolicy(push, improveSourceUri(improveSourceUri, settings),
 				new ProcessStoreCandidateStore(packStore));
 	}
 
@@ -356,20 +411,8 @@ public class StudioConfiguration {
 		return EvalTask.smokeDefault();
 	}
 
-	private static String improveSourceUri(String improveSourceUri, String sources) {
-		return (improveSourceUri != null && !improveSourceUri.isBlank()) ? improveSourceUri : firstSource(sources);
-	}
-
-	private static String firstSource(String sources) {
-		if (sources == null) {
-			return null;
-		}
-		for (String s : sources.split(",")) {
-			if (!s.isBlank()) {
-				return s.trim();
-			}
-		}
-		return null;
+	private static String improveSourceUri(String improveSourceUri, EmbabelSmithProperties settings) {
+		return (improveSourceUri != null && !improveSourceUri.isBlank()) ? improveSourceUri : settings.sourceOr("");
 	}
 
 	private static Path traceFile(String traceDir) {

@@ -652,9 +652,13 @@ const exportResult = ref<ComposeResponse | null>(null)
 const exportError = ref<string | null>(null)
 
 async function loadSources() {
-  sources.value = await listSources()
-  if (sources.value.length > 0 && source.value === '') {
-    source.value = sources.value[0].uri
+  try {
+    sources.value = await listSources()
+    if (sources.value.length > 0 && source.value === '') {
+      source.value = sources.value[0].uri
+    }
+  } catch (e) {
+    exportError.value = errorMessage(e)
   }
 }
 

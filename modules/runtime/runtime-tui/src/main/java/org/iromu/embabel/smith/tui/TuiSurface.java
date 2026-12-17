@@ -19,27 +19,32 @@ import dev.tamboui.toolkit.app.ToolkitRunner;
 import dev.tamboui.toolkit.element.Element;
 import dev.tamboui.widgets.input.TextInputState;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
+import org.iromu.embabel.smith.runtime.theme.EmbabelSmithTheme;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
-record TuiSurface(AgentSpecRunService runService,
-		@Value("${embabel-smith.tui.source:folder:./agent-specs}") String sourceUri,
-		@Value("${embabel-smith.tui.trust-tier:HIGH}") String trustTier, TuiTheme theme) {
+record TuiSurface(AgentSpecRunService runService, EmbabelSmithProperties settings, EmbabelSmithTheme theme) {
+
+	// The banner copy is this surface's own: the shared theme carries no default.
+	private static final String BANNER_TITLE = "Embabel Smith";
+
+	private static final String BANNER_TAGLINE = "the agent-spec engine, from the terminal";
 
 	void run() throws Exception {
-		var tier = parseTrustTier(this.trustTier);
-		var goals = new TuiGoalListing().list(this.sourceUri, tier);
+		var sourceUri = this.settings.sourceOr("");
+		var tier = parseTrustTier(this.settings.trustTierOr("HIGH"));
+		var goals = new TuiGoalListing().list(sourceUri, tier);
 		try (var executor = new TuiRunExecutor(this.runService)) {
-			var session = new TuiSession(this.sourceUri, tier, goals, executor);
+			var session = new TuiSession(sourceUri, tier, goals, executor);
 			var input = new TextInputState();
 			var savedErr = System.err;
 			System.setErr(errLog());
 			try {
 				var runner = ToolkitRunner.builder().build();
-				runner.setWindowTitle(this.theme.bannerTitle());
+				runner.setWindowTitle(this.theme.bannerTitleOr(BANNER_TITLE));
 				runner.eventRouter().addGlobalHandler(new TuiKeyHandler(session, input, runner::quit));
 				// pollRun first: only the render thread moves the session, so the frame
 				// shows the completion.
@@ -55,7 +60,7 @@ record TuiSurface(AgentSpecRunService runService,
 	}
 
 	// Package-private: the render test draws the same element tree into a buffer.
-	static Element render(TuiSession session, TextInputState input, TuiTheme theme) {
+	static Element render(TuiSession session, TextInputState input, EmbabelSmithTheme theme) {
 		// A borderless filled panel paints the page colour over the whole frame, so the
 		// theme never leans on the terminal's own background.
 		Element screen = switch (session.screen()) {
@@ -67,7 +72,7 @@ record TuiSurface(AgentSpecRunService runService,
 		return Toolkit.panel(screen).borderless().fill().bg(Color.hex(theme.page()));
 	}
 
-	private static Element renderGoals(TuiSession session, TuiTheme theme) {
+	private static Element renderGoals(TuiSession session, EmbabelSmithTheme theme) {
 		var banner = banner(theme);
 		if (session.goals().isEmpty()) {
 			return Toolkit.column(banner,
@@ -79,7 +84,7 @@ record TuiSurface(AgentSpecRunService runService,
 				Toolkit.text("up/down select · Enter open · q quit").fg(muted(theme)));
 	}
 
-	private static Element renderInput(TuiSession session, TextInputState input, TuiTheme theme) {
+	private static Element renderInput(TuiSession session, TextInputState input, EmbabelSmithTheme theme) {
 		var goal = session.activeGoal();
 		var lines = new ArrayList<Element>();
 		lines.add(Toolkit.text("Goal: " + goal.name()).bold().fg(ink(theme)));
@@ -95,7 +100,7 @@ record TuiSurface(AgentSpecRunService runService,
 				Toolkit.text("Enter run · Esc back · Ctrl+C quit").fg(muted(theme)));
 	}
 
-	private static Element renderRun(TuiSession session, TuiTheme theme) {
+	private static Element renderRun(TuiSession session, EmbabelSmithTheme theme) {
 		if (session.isRunning()) {
 			return Toolkit.column(
 					labelledPanel(theme, "Run",
@@ -112,14 +117,31 @@ record TuiSurface(AgentSpecRunService runService,
 			.bold()
 			.fg(Color.hex((result.success()) ? theme.success() : theme.failure())));
 		result.notes().forEach((note) -> lines.add(Toolkit.text("note: " + note).fg(muted(theme))));
-		lines.add(Toolkit.text((result.success()) ? result.output() : result.error()).fg(ink(theme)));
+		var response = ResponseRenderer.render(result, session.expandedFields(), session.collapsibleSelection(),
+				session.responseScroll(), theme);
+		if (response != null) {
+			lines.add(response);
+		}
+		else {
+			lines.add(Toolkit.text((result.success()) ? result.output() : result.error()).fg(ink(theme)));
+		}
 		lines.add(Toolkit.text((result.trace() != null) ? "Trace recorded in the shared store" : "No trace recorded")
 			.fg(muted(theme)));
 		return Toolkit.column(labelledPanel(theme, "Run", lines.toArray(Element[]::new)),
-				Toolkit.text("Enter/Esc back · h history · q quit").fg(muted(theme)));
+				Toolkit.text(hint(result)).fg(muted(theme)));
 	}
 
-	private static Element renderHistory(TuiSession session, TuiTheme theme) {
+	// The response area scrolls over whole fields; the hint names the keys that move it.
+	private static String hint(AgentSpecRunService.RunResult result) {
+		if (ResponseRenderer.responseFields(result).isEmpty()) {
+			return "Enter/Esc back · h history · q quit";
+		}
+		return (ResponseRenderer.collapsibleFields(result).isEmpty())
+				? "Enter/Esc back · ↑↓ scroll · h history · q quit"
+				: "Enter/Esc back · ↑↓ select · Space expand · PgUp/PgDn · h history · q quit";
+	}
+
+	private static Element renderHistory(TuiSession session, EmbabelSmithTheme theme) {
 		var entries = session.history()
 			.stream()
 			.map((run) -> run.goalName() + " — " + (run.result().success() ? "succeeded" : "failed"))
@@ -128,10 +150,10 @@ record TuiSurface(AgentSpecRunService runService,
 				Toolkit.text("up/down select · Enter view · Esc back · q quit").fg(muted(theme)));
 	}
 
-	private static Element banner(TuiTheme theme) {
+	private static Element banner(EmbabelSmithTheme theme) {
 		return Toolkit
-			.panel(Toolkit.text(theme.bannerTitle()).bold().fg(Color.hex(theme.primary())).centered(),
-					Toolkit.text(theme.bannerTagline()).fg(muted(theme)).centered())
+			.panel(Toolkit.text(theme.bannerTitleOr(BANNER_TITLE)).bold().fg(Color.hex(theme.primary())).centered(),
+					Toolkit.text(theme.bannerTaglineOr(BANNER_TAGLINE)).fg(muted(theme)).centered())
 			.rounded()
 			.borderColor(Color.hex(theme.accent()))
 			.bg(Color.hex(theme.surface()))
@@ -141,7 +163,7 @@ record TuiSurface(AgentSpecRunService runService,
 	// The panel and the list widgets both render their titles in the border colour,
 	// which vanishes on the themed surfaces, so the label sits above the box as the
 	// studio's eyebrows do.
-	private static Element labelledPanel(TuiTheme theme, String label, Element... children) {
+	private static Element labelledPanel(EmbabelSmithTheme theme, String label, Element... children) {
 		return Toolkit.column(Toolkit.text(label).fg(ink(theme)),
 				Toolkit.panel(children)
 					.rounded()
@@ -150,7 +172,7 @@ record TuiSurface(AgentSpecRunService runService,
 					.fill());
 	}
 
-	private static Element labelledList(List<String> entries, String label, int selected, TuiTheme theme) {
+	private static Element labelledList(List<String> entries, String label, int selected, EmbabelSmithTheme theme) {
 		return Toolkit.column(Toolkit.text(label).fg(ink(theme)),
 				Toolkit.list(entries)
 					.selected(selected)
@@ -162,11 +184,11 @@ record TuiSurface(AgentSpecRunService runService,
 					.fill());
 	}
 
-	private static Color ink(TuiTheme theme) {
+	private static Color ink(EmbabelSmithTheme theme) {
 		return Color.hex(theme.ink());
 	}
 
-	private static Color muted(TuiTheme theme) {
+	private static Color muted(EmbabelSmithTheme theme) {
 		return Color.hex(theme.inkMuted());
 	}
 

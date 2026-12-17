@@ -1,0 +1,187 @@
+[
+	{
+		"version": "1.0",
+		"createSurface": {
+			"surfaceId": "ui-537668",
+			"catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+		}
+	},
+	{
+		"version": "1.0",
+		"updateComponents": {
+			"surfaceId": "ui-537668",
+			"components": [
+				{
+					"id": "root",
+					"component": "Column",
+					"children": ["head", "kpi_grid", "chart_section", "perf_grid", "note"],
+					"gap": 5
+				},
+				{
+					"id": "head",
+					"component": "Heading",
+					"text": "Q3 Global Regional Sales Performance",
+					"eyebrow": "Executive Dashboard",
+					"subtitle": "Consolidated performance across North America, Europe, Asia-Pacific, and Latin America against quarterly targets",
+					"level": "1"
+				},
+				{
+					"id": "kpi_grid",
+					"component": "Grid",
+					"children": ["stat_total", "stat_target", "stat_top_region", "stat_growth"],
+					"columns": 4,
+					"gap": 3
+				},
+				{
+					"id": "chart_section",
+					"component": "Section",
+					"eyebrow": "Regional Breakdown",
+					"title": "Revenue & Target Comparison",
+					"description": "Comparison of quarterly actuals against target allocations by operating region",
+					"children": ["sales_chart"]
+				},
+				{
+					"id": "perf_grid",
+					"component": "Grid",
+					"children": ["regional_table", "performers_card"],
+					"columns": 2,
+					"gap": 4
+				},
+				{
+					"id": "note",
+					"component": "Caption",
+					"text": "Illustrative data • Figures rounded to nearest USD 100k",
+					"color": "secondary",
+					"textAlign": "start"
+				},
+				{
+					"id": "stat_total",
+					"component": "Stat",
+					"label": "Total Q3 Revenue",
+					"value": "$24.8M",
+					"delta": "+12.4%",
+					"trend": "up",
+					"caption": "vs $22.1M Q2",
+					"tone": "positive"
+				},
+				{
+					"id": "stat_target",
+					"component": "Stat",
+					"label": "Target Attainment",
+					"value": "104.2%",
+					"delta": "+4.2%",
+					"trend": "up",
+					"caption": "Goal: $23.8M",
+					"tone": "positive"
+				},
+				{
+					"id": "stat_top_region",
+					"component": "Stat",
+					"label": "Top Region",
+					"value": "North America",
+					"delta": "$11.2M",
+					"trend": "flat",
+					"caption": "45% of total sales",
+					"tone": "default"
+				},
+				{
+					"id": "stat_growth",
+					"component": "Stat",
+					"label": "Fastest Growing",
+					"value": "Asia-Pacific",
+					"delta": "+24.8%",
+					"trend": "up",
+					"caption": "YoY expansion",
+					"tone": "accent"
+				},
+				{
+					"id": "sales_chart",
+					"component": "BarChart",
+					"title": "Regional Revenue vs Target (USD Millions)",
+					"subtitle": "Q3 2024 Actual vs Quota",
+					"height": 280,
+					"format": "currency",
+					"unit": "$M",
+					"data": [
+						{ "x": "North America", "y": 11.2, "series": "Actual" },
+						{ "x": "North America", "y": 10.5, "series": "Target" },
+						{ "x": "Europe", "y": 6.8, "series": "Actual" },
+						{ "x": "Europe", "y": 7.2, "series": "Target" },
+						{ "x": "Asia-Pacific", "y": 4.9, "series": "Actual" },
+						{ "x": "Asia-Pacific", "y": 4.3, "series": "Target" },
+						{ "x": "Latin America", "y": 1.9, "series": "Actual" },
+						{ "x": "Latin America", "y": 1.8, "series": "Target" }
+					]
+				},
+				{
+					"id": "regional_table",
+					"component": "DataTable",
+					"title": "Regional Performance Detail",
+					"columns": [
+						{ "key": "region", "label": "Region" },
+						{ "key": "revenue", "label": "Revenue", "format": "currency" },
+						{ "key": "attainment", "label": "Quota %", "format": "percent" },
+						{ "key": "growth", "label": "YoY Growth", "format": "percent" }
+					],
+					"rows": [
+						{ "region": "North America", "revenue": 11200000, "attainment": 106.7, "growth": 14.2 },
+						{ "region": "Europe", "revenue": 6800000, "attainment": 94.4, "growth": 3.1 },
+						{ "region": "Asia-Pacific", "revenue": 4900000, "attainment": 113.9, "growth": 24.8 },
+						{ "region": "Latin America", "revenue": 1900000, "attainment": 105.5, "growth": 18.5 }
+					],
+					"searchable": false
+				},
+				{
+					"id": "performers_card",
+					"component": "Section",
+					"eyebrow": "Top Performers",
+					"title": "Regional Sales Leads",
+					"description": "Top regional account directors for Q3",
+					"children": ["perf_col"]
+				},
+				{
+					"id": "perf_col",
+					"component": "Column",
+					"children": ["rep_na", "rep_apac", "rep_latam"],
+					"gap": 2
+				},
+				{
+					"id": "rep_na",
+					"component": "ProfileCard",
+					"name": "Marcus Vance",
+					"role": "VP Sales, North America",
+					"company": "Enterprise Accounts",
+					"bio": "Closed $4.2M key financial services renewal",
+					"stats": [
+						{ "label": "Attainment", "value": "118%" },
+						{ "label": "Bookings", "value": "$4.2M" }
+					]
+				},
+				{
+					"id": "rep_apac",
+					"component": "ProfileCard",
+					"name": "Li Wei",
+					"role": "Regional Director, APAC",
+					"company": "Tech & Cloud",
+					"bio": "Led strategic expansion across Singapore and Tokyo markets",
+					"stats": [
+						{ "label": "Attainment", "value": "126%" },
+						{ "label": "Bookings", "value": "$2.4M" }
+					]
+				},
+				{
+					"id": "rep_latam",
+					"component": "ProfileCard",
+					"name": "Sofia Ortiz",
+					"role": "Head of Sales, LATAM",
+					"company": "Retail & Fintech",
+					"bio": "Surpassed target with high-velocity SaaS deals",
+					"stats": [
+						{ "label": "Attainment", "value": "112%" },
+						{ "label": "Bookings", "value": "$1.1M" }
+					]
+				}
+			]
+		}
+	}
+]

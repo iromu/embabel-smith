@@ -10,7 +10,7 @@ written for any pack, and a pack that joins the source renders with no change to
 
 ```bash
 ./mvnw -q install -DskipTests -pl modules/runtime/runtime-a2ui -am
-EMBABEL_SMITH_A2UI_SOURCE=folder:$PWD/agent-specs \
+EMBABEL_SMITH_SOURCE=folder:$PWD/agent-specs \
   ./mvnw -q -pl modules/runtime/runtime-a2ui spring-boot:run
 ```
 
@@ -90,8 +90,8 @@ the pinned official packages — `@a2ui/lit` and `@a2ui/web_core` at 0.17.0, unm
 
 | Variable | Property | Purpose |
 | --- | --- | --- |
-| `EMBABEL_SMITH_A2UI_SOURCE` | `embabel-smith.a2ui.source` | the spec source every run executes against — `folder:<path>` or `git:<url>[@ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — point it at a folder whose immediate subdirectories are the packs, as the command above does |
-| `EMBABEL_SMITH_A2UI_TRUST_TIER` | `embabel-smith.a2ui.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `HIGH`, because the gate is source-wide — sibling packs in the same folder (arithmetic's `math`, shell-runner's `shell`) block the whole run under `STANDARD`, even when the pack the surface runs declares no tool groups |
+| `EMBABEL_SMITH_SOURCE` | `embabel-smith.source` | the spec source every run executes against — `folder:<path>` or `git:<url>[#ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — point it at a folder whose immediate subdirectories are the packs, as the command above does |
+| `EMBABEL_SMITH_TRUST_TIER` | `embabel-smith.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `HIGH`, because the gate is source-wide — sibling packs in the same folder (arithmetic's `math`, shell-runner's `shell`) block the whole run under `STANDARD`, even when the pack the surface runs declares no tool groups |
 | `SERVER_PORT` | `server.port` | the port the surface binds; defaults to `18029` — a known-free port, distinct from the A2A surface's 18090 |
 | `OPENAI_CUSTOM_BASE_URL`, `OPENAI_CUSTOM_API_KEY`, `OPENAI_CUSTOM_MODELS`, `ANTHROPIC_API_KEY`, `EMBABEL_MODELS_DEFAULT_LLM` | the platform's model providers | the endpoint, its key and the model list. `application.yml` feeds an unconfigured provider an inert but well-formed sentinel (`sk-embabel-smith-no-endpoint`, model `embabel-smith-a2ui-no-endpoint`, `http://127.0.0.1:9/v1`), so the host always boots — a real run needs a live endpoint |
 

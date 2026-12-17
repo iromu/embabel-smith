@@ -1,7 +1,8 @@
 # Builder
 
-`modules/builder/builder-cli` turns a natural-language description into a deployable capability. The
-output is a *target*: an `agent-spec` or an Agent `skill`.
+`modules/builder/builder-common` turns a natural-language description into a deployable capability,
+and `modules/builder/builder-cli` is the CLI surface over it — the launcher, the picocli commands
+and the native binary. The output is a *target*: an `agent-spec` or an Agent `skill`.
 
 `core/BuilderAgent` is a code-backed `@Agent` whose actions have typed pre- and postconditions. The
 actions are code-backed rather than LLM-backed because downstream steps depend on the typed
@@ -112,7 +113,7 @@ property, no field in `BuildOptions`.
 - Asking a pack flow for `--technique embabel` is refused before any model call, for all three pack
   flows — each pack restates the single-shot prompt, and there is no pack for the NL compiler.
 - Pack flows address classpath resources under
-  `modules/builder/builder-cli/src/main/resources/specs/` through `core/BuilderPackPaths` (`ROOT` =
+  `modules/builder/builder-common/src/main/resources/specs/` through `core/BuilderPackPaths` (`ROOT` =
   `specs`) over `spec-format`'s `SpecFolders.classpath`, which returns the class directory when
   classes are exploded and a temporary copy when they sit inside a jar, so the directory a build
   starts in decides nothing about whether its pack loads. What the native binary does with them is
@@ -168,10 +169,9 @@ here applies to both. The reachable set is a closed list:
 - The resolved set on a booted context: `availableToolGroups()` returns exactly `validate`,
   `blueprint`, `library`, `security`, `traces`, `process` and `math` — the last registered by Embabel's
   own autoconfigure. `web`, `maps`, `github`, `browser_automation`, `shell`, `file`, `search`, `agent`
-  and `osx` resolve to nothing. `embabel-agent-api-1.5.4.jar` carries 62 tool classes on this module's
-  compile classpath, including `tools/file/` and `tools/process/` with a shell-capable
-  `ExternalProcessTools`, and none is reachable, because nothing here publishes them as a group:
-  classpath presence is not reach.
+  and `osx` resolve to nothing. `embabel-agent-api-1.5.5.jar` carries the same 62 tool classes on this
+  module's compile classpath — the bump added none — including `tools/file/` and `tools/process/`, and
+  none is reachable, because nothing here publishes them as a group: classpath presence is not reach.
 - Whether a model then *calls* one of these tools is a different question, belonging to the hand-run
   scripts; a registry assertion is not evidence about model behaviour.
 
@@ -222,7 +222,7 @@ each with an output type the pack declares itself (`DocumentInventory`, `Reading
 
 ### Pack steps
 
-Six packs ship under `modules/builder/builder-cli/src/main/resources/specs/` and three are wired:
+Six packs ship under `modules/builder/builder-common/src/main/resources/specs/` and three are wired:
 `builder-spec-one-shot` (1 step, `--flow pack`), `builder-agentic-blueprint` (2 steps, `--flow agentic`)
 and `builder-harness` (3 steps, `--flow harness`). `builder-single-spec` (5 steps),
 `builder-process-composition` (4) and `builder-skill-from-process` (3) are read by tests and by POC 27
@@ -383,10 +383,13 @@ running.
   reader's alternative is silent — `DefaultDirectorySkillDefinitionLoader` drops the **whole skill** on a
   missing reference, logging where the builder cannot see it.
 - Execution is a separate, mostly dormant surface:
-  `skill/script/GraalJsSkillScriptExecutionEngine` in the shared `modules/skills/skill-scripts` module
+  `skill/script/GraalJsSkillScriptExecutionEngine` in the shared `modules/skills/skill-scripts-js` module
   implements Embabel's `SkillScriptExecutionEngine` seam
   with an embedded GraalJS (host access denied, files confined to the skill folder, statement and time
   limits), published as a bean in the builder only under `embabel-smith.builder.skill-scripts.enabled`, **off by default**.
+  Its Python sibling `skill/graalpy/GraalPySkillScriptExecutionEngine` (`modules/skills/skill-scripts-py`)
+  runs `scripts/*.py` the same way; `embabel-smith.builder.skill-scripts.engine` picks `graaljs` (the
+  default) or `graalpy`, one language per builder instance.
 - The builder has two callers of that seam. `skill/SkillScriptHost` writes the skill *under build*
   out as an Agent Skill folder, loads it through `Skills` with the engine installed, and
   `skill/EvalRunner` hands it to the with-skill arm — which is why the arms are prompt substitution on an
@@ -479,10 +482,10 @@ Runnable commands: [build a pack](../guides/build-a-pack.md).
 `--no-fallback`, so it starts without a JVM and needs no runtime on the machine.
 
 - `scripts/native.sh` is the same command with a GraalVM JDK (with `native-image`) selected through
-  sdkman at the patch `binary.yml` pins as `GRAAL_VERSION` — 25.0.2, the patch the polyglot
-  artifacts are pinned to — falling back to the rolling `25-graalce` with a printed note when that
-  candidate is not installed locally, because asking sdkman for a version it lacks hangs a build script
-  with no network.
+  sdkman at the patch `binary.yml` pins as `GRAAL_VERSION` — 25.6.5.1, the line the root pom's
+  `graalvm.version` manages the polyglot pair at — falling back to the rolling `25-graalce` with a
+  printed note when that candidate is not installed locally, because asking sdkman for a version it
+  lacks hangs a build script with no network.
 - The wiring is the `native` profile of the module's pom: `spring-boot-maven-plugin:process-aot` at
   `prepare-package`, its output folded into `target/classes`, then `native-image` at `package`. The
   profile is opt-in per shipped module rather than builder-only; the studio and runtime declare the same

@@ -12,7 +12,7 @@ source_paths:
   - "poc/poc-26-graaljs-skill-scripts/README.md"
   - "poc/poc-27-recursive-self-improvement/README.md"
   - "docs/evidence/backlog.md"
-updated_at: "2026-12-12"
+updated_at: "2026-12-13"
 ---
 
 # What the POCs prove (vs. the theory)
@@ -141,7 +141,7 @@ change is open repo-wide. The archive folders themselves were folded into `docs/
 what they promoted survives as `docs/` prose, not as spec files. What that
 leaves is the routes themselves, and on the endpoint this machine has they are **not measured** rather
 than measured and found wanting. `embabel-smith build --flow` now offers `java` (the shipped default), `pack`,
-`agentic` and `harness`; six packs sit under `modules/builder/builder-cli/src/main/resources/specs/` as
+`agentic` and `harness`; six packs sit under `modules/builder/builder-common/src/main/resources/specs/` as
 classpath resources, addressed by
 `core/BuilderPackPaths`, three of
 them wired to a flow. `docs/architecture/builder.md` records the agentic arm as `built 0 of 3` against the java

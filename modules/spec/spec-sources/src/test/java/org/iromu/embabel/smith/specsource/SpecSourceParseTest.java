@@ -16,8 +16,17 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 class SpecSourceParseTest {
 
 	@Test
-	@DisplayName("folder URI parses to a FolderSpecSource rooted at the path")
-	void folderUriParses() {
+	@DisplayName("file URI parses to a FolderSpecSource rooted at the path")
+	void fileUriParses() {
+		SpecSource source = SpecSource.parse("file:./agent-specs");
+
+		assertThat(source).isInstanceOf(FolderSpecSource.class);
+		assertThat(((FolderSpecSource) source).root()).isEqualTo(Path.of("./agent-specs"));
+	}
+
+	@Test
+	@DisplayName("folder URI is accepted as an alias of file")
+	void folderUriIsAnAliasOfFile() {
 		SpecSource source = SpecSource.parse("folder:./agent-specs");
 
 		assertThat(source).isInstanceOf(FolderSpecSource.class);
@@ -36,7 +45,7 @@ class SpecSourceParseTest {
 	@Test
 	@DisplayName("git URI with a ref parses to a pinned GitSpecSource")
 	void gitUriWithRefParses() {
-		SpecSource source = SpecSource.parse("git:https://example.com/org/specs.git@v1.2");
+		SpecSource source = SpecSource.parse("git:https://example.com/org/specs.git#v1.2");
 
 		GitSpecSource git = (GitSpecSource) source;
 		assertThat(git.url()).isEqualTo("https://example.com/org/specs.git");
@@ -54,9 +63,9 @@ class SpecSourceParseTest {
 	}
 
 	@Test
-	@DisplayName("git URI splits on the last @ so URLs containing @ keep their user@host part")
-	void gitUriSplitsOnLastAt() {
-		SpecSource source = SpecSource.parse("git:https://user@host.example.com/org/specs.git@main");
+	@DisplayName("git URI with userinfo keeps it intact and pins the fragment as the ref")
+	void gitUriWithUserinfoAndFragmentParses() {
+		SpecSource source = SpecSource.parse("git:https://user@host.example.com/org/specs.git#main");
 
 		GitSpecSource git = (GitSpecSource) source;
 		assertThat(git.url()).isEqualTo("https://user@host.example.com/org/specs.git");
@@ -64,9 +73,19 @@ class SpecSourceParseTest {
 	}
 
 	@Test
+	@DisplayName("scp-style git URI with a fragment parses")
+	void scpStyleGitUriWithFragmentParses() {
+		SpecSource source = SpecSource.parse("git:git@github.com:org/repo.git#feature-branch");
+
+		GitSpecSource git = (GitSpecSource) source;
+		assertThat(git.url()).isEqualTo("git@github.com:org/repo.git");
+		assertThat(git.ref()).isEqualTo("feature-branch");
+	}
+
+	@Test
 	@DisplayName("local-path git URI parses")
 	void localPathGitUriParses() {
-		SpecSource source = SpecSource.parse("git:/tmp/specs-repo.git@deadbeef");
+		SpecSource source = SpecSource.parse("git:/tmp/specs-repo.git#deadbeef");
 
 		GitSpecSource git = (GitSpecSource) source;
 		assertThat(git.url()).isEqualTo("/tmp/specs-repo.git");
@@ -106,8 +125,22 @@ class SpecSourceParseTest {
 	@Test
 	@DisplayName("git URI with an empty ref after @ is rejected")
 	void gitUriWithEmptyRefIsRejected() {
-		assertThatIllegalArgumentException().isThrownBy(() -> SpecSource.parse("git:/tmp/repo.git@"))
-			.withMessageContaining("git:/tmp/repo.git@");
+		assertThatIllegalArgumentException().isThrownBy(() -> SpecSource.parse("git:/tmp/repo.git#"))
+			.withMessageContaining("git:/tmp/repo.git#");
+	}
+
+	@Test
+	@DisplayName("URI starting with the colon is rejected as having no scheme")
+	void uriStartingWithTheColonIsRejectedAsSchemeless() {
+		assertThatIllegalArgumentException().isThrownBy(() -> SpecSource.parse(":specs"))
+			.withMessageContaining("no scheme");
+	}
+
+	@Test
+	@DisplayName("git URI with nothing before the fragment is rejected as malformed")
+	void gitUriWithNothingBeforeTheFragmentIsRejectedAsMalformed() {
+		assertThatIllegalArgumentException().isThrownBy(() -> SpecSource.parse("git:#main"))
+			.withMessageContaining("malformed");
 	}
 
 }
