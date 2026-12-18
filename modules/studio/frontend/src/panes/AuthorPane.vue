@@ -8,7 +8,7 @@
       <PageHeader
         icon="edit"
         title="Build"
-        description="Describe a spec or point at its documents, and publish an agent spec or a skill to a source through the builder (compile → eval → security → lifecycle)."
+        description="Describe a spec or point at its documents, and build an agent spec or a skill through the builder (compile → eval → security → lifecycle)."
       />
 
       <SectionCard title="Describe &amp; publish" icon="edit">
@@ -35,26 +35,14 @@
                 />
               </div>
               <div class="col-auto">
-                <q-btn
-                  label="Files"
-                  icon="attach_file"
-                  outline
-                  dense
-                  :loading="uploading"
-                  @click="filesRef?.click()"
-                  data-test="build-upload-files"
-                />
+                <button class="cbtn cbtn--accent" :disabled="uploading" @click="filesRef?.click()" data-test="build-upload-files">
+                  <i class="material-icons">attach_file</i> Files
+                </button>
               </div>
               <div class="col-auto">
-                <q-btn
-                  label="Folder"
-                  icon="folder_open"
-                  outline
-                  dense
-                  :loading="uploading"
-                  @click="folderRef?.click()"
-                  data-test="build-upload-folder"
-                />
+                <button class="cbtn cbtn--accent" :disabled="uploading" @click="folderRef?.click()" data-test="build-upload-folder">
+                  <i class="material-icons">folder_open</i> Folder
+                </button>
               </div>
               <div class="col-auto">
                 <q-checkbox v-model="extract" label="Extract first" dense data-test="build-extract" />
@@ -90,16 +78,6 @@
           </div>
           <div class="col-auto">
             <q-select
-              v-model="outputSource"
-              label="Publish to (source)"
-              outlined
-              :options="sources"
-              style="width: 280px"
-              data-test="build-output"
-            />
-          </div>
-          <div class="col-auto">
-            <q-select
               v-model="target"
               :options="targetOptions"
               label="Target"
@@ -114,7 +92,7 @@
           <div class="col-auto">
             <q-btn
               label="Build"
-              color="primary"
+              color="positive"
               icon="edit"
               :disable="!canBuild"
               @click="doBuild"
@@ -146,7 +124,8 @@
           <div v-if="report.lift !== null" class="q-mt-sm" data-test="build-lift">
             <q-badge color="primary" :label="`lift: ${signed(report.lift)}`" />
             <span class="q-ml-sm text-grey-7"
-              >with-skill {{ fixed(report.withPassRate) }} vs no-skill {{ fixed(report.withoutPassRate) }}</span
+              >with-skill <span class="num">{{ fixed(report.withPassRate) }}</span> vs no-skill
+              <span class="num">{{ fixed(report.withoutPassRate) }}</span></span
             >
           </div>
           <div v-if="report.issues.length > 0" class="text-negative q-mt-sm" data-test="build-issues">
@@ -168,7 +147,7 @@
           v-else
           icon="construction"
           title="Nothing built yet"
-          hint="Describe a spec or point at its documents, pick a target and a source, then build."
+          hint="Describe a spec or point at its documents, pick a target, then build."
           data-test="build-empty"
         />
       </SectionCard>
@@ -184,17 +163,15 @@ import ModelRunTimer from '../components/ModelRunTimer.vue'
 import ModelSelect from '../components/ModelSelect.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SectionCard from '../components/SectionCard.vue'
-import { build, listSources, uploadDocs } from '../api/client'
+import { build, uploadDocs } from '../api/client'
 import { isModelNotConfigured } from '../api/types'
 import type { BuildResponse, BuildTargetKind, RejectedDoc } from '../api/types'
 import { lifecycleColor } from '../improve/model'
 import { buildDocsUploadForm } from '../workspace/docsUpload'
 
-const sources = ref<string[]>([])
 const description = ref('')
 const docsPath = ref('')
 const extract = ref(false)
-const outputSource = ref('')
 const targetOptions = [
   { label: 'Agent spec', value: 'agent-spec' },
   { label: 'Skill + scripts', value: 'skill' },
@@ -213,16 +190,11 @@ const noEndpoint = computed(() => isModelNotConfigured(last.value))
 
 /** Exactly one input, as the CLI demands: a description or a docs directory, never both. */
 const canBuild = computed(
-  () =>
-    (description.value.trim() !== '' ? 1 : 0) + (docsPath.value.trim() !== '' ? 1 : 0) === 1 &&
-    outputSource.value !== '',
+  () => (description.value.trim() !== '' ? 1 : 0) + (docsPath.value.trim() !== '' ? 1 : 0) === 1,
 )
 const inputHint = computed(() => {
   if (description.value.trim() !== '' && docsPath.value.trim() !== '') {
     return 'Describe the spec or point at its documents — not both.'
-  }
-  if (outputSource.value === '') {
-    return 'Pick where to publish the pack.'
   }
   return 'Describe the spec or point at its documents to build.'
 })
@@ -237,17 +209,6 @@ function signed(v: number): string {
 
 function fixed(v: number | null): string {
   return v === null ? '—' : v.toFixed(3)
-}
-
-async function loadSources() {
-  try {
-    sources.value = (await listSources()).map((s) => s.uri)
-    if (sources.value.length > 0 && outputSource.value === '') {
-      outputSource.value = sources.value[0]
-    }
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : String(e)
-  }
 }
 
 /** The browser's pickers hand the files over; the upload turns them into a server-side docs dir. */
@@ -275,8 +236,8 @@ async function onDocsPicked(event: Event): Promise<void> {
 }
 
 async function doBuild() {
-  if (!canBuild.value || outputSource.value === '') {
-    error.value = 'Describe the spec or point at its documents, and pick a source to publish to.'
+  if (!canBuild.value) {
+    error.value = 'Describe the spec or point at its documents.'
     return
   }
   error.value = null
@@ -287,7 +248,6 @@ async function doBuild() {
       docsPath: docsPath.value.trim() || undefined,
       extract: extract.value,
       target: target.value,
-      outputSource: outputSource.value,
       model: selectedModel.value,
     })
     last.value = res
@@ -301,7 +261,6 @@ async function doBuild() {
   }
 }
 
-void loadSources()
 </script>
 
 <style scoped>

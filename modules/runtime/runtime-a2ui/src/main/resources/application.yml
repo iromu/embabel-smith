@@ -30,6 +30,8 @@ server:
   port: ${SERVER_PORT:18029}
 
 spring:
+  application:
+    name: runtime-a2ui
   # Default profile so a plain dev run picks up the gitignored application-local.yaml; a packaged run sets its own
   # profile, so that file and the container it starts never apply there.
   profiles:

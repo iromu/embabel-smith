@@ -36,7 +36,7 @@
             />
           </div>
           <div class="col-auto">
-            <q-btn label="Search" color="primary" icon="search" @click="doRetrieve" data-test="retrieve-btn" />
+            <q-btn label="Search" color="positive" icon="search" @click="doRetrieve" data-test="retrieve-btn" />
           </div>
         </div>
       </SectionCard>
@@ -132,6 +132,8 @@ const columns: QTableColumn<PackRow>[] = [
     field: 'score',
     align: 'right',
     sortable: true,
+    // tabular digits so a column of four-decimal scores lines up
+    classes: 'tabular',
     format: (val) => (val === null || val === undefined ? '—' : Number(val).toFixed(4)),
   },
   {

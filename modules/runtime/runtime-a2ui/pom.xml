@@ -70,6 +70,14 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+        <!-- The platform's own introspection, process-status and SSE endpoints: the admin
+             observer pulls the listing and follows a run's steps over them, the reach the
+             a2a surface states for its callers. The jar ships no servlet engine, which is
+             why spring-boot-starter-web above stays. -->
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-starter-webmvc</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

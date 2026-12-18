@@ -37,7 +37,7 @@
             <ModelSelect v-model="selectedModel" data-test="eval-model" />
           </div>
           <div class="col-auto">
-            <q-btn label="Evaluate" color="primary" icon="grade" @click="doEval" data-test="eval-btn" />
+            <q-btn label="Evaluate" color="positive" icon="grade" @click="doEval" data-test="eval-btn" />
           </div>
         </div>
       </SectionCard>

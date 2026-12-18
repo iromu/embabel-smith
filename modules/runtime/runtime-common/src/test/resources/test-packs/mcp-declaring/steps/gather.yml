@@ -1,0 +1,9 @@
+stepType: action
+name: gather
+description: "Gather what the pack's declared MCP server offers for the request"
+inputTypeNames:
+  - UserInput
+outputTypeName: BriefThing
+prompt: |
+  Gather the answer to the request below.
+  Request: {{userInput.content}}

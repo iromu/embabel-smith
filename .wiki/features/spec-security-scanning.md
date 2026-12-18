@@ -11,7 +11,7 @@ source_paths:
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/security/Finding.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuilderService.java"
-updated_at: "2026-12-13"
+updated_at: "2026-12-18"
 ---
 
 # Install-time spec security scanning (POC 21)
@@ -64,9 +64,10 @@ but deliberately *not* normalized the way prompt text is, on the ground that the
 obfuscated `f e t c h` is not a call the engine can make either.
 
 The call site is `skill/SkillBuilderService.java:207`, at stage 7 of the skill build — after the two eval
-arms and the lift between them (`:197`) and before the lifecycle stamp and the publish (`:233`, `:237`) —
-so a script reaching for the host, for the network, or for a path above the skill's own folder blocks the
-build inside the builder rather than being discovered by the reader's runtime
+arms and the lift between them (`:197`) and before the lifecycle stamp and the publish (`:233`, `:240`; a
+null target waives only the publish, at `:237`, still downstream of the scan) — so a script reaching for
+the host, for the network, or for a path above the skill's own folder blocks the build inside the builder
+rather than being discovered by the reader's runtime
 (`docs/architecture/builder.md:362-366,373-377`). A scriptless skill scans to exactly the report the text-only call
 produced, which is what keeps this an addition rather than a replacement.
 

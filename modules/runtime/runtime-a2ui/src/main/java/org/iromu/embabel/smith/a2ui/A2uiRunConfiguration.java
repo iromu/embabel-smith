@@ -7,11 +7,13 @@ package org.iromu.embabel.smith.a2ui;
 
 import java.nio.file.Path;
 
+import com.embabel.agent.api.common.ranking.Ranker;
 import com.embabel.agent.core.AgentPlatform;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
 import org.iromu.embabel.smith.trace.TraceStore;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -27,8 +29,9 @@ public class A2uiRunConfiguration {
 	}
 
 	@Bean
-	public AgentSpecRunService agentSpecRunService(AgentPlatform platform, TraceStore traceStore) {
-		return new AgentSpecRunService(platform, traceStore);
+	public AgentSpecRunService agentSpecRunService(AgentPlatform platform, TraceStore traceStore,
+			ObjectProvider<Ranker> rankers) {
+		return new AgentSpecRunService(platform, traceStore, rankers.getIfAvailable());
 	}
 
 }

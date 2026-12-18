@@ -106,6 +106,6 @@ validator family above, and the draft-quality verdicts.
 
 ## Detail
 
-- [`docs/reference/spec-format.md`](../../../docs/reference/spec-format.md) — the full format reference: layout, the nine invariants, per-file schemas, and every refusal code.
-- [`docs/reference/spec-sources.md`](../../../docs/reference/spec-sources.md) — resolving packs from `folder:` and `git:` sources.
+- [`docs/reference/spec-format.md`](../../../docs/reference/spec-format.md) — the full format reference: layout, the eleven invariants, per-file schemas, and every refusal code.
+- [`docs/reference/spec-sources.md`](../../../docs/reference/spec-sources.md) — resolving packs from `file:` and `git:` sources.
 - [`docs/architecture/modules.md`](../../../docs/architecture/modules.md) — where the module sits between builder, runtime and studio.

@@ -58,12 +58,13 @@ and write races when the studio runs both sides of the loop in one process.
 
 `PackContentHasher` computes a SHA-256 over the pack's format-owned files in sorted order, so the hash is
 independent of directory listing order and changes only when content changes. The same value is exposed on
-`ResolvedSpec`. The files it counts are `manifest.yml`, `goal.yml`, `a2ui.yml`, `references.yml` and the YAML
-under `steps/` and `types/`.
+`ResolvedSpec`. The files it counts are `manifest.yml`, `goal.yml`, `a2ui.yml`, `references.yml`,
+`tool-groups.yml`, `mcp.json` and the YAML under `steps/` and `types/`.
 
 The reference *definitions* never reach the parsed model — the model carries only which references a step
 declares — so this file-level hash is the only drift detector that sees an edit confined to them, such as a
-retargeted path or a narrowed file list.
+retargeted path or a narrowed file list. The same holds for a pack's `tool-groups.yml` and `mcp.json`: the
+runtime reads them straight off disk, and the parsed model never carries them.
 
 **This is not the hash the lifecycle's drift detection consumes.** Drift is assessed against the builder's
 `SpecContentHash`, a semantic hash over the parsed model (goal, steps, types). The two quantities differ by
@@ -80,7 +81,7 @@ build, not chosen.
 
 | Behaviour | Rule | Why |
 | --- | --- | --- |
-| Target grammar | the same `folder:` / `git:` grammar as reads | one grammar for the whole system |
+| Target grammar | the same grammar as reads — `file:` (with `folder:` as an alias) and `git:` | one grammar for the whole system |
 | Name collision | a CLI publish is refused unless `--overwrite` is passed; the improvement loop passes it, so its destination directory is replaced | a silent overwrite of someone else's pack is the worst default, and the flag is a human being asked to confirm a replacement — an ask the loop cannot answer for |
 | Git publish | **commit, never push** by default; `--push` is opt-in | pushing is a shared-state action needing credentials and intent |
 | Commit message | `embabel-smith: publish <unit> (baseline <score>)` | the baseline the improvement loop later compares against is in history |

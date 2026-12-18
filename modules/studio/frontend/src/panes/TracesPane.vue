@@ -30,7 +30,9 @@
               style="width: 200px"
               data-test="traces-spec"
             />
-            <q-btn label="Load" outline icon="history" @click="loadTraces" data-test="traces-btn" />
+            <button class="cbtn cbtn--accent" @click="loadTraces" data-test="traces-btn">
+              <i class="material-icons">history</i> Load
+            </button>
           </div>
         </template>
 
@@ -61,12 +63,12 @@
         >
           <template #body-cell-runId="props">
             <q-td :props="props">
-              <span class="text-caption">{{ props.value.slice(0, 8) }}</span>
+              <span class="text-caption num">{{ props.value.slice(0, 8) }}</span>
             </q-td>
           </template>
           <template #body-cell-timestamp="props">
             <q-td :props="props">
-              <span class="text-caption">{{ formatTimestamp(props.value) }}</span>
+              <span class="text-caption tabular">{{ formatTimestamp(props.value) }}</span>
             </q-td>
           </template>
           <template #body-cell-success="props">
@@ -131,7 +133,7 @@
         </q-card-section>
         <q-separator />
         <q-card-section class="text-right">
-          <q-btn flat label="Close" @click="stepsOpen = false" />
+          <q-btn flat label="Close" color="negative" @click="stepsOpen = false" />
         </q-card-section>
       </q-card>
     </q-dialog>

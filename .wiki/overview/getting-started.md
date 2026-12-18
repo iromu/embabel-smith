@@ -8,7 +8,6 @@ source_paths:
   - "pom.xml"
   - "Makefile"
   - "setup.sh"
-  - "run-loop.sh"
   - "scripts/native.sh"
   - "poc/poc-1-no-code-runtime/src/main/resources/application.yml"
   - "modules/studio/README.md"
@@ -16,17 +15,23 @@ source_paths:
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
   - "docs/guides/quickstart.md"
+  - "docs/guides/quickstart-studio.md"
+  - "docs/guides/run-the-loop.md"
   - "docs/guides/rerun-a-poc.md"
-updated_at: "2026-12-13"
+updated_at: "2026-12-18"
 ---
 
 # Get started
 
 A smart newcomer's first ten minutes. `README.md` is an overview — two diagrams, the sample pack, and
 pointers to `docs/index.md` and `.wiki/index.md` — and holds no command reference, so the run book this
-page summarizes lives in [`docs/guides/`](../../docs/guides/):
-[`docs/guides/quickstart.md`](../../docs/guides/quickstart.md) for the build, test and live-opt-in commands,
-[`docs/guides/rerun-a-poc.md`](../../docs/guides/rerun-a-poc.md) for the per-POC launchers. The mechanism
+page summarizes lives in [`docs/guides/`](../../docs/guides/) — eight task-shaped guides:
+[`quickstart.md`](../../docs/guides/quickstart.md) for the build, test and live-opt-in commands,
+[`quickstart-studio.md`](../../docs/guides/quickstart-studio.md) for the studio's first run,
+`build-a-pack.md` and `run-a-pack.md` for the builder and the runtime, `operate-the-studio.md`,
+[`run-the-loop.md`](../../docs/guides/run-the-loop.md) for the studio's trace-driven improvement loop,
+`build-and-run-containers.md`, and [`rerun-a-poc.md`](../../docs/guides/rerun-a-poc.md) for the per-POC
+launchers. The mechanism
 those commands rest on — module map, gating taxonomy, ports — is
 [`docs/architecture/modules.md`](../../docs/architecture/modules.md), and the verdicts a POC launcher
 reproduces are in `docs/research/04-poc-run-results.md`.
@@ -52,7 +57,7 @@ knowing are `test`, `test-module`, `lint`, and `module`. **CI runs those targets
 differ from the bare command in that they interpolate `$(POC_FLAG)` and, for `test`, source
 `~/.config/env/llm.env` first. One more target is worth knowing before you go looking for it:
 `make native` builds the builder's native `embabel-smith` binary into
-`modules/builder/builder-cli/target/embabel-smith` (`Makefile:125-126`), and needs a GraalVM JDK with
+`modules/builder/builder-cli/target/embabel-smith` (`Makefile:127-128`), and needs a GraalVM JDK with
 `native-image` on `PATH` — `scripts/native.sh` is the sdkman variant, which prefers the **25.6.5.1** patch
 CI pins and warns when it falls back to a rolling candidate. The same build puts a `specs/` folder beside
 the binary, at `modules/builder/builder-cli/target/specs`: an image carries its resources as a flat named
@@ -115,19 +120,6 @@ its working directory and does **not** forward Maven `-D` properties into it, so
 silently falls back to defaults. Env vars *are* inherited by the forked JVM, and Spring's relaxed
 binding maps `builder.X` → `BUILDER_X`. Use an **absolute** `BUILDER_PACK_DIR` (the relative default
 does not resolve from the module's working directory).
-
-## The full build → run loop
-
-`run-loop.sh` chains the two endpoint-gated steps into one command: it builds a spec with the
-builder, captures the written pack path, and runs that pack in the no-code runtime.
-
-```bash
-./run-loop.sh "An agent that explains a topic in plain language and posts it as a background message" \
-              "Explain how a coffee machine works"
-```
-
-It fails fast with a clear message if the endpoint env vars are unset, and surfaces the builder's
-output if the built draft fails validation (design D5 — an invalid spec is never written).
 
 ## First files to read (in order)
 

@@ -85,12 +85,17 @@ class BuildControllerTest {
 	}
 
 	@Test
-	void returnsErrorWhenNoOutputSource() {
-		BuildController controller = new BuildController(this.neverBuilds, this.neverBuildsSkill, configured(),
-				new BlueprintLoader(), extractor("unused"));
+	void buildsWithoutPublishingWhenNoOutputSource() {
+		AtomicReference<PublishTarget> seenTarget = new AtomicReference<>();
+		BuildController controller = new BuildController((desc, target, options) -> {
+			seenTarget.set(target);
+			return BuildResult.built("summarizer", 1.0, null,
+					new LifecycleMetadata("hash", 1.0, LifecycleState.ACTIVE, "now"), null);
+		}, this.neverBuildsSkill, configured(), new BlueprintLoader(), extractor("unused"));
 		BuildResponse response = controller
 			.build(new BuildRequest("a summarizer", "", null, null, null, null, null, null, null));
-		assertThat(response.error()).contains("No output source");
+		assertThat(response.status()).isEqualTo("BUILT");
+		assertThat(seenTarget.get()).isNull();
 	}
 
 	@Test

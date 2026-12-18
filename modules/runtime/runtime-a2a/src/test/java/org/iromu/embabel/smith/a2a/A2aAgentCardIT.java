@@ -92,6 +92,23 @@ class A2aAgentCardIT {
 		assertThat(response.body()).contains("-32001");
 	}
 
+	// The client's Accept header is application/json here, and the page still answers:
+	// the root renders the card for a person, whatever the header says.
+	@Test
+	void theRootRendersTheCardAsAPageAHumanCanRead() {
+		HttpResponse<String> response = new A2aClient(this.port).get("/");
+
+		assertThat(response.statusCode()).isEqualTo(200);
+		assertThat(response.headers().firstValue("Content-Type")).contains("text/html");
+		assertThat(response.body()).contains("<h1>default-agent-platform</h1>")
+			.contains("Default Agent Platform")
+			.contains("<strong>briefDone</strong>")
+			.contains("The topic brief has been extracted")
+			.contains("<strong>explainDone</strong>")
+			.contains("A complete explanation has been produced")
+			.contains("/a2a/.well-known/agent.json");
+	}
+
 	@Test
 	void discoveryIsServedAtTheLibrarysPathAndAlsoAtTheSpecificationSection8Point2PathButNotAtTheServerRoot() {
 		A2aClient client = new A2aClient(this.port);

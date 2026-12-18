@@ -121,7 +121,7 @@ class RuntimeProbeServiceTest {
 
 		@Test
 		void aPushOnlyEntryIsNeverProbed() {
-			registry.registerSelf(new AdminPushPayload("rt-1", List.of()));
+			registry.registerSelf(new AdminPushPayload("rt-1", null, List.of()));
 
 			probe.probeEntry(registry.list().getFirst());
 

@@ -7,7 +7,7 @@
     <div v-if="title || $slots.title" class="section-card__head">
       <div class="section-card__title-wrap">
         <q-icon v-if="icon" :name="icon" size="18px" class="section-card__icon" />
-        <div class="section-card__title">{{ title }}</div>
+        <div class="section-card__title eyebrow">{{ title }}</div>
       </div>
       <div class="section-card__actions">
         <slot name="actions" />
@@ -33,8 +33,8 @@ withDefaults(
 
 <style scoped>
 .section-card {
-  background: var(--surface-2, #172033);
-  border: 1px solid var(--border, #2b3a4f);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: 12px;
 }
 
@@ -44,7 +44,7 @@ withDefaults(
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--border, #2b3a4f);
+  border-bottom: 1px solid var(--border);
 }
 
 .section-card__title-wrap {
@@ -55,14 +55,6 @@ withDefaults(
 
 .section-card__icon {
   color: var(--tint-text);
-}
-
-.section-card__title {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--text-muted, #94a3b8);
 }
 
 .section-card__body {

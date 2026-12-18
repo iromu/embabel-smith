@@ -60,7 +60,7 @@ public class BuildCommand implements Callable<Integer> {
 	boolean extract;
 
 	@Option(names = "--out", required = true,
-			description = "Source URI to publish to: folder:<abs-path> or git:<url>[#ref]")
+			description = "Source URI to publish to: file:<abs-path> (folder: alias) or git:<url>[#ref]")
 	String out;
 
 	@Option(names = "--max-refine", description = "Maximum refinement rounds (default ${DEFAULT-VALUE})")

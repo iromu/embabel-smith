@@ -98,7 +98,7 @@ class ServesNothingBeyondTheSurfaceIT {
 		// the layout the shell renders, and reports readiness without raising. The AG-UI
 		// route is the discovery handshake and the run stream the page's CopilotKit
 		// client speaks. The admin client the host enables adds its run listing — part of
-		// the served surface, not a leak past it. Any endpoint beyond these eight would
+		// the served surface, not a leak past it. Any endpoint beyond these nine would
 		// show up here and fail the count.
 		List<String> ownEndpoints = ownHandlers.stream()
 			.map(handler -> handler.getBeanType().getSimpleName() + "#" + handler.getMethod().getName())
@@ -106,7 +106,7 @@ class ServesNothingBeyondTheSurfaceIT {
 		assertThat(ownEndpoints).as("endpoints the module's own code registers")
 			.containsExactlyInAnyOrder("A2uiController#run", "A2uiController#action", "A2uiController#goals",
 					"A2uiController#status", "A2uiController#layout", "AguiController#info", "AguiController#agui",
-					"AdminRunsController#runs");
+					"AdminRunsController#runs", "AdminRunsController#steps");
 	}
 
 	@Test

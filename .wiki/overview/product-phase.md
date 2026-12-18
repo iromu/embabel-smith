@@ -11,8 +11,13 @@ source_paths:
   - "modules/runtime/runtime-common/README.md"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeCore.java"
   - "modules/builder/builder-cli/README.md"
+  - "modules/skills/pom.xml"
+  - "modules/admin/pom.xml"
+  - "modules/runtime/runtime-cli/pom.xml"
+  - "modules/runtime/runtime-tui/pom.xml"
   - "modules/studio/README.md"
   - "docs/architecture/modules.md"
+  - "docs/architecture/admin.md"
   - "docs/concepts/presentation-declaration.md"
   - "docs/reference/spec-sources.md"
   - "docs/architecture/runtime.md"
@@ -21,7 +26,7 @@ source_paths:
   - "docs/architecture/self-improvement-loop.md"
   - "docs/architecture/model-layer.md"
   - "docs/evidence/backlog.md"
-updated_at: "2026-12-13"
+updated_at: "2026-12-18"
 ---
 
 # The product phase
@@ -29,14 +34,14 @@ updated_at: "2026-12-13"
 The POCs under `poc/` are **frozen evidence** — each proves one load-bearing claim, nothing more.
 On 2026-11-05 the project moved to the **product phase**: a new `modules/` tree that turns the proven POC
 logic into a working product — a CLI builder, a CLI runtime, and a self-improving studio. It began as
-four modules and has since grown to **eight**. The POCs are not deleted; they are the source the product
-*extracts from*.
+four modules and has since grown to **twenty leaf modules** — six nested families plus four standalones.
+The POCs are not deleted; they are the source the product *extracts from*.
 
 ## The extract-don't-depend rule
 
 Product modules **copy and generalize** proven POC logic; they must never depend on a `poc-*`
 artifact. This is enforced live by a Maven enforcer `bannedDependencies` rule in `modules/pom.xml`
-(execution `ban-poc-dependencies`, excluding `org.iromu.embabel.smith:poc-*` — `modules/pom.xml:48`),
+(execution `ban-poc-dependencies`, excluding `org.iromu.embabel.smith:poc-*` — `modules/pom.xml:58`),
 inherited by every child. A product module that imports a POC fails the build. The POCs keep working
 exactly as before; the product is a clean re-derivation of their logic against `spec-format` (the
 format owner) and Embabel directly.
@@ -51,25 +56,45 @@ no longer reproducible word for word — the groupId was renamed to `org.iromu.e
 
 The temporary dependency was removed afterwards; the reactor is green again.
 
-## The eight modules
+## The module tree
 
-`modules/pom.xml` now lists eight children. The last four arrived after the numbered phase, which is why
-the original account of "four modules" no longer matches the tree. The durable module map is
-[`docs/architecture/modules.md`](../../docs/architecture/modules.md) — `README.md` no longer carries one.
+`modules/pom.xml` now aggregates ten top-level entries wrapping **twenty leaf modules**: six nested
+families (`spec/`, `builder/`, `skills/`, `runtime/`, `tools/`, `admin/`) plus four standalones
+(`trace`, `model-endpoints`, `testsupport`, `studio`). The tree grew past the numbered phase — the
+original account of "four modules", and the later count of eight, no longer match it. The durable
+module map is [`docs/architecture/modules.md`](../../docs/architecture/modules.md) and the full tree
+is [[architecture]]; `README.md` no longer carries one.
 
 | Module | What it is | Status |
 | --- | --- | --- |
-| `modules/spec/spec-sources` | Spec sources: `folder:` / `git:` URIs, pack discovery, ref pinning, cache, content hash. Shared by runtime (reads) and builder (publishes). | done (change 02) |
-| `modules/runtime/runtime-common` | The runtime product: a long-lived **web service** (no command) — ingest packs from a source, run an exported goal, enforce trust tiers, refuse a pack the lifecycle retired at ingest (`RuntimeCore` skips a pack whose `LifecycleSidecar` says retired, and a source left empty by that refusal fails), record a JSONL trace. It serves the runs it performs over A2A (`POST /a2a`) and the platform's introspection endpoints ([[a2a-endpoint]]); the A2A classes live in this module. | done (change 03) |
-| `modules/builder/builder-cli` | The builder product: `embabel-smith build` CLI — NL description → two candidates (a single-agent pack / an agents-pack), or a `SKILL.md` with `--target skill` → eval → security gate → lifecycle stamp → publish the winner. `embabel-smith build` also takes `--flow` with four values — `java` (the shipped default), `pack`, `agentic` and `harness` — that differ only in who issues the generation call, three of them the builder's own packs under `src/main/resources/specs/` [`modules/builder/builder-cli/README.md`](../../modules/builder/builder-cli/README.md), [[embabel-smith-builder]]). | done (change 04, extended by the two builder changes) |
-| `modules/studio` | The self-improving studio: the self-improvement loop (change 05) exposed as a web product — REST surface + Vue UI + loop scheduling (change 06). | done (change 06) |
+| `modules/spec/spec-format` | The agent spec **format** owner — a framework-free data model, YAML I/O and validation, consumed by the builder, the runtime, the studio and the POCs' verbatim copies. | done (change 01) |
+| `modules/spec/spec-sources` | Spec sources: `file:` / `git:` URIs (`folder:` accepted as an alias, `#<ref>` pinning), pack discovery, cache, content hash. Shared by runtime (reads) and builder (publishes). | done (change 02) |
+| `modules/builder/builder-common` | The builder machinery as a library: pipeline, eval, security gate, publish, the improvement loop. | added later |
+| `modules/builder/builder-cli` | The builder product: `embabel-smith build` CLI — NL description → two candidates (a single-agent pack / an agents-pack), or a `SKILL.md` with `--target skill` → eval → security gate → lifecycle stamp → publish the winner. `embabel-smith build` also takes `--flow` with four values — `java` (the shipped default), `pack`, `agentic` and `harness` — that differ only in who issues the generation call, six packs sitting under `modules/builder/builder-common/src/main/resources/specs/` as classpath resources, three of them wired to a flow ([[embabel-smith-builder]]). | done (change 04, extended by the two builder changes) |
+| `modules/skills/skill-scripts-js` | The in-JVM GraalJS skill-script engine — extracted from the builder into a shared module both hosts depend on (a pure rename of the original `skill-scripts`). The builder publishes it behind `embabel-smith.builder.skill-scripts.enabled`; the runtime selects it with `embabel-smith.tools.scripts.engine=graaljs`, whose `fetch` reaches only the domains `embabel-smith.tools.scripts.fetch-domains` allows. | added later ([[skill-scripts-graaljs]], [[embabel-smith-runtime]]) |
+| `modules/skills/skill-scripts-py` | The GraalPy sibling engine — same SPI, same four budgets, chosen with `...engine=graalpy`; the native binary refuses the choice. | added later ([[skill-scripts-graalpy]]) |
 | `modules/skills/skill-evaluator` | The Tier 1 skill validator: a static, zero-model check pipeline the builder's `inspect` gate is the only production consumer of. | added later ([[skill-output-target]]) |
+| `modules/runtime/runtime-common` | The runtime engine: ingest packs from a source, run an exported goal, enforce trust tiers, refuse a pack the lifecycle retired at ingest (`RuntimeCore` skips a pack whose `LifecycleSidecar` says retired, and a source left empty by that refusal fails), record a JSONL trace. The served surfaces depend on it and run it in-process. | done (change 03) |
+| `modules/runtime/runtime-a2a` | The A2A surface: serves the runs over JSON-RPC (`POST /a2a`) and the platform's introspection endpoints — the A2A classes live here, not in the engine ([[a2a-endpoint]]). | added later |
+| `modules/runtime/runtime-a2ui` | The A2UI surface: depends on the runtime for the engine and renders a pack's declared presentation — and its response as widgets — into a browser surface in-process, one page and five endpoints (`GET /api/layout`, `GET /api/goals`, `GET /api/run`, `GET /api/status`, `POST /api/action`), plus the platform's introspection and event endpoints the admin observer pulls listings and follows runs over, port 18029 by default. | added later ([[a2ui-surface]]) |
+| `modules/runtime/runtime-cli` | The CLI surface: a Spring Shell REPL over the engine. | added later ([[cli-surface]]) |
+| `modules/runtime/runtime-tui` | The TUI surface: a Tamboui full-screen terminal UI over the engine. | added later ([[tui-surface]]) |
+| `modules/runtime/runtime-copilotkit` | A CopilotKit chat over the A2UI agent's AG-UI endpoint — a Vue frontend plus a standalone Node runtime (:8200). Its pom holds no Java sources; the reactor skips it. | added later ([[copilotkit-surface]]) |
 | `modules/tools` | Tool addons, itself an aggregator of one submodule per capability family (`tools-coding`). The runtime depends on the addon at **provided** scope, so the runtime's own boot answers the `file` tool-group role while the studio's resolves neither — pinned from both sides by `CodingToolGroupsOnThisBootIT` and `CodingToolGroupsAbsentIT`. | added later |
-| `modules/skills/skill-scripts` | The in-JVM GraalJS skill-script engine — extracted from the builder into a shared module both hosts depend on. The builder publishes it behind `embabel-smith.builder.skill-scripts.enabled`; the runtime selects it with `embabel-smith.tools.scripts.engine=graaljs`, whose `fetch` reaches only the domains `embabel-smith.tools.scripts.fetch-domains` allows. | added later ([[skill-scripts-graaljs]], [[embabel-smith-runtime]]) |
-| `modules/runtime/runtime-a2ui` | The A2UI surface: depends on the runtime for the engine and renders a pack's declared presentation into a browser surface in-process — one page and three endpoints (`GET /api/run`, `POST /api/action`, `GET /api/goals`), port 18029 by default. | added later ([[a2ui-surface]]) |
+| `modules/admin/admin-client` | The opt-in listing library: an event-ledger plus trace-store reader serving `GET /api/admin/runs`, pushing to the server when one is configured. All four runtime surfaces carry the dependency, but the beans are servlet-conditional — cli and tui pin `web-application-type: none`, so only a2a and a2ui load it. | added later ([[admin-surface]]) |
+| `modules/admin/admin-server` | The read-only fleet window: registers runtimes, probes them over their standard served endpoints, and follows their runs (:18091). | added later ([[admin-surface]]) |
+| `modules/trace` | The shared run-trace contract: one record shape the runtime writes and the studio and builder read. | added later |
+| `modules/model-endpoints` | The env-driven model endpoint gate and the Gemini profiles (see [[model-endpoint]]). | added later |
+| `modules/testsupport` | The fixtures the surfaces share so their contract tests cannot drift apart, published as a test-jar. | added later |
+| `modules/studio` | The self-improving studio: the self-improvement loop (change 05) exposed as a web product — REST surface + Vue UI + loop scheduling (change 06). | done (change 06) |
 
 See [[spec-sources]], [[embabel-smith-runtime]], [[embabel-smith-builder]], and [[embabel-smith-studio]] for each module's
 behaviour.
+
+The newest arrivals are one wave of December 2026 work: the **admin** family ([[admin-surface]]),
+the GraalPy engine sibling ([[skill-scripts-graalpy]] — the verdict of POC 29, *build the engine,
+JVM-only*), and the **runtime-copilotkit** placeholder ([[copilotkit-surface]]). The POC count the
+product extracts from stands at 29 ([[what-the-pocs-prove]]).
 
 ## The six changes
 
@@ -152,10 +177,15 @@ bytecode check over its production classes. See [[model-calls-go-through-ai]].
 There is no specs tree to read any more. Archiving with plain `openspec archive` regenerates capability
 specs under `openspec/specs/` as it promotes each change's delta into them, so after the 2026-11-15 purge
 the trees had refilled to 140 files — 25 capability specs and 20 archived folders, nothing active — and
-`docs/` absorbed and deleted them a second time on 2026-11-25. The most recent instance is
-`a2ui-generic-ui`: archived 2026-12-09 with its fourteen requirements as two capability specs
-(`pack-presentation` and `runtime-ui-surface`), then folded the same day — the presentation contract
-was already carried by [`docs/concepts/presentation-declaration.md`](../../docs/concepts/presentation-declaration.md),
+`docs/` absorbed and deleted them a second time on 2026-11-25. The purge has recurred since: the most
+recent instance is the **sixth**, 2026-12-15, whose four never-archived folders (`admin-client`,
+`admin-server`, `poc-29-graalpy-skill-script-spike`, `studio-renders-a2ui`) went into `docs/` the same
+day — the admin contracts into [`docs/architecture/admin.md`](../../docs/architecture/admin.md) and
+`studio-renders-a2ui`'s open boxes into [`docs/evidence/backlog.md`](../../docs/evidence/backlog.md)
+§Studio. Before it, `a2ui-generic-ui`: archived 2026-12-09 with its fourteen requirements as two
+capability specs (`pack-presentation` and `runtime-ui-surface`), then folded the same day — the
+presentation contract was already carried by
+[`docs/concepts/presentation-declaration.md`](../../docs/concepts/presentation-declaration.md),
 and the surface contract joined [`docs/architecture/runtime.md`](../../docs/architecture/runtime.md) §A2A
 surface — leaving `openspec/` at the same three files. At HEAD `openspec/` holds only
 `config.yaml` and two `.gitkeep` placeholders; the check for whether another purge is owed is

@@ -48,7 +48,7 @@ class RunDiscoveryServiceTest {
 					 {"runId":"run-shared","goal":"pulledSharedGoal","status":"COMPLETED",
 					  "startedAt":"2026-12-14T00:00:05Z","refusalReason":null}]""");
 			registry.registerManual(runtime.baseUrl(), "rt-1");
-			registry.registerSelf(new AdminPushPayload("rt-1",
+			registry.registerSelf(new AdminPushPayload("rt-1", null,
 					List.of(new RunEntry("run-shared", "pushedSharedGoal", RunStatus.COMPLETED,
 							Instant.parse("2026-12-14T00:00:05Z"), null),
 							new RunEntry("run-pushed", "pushedGoal", RunStatus.FAILED,
@@ -69,7 +69,7 @@ class RunDiscoveryServiceTest {
 
 	@Test
 	void aPushOnlyRuntimeShowsItsPushedRuns() {
-		registry.registerSelf(new AdminPushPayload("rt-2",
+		registry.registerSelf(new AdminPushPayload("rt-2", null,
 				List.of(new RunEntry("run-1", "goal", RunStatus.RUNNING, Instant.now(), null))));
 
 		RunBoard board = discovery.boardFor(registry.find("rt-2"));
@@ -84,7 +84,7 @@ class RunDiscoveryServiceTest {
 		try (StubRuntimeServer runtime = new StubRuntimeServer()) {
 			runtime.serveJson("/api/admin/runs", "[]");
 			registry.registerManual(runtime.baseUrl(), "rt-3");
-			registry.registerSelf(new AdminPushPayload("rt-3",
+			registry.registerSelf(new AdminPushPayload("rt-3", null,
 					List.of(new RunEntry("run-1", "goal", RunStatus.RUNNING, Instant.now(), null))));
 			runtime.close();
 

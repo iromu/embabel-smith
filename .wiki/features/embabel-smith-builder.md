@@ -58,7 +58,7 @@ source_paths:
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/publish/Publishable.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/publish/SkillPublishable.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/Skill.java"
-  - "modules/skills/skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
+  - "modules/skills/skill-scripts-js/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
   - "modules/builder/builder-cli/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineBeanIT.java"
   - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptToolSurfaceTest.java"
@@ -80,18 +80,19 @@ source_paths:
   - "docs/guides/build-a-pack.md"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/DraftToAgentSpec.java"
   - "modules/builder/builder-cli/README.md"
-updated_at: "2026-12-13"
+updated_at: "2026-12-18"
 ---
 
 # The embabel-smith builder product (`embabel-smith build`)
 
 The product's builder is two modules. `modules/builder/builder-common` is the machinery as a library:
-it takes a natural-language description and produces a **published, validated** capability through a
-deterministic pipeline, and it ships no launcher and serves nothing itself.
+it takes a natural-language description and produces a **validated** capability through a
+deterministic pipeline, publishing it only when the caller names a target, and it ships no launcher
+and serves nothing itself.
 `modules/builder/builder-cli` is the CLI surface over it: the picocli `embabel-smith` commands and the
 native binary. The library extracts the proven POC logic — POC 2/3 (build), POC 5 (eval), POC 9 (refine),
 POC 21 (security), POC 18 (lifecycle), POC 25 (skill generation and its with/without-skill eval) —
-into one pipeline that ends in a publish to a `folder:` or `git:` source. Two consumers host the same
+into one pipeline that ends in a publish to a `file:` or `git:` source. Two consumers host the same
 stages: the CLI, and the studio, which reuses `BuilderService` and the pipeline stages in-process —
 the library is the one place a stage is implemented, and non-launcher packages are plain classes
 (no Spring) so that reuse needs no application. It never depends on a `poc-*` artifact ([[product-phase]]).
@@ -125,7 +126,7 @@ in [`docs/guides/build-a-pack.md`](../../docs/guides/build-a-pack.md).
   business-process description it extracts rather than the documents themselves. It applies only to
   `--docs`, and naming it alone is a usage error (exit 2) — enforced in `call()`, because the pinned
   picocli jar ships no `dependsOn` validation.
-- `--out` (required) — source URI to publish to: `folder:<path>` or `git:<url>[#ref]`
+- `--out` (required) — source URI to publish to: `file:<path>` (alias `folder:`) or `git:<url>[#ref]`
   ([[spec-sources]]).
 - `--target` — `agent-spec` (default, an executable pack) or `skill` (a `SKILL.md` folder).
   `core/BuildTarget.parse` is **strict**, so an unknown name is a usage error, and the enum declares
@@ -521,10 +522,11 @@ the stage in the report. Nothing is published when a gate fails.
 7. **Lifecycle** (`LifecycleStamper`) on the recommended candidate: content hash, baseline eval
    pass-rate, initial state `incubating` (promotion to `active` is owned by the studio), and a
    timestamp, as a `lifecycle.yml` sidecar ([[spec-lifecycle]]).
-8. **Publish** only the recommended candidate.
+8. **Publish** only the recommended candidate — unless the target is null, which skips the step
+   entirely (`BuilderService.java:141-143`): the studio's `/author` page builds without publishing.
 
 `BuilderService.build` holds the eight stages in order through the method body
-(`BuilderService.java:89-151`; the numbered stage comments were condensed away by the comment-hygiene
+(`BuilderService.java:89-154`; the numbered stage comments were condensed away by the comment-hygiene
 sweep, but the sequence they named is what the method holds). The same eight stages appear in
 `docs/architecture/builder.md` §Pipeline under the stage names `BuilderPipelineStages` pins — generate,
 validate, write, evaluate, inspect, security scan, lifecycle stamp, publish — which a POC 27 test
@@ -539,7 +541,7 @@ the skill target's gate ([[skill-output-target]]), not a step of this path.
 `AgentSpec` form is now a `default`), so every artifact shares the collision and no-push semantics
 instead of carrying its own publisher.
 
-- **`folder:<path>`** — written to `<path>/<name>/` (for an agents-pack: `process.yml` plus one directory
+- **`file:<path>`** (alias `folder:`) — written to `<path>/<name>/` (for an agents-pack: `process.yml` plus one directory
   per pack) with `lifecycle.yml`. A same-named artifact is a collision unless `--overwrite` — and the
   directory is named from `Publishable.name()` alone, so a publish that passes the flag replaces it in
   place. That collision rule is folder-only and understates the system rule: publishing a name the store

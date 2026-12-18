@@ -15,6 +15,9 @@ import dev.tamboui.widgets.input.TextInputState;
 
 final class TuiKeyHandler implements GlobalEventHandler {
 
+	// One page of the transcript, in blocks.
+	private static final int PAGE_STEP = 5;
+
 	private final TuiSession session;
 
 	private final TextInputState input;
@@ -36,127 +39,80 @@ final class TuiKeyHandler implements GlobalEventHandler {
 			this.quit.run();
 			return EventResult.HANDLED;
 		}
-		return switch (this.session.screen()) {
-			case GOALS -> goalsKey(key);
-			case INPUT -> inputKey(key);
-			case RUN -> runKey(key);
-			case HISTORY -> historyKey(key);
-		};
+		return chatKey(key);
 	}
 
-	private EventResult goalsKey(KeyEvent key) {
-		if (key.isKey(KeyCode.UP)) {
-			this.session.goalUp();
+	private EventResult chatKey(KeyEvent key) {
+		var text = this.input.text();
+		if (text.startsWith("/")) {
+			return slashKey(key, text.substring(1));
+		}
+		if (key.hasCtrl() && key.isChar('e')) {
+			this.session.toggleFocusedField();
 			return EventResult.HANDLED;
 		}
-		if (key.isKey(KeyCode.DOWN)) {
-			this.session.goalDown();
+		if (key.isKey(KeyCode.TAB)) {
+			this.session.moveFieldFocus(key.hasShift() ? -1 : 1);
+			return EventResult.HANDLED;
+		}
+		if (key.isUp()) {
+			this.session.scrollTranscript(-1);
+			return EventResult.HANDLED;
+		}
+		if (key.isDown()) {
+			this.session.scrollTranscript(1);
+			return EventResult.HANDLED;
+		}
+		if (key.isPageUp()) {
+			this.session.scrollTranscript(-PAGE_STEP);
+			return EventResult.HANDLED;
+		}
+		if (key.isPageDown()) {
+			this.session.scrollTranscript(PAGE_STEP);
 			return EventResult.HANDLED;
 		}
 		if (key.isKey(KeyCode.ENTER)) {
-			this.session.openGoal();
-			this.input.clear();
-			return EventResult.HANDLED;
-		}
-		if (key.isChar('q')) {
-			this.quit.run();
-			return EventResult.HANDLED;
-		}
-		return EventResult.UNHANDLED;
-	}
-
-	private EventResult inputKey(KeyEvent key) {
-		if (key.isKey(KeyCode.ENTER)) {
-			this.session.submitInput(this.input.text());
+			if (this.session.submit(text)) {
+				this.input.clear();
+			}
 			return EventResult.HANDLED;
 		}
 		if (key.isKey(KeyCode.ESCAPE)) {
-			this.session.backToGoals();
 			this.input.clear();
 			return EventResult.HANDLED;
 		}
+		return editKey(key);
+	}
+
+	private EventResult slashKey(KeyEvent key, String fragment) {
+		var matches = this.session.slashMatches(fragment);
+		if (key.isUp()) {
+			this.session.moveSlash(-1, matches.size());
+			return EventResult.HANDLED;
+		}
+		if (key.isDown()) {
+			this.session.moveSlash(1, matches.size());
+			return EventResult.HANDLED;
+		}
+		if (key.isKey(KeyCode.ENTER)) {
+			if (!matches.isEmpty()) {
+				this.session.acceptSlashGoal(matches.get(Math.min(this.session.slashSelection(), matches.size() - 1)));
+				this.input.clear();
+			}
+			return EventResult.HANDLED;
+		}
+		if (key.isKey(KeyCode.ESCAPE)) {
+			this.input.clear();
+			return EventResult.HANDLED;
+		}
+		return editKey(key);
+	}
+
+	// Typing, backspace and the cursor keys edit the composer; the transcript's scroll
+	// and
+	// the menu's navigation never reach here.
+	private EventResult editKey(KeyEvent key) {
 		return Toolkit.handleTextInputKey(this.input, key) ? EventResult.HANDLED : EventResult.UNHANDLED;
-	}
-
-	private EventResult runKey(KeyEvent key) {
-		if (this.session.isRunning()) {
-			// No keys while a run is in flight: there is no cancellation seam.
-			return EventResult.UNHANDLED;
-		}
-		var result = (this.session.viewed() == null) ? null : this.session.viewed().result();
-		var fields = ResponseRenderer.responseFields(result);
-		if (!fields.isEmpty()) {
-			if (key.isPageUp()) {
-				this.session.scrollResponse(-1, fields.size());
-				return EventResult.HANDLED;
-			}
-			if (key.isPageDown()) {
-				this.session.scrollResponse(1, fields.size());
-				return EventResult.HANDLED;
-			}
-			var collapsibles = ResponseRenderer.collapsibleFields(result);
-			if (!collapsibles.isEmpty()) {
-				if (key.isKey(KeyCode.UP)) {
-					this.session.moveCollapsible(-1, collapsibles);
-					return EventResult.HANDLED;
-				}
-				if (key.isKey(KeyCode.DOWN)) {
-					this.session.moveCollapsible(1, collapsibles);
-					return EventResult.HANDLED;
-				}
-				if (key.isChar(' ')) {
-					this.session.toggleCollapsible(collapsibles);
-					return EventResult.HANDLED;
-				}
-			}
-			else {
-				if (key.isKey(KeyCode.UP)) {
-					this.session.scrollResponse(-1, fields.size());
-					return EventResult.HANDLED;
-				}
-				if (key.isKey(KeyCode.DOWN)) {
-					this.session.scrollResponse(1, fields.size());
-					return EventResult.HANDLED;
-				}
-			}
-		}
-		if (key.isChar('h')) {
-			this.session.openHistory();
-			return EventResult.HANDLED;
-		}
-		if (key.isKey(KeyCode.ENTER) || key.isKey(KeyCode.ESCAPE)) {
-			this.session.backToGoals();
-			return EventResult.HANDLED;
-		}
-		if (key.isChar('q')) {
-			this.quit.run();
-			return EventResult.HANDLED;
-		}
-		return EventResult.UNHANDLED;
-	}
-
-	private EventResult historyKey(KeyEvent key) {
-		if (key.isKey(KeyCode.UP)) {
-			this.session.historyUp();
-			return EventResult.HANDLED;
-		}
-		if (key.isKey(KeyCode.DOWN)) {
-			this.session.historyDown();
-			return EventResult.HANDLED;
-		}
-		if (key.isKey(KeyCode.ENTER)) {
-			this.session.viewHistorySelection();
-			return EventResult.HANDLED;
-		}
-		if (key.isKey(KeyCode.ESCAPE)) {
-			this.session.backToGoals();
-			return EventResult.HANDLED;
-		}
-		if (key.isChar('q')) {
-			this.quit.run();
-			return EventResult.HANDLED;
-		}
-		return EventResult.UNHANDLED;
 	}
 
 }

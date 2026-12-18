@@ -13,7 +13,7 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/StepSpecAssembler.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackSkills.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java"
-  - "modules/skills/skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
+  - "modules/skills/skill-scripts-js/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RecordingScriptExecutionEngine.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptCallLog.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ServedRunConfiguration.java"
@@ -24,6 +24,7 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/guardrails/PromptInjectionGuardRail.java"
   - "modules/runtime/runtime-common/pom.xml"
   - "modules/runtime/runtime-common/src/test/java/org/iromu/embabel/smith/runtime/core/ResolvedToolGroupsIT.java"
+  - "modules/runtime/runtime-common/src/test/java/org/iromu/embabel/smith/runtime/AgentSpecRunServiceGoalChoiceTest.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteBridges.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteBridge.java"
@@ -42,13 +43,13 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/resources/application.yml"
   - "modules/trace/src/main/java/org/iromu/embabel/smith/trace/TraceRecord.java"
   - "modules/runtime/runtime-common/README.md"
-updated_at: "2026-12-15"
+updated_at: "2026-12-18"
 ---
 
 # The embabel-smith runtime product
 
 `modules/runtime/runtime-common` is the product's engine: a **library** (not a command, and no longer an
-application) that ingests agent specs from a source (`folder:` or `git:` URI, see [[spec-sources]]),
+application) that ingests agent specs from a source (`file:` or `git:` URI, see [[spec-sources]]),
 runs an exported goal over them, enforces trust tiers and the lifecycle state, and records every run
 as a JSONL trace. It ships no launcher and serves nothing itself — the served surfaces are sibling
 modules that depend on it and run the engine in-process ([[a2a-endpoint]], [[a2ui-surface]],
@@ -146,18 +147,28 @@ pack, builds a
 shared `DataDictionary` from the built-in I/O types plus every pack's intermediate types
 (deduplicated by name — the shared type is the cross-pack composition glue), assembles step specs,
 and deploys one agent. A source with no packs, or two packs exporting the same goal name, is an
-error. `run(...)` checks the trust tier before execution, resolves the planner, and runs the goal.
-One platform behaviour worth knowing: action errors (e.g. a model-call failure) are **rethrown** to
-the caller rather than recorded on the process, so `run()` converts them into a failed `RunOutcome`.
+error. `run(...)` checks the trust tier before execution, resolves the planner, chooses the goal,
+and runs it. One platform behaviour worth knowing: action errors (e.g. a model-call failure) are
+**rethrown** to the caller rather than recorded on the process, so `run()` converts them into a
+failed `RunOutcome`.
+
+**A message that names no goal gets the engine's choice.** Goal resolution is `chooseGoal`: a named
+goal always wins; a source exporting one goal runs it; a source exporting several ranks the deployed
+agent's own `Goal` objects against the message with Embabel's `Ranker` and runs the top one, logging
+the choice and its score. A boot without the ranker bean keeps the old refusal — *the source exports
+multiple goals: … Name one explicitly to run it* — and a ranking that comes back empty is a refusal
+too. Every host passes its ranker through: the served surfaces and the studio each construct the run
+service with `rankers.getIfAvailable()`. `AgentSpecRunServiceGoalChoiceTest` pins the three shapes.
 
 The service's API grew with the config it now reads. Alongside the older forms it takes constructors
-accepting a `SkillScriptExecutionEngine`, a `Budget` and a `RunPosture.Configured` — the engine the host
-chose for skill scripts, the run's bounds, and the guardrail classes this boot named. `RunResult` (nested
-in `AgentSpecRunService`) carries a fifth component, `notes` — the lines ingest has to state, a refused
-skill folder or a reference that did not resolve, which a caller otherwise never sees because they belong
-to neither the output nor the error — and a sixth, `presentation`: the pack's presentation declaration
-for the goal that ran, `null` when no installed pack exports it, which the A2UI surface renders
-([[a2ui-surface]]). `core/RunOutcome` carries
+accepting a `SkillScriptExecutionEngine`, a `Budget`, a `RunPosture.Configured` and Embabel's
+`Ranker` — the engine the host chose for skill scripts, the run's bounds, the guardrail classes this
+boot named, and the goal chooser. `RunResult` (nested in `AgentSpecRunService`) carries seven
+components — `success`, `output`, `outputJson`, `error`, `trace`, `notes` and `presentation` —
+`notes` being the lines ingest has to state, a refused skill folder or a reference that did not
+resolve, which a caller otherwise never sees because they belong to neither the output nor the error,
+and `presentation` the pack's presentation declaration for the goal that ran, `null` when no installed
+pack exports it, which the A2UI surface renders ([[a2ui-surface]]). `core/RunOutcome` carries
 `plannerChoice` — the planner that ran and the setting that won. Each run also prints a posture block to
 stderr prefixed `[embabel-smith]` before it executes, so the knobs in force are on the console and not only in the
 trace file someone has to open later.
@@ -279,8 +290,9 @@ Which store a **served** run lands in is decided by `core/ServedRunConfiguration
 by the surface's launcher (`EmbabelSmithA2aApplication`) rather than component-scanned: it declares this
 process's `TraceStore` from `embabel-smith.trace-dir` and the `AgentSpecRunService` a served request
 drives, handing that run service the script engine, the budget and the guardrail posture it read from
-the boot's own environment. The A2A wiring carries an equivalent store bean behind `@ConditionalOnMissingBean`, so
-with this one present `embabel-smith.trace-dir` outranks `embabel-smith.trace-dir` for this process — a run the binary
+the boot's own environment, plus the `Ranker` the boot provides when it has one. The A2A wiring carries an equivalent store bean behind `@ConditionalOnMissingBean`, so
+this bean wins the process, and `embabel-smith.trace-dir` — now the only trace key; the surface-specific
+`embabel-smith.a2a.trace-dir` is gone — is the sole decider: a run the binary
 serves lands where the binary's environment points, which is the same file the studio's run list reads.
 
 ## Budgets that stop a run
@@ -359,7 +371,8 @@ is an unauthenticated local development endpoint on port 18090, serving five ope
 ## Tests
 
 `RuntimeCoreIT`, `PlannerResolverTest`, `AgentSpecTypeMapperTest`, `StepSpecAssemblerTest`,
-`TrustTierPolicyTest`, `AgentSpecRunServiceIT` (pre-resolution / pre-ingestion
+`TrustTierPolicyTest`, `AgentSpecRunServiceGoalChoiceTest` (the three goal-choice shapes),
+`AgentSpecRunServiceIT` (pre-resolution / pre-ingestion
 failures still emit a trace; a trace-write failure leaves the outcome unchanged and logs the failure at
 WARN), and the trace tests (`JsonlTraceStoreTest`, `TraceRecordJsonTest`, `TraceRecorderIT`,
 `TraceRecorderTest`) — offline, using test packs under `src/test/resources/test-packs/`. The seam

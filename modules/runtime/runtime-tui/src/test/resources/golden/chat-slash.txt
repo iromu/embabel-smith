@@ -1,11 +1,11 @@
 
+ Embabel Smith· goal: no goal — type / to pick
+ The conversation starts here — type / to pick a goal, then write.
+
+
  ╭────────────────────────────────────────────────────────────────────────────╮
- │                               Embabel Smith                                │
- │                  the agent-spec engine, from the terminal                  │
  ╰────────────────────────────────────────────────────────────────────────────╯
- Goals — folder:stub-source
  ╭────────────────────────────────────────────────────────────────────────────╮
- │> firstGoal                                                                 │
- │  secondGoal                                                                │
+ │/                                                                           │
  ╰────────────────────────────────────────────────────────────────────────────╯
- up/down select · Enter open · q quit
+ / goal · Enter run · ↑↓ scroll · Tab field · ^E expand · Ctrl+C quit

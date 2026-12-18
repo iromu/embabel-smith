@@ -23,6 +23,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import org.springframework.web.client.RestClient;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class RunObservationServiceTest {
@@ -37,7 +39,7 @@ class RunObservationServiceTest {
 	@BeforeEach
 	void setUp() {
 		registry = new RegistryService(new RegistryStore(dir));
-		observation = new RunObservationService(registry);
+		observation = new RunObservationService(registry, RestClient.builder());
 	}
 
 	private static String event(String json) {
@@ -85,7 +87,7 @@ class RunObservationServiceTest {
 
 		@Test
 		void aRefusalSeedsTheFlowAsARefusalNotAProgress() {
-			registry.registerSelf(new AdminPushPayload("rt-2", List.of(new RunEntry("run-9", "briefDone",
+			registry.registerSelf(new AdminPushPayload("rt-2", null, List.of(new RunEntry("run-9", "briefDone",
 					RunStatus.REFUSED, Instant.parse("2026-12-14T00:00:00Z"),
 					"Run blocked by trust tier: pack 'arithmetic' declares tool group(s) [math] that require "
 							+ "a higher trust tier (granted: standard). Re-run with the higher tier to allow these steps."))));
@@ -100,6 +102,24 @@ class RunObservationServiceTest {
 			assertThat(view.live()).isFalse();
 		}
 
+		@Test
+		void aSeededTerminalRunCarriesTheStepsItsTraceRecorded() throws IOException {
+			try (StubRuntimeServer runtime = new StubRuntimeServer()) {
+				runtime.serveJson("/api/admin/runs/run-5/steps",
+						"[{\"name\":\"s1\",\"status\":\"completed\"},{\"name\":\"s2\",\"status\":\"failed\"}]");
+				registry.registerSelf(new AdminPushPayload("rt-5", runtime.baseUrl(), List.of(new RunEntry("run-5",
+						"explainDone", RunStatus.FAILED, Instant.parse("2026-12-14T00:00:00Z"), null))));
+
+				RunFlowView view = observation.observe("rt-5", "run-5");
+
+				assertThat(view.status()).isEqualTo("failed");
+				assertThat(view.planStepCount()).isEqualTo(2);
+				assertThat(view.completedSteps()).isEqualTo(1);
+				assertThat(view.steps()).extracting(RunFlowView.StepView::name).containsExactly("s1", "s2");
+				assertThat(view.steps()).extracting(RunFlowView.StepView::state).containsExactly("completed", "failed");
+			}
+		}
+
 	}
 
 	@Nested
@@ -107,13 +127,13 @@ class RunObservationServiceTest {
 
 		@Test
 		void aListedFailureClosesAFlowTheStreamNeverWill() {
-			registry.registerSelf(new AdminPushPayload("rt-3", List.of(new RunEntry("run-7", "explainDone",
+			registry.registerSelf(new AdminPushPayload("rt-3", null, List.of(new RunEntry("run-7", "explainDone",
 					RunStatus.RUNNING, Instant.parse("2026-12-14T00:00:00Z"), null))));
 
 			RunFlowView opening = observation.observe("rt-3", "run-7");
 			assertThat(opening.status()).isEqualTo("observing");
 
-			registry.registerSelf(new AdminPushPayload("rt-3", List.of(new RunEntry("run-7", "explainDone",
+			registry.registerSelf(new AdminPushPayload("rt-3", null, List.of(new RunEntry("run-7", "explainDone",
 					RunStatus.FAILED, Instant.parse("2026-12-14T00:00:00Z"), null))));
 
 			RunFlowView settled = observation.observe("rt-3", "run-7");
@@ -140,7 +160,7 @@ class RunObservationServiceTest {
 				RunFlowView opening = observation.observe("rt-8", "run-8");
 				assertThat(opening.live()).as("the run is in flight over the held-open stream").isTrue();
 
-				registry.registerSelf(new AdminPushPayload("rt-8", List.of(new RunEntry("run-8", "explainDone",
+				registry.registerSelf(new AdminPushPayload("rt-8", null, List.of(new RunEntry("run-8", "explainDone",
 						RunStatus.FAILED, Instant.parse("2026-12-14T00:00:00Z"), null))));
 
 				RunFlowView settled = observation.observe("rt-8", "run-8");

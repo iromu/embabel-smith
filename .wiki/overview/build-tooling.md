@@ -28,7 +28,7 @@ source_paths:
   - "docs/guides/build-and-run-containers.md"
   - "scripts/lint-comments.py"
   - "modules/studio/frontend/scripts/e2e-journey.mjs"
-updated_at: "2026-12-13"
+updated_at: "2026-12-18"
 ---
 
 # Build and contribution tooling
@@ -41,7 +41,8 @@ nor an AI agent invents its own `mvn` invocation — its header says exactly tha
 `MVN` prefers the wrapper `./mvnw` and falls back to system Maven, with `-T 1C` appended so independent
 modules build concurrently (`Makefile:8`) — the reactor is dependency-chain shaped (common first, then
 wide siblings), so wall time is set by the longest module, not the sum. Everyone builds with the same
-Maven version.
+Maven version: the wrapper is pinned to **3.10.2**, one below 3.10.3, because IDEA 2026.3's Maven
+import calls a `maven-compat` class 3.10.3 dropped (`.mvn/wrapper/maven-wrapper.properties`).
 
 | Target | What it runs |
 | --- | --- |
@@ -49,7 +50,7 @@ Maven version.
 | `test` | `$(MVN) $(POC_FLAG) verify` — surefire `*Test` units plus failsafe `*IT` integration tests, live group excluded, **after sourcing the model-endpoint env**; with `-T 1C` and the hash-gated frontend builds it settles around two minutes on an unchanged tree |
 | `test-live` | `$(MVN) $(POC_FLAG) -Plive verify` — the only opt-in to the `@Tag("live")` group; the profile clears the exclusion and selects the group together |
 | `test-module` | `$(MVN) $(POC_FLAG) verify -pl $(MODULE) -am` |
-| `test-frontend` | runs the studio's Vitest suite — `node_modules/vitest/vitest.mjs run` through the node frontend-maven-plugin installs (PATH node as fallback); binds no Maven phase, so `-DskipTests` cannot slip it into an image build, and never touches `package-lock.json` |
+| `test-frontend` | runs the studio's and the admin-server's Vitest suites — `node_modules/vitest/vitest.mjs run` through the node frontend-maven-plugin installs (PATH node as fallback), one frontend after the other, failing on the first; binds no Maven phase, so `-DskipTests` cannot slip it into an image build, and never touches `package-lock.json` |
 | `coverage` | `$(MVN) $(POC_FLAG) -Pcoverage verify` — JaCoCo reports per module under `target/site/jacoco`; the opt-in `coverage` profile is a sibling of `poc` and `live`, and no floor is enforced yet |
 | `mutation` | `$(MVN) -pl modules/spec/spec-format,modules/model-endpoints,modules/spec/spec-sources test-compile org.pitest:pitest-maven:mutationCoverage` — PIT over the logic-dense core |
 | `bugs` | `$(MVN) compile spotbugs:check` — SpotBugs over the default reactor, gated at High priority; existing Medium findings are measured, not gated |
@@ -72,8 +73,10 @@ Six targets run no Maven at all: `docker-build`, `docker-smoke` and `docker-clea
 is the Python scan above; and two drive the studio's frontend under headless Chrome — `layout-check` through
 `modules/studio/frontend/scripts/layout-contract.mjs`, and `e2e` through the sibling
 `scripts/e2e-journey.mjs`, a fixture-backed click-through journey with no Spring process, no database
-and no model endpoint. Chrome is not provisioned in CI, so both are make targets rather than
-workflows. Neither leaves a port open afterwards: `layout-check` starts the Vite dev server only when
+and no model endpoint. The journey boots the way the studio does — the splash curtain hands off to
+the welcome screen, and the canvas is opened through the stored-pack door; the open is proved by the
+rail appearing and the dialog settling, not by a node count the default graph would fake. Chrome is
+not provisioned in CI, so both are make targets rather than workflows. Neither leaves a port open afterwards: `layout-check` starts the Vite dev server only when
 nothing is listening on `BASE` and stops only the one it started (`Makefile:166-184`), while the
 journey owns its fixture backend and headless Chrome as children and kills them by recorded pid
 (`Makefile:190-191`).
@@ -102,9 +105,9 @@ the reliable paths.
 
 ## CI calls the Makefile, not Maven
 
-`.github/workflows/offline-verification.yml` fires on a push to `main`, on every pull request, and on
-manual dispatch. Its first step is a pin check rather than a build: it extracts `<java.version>` from
-`pom.xml` and fails unless it equals the workflow's `JAVA_VERSION` (`21`, matching `pom.xml:25`), so a
+`.github/workflows/offline-verification.yml` fires on a push to any branch, on every pull request, and
+on manual dispatch. Its first step is a pin check rather than a build: it extracts `<java.version>` from
+`pom.xml` and fails unless it equals the workflow's `JAVA_VERSION` (`25`, matching `pom.xml:26`), so a
 Java bump that forgot the workflow fails visibly instead of building against a different JDK. Then
 `actions/setup-java` (temurin, with the Maven cache) and four steps — `make build`, `make test`, `make test-frontend`,
 `make lint`. Nothing else: the workflow deliberately calls the Makefile so a red run reproduces with
@@ -114,7 +117,8 @@ The workflow's scope is stated in the file itself, not in a comment a reader has
 header (`offline-verification.yml:3-4`) says the run is model-free because the root POM excludes the live
 group by default (`test.excludedGroups`) rather than through an environment variable, and that the `poc`
 profile is not built here — `poc/` is frozen evidence, not a gate. The `on:` block below it is bare
-(`:5-9`): push to `main`, every pull request, and manual dispatch, no path filter. So what a green run does **not** cover is
+(`:5-8`): push to any branch (the `branches: [main]` filter is gone), every pull request, and manual
+dispatch, no path filter. So what a green run does **not** cover is
 checkable from the file: the **default reactor only** (`poc/` sits behind the `poc` profile and is not
 built); **no model endpoint and no secrets** — on a runner the env file `make test` sources does not exist,
 so nothing is exported, and the live group stays excluded through the root POM's `test.excludedGroups`
@@ -175,12 +179,14 @@ fixes are debugged" per their own comments. The Makefile gained `docker-build`, 
 `docker-demo`, `docker-clean`, `layout-check` and `e2e`, and later `exports`, `run-tui` and `run-cli`;
 `docker-demo` was removed 2026-12-13 with the runner image it drove.
 `lint` gained a second command:
-`scripts/lint-comments.py`, a comment-hygiene gate with three decidable rules — comment banners and
-comment blocks over 120 lines fail the build, a dangling one-word line is advisory only. And the
+`scripts/lint-comments.py`, a comment-hygiene gate with four decidable rules — comment banners,
+comment blocks over `MAX_COMMENT_RUN = 10` lines, and JSON `comment` fields over
+`MAX_COMMENT_CHARS = 1000` characters fail the build; a dangling one-word line is advisory only,
+and both caps are ratchets (`scripts/lint-comments.py:5-18`). And the
 in-JVM GraalJS engine moved out of the builder into the shared `modules/skills/skill-scripts`
 module (`modules/skills/pom.xml:21`), which the builder and the runtime both depend on — the two siblings meet
-only through the engine, never through each other — and the root pom declares that artifact in its
-`dependencyManagement` (`pom.xml:342-346`). The restructure wave then nested the product tree:
+only through the engine, never through each other — and the root pom declares the engine artifacts in its
+`dependencyManagement` (`pom.xml:362-371`). The restructure wave then nested the product tree:
 `prod/` became `modules/` under an aggregator whose own children are nested families —
 `modules/builder/` (builder-cli) and `modules/runtime/`
 (runtime-common ← renamed from `embabel-smith-runtime`, plus the four served surfaces) — with the tools
@@ -269,9 +275,9 @@ tool-loop round-trips, which is why a tool-heavy step spends part of its own tim
 `make setup` runs `setup.sh`, which: installs `pre-commit` (pipx, else `pip3 install --user`, else it
 fails rather than half-installing), runs `pre-commit install`, installs the project skills from
 `skills-lock.json` via `npx skills update`, installs the OpenSpec CLI if it is missing (`setup.sh:46-48`),
-and finally curls five rule files — `typescript-best-practices`, `python-conventions`,
-`jinja-llm-prompts`, `skill-md-format` and `java-best-practices` — out of `iromu/awesome-qwen` into
-`.qwen/rules/` (loop at `setup.sh:56-62`, the curl at `:63-64`). That last step is a plain
+and finally curls six rule files — `typescript-best-practices`, `python-conventions`,
+`jinja-best-practices`, `jinja-llm-prompts`, `skill-md-format` and `java-best-practices` — out of
+`iromu/awesome-qwen` into `.qwen/rules/` (loop at `setup.sh:56-63`, the curl at `:64-65`). That last step is a plain
 `curl -fsSL` under `set -euo pipefail`: with no network it is the failure that ends an
 otherwise completed run. The OpenSpec CLI install outlived the planning trees: they were folded into
 `docs/` and purged a second time on 2026-11-25, and `make setup` still installs the CLI so a new change
@@ -305,7 +311,9 @@ reads comments without touching them — both only report. A file that passes
 `make lint` can still come back from `make build` with different whitespace.
 
 `checkstyle.xml` delegates to Spring's `SpringChecks` (from `spring-javaformat-checkstyle`, Checkstyle
-12.3.1) with `headerFile=checkstyle-header.txt` and a copyright pattern of `20\d\d`. So every main
+12.3.1) with `headerFile=${smith.root}/checkstyle-header.txt` — the `${smith.root}` prefix resolves to
+the repo root so the gate holds when the goal is invoked from a module directory — and a copyright
+pattern of `20\d\d`. So every main
 source file must open with exactly the two lines `checkstyle-header.txt` declares — the SPDX form of
 the license statement, credited to **Ivan Rodriguez** and identifying `Apache-2.0` — and carry
 `@author Ivan Rodriguez`; see the team memory on author headers. Commit `7805939` replaced the

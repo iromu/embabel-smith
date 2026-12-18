@@ -12,7 +12,7 @@ source_paths:
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/generate/FlowValidator.java"
   - "modules/studio/frontend/src/__tests__/compose.model.test.ts"
   - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/compose/ComposeControllerTest.java"
-updated_at: "2026-12-11"
+updated_at: "2026-12-18"
 ---
 
 # The Compose pane
@@ -38,7 +38,7 @@ mismatched drag and `onConnect` (`:55`) admits the accepted one, both exported a
 process workspace's canvas applies the same rule rather than restating it. The pane keeps the markup and
 the wiring of those callbacks, not the logic. The same split carries the canvas chrome and drop handling:
 `useCanvasMaximise` / `useCanvasSurface` live alongside the gate, and drag-and-drop loading is
-`composables/useDropLoad.ts:19`, used at `ComposePane.vue:611`. So the editor cannot express a chain GOAP
+`composables/useDropLoad.ts:19`, used at `ComposePane.vue:597`. So the editor cannot express a chain GOAP
 could not plan.
 
 The type rules live outside the `.vue` file, in `frontend/src/compose/model.ts`, so they are testable

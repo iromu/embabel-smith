@@ -29,56 +29,26 @@ class TuiSessionTest {
 		.of(new TuiGoalListing.RunnableGoal("firstGoal", true), new TuiGoalListing.RunnableGoal("secondGoal", false));
 
 	@Nested
-	class GoalList {
+	class Submit {
 
 		@Test
-		void theSessionOpensOnTheGoalList() {
-			var session = sessionOver(stubRunService(new AtomicReference<>(),
-					new AgentSpecRunService.RunResult(true, "the answer", null, null)));
+		void withoutAGoalNothingStarts() {
+			var session = sessionOver(
+					stubRunService(new AgentSpecRunService.RunResult(true, "the answer", null, null)));
 
-			assertThat(session.screen()).isEqualTo(TuiSession.Screen.GOALS);
-			assertThat(session.goals()).isEqualTo(GOALS);
+			assertThat(session.submit("the input")).isFalse();
+			assertThat(session.formError()).contains("Pick a goal");
+			assertThat(session.transcript()).isEmpty();
+			assertThat(session.isRunning()).isFalse();
 		}
-
-		@Test
-		void selectionMovesDownAndClampsAtBothEnds() {
-			var session = sessionOver(stubRunService(new AtomicReference<>(),
-					new AgentSpecRunService.RunResult(true, "the answer", null, null)));
-
-			session.goalDown();
-			assertThat(session.goalIndex()).isEqualTo(1);
-			session.goalDown();
-			assertThat(session.goalIndex()).isEqualTo(1);
-			session.goalUp();
-			session.goalUp();
-			assertThat(session.goalIndex()).isZero();
-		}
-
-		@Test
-		void theSelectedGoalOpensTheInputForm() {
-			var session = sessionOver(stubRunService(new AtomicReference<>(),
-					new AgentSpecRunService.RunResult(true, "the answer", null, null)));
-
-			session.goalDown();
-			session.openGoal();
-
-			assertThat(session.screen()).isEqualTo(TuiSession.Screen.INPUT);
-			assertThat(session.activeGoal()).isEqualTo(GOALS.get(1));
-		}
-
-	}
-
-	@Nested
-	class InputForm {
 
 		@Test
 		void aGoalThatNeedsInputIsNotRunWithoutIt() {
-			var session = sessionOver(stubRunService(new AtomicReference<>(),
-					new AgentSpecRunService.RunResult(true, "the answer", null, null)));
-			session.openGoal();
+			var session = sessionOver(
+					stubRunService(new AgentSpecRunService.RunResult(true, "the answer", null, null)));
+			session.acceptSlashGoal(GOALS.get(0));
 
-			assertThat(session.submitInput("   ")).isFalse();
-			assertThat(session.screen()).isEqualTo(TuiSession.Screen.INPUT);
+			assertThat(session.submit("   ")).isFalse();
 			assertThat(session.formError()).isNotNull();
 			assertThat(session.isRunning()).isFalse();
 		}
@@ -88,35 +58,29 @@ class TuiSessionTest {
 			var captured = new AtomicReference<RunCall>();
 			var session = sessionOver(
 					stubRunService(captured, new AgentSpecRunService.RunResult(true, "the answer", null, null)));
-			session.openGoal();
+			session.acceptSlashGoal(GOALS.get(0));
 
-			assertThat(session.submitInput("the input")).isTrue();
-			assertThat(session.screen()).isEqualTo(TuiSession.Screen.RUN);
+			assertThat(session.submit("the input")).isTrue();
+			assertThat(session.isRunning()).isTrue();
+			assertThat(session.transcript()).hasSize(2);
 			runToCompletion(session);
 
-			assertThat(session.viewed().result().output()).isEqualTo("the answer");
+			assertThat(session.transcript().getLast().result().output()).isEqualTo("the answer");
 			assertThat(captured.get())
 				.isEqualTo(new RunCall("folder:stub-source", "firstGoal", "the input", null, TrustTier.HIGH));
 		}
 
 		@Test
 		void aGoalThatTakesNoInputRunsAsIs() {
-			var session = sessionOver(stubRunService(new AtomicReference<>(),
-					new AgentSpecRunService.RunResult(true, "the answer", null, null)));
-			session.goalDown();
-			session.openGoal();
+			var session = sessionOver(
+					stubRunService(new AgentSpecRunService.RunResult(true, "the answer", null, null)));
+			session.acceptSlashGoal(GOALS.get(1));
 
-			assertThat(session.submitInput("")).isTrue();
-			assertThat(session.screen()).isEqualTo(TuiSession.Screen.RUN);
+			assertThat(session.submit("")).isTrue();
 		}
 
-	}
-
-	@Nested
-	class RunPresentation {
-
 		@Test
-		void aRunInFlightHoldsTheScreenAndShowsLivenessUntilItCompletes() throws Exception {
+		void aRunInFlightRefusesTheNextOne() throws Exception {
 			var gate = new CountDownLatch(1);
 			var service = new AgentSpecRunService(null) {
 				@Override
@@ -134,185 +98,178 @@ class TuiSessionTest {
 
 			try (var executor = new TuiRunExecutor(service)) {
 				var session = new TuiSession("folder:stub-source", TrustTier.HIGH, GOALS, executor);
-				session.openGoal();
-				session.submitInput("the input");
-
+				session.acceptSlashGoal(GOALS.get(0));
+				assertThat(session.submit("the input")).isTrue();
 				assertThat(session.isRunning()).isTrue();
-				assertThat(session.screen()).isEqualTo(TuiSession.Screen.RUN);
-				assertThat(session.viewed()).isNull();
 
-				session.backToGoals();
-				assertThat(session.screen()).isEqualTo(TuiSession.Screen.RUN);
+				assertThat(session.submit("another")).isFalse();
+				assertThat(session.formError()).contains("in flight");
 
-				// The engine reports no per-step progress, so polling mid-run shows
-				// nothing.
+				// The engine reports no per-step progress, so polling mid-run leaves the
+				// turn pending.
 				session.pollRun();
-				assertThat(session.viewed()).isNull();
+				assertThat(session.transcript().getLast().pending()).isTrue();
 
 				gate.countDown();
 				runToCompletion(session);
-				assertThat(session.viewed().result().output()).isEqualTo("the answer");
-				assertThat(session.history()).hasSize(1);
+				assertThat(session.transcript().getLast().result().output()).isEqualTo("the answer");
 			}
+		}
+
+	}
+
+	@Nested
+	class Transcript {
+
+		@Test
+		void aCompletedRunFillsThePendingTurnAndPinsToIt() {
+			var session = sessionOver(
+					stubRunService(new AgentSpecRunService.RunResult(true, "the answer", null, null)));
+			session.acceptSlashGoal(GOALS.get(0));
+			session.submit("the input");
+			runToCompletion(session);
+
+			assertThat(session.transcript()).hasSize(2);
+			assertThat(session.transcript().getLast().pending()).isFalse();
+			assertThat(session.transcript().getLast().result().output()).isEqualTo("the answer");
+			assertThat(session.transcriptScroll()).isEqualTo(session.transcriptBlockCount() - 1);
 		}
 
 		@Test
 		void aRunThatCompletesExceptionallyIsShownAsAFailure() {
 			var session = sessionOver(throwingRunService("the engine blew up"));
-			session.openGoal();
-			session.submitInput("the input");
+			session.acceptSlashGoal(GOALS.get(0));
+			session.submit("the input");
 			runToCompletion(session);
 
-			var result = session.viewed().result();
+			var result = session.transcript().getLast().result();
 			assertThat(result.success()).isFalse();
 			assertThat(result.error()).contains("the engine blew up");
 		}
 
-	}
-
-	@Nested
-	class History {
-
+		// The transcript is the session's history: turns accumulate, oldest first, and
+		// the
+		// process ends them.
 		@Test
-		void theSessionKeepsItsRunsAndMovesBackThroughThem() {
-			var session = sessionOver(stubRunService(new AtomicReference<>(),
-					new AgentSpecRunService.RunResult(true, "the answer", null, null)));
-
-			session.openGoal();
-			session.submitInput("the input");
+		void theTurnsAccumulateAcrossRuns() {
+			var session = sessionOver(
+					stubRunService(new AgentSpecRunService.RunResult(true, "the answer", null, null)));
+			session.acceptSlashGoal(GOALS.get(0));
+			session.submit("first");
 			runToCompletion(session);
-			session.backToGoals();
-			session.goalDown();
-			session.openGoal();
-			session.submitInput("");
+			session.submit("second");
 			runToCompletion(session);
-			session.backToGoals();
 
-			assertThat(session.history()).hasSize(2);
-
-			session.openHistory();
-			assertThat(session.screen()).isEqualTo(TuiSession.Screen.HISTORY);
-			assertThat(session.historyIndex()).isEqualTo(1);
-
-			session.historyUp();
-			assertThat(session.historyIndex()).isZero();
-
-			session.viewHistorySelection();
-			assertThat(session.screen()).isEqualTo(TuiSession.Screen.RUN);
-			assertThat(session.viewed()).isEqualTo(session.history().get(0));
-
-			session.backToGoals();
-			assertThat(session.screen()).isEqualTo(TuiSession.Screen.GOALS);
-		}
-
-		@Test
-		void thereIsNoHistoryToOpenBeforeARun() {
-			var session = sessionOver(stubRunService(new AtomicReference<>(),
-					new AgentSpecRunService.RunResult(true, "the answer", null, null)));
-
-			session.openHistory();
-
-			assertThat(session.screen()).isEqualTo(TuiSession.Screen.GOALS);
+			assertThat(session.transcript()).hasSize(4);
 		}
 
 	}
 
 	@Nested
-	class CollapsibleResponse {
+	class Scroll {
 
+		// The pin shows the newest turn's blocks from the top, so the test walks to the
+		// bottom first and steps back over the blocks — the scroll contract, not the
+		// pin's offset.
 		@Test
-		void togglingExpandsAndCollapsesTheSelectedField() throws IOException {
-			var session = sessionOver(stubRunService(new AtomicReference<>(), responseResult()));
-			session.openGoal();
-			session.submitInput("the input");
-			runToCompletion(session);
-			var collapsibles = ResponseRenderer.collapsibleFields(session.viewed().result());
-			assertThat(collapsibles).isEqualTo(List.of("sql"));
-			assertThat(session.expandedFields()).isEmpty();
-
-			session.toggleCollapsible(collapsibles);
-			assertThat(session.expandedFields()).containsExactly("sql");
-
-			session.toggleCollapsible(collapsibles);
-			assertThat(session.expandedFields()).isEmpty();
-		}
-
-		@Test
-		void theSelectionMovesWithinTheDeclaredFieldsAndClampsAtBothEnds() throws IOException {
-			var session = sessionOver(stubRunService(new AtomicReference<>(), twoCollapsibleResult()));
-			session.openGoal();
-			session.submitInput("the input");
-			runToCompletion(session);
-			var collapsibles = ResponseRenderer.collapsibleFields(session.viewed().result());
-			assertThat(collapsibles).isEqualTo(List.of("sql", "reasoning"));
-
-			session.moveCollapsible(1, collapsibles);
-			assertThat(session.collapsibleSelection()).isEqualTo(1);
-			session.moveCollapsible(1, collapsibles);
-			assertThat(session.collapsibleSelection()).isEqualTo(1);
-			session.moveCollapsible(-1, collapsibles);
-			assertThat(session.collapsibleSelection()).isZero();
-			session.moveCollapsible(-1, collapsibles);
-			assertThat(session.collapsibleSelection()).isZero();
-		}
-
-		@Test
-		void aNewRunStartsEveryCollapsibleFieldClosed() throws IOException {
-			var session = sessionOver(stubRunService(new AtomicReference<>(), responseResult()));
-			session.openGoal();
-			session.submitInput("the input");
-			runToCompletion(session);
-			session.toggleCollapsible(ResponseRenderer.collapsibleFields(session.viewed().result()));
-			assertThat(session.expandedFields()).isNotEmpty();
-
-			session.backToGoals();
-			session.openGoal();
-			session.submitInput("the input");
+		void scrollingMovesOverTheBlocksAndClampsAtBothEnds() throws IOException {
+			var session = sessionOver(stubRunService(responseResult()));
+			session.acceptSlashGoal(GOALS.get(0));
+			session.submit("the input");
 			runToCompletion(session);
 
-			assertThat(session.expandedFields()).isEmpty();
-			assertThat(session.collapsibleSelection()).isZero();
+			session.scrollTranscript(100);
+			assertThat(session.transcriptScroll()).isEqualTo(session.transcriptBlockCount() - 1);
+			session.scrollTranscript(-1);
+			assertThat(session.transcriptScroll()).isEqualTo(session.transcriptBlockCount() - 2);
+			session.scrollTranscript(-100);
+			assertThat(session.transcriptScroll()).isZero();
 		}
 
 	}
 
 	@Nested
-	class ResponseScroll {
+	class SlashMenu {
 
 		@Test
-		void scrollingMovesOverTheDeclaredFieldsAndClampsAtBothEnds() throws IOException {
-			var session = sessionOver(stubRunService(new AtomicReference<>(), twoCollapsibleResult()));
-			session.openGoal();
-			session.submitInput("the input");
-			runToCompletion(session);
-			var fields = ResponseRenderer.responseFields(session.viewed().result());
-			assertThat(fields).containsExactly("sql", "reasoning");
+		void theMenuMatchesGoalNamesUnderTheFragment() {
+			var session = sessionOver(
+					stubRunService(new AgentSpecRunService.RunResult(true, "the answer", null, null)));
 
-			session.scrollResponse(1, fields.size());
-			assertThat(session.responseScroll()).isEqualTo(1);
-			session.scrollResponse(1, fields.size());
-			assertThat(session.responseScroll()).isEqualTo(1);
-			session.scrollResponse(-1, fields.size());
-			assertThat(session.responseScroll()).isZero();
-			session.scrollResponse(-1, fields.size());
-			assertThat(session.responseScroll()).isZero();
+			assertThat(session.slashMatches("")).hasSize(2);
+			assertThat(session.slashMatches("first")).containsExactly(GOALS.get(0));
+			assertThat(session.slashMatches("FIRST")).containsExactly(GOALS.get(0));
+			assertThat(session.slashMatches("zzz")).isEmpty();
 		}
 
 		@Test
-		void aNewRunScrollsBackToTheTop() throws IOException {
-			var session = sessionOver(stubRunService(new AtomicReference<>(), twoCollapsibleResult()));
-			session.openGoal();
-			session.submitInput("the input");
-			runToCompletion(session);
-			session.scrollResponse(1, 2);
-			assertThat(session.responseScroll()).isEqualTo(1);
+		void theSelectionMovesAndClampsAtBothEnds() {
+			var session = sessionOver(
+					stubRunService(new AgentSpecRunService.RunResult(true, "the answer", null, null)));
 
-			session.backToGoals();
-			session.openGoal();
-			session.submitInput("the input");
+			session.moveSlash(1, 2);
+			assertThat(session.slashSelection()).isEqualTo(1);
+			session.moveSlash(1, 2);
+			assertThat(session.slashSelection()).isEqualTo(1);
+			session.moveSlash(-1, 2);
+			assertThat(session.slashSelection()).isZero();
+			session.moveSlash(-1, 2);
+			assertThat(session.slashSelection()).isZero();
+		}
+
+		@Test
+		void acceptingASlashGoalSetsItAndClearsTheRefusal() {
+			var session = sessionOver(
+					stubRunService(new AgentSpecRunService.RunResult(true, "the answer", null, null)));
+			session.submit("the input");
+			assertThat(session.formError()).isNotNull();
+
+			session.acceptSlashGoal(GOALS.get(1));
+			assertThat(session.activeGoal()).isEqualTo(GOALS.get(1));
+			assertThat(session.formError()).isNull();
+		}
+
+	}
+
+	@Nested
+	class CollapsibleFields {
+
+		@Test
+		void theFocusCyclesTheFieldsAndTogglesTheFocusedOne() throws IOException {
+			var session = sessionOver(stubRunService(twoCollapsibleResult()));
+			session.acceptSlashGoal(GOALS.get(0));
+			session.submit("the input");
 			runToCompletion(session);
 
-			assertThat(session.responseScroll()).isZero();
+			assertThat(session.collapsibleFields()).hasSize(2);
+			assertThat(session.focusedCollapsible()).isEqualTo("sql");
+			session.moveFieldFocus(1);
+			assertThat(session.focusedCollapsible()).isEqualTo("reasoning");
+			session.moveFieldFocus(1);
+			assertThat(session.focusedCollapsible()).isEqualTo("reasoning");
+			session.moveFieldFocus(-1);
+			assertThat(session.focusedCollapsible()).isEqualTo("sql");
+
+			session.toggleFocusedField();
+			assertThat(session.transcript().getLast().expanded()).containsExactly("sql");
+			session.toggleFocusedField();
+			assertThat(session.transcript().getLast().expanded()).isEmpty();
+		}
+
+		@Test
+		void aNewRunStartsEveryFieldClosed() throws IOException {
+			var session = sessionOver(stubRunService(twoCollapsibleResult()));
+			session.acceptSlashGoal(GOALS.get(0));
+			session.submit("the input");
+			runToCompletion(session);
+			session.toggleFocusedField();
+			assertThat(session.transcript().getLast().expanded()).isNotEmpty();
+
+			session.submit("again");
+			runToCompletion(session);
+
+			assertThat(session.transcript().getLast().expanded()).isEmpty();
+			assertThat(session.fieldFocus()).isZero();
 		}
 
 	}
@@ -340,6 +297,10 @@ class TuiSessionTest {
 
 	// The null platform is never touched: the stub overrides the one method the executor
 	// calls.
+	private static AgentSpecRunService stubRunService(AgentSpecRunService.RunResult result) {
+		return stubRunService(new AtomicReference<>(), result);
+	}
+
 	private static AgentSpecRunService stubRunService(AtomicReference<RunCall> captured,
 			AgentSpecRunService.RunResult result) {
 		return new AgentSpecRunService(null) {

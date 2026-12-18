@@ -17,7 +17,7 @@
       <!-- 1. Blueprint input -->
       <SectionCard
         v-show="panel === 'blueprint'"
-        class="studio-panel"
+        class="studio-panel pane-float"
         title="Blueprint"
         icon="description"
         data-test="pw-panel-blueprint"
@@ -29,6 +29,7 @@
             round
             size="sm"
             icon="close"
+            color="negative"
             aria-label="Close the blueprint panel"
             @click="panel = null"
             data-test="pw-panel-blueprint-close"
@@ -76,22 +77,12 @@
             />
             <div v-else-if="sourceKind === 'upload'" data-test="pw-upload-zone">
               <div class="row q-gutter-sm items-center">
-                <q-btn
-                  label="Pick files"
-                  icon="attach_file"
-                  outline
-                  :loading="uploading"
-                  @click="filesRef?.click()"
-                  data-test="pw-upload-files"
-                />
-                <q-btn
-                  label="Pick folder"
-                  icon="folder_open"
-                  outline
-                  :loading="uploading"
-                  @click="folderRef?.click()"
-                  data-test="pw-upload-folder"
-                />
+                <button class="cbtn cbtn--accent" :disabled="uploading" @click="filesRef?.click()" data-test="pw-upload-files">
+                  <i class="material-icons">attach_file</i> Pick files
+                </button>
+                <button class="cbtn cbtn--accent" :disabled="uploading" @click="folderRef?.click()" data-test="pw-upload-folder">
+                  <i class="material-icons">folder_open</i> Pick folder
+                </button>
               </div>
               <!-- The browser owns the pickers: `webkitdirectory` is what makes a folder pick arrive
                    with its files' paths, so a nested document keeps its place in the upload. -->
@@ -134,28 +125,21 @@
           <div class="col-auto">
             <div class="row q-gutter-sm items-center">
               <q-checkbox v-model="autoGenerate" label="Auto" dense data-test="pw-auto" />
-              <q-btn
-                label="Load docs"
-                icon="folder_open"
-                outline
-                :disable="!sourceReady"
-                :loading="loading"
-                @click="doLoad"
-                data-test="pw-load"
-              />
-              <q-btn
-                label="Extract process"
-                icon="summarize"
-                outline
-                :disable="!sourceReady"
-                :loading="extracting"
+              <button class="cbtn cbtn--accent" :disabled="!sourceReady || loading" @click="doLoad" data-test="pw-load">
+                <i class="material-icons">folder_open</i> Load docs
+              </button>
+              <button
+                class="cbtn cbtn--accent"
+                :disabled="!sourceReady || extracting"
                 @click="doExtract"
                 data-test="pw-extract"
-              />
+              >
+                <i class="material-icons">summarize</i> Extract process
+              </button>
               <q-btn
                 label="Generate flow"
                 icon="auto_awesome"
-                color="primary"
+                color="positive"
                 :loading="generating"
                 @click="doGenerate"
                 data-test="pw-generate"
@@ -235,22 +219,12 @@
           <SectionCard class="studio-surface" title="Flow graph" icon="account_tree">
             <template #actions>
               <div class="row items-center q-gutter-sm">
-                <q-btn
-                  v-if="nodes.length"
-                  label="Fit view"
-                  outline
-                  icon="fit_screen"
-                  @click="doFitView"
-                  data-test="pw-fit"
-                />
-                <q-btn
-                  v-if="nodes.length"
-                  label="Rearrange view"
-                  outline
-                  icon="grid_view"
-                  @click="doRearrange"
-                  data-test="pw-rearrange"
-                />
+                <button v-if="nodes.length" class="cbtn" @click="doFitView" data-test="pw-fit">
+                  <i class="material-icons">fit_screen</i> Fit view
+                </button>
+                <button v-if="nodes.length" class="cbtn" @click="doRearrange" data-test="pw-rearrange">
+                  <i class="material-icons">grid_view</i> Rearrange view
+                </button>
               </div>
             </template>
             <div class="pw-canvas-host" ref="canvasHost" tabindex="-1" data-test="pw-canvas">
@@ -433,6 +407,7 @@
                       round
                       size="sm"
                       icon="close"
+                      color="negative"
                       aria-label="Close the inspector"
                       @click="clearFocus"
                       data-test="pw-inspector-close"
@@ -479,18 +454,16 @@
                           <div class="pw-insp-eyebrow">Consumes</div>
                           <div class="q-mt-xs">
                             <div v-for="w in inputWiring" :key="'c-' + w.type">
-                              <q-chip
-                                dense
-                                :outline="!w.produced"
-                                :color="w.produced ? undefined : 'negative'"
-                                :removable="isStep"
-                                :aria-label="`Remove the ${w.type} input`"
-                                class="pw-insp-chip"
-                                @remove="removeInputType(w.type)"
-                                @click.stop
-                              >
+                              <span class="chipset__c">
                                 {{ w.type }}
-                              </q-chip>
+                                <button
+                                  v-if="isStep"
+                                  :aria-label="`Remove the ${w.type} input`"
+                                  @click="removeInputType(w.type)"
+                                >
+                                  <i class="material-icons">close</i>
+                                </button>
+                              </span>
                               <div v-for="src in w.producers" :key="src" class="pw-insp-ref text-grey-6">
                                 ← {{ src }}
                               </div>
@@ -521,7 +494,7 @@
                         <div class="col-6">
                           <div class="pw-insp-eyebrow">Produces</div>
                           <div class="q-mt-xs">
-                            <q-chip dense color="primary" class="pw-insp-chip">{{ outputType }}</q-chip>
+                            <span class="chipset__c">{{ outputType }}</span>
                             <div v-for="dst in consumers" :key="'x-' + dst" class="pw-insp-ref text-grey-6">
                               → {{ dst }}
                             </div>
@@ -547,19 +520,13 @@
                           data-test="pw-step-prompt"
                         />
                         <div class="pw-insp-eyebrow q-mt-sm">Tool groups</div>
-                        <div class="row items-center q-gutter-x-xs q-gutter-y-xs q-mt-xs">
-                          <q-chip
-                            v-for="(g, i) in stepData!.toolGroups"
-                            :key="g + i"
-                            dense
-                            removable
-                            :aria-label="`Remove the ${g} tool group`"
-                            class="pw-insp-chip"
-                            @remove="removeToolGroup(i)"
-                            @click.stop
-                          >
+                        <div class="chipset q-mt-xs">
+                          <span v-for="(g, i) in stepData!.toolGroups" :key="g + i" class="chipset__c">
                             {{ g }}
-                          </q-chip>
+                            <button :aria-label="`Remove the ${g} tool group`" @click="removeToolGroup(i)">
+                              <i class="material-icons">close</i>
+                            </button>
+                          </span>
                           <span v-if="stepData!.toolGroups.length === 0" class="pw-insp-none">none</span>
                           <q-input
                             v-model="newToolGroup"
@@ -594,6 +561,7 @@
                             icon="play_arrow"
                             dense
                             flat
+                            color="positive"
                             :loading="simulating"
                             @click="doSimulate"
                             data-test="pw-inspector-simulate"
@@ -603,10 +571,7 @@
                             :color="selectedSimStatus === 'completed' ? 'positive' : 'negative'"
                             :label="selectedSimStatus"
                           />
-                          <span
-                            v-if="selectedSimDuration !== null"
-                            class="text-caption text-grey-5"
-                            style="font-variant-numeric: tabular-nums"
+                          <span v-if="selectedSimDuration !== null" class="text-caption text-grey-5 tabular"
                             >{{ selectedSimDuration }}ms</span
                           >
                           <span v-if="!selectedSimStatus" class="pw-insp-none">not run yet</span>
@@ -788,7 +753,7 @@
       <!-- 4. Simulate + Publish — a panel opened over the surface -->
       <SectionCard
         v-show="panel === 'publish'"
-        class="studio-panel studio-panel--wide"
+        class="studio-panel pane-float studio-panel--wide"
         title="Simulate &amp; publish"
         icon="play_arrow"
         data-test="pw-panel-publish"
@@ -800,6 +765,7 @@
             round
             size="sm"
             icon="close"
+            color="negative"
             aria-label="Close the publish panel"
             @click="panel = null"
             data-test="pw-panel-publish-close"
@@ -819,7 +785,7 @@
             <q-btn
               label="Simulate run"
               icon="play_arrow"
-              outline
+              color="positive"
               :disable="nodes.length === 0"
               :loading="simulating"
               @click="doSimulate"
@@ -842,7 +808,7 @@
             >
               <q-icon :name="s.status === 'completed' ? 'check_circle' : 'cancel'" size="16px" class="q-mr-sm" />
               <span class="text-caption" style="width: 220px">{{ s.name }}</span>
-              <span class="text-caption text-grey-5 q-mr-sm">{{ s.durationMs }}ms</span>
+              <span class="text-caption text-grey-5 tabular q-mr-sm">{{ s.durationMs }}ms</span>
               <span class="text-caption ellipsis" style="flex: 1">{{ s.outputExcerpt }}</span>
             </div>
           </div>
@@ -868,20 +834,15 @@
             <q-checkbox v-model="overwrite" label="Overwrite" dense />
           </div>
           <div class="col-auto">
-            <q-btn
-              label="Save"
-              icon="save"
-              outline
-              :disable="nodes.length === 0"
-              @click="doSave"
-              data-test="pw-save"
-            />
+            <button class="cbtn cbtn--go" :disabled="nodes.length === 0" @click="doSave" data-test="pw-save">
+              <i class="material-icons">save</i> Save
+            </button>
           </div>
           <div class="col-auto">
             <q-btn
               label="Publish pack"
               icon="upload"
-              color="primary"
+              color="positive"
               :disable="nodes.length === 0"
               @click="doPublish"
               data-test="pw-publish"
@@ -918,24 +879,12 @@
                 <div class="text-caption">{{ p.name }} <span class="text-grey-6">· {{ p.steps }} steps</span></div>
                 <div class="text-caption text-grey-6 ellipsis">{{ p.goal }}</div>
               </div>
-              <q-btn
-                label="Load"
-                dense
-                size="sm"
-                outline
-                icon="input"
-                @click="doLoadStored(p.name)"
-                data-test="pw-load-stored"
-              />
-              <q-btn
-                label="Download"
-                dense
-                size="sm"
-                outline
-                icon="download"
-                @click="doDownload(p.name)"
-                data-test="pw-download-stored"
-              />
+              <button class="cbtn cbtn--accent" @click="doLoadStored(p.name)" data-test="pw-load-stored">
+                <i class="material-icons">input</i> Load
+              </button>
+              <button class="cbtn cbtn--accent" @click="doDownload(p.name)" data-test="pw-download-stored">
+                <i class="material-icons">download</i> Download
+              </button>
             </div>
           </div>
           <div class="col">
@@ -991,14 +940,9 @@
             />
           </div>
           <div class="col-auto">
-            <q-btn
-              label="Import"
-              icon="input"
-              outline
-              :loading="importing"
-              @click="doImport"
-              data-test="pw-import"
-            />
+            <button class="cbtn cbtn--go" :disabled="importing" @click="doImport" data-test="pw-import">
+              <i class="material-icons">input</i> Import
+            </button>
           </div>
         </div>
         <div v-if="importError" class="text-negative text-caption q-mt-sm" data-test="pw-import-error">
@@ -1019,7 +963,7 @@
             dense
             no-caps
             :outline="panel !== t.key"
-            :color="panel === t.key ? 'primary' : undefined"
+            :data-on="panel === t.key ? '1' : '0'"
             :icon="t.icon"
             :label="t.label"
             :data-test="`pw-tab-${t.key}`"
@@ -1771,9 +1715,9 @@ onMounted(async () => {
 /* The progress strip sits on its own subtle surface between the blueprint and the canvas. */
 .pw-progress {
   padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--surface-2, #172033);
-  border: 1px solid var(--border, #2b3a4f);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--p-line-2);
 }
 
 /* Pushes the model timer to the right edge of the progress strip. */
@@ -1783,7 +1727,7 @@ onMounted(async () => {
 
 /* Library rows get a touch of hover affordance. */
 .pw-lib-row:hover {
-  background: rgba(148, 163, 184, 0.06);
+  background: var(--p-surface-2);
   border-radius: 6px;
 }
 
@@ -1803,11 +1747,11 @@ onMounted(async () => {
   flex-direction: column;
   overflow: hidden;
   z-index: 7;
-  background: var(--surface-2, #172033);
-  border: 1px solid var(--border, #2b3a4f);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: 10px;
-  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.45);
-  animation: pw-inslide 170ms var(--ease, ease);
+  box-shadow: var(--e-2);
+  animation: pw-inslide 170ms var(--ease);
 }
 
 @keyframes pw-inslide {
@@ -1833,7 +1777,7 @@ onMounted(async () => {
 .pw-inspector__head {
   gap: 8px;
   padding: 6px 6px 6px 10px;
-  border-bottom: 1px solid var(--border, #2b3a4f);
+  border-bottom: 1px solid var(--border);
 }
 
 .pw-inspector__kind {
@@ -1841,9 +1785,9 @@ onMounted(async () => {
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted);
   padding: 2px 5px;
-  border: 1px solid var(--border, #2b3a4f);
+  border: 1px solid var(--border);
   border-radius: 4px;
   flex: none;
 }
@@ -1851,7 +1795,7 @@ onMounted(async () => {
 .pw-inspector__title {
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-strong, #e2e8f0);
+  color: var(--text-strong);
   min-width: 0;
 }
 
@@ -1875,7 +1819,7 @@ onMounted(async () => {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted);
 }
 
 .pw-insp-ref {
@@ -1887,12 +1831,7 @@ onMounted(async () => {
 
 .pw-insp-none {
   font-size: 10px;
-  color: var(--text-muted, #94a3b8);
-}
-
-.pw-insp-chip {
-  margin: 0 4px 2px 0;
-  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
 }
 
 /* What to do next, parked above the zoom cluster in the canvas's bottom-left corner — where the
@@ -1903,62 +1842,32 @@ onMounted(async () => {
   bottom: 96px;
   z-index: 4;
   font-size: 11px;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted);
 }
 
-/* The drop confirmation takes the hint's corner for as long as it shows. */
+/* The drop confirmation takes the hint's corner for as long as it shows. Same anatomy as the
+   compose pane's drop pill, neutral by ruling: one event class, one treatment. */
 .pw-drop-note {
   position: absolute;
   left: 12px;
   bottom: 96px;
   z-index: 5;
   padding: 3px 9px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
+  border: 1px solid var(--p-line-2);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface-2, #101826) 82%, transparent);
+  background: color-mix(in srgb, var(--surface-2) 82%, transparent);
   backdrop-filter: blur(6px);
-  font-family: var(--font-mono, ui-monospace);
+  font-family: var(--font-mono);
   font-size: 10.5px;
-  color: var(--text-secondary, #cbd5e1);
+  color: var(--p-ink-2);
   opacity: 0.9;
 }
 
-/* The rail's panel body. shell.css owns the chrome (.grp, .entry, .hist); these are the rows this pane
-   states inside that chrome — a key/value line, an empty-state note, and the links out to the panes
-   that own settings. */
+/* The rail's panel body. shell.css owns the chrome (.grp, .entry, .hist) and tokens.css the .kv and
+   .note rows, so nothing here restates them; the settings links out are this pane's own. */
 .pw-rail-body {
   font-size: 12px;
-  color: var(--text-secondary, #cbd5e1);
-}
-
-.kv {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 11.5px;
-  padding: 2px 0;
-}
-.kv > span {
-  color: var(--text-muted, #94a3b8);
-}
-.kv > b {
-  font-family: var(--font-mono, ui-monospace);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-strong, #e2e8f0);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-
-.note {
-  font-size: 11.5px;
-  color: var(--text-muted, #94a3b8);
-  line-height: 1.5;
-  border-left: 2px solid var(--border, #2b3a4f);
-  padding-left: 9px;
-  margin: 4px 0;
+  color: var(--text-secondary);
 }
 
 .grp--nested {
@@ -1978,14 +1887,14 @@ onMounted(async () => {
   padding: 7px 8px;
   margin-top: 6px;
   border-radius: 9px;
-  border: 1px solid var(--border, #2b3a4f);
+  border: 1px solid var(--border);
   color: inherit;
   text-decoration: none;
-  transition: all 120ms var(--ease, ease);
+  transition: all 120ms var(--ease);
 }
 .pw-rail-link:hover {
-  background: rgba(148, 163, 184, 0.08);
-  border-color: rgba(148, 163, 184, 0.4);
+  background: var(--p-surface-2);
+  border-color: var(--p-line);
 }
 .pw-rail-link .entry__go {
   opacity: 1;
@@ -1996,13 +1905,13 @@ onMounted(async () => {
   color: var(--q-primary);
 }
 .entry__sw--skill {
-  background: color-mix(in srgb, var(--p-go, #4ade80) 18%, transparent);
-  color: var(--p-go, #4ade80);
+  background: color-mix(in srgb, var(--p-go) 18%, transparent);
+  color: var(--p-go);
 }
 .entry__sw--doc,
 .entry__sw--link {
-  background: rgba(148, 163, 184, 0.14);
-  color: var(--text-secondary, #cbd5e1);
+  background: color-mix(in srgb, var(--p-ink-3) 18%, transparent);
+  color: var(--text-secondary);
 }
 
 /* A panel opens below the canvas's corner tools rather than over them. The card head and the body's
@@ -2021,10 +1930,10 @@ onMounted(async () => {
 
 .pw-canvas {
   height: 100%;
-  border: 1px solid var(--border, #2b3a4f);
-  border-radius: 8px;
+  border: 1px solid var(--p-line-2);
+  border-radius: var(--r-md);
   overflow: hidden;
-  background-color: var(--app-bg, #0f172a);
+  background-color: var(--app-bg);
 }
 
 /* The ground wash (global.css `.studio-grid`) sits under the flow rather than as a background on it,
@@ -2052,9 +1961,9 @@ onMounted(async () => {
   border-color: var(--step-color, var(--border));
 }
 .compose-node.node.compose-node--goal {
-  border-color: var(--q-primary);
-  background: color-mix(in srgb, var(--q-primary) 18%, var(--surface));
-  box-shadow: 0 0 0 1px var(--q-primary);
+  border-color: var(--k-goal);
+  background: color-mix(in srgb, var(--k-goal) 18%, var(--surface));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--k-goal) 45%, transparent), var(--shadow-card);
 }
 .compose-node.node.compose-node--sim {
   border-color: var(--sim-highlight);

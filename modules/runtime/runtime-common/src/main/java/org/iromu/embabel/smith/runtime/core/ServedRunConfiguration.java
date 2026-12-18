@@ -7,6 +7,7 @@ package org.iromu.embabel.smith.runtime.core;
 
 import java.nio.file.Path;
 
+import com.embabel.agent.api.common.ranking.Ranker;
 import com.embabel.agent.api.tool.config.ToolLoopConfiguration;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.Budget;
@@ -40,7 +41,7 @@ public class ServedRunConfiguration {
 	@Bean
 	public AgentSpecRunService agentSpecRunService(AgentPlatform platform, TraceStore traceStore,
 			ObjectProvider<SkillScriptExecutionEngine> scriptEngines, ObjectProvider<ToolLoopConfiguration> toolLoops,
-			Environment environment) {
+			ObjectProvider<Ranker> rankers, Environment environment) {
 		// The engine is taken from the context rather than read from the switch again:
 		// the bean is the one thing that decided whether this host may run scripts at
 		// all, and a container choice the host cannot honour already failed the
@@ -54,7 +55,7 @@ public class ServedRunConfiguration {
 		// instantiated is what turns a mistyped guardrail class from a silent no-op into
 		// a line that says the rail is absent.
 		return new AgentSpecRunService(platform, traceStore, scripts, budget,
-				RunPosture.configured(environment, toolLoops.getIfAvailable()));
+				RunPosture.configured(environment, toolLoops.getIfAvailable()), rankers.getIfAvailable());
 	}
 
 }

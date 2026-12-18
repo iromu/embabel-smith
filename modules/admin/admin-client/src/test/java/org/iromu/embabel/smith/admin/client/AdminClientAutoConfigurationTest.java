@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
+import org.springframework.mock.env.MockEnvironment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,6 +49,37 @@ class AdminClientAutoConfigurationTest {
 				pusher.start();
 				pusher.close();
 			});
+		}
+
+		@Test
+		void anUnsetRuntimeIdDefaultsToTheAppNameAndPort() {
+			runner
+				.withPropertyValues("embabel-smith.admin-client.enabled=true", "spring.application.name=runtime-a2a",
+						"server.port=18090")
+				.run(context -> assertThat(context.getBean(AdminClientProperties.class).getRuntimeId())
+					.isEqualTo("runtime-a2a:18090"));
+		}
+
+		@Test
+		void anExplicitRuntimeIdWinsOverTheDefault() {
+			runner
+				.withPropertyValues("embabel-smith.admin-client.enabled=true", "spring.application.name=runtime-a2a",
+						"server.port=18090", "embabel-smith.admin-client.runtime-id=my-own")
+				.run(context -> assertThat(context.getBean(AdminClientProperties.class).getRuntimeId())
+					.isEqualTo("my-own"));
+		}
+
+		@Test
+		void aHostWithNoAppNameStaysIdLess() {
+			runner.withPropertyValues("embabel-smith.admin-client.enabled=true")
+				.run(context -> assertThat(context.getBean(AdminClientProperties.class).getRuntimeId()).isEmpty());
+		}
+
+		@Test
+		void theDefaultSelfUrlIsTheAppsOwnAddressOnItsPort() {
+			var environment = new MockEnvironment().withProperty("server.port", "18090");
+
+			assertThat(AdminClientAutoConfiguration.defaultSelfUrl(environment)).isEqualTo("http://localhost:18090");
 		}
 
 	}

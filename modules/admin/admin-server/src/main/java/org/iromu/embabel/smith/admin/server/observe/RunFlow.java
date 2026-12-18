@@ -108,6 +108,18 @@ public class RunFlow {
 		finish(status);
 	}
 
+	// A finished run's path is recorded by the runtime's trace store: seeding it keeps
+	// the canvas carrying the run's steps instead of an empty stage. The states are the
+	// trace's own — completed or failed — which are the canvas's states.
+	public synchronized void seedSteps(Map<String, String> states) {
+		this.planSteps = List.copyOf(states.keySet());
+		this.stepStates.putAll(states);
+	}
+
+	public synchronized boolean hasSteps() {
+		return !this.stepStates.isEmpty();
+	}
+
 	public synchronized RunFlowView snapshot(boolean live) {
 		int completed = 0;
 		List<RunFlowView.StepView> steps = new ArrayList<>();

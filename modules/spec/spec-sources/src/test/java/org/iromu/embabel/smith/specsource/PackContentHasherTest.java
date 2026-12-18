@@ -92,6 +92,70 @@ class PackContentHasherTest {
 	}
 
 	@Test
+	void hashChangesWhenTheToolGroupsFileIsAddedEditedAndRemoved() throws IOException {
+		Path pack = writer.write(SampleAgentSpecs.singleStep(), temp.resolve("pack"));
+		String before = PackContentHasher.hash(pack);
+
+		Files.writeString(pack.resolve("tool-groups.yml"), """
+				includes:
+				  search-tools:
+				    tools:
+				      - search_web
+				""");
+		String declared = PackContentHasher.hash(pack);
+		assertThat(declared).as("a pack that grows a tool-groups.yml is not the pack it was").isNotEqualTo(before);
+
+		Files.writeString(pack.resolve("tool-groups.yml"), """
+				includes:
+				  search-tools:
+				    tools:
+				      - fetch_page
+				""");
+		assertThat(PackContentHasher.hash(pack)).as("an edit inside the file moves it too").isNotEqualTo(declared);
+
+		Files.delete(pack.resolve("tool-groups.yml"));
+		assertThat(PackContentHasher.hash(pack)).as("losing the declaration returns the pack to what it was")
+			.isEqualTo(before);
+	}
+
+	@Test
+	void hashChangesWhenTheMcpFileIsAddedEditedAndRemoved() throws IOException {
+		Path pack = writer.write(SampleAgentSpecs.singleStep(), temp.resolve("pack"));
+		String before = PackContentHasher.hash(pack);
+
+		Files.writeString(pack.resolve("mcp.json"), """
+				{
+				  "mcpServers": {
+				    "search-web": {
+				      "type": "stdio",
+				      "command": "npx",
+				      "args": ["-y", "@modelcontextprotocol/server-search"]
+				    }
+				  }
+				}
+				""");
+		String declared = PackContentHasher.hash(pack);
+		assertThat(declared).as("a pack that grows an mcp.json is not the pack it was").isNotEqualTo(before);
+
+		Files.writeString(pack.resolve("mcp.json"), """
+				{
+				  "mcpServers": {
+				    "search-web": {
+				      "type": "stdio",
+				      "command": "npx",
+				      "args": ["-y", "@modelcontextprotocol/server-fetch"]
+				    }
+				  }
+				}
+				""");
+		assertThat(PackContentHasher.hash(pack)).as("an edit inside the file moves it too").isNotEqualTo(declared);
+
+		Files.delete(pack.resolve("mcp.json"));
+		assertThat(PackContentHasher.hash(pack)).as("losing the declaration returns the pack to what it was")
+			.isEqualTo(before);
+	}
+
+	@Test
 	void hashIgnoresNonFormatFiles() throws IOException {
 		Path pack = writer.write(SampleAgentSpecs.singleStep(), temp.resolve("pack"));
 		String before = PackContentHasher.hash(pack);

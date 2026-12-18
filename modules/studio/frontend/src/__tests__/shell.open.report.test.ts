@@ -3,7 +3,7 @@
 
 /**
  * The shell's voice for what opening a pack found. The boot opens nothing — the studio starts on
- * the start screen — so the open these tests drive is the one the splash's pack row asks for: its
+ * the welcome screen — so the open these tests drive is the one the welcome screen's pack row asks for: its
  * validation findings surface as a warning, a clean open says so and steps aside for the canvas,
  * and a failed open says so and keeps the user on the screen that asked.
  */
@@ -80,7 +80,7 @@ const STORED = [{ name: 'pipeline', goal: 'Ship it', steps: 2 }]
 
 const mounted: Array<ReturnType<typeof mount>> = []
 
-/** The shell as the app runs it: booted on the start screen with the store holding one pack. */
+/** The shell as the app runs it: booted on the welcome screen with the store holding one pack. */
 async function mountShell() {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -99,10 +99,12 @@ function said(): string {
   return [...document.querySelectorAll('.q-notification')].map((n) => n.textContent ?? '').join(' ')
 }
 
-/** The splash's row for the stored pack, as the store named it. */
-function packRow(wrapper: ReturnType<typeof mount>) {
-  const row = wrapper.find('[data-test="start-pack"][data-pack="pipeline"]')
-  if (!row.exists()) throw new Error('the start screen does not list the stored pack')
+/** The stored pack's row, reached through the welcome screen's door: the wall of packs lives behind it. */
+async function packRow(wrapper: ReturnType<typeof mount>): Promise<HTMLButtonElement> {
+  await wrapper.find('[data-test="welcome-open"]').trigger('click')
+  await flushPromises()
+  const row = document.querySelector<HTMLButtonElement>('[data-test="welcome-pack"][data-pack="pipeline"]')
+  if (!row) throw new Error('the stored-pack dialog does not list the stored pack')
   return row
 }
 
@@ -122,8 +124,8 @@ beforeEach(() => {
   state.pack = 'coding-agent'
   state.dirty = false
   // The workspace state is module-level and outlives one mount, and one test's open leaves the
-  // screen — every test starts from the start screen.
-  state.view = 'start'
+  // screen — every test starts from the welcome screen.
+  state.view = 'welcome'
 })
 
 afterEach(() => {
@@ -135,7 +137,7 @@ afterEach(() => {
   })
 })
 
-describe('the start screen reports what opening a pack found', () => {
+describe('the welcome screen reports what opening a pack found', () => {
   it('surfaces the validation findings of the opened pack as a warning', async () => {
     loadStoredPack.mockResolvedValue({
       pack: PACK,
@@ -143,7 +145,8 @@ describe('the start screen reports what opening a pack found', () => {
       warnings: ['Ghost type is not declared'],
     })
     const wrapper = await mountShell()
-    await packRow(wrapper).trigger('click')
+    const row = await packRow(wrapper)
+    row.click()
     await flushPromises()
 
     expect(said()).toContain('spec issue')
@@ -153,20 +156,22 @@ describe('the start screen reports what opening a pack found', () => {
 
   it('says the clean pack opened and steps aside for the canvas', async () => {
     const wrapper = await mountShell()
-    await packRow(wrapper).trigger('click')
+    const row = await packRow(wrapper)
+    row.click()
     await flushPromises()
 
     expect(said()).toContain('Opened from the database')
     expect(state.view).toBe('canvas')
   })
 
-  it('says a failed open aloud and keeps the user on the start screen', async () => {
+  it('says a failed open aloud and keeps the user on the welcome screen', async () => {
     loadStoredPack.mockResolvedValue({ pack: null, error: 'No saved pack.' })
     const wrapper = await mountShell()
-    await packRow(wrapper).trigger('click')
+    const row = await packRow(wrapper)
+    row.click()
     await flushPromises()
 
     expect(said()).toContain('Could not open pipeline')
-    expect(state.view).toBe('start')
+    expect(state.view).toBe('welcome')
   })
 })

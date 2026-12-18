@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.RestClient;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -36,13 +37,13 @@ class RunFlowControllerTest {
 	@BeforeEach
 	void setUp() {
 		this.registry = new RegistryService(new RegistryStore(this.dir));
-		RunObservationService observation = new RunObservationService(this.registry);
+		RunObservationService observation = new RunObservationService(this.registry, RestClient.builder());
 		this.mvc = MockMvcBuilders.standaloneSetup(new RunFlowController(this.registry, observation)).build();
 	}
 
 	@Test
 	void aRefusedRunFlowsAsARefusalWithItsTierNamed() throws Exception {
-		this.registry.registerSelf(new AdminPushPayload("rt-2", List.of(new RunEntry("run-9", "briefDone",
+		this.registry.registerSelf(new AdminPushPayload("rt-2", null, List.of(new RunEntry("run-9", "briefDone",
 				RunStatus.REFUSED, Instant.parse("2026-12-14T00:00:00Z"),
 				"Run blocked by trust tier: pack 'arithmetic' declares tool group(s) [math] that require a "
 						+ "higher trust tier (granted: standard). Re-run with the higher tier to allow these steps."))));

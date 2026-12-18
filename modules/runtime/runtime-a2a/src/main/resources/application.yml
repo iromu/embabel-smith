@@ -30,6 +30,12 @@ server:
   # the work already under way rather than abandon it.
   shutdown: graceful
 spring:
+  application:
+    name: runtime-a2a
+  # Default profile so a plain dev run picks up the gitignored application-local.yaml; a packaged run sets its own
+  # profile, so that file and the container it starts never apply there.
+  profiles:
+    default: local
   main:
     # No web-application-type here: EmbabelSmithA2aApplication.main states servlet mode for JVM and AOT alike.
     banner-mode: off

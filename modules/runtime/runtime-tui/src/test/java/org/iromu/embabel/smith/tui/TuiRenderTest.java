@@ -43,122 +43,59 @@ class TuiRenderTest {
 		.of(new TuiGoalListing.RunnableGoal("firstGoal", true), new TuiGoalListing.RunnableGoal("secondGoal", false));
 
 	@Nested
-	class GoalScreen {
+	class ChatScreen {
 
-		// The fixture covers both former assertions — offered goals and welcome banner —
-		// because they rendered the identical screen.
 		@Test
-		void theOfferedGoalsAndTheWelcomeBannerMatchTheGolden() throws IOException {
+		void theEmptyChatMatchesTheGolden() throws IOException {
 			var session = sessionOver(stubRunService());
 
-			assertScreenMatchesGolden("goal-screen", session, EmbabelSmithTheme.deepSpace());
+			assertScreenMatchesGolden("chat-empty", session, new TextInputState(), EmbabelSmithTheme.deepSpace());
 		}
-
-	}
-
-	@Nested
-	class InputScreen {
-
-		@Test
-		void theGoalAndItsPromptMatchTheGolden() throws IOException {
-			var session = sessionOver(stubRunService());
-			session.openGoal();
-
-			assertScreenMatchesGolden("input-screen", session, EmbabelSmithTheme.deepSpace());
-		}
-
-		@Test
-		void theFormErrorMatchesTheGolden() throws IOException {
-			var session = sessionOver(stubRunService());
-			session.openGoal();
-			session.submitInput("   ");
-
-			assertScreenMatchesGolden("input-error", session, EmbabelSmithTheme.deepSpace());
-		}
-
-	}
-
-	@Nested
-	class RunScreen {
-
-		@Test
-		void theOutcomeMatchesTheGolden() throws IOException {
-			var session = sessionOver(
-					stubRunService(new AgentSpecRunService.RunResult(true, "the answer", null, null)));
-			session.openGoal();
-			session.submitInput("the input");
-			runToCompletion(session);
-
-			assertScreenMatchesGolden("run-success", session, EmbabelSmithTheme.deepSpace());
-		}
-
-		@Test
-		void theFailureMatchesTheGolden() throws IOException {
-			var session = sessionOver(
-					stubRunService(new AgentSpecRunService.RunResult(false, null, "the engine blew up", null)));
-			session.openGoal();
-			session.submitInput("the input");
-			runToCompletion(session);
-
-			assertScreenMatchesGolden("run-failure", session, EmbabelSmithTheme.deepSpace());
-		}
-
-	}
-
-	@Nested
-	class ResponseScreen {
 
 		// The fixture is the auto-ontology pack's own shape. Its rows carry one numeric
 		// series over two rows, which the inference reads as the browser surface's pie —
 		// the terminal draws no pie, so the same declaration degrades to bars here.
 		@Test
-		void theDeclaredWidgetsRenderWithTheSqlCollapsedByDefault() throws IOException {
+		void theResponseTurnMatchesTheGolden() throws IOException {
 			var session = sessionOver(stubRunService(responseResult()));
-			session.openGoal();
-			session.submitInput("the input");
+			session.acceptSlashGoal(GOALS.get(0));
+			session.submit("the input");
 			runToCompletion(session);
 
-			assertScreenMatchesGolden("run-response", session, EmbabelSmithTheme.deepSpace());
+			assertScreenMatchesGolden("chat-response", session, new TextInputState(), EmbabelSmithTheme.deepSpace());
+		}
+
+		@Test
+		void theSlashMenuMatchesTheGolden() throws IOException {
+			var session = sessionOver(stubRunService());
+			var input = new TextInputState();
+			input.setText("/");
+
+			assertScreenMatchesGolden("chat-slash", session, input, EmbabelSmithTheme.deepSpace());
 		}
 
 		@Test
 		void togglingTheCollapsibleFieldRevealsTheCode() throws IOException {
 			var session = sessionOver(stubRunService(responseResult()));
-			session.openGoal();
-			session.submitInput("the input");
+			session.acceptSlashGoal(GOALS.get(0));
+			session.submit("the input");
 			runToCompletion(session);
 
-			session.toggleCollapsible(ResponseRenderer.collapsibleFields(session.viewed().result()));
+			session.toggleFocusedField();
 
-			assertThat(renderToText(session, EmbabelSmithTheme.deepSpace())).contains("SELECT model, units FROM sales");
+			assertThat(renderToText(session, new TextInputState(), EmbabelSmithTheme.deepSpace()))
+				.contains("SELECT model, units FROM sales");
 		}
 
 		@Test
 		void aGraphWithoutNumbersDegradesToItsTextForm() throws IOException {
 			var session = sessionOver(stubRunService(nonNumericRowsResult()));
-			session.openGoal();
-			session.submitInput("the input");
+			session.acceptSlashGoal(GOALS.get(0));
+			session.submit("the input");
 			runToCompletion(session);
 
-			assertThat(renderToText(session, EmbabelSmithTheme.deepSpace())).contains("{\"term\":\"sales\"}");
-		}
-
-	}
-
-	@Nested
-	class HistoryScreen {
-
-		@Test
-		void theSessionRunsMatchTheGolden() throws IOException {
-			var session = sessionOver(
-					stubRunService(new AgentSpecRunService.RunResult(true, "the answer", null, null)));
-			session.openGoal();
-			session.submitInput("the input");
-			runToCompletion(session);
-			session.backToGoals();
-			session.openHistory();
-
-			assertScreenMatchesGolden("history", session, EmbabelSmithTheme.deepSpace());
+			assertThat(renderToText(session, new TextInputState(), EmbabelSmithTheme.deepSpace()))
+				.contains("{\"term\":\"sales\"}");
 		}
 
 	}
@@ -172,9 +109,9 @@ class TuiRenderTest {
 			var theme = new EmbabelSmithTheme("#ff0000", null, null, null, null, null, null, null, null, "The Forge",
 					"sparks fly");
 
-			assertScreenMatchesGolden("goal-screen-forge", session, theme);
+			assertScreenMatchesGolden("chat-forge", session, new TextInputState(), theme);
 			// The palette is a style, not text: the fixture cannot carry it.
-			assertThat(anyCellHasForeground(renderToBuffer(session, theme), Color.hex("#ff0000")))
+			assertThat(anyCellHasForeground(renderToBuffer(session, new TextInputState(), theme), Color.hex("#ff0000")))
 				.as("the configured primary colours rendered text")
 				.isTrue();
 		}
@@ -182,7 +119,7 @@ class TuiRenderTest {
 		@Test
 		void thePageColourIsPaintedOverTheFrameBelowTheScreens() {
 			var session = sessionOver(stubRunService());
-			var buffer = renderToBuffer(session, EmbabelSmithTheme.deepSpace());
+			var buffer = renderToBuffer(session, new TextInputState(), EmbabelSmithTheme.deepSpace());
 
 			assertThat(buffer.get(0, HEIGHT - 1).style().bg())
 				.hasValueSatisfying(color -> assertThat(color.toRgb()).isEqualTo(Color.hex("#0a0e21").toRgb()));
@@ -193,9 +130,9 @@ class TuiRenderTest {
 	// The goldens hold the rendered lines with the right-hand padding stripped and
 	// trailing blank lines dropped — the repo's pre-commit hooks cannot carry either in
 	// a fixture — while the fixed canvas above still pins the frame's size.
-	private static void assertScreenMatchesGolden(String name, TuiSession session, EmbabelSmithTheme theme)
-			throws IOException {
-		assertThat(normalizedLines(session, theme)).isEqualTo(goldenLines(name));
+	private static void assertScreenMatchesGolden(String name, TuiSession session, TextInputState input,
+			EmbabelSmithTheme theme) throws IOException {
+		assertThat(normalizedLines(session, input, theme)).isEqualTo(goldenLines(name));
 	}
 
 	private static List<String> goldenLines(String name) throws IOException {
@@ -206,16 +143,16 @@ class TuiRenderTest {
 		}
 	}
 
-	private static List<String> normalizedLines(TuiSession session, EmbabelSmithTheme theme) {
-		var lines = new ArrayList<>(renderToText(session, theme).lines().map(String::stripTrailing).toList());
+	private static List<String> normalizedLines(TuiSession session, TextInputState input, EmbabelSmithTheme theme) {
+		var lines = new ArrayList<>(renderToText(session, input, theme).lines().map(String::stripTrailing).toList());
 		while (!lines.isEmpty() && lines.getLast().isEmpty()) {
 			lines.removeLast();
 		}
 		return lines;
 	}
 
-	private static String renderToText(TuiSession session, EmbabelSmithTheme theme) {
-		var buffer = renderToBuffer(session, theme);
+	private static String renderToText(TuiSession session, TextInputState input, EmbabelSmithTheme theme) {
+		var buffer = renderToBuffer(session, input, theme);
 		var text = new StringBuilder();
 		for (var y = 0; y < buffer.height(); y++) {
 			for (var x = 0; x < buffer.width(); x++) {
@@ -226,10 +163,10 @@ class TuiRenderTest {
 		return text.toString();
 	}
 
-	private static Buffer renderToBuffer(TuiSession session, EmbabelSmithTheme theme) {
+	private static Buffer renderToBuffer(TuiSession session, TextInputState input, EmbabelSmithTheme theme) {
 		var buffer = Buffer.empty(new Rect(0, 0, WIDTH, HEIGHT));
 		var frame = Frame.forTesting(buffer);
-		TuiSurface.render(session, new TextInputState(), theme).render(frame, frame.area(), RenderContext.empty());
+		TuiSurface.render(session, input, theme).render(frame, frame.area(), RenderContext.empty());
 		return buffer;
 	}
 
@@ -251,8 +188,8 @@ class TuiRenderTest {
 
 	// Bounded so a real stall fails the exit assertion instead of hanging the test. The
 	// bound is a wall-clock deadline, not a spin count: the run finishes on the
-	// executor's thread, and a loaded machine (a -T reactor) can starve that thread past
-	// any spin
+	// executor's
+	// thread, and a loaded machine (a -T reactor) can starve that thread past any spin
 	// budget.
 	private static void runToCompletion(TuiSession session) {
 		var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);

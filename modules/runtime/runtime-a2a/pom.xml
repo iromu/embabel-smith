@@ -102,6 +102,13 @@
             <groupId>com.embabel.agent</groupId>
             <artifactId>embabel-agent-starter-webmvc</artifactId>
         </dependency>
+        <!-- The root page renders the agent card from a template file, not from HTML written
+             into Java: the engine the a2ui surface already renders with, whose native
+             reachability runtime-common's metadata carries the image inherits. -->
+        <dependency>
+            <groupId>com.hubspot.jinjava</groupId>
+            <artifactId>jinjava</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

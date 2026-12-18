@@ -80,7 +80,7 @@ export type BuildTargetKind = 'agent-spec' | 'skill'
 export interface BuildRequest {
   /** Exactly one of description and docsPath — the backend refuses both or neither. */
   description?: string
-  outputSource: string
+  outputSource?: string
   maxRefine?: number
   overwrite?: boolean
   push?: boolean

@@ -5,9 +5,11 @@
 
 package org.iromu.embabel.smith.tui;
 
+import com.embabel.agent.api.common.ranking.Ranker;
 import com.embabel.agent.core.AgentPlatform;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -16,8 +18,8 @@ import org.springframework.context.annotation.Configuration;
 public class TuiRunConfiguration {
 
 	@Bean
-	public AgentSpecRunService agentSpecRunService(AgentPlatform platform) {
-		return new AgentSpecRunService(platform);
+	public AgentSpecRunService agentSpecRunService(AgentPlatform platform, ObjectProvider<Ranker> rankers) {
+		return new AgentSpecRunService(platform, rankers.getIfAvailable());
 	}
 
 }

@@ -66,7 +66,7 @@ class RunBoardControllerTest {
 
 	@Test
 	void aPushOnlyRuntimeShowsItsPushedRuns() throws Exception {
-		this.registry.registerSelf(new AdminPushPayload("rt-2", List
+		this.registry.registerSelf(new AdminPushPayload("rt-2", null, List
 			.of(new RunEntry("run-9", "briefDone", RunStatus.REFUSED, Instant.parse("2026-12-14T00:00:00Z"), null))));
 
 		this.mvc.perform(get("/api/admin/runtimes/rt-2/runs"))

@@ -7,6 +7,9 @@ source_paths:
   - "modules/studio/frontend/src/App.vue"
   - "modules/studio/frontend/src/main.ts"
   - "modules/studio/frontend/src/router.ts"
+  - "modules/studio/frontend/src/components/SplashScreen.vue"
+  - "modules/studio/frontend/src/components/WelcomeScreen.vue"
+  - "modules/studio/frontend/public/welcome-screen.webp"
   - "modules/studio/frontend/src/components/FlowCanvas.vue"
   - "modules/studio/frontend/src/components/FlowNodeCard.vue"
   - "modules/studio/frontend/src/components/FlowInspector.vue"
@@ -29,7 +32,8 @@ source_paths:
   - "modules/studio/frontend/src/assets/global.css"
   - "modules/studio/frontend/src/assets/shell.css"
   - "modules/studio/frontend/scripts/layout-contract.mjs"
-updated_at: "2026-12-13"
+  - "docs/architecture/studio-ui-design-language.md"
+updated_at: "2026-12-18"
 ---
 
 # The studio's workspace shell: one frame, canvas first
@@ -46,11 +50,15 @@ same screen.
 `src/App.vue` **is** the workspace shell — `App.vue:81` mounts `<FileToolbar />` into it. It is not a
 sidebar app with a routed page inside it: the frame is fixed to the window and carries a header (pack /
 agent crumbs, a Canvas ↔ Simplified segmented switch, the file cluster below, run-queue count, shortcuts),
-a status bar, an icon rail that opens one floating panel, and the canvas itself.
+a status bar, an icon rail that opens one floating panel at a time — a loaded pack, run history, trust &
+skills, or the studio's **Settings** — and the canvas itself.
 `components/WorkspaceShell.vue` survives only as a pass-through (`display: contents`) so pane markup that
 wrapped its surface in it renders unchanged. There is no `components/GlobalSettings.vue`: what was a
 settings drawer hanging off a nav drawer became header and status-bar controls, because a drawer you have
-to open to find out whether a model endpoint is configured tells you nothing until you open it.
+to open to find out whether a model endpoint is configured tells you nothing until you open it. The
+studio's own settings — model layer, storage, price per step — live in a fourth rail panel, **Settings**
+(`App.vue:315`, groups at `:168-247`), opened through the same panel mechanism as the pack, runs and
+trust panels; its storage half replaced the old routed Storage pane ([[embabel-smith-studio-storage]]).
 
 **The header's file cluster.** Import, open from the database, save and export sit in
 `components/FileToolbar.vue` (import `:17`, open-from-DB `:21-48`, save `:51`, export `:58`). The work is
@@ -92,10 +100,23 @@ Two more behaviours are deliberate, and both came out of the parity work against
 
 ## How a screen is built
 
-Two views over **one** state object. `composables/useWorkspace.ts` holds module-level `reactive` state
-plus the `nodes`/`edges` refs; the canvas view and the simplified view are two projections of it, so a
-control moved in either moves the other. Module-level rather than per-call because the views share one
+Four views over **one** state object. `composables/useWorkspace.ts:11` holds module-level `reactive`
+state — `view` is `'splash' | 'welcome' | 'canvas' | 'app'`, defaulting to `'splash'` — plus the
+`nodes`/`edges` refs; the canvas view and the simplified view are two projections of it, so a control
+moved in either moves the other. Module-level rather than per-call because the views share one
 workspace across route changes, the way `useModelCatalog` shares a catalog.
+
+The boot is two screens. `components/SplashScreen.vue` (`App.vue:103`, `v-if="state.view === 'splash'"`)
+is a curtain over the welcome hero: it checks the model endpoint and the database in parallel, counts
+the agents the store holds, and reveals its three check lines one at a time with a 180 ms stagger — a
+failed check names itself on its line but never blocks the door. After a minimum display beat it hands
+off on its own. `components/WelcomeScreen.vue` (`App.vue:106`) is the former splash, recomposed: the
+canvas's own dotted field left empty, with the floating card over it whose hero is a generated
+agent-graph render (`public/welcome-screen.webp`) inside the card under a scrim, the brand mark and
+heading rising out of it; three doors — **Build an agent or skill** (routes to `/author`), **Open
+stored packs** (a dialog rather than a wall of rows) and **Continue on the canvas**. An open emits
+`opened` for the shell to report, and only a non-negative tone leaves the screen
+(`WelcomeScreen.vue:172`).
 
 `composables/useStudioData.ts` is the other half: every backend fetch, each behind an exported loader so
 importing the module does no I/O. Pure vocabulary (kinds, port kinds, glyphs, the planner and model-role
@@ -113,7 +134,7 @@ as a card), `FlowInspector.vue`, `SimplifiedPanel.vue`, `RunQueuePopover.vue`, `
 
 ## Deep links still work
 
-`router.ts` keeps all fifteen routes, and `meta.canvas` marks exactly two of them — `/` and `/process`.
+`router.ts` keeps all fourteen routes, and `meta.canvas` marks exactly two of them — `/` and `/process`.
 A matched route that is **not** marked canvas is a pane, and `PaneSurface.vue` floats that pane over the
 canvas inside the same shell: the header and status bar stay the shell's, the pane scrolls in its own
 body, and Escape or the close button returns to the canvas. On the canvas routes the surface element is
@@ -130,7 +151,9 @@ canvas and simplified view render) is **@imported by** `global.css`, which means
 retunes. Two conventions the sheet took over from the prototype, and now carries itself: the frame rules
 are prefixed with the root class `App.vue` carries — `.frame`, named for what it is, since the sheet names
 its regions `shell`/`rail`/`panel`/`surface` — and the rest is unscoped global CSS, because a canvas pane
-adopts the token sheet without the shell.
+adopts the token sheet without the shell. What the sheets carry — one deep-space palette and one
+button taxonomy, five roles with one class each, every close landing on `q-btn color="negative"` — is
+recorded, quoted from these two sheets, in `docs/architecture/studio-ui-design-language.md`.
 
 Dark mode has one switch: `main.ts` boots Quasar with `config.dark = true`. Toggling the `body--dark`
 class by hand leaves `$q.dark.isActive` false, so every Quasar component keeps its compiled light colors

@@ -275,12 +275,12 @@ describe('process workspace inspector', () => {
 
     // Removing goes through the chip's own remove control, not a hand-rolled button beside it.
     const chip = q('[data-test="pw-inspector"]')
-      .findAll('.q-chip')
+      .findAll('.chipset__c')
       .find((c) => c.text().includes('MarketData'))
     expect(chip).toBeDefined()
-    const removeIcon = chip!.find('.q-chip__icon--remove')
-    expect(removeIcon.exists()).toBe(true)
-    await removeIcon.trigger('click')
+    const removeBtn = chip!.find('button[aria-label="Remove the MarketData input"]')
+    expect(removeBtn.exists()).toBe(true)
+    await removeBtn.trigger('click')
     await flushPromises()
     expect(q('[data-test="pw-inspector"]').text()).not.toContain('MarketData')
   })

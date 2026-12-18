@@ -24,14 +24,12 @@ vi.mock('../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api/client')>()
   return {
     ...actual,
-    listSources: vi.fn(),
     listModels: vi.fn(),
     build: vi.fn(),
     uploadDocs: vi.fn(),
   }
 })
 
-const listSources = api.listSources as Mock
 const listModels = api.listModels as Mock
 const build = api.build as Mock
 const uploadDocs = api.uploadDocs as Mock
@@ -94,7 +92,6 @@ const isDisabled = (wrapper: ReturnType<typeof mount>, hook: string): boolean =>
 
 beforeEach(() => {
   vi.clearAllMocks()
-  listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
   uploadDocs.mockResolvedValue({ ok: true, path: UPLOADED, docs: [], rejected: [], error: null })
 })
@@ -143,7 +140,6 @@ describe('the Author pane build surface', () => {
       expect.objectContaining({
         description: 'a skill that greets',
         target: 'skill',
-        outputSource: 'folder:/s',
       }),
     )
     // A skill build carries the lift, not an eval score.

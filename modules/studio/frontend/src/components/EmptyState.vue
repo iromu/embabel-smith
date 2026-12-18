@@ -53,14 +53,15 @@ withDefaults(
 }
 
 .empty-state__title {
-  font-size: 15px;
+  /* 15.5px is the sheet's panel-title size (.gen__h h2); 15px was off the scale */
+  font-size: 15.5px;
   font-weight: 600;
   color: var(--text-strong, #e2e8f0);
 }
 
 .empty-state__hint {
   font-size: 13px;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted);
   max-width: 46ch;
   line-height: 1.5;
   margin: 0;

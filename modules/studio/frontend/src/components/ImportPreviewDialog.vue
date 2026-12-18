@@ -16,7 +16,7 @@
           <q-badge v-if="rootAnnotation !== undefined" :color="rootAnnotation === 'agents-pack' ? 'primary' : 'secondary'" :label="rootAnnotation" />
         </div>
         <q-space />
-        <q-btn flat dense round icon="close" aria-label="Close import preview" @click="cancel" />
+        <q-btn flat dense round icon="close" color="negative" aria-label="Close import preview" @click="cancel" />
       </q-card-section>
       <q-separator />
 
@@ -75,8 +75,8 @@
       <q-card-section class="row items-center q-gutter-sm q-py-sm">
         <span v-if="nothingToImport" class="text-caption text-grey">No agent specs in this folder — there is nothing to import.</span>
         <q-space />
-        <q-btn flat label="Cancel" color="grey" data-test="import-preview-cancel" @click="cancel" />
-        <q-btn label="Import" color="primary" data-test="import-preview-confirm" :disable="nothingToImport" @click="emit('confirm')" />
+        <q-btn flat label="Cancel" color="negative" data-test="import-preview-cancel" @click="cancel" />
+        <q-btn label="Import" color="positive" data-test="import-preview-confirm" :disable="nothingToImport" @click="emit('confirm')" />
       </q-card-section>
     </q-card>
   </q-dialog>
@@ -200,7 +200,7 @@ watch(
   display: flex;
   flex-direction: column;
   max-height: 55vh;
-  border-left: 1px solid var(--tint-soft, rgba(148, 163, 184, 0.15));
+  border-left: 1px solid var(--tint-soft);
 }
 
 .import-preview__created-title {
@@ -230,7 +230,7 @@ watch(
 .import-preview__created-name {
   flex: 1;
   min-width: 0;
-  font-family: var(--p-mono, ui-monospace, monospace);
+  font-family: var(--mono);
   font-size: 12.5px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -238,7 +238,7 @@ watch(
 }
 
 .import-preview__created-meta {
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted);
   font-size: 12px;
   white-space: nowrap;
 }
@@ -249,7 +249,7 @@ watch(
 
 .import-preview__totals {
   padding: 8px 12px;
-  border-top: 1px solid var(--tint-soft, rgba(148, 163, 184, 0.15));
+  border-top: 1px solid var(--tint-soft);
 }
 
 .import-preview__row {
@@ -270,7 +270,7 @@ watch(
 }
 
 .import-preview__row--dir:hover {
-  background: var(--tint-soft, rgba(148, 163, 184, 0.1));
+  background: var(--tint-soft);
 }
 
 .import-preview__indent {
@@ -279,7 +279,7 @@ watch(
 }
 
 .import-preview__name {
-  font-family: var(--p-mono, ui-monospace, monospace);
+  font-family: var(--mono);
   font-size: 12.5px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -287,6 +287,6 @@ watch(
 }
 
 .import-preview__name--file {
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted);
 }
 </style>

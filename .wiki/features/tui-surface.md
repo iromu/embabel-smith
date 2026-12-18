@@ -11,7 +11,12 @@ source_paths:
   - "modules/runtime/runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiKeyHandler.java"
   - "modules/runtime/runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiRunExecutor.java"
   - "modules/runtime/runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiRunConfiguration.java"
-  - "modules/runtime/runtime-tui/src/main/java/org/iromu/embabel/smith/tui/TuiTheme.java"
+  - "modules/runtime/runtime-tui/src/main/java/org/iromu/embabel/smith/tui/ResponseRenderer.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/theme/EmbabelSmithTheme.java"
+  - "modules/runtime/runtime-tui/src/test/resources/golden/chat-empty.txt"
+  - "modules/runtime/runtime-tui/src/test/resources/golden/chat-response.txt"
+  - "modules/runtime/runtime-tui/src/test/resources/golden/chat-slash.txt"
+  - "modules/runtime/runtime-tui/src/test/resources/golden/chat-forge.txt"
   - "modules/runtime/runtime-tui/src/main/resources/application.yml"
   - "modules/runtime/runtime-tui/src/main/resources/logback-spring.xml"
   - "modules/runtime/runtime-tui/pom.xml"
@@ -21,10 +26,10 @@ source_paths:
   - "modules/runtime/runtime-tui/src/test/java/org/iromu/embabel/smith/tui/TuiRenderTest.java"
   - "modules/runtime/runtime-tui/src/test/java/org/iromu/embabel/smith/tui/TuiRunExecutorTest.java"
   - "modules/runtime/runtime-tui/src/test/java/org/iromu/embabel/smith/tui/TuiSessionTest.java"
-  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/theme/SmithPalette.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
+  - "agent-specs/auto-ontology/a2ui.yml"
   - "Makefile"
-updated_at: "2026-12-12"
+updated_at: "2026-12-18"
 ---
 
 # The TUI surface
@@ -32,23 +37,23 @@ updated_at: "2026-12-12"
 `modules/runtime/runtime-tui` is the product's terminal-UI surface: a full-screen rich TUI that puts
 the same goals the other surfaces run in front of a person at the terminal, built on
 [Tamboui](https://github.com/tamboui/tamboui) — its fluent retained-mode toolkit layer over its JLine 3
-backend, pinned to GA 0.7.0 by the root POM's `tamboui-bom` import (`pom.xml:38`, `:376-378`). It is the
+backend, pinned to GA 0.7.0 by the root POM's `tamboui-bom` import (`pom.xml:39`, `:428-430`). It is the
 fourth sibling over the engine: the module depends on runtime's `runtime-common` module and runs it in-process, so
 the runtime stays surfaceless, and the runs it drives go through the same `AgentSpecRunService` the
 shell and web surfaces wire ([[cli-surface]], [[a2ui-surface]], [[runtime-run]]). There is no web layer
-and no port. The module's own `README.md` is the terminal-facing map of all of it: the screens, the run
+and no port. The module's own `README.md` is the terminal-facing map of all of it: the chat, the run
 thread, configuration, where traces and logs go, and what the surface deliberately is not.
 
 ## How you run it
 
 `make run-tui` installs the module and runs the `-exec` jar
-(`Makefile:116-118`). The jar is the artifact: the module declares the same `repackage`-with-classifier
+(`Makefile:118-120`). The jar is the artifact: the module declares the same `repackage`-with-classifier
 pattern the shell surface uses and **no `native` opt-in and no container image** — unlike the a2ui
 sibling, nothing builds this module into a binary ([[native-binary]] covers why that opt-in exists where
 it does). The `java` line rides `--enable-native-access=ALL-UNNAMED`: both terminal surfaces drive
 JLine, whose FFM terminal provider draws the JEP 472 warning on JDK 25 without it, and the flag rides
 per-command rather than through a global `JDK_JAVA_OPTIONS`, which would add a "Picked up" note to every
-java and Maven call (`Makefile:113-115`).
+java and Maven call (`Makefile:115-117`).
 
 The launcher refuses a process with no attached console before Spring starts: a TUI can neither draw to
 nor read keys from pipes, so an IDE Run console or piped stdio gets a message naming both routes and
@@ -66,40 +71,64 @@ boots with no endpoint: the surface comes up offline and lists its goals; a real
 endpoint. The goals are listed **once**, when the surface starts, and a source that cannot be read fails
 the boot naming the source rather than offering an empty list (`TuiGoalListingTest`).
 
-## The screens
+## The chat
 
-The surface opens on the source's runnable goals. Each offered goal carries whether its steps consume
-user input, which is what the input form collects.
+One view: a transcript of turns over a pinned composer — the goals, input, run and history screens
+retired into it. Goals are picked through `/`: the menu autocompletes the goal names under whatever
+follows the slash, `up`/`down` select, `Enter` accepts, `Esc` clears, and the header names the picked
+goal or reads "no goal — type / to pick" while none is (`TuiSurface`). The listing behind the menu
+mirrors the run's own admission checks: retired packs are excluded, and the tier gate is source-wide —
+one tier-refused pack refuses every run of the source, so no goal is offered
+(`TuiGoalListing:21-22`). Each offered goal carries whether its steps consume user input, which the
+composer's gate enforces.
 
-| Screen | Keys | What it shows |
-| --- | --- | --- |
-| Goals | `up`/`down` select, `Enter` open, `q` quit | the source's runnable goals |
-| Input | type the input, `Enter` run, `Esc` back | the goal's name and its prompt; a goal that needs input is refused until the form is filled |
-| Run | `h` history, `Enter`/`Esc` back, `q` quit | liveness while the run is in flight, then the outcome — success or failure, the output or the error, the ingest's notes, and whether a trace was recorded |
-| History | `up`/`down` select, `Enter` view, `Esc` back, `q` quit | the session's runs, oldest first; viewing one returns to the run screen |
+| Key | What it does |
+| --- | --- |
+| `/` | opens the goal menu; `up`/`down` select, `Enter` accepts, `Esc` clears |
+| `Enter` | submits the composer — a run starts only with a goal picked and the input its goal needs |
+| `up`/`down`, `PgUp`/`PgDn` | scroll the transcript by whole blocks — a turn's heading, then each of its fields |
+| `Tab`/`Shift+Tab` | move focus across the response's collapsible fields, in turn order |
+| `Ctrl+E` | expand or collapse the focused field |
+| `Esc` | clears the composer |
+| `Ctrl+C` | quits from anywhere (`TuiKeyHandler` routes `isCtrlC` to the quit action) |
 
-`Ctrl+C` quits from every screen (`TuiKeyHandler` routes `isCtrlC` to the quit action); on the input
-screen `q` is text, not quit. The listing mirrors the run's own admission checks: retired packs are
-excluded, and the tier gate is source-wide — one tier-refused pack refuses every run of the source, so
-no goal is offered (`TuiGoalListing:21-22`). `TuiGoalListingTest` pins all three shapes against real
-folders: a retired pack is not offered while a healthy pack is; a tier-refused pack means no goals are
-offered while the same source offers them under HIGH; an unreadable source raises naming it.
+The transcript is the session's history: turns accumulate oldest-first, a completed turn lands in
+place of its pending assistant message, and there is no history screen to return to. `TuiSessionTest`
+pins the submission gates — an in-flight run, an unpicked goal, a missing input — each refusing with
+a message that names itself and starting nothing, plus the pending-turn landing, the scroll clamps,
+the slash menu and the field focus, without a terminal.
 
 ## The run is off the render thread
 
 A submitted run executes on a **single-threaded daemon executor** while the render loop keeps drawing,
-so the interface stays responsive through the whole of a run (`TuiRunExecutor:24-29`; a GOAP run makes
+so the chat stays responsive through the whole of a run (`TuiRunExecutor:24-29`; a GOAP run makes
 model calls and can take tens of seconds). The submission carries a **null planner** — the surface
 offers no planner override; the pack's manifest decides (`:31-34`). The engine's run is completion-based
-and reports no per-step progress, so the surface invents none: the run screen shows liveness while the
-run is in flight and the result once it completes, and a run in flight holds the screen — there is no
-cancellation seam and nothing to navigate through mid-run. The session's state — screens, selection,
-the in-flight run, the history — lives in plain Java (`TuiSession`, "free of terminal types so the
-screens test without a terminal"), which is what lets the whole behavior be unit-tested without a
-terminal (`TuiSessionTest`); the screens themselves are drawn through Tamboui's toolkit and verified
-headlessly by rendering them into a buffer (`TuiRenderTest` compares each screen whole against a
-golden fixture under `src/test/resources/golden/` — the goal, input, form-error, outcome and
-welcome-banner screens at a fixed canvas).
+and reports no per-step progress, so the surface invents none: the turn holds a pending assistant
+message while the run is in flight, the result lands in its place on completion, and the next submit
+is refused while the run lasts — there is no cancellation seam. The session's state — the transcript,
+the scroll and field-focus offsets, the slash selection, the in-flight run — lives in plain Java
+(`TuiSession`, "free of terminal types so the chat test without a terminal"), which is what lets the
+whole behavior be unit-tested without a terminal; the view itself is drawn through Tamboui's toolkit
+and verified headlessly by rendering it into a buffer (`TuiRenderTest` compares the view whole
+against the four golden fixtures under `src/test/resources/golden/` — the empty chat, a completed
+response turn, the open slash menu, and a configured theme — at a fixed 80×24 canvas).
+
+## A declared response renders as widgets, degraded to what the terminal has
+
+A pack's `a2ui.yml` `response` mapping is no longer the browser surface's alone: `ResponseRenderer`
+reads the same declaration the [[a2ui-surface]] renders, with the same chart inference (temporal
+labels draw line, a single series ≤12 rows draws pie, otherwise bar). Where the terminal has no
+widget for it, the reading degrades rather than disappears: `text` draws as a labelled line, `code`
+as a bordered text area — a collapsible one starts closed at its `▸ label` summary line, `Tab` moves
+focus across the fields and `Ctrl+E` expands the focused one — and `graph` as a Tamboui chart at
+fixed height with **data-derived axis bounds** (Tamboui's axes never auto-scale); a pie draws as
+bars — `GraphType` is only scatter/line/bar — and rows with nothing numeric degrade to text lines.
+When nothing is renderable — a failed run, no declaration, no object output — the renderer returns
+null and `TuiSurface` falls back to printing the plain output or error text, so an undeclared pack
+chats exactly as before. The completed turn is pinned by the `chat-response.txt` golden (the
+auto-ontology fixture's eight fields: labelled lines, `▸ Sql` collapsed, `Rows` as the bars its rows
+infer).
 
 ## Configuration
 
@@ -107,11 +136,10 @@ The source and the tier are environment-driven (`EMBABEL_SMITH_SOURCE` → `emba
 `EMBABEL_SMITH_TRUST_TIER` → `embabel-smith.trust-tier`, `STANDARD` or `HIGH`,
 case-insensitive), beside the model endpoint (`OPENAI_CUSTOM_BASE_URL`, `OPENAI_CUSTOM_API_KEY`,
 `OPENAI_CUSTOM_MODELS`, `EMBABEL_MODELS_DEFAULT_LLM`) — the full table is the module README's. The
-surface also carries a theme that is not in the file: `TuiTheme` (prefix `embabel-smith.tui.theme`,
-`:18-19`) is a configuration record — the palette and the welcome banner, each key defaulting to the
-deep-space palette `runtime-common`'s `SmithPalette` holds, the same one the A2UI surface mirrors
-and the studio frontend's `tokens.css` defines; the banner defaults are "Embabel Smith" and "the agent-
-spec engine, from the terminal" (`:32-33`).
+theme is no longer this module's: `runtime-common`'s shared `EmbabelSmithTheme` record (prefix
+`embabel-smith.theme`) carries the palette and the welcome banner for every surface that draws,
+each key defaulting to the deep-space palette the `deepSpace()` factory holds; the surface takes the
+theme as a record component rather than declaring its own keys.
 
 ## Traces and logs
 
@@ -127,11 +155,12 @@ beside it for the life of the UI, because a second writer on the console would c
 
 ## What the surface deliberately is not
 
-It renders no presentation: a pack's `a2ui.yml` declaration is the browser surface's concern, and the
-TUI draws the goal's output as text ([[a2ui-surface]]). It carries no streaming surface and no
-cancellation — a run is submitted, holds the screen, and shows when it completes. It resumes no
-finished run: the history is the session's own, in memory, and ends with the process. And it is not a
-binary or an image — the `-exec` jar is the product, built by the same `repackage`-with-classifier
-pattern the shell surface uses.
+It renders the declaration only as far as the terminal allows — no interactive chart, no syntax
+grammar for SQL, no pie ([[a2ui-surface]] is the surface for the full widget set). It carries no
+streaming surface and no cancellation — a run is submitted as a pending turn, refuses the next submit
+while it lasts, and lands in the transcript when it completes. It resumes no finished run: the
+transcript is the session's own history, in memory, and ends with the process. And it is not a binary
+or an image — the `-exec` jar is the product, built by the same `repackage`-with-classifier pattern
+the shell surface uses.
 
 See [[cli-surface]], [[a2ui-surface]], [[a2a-endpoint]] and [[build-tooling]].

@@ -171,7 +171,7 @@ prompt: |
 
 The planner links actions through their types rather than their names:
 `UserInput → TopicBrief → … → BackgroundMessage`. No two steps call each other; the chain is decided at
-run time. [`docs/reference/spec-format.md`](docs/reference/spec-format.md) is the format and its nine invariants.
+run time. [`docs/reference/spec-format.md`](docs/reference/spec-format.md) is the format and its eleven invariants.
 
 
 ## The example packs
@@ -222,7 +222,7 @@ through `arithmetic`.
 `skill-scripts-js` and `skill-scripts-py` engines and the `skill-evaluator` static gates), generation in `builder`
 (`builder-common` the library, `builder-cli` its CLI surface), execution in `runtime-common` and the
 served surfaces over it, and the studio in
-`studio`. The 29 modules under `poc/` — the 28 numbered POCs and `poc-support` — are frozen
+`studio`. The 30 modules under `poc/` — the 29 numbered POCs and `poc-support` — are frozen
 evidence: they sit behind the `poc` Maven profile, and a build-enforcer rule stops any product
 module from depending on one.
 

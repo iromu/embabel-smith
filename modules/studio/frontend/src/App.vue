@@ -99,8 +99,11 @@
     </header>
 
     <div class="stage">
-      <!-- The first screen: directions and doors, not a canvas holding a pack nobody asked for. -->
-      <start-splash v-if="state.view === 'start'" @opened="report" />
+      <!-- The boot curtain: checks the model and the database, then hands off to the welcome screen. -->
+      <splash-screen v-if="state.view === 'splash'" />
+
+      <!-- The welcome screen: directions and doors, not a canvas holding a pack nobody asked for. -->
+      <welcome-screen v-if="state.view === 'welcome'" @opened="report" />
 
       <flow-canvas ref="canvas" v-show="state.view === 'canvas'" @run="start" />
 
@@ -108,7 +111,7 @@
         <div v-if="state.view === 'canvas' && state.panelOpen" class="panel">
           <div class="panel__h">
             <b>{{ PANEL_TITLE[state.rail] }}</b>
-            <button class="ib" aria-label="Close panel" @click="state.panelOpen = false"><i class="material-icons">close</i></button>
+            <q-btn flat dense round icon="close" color="negative" aria-label="Close panel" @click="state.panelOpen = false" />
           </div>
 
           <div class="panel__b">
@@ -206,7 +209,7 @@
                   </div>
                 </template>
                 <div class="note" style="margin-top: 8px">A blank password means unchanged — saving never wipes the stored one.</div>
-                <button class="cbtn" style="margin-top: 8px" :disabled="savingStorage" data-test="storage-save" @click="saveStorage">
+                <button class="cbtn cbtn--go" style="margin-top: 8px" :disabled="savingStorage" data-test="storage-save" @click="saveStorage">
                   <i class="material-icons">save</i>{{ savingStorage ? 'Saving…' : 'Save storage' }}
                 </button>
                 <div v-if="storageError" class="text-negative text-caption" style="margin-top: 8px" data-test="storage-error">{{ storageError }}</div>
@@ -237,7 +240,7 @@
                   Prices apply to runs as the studio attributes them today — every listed run carries this boot’s
                   default model, so an explicit per-run model is costed at the default until trace records carry it.
                 </div>
-                <button class="cbtn" style="margin-top: 8px" :disabled="savingPrices" @click="savePriceRows">
+                <button class="cbtn cbtn--go" style="margin-top: 8px" :disabled="savingPrices" @click="savePriceRows">
                   <i class="material-icons">save</i>{{ savingPrices ? 'Saving…' : 'Save prices' }}
                 </button>
               </div>
@@ -334,7 +337,7 @@
       <span class="fright">
         <span class="fmono">{{ state.trustTier }} tier</span>
         <span class="fmono">{{ nodes.length }} nodes · {{ edges.length }} links</span>
-        <span class="fhere">{{ state.view === 'canvas' ? 'Canvas' : state.view === 'app' ? 'Simplified' : 'Get started' }}</span>
+        <span class="fhere">{{ state.view === 'canvas' ? 'Canvas' : state.view === 'app' ? 'Simplified' : state.view === 'splash' ? 'Starting…' : 'Get started' }}</span>
       </span>
     </footer>
   </div>
@@ -350,7 +353,8 @@ import FlowCanvas from './components/FlowCanvas.vue'
 import PaneSurface from './components/PaneSurface.vue'
 import RunQueuePopover from './components/RunQueuePopover.vue'
 import ShortcutsMenu from './components/ShortcutsMenu.vue'
-import StartSplash from './components/StartSplash.vue'
+import SplashScreen from './components/SplashScreen.vue'
+import WelcomeScreen from './components/WelcomeScreen.vue'
 import SimplifiedPanel from './components/SimplifiedPanel.vue'
 import { goals, liveError, loadCatalog, loadPrices, loadSkills, loadStatus, packNames, platformModel, prices, runGoal, savePrices, simulatePack, skills, sourceUri } from './composables/useStudioData'
 import { useModelCatalog } from './composables/useModelCatalog'

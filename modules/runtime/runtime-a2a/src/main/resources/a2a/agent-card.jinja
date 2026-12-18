@@ -1,0 +1,33 @@
+{#
+  Renders: the agent card as the human-readable page at the runtime-a2a surface's root path.
+  Variables (all strings): name, description, url, protocolVersion, version, provider,
+  providerUrl, cardPath; skills is a list of {name, description}. The card comes from
+  SourceDerivedAgentCardHandler, the surface's only handler, which sets every field; the
+  controller passes the values raw and every interpolation escapes.
+#}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ name | escape }} - agent card</title>
+</head>
+<body>
+<main>
+<h1>{{ name | escape }}</h1>
+<p>{{ description | escape }}</p>
+<p><strong>Endpoint:</strong> <code>{{ url | escape }}</code> (POST, A2A protocol {{ protocolVersion | escape }})</p>
+<p><strong>Provider:</strong> {{ provider | escape }} - <a href="{{ providerUrl | escape }}">{{ providerUrl | escape }}</a>, card version {{ version | escape }}</p>
+<h2>Skills</h2>
+{%- if skills %}
+<ul>
+{%- for skill in skills %}
+<li><strong>{{ skill.name | escape }}</strong><br>{{ skill.description | escape }}</li>
+{%- endfor %}
+</ul>
+{%- else %}
+<p>No skills.</p>
+{%- endif %}
+<p><a href="{{ cardPath | escape }}">machine-readable card (JSON)</a></p>
+</main>
+</body>
+</html>

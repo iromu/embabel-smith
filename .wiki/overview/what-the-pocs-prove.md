@@ -11,8 +11,10 @@ source_paths:
   - "poc/poc-25-skill-generation/README.md"
   - "poc/poc-26-graaljs-skill-scripts/README.md"
   - "poc/poc-27-recursive-self-improvement/README.md"
+  - "poc/poc-28-a2ui-generic-ui/README.md"
+  - "poc/poc-29-graalpy-skill-script-spike/README.md"
   - "docs/evidence/backlog.md"
-updated_at: "2026-12-13"
+updated_at: "2026-12-17"
 ---
 
 # What the POCs prove (vs. the theory)
@@ -98,6 +100,8 @@ The POCs **prove the feasibility core** (the "70% already there") and confirm do
 | POC 27 (recursive self-improvement) | a mutable/fixed boundary a self-referential loop can live inside — a checked-in artifact later classes cite and a launcher enforces, refusing a paid run on the artifact's *contents*, with the three scorer prompts held outside the editable packs by a boundary test; a frozen benchmark whose human-label arm caught the gate arm disagreeing with a human on **2 of 6** tasks; an inner loop that recurses for zero model calls; a spend ceiling declared from arithmetic before the first call; a distinctness guard that stops a candidate answering two different tasks with the same string; and an exclusion that drops a task the two arms disagree about from the deciding score, named by id so the smaller denominator stays visible | **verdict: not proven.** The inner loop's best variant was its own seed (every mutation scored worse; it converged by exhausting patience, so "recursive" decorates one round of hill-climbing), and the outer loop — the only half with measured headroom — never produced a single scored candidate. Its two named causes are now answered inside the tree rather than measured: the candidate is the builder's own shipped pack with exactly one step prompt mutated (`outerloop/PolicyImprover` targets `scopeCoreProcess`, the only step that interpolates `{{userInput.content}}`, and `BuilderPackCandidateTest` pins that nothing else differs), and four **headroom** tasks a general prior answers wrongly sit in `benchmark/tasks-headroom/` — deliberately *beside* the frozen six, because the frozen file count is an input to the spend ceiling (ten tasks declare 110 calls ≈ 6600 s against a 5400 s wall clock, so folding them in makes the launcher refuse with `OuterLoopRefused` before it spends). Unmeasured, not blocked. Nothing promoted into `modules/`. The normative form of these rules is not this row but the two rule sets promoted from the change
 that closed it, now carried as prose by `docs/architecture/self-improvement-loop.md` — one on the candidate
 (`builder-spec-improvement`: the builder's own spec with a step prompt rewritten, never a pack assembled for the purpose; deterministic gates stay outside the writable surface) and one on evaluation validity (`improvement-evaluation-validity`: headroom proven before a paid run, the disagreement-excluding human arm, the distinctness guard, the declared ceiling, and the **measured noise floor** this row omits). Those two capability names are lineage from the archived change — nothing under `docs/` keeps the identifiers, only the rules. |
+| [[a2ui-surface]] (28) | **verdict: proven — and the live leg runs a real agent.** The unmodified official renderer (`@a2ui/lit` 0.17.0) presents packs it has never seen, through fixed patterns alone: a deterministic emitter turns a `TraceRecord` plus the pack's presentation declaration into A2UI v1.0 wire messages with no model call and no per-pack interface code, and the follow-up it renders is a real run — a submitted topic executes the `topic-brief` spec through the product's `AgentSpecRunService` against a live endpoint, and that run's real trace renders back into the page | the live leg records durations, not token cost (`TraceRecord` captures no token-level spend); the declaration was hand-written at POC time beside each trace fixture — folding it into the format (the `a2ui.yml` file, the validator group, the writer) was group 2 of the change, gated on this verdict, and has since landed (all five flows now have emitter templates and goldens); three of the design's five patterns were proven sufficient, with `compare` and `timeline` neither proven nor dropped at the time |
+| [[skill-scripts-graalpy]] (29) | GraalPy can back the second in-JVM skill-script engine — verdict **build the engine, JVM-only**: all three pre-registered gates green, and probe 4 scopes the follow-up as EMULATE (catalog scripts run unmodified). Measured on Zulu OpenJDK 25 + GraalPy 25.6.5.1, 6/6 tests green: a hardened bare builder `Context.newBuilder("python")` works (222 ms warm), median per-run cold cost 286 ms against the 5 000 ms watchdog budget, a cold-JVM first context medians 2 397 ms, a statement limit trips ~3.0 s flagged `isResourceExhausted` **and** `isCancelled`, and a watchdog `close(true)` at 800 ms ends a hung run at 803 ms with no GIL deadlock | JVM-only until upstream `oracle/graalpython` #720/#898 land; the `GraalPyResources` entry points fail (missing `org.graalvm.python.vfs/fileslist.txt`), so the engine builds on the bare builder; interpreter-only ≈4× slower than CPython per the GraalPy docs (unmeasured here); restricted `pip`; **hardened, not a security boundary** — untrusted scripts belong in the Docker/Podman engines; the native binary refuses `graalpy` |
 
 ## Still open
 
@@ -122,12 +126,15 @@ product: `spec-sources`, the runtime, the `embabel-smith build` builder, and the
 `studio` — all four shipped and archived, with the studio now a full web product
 ([[embabel-smith-studio-web]]) including Postgres storage ([[embabel-smith-studio-storage]]).
 
-**POCs 24–27 are the next wave, and they are open-ended by design.** They sit outside the C1–C18
+**POCs 24–29 are the next wave, and they are open-ended by design.** They sit outside the C1–C18
 claim set and probe what comes after the single-spec product: which generation mechanism actually
 produces a usable multi-agent flow ([[generation-approaches]]), whether the portable unit can be an
 Anthropic `SKILL.md` rather than a YAML spec ([[skill-generation]]), whether a skill can carry
-executable JavaScript that runs inside the agent ([[skill-scripts-graaljs]]), and whether the builder
-can improve the process it builds with — POC 27's verdict on that last one is *not proven*. The
+executable JavaScript that runs inside the agent ([[skill-scripts-graaljs]]), whether the builder
+can improve the process it builds with (POC 27's verdict: *not proven*), whether a generic A2UI
+renderer can present arbitrary packs through the unmodified official renderer (POC 28,
+[[a2ui-surface]]), and whether GraalPy can be the second script engine (POC 29's verdict: *build the
+engine, JVM-only*, [[skill-scripts-graalpy]]). The
 changes that carried POCs 24 and 25 (`builder-process-target`, `builder-skill-target`) were archived
 and consolidated into `docs/`. `builder-owns-improvement-loop` joined them on 2026-11-22: it was
 verified against the code, archived, and its two rules promoted into `docs/` as

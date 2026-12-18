@@ -13,9 +13,11 @@ source_paths:
   - "modules/studio/frontend/src/api/client.ts"
   - "modules/studio/frontend/src/panes/AutoImprovePane.vue"
   - "modules/studio/frontend/src/panes/RetrievePane.vue"
-  - "modules/studio/frontend/src/panes/StoragePane.vue"
+  - "modules/studio/frontend/src/components/SplashScreen.vue"
+  - "modules/studio/frontend/src/components/WelcomeScreen.vue"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageSettingsController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/build/BuildController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/docs/DocsUploadController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/status/StatusController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/config/SpaWebConfig.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/retrieve/RetrieveController.java"
@@ -34,7 +36,7 @@ source_paths:
   - "modules/studio/frontend/src/composables/useStudioData.ts"
   - "modules/studio/pom.xml"
   - "modules/studio/README.md"
-updated_at: "2026-12-13"
+updated_at: "2026-12-18"
 ---
 
 # The embabel-smith studio web product
@@ -60,21 +62,28 @@ Each REST controller is a thin `@RestController` that delegates to a production 
 as narrow functional seams (`GenerateFn`, `SimulateFn`, …) so the controllers are offline-testable
 without a live model. Beyond the run / build / sources / packs / traces / candidates / loop endpoints,
 the authoring surface added `/api/discover`, `/api/generate`, `/api/simulate`, `/api/extract`,
-`/api/compose`, `/api/store/*`, `/api/goals`, `/api/status` and `/api/skills` — see
-[[studio-process-workspace]] and [[studio-compose-editor]].
+`/api/compose`, `/api/store/*`, `/api/docs/upload`, `/api/goals`, `/api/status` and `/api/skills` —
+see [[studio-process-workspace]] and [[studio-compose-editor]].
 
 `GET /api/skills` (`skill/SkillController.java`) is the newest of those and the smallest: it lists the
 published skills shown in the workspace's publish panel by delegating to the builder's
 `PublishedSkillHost`, which reads a directory named by `embabel-smith.studio.skills-dir`
 (`EMBABEL_SMITH_STUDIO_SKILLS_DIR`) and defaults to nothing configured, so the list answers empty rather than
 failing. It **lists** skills; nothing in the studio loads one into a flow, and this is separate from
-the skill *build target* below, which the UI still cannot choose.
+the skill *build target* below, which the Author pane's target switch now chooses.
 
 `StudioConfiguration` wires the `BuilderService` with the agents-pack generator
 (`SingleShotAgentsPackGenerator`) too, so a studio build
-runs the full [[two-candidate-build]]. `BuildController` is the one place that still pins the target:
-it constructs `BuildOptions` with `BuildTarget.AGENT_SPEC` and `DEFAULT_MIN_LIFT`, so the UI has no
-skill-target switch yet ([[skill-output-target]]).
+runs the full [[two-candidate-build]]. `BuildController` no longer pins the target: it reads `target`
+from the request, an empty one defaulting to `AGENT_SPEC` (`BuildController.java:67-68`), an unknown
+one refused (`:70-71`), and `skill` routed to the skill builder through its own seam (`:88-89`,
+`StudioConfiguration.java:206`). The Author pane's target switch — an agent spec or a skill — is how
+the UI chooses ([[skill-output-target]]). Its input is a description or a docs path, never both, and a
+docs corpus resolves through the builder's `BlueprintLoader`; with `extract` set the discovery prompt
+reconstructs the process first, as the CLI's `--extract` does (`:108`). The output source is optional:
+a blank one passes a null `PublishTarget` (`:74-75`) and both builder services skip the publish step,
+so a studio build can end built and gated but published nowhere — the Author pane's source select is
+gone, and Build enables with just a description or docs path.
 
 The module owns **no model caller of its own**. Beans built from the builder's seams do all the model
 work: `specPromptCaller(Ai)` for the workspace's Extract step (12 000-token budget, temperature 0.2 —
@@ -105,7 +114,7 @@ with a single `score(query, entry)` — and `LexicalScorer` (cosine over term-fr
 `name + description`) is the one implementation that ships. The controller names that scorer as
 `"lexical"` on every successful response, so swapping in a denser scorer is a wiring change rather
 than a contract change; the structured-error response carries no scorer value at all
-(`dto/RetrieveResponse.java` — the field is documented as null on failure). Ranking (`SpecRanker`),
+(`retrieve/RetrieveResponse.java` — the field is documented as null on failure). Ranking (`SpecRanker`),
 entry-shaping and the curation arithmetic all live in the **builder's** `retrieval/` package; the
 controller contributes the source read and the DTO shaping and none of the arithmetic.
 
@@ -146,30 +155,32 @@ The palette still comes from `quasar-variables.sass`, injected ahead of Quasar's
 
 **The frame is a fixed workspace shell, not a sidebar app.** `App.vue` is the shell: a header (pack / agent
 crumbs, the Canvas ↔ Simplified switch, a file cluster, run-queue count, shortcuts) mounting
-`components/FileToolbar.vue` at `App.vue:81`, a status bar, an icon rail that opens one floating panel over
-the canvas, and the canvas. It replaced a `q-layout` app whose global settings lived in
-`components/GlobalSettings.vue` inside a nav drawer; that file no longer exists, and its arrangement
-became header and status-bar controls. The shared pane chrome is `components/PageHeader.vue`,
+`components/FileToolbar.vue` at `App.vue:81`, a status bar, an icon rail that opens floating panels over
+the canvas (loaded pack, run history, trust & skills — and the studio's **Settings**: model layer,
+storage, price per step, `App.vue:315`), and the canvas. It replaced a `q-layout` app whose global
+settings lived in `components/GlobalSettings.vue` inside a nav drawer; that file no longer exists,
+and its arrangement became header and status-bar controls — the storage half of it now lives in that
+fourth Settings panel, which replaced the old routed Storage pane ([[embabel-smith-studio-storage]]). The shared pane chrome is `components/PageHeader.vue`,
 `SectionCard.vue` and `EmptyState.vue`. See [[studio-workspace-shell]] for how the shell is built. The
 standalone prototype this design was modeled on (`frontend/proto.html` plus `frontend/proto/`) was deleted
 in `19f68c2` — the ruling was that it had to be integrated, not duplicated.
 
-Fifteen routes over fourteen panes (`frontend/src/router.ts` — `/` and `/process` are the same
-pane), of which **thirteen are backed** and one is a stub:
+Fourteen routes over thirteen panes (`frontend/src/router.ts` — `/` and `/process` are the same
+pane), of which **twelve are backed** and one is a stub:
 
 - **Process** (`/`, aliased `/process`) — the home wizard: discover, generate, simulate, publish.
-  This is the landing page, not a dashboard. See [[studio-process-workspace]].
+  The studio boots onto a splash curtain that checks the model and the database and hands off to a
+  welcome screen before this route (`components/SplashScreen.vue` at `App.vue:103`,
+  `components/WelcomeScreen.vue` at `:106`); `/` is the wizard's canvas behind them, not a dashboard. See
+  [[studio-process-workspace]].
 - **Compose** (`/compose`) — a Vue Flow GOAP editor that exports an assembled flow. See
   [[studio-compose-editor]].
 - **Six panes re-pointed at the studio REST:** Run, Author, Eval, Lifecycle, Security, Trust.
 - **Traces** — per-spec trace history (most-recent-first), step drill-down, failure reason.
 - **Auto-improve** — loop status, pending candidates with their evidence, approve/reject,
   auto-publish toggle, lifecycle badges.
-- **Storage** — point the studio at its Postgres database (endpoint/user/password) and pick the
-  trace backend; save validates the connection and rebinds live, keeping the old binding on failure
-  ([[embabel-smith-studio-storage]]).
 - **Retrieve** — before you search it lists the source's packs **unranked** (`panes/RetrievePane.vue`
-  keeps `searched`/`rows` with `score: null`), over `GET /api/packs?source=` (`api/client.ts:186-187`); a task
+  keeps `searched`/`rows` with `score: null`), over `GET /api/packs?source=` (`api/client.ts:187-188`); a task
   query then ranks them by lexical score with lifecycle curation, offline, through `POST /api/retrieve`
   (`retrieve/RetrieveController.java`).
 - **Remote** — lists the sidecars this installation configured, whether each answers, and the output
@@ -194,9 +205,11 @@ a request.
 ## Serving an SPA from Spring
 
 The router uses HTML5 history mode, so a deep link like `/improve` arrives at Spring with no
-controller behind it. `config/SpaWebConfig.java:20-36` forwards unknown paths to the SPA shell — with
-`api/` deliberately **excluded**, so a mistyped endpoint still returns a real 404 instead of the
-index page. The other half of that rule matters to a guard rather than to a user: every unmapped path
+controller behind it. `config/SpaWebConfig.java:34-47` forwards unknown paths to the SPA shell — with
+`api/` deliberately **excluded** (`:41`), so a mistyped endpoint still returns a real 404 instead of the
+index page. `/assets/**` answers with a year-long `immutable` cache (`:27-29`) because every build's
+fingerprinted names are new URLs; everything else is `noCache` (`:32`) — pinned by
+`StaticCacheHeadersIT`. The other half of that rule matters to a guard rather than to a user: every unmapped path
 outside `api/` answers **200** with the shell (405 to a `POST`), so a status code cannot prove an
 endpoint is absent in this application — a check on whether a surface is served has to inspect the
 registered request mappings, not a response code. Separately,
@@ -205,7 +218,7 @@ as a *system property*; the reason is non-obvious enough that it is documented o
 ([[embabel-smith-studio-storage]]).
 
 Dev runs use Vite on 5173 proxying `/api` to the backend, and the target follows the environment:
-`frontend/vite.config.ts:33` builds it as `http://localhost:${process.env.SERVER_PORT ?? '8080'}`, the
+`frontend/vite.config.ts:45` builds it as `http://localhost:${process.env.SERVER_PORT ?? '8080'}`, the
 same fallback the app itself uses (`src/main/resources/application.yml:2`, `${SERVER_PORT:8080}`). So
 setting `SERVER_PORT` moves both sides together — the case the POC run book's `SERVER_PORT=18080` habit
 needs, 8080 being commonly taken on developer machines — and with nothing set the pair meets at 8080.
@@ -228,7 +241,7 @@ that re-evaluate) return a structured `MODEL_NOT_CONFIGURED` error the UI render
 ([[model-endpoint]]).
 
 **Tests:** controller tests
-(`Run/Build/Source/Trace/Improve/Eval/Security/Trust/Retrieve/Remote ControllerTest`)
+(`Run/Build/Source/Trace/Improve/Eval/Security/Trust/Retrieve/Remote/Docs/CostSettings ControllerTest`)
 with faked cores — the Remote one against the unified `SidecarStub` fixture from
 `testsupport`'s test-jar — `DtoFixtureTest` (every REST DTO round-trips and its response
 matches a golden JSON under `src/test/resources/golden/`), `LoopSchedulerTest` (fresh-start quiet / start / stop), `ModelNotConfiguredIT`

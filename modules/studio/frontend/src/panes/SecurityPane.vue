@@ -34,7 +34,7 @@
             />
           </div>
           <div class="col-auto">
-            <q-btn label="Scan" color="primary" icon="security" @click="doScan" data-test="security-btn" />
+            <q-btn label="Scan" color="positive" icon="security" @click="doScan" data-test="security-btn" />
           </div>
         </div>
       </SectionCard>

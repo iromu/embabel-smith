@@ -18,7 +18,7 @@ source_paths:
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/AgentsPackValidationResult.java"
   - "docs/architecture/builder.md"
   - "docs/guides/build-a-pack.md"
-updated_at: "2026-12-13"
+updated_at: "2026-12-17"
 ---
 
 # Two-candidate build (single-agent spec vs agents-pack)
@@ -72,7 +72,7 @@ the runtime would refuse to ingest what the build just published.
 A detected cycle gets one bounded repair — `AgentsPackRepair` reorders the agents topologically over the
 data-flow graph, up to `MAX_ATTEMPTS = 3`, then re-validates. A reorder cannot fix data flow that is
 itself circular; that case **blocks the agents-pack candidate only**
-(`docs/architecture/builder.md` §Agents-pack output — not a target output records the ruling): the candidate is neither stored nor
+(`docs/architecture/builder.md` §Agents-pack output — not a target records the ruling): the candidate is neither stored nor
 published, the report names the cycle, and the build ships the single-agent spec.
 
 ## Gate, storage, publication
@@ -85,7 +85,7 @@ directory ingests the multi-pack world the runtime composes ([[spec-sources]]).
 
 The report carries the decision: `candidate:` is the recommendation's `reason()` (scores plus the
 note, if any), and `candidates:` lists both scores as `candidates:  single X, agents-pack Y`
-(`BuildResult.java:71-75`), with `not scored` (`:129`) for a candidate that never got a model call.
+(`BuildResult.java:67-74`), with `not scored` (`:128`) for a candidate that never got a model call.
 
 ## Known residual
 

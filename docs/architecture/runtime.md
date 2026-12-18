@@ -10,7 +10,7 @@ a terminal (§Terminal surface below). The format is in
 [`spec-format.md`](../reference/spec-format.md), where specs come from in [`spec-sources.md`](../reference/spec-sources.md), the
 module map and ports in [`modules.md`](modules.md), the trust and lifecycle gates in
 [`trust-and-lifecycle.md`](trust-and-lifecycle.md), and the commands in
-[`../guide/run-a-pack.md`](../guides/run-a-pack.md).
+[`../guides/run-a-pack.md`](../guides/run-a-pack.md).
 
 ## How a run happens
 
@@ -275,12 +275,13 @@ this module for the engine and runs it in-process — a long-lived web applicati
 
 | Endpoint | What it answers |
 | --- | --- |
+| `GET /` | the agent card as a human-readable page — this module's own controller, the one path the library registers nothing on |
 | `GET /a2a/.well-known/agent.json` | the agent card: one skill per goal the configured source exports, minus the goals whose pack the configured tier cannot run |
 | `POST /a2a` | JSON-RPC `message/send` and `message/stream` — one run per request, A2A protocol 0.3 |
 | `GET /api/v1/platform-info`, with its `/agents`, `/goals`, `/actions`, `/conditions`, `/models` and `/tool-groups` | what the booted platform has deployed |
 | `GET /api/v1/process/{id}`, `DELETE /api/v1/process/{id}`, `GET /events/process/{id}` | the platform's own process status, kill and event stream, each gated by its `embabel.agent.platform.rest.process-*-enabled` property and present unless one is turned off |
 
-Those rows are not this module's code: they come from `com.embabel.agent:embabel-agent-webmvc`, which the
+The platform and process rows are not this module's code: they come from `com.embabel.agent:embabel-agent-webmvc`, which the
 `embabel-agent-starter-webmvc` the `runtime-a2a` module's pom names pulls in transitively, because the compose health
 check, `docker/smoke.sh` and the CI native probe ask those paths of a compiled image. A dependency on the
 runtime hands no part of the table to a dependent, though: the runtime declares no web starter, and
@@ -310,7 +311,7 @@ the ledger, the opt-in, the push direction — lives in [`admin.md`](admin.md).
 launcher. The studio hosts no part of it: it never named the starter itself — the A2A classes reached it
 through the runtime's declaration, which moved out of the runtime — so `embabel-smith.a2a.enabled` on a
 studio boot opens nothing. The surface is
-`GET /a2a/.well-known/agent.json` plus `POST /a2a`.
+`GET /a2a/.well-known/agent.json` plus `POST /a2a`, and `GET /`, which renders the card as a page a human can read.
 
 - **It is a local development surface on an explicit non-default port (18090) with no authentication and no
   TLS**, so anyone who can reach the port can start a real run and pay for its model calls. Both halves are
@@ -425,7 +426,7 @@ The declaration the surface renders and the flows it owns: [`presentation-declar
 
 The terminal surface is `runtime-tui`, the engine's fourth sibling and the shell
 surface's: it depends on this module, runs the engine in-process, and adds presentation only — no new
-run path and no engine seam. The screens, their keys, the environment-driven source and tier, and the
+run path and no engine seam. The chat, its keys, the environment-driven source and tier, and the
 launch command live in the module's own
 [README](../../modules/runtime/runtime-tui/README.md); what this page states is the contract.
 
@@ -438,31 +439,33 @@ launch command live in the module's own
   admission logic the shell's `goals` command carries is duplicated here; lifting a shared
   runnable-goals query into the runtime waits for a third consumer,
   [`../evidence/backlog.md`](../evidence/backlog.md) §Runtime and storage.
-- **A run starts only with its input.** The surface collects what a selected goal requires before
-  starting it, and refuses to run while required input is missing, saying what is missing.
+- **A run starts only with its goal and its input.** The goal is picked through `/`, whose menu
+  autocompletes the goal names under whatever follows the slash; the composer then collects what the
+  picked goal requires, and a run is refused while required input is missing, saying what is missing.
 - **No invented progress.** The engine's run is completion-based — the same fact the A2A surface
-  states — so the run screen shows liveness while the run is in flight and the outcome on completion:
-  the output or the error, the ingest's notes, success or failure, and whether a trace was recorded.
-  Nothing shows step-by-step content the engine has not produced, and a run in flight holds the
-  screen: there is no cancellation seam.
+  states — so the turn holds a pending assistant message while the run is in flight and the outcome
+  lands in it on completion: the output or the error, the ingest's notes, success or failure, and
+  whether a trace was recorded. Nothing shows step-by-step content the engine has not produced, and
+  a run in flight refuses the next submit: there is no cancellation seam.
 - **The result rides the pack's declared response.** When the pack's presentation declares a `response`
-  mapping, the run screen reads the result through it instead of drawing the raw output: each declared
+  mapping, a completed turn reads the result through it instead of drawing the raw output: each declared
   field draws as its widget, in the declared order — `text` as a labelled line, `code` as a text area,
   `graph` as a chart whose kind the rows infer and whose axes the data scales. The readings diverge
   from the browser surface's only where the terminal has no widget for the browser's: a pie degrades
   to bars, rows carrying no numeric column degrade to their text form, and a collapsible `code` field
-  draws as one summary line until `Space` expands the selected one. The fields scroll as whole units
-  with the offset living in the session, a new run starts every field closed and at the top, and a run
-  whose output the mapping does not name falls back to the raw text (`tui/ResponseRenderer`).
-- **The session keeps its history.** The session's runs are retained in memory and can be moved back
-  through; the history ends with the process.
+  draws as one summary line until `Ctrl+E` expands the focused one. The fields sit in the transcript
+  as whole scrollable blocks with the offset living in the session, a new run starts every field
+  closed, and a run whose output the mapping does not name falls back to the raw text
+  (`tui/ResponseRenderer`).
+- **The transcript is the session's history.** Turns accumulate in memory, oldest first, the transcript
+  scrolls back through them, and the process ends them.
 - **Runs trace to the shared store.** `tui/TuiRunConfiguration` produces the run service with no
   trace directory, the way the shell surface's does, so every run appends to
   `~/.embabel-smith/traces/runs.jsonl` and the studio's run list reads it.
-- **The run executes off the render thread**, on a single-thread daemon executor, so the screen keeps
+- **The run executes off the render thread**, on a single-thread daemon executor, so the chat keeps
   drawing while a run lasts. The session's state lives in terminal-free plain Java (`tui/TuiSession`),
-  which is what lets every screen's behavior be unit-tested without a terminal — the screens themselves
-  are verified by rendering them headlessly into a buffer.
+  which is what lets the view's behavior be unit-tested without a terminal — the view itself is
+  verified by rendering it headlessly into a buffer.
 - **Logging never touches the console.** Tamboui renders in the terminal, so a second console writer
   would corrupt the screen: `logback-spring.xml` routes every log line to
   `~/.embabel-smith/logs/embabel-smith-tui.log`, and the engine's own `System.err` posture
@@ -472,12 +475,6 @@ launch command live in the module's own
   root POM's `tamboui-bom` import. A bump is a deliberate act that re-verifies the pin and the
   surface; the module stays thin, its engine-facing logic separate from Tamboui rendering, so a
   Tamboui break is contained to one droppable module and a revert is dropping it from the reactor.
-
-The run screen through a pack's declared response, rendered headlessly from the fixture the render
-tests pin — the `text` fields as labelled lines, the collapsible `code` field closed to its summary
-line, the `graph` field as the bars the rows infer:
-
-![The terminal surface's run screen through the auto-ontology pack's declared response](../assets/runtime-tui-response.png)
 
 ## Model endpoint
 
@@ -555,7 +552,7 @@ value. The model-touching cases are endpoint-gated.
   `runCommand` called three times and the report reading `ours switched on [shell]`, and the same command at
   the default tier refusing and running nothing; `arithmeticAnswered` at the high tier in PT2.8S with no tool
   property set, and the default tier refusing first. Commands and expected output:
-  [`../guide/run-a-pack.md`](../guides/run-a-pack.md).
+  [`../guides/run-a-pack.md`](../guides/run-a-pack.md).
 - **Live-only, one leg each, 2026-11-28:** the four-planner sweep on the staged generic pack — `GOAP` and
   `SUPERVISOR` selected `orient` then `select` and were killed at a 420s cap after 419 s wall, at 101 model calls
   (44 `listResources`, 32 `activate`, 24 `readResource`, 1 `listFiles`) and 77 (42 / 18 / 16 / 1) respectively;
@@ -619,8 +616,9 @@ value. The model-touching cases are endpoint-gated.
   `SurfaceOffersOnlyWhatARunWouldAcceptTest`, `SurfaceIsServedSameOriginIT` and
   `ServesNothingBeyondTheSurfaceIT` in `modules/runtime/runtime-a2ui`.
 - The terminal surface's contracts — the source-wide tier gate in the listing, the retired-pack
-  exclusion, the input gate, the liveness-until-completion presentation, the declared-response
-  rendering with its collapsible fields and session-held scroll, the session history, the async run
-  and its trace record — pinned by `TuiGoalListingTest`, `TuiSessionTest`, `TuiRunExecutorTest`,
-  `TuiRenderTest` (the response screen against the `golden/run-response.txt` fixture) and
-  `TuiBootsWithoutAWebLayerIT` in `modules/runtime/runtime-tui`.
+  exclusion, the goal-and-input gate, the pending-turn-until-completion presentation, the
+  declared-response rendering with its collapsible fields and transcript-held scroll, the transcript
+  as the session's history, the async run and its trace record — pinned by `TuiGoalListingTest`,
+  `TuiSessionTest`, `TuiRunExecutorTest`, `TuiRenderTest` (the chat view against the
+  `golden/chat-response.txt` fixture) and `TuiBootsWithoutAWebLayerIT` in
+  `modules/runtime/runtime-tui`.

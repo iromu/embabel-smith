@@ -1,5 +1,5 @@
 ---
-title: "Spec sources (folder: and git:)"
+title: "Spec sources (file: and git:)"
 type: "feature"
 status: "active"
 language: "default"
@@ -11,14 +11,14 @@ source_paths:
   - "modules/spec/spec-sources/src/test/java/org/iromu/embabel/smith/specsource/FolderSpecSourceTest.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/lifecycle/SpecContentHash.java"
   - "modules/spec/spec-sources/README.md"
-updated_at: "2026-12-15"
+updated_at: "2026-12-18"
 ---
 
-# Spec sources (folder: and git:)
+# Spec sources (file: and git:)
 
 `modules/spec/spec-sources` is how the product names a *library* of agent specs. Both the
 runtime (which reads packs to run) and the builder (which publishes packs) speak this one grammar,
-so a `folder:` or `git:` URI is the single unit of "where do specs come from / go to". It is a
+so a `file:` or `git:` URI is the single unit of "where do specs come from / go to". It is a
 plain, framework-free module — no Embabel, no Spring — fully offline-testable.
 
 ## URI grammar
@@ -89,17 +89,20 @@ builder's separate write path ([[embabel-smith-builder]]).
 ## Content hash
 
 Each resolved pack carries a **SHA-256 content hash** computed over its format-owned files —
-`manifest.yml`, `goal.yml`, `a2ui.yml`, `references.yml`, and the YAML under `steps/` and `types/`
-(`PackContentHasher.java:30-43`). Files are fed in sorted relative-path order, so the hash is
+`manifest.yml`, `goal.yml`, `a2ui.yml`, `references.yml`, `tool-groups.yml`, `mcp.json`, and the YAML
+under `steps/` and `types/` (`PackContentHasher.java:43-44`). Files are fed in sorted
+relative-path order, so the hash is
 order-independent, stable for identical content, and changes when any format-owned file changes.
 Non-format files (READMEs, scratch, `types/.gitkeep`) do not affect it. This is the quantity POC 18's
 drift detection consumes ([[spec-lifecycle]]).
 
-`references.yml` is in that list because the parsed model does not hold it (`PackContentHasher.java:43`):
+`references.yml` is in that list because the parsed model does not hold it (`PackContentHasher.java:43-44`):
 the other root files — manifest, goal, and the optional `a2ui.yml` — are read by `spec-format` into
 the model, but the reference definitions are not — the runtime reads them at run time and they never
 reach an `AgentSpec`. So **this hash is the only drift detector that can see an edit confined to
-that file**. The builder's semantic
+that file**. The same holds for `tool-groups.yml` and `mcp.json` ([[agent-spec-format]]): the runtime
+reads them straight off disk and the parsed model never carries them, so an edit confined to either
+is visible to the hash alone. The builder's semantic
 `SpecContentHash` walks model fields and cannot see what the model never holds; it does carry a
 `|refs:` clause per declaring step (`SpecContentHash.java:45-48`, written only when a step declares
 something, so a step with nothing to declare keeps the bytes its sidecar already records), which

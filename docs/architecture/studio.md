@@ -3,7 +3,7 @@
 `modules/studio` is one web application over the runtime and builder: a Vue 3 SPA and a
 Spring Boot REST surface. It holds **no capability of its own** — every controller delegates to a proven
 class from the runtime or builder. Module map: [`modules.md`](modules.md); commands:
-[`../guide/operate-the-studio.md`](../guides/operate-the-studio.md).
+[`../guides/operate-the-studio.md`](../guides/operate-the-studio.md).
 
 ## Two rules the module is built on
 
@@ -22,7 +22,7 @@ change is caught by `vue-tsc`. The pyramid is four layers: `vue-tsc --noEmit` as
 pure logic, Vitest + `@vue/test-utils` on components, Spring Boot MockMvc per controller. The split exists
 because the POC's single-file vanilla UI was untestable — logic and DOM were fused.
 
-Vue 3 + Quasar, because ten panes are mostly dashboard chrome, which Quasar collapses into one-liners and
+Vue 3 + Quasar, because thirteen panes are mostly dashboard chrome, which Quasar collapses into one-liners and
 supplies a sortable table and dark mode for free. Dark mode has one mechanism: `main.ts` boots Quasar with
 `config.dark = true`, which sets `$q.dark.isActive` so every component appends its own `--dark`/`q-dark`
 class and picks up its compiled dark colors. Adding the `body--dark` class by hand does not do it — the

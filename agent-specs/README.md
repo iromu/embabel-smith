@@ -3,7 +3,7 @@
 The pack catalog. Every directory here is an agent spec or a skill folder — YAML and Markdown, nothing
 compiled, nothing generated at build time — and it is what a `folder:` spec source points at: the builder
 reads it, the runtime deploys it with zero compilation, and the studio lists it. The format itself, and
-its nine invariants, are in [`docs/reference/spec-format.md`](../docs/reference/spec-format.md); the run commands
+its eleven invariants, are in [`docs/reference/spec-format.md`](../docs/reference/spec-format.md); the run commands
 are in [`docs/architecture/runtime.md`](../docs/architecture/runtime.md).
 
 ## Two shapes, and one thing that is not a pack
@@ -49,15 +49,16 @@ Every goal below is exported, and every pack asks for `defaultPlanner: GOAP`.
   registers by default, so it is the pack that shows a run naming a role that was not there rather than
   quietly offering nothing.
 - [`auto-ontology`](auto-ontology/) — `ontologyQuestionAnswered`. One step declaring
-  `toolGroups: [auto-ontology]`, the catalog's first role a *property* registers rather than a
-  deployment: `embabel.agent.platform.tools.includes` exposes the nine read-only tools of an Auto
-  Ontology MCP server under that name. Its goal carries a named `OntologyAnswer` type — the answer,
-  the SQL, the rows and the terms behind it — where the other flat packs end at `BackgroundMessage`.
-  The group and the streamable-http connection behind it are wired through the gitignored
-  `application-local.yaml`, not this tree, and the default tier forbids the role as it forbids
-  `math` and `shell`. Its `a2ui.yml` declares a `response` mapping for `OntologyAnswer`'s
-  attributes — the SQL as collapsible code, the rows as a graph whose chart kind is inferred —
-  documented in [`docs/concepts/presentation-declaration.md`](../docs/concepts/presentation-declaration.md).
+  `toolGroups: [auto-ontology]`. The catalog's first pack to declare what its step's `toolGroups`
+  name itself: `tool-groups.yml` declares the role, exposing the nine read-only tools of an Auto
+  Ontology MCP server under that name, and `mcp.json` declares the streamable-http server behind
+  it, so a boot over this catalog needs no property wiring to connect the server and answer the
+  role. Its goal carries a named `OntologyAnswer` type — the answer, the SQL, the rows and the
+  terms behind it — where the other flat packs end at `BackgroundMessage`. The default tier
+  forbids the role as it forbids `math` and `shell`. Its `a2ui.yml` declares a `response` mapping
+  for `OntologyAnswer`'s attributes — the SQL as collapsible code, the rows as a graph whose chart
+  kind is inferred — documented in
+  [`docs/concepts/presentation-declaration.md`](../docs/concepts/presentation-declaration.md).
 - [`topic-brief`](topic-brief/) — `topicBriefProduced`. One LLM-prompted step, `writeBrief`, taking the
   submitted topic as `UserInput` and writing the brief, plus the named type `BriefRequest` — topic and
   audience — that a form submission carries into the run. The pack POC 28's live leg runs for real, and

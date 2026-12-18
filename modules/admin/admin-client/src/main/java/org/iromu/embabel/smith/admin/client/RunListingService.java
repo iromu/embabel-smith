@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Objects;
 
 import org.iromu.embabel.smith.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceRecord.StepRecord;
 import org.iromu.embabel.smith.trace.TraceStore;
 
 /**
@@ -44,6 +45,24 @@ public class RunListingService {
 		entries.addAll(this.refusedRuns(records));
 		entries.sort(Comparator.comparing(RunEntry::startedAt).reversed());
 		return List.copyOf(entries);
+	}
+
+	/**
+	 * The steps one recorded run carries in the trace store, in execution order — empty
+	 * when the run never reached a record, or the host has no trace store.
+	 * @param runId the run's id
+	 * @return the recorded steps
+	 */
+	public List<StepRecord> stepsFor(String runId) {
+		if (this.traceStore == null) {
+			return List.of();
+		}
+		return this.traceRecords()
+			.stream()
+			.filter((record) -> Objects.equals(runId, record.runId()))
+			.findFirst()
+			.map(TraceRecord::steps)
+			.orElse(List.of());
 	}
 
 	// The trace store exposes no incremental read, and the listing is polled at the push

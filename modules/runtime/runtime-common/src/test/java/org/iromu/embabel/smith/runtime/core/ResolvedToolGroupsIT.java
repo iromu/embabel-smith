@@ -5,6 +5,9 @@
 
 package org.iromu.embabel.smith.runtime.core;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -16,6 +19,7 @@ import com.embabel.agent.core.ToolGroup;
 import com.embabel.agent.core.ToolGroupMetadata;
 import com.embabel.agent.core.ToolGroupRequirement;
 import com.embabel.agent.core.ToolGroupResolution;
+import org.iromu.embabel.smith.runtime.TestPacks;
 import org.iromu.embabel.smith.tools.coding.CodingToolGroups;
 import org.iromu.embabel.smith.tools.coding.CodingToolsBootReport;
 import org.junit.jupiter.api.DisplayName;
@@ -24,6 +28,8 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -147,6 +153,44 @@ class ResolvedToolGroupsIT {
 			ToolGroup resolved = resolvedGroup(this.platform, role);
 			assertThat(resolved).as("role '%s' resolves", role).isNotNull();
 			return resolved;
+		}
+
+	}
+
+	// A pack's tool-groups.yml rides the same provider channel as a composed role: the
+	// declared role joins what the boot already answers, and the boot's own groups keep
+	// answering theirs.
+	@SpringBootTest(properties = { "OPENAI_CUSTOM_BASE_URL=http://127.0.0.1:9/v1", "OPENAI_CUSTOM_API_KEY=test",
+			"OPENAI_CUSTOM_MODELS=test-model", "embabel.models.default-llm=test-model" })
+	@Nested
+	@DisplayName("with a pack declaring a tool group")
+	class ADeclaredPackGroup {
+
+		@DynamicPropertySource
+		static void declaringSource(DynamicPropertyRegistry registry) throws IOException {
+			Path library = Files.createTempDirectory("declared-toolgroups");
+			TestPacks.library(library, "toolgroups-declaring");
+			registry.add("embabel-smith.source", () -> "folder:" + library);
+		}
+
+		@Autowired
+		private AgentPlatform platform;
+
+		@Test
+		void theDeclaredRoleJoinsTheRolesTheResolverAnswers() {
+			assertThat(availableRoles(this.platform)).contains("search-tools");
+		}
+
+		@Test
+		void theDeclaredRoleResolves() {
+			assertThat(resolvedGroup(this.platform, "search-tools")).as("the pack's declaration reaches the resolver")
+				.isNotNull();
+		}
+
+		@Test
+		void theBootsOwnGroupsKeepAnsweringTheirs() {
+			assertThat(availableRoles(this.platform)).contains("file", "math");
+			assertThat(resolvedGroup(this.platform, "file")).isNotNull();
 		}
 
 	}

@@ -15,6 +15,8 @@ page and a reference page disagree, the reference page and the code win.
 Imperative and task-shaped: prerequisites, the command, what you should see, what to check when it fails.
 
 - [Quickstart](guides/quickstart.md) — build, test and first run, including the opt-in live test group.
+- [Studio quickstart](guides/quickstart-studio.md) — the first build in the browser UI: one sentence
+  in, a validated, scored, security-scanned spec out.
 - [Build a pack](guides/build-a-pack.md) — `embabel-smith build`, its targets and techniques, and how to check
   the output against a real model.
 - [Run a pack](guides/run-a-pack.md) — boot the runtime, run an exported goal, and the two trust-tier
@@ -49,9 +51,11 @@ pins it. Provenance sits in each page's `## Evidence` list rather than in the pr
 - [The studio](architecture/studio.md) — the route table, the two rules the frontend is built on, the
   workspace shell and its stylesheet order, what the dev box serves for real, the process workspace,
   hot-swappable storage, and what was deliberately left POC-only.
-- [The admin surface](architecture/admin.md) — the fleet view: the listing library both web-served
-  runtimes install, and the read-only server that registers runtimes, probes them over their standard
-  surface and follows their runs live.
+- [The studio UI design language](architecture/studio-ui-design-language.md) — the palette and the
+  button taxonomy: five roles, one class each, and where every close and dismiss lands.
+- [The admin surface](architecture/admin.md) — the fleet view: the listing library all four runtime
+  surfaces carry but only the web-served ones load, and the read-only server that registers runtimes,
+  probes them over their standard surface and follows their runs live.
 - [The self-improvement loop](architecture/self-improvement-loop.md) — detect, refine, gate, publish;
   gate order; strict-baseline rationale; what is advisory in v1.
 - [Containers](architecture/containers.md) — the three images and the pipeline that builds them, the
@@ -75,7 +79,7 @@ pins it. Provenance sits in each page's `## Evidence` list rather than in the pr
 - [The agent spec format](reference/spec-format.md) — the on-disk unit of capability: directory
   layout, field tables, the validation codes, the agents-pack process spec, and what the format
   cannot express.
-- [Spec sources and publishing](reference/spec-sources.md) — the `folder:` / `git:` grammar,
+- [Spec sources and publishing](reference/spec-sources.md) — the `file:` / `git:` grammar,
   discovery, the git cache and ref pinning, content hashes, and the publish rules stated once for all
   targets.
 
@@ -103,8 +107,6 @@ still open.
   instead of code, each with the check that shows it is still blocking.
 - [Spec-selection POCs](evidence/spec-selection-pocs.md) — the shared benchmark methodology behind
   POCs 17, 19 and 23, and the caveats that must travel with any number quoted from them.
-- [Package audit](evidence/package-audit-2026-12-11.md) — the one module that still organises Java
-  packages by technical layer instead of feature, and what a feature restructure would touch.
 
 ## `research/` — how we got here
 
@@ -135,5 +137,5 @@ overview, with no operational detail. These pages are the durable reference, and
 here — [guides/quickstart.md](guides/quickstart.md) for the build and test entry points and
 [guides/rerun-a-poc.md](guides/rerun-a-poc.md) for re-running a POC.
 [`.wiki/index.md`](../.wiki/index.md) is the orientation map of cross-linked pages, published to GitHub
-Pages. The `poc/poc-N-*/README.md` files are per-claim evidence and are frozen. No planning tree is
+Pages. The curated, human-facing guide is [`assets/guide.html`](assets/guide.html), a single-page product guide. The `poc/poc-N-*/README.md` files are per-claim evidence and are frozen. No planning tree is
 part of that stack: the OpenSpec specs and change folders were folded into these pages and purged.

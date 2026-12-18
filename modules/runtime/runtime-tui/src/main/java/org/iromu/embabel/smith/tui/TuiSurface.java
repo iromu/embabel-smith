@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import dev.tamboui.layout.Constraint;
 import dev.tamboui.style.Color;
 import dev.tamboui.toolkit.Toolkit;
 import dev.tamboui.toolkit.app.ToolkitRunner;
@@ -30,8 +31,6 @@ record TuiSurface(AgentSpecRunService runService, EmbabelSmithProperties setting
 
 	// The banner copy is this surface's own: the shared theme carries no default.
 	private static final String BANNER_TITLE = "Embabel Smith";
-
-	private static final String BANNER_TAGLINE = "the agent-spec engine, from the terminal";
 
 	void run() throws Exception {
 		var sourceUri = this.settings.sourceOr("");
@@ -63,125 +62,112 @@ record TuiSurface(AgentSpecRunService runService, EmbabelSmithProperties setting
 	static Element render(TuiSession session, TextInputState input, EmbabelSmithTheme theme) {
 		// A borderless filled panel paints the page colour over the whole frame, so the
 		// theme never leans on the terminal's own background.
-		Element screen = switch (session.screen()) {
-			case GOALS -> renderGoals(session, theme);
-			case INPUT -> renderInput(session, input, theme);
-			case RUN -> renderRun(session, theme);
-			case HISTORY -> renderHistory(session, theme);
-		};
-		return Toolkit.panel(screen).borderless().fill().bg(Color.hex(theme.page()));
+		var children = new ArrayList<Element>();
+		children.add(header(session, theme));
+		children.add(transcript(session, theme));
+		if (input.text().startsWith("/")) {
+			children.add(slashMenu(session, input.text().substring(1), theme));
+		}
+		children.add(composer(session, input, theme));
+		children.add(footer(session, theme));
+		return Toolkit.panel(Toolkit.column(children.toArray(Element[]::new)))
+			.borderless()
+			.fill()
+			.bg(Color.hex(theme.page()));
 	}
 
-	private static Element renderGoals(TuiSession session, EmbabelSmithTheme theme) {
-		var banner = banner(theme);
-		if (session.goals().isEmpty()) {
-			return Toolkit.column(banner,
-					labelledPanel(theme, "Goals", Toolkit.text("No goals exported by " + session.sourceUri())),
-					Toolkit.text("q quit").fg(muted(theme)));
-		}
-		var names = session.goals().stream().map(TuiGoalListing.RunnableGoal::name).toList();
-		return Toolkit.column(banner, labelledList(names, "Goals — " + session.sourceUri(), session.goalIndex(), theme),
-				Toolkit.text("up/down select · Enter open · q quit").fg(muted(theme)));
+	private static Element header(TuiSession session, EmbabelSmithTheme theme) {
+		var goal = (session.activeGoal() == null) ? "no goal — type / to pick" : session.activeGoal().name();
+		return Toolkit.row(Toolkit.text(theme.bannerTitleOr(BANNER_TITLE)).bold().fg(Color.hex(theme.primary())),
+				Toolkit.text("· goal: " + goal).fg(muted(theme)));
 	}
 
-	private static Element renderInput(TuiSession session, TextInputState input, EmbabelSmithTheme theme) {
-		var goal = session.activeGoal();
-		var lines = new ArrayList<Element>();
-		lines.add(Toolkit.text("Goal: " + goal.name()).bold().fg(ink(theme)));
-		lines.add(Toolkit.text((goal.requiresInput()) ? "Type the input this goal needs:"
-				: "This goal takes no input — Enter runs it as is.")
-			.fg(muted(theme)));
-		lines.add((input.text().isEmpty()) ? Toolkit.text("(waiting for input)").fg(muted(theme))
-				: Toolkit.text(input.text()).fg(ink(theme)));
-		if (session.formError() != null) {
-			lines.add(Toolkit.text(session.formError()).fg(Color.hex(theme.failure())));
+	// The transcript scrolls over whole blocks — a turn's heading and each of its fields.
+	// A new turn pins itself into view at the top of the area; the offset lives in the
+	// session because the element tree is rebuilt every frame.
+	private static Element transcript(TuiSession session, EmbabelSmithTheme theme) {
+		var blocks = new ArrayList<Element>();
+		for (var turn : session.transcript()) {
+			blocks.addAll(turnBlocks(session, turn, theme));
 		}
-		return Toolkit.column(labelledPanel(theme, "Input", lines.toArray(Element[]::new)),
-				Toolkit.text("Enter run · Esc back · Ctrl+C quit").fg(muted(theme)));
+		if (blocks.isEmpty()) {
+			return Toolkit.text("The conversation starts here — type / to pick a goal, then write.")
+				.fg(muted(theme))
+				.constraint(Constraint.fill());
+		}
+		var scrollable = Toolkit.scrollable(blocks.toArray(Element[]::new));
+		scrollable.state().contentLength(blocks.size()).position(session.transcriptScroll());
+		return scrollable.constraint(Constraint.fill());
 	}
 
-	private static Element renderRun(TuiSession session, EmbabelSmithTheme theme) {
-		if (session.isRunning()) {
-			return Toolkit.column(
-					labelledPanel(theme, "Run",
-							Toolkit.row(Toolkit.spinner().fg(Color.hex(theme.primary())),
-									Toolkit.text("Running " + session.activeGoal().name() + "…").fg(ink(theme)))),
-					Toolkit.text("The engine reports no per-step progress — the result shows when the run completes.")
-						.fg(muted(theme)),
-					Toolkit.text("Ctrl+C quit").fg(muted(theme)));
+	private static List<Element> turnBlocks(TuiSession session, TuiSession.SessionTurn turn, EmbabelSmithTheme theme) {
+		var blocks = new ArrayList<Element>();
+		if (turn.user()) {
+			blocks.add(Toolkit.column(Toolkit.text("you · " + turn.goalName()).bold().fg(Color.hex(theme.accent())),
+					Toolkit.text(turn.input()).fg(ink(theme))));
+			return blocks;
 		}
-		var run = session.viewed();
-		var result = run.result();
-		var lines = new ArrayList<Element>();
-		lines.add(Toolkit.text(run.goalName() + (result.success() ? " — succeeded" : " — failed"))
+		if (turn.pending()) {
+			blocks.add(Toolkit.text("smith · running " + turn.goalName() + "…").fg(Color.hex(theme.primary())));
+			return blocks;
+		}
+		var result = turn.result();
+		var heading = new ArrayList<Element>();
+		heading.add(Toolkit.text(turn.goalName() + (result.success() ? " — succeeded" : " — failed"))
 			.bold()
 			.fg(Color.hex((result.success()) ? theme.success() : theme.failure())));
-		result.notes().forEach((note) -> lines.add(Toolkit.text("note: " + note).fg(muted(theme))));
-		var response = ResponseRenderer.render(result, session.expandedFields(), session.collapsibleSelection(),
-				session.responseScroll(), theme);
-		if (response != null) {
-			lines.add(response);
+		result.notes().forEach((note) -> heading.add(Toolkit.text("note: " + note).fg(muted(theme))));
+		var fields = ResponseRenderer.fields(result, turn.expanded(), session.focusedCollapsible(), theme);
+		if (fields.isEmpty()) {
+			heading.add(Toolkit.text((result.success()) ? result.output() : result.error()).fg(ink(theme)));
+			heading.add(traceLine(result, theme));
+			blocks.add(Toolkit.column(heading.toArray(Element[]::new)));
+			return blocks;
 		}
-		else {
-			lines.add(Toolkit.text((result.success()) ? result.output() : result.error()).fg(ink(theme)));
-		}
-		lines.add(Toolkit.text((result.trace() != null) ? "Trace recorded in the shared store" : "No trace recorded")
-			.fg(muted(theme)));
-		return Toolkit.column(labelledPanel(theme, "Run", lines.toArray(Element[]::new)),
-				Toolkit.text(hint(result)).fg(muted(theme)));
+		blocks.add(Toolkit.column(heading.toArray(Element[]::new)));
+		blocks.addAll(fields);
+		blocks.add(traceLine(result, theme));
+		return blocks;
 	}
 
-	// The response area scrolls over whole fields; the hint names the keys that move it.
-	private static String hint(AgentSpecRunService.RunResult result) {
-		if (ResponseRenderer.responseFields(result).isEmpty()) {
-			return "Enter/Esc back · h history · q quit";
+	private static Element traceLine(AgentSpecRunService.RunResult result, EmbabelSmithTheme theme) {
+		return Toolkit.text((result.trace() != null) ? "Trace recorded in the shared store" : "No trace recorded")
+			.fg(muted(theme));
+	}
+
+	// The slash menu reads the goal names under the fragment and offers them as the
+	// list's
+	// entries; the session's selection highlights one.
+	private static Element slashMenu(TuiSession session, String fragment, EmbabelSmithTheme theme) {
+		var matches = session.slashMatches(fragment);
+		if (matches.isEmpty()) {
+			return Toolkit.text("no goal matches /" + fragment).fg(muted(theme));
 		}
-		return (ResponseRenderer.collapsibleFields(result).isEmpty())
-				? "Enter/Esc back · ↑↓ scroll · h history · q quit"
-				: "Enter/Esc back · ↑↓ select · Space expand · PgUp/PgDn · h history · q quit";
-	}
-
-	private static Element renderHistory(TuiSession session, EmbabelSmithTheme theme) {
-		var entries = session.history()
-			.stream()
-			.map((run) -> run.goalName() + " — " + (run.result().success() ? "succeeded" : "failed"))
-			.toList();
-		return Toolkit.column(labelledList(entries, "Session history", session.historyIndex(), theme),
-				Toolkit.text("up/down select · Enter view · Esc back · q quit").fg(muted(theme)));
-	}
-
-	private static Element banner(EmbabelSmithTheme theme) {
-		return Toolkit
-			.panel(Toolkit.text(theme.bannerTitleOr(BANNER_TITLE)).bold().fg(Color.hex(theme.primary())).centered(),
-					Toolkit.text(theme.bannerTaglineOr(BANNER_TAGLINE)).fg(muted(theme)).centered())
+		var names = matches.stream().map(TuiGoalListing.RunnableGoal::name).toList();
+		return Toolkit.list(names)
+			.selected(session.slashSelection())
 			.rounded()
-			.borderColor(Color.hex(theme.accent()))
+			.borderColor(Color.hex(theme.border()))
+			.fg(ink(theme))
+			.highlightColor(Color.hex(theme.primary()))
 			.bg(Color.hex(theme.surface()))
 			.fill();
 	}
 
-	// The panel and the list widgets both render their titles in the border colour,
-	// which vanishes on the themed surfaces, so the label sits above the box as the
-	// studio's eyebrows do.
-	private static Element labelledPanel(EmbabelSmithTheme theme, String label, Element... children) {
-		return Toolkit.column(Toolkit.text(label).fg(ink(theme)),
-				Toolkit.panel(children)
-					.rounded()
-					.borderColor(Color.hex(theme.border()))
-					.bg(Color.hex(theme.surface()))
-					.fill());
+	private static Element composer(TuiSession session, TextInputState input, EmbabelSmithTheme theme) {
+		var placeholder = (session.activeGoal() == null) ? "Write to the runtime…  (/ picks a goal)"
+				: "Write to " + session.activeGoal().name() + "…";
+		return Toolkit.textInput(input).placeholder(placeholder).rounded().borderColor(Color.hex(theme.border()));
 	}
 
-	private static Element labelledList(List<String> entries, String label, int selected, EmbabelSmithTheme theme) {
-		return Toolkit.column(Toolkit.text(label).fg(ink(theme)),
-				Toolkit.list(entries)
-					.selected(selected)
-					.rounded()
-					.borderColor(Color.hex(theme.border()))
-					.fg(ink(theme))
-					.highlightColor(Color.hex(theme.primary()))
-					.bg(Color.hex(theme.surface()))
-					.fill());
+	private static Element footer(TuiSession session, EmbabelSmithTheme theme) {
+		var lines = new ArrayList<Element>();
+		if (session.formError() != null) {
+			lines.add(Toolkit.text(session.formError()).fg(Color.hex(theme.failure())));
+		}
+		lines
+			.add(Toolkit.text("/ goal · Enter run · ↑↓ scroll · Tab field · ^E expand · Ctrl+C quit").fg(muted(theme)));
+		return Toolkit.column(lines.toArray(Element[]::new));
 	}
 
 	private static Color ink(EmbabelSmithTheme theme) {

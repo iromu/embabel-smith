@@ -4,10 +4,10 @@ type: "feature"
 status: "active"
 language: "default"
 source_paths:
-  - "modules/skills/skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
-  - "modules/skills/skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/ScriptExecutionResults.java"
-  - "modules/skills/skill-scripts/pom.xml"
-  - "modules/skills/skill-scripts/src/test/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngineFetchTest.java"
+  - "modules/skills/skill-scripts-js/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
+  - "modules/skills/skill-scripts-js/src/main/java/org/iromu/embabel/smith/skill/script/ScriptExecutionResults.java"
+  - "modules/skills/skill-scripts-js/pom.xml"
+  - "modules/skills/skill-scripts-js/src/test/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngineFetchTest.java"
   - "modules/pom.xml"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java"
@@ -65,7 +65,7 @@ through the engine. What stayed in the builder is the wiring: `builder/skill/scr
 (the gate that publishes it as a bean), `skill/SkillScriptHost`, `skill/PublishedSkillHost` and
 `cli/SkillRunCommand`. It embeds **GraalJS on a stock JDK** on the POC's terms — two Maven dependencies
 (`org.graalvm.polyglot:polyglot` plus the `js` POM, which pulls js-language, regex and the Truffle runtime),
-no GraalVM, no `node` (`modules/skills/skill-scripts/pom.xml:30-40`). So the guardrail numbers below are
+no GraalVM, no `node` (`modules/skills/skill-scripts-js/pom.xml:30-40`). So the guardrail numbers below are
 cited from the prod file and the measurements stay cited to the POC. Claim C11 ([[what-the-pocs-prove]])
 extended from "a spec reaches an external CLI" ([[runtime-adapter]]) to "a skill carries its own script and
 has it executed".
@@ -195,7 +195,7 @@ The constraint is real, but it now has one owner. The root `pom.xml` manages the
 `org.graalvm.polyglot` pair at `graalvm.version` — **25.6.5.1**, the shipping line every shipped module
 inherits; the skill-scripts module declares the pair versionless as the only module importing the types,
 and the five consumer modules that used to restate a pin dropped their declarations entirely — the
-interpreter arrives through skill-scripts (`modules/skills/skill-scripts/README.md` §Version pin). The
+interpreter arrives through skill-scripts (`modules/skills/skill-scripts-js/README.md` §Version pin). The
 pins existed because root dependencyManagement overrides transitive versions, and native-image dies
 inside `TruffleBaseFeature` when the classpath's Truffle and the build distribution's SVM Truffle
 feature disagree — every image-shipping module carried its own 25.0.2 override against the root's

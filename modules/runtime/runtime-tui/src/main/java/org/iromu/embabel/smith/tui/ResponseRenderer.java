@@ -41,29 +41,24 @@ final class ResponseRenderer {
 	private ResponseRenderer() {
 	}
 
-	// null when the run carries nothing renderable: a failed run, no declaration, no
-	// response mapping, or no structured output to read the fields from. The fields
-	// scroll as whole units: the offset lives in the session because the element tree
-	// is rebuilt every frame.
-	static Element render(AgentSpecRunService.RunResult result, Set<String> expanded, int selection, int scroll,
+	// The declared fields the run carries, each as its own element so the transcript can
+	// scroll over them as whole blocks. Empty when the run carries nothing renderable: a
+	// failed run, no declaration, no response mapping, or no structured output to read
+	// the fields from. The focused collapsible — the one Tab has landed on — carries the
+	// primary colour while collapsed.
+	static List<Element> fields(AgentSpecRunService.RunResult result, Set<String> expanded, String focusedCollapsible,
 			EmbabelSmithTheme theme) {
 		var names = responseFields(result);
-		if (names.isEmpty()) {
-			return null;
-		}
-		var collapsibles = collapsibleFields(result);
 		var fields = new ArrayList<Element>();
 		for (var name : names) {
 			fields.add(fieldElement(name, result.outputJson().get(name), result.presentation().response().get(name),
-					collapsibles, selection, expanded, theme));
+					focusedCollapsible, expanded, theme));
 		}
-		var scrollable = Toolkit.scrollable(fields.toArray(Element[]::new));
-		scrollable.state().contentLength(fields.size()).position(scroll);
-		return scrollable;
+		return fields;
 	}
 
 	// The declared fields the run's structured output actually carries, in declaration
-	// order: the run screen's scroll keys move over exactly this list.
+	// order: the transcript scrolls over exactly these, one block each.
 	static List<String> responseFields(AgentSpecRunService.RunResult result) {
 		if (!renderable(result)) {
 			return List.of();
@@ -97,10 +92,10 @@ final class ResponseRenderer {
 				&& result.outputJson().isObject();
 	}
 
-	private static Element fieldElement(String name, JsonNode value, ResponseWidget widget, List<String> collapsibles,
-			int selection, Set<String> expanded, EmbabelSmithTheme theme) {
+	private static Element fieldElement(String name, JsonNode value, ResponseWidget widget, String focusedCollapsible,
+			Set<String> expanded, EmbabelSmithTheme theme) {
 		return switch (widget.widget()) {
-			case "code" -> codeField(name, value, widget, collapsibles, selection, expanded, theme);
+			case "code" -> codeField(name, value, widget, focusedCollapsible, expanded, theme);
 			case "graph" -> graphField(name, value, widget, theme);
 			default -> Toolkit.column(Toolkit.text(responseLabel(name)).bold().fg(ink(theme)),
 					Toolkit.text(textForm(value)).fg(ink(theme)));
@@ -108,13 +103,13 @@ final class ResponseRenderer {
 	}
 
 	// A collapsed code field reads as one summary line, the terminal's <summary>: the
-	// selected one carries the primary colour. Expanded, the label sits above the text
+	// focused one carries the primary colour. Expanded, the label sits above the text
 	// area as the browser's heading sits above its block.
-	private static Element codeField(String name, JsonNode value, ResponseWidget widget, List<String> collapsibles,
-			int selection, Set<String> expanded, EmbabelSmithTheme theme) {
+	private static Element codeField(String name, JsonNode value, ResponseWidget widget, String focusedCollapsible,
+			Set<String> expanded, EmbabelSmithTheme theme) {
 		if (Boolean.TRUE.equals(widget.collapsible()) && !expanded.contains(name)) {
 			return Toolkit.text("▸ " + responseLabel(name))
-				.fg(Color.hex((collapsibles.indexOf(name) == selection) ? theme.primary() : theme.ink()));
+				.fg(Color.hex(name.equals(focusedCollapsible) ? theme.primary() : theme.ink()));
 		}
 		return Toolkit.column(Toolkit.text(responseLabel(name)).bold().fg(ink(theme)),
 				Toolkit.textArea().text(textForm(value)).rounded().borderColor(Color.hex(theme.border())));

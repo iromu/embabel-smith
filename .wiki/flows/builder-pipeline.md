@@ -18,7 +18,7 @@ source_paths:
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
   - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/core/BuildCoreTest.java"
   - "poc/poc-27-recursive-self-improvement/src/main/java/org/iromu/embabel/smith/selfimprove/process/BuilderPipelineStages.java"
-updated_at: "2026-12-13"
+updated_at: "2026-12-18"
 ---
 
 # Builder pipeline (POC 3)
@@ -38,7 +38,7 @@ Java, so the pipeline order is deterministic (GOAP matches the typed pre/postcon
 offline behaviour is testable. The emitted *prompts*, however, remain model-generated.
 
 That is a claim about the *stage*, not about the call count. In the product builder the stage delegates to
-whichever `AgentSpecGenerator` the build wires (`modules/builder/builder-cli/.../core/BuilderAgent.java:65-71`),
+whichever `AgentSpecGenerator` the build wires (`modules/builder/builder-common/.../core/BuilderAgent.java:65-71`),
 and under `embabel-smith build --flow pack` that generator is a deployed pack whose own tool loop can spend several
 calls. The measurement that used to sit here — one input spending 6 validator calls "because repeats on an
 unchanged draft are not deduped" (the parity record in `docs/architecture/builder.md` §Who issues the generation call: `--flow` issues the generation call)
@@ -85,7 +85,7 @@ services behind these tools are pure functions of their argument over one run. S
 The three actions above are the front of the product pipeline, not all of it. What ships is the
 sequence `docs/architecture/builder.md` §Pipeline states in eight stages — generate, validate, write,
 evaluate, inspect, security scan, lifecycle stamp, publish — and `BuilderService.build` holds them in
-that order (`BuilderService.java:89-151`; the numbered stage comments the docs' account mirrors were
+that order (`BuilderService.java:89-154`; the numbered stage comments the docs' account mirrors were
 condensed away by the comment-hygiene sweep, but the sequence they named is what the method holds).
 The ordering is a tested fact rather than a documentation nicety: `BuilderPipelineStages` (POC 27)
 lists the same eight ids in the same order, and `BuilderPipelineStagesTest` asserts that each stage's
@@ -93,8 +93,10 @@ docs anchor — a phrase quoted from that page — is still present in it, so th
 cannot quietly disagree.
 The POC's three actions are that list's first three stages; the product adds the eval/refine loop, the
 second candidate and its recommendation, the score gate, the security scan, the lifecycle stamp and the
-publish, with the skill `inspect` gate belonging to the skill target rather than to this path. The
-commands that run it are in `docs/guides/build-a-pack.md`.
+publish, with the skill `inspect` gate belonging to the skill target rather than to this path. Publish
+is also the one stage a caller can waive: a null target skips it
+(`BuilderService.java:141-143`), which is how the studio's `/author` page builds. The commands that run
+it are in `docs/guides/build-a-pack.md`.
 
 ## Where it writes
 
@@ -105,7 +107,7 @@ and reports the produced `AgentSpecRef`, or "No agent spec produced" with the pr
 That property is POC-only. The product's `writeAgentSpec` writes into a scratch directory the CLI
 creates per build (`Files.createTempDirectory("embabel-smith-builder-scratch-")`, deleted once the report has
 printed — `cli/BuildCommand#call`), and nothing there is published: what ships goes through the publish
-seam to a `folder:` or `git:` source ([[spec-sources]]). `git grep -n "new BuilderAgent(" modules/` returns
+seam to a `file:` or `git:` source ([[spec-sources]]). `git grep -n "new BuilderAgent(" modules/` returns
 the CLI, the studio's `StudioConfiguration` and the tests, each passing a scratch path; no prod source
 reads `builder.output-dir`.
 

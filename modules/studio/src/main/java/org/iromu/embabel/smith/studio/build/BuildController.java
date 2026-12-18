@@ -58,11 +58,6 @@ public class BuildController {
 					"No description provided; describe the spec to build, or point at a directory of "
 							+ "business-process docs.");
 		}
-		if (request.outputSource() == null || request.outputSource().isBlank()) {
-			return BuildResponse.blocked("input", null,
-					List.of("No output source provided; pick where to publish the pack."),
-					"No output source provided; pick where to publish the pack.");
-		}
 		String configError = this.endpoint.configError();
 		if (configError != null) {
 			return BuildResponse.noEndpoint(configError);
@@ -76,7 +71,8 @@ public class BuildController {
 			return BuildResponse.blocked("input", null, List.of(ex.getMessage()), ex.getMessage());
 		}
 		try {
-			PublishTarget publishTarget = PublishTarget.parse(request.outputSource());
+			PublishTarget publishTarget = (request.outputSource() == null || request.outputSource().isBlank()) ? null
+					: PublishTarget.parse(request.outputSource());
 			String description = resolveDescription(request);
 			if (description == null || description.isBlank()) {
 				return BuildResponse.blocked("input", null,

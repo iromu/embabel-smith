@@ -49,7 +49,7 @@ class RegistryServiceTest {
 
 		@Test
 		void aPushedRunListSurvivesARestart() {
-			service().registerSelf(new AdminPushPayload("rt-1", List.of(new RunEntry("run-1", "briefDone",
+			service().registerSelf(new AdminPushPayload("rt-1", null, List.of(new RunEntry("run-1", "briefDone",
 					RunStatus.RUNNING, Instant.parse("2026-12-14T00:00:00Z"), null))));
 
 			List<RuntimeEntry> after = service().list();
@@ -82,7 +82,7 @@ class RegistryServiceTest {
 		@Test
 		void aSecondSelfRegistrationYieldsOneEntryMarkedSelf() {
 			RegistryService service = service();
-			AdminPushPayload payload = new AdminPushPayload("rt-1",
+			AdminPushPayload payload = new AdminPushPayload("rt-1", null,
 					List.of(new RunEntry("run-1", "briefDone", RunStatus.RUNNING, Instant.now(), null)));
 
 			service.registerSelf(payload);
@@ -99,7 +99,7 @@ class RegistryServiceTest {
 			RegistryService service = service();
 			service.registerManual("http://runtime.test:18090", "rt-1");
 
-			RuntimeEntry merged = service.registerSelf(new AdminPushPayload("rt-1", List.of()));
+			RuntimeEntry merged = service.registerSelf(new AdminPushPayload("rt-1", null, List.of()));
 
 			assertThat(service.list()).hasSize(1);
 			assertThat(merged.url()).isEqualTo("http://runtime.test:18090");
@@ -111,12 +111,33 @@ class RegistryServiceTest {
 		void aSelfRegistrationWithoutAnIdentityIsRejected() {
 			RegistryService service = service();
 
-			assertThatThrownBy(() -> service.registerSelf(new AdminPushPayload("", List.of())))
+			assertThatThrownBy(() -> service.registerSelf(new AdminPushPayload("", null, List.of())))
 				.isInstanceOf(IllegalArgumentException.class);
-			assertThatThrownBy(() -> service.registerSelf(new AdminPushPayload(null, List.of())))
+			assertThatThrownBy(() -> service.registerSelf(new AdminPushPayload(null, null, List.of())))
 				.isInstanceOf(IllegalArgumentException.class);
 
 			assertThat(service.list()).isEmpty();
+		}
+
+		@Test
+		void aPushCarryingItsOwnAddressFillsTheEntriesUrl() {
+			RegistryService service = service();
+
+			RuntimeEntry entry = service
+				.registerSelf(new AdminPushPayload("rt-1", "http://localhost:18090", List.of()));
+
+			assertThat(entry.url()).isEqualTo("http://localhost:18090");
+		}
+
+		@Test
+		void aManuallyRegisteredUrlIsNotOverwrittenByAPush() {
+			RegistryService service = service();
+			service.registerManual("http://runtime.test:18090", "rt-1");
+
+			RuntimeEntry merged = service
+				.registerSelf(new AdminPushPayload("rt-1", "http://localhost:18090", List.of()));
+
+			assertThat(merged.url()).isEqualTo("http://runtime.test:18090");
 		}
 
 	}

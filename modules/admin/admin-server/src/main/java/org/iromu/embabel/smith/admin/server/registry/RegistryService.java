@@ -70,6 +70,13 @@ public class RegistryService {
 				: new RuntimeEntry(runtimeId, runtimeId, null, Set.of(), null, null, null, List.of(), null))
 			.withRegistration(withSource(existing, RegistrationSource.SELF))
 			.withPushedRuns(((payload.runs() != null) ? payload.runs() : List.of()), Instant.now());
+		// The runtime's own address makes a push-only entry reachable for the pull and
+		// the follow; a URL an operator registered by hand stays, being the operator's
+		// word on how the runtime is reached.
+		String selfUrl = blankToNull(payload.selfUrl());
+		if ((selfUrl != null) && (entry.url() == null)) {
+			entry = entry.withUrl(selfUrl);
+		}
 		this.entries.put(runtimeId, entry);
 		this.store.save(List.copyOf(this.entries.values()));
 		return entry;

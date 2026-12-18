@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.embabel.agent.api.common.ranking.Ranker;
 import com.embabel.agent.api.event.AgenticEventListener;
 import com.embabel.agent.core.Agent;
 import com.embabel.agent.core.AgentPlatform;
@@ -53,12 +54,19 @@ public class AgentSpecRunService {
 	 */
 	private final RunPosture.Configured bootConfig;
 
+	// Null keeps the multi-goal refusal: a boot without the ranker bean cannot choose.
+	private final Ranker ranker;
+
 	/**
 	 * Uses the default trace store ({@code ~/.embabel-smith/traces/runs.jsonl}).
 	 * @param platform the booted agent platform
 	 */
 	public AgentSpecRunService(AgentPlatform platform) {
 		this(platform, JsonlTraceStore.defaultPath());
+	}
+
+	public AgentSpecRunService(AgentPlatform platform, Ranker ranker) {
+		this(platform, new JsonlTraceStore(JsonlTraceStore.defaultPath()), null, null, null, ranker);
 	}
 
 	/**
@@ -85,7 +93,11 @@ public class AgentSpecRunService {
 	}
 
 	public AgentSpecRunService(AgentPlatform platform, TraceStore traceStore) {
-		this(platform, traceStore, null);
+		this(platform, traceStore, (SkillScriptExecutionEngine) null);
+	}
+
+	public AgentSpecRunService(AgentPlatform platform, TraceStore traceStore, Ranker ranker) {
+		this(platform, traceStore, null, null, null, ranker);
 	}
 
 	public AgentSpecRunService(AgentPlatform platform, TraceStore traceStore, SkillScriptExecutionEngine scriptEngine) {
@@ -99,10 +111,16 @@ public class AgentSpecRunService {
 
 	public AgentSpecRunService(AgentPlatform platform, TraceStore traceStore, SkillScriptExecutionEngine scriptEngine,
 			Budget budget, RunPosture.Configured bootConfig) {
+		this(platform, traceStore, scriptEngine, budget, bootConfig, null);
+	}
+
+	public AgentSpecRunService(AgentPlatform platform, TraceStore traceStore, SkillScriptExecutionEngine scriptEngine,
+			Budget budget, RunPosture.Configured bootConfig, Ranker ranker) {
 		this.core = new RuntimeCore(platform, scriptEngine, budget);
 		this.recorder = new TraceRecorder(traceStore);
 		this.budget = (budget != null) ? budget : Budget.DEFAULT;
 		this.bootConfig = bootConfig;
+		this.ranker = ranker;
 	}
 
 	// Ingest deploys but does not gate — the tier bites at the run the ranking leads to.
@@ -138,7 +156,7 @@ public class AgentSpecRunService {
 			// these defaults are
 			// exactly what such a run's reader cannot see.
 			announce(ingested, tier);
-			effectiveGoal = (goal != null && !goal.isBlank()) ? goal : singleGoal(ingested);
+			effectiveGoal = chooseGoal(ingested, goal, effectiveInput);
 			try {
 				outcome = this.core.run(ingested, effectiveGoal, effectiveInput, plannerOverride, tier, listener);
 			}
@@ -211,13 +229,29 @@ public class AgentSpecRunService {
 		}
 	}
 
-	private String singleGoal(IngestedSource ingested) {
+	// The engine's choice for a message that names no goal: the source's goals are the
+	// deployed agent's own Goal objects — Named and Described, so they rank as they are.
+	// A boot without the ranker bean keeps the refusal.
+	String chooseGoal(IngestedSource ingested, String picked, String input) {
+		if ((picked != null) && !picked.isBlank()) {
+			return picked;
+		}
 		var goals = ingested.goalNames();
 		if (goals.size() == 1) {
 			return goals.get(0);
 		}
-		throw new IllegalStateException(
-				"The source exports multiple goals: " + goals + ". Name one explicitly to run it.");
+		if (this.ranker == null) {
+			throw new IllegalStateException(
+					"The source exports multiple goals: " + goals + ". Name one explicitly to run it.");
+		}
+		var ranked = this.ranker.rank("goal", input, ingested.agent().getGoals()).rankings();
+		if (ranked.isEmpty()) {
+			throw new IllegalStateException("The engine ranked none of the source's goals for the message");
+		}
+		var choice = ranked.get(0);
+		log.info("No goal named for the message; the engine ranked the source's goals and chose '{}' (score {})",
+				choice.getMatch().getName(), choice.getScore());
+		return choice.getMatch().getName();
 	}
 
 	public record RunResult(boolean success, String output, JsonNode outputJson, String error, TraceRecord trace,

@@ -11,7 +11,7 @@ source_paths:
   - modules/spec/spec-sources/src/main/java/org/iromu/embabel/smith/specsource/PackContentHasher.java
   - agent-specs/skill-first-agent
   - agent-specs/reference-heavy
-updated_at: "2026-12-12"
+updated_at: "2026-12-18"
 ---
 # Pack references and skill-first packs
 
@@ -46,27 +46,27 @@ them — `select/steps/select.yml:7` is one such declaration.
 
 ## What the validator knows about it
 
-Four check families in `AgentSpecValidator` cover the surface: skill folders (`:265`), pack
-references (`:356`), references-file preservation (`:482`), and step file keys (`:494`). The codes
-worth knowing are `DANGLING_REFERENCE` (`:634`) for a name nothing binds, `REFERENCE_UNKNOWN_KIND`
-(`:395`), `REFERENCE_MISSING_PATH` (`:403`, `:408`), `REFERENCE_UNUSABLE_NAME` (`:427`) and
-`REFERENCE_PREFIX_COLLISION` (`:433`) when two references would hand out colliding tool prefixes.
+Four check families in `AgentSpecValidator` cover the surface: skill folders (`:324`), pack
+references (`:415`), references-file preservation (`:541`), and step file keys (`:830`). The codes
+worth knowing are `DANGLING_REFERENCE` (`:970`) for a name nothing binds, `REFERENCE_UNKNOWN_KIND`
+(`:454`), `REFERENCE_MISSING_PATH` (`:462`, `:467`), `REFERENCE_UNUSABLE_NAME` (`:486`) and
+`REFERENCE_PREFIX_COLLISION` (`:492`) when two references would hand out colliding tool prefixes.
 Two switches exist on an entry — `scripts:` and `unfolding:` — and they are refused on kinds that
-cannot honour them (`REFERENCE_SCRIPTS_UNSUPPORTED` `:414`, `REFERENCE_UNFOLDING_UNSUPPORTED` `:419`)
+cannot honour them (`REFERENCE_SCRIPTS_UNSUPPORTED` `:473`, `REFERENCE_UNFOLDING_UNSUPPORTED` `:478`)
 rather than ignored.
 
 ## The trap: it is not in the model
 
 `references.yml` has no representation in the parsed `AgentSpec`. Nothing reads it into an object,
 so the first round-trip that rewrites the pack can drop it. The validator notices and reports the
-advisory `REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` (`:486`) — advisory, so it will not stop a
+advisory `REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` (`:545`) — advisory, so it will not stop a
 build. Builder-side rewrites do carry it forward deliberately (`AgentSpecNormalizer`,
 `DraftToAgentSpec`, the refinement loop and the refiner each pass it through), which is exactly the
 kind of thing that silently regresses when a rewrite path is added and forgotten.
 
 Because the model never holds the file, the content hash is the only drift detector that can see it —
-so `PackContentHasher.java:43` hashes `references.yml` alongside the manifest, goal, the optional
-`a2ui.yml`, steps and types, and the builder's own `SpecContentHash` adds a `|refs:` clause per declaring step
+so `PackContentHasher.java:43-44` hashes `references.yml`, `tool-groups.yml` and `mcp.json` alongside
+the manifest, goal, the optional `a2ui.yml`, steps and types, and the builder's own `SpecContentHash` adds a `|refs:` clause per declaring step
 (`lifecycle/SpecContentHash.java:45-48`). A pack whose references changed but whose steps did not is
 still a changed pack.
 

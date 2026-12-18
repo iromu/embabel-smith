@@ -17,8 +17,8 @@
           <div class="text-caption text-grey">skill files · {{ pack }}</div>
         </div>
         <q-space />
-        <q-badge v-if="dirty" color="warning" text-color="black" label="unsaved" />
-        <q-btn flat dense round icon="close" aria-label="Close skill file editor" @click="tryClose" />
+        <q-badge v-if="dirty" color="warning" label="unsaved" />
+        <q-btn flat dense round icon="close" color="negative" aria-label="Close skill file editor" @click="tryClose" />
       </q-card-section>
       <q-separator />
 
@@ -69,7 +69,7 @@
         <template v-if="confirmDiscard">
           <span class="text-caption">Discard the unsaved changes to {{ relativePath(activePath ?? '') }}?</span>
           <q-space />
-          <q-btn dense flat label="Keep editing" color="grey" @click="confirmDiscard = false" />
+          <q-btn dense flat label="Keep editing" color="primary" @click="confirmDiscard = false" />
           <q-btn dense flat label="Discard" color="negative" @click="discardAndClose" />
         </template>
         <template v-else>
@@ -78,7 +78,7 @@
           <q-space />
           <q-btn
             label="Save"
-            color="primary"
+            color="positive"
             data-test="skill-file-save"
             :disable="!dirty || saving || activePath === null"
             :loading="saving"
@@ -296,7 +296,7 @@ watch(
 .skill-editor__list {
   width: 240px;
   flex: none;
-  border-right: 1px solid var(--tint-line, rgba(148, 163, 184, 0.18));
+  border-right: 1px solid var(--tint-line);
   overflow-y: auto;
   padding: 6px;
 }
@@ -318,16 +318,16 @@ watch(
 }
 
 .skill-editor__file:hover {
-  background: var(--tint-soft, rgba(148, 163, 184, 0.1));
+  background: var(--tint-soft);
 }
 
 .skill-editor__file--active {
-  background: var(--tint-soft, rgba(56, 130, 246, 0.16));
-  color: var(--tint-text, #bfdbfe);
+  background: var(--tint-soft);
+  color: var(--tint-text);
 }
 
 .skill-editor__file-name {
-  font-family: var(--p-mono, ui-monospace, monospace);
+  font-family: var(--mono);
   font-size: 12.5px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -339,11 +339,11 @@ watch(
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted);
 }
 
 .skill-editor__error {
-  color: var(--p-negative, #f87171);
+  color: var(--p-hot);
   font-size: 13px;
 }
 
@@ -358,7 +358,7 @@ watch(
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted);
   font-size: 13px;
 }
 </style>

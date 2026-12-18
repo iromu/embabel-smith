@@ -22,7 +22,9 @@
               style="width: 240px"
               data-test="lifecycle-source"
             />
-            <q-btn label="Refresh" outline icon="refresh" @click="loadSpecs" data-test="lifecycle-refresh" />
+            <button class="cbtn cbtn--accent" @click="loadSpecs" data-test="lifecycle-refresh">
+              <i class="material-icons">refresh</i> Refresh
+            </button>
           </div>
         </template>
 
@@ -39,7 +41,7 @@
           <q-item v-for="pack in specs" :key="pack.name" class="q-py-sm">
             <q-item-section>
               <div class="text-weight-medium">{{ pack.name }}</div>
-              <div class="text-grey-7 text-caption">hash {{ shortHash(pack.contentHash) }}</div>
+              <div class="text-grey-7 text-caption">hash <span class="num">{{ shortHash(pack.contentHash) }}</span></div>
             </q-item-section>
             <q-item-section side>
               <div class="row q-gutter-x-sm items-center">

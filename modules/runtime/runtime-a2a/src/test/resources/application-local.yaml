@@ -1,0 +1,6 @@
+# Shadows the developer's local yaml the default local profile loads from the main resources:
+# tests must not register with a real admin server, so the client stays off unless a test
+# enables it inline and names its own server URL.
+embabel-smith:
+  admin-client:
+    enabled: false

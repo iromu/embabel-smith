@@ -1,9 +1,7 @@
 
- Input
+ The Forge· goal: no goal — type / to pick
+ The conversation starts here — type / to pick a goal, then write.
  ╭────────────────────────────────────────────────────────────────────────────╮
- │Goal: firstGoal                                                             │
- │Type the input this goal needs:                                             │
- │(waiting for input)                                                         │
- │Goal 'firstGoal' needs input — the run was not started                      │
+ │Write to the runtime…  (/ picks a goal)                                     │
  ╰────────────────────────────────────────────────────────────────────────────╯
- Enter run · Esc back · Ctrl+C quit
+ / goal · Enter run · ↑↓ scroll · Tab field · ^E expand · Ctrl+C quit

@@ -232,7 +232,11 @@ public class SkillBuilderService {
 		// compares against.
 		LifecycleMetadata lifecycle = this.stamper.stamp(SkillContentHash.of(skill, evals), summary.withPassRate());
 
-		// 9. Publish (collision gate; no push by default)
+		// 9. Publish (collision gate; no push by default). A null target means the caller
+		// asked for a build without publishing — the studio's /author page does this.
+		if (target == null) {
+			return SkillBuildResult.built(skillName, summary, scan, lifecycle, null, inspected);
+		}
 		try (Publisher publisher = publisherFor(target)) {
 			PublishResult published = publisher.publish(new SkillPublishable(skill, evals, lifecycle),
 					options.overwrite(), options.push());
