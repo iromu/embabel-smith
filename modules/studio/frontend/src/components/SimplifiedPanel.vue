@@ -19,17 +19,18 @@
 
           <div class="blk">
             <span class="eyebrow">Agent <em>{{ state.pack }}/{{ state.agent }}</em></span>
-            <q-btn-toggle
-              v-model="state.agent"
-              :options="AGENT_OPTIONS"
-              no-caps
-              dense
-              unelevated
-              spread
-              toggle-color="primary"
-              color="dark"
-              text-color="grey-5"
-            />
+            <div class="seg" role="group" aria-label="Agent">
+              <button
+                v-for="a in AGENTS"
+                :key="a"
+                class="seg__b"
+                :data-on="state.agent === a ? '1' : ''"
+                :aria-pressed="state.agent === a"
+                @click="state.agent = a"
+              >
+                {{ a }}
+              </button>
+            </div>
             <p class="note" style="margin: 9px 0 0">{{ agentDesc }}</p>
           </div>
 
@@ -141,7 +142,7 @@
               </button>
             </div>
             <div class="col-auto">
-              <button class="cbtn" style="height: 36px" @click="state.view = 'canvas'"><i class="material-icons">account_tree</i> Open in canvas</button>
+              <button class="cbtn cbtn--accent" style="height: 36px" @click="state.view = 'canvas'"><i class="material-icons">account_tree</i> Open in canvas</button>
             </div>
           </div>
         </div>
@@ -161,13 +162,12 @@
                     <i class="meter__bar" :style="{ width: meterPct + '%' }"></i>
                   </span>
                 </span>
-                <q-badge v-if="!state.running && run" :color="run.verdict === 'pass' ? 'positive' : 'negative'" :label="run.verdict" text-color="white" />
+                <q-badge v-if="!state.running && run" :color="run.verdict === 'pass' ? 'positive' : 'negative'" :label="run.verdict" />
               </div>
               <q-linear-progress
                 v-if="state.running"
                 :value="state.progress.pct / 100"
                 color="positive"
-                track-color="rgba(255,255,255,0.08)"
                 height="2px"
                 animation-speed="240"
               />
@@ -248,13 +248,14 @@
                     </span>
                     <span class="runrow__m">
                       {{ runMeta(r, moneyText) }}
-                      <q-btn flat dense round size="14px" icon="info" @click.stop>
-                        <q-popup-edit :model-value="r.request" title="Run detail" buttons dark color="primary" anchor="center left" self="center right">
+                      <q-btn flat dense round size="14px" icon="info" aria-label="Run detail" @click.stop>
+                        <q-tooltip anchor="center left" self="center right" :delay="350">Run detail</q-tooltip>
+                        <q-popup-edit :model-value="r.request" title="Run detail" buttons dark color="positive" anchor="center left" self="center right">
                           <div class="kv"><span>agent</span><b>{{ r.agent }}</b></div>
                           <div class="kv"><span>steps</span><b>{{ r.steps.join(' → ') }}</b></div>
                           <div class="kv"><span>verdict</span><b>{{ r.verdict }}</b></div>
                           <div class="kv"><span>planner</span><b>{{ state.planner }}</b></div>
-                          <p style="margin: 9px 0 0; font-size: 12px; color: var(--p-ink-2); line-height: 1.5">{{ r.request }}</p>
+                          <p class="note" style="margin: 9px 0 0">{{ r.request }}</p>
                         </q-popup-edit>
                       </q-btn>
                     </span>
@@ -284,8 +285,6 @@ const PRESETS = [
   { label: 'Rename safely', text: 'Rename ComposePane to BuilderPane across the studio frontend and update every reference, then run ./mvnw -q test and report the first failure.' },
   { label: 'Fix a break', text: 'The compose command broke after the last refactor. Find the failing path in modules/studio and fix it without breaking the tests.' },
 ]
-
-const AGENT_OPTIONS = AGENTS.map((a) => ({ label: a, value: a }))
 
 const GLYPH: Record<TranscriptLine['kind'], string> = {
   plan: '▸',

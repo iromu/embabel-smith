@@ -10,7 +10,7 @@ source_paths:
   - "poc/poc-10-trust-tiers/src/main/java/org/iromu/embabel/smith/trust/TrustRunner.java"
   - "poc/poc-21-agent-spec-security/src/main/java/org/iromu/embabel/smith/security/SpecSecurityScanner.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/security/AgentSpecSecurityScanner.java"
-  - "modules/skills/skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
+  - "modules/skills/skill-scripts-js/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/SkillScriptHost.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
@@ -112,7 +112,7 @@ outside the mutable packs.
 
 A published skill can now carry `scripts/*.js`, and a script is the one part of it that *executes*: the
 reader's agent runs it, in the builder's own JVM through
-`modules/skills/skill-scripts/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine`
+`modules/skills/skill-scripts-js/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine`
 — the shared module both builder and runtime depend on — where that build has the engine switched on;
 the runtime reaches the same engine over a pack's own skill folders under
 `embabel-smith.tools.scripts.engine=graaljs` ([[skill-scripts-graaljs]]). Neither half of the POC 10 model bounds

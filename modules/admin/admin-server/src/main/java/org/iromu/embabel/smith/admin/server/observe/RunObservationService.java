@@ -11,6 +11,8 @@ import java.net.HttpURLConnection;
 import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -20,9 +22,12 @@ import org.iromu.embabel.smith.admin.server.registry.RegistryService;
 import org.iromu.embabel.smith.admin.server.registry.RuntimeEntry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 
 /**
  * Follows a viewed run over the runtime's buffered event stream: one subscription per
@@ -41,14 +46,22 @@ public class RunObservationService {
 
 	private static final String SSE_EVENT_NAME = "agent-process-event";
 
+	private static final String RUNS_PATH = "/api/admin/runs";
+
 	private final RegistryService registry;
 
 	private final Map<String, Subscription> subscriptions = new ConcurrentHashMap<>();
 
+	private final RestClient restClient;
+
 	private final JsonMapper json = JsonMapper.builder().build();
 
-	public RunObservationService(RegistryService registry) {
+	public RunObservationService(RegistryService registry, RestClient.Builder restClientBuilder) {
 		this.registry = registry;
+		var factory = new SimpleClientHttpRequestFactory();
+		factory.setConnectTimeout(Duration.ofSeconds(3));
+		factory.setReadTimeout(Duration.ofSeconds(5));
+		this.restClient = restClientBuilder.requestFactory(factory).build();
 	}
 
 	public RunFlowView observe(String runtimeIdentity, String runId) {
@@ -59,6 +72,7 @@ public class RunObservationService {
 		}
 		Subscription subscription = this.subscriptions.computeIfAbsent(key, (k) -> new Subscription(k, entry, runId));
 		subscription.convergeWith(entry);
+		subscription.seedRecordedSteps(entry);
 		// A listing-seeded subscription adds nothing by staying: the next observation
 		// re-seeds the same verdict. One the stream filled or the listing converged
 		// mid-observation carries state no later seed can rebuild, so it stays.
@@ -79,6 +93,10 @@ public class RunObservationService {
 		// True when the listing already carried the run's verdict at construction: the
 		// stream was never opened, and a later observation re-seeds the same verdict.
 		private final boolean seededTerminal;
+
+		// A refusal never became a process, so its trace record carries no steps: the
+		// recorded-steps fetch is skipped for it.
+		private boolean refusal;
 
 		private volatile boolean connected;
 
@@ -106,9 +124,33 @@ public class RunObservationService {
 				FailureSignalClassifier.fromRunEntry(run).ifPresent(this.flow::addSignal);
 				if (run.status() == RunStatus.REFUSED) {
 					this.flow.markRefused(run.goal(), run.startedAt());
+					this.refusal = true;
 				}
 				else if (run.status() != RunStatus.RUNNING) {
 					this.flow.markTerminal(statusOf(run.status()), run.goal(), run.startedAt());
+				}
+			}
+		}
+
+		// A flow seeded with a terminal verdict and taught nothing by the stream takes
+		// the run's steps from the runtime's trace store, so a finished run's canvas
+		// carries its recorded path instead of an empty stage.
+		private void seedRecordedSteps(RuntimeEntry entry) {
+			if (this.flow.isTerminal() && !this.flow.hasSteps() && !this.refusal && (entry != null)
+					&& (entry.url() != null)) {
+				try {
+					String body = RunObservationService.this.restClient.get()
+						.uri(entry.url() + RUNS_PATH + "/" + this.runId + "/steps")
+						.retrieve()
+						.body(String.class);
+					Map<String, String> states = new LinkedHashMap<>();
+					for (JsonNode step : RunObservationService.this.json.readTree(body)) {
+						states.put(step.path("name").asText("step"), step.path("status").asText("failed"));
+					}
+					this.flow.seedSteps(states);
+				}
+				catch (RuntimeException ex) {
+					log.debug("Recorded steps of {} unreadable: {}", this.runId, ex.getMessage());
 				}
 			}
 		}
@@ -128,6 +170,7 @@ public class RunObservationService {
 				FailureSignalClassifier.fromRunEntry(run).ifPresent(this.flow::addSignal);
 				if (run.status() == RunStatus.REFUSED) {
 					this.flow.markRefused(run.goal(), run.startedAt());
+					this.refusal = true;
 				}
 				else {
 					this.flow.markTerminal(statusOf(run.status()), run.goal(), run.startedAt());

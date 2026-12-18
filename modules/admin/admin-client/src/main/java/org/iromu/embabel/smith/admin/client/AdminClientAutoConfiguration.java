@@ -14,6 +14,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication.Type;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.Environment;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -51,9 +52,31 @@ public class AdminClientAutoConfiguration {
 	// the bean would be frozen out of the image for good.
 	@Bean(initMethod = "start")
 	public AdminRunPusher adminRunPusher(RunListingService runListingService, AdminClientProperties properties,
-			ObjectProvider<RestClient.Builder> restClientBuilders) {
-		return new AdminRunPusher(runListingService, properties,
+			Environment environment, ObjectProvider<RestClient.Builder> restClientBuilders) {
+		// The pusher snapshots the id at construction, so the default lands here rather
+		// than inside the bean it builds.
+		if (properties.getRuntimeId().isBlank()) {
+			properties.setRuntimeId(defaultRuntimeId(environment));
+		}
+		return new AdminRunPusher(runListingService, properties, defaultSelfUrl(environment),
 				restClientBuilders.getIfAvailable(RestClient::builder).build());
+	}
+
+	// A host with no spring.application.name stays id-less, and the pusher stays
+	// disabled: an id-less registration would be refused by the registry anyway.
+	static String defaultRuntimeId(Environment environment) {
+		var appName = environment.getProperty("spring.application.name", "");
+		if (appName.isBlank()) {
+			return "";
+		}
+		return appName + ":" + environment.getProperty("server.port", "8080");
+	}
+
+	// The registry can only pull a listing and follow an event stream at an address it
+	// holds: the push carries the runtime's own, and the server fills it into entries
+	// that carry no URL of their own.
+	static String defaultSelfUrl(Environment environment) {
+		return "http://localhost:" + environment.getProperty("server.port", "8080");
 	}
 
 }

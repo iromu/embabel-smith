@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.embabel.agent.api.common.Ai;
+import com.embabel.agent.api.common.ranking.Ranker;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
 import com.embabel.common.ai.model.LlmOptions;
@@ -128,8 +129,9 @@ public class StudioConfiguration {
 	}
 
 	@Bean
-	public AgentSpecRunService agentSpecRunService(AgentPlatform platform, StorageContext storageContext) {
-		return new AgentSpecRunService(platform, storageContext.traceStore());
+	public AgentSpecRunService agentSpecRunService(AgentPlatform platform, StorageContext storageContext,
+			ObjectProvider<Ranker> rankers) {
+		return new AgentSpecRunService(platform, storageContext.traceStore(), rankers.getIfAvailable());
 	}
 
 	@Bean

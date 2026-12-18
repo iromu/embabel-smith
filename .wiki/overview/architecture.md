@@ -10,7 +10,7 @@ source_paths:
   - "modules/builder/pom.xml"
   - "modules/runtime/pom.xml"
   - "docs/architecture/modules.md"
-updated_at: "2026-12-13"
+updated_at: "2026-12-18"
 ---
 
 # Architecture and module map
@@ -19,9 +19,9 @@ Embabel Smith is a Maven **multi-module** project (design D1). The parent POM (`
 centralizes the Embabel version (1.5.5), the `repo.embabel.com` repository, the Spring Boot BOM,
 and the test dependencies. There are two trees: the POCs under a `poc/` aggregator
 (`poc/pom.xml`) — each independently buildable and runnable, so a failure isolates to one claim —
-and the product under a `modules/` aggregator (`modules/pom.xml`) — **16 leaf modules**: five nested
-families (`spec/`, `builder/`, `skills/`, `runtime/`, `tools/`) wrapping twelve of them and four
-standalones (`trace`, `model-endpoints`, `testsupport`, `studio`), extracting
+and the product under a `modules/` aggregator (`modules/pom.xml`) — **20 leaf modules**: six nested
+families (`spec/`, `builder/`, `skills/`, `runtime/`, `tools/`, `admin/`) wrapping sixteen of them
+and four standalones (`trace`, `model-endpoints`, `testsupport`, `studio`), extracting
 proven POC logic (see [[product-phase]] for the six changes that built the first six). The durable module map is
 [`docs/architecture/modules.md`](../../docs/architecture/modules.md); `README.md` carries only prose about what
 ships, no table.
@@ -45,14 +45,19 @@ embabel-smith/            parent POM (pom packaging; default reactor = modules)
 │   │   └── builder-cli         the CLI surface: the picocli embabel-smith commands + the native binary
 │   ├── tools                   tool addons, itself an aggregator of one submodule per capability family (coding); a2a depends on it at provided scope
 │   ├── skills/                 nested aggregator: the skill machinery
-│   │   ├── skill-scripts       the in-JVM GraalJS skill-script engine — a shared module; the builder and the runtime both depend on it
+│   │   ├── skill-scripts-js    the in-JVM GraalJS skill-script engine — the builder and the runtime both depend on it
+│   │   ├── skill-scripts-py    the GraalPy sibling, same SPI; the `graalpy` choice is refused in a native binary
 │   │   └── skill-evaluator     Tier 1 static skill checks; the builder's inspect gate is its only prod consumer
 │   ├── runtime/                nested aggregator: the runtime tree
 │   │   ├── runtime-common      the runtime engine: run service, JSONL trace, remote-action bridge (change 03)
 │   │   ├── runtime-a2a         the A2A surface: serves runs over JSON-RPC + platform introspection
-│   │   ├── runtime-a2ui        the A2UI surface: renders a pack's declared presentation into a browser surface — one page and three endpoints (:18029)
+│   │   ├── runtime-a2ui        the A2UI surface: renders a pack's declared presentation — and its response as widgets — into a browser surface (:18029)
 │   │   ├── runtime-cli         the CLI surface: a Spring Shell REPL over the engine
-│   │   └── runtime-tui         the TUI surface: a Tamboui full-screen terminal UI over the engine
+│   │   ├── runtime-tui         the TUI surface: a Tamboui full-screen terminal UI over the engine
+│   │   └── runtime-copilotkit  a CopilotKit chat over the a2ui agent's AG-UI endpoint — a pom placeholder; the reactor skips it
+│   ├── admin/                  nested aggregator: the administration surface family ([[admin-surface]])
+│   │   ├── admin-client        the opt-in listing library, servlet-conditional (a2a + a2ui load it)
+│   │   └── admin-server        the read-only fleet window: registers, probes and follows runtimes (:18091)
 │   └── studio                  the self-improving studio (changes 05–06; the loop engine now lives in the builder)
 └── poc/                  aggregator for the POC modules — built only with -Ppoc; they consume poc-support's verbatim copies, never a product module
     ├── poc-1-no-code-runtime          POC 1 — keystone: ingest a pack, run a plan
@@ -82,7 +87,8 @@ embabel-smith/            parent POM (pom packaging; default reactor = modules)
     ├── poc-25-skill-generation        POC 25 — blueprint → Agent Skills, with/without-skill eval
     ├── poc-26-graaljs-skill-scripts   POC 26 — Agent Skill scripts run in-JVM on GraalJS
     ├── poc-27-recursive-self-improvement  POC 27 — can the builder improve its own building process?
-    └── poc-28-a2ui-generic-ui        POC 28 — a generic A2UI renderer presents arbitrary packs; the live leg runs a real agent
+    ├── poc-28-a2ui-generic-ui        POC 28 — a generic A2UI renderer presents arbitrary packs; the live leg runs a real agent
+    └── poc-29-graalpy-skill-script-spike  POC 29 — GraalPy as the second script engine: build the engine, JVM-only
 ```
 
 ## The dependency shape

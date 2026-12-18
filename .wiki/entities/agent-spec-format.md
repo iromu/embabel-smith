@@ -9,18 +9,27 @@ source_paths:
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/AgentSpec.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ActionStepSpec.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/Presentation.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ResponseWidget.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/PackToolGroups.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/PackMcpServers.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/io/Json.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/AgentSpecValidator.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackToolGroupsAutoConfiguration.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackMcpServersAutoConfiguration.java"
   - "agent-specs/explainer/manifest.yml"
   - "agent-specs/explainer/goal.yml"
   - "agent-specs/topic-brief/goal.yml"
   - "agent-specs/topic-brief/a2ui.yml"
-updated_at: "2026-12-12"
+  - "agent-specs/auto-ontology/a2ui.yml"
+  - "agent-specs/auto-ontology/tool-groups.yml"
+  - "agent-specs/auto-ontology/mcp.json"
+updated_at: "2026-12-18"
 ---
 
 # The agent spec format
 
 An **agent spec** is the on-disk unit of capability. It is a *directory*, not a single file, and it
-is **pure data** (YAML) — no compiled code, no build step. The builder emits one; the no-code
+is **pure data** — YAML, plus one optional JSON file (`mcp.json`) — no compiled code, no build step. The builder emits one; the no-code
 runtime ingests one with zero compilation. A pack exposes **exactly one** callable spec, and that
 spec *is* the exported goal. The format's settled statement — layout, per-file contract, validation
 codes, and the mapping to Embabel — is `docs/reference/spec-format.md`; this page is the orientation
@@ -38,13 +47,15 @@ around it. See [[exported-goal-as-spec]].
   types/
     <name>.yml          DynamicTypeDef (intermediate pure-data types)
   references.yml        OPTIONAL — non-skill references the pack carries
+  tool-groups.yml       OPTIONAL — tool groups the pack declares for the runtime
+  mcp.json              OPTIONAL — MCP servers the pack declares for the runtime (the format's one JSON file)
   skills/               OPTIONAL — Agent Skills the pack carries (pure data, no code)
 ```
 
 `types/` may be empty (`AgentSpecWriter` writes a `.gitkeep` so the layout still validates), and a pack
 carrying no `skills/` is a complete agent spec. The
 format is owned by `spec-format` (`org.iromu.embabel.smith.specformat.model` for the data model, `.io` for
-YAML I/O, `.validation` for the checks). See [[agent-spec-model]].
+YAML and JSON I/O, `.validation` for the checks). See [[agent-spec-model]].
 
 ## `manifest.yml`
 
@@ -71,12 +82,13 @@ runtime returns for a run.
 
 ### `a2ui.yml` — how the result is shown to a person
 
-The pack may also carry an optional `a2ui.yml` beside `goal.yml`: the flow that renders the run, and
-the bindings that name the pack's data the flow presents. One file per pack, and the file is the
-whole declaration — there is no count check. A declaration is a property of the pack, not a new step
-kind — a submission starts a new run, so presentation never enters the planner's search space. A
-declaration has the shape the contract's own example shows — a form flow binding the explainer's
-`TopicBrief` type:
+The pack may also carry an optional `a2ui.yml` beside `goal.yml`: the flow that renders the run, the
+bindings that name the pack's data the flow presents, and the `response` mapping that turns the goal
+output's properties into widgets. One file per pack, and the file is the whole declaration — there
+is no count check. A declaration is a property of the pack, not a new step kind — a submission starts
+a new run, so presentation never enters the planner's search space. A declaration has the shape the
+contract's own examples show — a form flow binding the explainer's `TopicBrief` type, and the
+auto-ontology pack mapping its answer's eight properties:
 
 ```yaml
 # a2ui.yml
@@ -85,25 +97,38 @@ bindings:
   topic: TopicBrief      # binding name to a type reference, framework-provided or in types/
 ```
 
-The catalog's one declaring pack is `agent-specs/topic-brief`, and it declares the bare minimum —
-`flow: detail` and no bindings: the surface renders the brief from the run's own trace
-([[a2ui-surface]]).
+```yaml
+# a2ui.yml (agent-specs/auto-ontology)
+flow: detail
+response:
+  answer: text            # widget: text, code or graph
+  sql: {widget: code, collapsible: true}
+  rows: {widget: graph, kind: auto}   # kind: auto, bar, line or pie — inferred when auto
+```
+
+Two packs declare: `agent-specs/topic-brief` declares the bare minimum — `flow: detail` and no
+bindings — and `agent-specs/auto-ontology` maps all eight `OntologyAnswer` attributes to widgets,
+the catalog's first response declaration ([[a2ui-surface]]).
 
 `spec-format` owns it: `Presentation` is the record and `AgentSpec` carries it as a component — the
-canonical five-arg form, with a four-arg convenience constructor that keeps callers that declare
-nothing compiling. `AgentSpecReader` reads the optional file; `AgentSpecWriter` owns it the way it
-owns `steps/`: it writes the file when the pack carries a declaration and deletes it when the pack
-carries none, so a rewrite never resurrects a dropped declaration. A pack without the file is
-valid, and the surface renders it through its own default, the `detail` flow — the goal, the
-executed steps and the output; a pack that declares `compare` or `timeline` — flows the system contemplated and POC 28 named
-but never rendered, which re-enter the set when the emitter implements them — is refused at
-validation (`PRESENTATION_UNKNOWN_FLOW`), as is any top-level key beyond `flow` and `bindings`
-(`PRESENTATION_UNKNOWN_KEY` — `a2ui.yml` is read as written, because the databind layer would
-otherwise drop keys in silence), and a binding that resolves nowhere is refused
-(`PRESENTATION_DANGLING_BINDING`). A `presentation` key written in `goal.yml` or in any step file is
-refused as `UNKNOWN_STEP_KEY` — the format has no presentation key anywhere. The full contract is
-`docs/concepts/presentation-declaration.md`; the codes are in [[validation-codes]]; the surface
-that renders the declaration is [[a2ui-surface]].
+canonical three-arg form `(flow, bindings, response)`, with a two-arg convenience constructor that
+keeps every pre-response call site compiling; the response map is a `LinkedHashMap` copy so the
+surface renders the widgets in the order the file declares them. `AgentSpecReader` reads the optional
+file; `AgentSpecWriter` owns it the way it owns `steps/`: it writes the file when the pack carries a
+declaration and deletes it when the pack carries none, so a rewrite never resurrects a dropped
+declaration. A pack without the file is valid, and the surface renders it through its own default,
+the `detail` flow — the goal, the executed steps and the output. The accepted flow set is the whole
+set `{detail, list, compare, form, timeline}` — all five have emitter templates and goldens — and a
+pack naming a flow outside it is refused at validation (`PRESENTATION_UNKNOWN_FLOW`), as is any
+top-level key beyond `flow`, `bindings` and `response` (`PRESENTATION_UNKNOWN_KEY` — `a2ui.yml` is
+read as written, because the databind layer would otherwise drop keys in silence), a binding that
+resolves nowhere (`PRESENTATION_DANGLING_BINDING`), a widget or chart kind outside the owned sets
+(`PRESENTATION_UNKNOWN_WIDGET`, `PRESENTATION_UNKNOWN_CHART_KIND`), or a response key that is not a
+property of the goal's output type (`PRESENTATION_DANGLING_RESPONSE_FIELD`). A `presentation` key
+written in `goal.yml` or in any step file is refused as `UNKNOWN_STEP_KEY` — the format has no
+presentation key anywhere. The full contract is `docs/concepts/presentation-declaration.md`; the
+codes are in [[validation-codes]]; the surfaces that render the declaration are [[a2ui-surface]] and
+[[tui-surface]].
 
 ## `steps/<name>.yml` — an action
 
@@ -125,7 +150,8 @@ that resolves nowhere (`DANGLING_TYPE_REF`), a declared reference that names not
 
 `pre` and `post` are condition-name lists; `cost`, `value`, `canRerun` and `nullable` carry no check of
 their own. A non-empty `toolGroups` list (e.g. `[shell]`) marks the action as tool-backed rather than
-LLM-only — see [[runtime-adapter]] and [[trust-tiers]]. `references` names what the step asks to be in
+LLM-only — the role may come from the addon, the boot's properties, or the pack's own
+`tool-groups.yml` above — see [[runtime-adapter]], [[trust-tiers]] and [[coding-tool-addon]]. `references` names what the step asks to be in
 play for its model call — a request for a capability, not a grant of reach and not a tool group. See
 `docs/reference/spec-format.md` §References.
 
@@ -133,7 +159,7 @@ Three keys sit between implemented and refused: `llm`, `tools` and `export` are 
 `PromptedActionSpec` fields. The runtime stages step YAML verbatim, so all three reach the upstream
 reader and are **honored at deploy**; the writer serializes `ActionStepSpec`, so they are **dropped on
 rewrite**. The validator says precisely that, as the advisory `KEY_NOT_PRESERVED_ON_REWRITE`
-(`AgentSpecValidator.java:566`, the key sets at `:86-120`). It is a report about a pack that deploys,
+(`AgentSpecValidator.java:902`, the key sets at `:124-160`). It is a report about a pack that deploys,
 not a refusal.
 
 ### Prompt references
@@ -170,10 +196,38 @@ The file has **no representation in the parsed model**: the runtime reads it at 
 ever reaches an `AgentSpec`. The consequence is that a pack carrying it survives a deploy but not a
 save — a studio save or a builder repair rewrites the pack from the model, and `references.yml` goes
 with it, taking the references it declares. The validator states this once per pack as the advisory
-`REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` (`AgentSpecValidator.java:482-490`), and it fires on the
+`REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` (`AgentSpecValidator.java:541-549`), and it fires on the
 file being there rather than on a step using it, because the drop happens either way. The pack-level
 content hash does include the file, which is the only drift detector that can see an edit confined to
 it — see [[spec-sources]].
+
+## `tool-groups.yml` and `mcp.json` — optional runtime wiring
+
+A pack can declare the runtime wiring its steps run over, in two optional files beside `goal.yml`:
+
+- **`tool-groups.yml`** (`PackToolGroups`) registers the tool groups the pack's steps name, mirroring
+  upstream's `embabel.agent.platform.tools` properties: an `includes` mapping of role to
+  `description` / `provider` / `tools` — the tools being the boot's MCP clients' names ending in a
+  declared suffix — plus optional `excludes`, `version` and `lazyInit`. At boot
+  `core/PackToolGroupsAutoConfiguration` registers each declared role on the platform resolver's
+  `List<ToolGroup>` provider channel — the same channel upstream's properties travel. The declaration
+  adds to what the boot already resolves; it never displaces, and a boot with no MCP clients still
+  answers the role, offering nothing.
+- **`mcp.json`** (`PackMcpServers`) brings the pack's MCP servers up as transports on the boot's own
+  client channel, in the community's universal MCP configuration shape: a root `mcpServers` mapping to
+  one declaration per server — `type` `stdio` (with `command`, `args`, `env`) or `http` (with `url`,
+  `headers`), plus `enabled`. `core/PackMcpServersAutoConfiguration` registers them as a
+  `List<NamedClientMcpTransport>` bean, the channel the starter's transport auto-configurations feed,
+  so the boot's clients are initialized, closed and consumed exactly like a property-configured one.
+
+Neither file has a representation in the parsed model, and the writer emits neither — a studio save or
+builder repair ships the pack with its declared groups and servers gone, which the validator records as
+the advisories `TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE` and `MCP_FILE_NOT_PRESERVED_ON_REWRITE`
+([[validation-codes]]). `io/Json` is the format's second mapper, `mcp.json`'s alone; the pack-level
+content hash counts both files ([[spec-sources]]). `agent-specs/auto-ontology` carries both — the
+`auto-ontology` role over the nine read-only tools of an Auto Ontology MCP server, and the
+streamable-http server behind it — so the pack is fully self-describing and a boot over the catalog
+needs no property wiring.
 
 ## `types/<name>.yml` — a pure-data type
 
@@ -193,23 +247,27 @@ another type name).
 
 ## Validation
 
-`AgentSpecValidator` runs nine check groups: layout; skill folders; exactly-one exported goal; prompt
+`AgentSpecValidator` runs the check groups: layout; skill folders; exactly-one exported goal; prompt
 references resolve; type references resolve; declared references resolve and are buildable (a known
 kind, a present path, a name usable as a tool prefix); that each step file carries only keys the
-format has; that a `references.yml` is flagged as one the writer will drop; and that a declared input
-actually reaches its step's prompt. It also checks the pack's optional `a2ui.yml` declaration — the
-flow must be one the system owns, every binding must resolve like a prompt variable, and a
-`presentation` key written in `goal.yml` or a step file is refused as `UNKNOWN_STEP_KEY` — though the
-class javadoc's nine-group list does not name it; `docs/reference/spec-format.md` §Validation is
-where the group is written down. Some codes are *advisory* — recorded against a pack that still
-validates and deploys — so `isValid()` means no error finding, not no finding. The full issue-code
-list, with which codes block and which only report, is in [[validation-codes]].
+format has; that the optional `references.yml`, `tool-groups.yml` and `mcp.json` are each flagged as
+files the writer will drop; the `tool-groups.yml` and `mcp.json` declarations themselves — keys the
+format implements, every group named with at least one tool, every server named with a transport the
+runtime connects and that transport's required field; and that a declared input actually reaches its
+step's prompt. It also checks the pack's optional `a2ui.yml` declaration — the flow must be one the
+system owns, every binding must resolve like a prompt variable, and a `presentation` key written in
+`goal.yml` or a step file is refused as `UNKNOWN_STEP_KEY`; the class javadoc is one line, and
+`docs/reference/spec-format.md` §Validation is where every check is written down. Some codes are
+*advisory* — recorded against a pack that still validates and deploys — so `isValid()` means no error
+finding, not no finding. The full issue-code list, with which codes block and which only report, is in
+[[validation-codes]].
 
 **Well-formed is not the same as runnable.** `docs/reference/spec-format.md` §What the format
-cannot express lists twelve constructs that have a form in annotated Embabel code and none in a spec —
-deterministic actions, subagents, `@Condition`, a planner choice, `aggregate` / `parallelMap` /
-consensus, `WaitFor.formSubmission`, remote `@Export`, `@SecureAgentTool`, `@Tool`, per-step
-`LlmOptions`, a second goal, nested records. None of them is a validator finding; the gap is recorded
+cannot express lists eleven constructs that have a form in annotated Embabel code and none in a spec —
+deterministic actions, subagents, `@Condition`, a planner choice, fan-out and stopping rules
+(`aggregate` / `parallelMap` / consensus, iteration and score bounds), remote `@Export`,
+`@SecureAgentTool`, `@Tool` / `@LlmTool`, per-step `LlmOptions` and interpolated configuration values,
+a second goal, nested record properties. None of them is a validator finding; the gap is recorded
 outside the pack rather than papered over inside it. See [[exported-goal-as-spec]] for the one
 consequence that is not a wording problem. The sample `agent-specs/explainer/` is a worked example —
 see [[sample-explainer]].

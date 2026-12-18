@@ -12,7 +12,7 @@ source_paths:
   - "docs/architecture/builder.md"
   - "poc/poc-3-builder-agent/src/test/java/org/iromu/embabel/smith/builder/BuilderAgentTest.java"
   - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/core/BuildCoreTest.java"
-updated_at: "2026-12-13"
+updated_at: "2026-12-17"
 ---
 
 # Validate-before-write (D5)
@@ -54,7 +54,7 @@ So there are two gates: the draft must validate *before* it is written, and the 
 re-validate *after*. It is a different gate from the eval score, which comes later: the pack is already
 on disk by the time `eval/RefinementLoop` rewrites the terminal action's prompt, and a candidate below
 the score gate after the refinement rounds stops at the `eval` stage and publishes nothing
-(`docs/architecture/builder.md` §Evaluation and refinement and refinement). See [[builder-pipeline]] and
+(`docs/architecture/builder.md` §Evaluation and refinement). See [[builder-pipeline]] and
 [[validation-codes]].
 
 The guard belongs to the pipeline, not to one route through it: `embabel-smith build --flow` has four values
@@ -73,7 +73,7 @@ builder refuses to publish an artifact that would not load. See [[skill-output-t
 Nothing on disk says why the build stopped. The rejection happens *before* `writeAgentSpec`, so a
 draft that fails `AgentSpecValidator` survives only inside the returned `BuildResult`: the CLI report
 prints the pack's name, and the run leaves `report.md` and `build.log` behind with no YAML on disk and
-none in the log (`docs/architecture/builder.md:575-579`). Working out *why* a draft was rejected means
+none in the log (`docs/architecture/builder.md:584-585`). Working out *why* a draft was rejected means
 re-running the build rather than reading an artifact. The retained draft in the result is the handle to
 inspect; it is not a file.
 

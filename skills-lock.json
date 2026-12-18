@@ -21,6 +21,20 @@
       "source": "iromu/awesome-qwen",
       "sourceType": "github"
     },
+    "developer-quickstart-guide": {
+      "commit": "2b1c9c90204bf3feafff44060962861984aa8a9a",
+      "computedHash": "92786fd5beb68bc6c985982e4680a5e1e8cb5a13c8f3be61221ba9e50aac70e6",
+      "skillPath": "skills/developer-quickstart-guide/SKILL.md",
+      "source": "samber/developer-relations-skills",
+      "sourceType": "github"
+    },
+    "documentation-writer": {
+      "commit": "b90a917abab5938d6769ccc57ac4d4ef5dfc1172",
+      "computedHash": "b2de0a266264b7a994d9bf1b771d3b35ab3780d16ccd658ffceb2936d3df1db6",
+      "skillPath": "skills/documentation-writer/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
     "embabel-agent": {
       "commit": "ba8f5d7ee65612171108453a67e3fb3762f2a353",
       "computedHash": "8e996d03440a60d5fae1cb7fa9eec5488823a4b2a222e99d948c2ebd0689051d",

@@ -18,49 +18,54 @@ java --enable-native-access=ALL-UNNAMED -jar modules/runtime/runtime-tui/target/
 
 The platform needs no model endpoint to boot — `application.yml` feeds the unconfigured
 providers inert but well-formed placeholders, the way the runtime's and the shell's do — so
-the surface comes up offline and lists its goals; a real goal needs a live endpoint (see
-Configuration).
+the surface comes up offline and offers its goals through `/`; a real run needs a live endpoint
+(see Configuration).
 
-## The screens
+## The chat
 
-The surface opens on the source's runnable goals — retired packs excluded, and the run's own
-tier gate mirrored source-wide: a single pack whose tool groups the tier forbids refuses every
-run of the source, so no goal is offered. Each offered goal carries whether its steps consume
-user input, which is what the input form collects.
+One chat view: a transcript of turns over a pinned composer. The source's runnable goals are
+offered through `/` — retired packs excluded, and the run's own tier gate mirrored source-wide:
+a single pack whose tool groups the tier forbids refuses every run of the source, so no goal is
+offered. Each offered goal carries whether its steps consume user input, which is what the
+composer's gate enforces: a goal that needs input is refused until it is filled.
 
-| Screen | Keys | What it shows |
-| --- | --- | --- |
-| Goals | `up`/`down` select, `Enter` open, `q` quit | the source's runnable goals |
-| Input | type the input, `Enter` run, `Esc` back | the goal's name and its prompt; a goal that needs input is refused until the form is filled |
-| Run | `h` history, `Enter`/`Esc` back, `q` quit; a declared response adds `up`/`down` select or scroll, `Space` expand, `PgUp`/`PgDn` scroll | liveness while the run is in flight, then the outcome — success or failure, the declared response's widgets or the raw output, the ingest's notes, and whether a trace was recorded |
-| History | `up`/`down` select, `Enter` view, `Esc` back, `q` quit | the session's runs, oldest first; viewing one returns to the run screen |
+| Key | What it does |
+| --- | --- |
+| `/` | Offers the goal names under whatever follows the slash; `up`/`down` select, `Enter` accepts, `Esc` clears |
+| `Enter` | Submits the composer — a run starts only with a goal picked and the input its goal needs |
+| `up`/`down`, `PgUp`/`PgDn` | Scroll the transcript over whole blocks — a turn's heading and each of its fields |
+| `Tab`/`Shift+Tab` | Move focus across the response's collapsible fields, in turn order |
+| `Ctrl+E` | Expand or collapse the focused field |
+| `Esc` | Clear the composer |
+| `Ctrl+C` | Quit |
 
-`Ctrl+C` quits from every screen; on the input screen `q` is text, not quit.
+The transcript is the session's history: turns accumulate, oldest first, a completed turn lands
+in place of its pending message and pins itself into view, and the process ends them.
 
 ## The declared response
 
-When the pack's `a2ui.yml` declares a `response` mapping, the run screen reads the result
+When the pack's `a2ui.yml` declares a `response` mapping, a completed turn reads the result
 through it instead of drawing the raw output: each declared field draws as its widget, in the
 declared order — `text` as a labelled line, `code` as a text area, `graph` as a chart inferred
 from the rows exactly as the browser surface infers it. The readings diverge only where the
 terminal has no widget for the browser's: a pie degrades to bars, and rows carrying no numeric
 column degrade to their text form. A collapsible `code` field draws as one summary line while
-closed, and `Space` expands the selected one. The fields scroll as whole units, the offset
-living in the session the way every other piece of session state does; a new run starts every
-field closed and at the top. A run whose output the mapping does not name falls back to the raw
-text.
+closed — the focused one carries the primary colour — and `Ctrl+E` expands it. The fields sit in
+the transcript as whole scrollable blocks, the offset living in the session the way every other
+piece of session state does; a new run starts every field closed. A run whose output the mapping
+does not name falls back to the raw text.
 
 ## The run is off the render thread
 
 A submitted run executes on a single-threaded daemon executor while the render loop keeps
-drawing, so the interface stays responsive through the whole of a run. The engine's run is
-completion-based and reports no per-step progress, so the surface invents none: the run screen
-shows liveness while the run is in flight and the result once it completes, and a run in
-flight holds the screen — there is no cancellation seam and nothing to navigate through
-mid-run. The session's state — screens, selection, the in-flight run, the history — lives in
-plain Java (`TuiSession`), terminal-free, which is what lets the whole behavior be unit-tested
-without a terminal; the screens themselves are drawn through Tamboui's toolkit and verified
-headlessly by rendering them into a buffer.
+drawing, so the chat stays responsive through the whole of a run. The engine's run is
+completion-based and reports no per-step progress, so the surface invents none: the turn holds a
+pending assistant message while the run is in flight and the result lands in it once it
+completes, and a run in flight refuses the next submit — there is no cancellation seam. The
+session's state — the transcript, the scroll and field-focus offsets, the slash selection, the
+in-flight run — lives in plain Java (`TuiSession`), terminal-free, which is what lets the whole
+behavior be unit-tested without a terminal; the view itself is drawn through Tamboui's toolkit
+and verified headlessly by rendering it into a buffer.
 
 ## Configuration
 
@@ -92,7 +97,8 @@ terminal and a second writer on the console would corrupt the screen.
 It reads the response mapping and no flow: a pack's presentation flow and bindings are the
 browser surface's concern, and the TUI draws the declared response fields, falling back to the
 goal's output as text. It carries no streaming surface and no
-cancellation — a run is submitted, holds the screen, and shows when it completes. It resumes
-no finished run: the history is the session's own, in memory, and ends with the process. The
-module declares no `native` opt-in and no container image; the TUI is the `-exec` jar above,
-built by the same `repackage`-with-classifier pattern the shell surface uses.
+cancellation — a run is submitted as a pending turn, refuses the next submit, and lands in the
+transcript when it completes. It resumes no finished run: the transcript is the session's own
+history, in memory, and ends with the process. The module declares no `native` opt-in and no
+container image; the TUI is the `-exec` jar above, built by the same `repackage`-with-classifier
+pattern the shell surface uses.

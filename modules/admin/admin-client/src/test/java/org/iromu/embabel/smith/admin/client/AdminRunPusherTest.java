@@ -41,7 +41,8 @@ class AdminRunPusherTest {
 			var properties = new AdminClientProperties();
 			properties.setServerUrl("http://admin.test");
 			properties.setRuntimeId("rt-1");
-			var pusher = new AdminRunPusher(new RunListingService(ledger, null), properties, builder.build());
+			var pusher = new AdminRunPusher(new RunListingService(ledger, null), properties, "http://localhost:18090",
+					builder.build());
 
 			server.expect(requestTo("http://admin.test" + AdminRunPusher.PUSH_PATH))
 				.andExpect(method(HttpMethod.POST))
@@ -49,6 +50,7 @@ class AdminRunPusherTest {
 				.andExpect(content().string(containsString("\"runId\":\"run-1\"")))
 				.andExpect(content().string(containsString("\"goal\":\"the-goal\"")))
 				.andExpect(content().string(containsString("\"status\":\"COMPLETED\"")))
+				.andExpect(content().string(containsString("\"selfUrl\":\"http://localhost:18090\"")))
 				.andRespond(withSuccess());
 
 			pusher.push();
@@ -62,7 +64,8 @@ class AdminRunPusherTest {
 			properties.setServerUrl("http://admin.test");
 			properties.setRuntimeId("rt-1");
 			properties.setPushInterval(Duration.ofMillis(50));
-			var pusher = new AdminRunPusher(new RunListingService(new RunLedger(), null), properties, builder.build());
+			var pusher = new AdminRunPusher(new RunListingService(new RunLedger(), null), properties,
+					"http://localhost:18090", builder.build());
 
 			server.expect(requestTo("http://admin.test" + AdminRunPusher.PUSH_PATH))
 				.andExpect(method(HttpMethod.POST))
@@ -78,7 +81,7 @@ class AdminRunPusherTest {
 		@Test
 		void aFailedPushIsSwallowedAndTheNextOneStillGoes() {
 			var pusher = new AdminRunPusher(new RunListingService(new RunLedger(), null), urlProperties(),
-					builder.build());
+					"http://localhost:18090", builder.build());
 
 			// Both expectations are set before any request: the server refuses
 			// expectations
@@ -97,7 +100,7 @@ class AdminRunPusherTest {
 		@Test
 		void aServerUrlWithoutAnIdSchedulesNoPush() throws Exception {
 			var pusher = new AdminRunPusher(new RunListingService(new RunLedger(), null), urlProperties(),
-					builder.build());
+					"http://localhost:18090", builder.build());
 
 			pusher.start();
 			Thread.sleep(200);
@@ -116,7 +119,7 @@ class AdminRunPusherTest {
 		@Test
 		void thePusherMakesNoOutboundCall() throws Exception {
 			var pusher = new AdminRunPusher(new RunListingService(new RunLedger(), null), new AdminClientProperties(),
-					builder.build());
+					"http://localhost:18090", builder.build());
 
 			pusher.start();
 			Thread.sleep(200);

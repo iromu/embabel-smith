@@ -26,7 +26,7 @@
             <q-btn
               v-if="!status?.running"
               label="Start schedule"
-              color="primary"
+              color="positive"
               icon="play_arrow"
               @click="doStart"
               data-test="loop-start"
@@ -41,13 +41,9 @@
             />
           </div>
           <div class="col-auto">
-            <q-btn
-              label="Run iteration"
-              outline
-              icon="replay"
-              @click="doTrigger"
-              data-test="loop-trigger"
-            />
+            <button class="cbtn cbtn--accent" @click="doTrigger" data-test="loop-trigger">
+              <i class="material-icons">replay</i> Run iteration
+            </button>
           </div>
           <div class="col-auto">
             <ModelSelect v-model="selectedModel" data-test="loop-model" />
@@ -79,7 +75,9 @@
 
       <SectionCard title="Pending candidates" icon="fact_check">
         <template #actions>
-          <q-btn flat dense round icon="refresh" @click="refresh" data-test="loop-refresh" />
+          <q-btn flat dense round icon="refresh" aria-label="Refresh" @click="refresh" data-test="loop-refresh">
+            <q-tooltip anchor="center left" self="center right" :delay="350">Refresh</q-tooltip>
+          </q-btn>
         </template>
 
         <div v-if="error" class="text-negative" data-test="loop-error">{{ error }}</div>

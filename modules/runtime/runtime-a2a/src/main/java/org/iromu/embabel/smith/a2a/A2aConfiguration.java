@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.Locale;
 
 import com.embabel.agent.a2a.server.AgentCardHandler;
+import com.embabel.agent.api.common.ranking.Ranker;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.spec.model.StepSpec;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
@@ -20,6 +21,7 @@ import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
 import org.iromu.embabel.smith.trace.TraceStore;
 import tools.jackson.databind.module.SimpleModule;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -41,8 +43,9 @@ public class A2aConfiguration {
 
 	@Bean
 	@ConditionalOnMissingBean
-	public AgentSpecRunService agentSpecRunService(AgentPlatform platform, TraceStore traceStore) {
-		return new AgentSpecRunService(platform, traceStore);
+	public AgentSpecRunService agentSpecRunService(AgentPlatform platform, TraceStore traceStore,
+			ObjectProvider<Ranker> rankers) {
+		return new AgentSpecRunService(platform, traceStore, rankers.getIfAvailable());
 	}
 
 	@Bean
@@ -57,6 +60,11 @@ public class A2aConfiguration {
 			RunBackedA2ARequestHandler requestHandler, EmbabelSmithProperties settings) {
 		return new SourceDerivedAgentCardHandler(ENDPOINT_PATH, platform, requestHandler,
 				new SpecSourceSkills(settings.sourceOr(""), tierOf(settings.trustTierOr("HIGH"))));
+	}
+
+	@Bean
+	public AgentCardPageController agentCardPageController(AgentCardHandler cardHandler) {
+		return new AgentCardPageController(cardHandler);
 	}
 
 	// StepSpec ships a Jackson-2 custom type-id resolver that Jackson 3 refuses to build,

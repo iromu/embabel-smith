@@ -3,7 +3,7 @@ title: "Wiki ingest log"
 type: "note"
 status: "active"
 language: "default"
-updated_at: "2026-12-13"
+updated_at: "2026-12-18"
 ---
 
 # Wiki ingest log
@@ -14,6 +14,105 @@ still lands somewhere; shorthand mentions the sweep could not match (`docs/05`, 
 numbering of the day they were written. They record what each ingest pass covered, what it refused to
 believe, and why it did or did not move `last_commit`. They are not current state — for that read
 [[what-is-embabel-smith]] and the pages it links.
+
+<!-- Full ingest 2026-12-18 (the iteration-9 wave; ~170 files since `c5b6db80`, 50 commits landing
+at `3a2957f1`). The wave carried seven threads: the pack's own runtime wiring (an optional
+`tool-groups.yml` and `mcp.json` per pack — twelve new validation codes, both counted by the content
+hash, `auto-ontology` carrying both so the pack is fully self-describing), the engine choosing the
+goal of a message that names none (Embabel's `Ranker` ranks the deployed goals; a boot without the
+bean keeps the refusal; every host passes its ranker through), the admin wiring's completion (all
+four runtime surfaces carry `admin-client`, the push carries `selfUrl` and a `name:port` default id,
+the server adopts it into URL-less entries and seeds a terminal run's flow from its recorded steps,
+and the ITs stay out of the real registry through test shadows — though the beans are
+servlet-conditional, so cli and tui never load the client), the TUI's four screens retiring into one
+chat view (transcript over a pinned composer, `/` goal autocomplete, `Ctrl+E` collapsible fields, the
+four `chat-*` goldens replacing the eight run-screen ones, the run-screen screenshot deleted), the
+A2A root rendering the agent card from a Jinjava template behind a default `local` profile, the a2ui
+surface shipping the introspection and event reach the admin observer pulls over, and the studio's
+splash → welcome boot with the design-language wave and `/author`'s build-without-publish.
+`run-loop.sh` and the package-audit page were removed; the `quickstart-studio` guide joined the
+guides family; the README's POC count corrected to 29 numbered POCs.
+
+The drift was swept mechanically — every page's `source_paths` intersected with the wave's 169
+changed files, leaving 43 candidates — and 37 were split into four disjoint batches corrected in
+parallel (spec format + engine, surfaces + admin, studio + builder, overviews + docs): 30 pages
+updated, 7 verified OK and left untouched ([[runtime-adapter]], [[embabel-smith-studio]],
+[[validate-before-write]], [[two-candidate-build]], [[what-is-embabel-smith]],
+[[what-the-pocs-prove]], [[native-binary]]). Two wave commits had already carried their own wiki
+half — `288fe7c3` for the agent-card page, `b25d5b02` for the canonical `file:` spelling — and both
+halves verified rather than redid. The front door carried its own corrections: the dead `run-loop.sh`
+bullet, the splash → welcome boot, `auto-ontology`'s two new declarations, the admin-client wording
+(the web-served runtimes install it; the servlet-conditional caveat lives on [[admin-surface]]), the
+TUI as a chat, and four new "where do I look first" rows. The six unowned pages whose cited docs the
+audit wave touched ([[skill-generation]], [[skill-script-javascript]], [[skill-scripts-graaljs]],
+[[skill-scripts-graalpy]], [[upstream-example-corpus]], [[model-endpoint]]) were checked by hand:
+five needed nothing; [[model-endpoint]]'s one line anchor moved with the design-language wave and was
+re-anchored. The corpus stands at 60 pages and 853 `source_paths`, all resolving at HEAD (the 10
+directory anchors included); the broken-link hits are the dated history above and one grep pattern
+inside a code span. Out of scope, reported not fixed: the invariant count now reads three different
+ways across `README.md` ("ten"), `docs/reference/spec-format.md` ("Eleven") and
+`agent-specs/README.md` ("nine"); `docs/index.md` does not list the new quickstart guide;
+`docs/architecture/modules.md` still says admin-client is installed by both web-served runtimes and
+still says `folder:` where the sources now say `file:`; the backlog's §Pending intro counts four
+boxes against a five-row table; and `runtime-a2a/README.md` says 1.5.4 where the root pom pins 1.5.5.
+-->
+
+<!-- Full ingest 2026-12-17 (the iteration-8 wave; ~378 files since `a9b74b06`, landed as one
+squashed commit `8b6b68d8` merged as `c5b6db80`). The wave carried six threads: the admin family
+(`modules/admin/{admin-client,admin-server}` — the read-only fleet window on :18091), GraalPy as
+the second in-JVM script engine (POC 29's verdict: build the engine, JVM-only; native binaries
+refuse `graalpy`), the pack's declared `a2ui.yml` response rendering as widgets from the terminal
+to the playground (the A2UI surface replatformed onto Vite + Vue 3 + CopilotKit, the AG-UI
+endpoint added, all five flows carrying emitter templates and goldens), the config-key unification
+(`embabel-smith.{source,trust-tier,trace-dir,layout}` replacing the per-surface copies, the tier
+defaulting HIGH everywhere), the `file:`/`#ref` URI grammar (`folder:` demoted to alias, the
+invented `@ref` replaced by the standard fragment), and the toolchain (Java 25, Embabel 1.5.5,
+GraalVM 25.6.5.1, Maven wrapper 3.10.2). The wave's own wiki half had landed inside the commit —
+18 pages of path remaps (`skill-scripts` → `skill-scripts-js` and the new `-py` sibling), key
+renames and default flips — and this pass verified that half rather than redid it, then covered
+what it left.
+
+Three pages were added, each grounded in a five-agent research fact sheet: [[admin-surface]],
+[[skill-scripts-graalpy]] and [[copilotkit-surface]]. [[a2ui-surface]] was rewritten whole (the
+Vite/Vue/CopilotKit stack, response-widget rendering, layout documents, the workbench shell,
+WritesPane, the 28-name approved-components gate, RunProgressEvents, the golden fixtures, the
+native-binary leg); [[tui-surface]] gained the shared theme and the declared-response section;
+[[architecture]] redrew the module tree (20 leaves, six families); [[validation-codes]] gained the
+three new `PRESENTATION_*` codes; [[agent-spec-format]] and [[agent-spec-model]] carry the
+three-component `Presentation` record and `ResponseWidget`.
+
+The corpus drift was then swept mechanically — every page's `source_paths` intersected with the
+wave's 378 changed files — and the 25 drifted pages left after the first half were split into four
+disjoint batches corrected in parallel. Studio: `StoragePane.vue` is deleted at HEAD and its
+database-config role now lives in App.vue's fourth rail panel ("Settings" — Model layer / Storage
+/ Price per step), the boot screen is `StartSplash.vue` (`view` defaults to `'start'`, three views
+now), the Process workspace gained the docs-upload door (`POST /api/docs/upload`, four source
+modes) and the builder no longer pins its target (BuildController reads `request.target()`).
+Runtime surfaces: the a2a and cli pages name the shared key record; [[runtime-run]]'s `RunResult`
+is seven components (`outputJson` added ahead of `presentation`); the script-engine switch has six
+choices; [[native-binary]] re-measured (runtime-native-hints +109 lines for the wave's Tomcat/Jasper
+entries, four probes on the binary.yml runtime leg including the admin listing curl).
+Builder/spec: the wave's presentation checks shifted `AgentSpecValidator.java` ~18 lines and every
+stale anchor on [[pack-references]] and [[agent-spec-model]] was re-verified at the new lines;
+[[skill-output-target]]'s false "Author pane cannot select this target" claim was corrected — the
+pane offers `skill` and BuildController routes it. Overviews: [[product-phase]]'s module table
+grown to 20 leaves, [[what-is-embabel-smith]] to 29 POCs, [[what-the-pocs-prove]] gained the POC 29
+row and (this pass) the POC 28 row — proven, live leg running a real agent; [[model-endpoint]]
+repointed off the studio's deleted `rest/` package. Three pages verified OK and left untouched:
+[[runtime-adapter]], [[model-calls-go-through-ai]], [[studio-compose-editor]].
+
+Corpus state at the end: 60 pages, 814 `source_paths`, every one resolving at HEAD; no broken
+wikilinks (the one hit is a grep regex inside a code span on [[build-tooling]], a known false
+positive). One structural note for future passes: the landing squashed the wave's branch commits,
+so hashes cited in older prose (`812ab7d0`, `ab28a90`, `2b16c27`, `033472cb`, and the checkpoint
+`a9b74b06` itself) exist as objects but are not ancestors of HEAD's merge chain; they are kept as
+history, not rewritten. Three repo defects were found and reported, not fixed (outside the wiki):
+`README.md:225` still says "29 modules under `poc/` — the 28 numbered POCs" (should be 30/29 since
+POC 29 landed), `pom.xml:19`'s `<description>` still says "Embabel 1.5.4" against the 1.5.5
+property at `:22`, and the builder's `PublishTarget.parse` never gained the `file:` canonical
+spelling that `SpecSource.parse` did — it accepts `folder:`/`git:` only. An unrelated uncommitted
+`setup.sh` change in the tree (a `jinja-best-practices` rule added) was left untouched and excluded
+from this commit. `last_commit` advanced to `c5b6db80`. -->
 
 <!-- Full ingest 2026-12-13 (the bump-and-split wave; 15 commits since `4b031c07`, 414 files,
 +22 482/−7 745). Four waves: the iteration-7 landing merge (`2b400653`, `246ab8ea` — `prod/`

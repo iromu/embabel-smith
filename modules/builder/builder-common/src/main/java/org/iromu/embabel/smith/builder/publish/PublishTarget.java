@@ -7,8 +7,8 @@ package org.iromu.embabel.smith.builder.publish;
 
 /**
  * The destination a build is published to, parsed from the {@code --out} source URI:
- * {@code folder:<abs-path>} or {@code git:<url>[#<ref>]}. The git ref (branch) is
- * optional; when absent the repository's default branch is used.
+ * {@code file:<abs-path>} (alias {@code folder:}) or {@code git:<url>[#<ref>]}. The git
+ * ref is optional; when absent the repository's default branch is used.
  *
  * @param type the destination kind (folder or git)
  * @param location the absolute folder path or git repository URL
@@ -29,12 +29,12 @@ public record PublishTarget(Type type, String location, String ref) {
 
 	public static PublishTarget parse(String uri) {
 		if (uri == null || uri.isBlank()) {
-			throw new IllegalArgumentException("source URI is empty (expected folder:<abs-path> or git:<url>)");
+			throw new IllegalArgumentException("source URI is empty (expected file:<abs-path> or git:<url>)");
 		}
-		if (uri.startsWith("folder:")) {
-			String path = uri.substring("folder:".length());
+		if (uri.startsWith("file:") || uri.startsWith("folder:")) {
+			String path = uri.substring(uri.indexOf(':') + 1);
 			if (path.isBlank()) {
-				throw new IllegalArgumentException("folder source URI has no path: " + uri);
+				throw new IllegalArgumentException("source URI has no path: " + uri);
 			}
 			return new PublishTarget(Type.FOLDER, path, null);
 		}
@@ -54,6 +54,6 @@ public record PublishTarget(Type type, String location, String ref) {
 			}
 			return new PublishTarget(Type.GIT, url, ref);
 		}
-		throw new IllegalArgumentException("Unknown source URI scheme: " + uri + " (expected folder: or git:)");
+		throw new IllegalArgumentException("Unknown source URI scheme: " + uri + " (expected file:, folder: or git:)");
 	}
 }

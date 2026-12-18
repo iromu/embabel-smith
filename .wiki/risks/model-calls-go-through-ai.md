@@ -10,9 +10,11 @@ source_paths:
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackMcpServersAutoConfiguration.java"
+  - "modules/skills/skill-scripts-js/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
-updated_at: "2026-12-13"
+updated_at: "2026-12-18"
 ---
 
 # Production model calls go through `Ai`, never the open endpoint
@@ -47,11 +49,13 @@ so the check reads bytecode rather than source text — which also catches a ful
 `java.net.http` use, something the import-text scan these replaced (`NoDirectModelRequestTest`, deleted
 in the testing wave) missed. Neither rule carries a `@Tag`, so `make test` catches a violation with no
 endpoint needed. The builder's test additionally holds a layering rule (core depends on no feature
-package). A module that carries no such rule is asserting nothing:
-`modules/runtime/runtime-common` is the only `modules/` module that imports `java.net.http`
-in production sources at all, and it has **no** guard: its
-`remote/RemoteActionBridge.java` legitimately calls a remote-action sidecar's catalog and execute
-endpoints — a different endpoint, not a model call. `spec-sources`, `skill-evaluator` and the `tools` addons
+package). A module that carries no such rule is asserting nothing. Three production classes import
+`java.net.http`, and none is a model call: `runtime-common`'s `remote/RemoteActionBridge` calls a
+remote-action sidecar's catalog and execute endpoints, and its
+`core/PackMcpServersAutoConfiguration` brings a pack's declared MCP servers up over transports;
+`skill-scripts-js`'s `GraalJsSkillScriptExecutionEngine` serves the script `fetch` tool, restricted to
+the domains `embabel-smith.tools.scripts.fetch-domains` allows. No module carrying such an import has a
+guard. `spec-sources`, `skill-evaluator` and the `tools` addons
 likewise carry no guard because they hold no model call. The A2A surface lives inside
 `modules/runtime/runtime-a2a` (the old `a2a-starter` module is gone), and its request handler
 (`a2a/RunBackedA2ARequestHandler`) is a transport into `AgentSpecRunService` rather than a model caller

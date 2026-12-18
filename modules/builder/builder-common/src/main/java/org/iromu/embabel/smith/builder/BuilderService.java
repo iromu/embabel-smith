@@ -138,6 +138,9 @@ public class BuilderService {
 
 		Publishable unit = (recommendation.shape() == CandidateShape.MULTI_AGENT)
 				? new AgentsPackPublishable(agentsPack.spec(), lifecycle) : new AgentSpecPublishable(pack, lifecycle);
+		if (target == null) {
+			return BuildResult.built(unit.name(), score, scan, lifecycle, null, recommendation);
+		}
 		try (Publisher publisher = publisherFor(target)) {
 			PublishResult published = publisher.publish(unit, options.overwrite(), options.push());
 			return BuildResult.built(unit.name(), score, scan, lifecycle, published, recommendation);

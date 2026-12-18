@@ -66,6 +66,26 @@ class RunListingServiceTest {
 			assertThat(service.listing().get(0).refusalReason()).isNull();
 		}
 
+		@Test
+		void theStepsForARecordedRunComeFromTheTraceStore() {
+			var store = new InMemoryTraceStore();
+			store.append(
+					record("trace-1", "the-goal", List.of(new TraceRecord.StepRecord("compute", "completed", 10L, null),
+							new TraceRecord.StepRecord("report", "failed", 5L, null)), true, null));
+
+			var service = new RunListingService(new RunLedger(), store);
+
+			assertThat(service.stepsFor("trace-1")).extracting(TraceRecord.StepRecord::name)
+				.containsExactly("compute", "report");
+		}
+
+		@Test
+		void stepsForARunTheTraceNeverRecordedAreEmpty() {
+			var service = new RunListingService(new RunLedger(), new InMemoryTraceStore());
+
+			assertThat(service.stepsFor("unknown")).isEmpty();
+		}
+
 	}
 
 	@Nested

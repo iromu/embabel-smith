@@ -3,7 +3,7 @@
 The module map and the structural rules every module follows. Per-module contracts:
 [`runtime.md`](runtime.md), [`builder.md`](builder.md), [`studio.md`](studio.md),
 [`spec-sources.md`](../reference/spec-sources.md), [`trust-and-lifecycle.md`](trust-and-lifecycle.md).
-Commands: [`../guide/quickstart.md`](../guides/quickstart.md).
+Commands: [`../guides/quickstart.md`](../guides/quickstart.md).
 
 ## Module map
 
@@ -11,8 +11,8 @@ The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC t
 
 | Tree | Contents |
 | --- | --- |
-| `modules/` | The shared contracts — the `spec` family (`spec-format`: the agent-spec format, data model, YAML I/O, validation, sample packs; `spec-sources`: the folder:/git: sources those specs live in), `trace` (the run-trace record and store), `model-endpoints` (the env-driven endpoint gate), `testsupport` (the shared test fixtures, published as a test-jar) — and the product: the `skills` family (`skill-scripts-js`, `skill-scripts-py`, `skill-evaluator`), `runtime-common`, `runtime-a2a`, `runtime-a2ui`, `runtime-cli`, `runtime-tui`, `builder` (`builder-common`, `builder-cli`), `studio`, the `admin` family (`admin-client`: the run-listing library both web-served runtimes install; `admin-server`: the read-only fleet view), the `tools` addon tree (`tools-coding`). |
-| `poc/` | 28 numbered proof-of-concept modules. Frozen evidence; outside the default reactor — they build with `-Ppoc`, and depend on no product module: `poc-support` carries verbatim copies of what they consume. |
+| `modules/` | The shared contracts — the `spec` family (`spec-format`: the agent-spec format, data model, YAML I/O, validation, sample packs; `spec-sources`: the file:/git: sources those specs live in), `trace` (the run-trace record and store), `model-endpoints` (the env-driven endpoint gate), `testsupport` (the shared test fixtures, published as a test-jar) — and the product: the `skills` family (`skill-scripts-js`, `skill-scripts-py`, `skill-evaluator`), `runtime-common`, `runtime-a2a`, `runtime-a2ui`, `runtime-cli`, `runtime-tui`, `builder` (`builder-common`, `builder-cli`), `studio`, the `admin` family (`admin-client`: the run-listing library all four runtime surfaces carry but only the web-served ones load; `admin-server`: the read-only fleet view), the `tools` addon tree (`tools-coding`). |
+| `poc/` | 29 numbered proof-of-concept modules. Frozen evidence; outside the default reactor — they build with `-Ppoc`, and depend on no product module: `poc-support` carries verbatim copies of what they consume. |
 
 - `spec-sources` is the only piece shared across the builder, runtime and studio trees: the runtime reads it, the builder
   publishes into it and runs the improvement loop against it, the studio browses sources and drives that loop
@@ -50,17 +50,17 @@ The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC t
   the studio's run list.
 - The full-screen terminal UI is the shell surface's sibling: `runtime-tui` depends on
   the runtime's `runtime-common` module for the engine and runs it in-process, but puts the same goals in front of a
-  person as a full-screen rich TUI built on [Tamboui](https://github.com/tamboui/tamboui) — browse a
-  source's runnable goals, collect a goal's input, run it, review the session's history. The toolkit
+  person as a full-screen rich TUI built on [Tamboui](https://github.com/tamboui/tamboui) — one chat:
+  a transcript of turns over a pinned composer, goals picked through `/` autocomplete. The toolkit
   layer over the JLine 3 backend is pinned to GA 0.7.0 by the root POM's `tamboui-bom` import. It has
   **no web layer**, like the shell: the launcher pins
   `spring.main.web-application-type` to `none` as a system property, and `TuiBootsWithoutAWebLayerIT`
   proves the booted context holds no `WebServer`. Runs execute off the render thread on a single-thread
   daemon executor, so the screen keeps drawing while a run is in flight; the engine reports no per-step
-  progress, so the run screen shows liveness until the run completes and then the outcome, inventing no
-  step content. The session's state lives in terminal-free plain Java, which is what lets every screen's
-  behavior be unit-tested without a terminal — the screens themselves are verified by rendering them
-  headlessly into a buffer. Its deployment defaults mirror the shell surface's — the spec source
+  progress, so the turn holds a pending assistant message until the run completes and the outcome
+  lands in it, inventing no step content. The session's state lives in terminal-free plain Java,
+  which is what lets the view's behavior be unit-tested without a terminal — the view itself is
+  verified by rendering it headlessly into a buffer. Its deployment defaults mirror the shell surface's — the spec source
   (`embabel-smith.source`, default `folder:./agent-specs`) and the tier every run executes under
   (`embabel-smith.trust-tier`, default **HIGH**) — and its traces land at the shared default, the
   machine's runs again. Logging never touches the console: `logback-spring.xml` routes every line to
@@ -220,7 +220,7 @@ no model.
   entry point; on a bare Maven the whole opt-in is `-Plive verify` — failsafe runs the `*IT`s at `verify`, so
   `-Plive test` alone runs nothing. Do not reach for the two properties by hand — clearing the exclusion alone
   would let live tests join every run, and selecting the group alone selects nothing while the exclusion still
-  applies. Commands: [`../guide/rerun-a-poc.md`](../guides/rerun-a-poc.md).
+  applies. Commands: [`../guides/rerun-a-poc.md`](../guides/rerun-a-poc.md).
 
 ## Cross-cutting invariants
 
@@ -273,7 +273,7 @@ one of the two moved.
   hides every module behind it — read the *first* error, not the last.
 - The pre-commit hook installed by `make setup` runs `make lint`; a clone without it commits unchecked.
 - `make lint` runs the project's SpringChecks across the reactor; `make checkstyle-module MODULE=…` runs the
-  same checks against one module. Entry points: [`../guide/quickstart.md`](../guides/quickstart.md).
+  same checks against one module. Entry points: [`../guides/quickstart.md`](../guides/quickstart.md).
 - `make module` appends `-DskipTests`, so `make module … GOAL=test` compiles without running anything —
   running a POC module's tests needs `make test-module MODULE=poc/poc-1-no-code-runtime` instead.
 - Four architecture invariants run under `make test` as `*Test` units: the runtime never touches the

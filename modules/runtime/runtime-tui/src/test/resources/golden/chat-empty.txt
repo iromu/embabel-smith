@@ -1,8 +1,7 @@
 
- Run
+ Embabel Smith· goal: no goal — type / to pick
+ The conversation starts here — type / to pick a goal, then write.
  ╭────────────────────────────────────────────────────────────────────────────╮
- │firstGoal — succeeded                                                       │
- │the answer                                                                  │
- │No trace recorded                                                           │
+ │Write to the runtime…  (/ picks a goal)                                     │
  ╰────────────────────────────────────────────────────────────────────────────╯
- Enter/Esc back · h history · q quit
+ / goal · Enter run · ↑↓ scroll · Tab field · ^E expand · Ctrl+C quit

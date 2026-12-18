@@ -1,0 +1,13 @@
+includes:
+  auto-ontology:
+    description: "Auto Ontology — questions about the organisation's data answered through its semantic layer"
+    tools:
+      - ask_question
+      - check_readiness
+      - describe_table
+      - check_answerable
+      - get_sql_attribute
+      - search_terms
+      - get_term
+      - get_term_columns
+      - get_term_sql_attributes

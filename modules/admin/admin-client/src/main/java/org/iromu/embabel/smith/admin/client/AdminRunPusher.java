@@ -40,6 +40,8 @@ public class AdminRunPusher {
 
 	private final String runtimeId;
 
+	private final String selfUrl;
+
 	private final Duration pushInterval;
 
 	// Null when pull-only: no scheduler is ever built, so no outbound call can be.
@@ -47,10 +49,12 @@ public class AdminRunPusher {
 
 	private ScheduledExecutorService scheduler;
 
-	public AdminRunPusher(RunListingService listingService, AdminClientProperties properties, RestClient restClient) {
+	public AdminRunPusher(RunListingService listingService, AdminClientProperties properties, String selfUrl,
+			RestClient restClient) {
 		this.listingService = listingService;
 		this.restClient = restClient;
 		this.runtimeId = properties.getRuntimeId();
+		this.selfUrl = selfUrl;
 		this.pushInterval = properties.getPushInterval();
 		String serverUrl = properties.getServerUrl();
 		this.pushUri = ((serverUrl != null) && !serverUrl.isBlank())
@@ -78,7 +82,7 @@ public class AdminRunPusher {
 	}
 
 	void push() {
-		var payload = new AdminPushPayload(this.runtimeId, this.listingService.listing());
+		var payload = new AdminPushPayload(this.runtimeId, this.selfUrl, this.listingService.listing());
 		try {
 			this.restClient.post().uri(this.pushUri).body(payload).retrieve().toBodilessEntity();
 			log.debug("Pushed {} run entries to {}", payload.runs().size(), this.pushUri);

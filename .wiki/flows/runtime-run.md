@@ -8,8 +8,9 @@ source_paths:
   - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/SpecRunner.java"
   - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/PlannerResolver.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
+  - "modules/runtime/runtime-common/src/test/java/org/iromu/embabel/smith/runtime/AgentSpecRunServiceGoalChoiceTest.java"
   - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiController.java"
-updated_at: "2026-12-09"
+updated_at: "2026-12-18"
 ---
 
 # Runtime run flow (POC 1)
@@ -58,16 +59,24 @@ uses. See [[exported-goal-as-spec]] and [[builder-pipeline]].
 ## The product path: what a run result now carries
 
 The product's flow is the same eight steps behind `modules/runtime/runtime-common`'s
-`AgentSpecRunService` (see [[embabel-smith-runtime]]), and three of its properties are worth knowing before
+`AgentSpecRunService` (see [[embabel-smith-runtime]]), and four of its properties are worth knowing before
 you read a run result or a surface:
 
-- **The result carries the declaring pack's presentation.** `RunResult` gained a sixth component,
-  `presentation`: the run service resolves the goal's pack from the ingested source and carries that
+- **The result carries the declaring pack's presentation.** `RunResult`'s last component is
+  `presentation` — seventh since the iteration-8 wave added `outputJson` ahead of it: the run service
+  resolves the goal's pack from the ingested source and carries that
   pack's presentation declaration — read from the pack's `a2ui.yml` — `null` when no installed pack
   exports the goal or the pack declares none. That is the whole wiring from a pack's `a2ui.yml` to a
   rendered flow: the browser surface renders the flow the declaration names ([[a2ui-surface]]), pinned by
   `AgentSpecRunServiceIT.theResultCarriesTheRunsPacksPresentationDeclaration` and its undeclared
   control.
+- **The engine chooses the goal of a message that names none.** `run(...)` resolves the goal through
+  `chooseGoal`: a named goal always wins, a source exporting one goal runs it, and a source exporting
+  several ranks the deployed agent's own `Goal` objects against the message with Embabel's `Ranker`
+  and runs the top one, logging the choice and its score. A boot without the ranker bean keeps the
+  refusal — and an empty ranking is a refusal too. Every host passes its ranker through (the served
+  surfaces via `core/ServedRunConfiguration`, the studio and the cli/tui/a2ui surfaces via their own
+  run configurations); `AgentSpecRunServiceGoalChoiceTest` pins the three shapes.
 - **A trace-write failure speaks.** `safeRecord` kept a trace-write failure from changing the run's
   result — tracing observes, never intervenes — but it used to say nothing, so a run whose record
   went missing left no evidence of why. The caught failure is now logged at **WARN with its stack

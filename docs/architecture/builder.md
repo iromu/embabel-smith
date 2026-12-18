@@ -445,7 +445,7 @@ reorder-only, never branch restructuring.
 ## CLI
 
 ```
-embabel-smith build ("<description>" | --docs <path>) --out <folder:…|git:…>
+embabel-smith build ("<description>" | --docs <path>) --out <file:…|git:…>
             [--extract] [--target agent-spec|skill]
             [--technique single-shot|embabel] [--flow java|pack|agentic|harness] [--max-refine <n>]
             [--min-lift <n>] [--max-inspect <n>] [--full-inspection] [--overwrite] [--push]

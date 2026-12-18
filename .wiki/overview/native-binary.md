@@ -15,6 +15,7 @@ source_paths:
   - "modules/builder/builder-cli/src/main/resources/META-INF/native-image/org.iromu.embabel.smith/builder-native-hints/reachability-metadata.json"
   - "modules/builder/builder-cli/src/main/resources/META-INF/native-image/org.iromu.embabel.smith/builder-traced-hints/reachability-metadata.json"
   - "modules/runtime/runtime-a2a/pom.xml"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java"
   - "modules/runtime/runtime-common/src/main/resources/META-INF/native-image/org.iromu.embabel.smith/runtime-native-hints/reachability-metadata.json"
   - "modules/runtime/runtime-common/src/main/resources/META-INF/native-image/org.iromu.embabel.smith/runtime-traced-hints/reachability-metadata.json"
   - "modules/runtime/runtime-a2ui/pom.xml"
@@ -24,7 +25,7 @@ source_paths:
   - "modules/studio/src/main/resources/META-INF/native-image/org.iromu.embabel.smith/studio-traced-hints/reachability-metadata.json"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
-updated_at: "2026-12-13"
+updated_at: "2026-12-17"
 ---
 
 # The native `embabel-smith` binary
@@ -69,7 +70,7 @@ path: pointing `process-aot` at `target/classes` **deletes the module's compiled
 `prepare-package` execution, `pack-specs-beside-binary`, is described below. Then
 `native-image` runs `compile-no-fork` at `package` with `imageName` `embabel-smith`.
 
-`make native` is `package -Pnative -DskipTests -pl :builder-cli -am` (`Makefile:125-126`);
+`make native` is `package -Pnative -DskipTests -pl :builder-cli -am` (`Makefile:127-128`);
 `scripts/native.sh` is that same call behind an sdkman selection that prefers the **25.6.5.1** patch the CI
 workflow pins (`GRAAL_VERSION` overrides it) and falls back to the rolling `25-graalce` with a printed
 warning when that candidate is not installed locally — asking sdkman for a version it does not have would
@@ -121,7 +122,7 @@ the repo writes — `examples/embabel-smith-cli.sh:53` caches its own dump under
 Those two are the builder's. Repo-wide there are seven hint directories, because the engine module
 declares the pair the served surface's image inherits under
 `modules/runtime/runtime-common/src/main/resources/META-INF/native-image/org.iromu.embabel.smith/`:
-`runtime-native-hints/`, 543 hand-written lines, and `runtime-traced-hints/`, 13 980 generated ones. The
+`runtime-native-hints/`, 652 hand-written lines, and `runtime-traced-hints/`, 13 980 generated ones. The
 hand-written file carries the same method — an entry per gap the image itself reported — and much of it is
 carried over from the builder on a control measurement rather than a local one, because the two binaries
 run the identical Embabel: the provider-catalogue globs (unregistered, the binary logs an empty model list
@@ -132,7 +133,9 @@ read as class literals — unregistered those segfault inside the annotation par
 `PromptInjectionGuardRail`: `application.yml` names it by string and the registry instantiates it
 reflectively once per boot, a call site no static analysis can see. Deleting the guardrail line from that
 file would ship a runtime with no input guardrail and call it a configuration choice, so the entry is the
-honest fix.
+honest fix. The iteration-8 wave grew the file by 109 lines: Tomcat, Jasper, commons-logging,
+HttpClient 5 and log4j/slf4j entries — the servlet host's own infrastructure, which the builder's binary
+never carried.
 
 The fifth is not a pair but one entry: `runtime-a2ui-hints/reachability-metadata.json`, a single
 reflection registration for the `Presentation` record. Its own comment names the gap the module's
@@ -191,9 +194,12 @@ surface image is built and booted in its own step and never archived.
 That step is why a green run is no longer a builder-only claim. The workflow packages
 `:runtime-a2a -am` under the same GraalVM, boots
 `modules/runtime/runtime-a2a/target/embabel-smith-runtime-a2a` on a free port, and
-probes three things: `GET /api/v1/platform-info` (the readiness gate — if the compiled binary never bound
+probes four things: `GET /api/v1/platform-info` (the readiness gate — if the compiled binary never bound
 a port, the build did not decide to serve, and no later env var reopens that choice), the agent card at
-`/a2a/.well-known/agent.json` including a `skills` list, and a real `POST /a2a` `message/send` whose goal
+`/a2a/.well-known/agent.json` including a `skills` list, the admin listing `GET /api/admin/runs`
+answering 200 with a JSON array (`.github/workflows/binary.yml:184`) — the admin client rides with the
+enabled host, and its controller and record types answer only if the image's reachability metadata
+carries them — and a real `POST /a2a` `message/send` whose goal
 comes from the card. The POST is the point of the leg: a `GET` never touches inbound Jackson record
 construction, and a missing accessor answers 500 there and nowhere else. The tier blocks before a model,
 so this leg needs no endpoint or key. What a green run still does **not** cover is any live model call,
@@ -259,8 +265,10 @@ execution *inside* an image has never been observed on either binary: the switch
 tool loop and the control never had an engine to run. The served surface's image is a third shape and adds
 no measurement either: its engine choice is a boot-time read rather than a build-time decision —
 `ScriptEngineConfig` avoids `@ConditionalOnProperty` on exactly this AOT ground — so the builder's
-baked-gate problem does not arise there, and `graaljs`
-is one of the five values a boot of that image can select. No image boot has run a script on any value.
+baked-gate problem does not arise there, and the engine is one of six values
+`embabel-smith.tools.scripts.engine` accepts (`ScriptEngineConfig.java:66`) — `none`, `process`,
+`docker`, `podman`, `graaljs` or `graalpy`, the wave's graalpy included, which a native binary refuses
+(`ScriptEngineConfig.java:213`). No image boot has run a script on any value.
 The task list that tracked that open item went
 with the planning trees, so what survives at HEAD is the finding itself in `docs/evidence/backlog.md` §Builder
 — skill scripts, which records that the registration landed, plus the boxes

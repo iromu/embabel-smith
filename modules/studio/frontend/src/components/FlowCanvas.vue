@@ -73,10 +73,10 @@
             size="26px"
             :stroke-width="12"
             color="positive"
-            track-color="rgba(255,255,255,.12)"
             center-color="transparent"
           >
-            <span class="num" style="font-size: 9px">{{ state.progress.pct }}</span>
+            <!-- 9.5px is the sheet's type floor (.node__badge, .node__kind) — 9px was below it -->
+            <span class="num" style="font-size: 9.5px">{{ state.progress.pct }}</span>
           </q-circular-progress>
           <span class="runstat__t">
             <b>{{ state.progress.node }}</b>
@@ -90,7 +90,7 @@
           <i class="material-icons">play_arrow</i> Run {{ state.agent }}
           <span class="count" :class="state.queue.length ? 'count--go' : ''">{{ state.queue.length }}</span>
         </button>
-        <button class="cbtn" @click="$emit('run', 'queue')"><i class="material-icons">playlist_add</i> Queue</button>
+        <button class="cbtn cbtn--accent" @click="$emit('run', 'queue')"><i class="material-icons">playlist_add</i> Queue</button>
         <button class="cbtn cbtn--sq" :disabled="!state.running" aria-label="Cancel run" @click="state.cancel = true">
           <i class="material-icons">stop</i>
         </button>
@@ -102,7 +102,7 @@
           <button class="cbtn cbtn--sq" aria-label="Fit graph" @click="fit"><i class="material-icons">fit_screen</i></button>
         </div>
         <span class="divider"></span>
-        <button class="cbtn" @click="state.view = 'app'"><i class="material-icons">view_sidebar</i> Simplified</button>
+        <button class="cbtn cbtn--accent" @click="state.view = 'app'"><i class="material-icons">view_sidebar</i> Simplified</button>
       </div>
 
       <div class="float float--legend">
@@ -125,7 +125,7 @@
             :width="miniLen(NODE_W)"
             :height="miniLen(NODE_H)"
             rx="1.5"
-            :fill="selected?.id === n.id ? 'rgba(56,189,248,.85)' : kindColor(n.data.kind)"
+            :style="{ fill: selected?.id === n.id ? 'var(--p-accent)' : kindColor(n.data.kind) }"
             :opacity="selected?.id === n.id ? 0.95 : 0.45"
           />
           <rect class="doc" :x="docRect.x" :y="docRect.y" :width="docRect.w" :height="docRect.h" rx="2" />

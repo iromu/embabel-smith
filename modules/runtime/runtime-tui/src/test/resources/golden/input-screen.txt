@@ -1,8 +1,0 @@
-
- Input
- ╭────────────────────────────────────────────────────────────────────────────╮
- │Goal: firstGoal                                                             │
- │Type the input this goal needs:                                             │
- │(waiting for input)                                                         │
- ╰────────────────────────────────────────────────────────────────────────────╯
- Enter run · Esc back · Ctrl+C quit

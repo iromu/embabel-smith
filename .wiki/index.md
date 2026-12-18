@@ -3,8 +3,8 @@ title: "Embabel Smith Wiki"
 type: "index"
 status: "active"
 language: "default"
-last_commit: "a9b74b065e19118d51aed55f80d45fab8161a509"
-updated_at: "2026-12-13"
+last_commit: "3a2957f165369d088eed115ee16b9f0570ce3ad0"
+updated_at: "2026-12-18"
 ---
 # Embabel Smith
 
@@ -41,14 +41,14 @@ capability that the builder emits and the runtime ingests. See [[agent-spec-form
   `BUILDER_PACK_DIR="$PWD/agent-specs/explainer" BUILDER_INPUT="Explain how a coffee machine
   works" mvn -Ppoc -pl poc/poc-1-no-code-runtime spring-boot:run`. Inputs are OS env vars
   (`BUILDER_*`), not `-D`.
-- **The full loop:** `./run-loop.sh "<description>" "<input>"` builds a spec with the builder,
-  captures the written pack, and runs it in the no-code runtime in one command.
-- **In the browser:** start the studio. What opens is a fixed workspace shell — header crumbs naming the
-  loaded pack and agent, an icon rail, and a canvas — not a sidebar app with a page inside it; a deep link
-  like `/eval` floats that pane over the canvas rather than navigating away
+- **In the browser:** start the studio. It boots through a splash curtain that checks the model
+  endpoint and the database, then a welcome screen, and into a fixed workspace shell — header crumbs
+  naming the loaded pack and agent, an icon rail, and a canvas — not a sidebar app with a page inside
+  it; a deep link like `/eval` floats that pane over the canvas rather than navigating away
   ([[studio-workspace-shell]]). Its **Process** workspace goes from business documents to a published
   spec, and the **Compose** pane wires one by hand ([[studio-process-workspace]],
-  [[studio-compose-editor]]).
+  [[studio-compose-editor]]). A step-by-step version with live screenshots is
+  `docs/guides/quickstart-studio.md`.
 - **Required to run (not to build):** a model endpoint via env vars, **detected** from whichever is
   set — `OPENAI_CUSTOM_BASE_URL` + `OPENAI_CUSTOM_API_KEY` + `OPENAI_CUSTOM_MODELS` (any
   OpenAI-compatible server), or `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`, plus
@@ -82,11 +82,13 @@ spec selection, and the real semantic `EmbeddingService`).
 All three Phase 1 specs-layer components doc 03 lists (registry, composer, runtime adapter) are
 built, and every hypothesis gap doc 03 §2 lists — including a real semantic `EmbeddingService`
 (POC 20) — is now closed.
-**POCs 24–27 probe what comes next**, outside the original claim set: which generation mechanism
+**POCs 24–29 probe what comes next**, outside the original claim set: which generation mechanism
 produces a usable multi-agent flow ([[generation-approaches]]), whether the portable unit can be an
 Anthropic `SKILL.md` instead of a YAML spec ([[skill-generation]]), whether a skill's own JavaScript can
-execute inside the agent ([[skill-scripts-graaljs]]), and whether the builder can improve the process it
-builds with — the verdict on that last one is *not proven* ([[what-the-pocs-prove]]). Two of those
+execute inside the agent ([[skill-scripts-graaljs]]), whether the builder can improve the process it
+builds with — the verdict there is *not proven* ([[what-the-pocs-prove]]) — whether one generic renderer
+can present arbitrary packs ([[a2ui-surface]], POC 28), and whether a second script engine can run a
+skill's Python in the same JVM ([[skill-scripts-graalpy]], POC 29 — build the engine, JVM-only). Two of those
 landed in the product: POC 24's measurement is the builder's default technique *and* the reason the build now
 weighs two candidate shapes ([[two-candidate-build]]), and POC 25's became the `--target skill`
 output ([[skill-output-target]]).
@@ -122,9 +124,12 @@ Three entry points matter:
 
 - **Agent specs** live under `agent-specs/<name>/` (samples: `explainer`, `compose-extract`,
   `compose-explain`, `shell-runner`, `reference-heavy`, `coding-agent`, `skill-first-agent`,
-  `arithmetic`, `throwaway`). `coding-agent/` and `skill-first-agent/` are folders holding several
-  packs, and `references.yml` in a pack declares what its steps may borrow — see
-  [[pack-references]].
+  `arithmetic`, `throwaway`, `topic-brief`, `auto-ontology`). `coding-agent/` and
+  `skill-first-agent/` are folders holding several packs, and `references.yml` in a pack declares
+  what its steps may borrow — see [[pack-references]]. Two packs carry an `a2ui.yml` presentation
+  declaration — `topic-brief` the bare flow, `auto-ontology` all eight answer properties mapped to
+  widgets; `auto-ontology` also carries both runtime-wiring declarations, `tool-groups.yml` and
+  `mcp.json`, so the pack is fully self-describing ([[agent-spec-format]], [[coding-tool-addon]]).
 - **Built packs** are written by the builder to `./built-specs/<name>/` (configurable via
   `builder.output-dir`).
 - **Blueprints** to author from live in `examples/blueprints/` — six corpora: Aurora, Sentinel,
@@ -159,13 +164,16 @@ Three entry points matter:
   GLiNER2 spec classification, spec lifecycle / drift detection, small-LLM spec selection, the
   real semantic `EmbeddingService`, install-time security scanning, the unified builder UI (POC 22),
   and remote embedding selection at scale (POC 23). See [[what-the-pocs-prove]].
-- `poc/poc-24`…`poc-27` — the generation, portable-unit and self-improvement wave: single-shot vs the
-  Embabel NL compiler ([[generation-approaches]]), blueprint → Agent Skills ([[skill-generation]]),
-  in-JVM GraalJS skill scripts ([[skill-scripts-graaljs]]), and whether the builder can improve the
-  process it builds with — verdict *not proven* ([[what-the-pocs-prove]]).
+- `poc/poc-24`…`poc-29` — the generation, portable-unit, self-improvement and engine wave:
+  single-shot vs the Embabel NL compiler ([[generation-approaches]]), blueprint → Agent Skills
+  ([[skill-generation]]), in-JVM GraalJS skill scripts ([[skill-scripts-graaljs]]), whether the
+  builder can improve the process it builds with — verdict *not proven*
+  ([[what-the-pocs-prove]]) — a generic A2UI renderer presenting arbitrary packs
+  ([[a2ui-surface]]), and GraalPy as the second in-JVM script engine
+  ([[skill-scripts-graalpy]]).
 - `modules/` — the **product phase** ([[product-phase]]): `spec-sources` (folder/git sources +
   content hash), the runtime (the engine now — a library, not a command: multi-pack ingest + trust
-  tiers + the retired-pack gate +
+  tiers + the retired-pack gate + goal choice for a message that names none +
   JSONL trace + the remote-action bridge the studio's Remote pane drives), the
   `embabel-smith build` builder (one description → **two candidates**, a single-agent pack and an
   agents-pack, both scored and one recommended, behind an `AgentSpecGenerator` technique
@@ -186,7 +194,19 @@ Three entry points matter:
   moved out of the runtime — and binds a port anyway because it is the UI. The served endpoint is an unauthenticated local development surface for another
   process to ask for a run ([[a2a-endpoint]]). The old standalone `embabel-smith-a2a-starter`
   module is gone; its classes moved into the runtime, and then into `runtime-a2a` when the runtime
-  became the engine alone.
+  became the engine alone. The sibling surfaces ride the same engine: `runtime-a2ui` renders a
+  pack's declared presentation — and its declared response as widgets — into a browser workbench
+  (replatformed onto Vite + Vue 3 + CopilotKit; [[a2ui-surface]]), `runtime-tui` renders the same
+  declaration as a full-screen chat ([[tui-surface]]), `runtime-cli` is a Spring
+  Shell REPL ([[cli-surface]]), and `runtime-copilotkit` is a pom placeholder whose Node + Vue chat
+  mounts the a2ui agent's AG-UI endpoint ([[copilotkit-surface]]). The `admin/` family is the
+  operator's read-only fleet window: `admin-client` is an opt-in listing library the web-served
+  runtimes install, `admin-server` (:18091) registers, probes and follows them
+  ([[admin-surface]]). Shared configuration is one key set every surface reads —
+  `embabel-smith.{source,trust-tier,trace-dir,layout}` — the tier defaulting to `HIGH` everywhere.
+  The skills family carries the two in-JVM script engines — `skill-scripts-js` (GraalJS) and its
+  sibling `skill-scripts-py` (GraalPy, same SPI, refused in a native binary;
+  [[skill-scripts-graalpy]]) — and
   `skill-evaluator` is the Tier 1 **static skill validator** — a
   zero-model-call port of a Python `tier1` validator — and its only consumer is the `inspect`
   gate of the builder's skill target ([[skill-output-target]]). See
@@ -235,9 +255,11 @@ Three entry points matter:
 
 | Question | Start here |
 | --- | --- |
-| How do I actually do a thing (build a pack, run one, start the studio, run the loop, re-run a POC)? | `docs/guides/` — `quickstart`, `build-a-pack`, `run-a-pack`, `operate-the-studio`, `run-the-loop`, `build-and-run-containers`, `rerun-a-poc` |
+| How do I actually do a thing (build a pack, run one, start the studio, run the loop, re-run a POC)? | `docs/guides/` — `quickstart`, `quickstart-studio`, `build-a-pack`, `run-a-pack`, `operate-the-studio`, `run-the-loop`, `build-and-run-containers`, `rerun-a-poc` |
 | What did the POCs actually prove? | [[what-the-pocs-prove]] · `docs/research/04-poc-run-results.md` |
 | How is an agent spec laid out? | [[agent-spec-format]] · `docs/reference/spec-format.md` |
+| How does a pack declare the runtime wiring it runs over (tool groups, MCP servers)? | [[agent-spec-format]] · [[coding-tool-addon]] · `agent-specs/auto-ontology/tool-groups.yml` |
+| How does the engine choose a goal when the message names none? | [[runtime-run]] · `AgentSpecRunService.java` |
 | What are the data classes? | [[agent-spec-model]] · `modules/spec/spec-format/.../specformat/model/` |
 | How does a spec run? | [[runtime-run]] · `SpecRunner.java` |
 | How is a spec built? | [[builder-pipeline]] · `BuilderAgent.java` |
@@ -261,6 +283,9 @@ Three entry points matter:
 | How does a person see a run in a browser? | [[a2ui-surface]] · `modules/runtime/runtime-a2ui/` |
 | How does a person run a goal at the terminal? | [[cli-surface]] · `modules/runtime/runtime-cli/` |
 | How does a person run a goal in a full-screen terminal? | [[tui-surface]] · `modules/runtime/runtime-tui/` |
+| How does a pack's declared response render as widgets? | [[a2ui-surface]] · [[tui-surface]] · `agent-specs/auto-ontology/a2ui.yml` |
+| How do I chat with an agent through CopilotKit? | [[copilotkit-surface]] · `modules/runtime/runtime-copilotkit/` |
+| How do I watch a fleet of runtimes? | [[admin-surface]] · `modules/admin/admin-server/` (:18091) |
 | How does the `embabel-smith build` builder work (pipeline + publish)? | [[embabel-smith-builder]] |
 | How does the build choose between a single agent and an agents-pack? | [[two-candidate-build]] · `builder/core/CandidateRecommender.java` |
 | How do I build a `SKILL.md` instead of a pack? | [[skill-output-target]] · `builder/skill/` |
@@ -271,6 +296,7 @@ Three entry points matter:
 | How do I author a process from business documents in the studio? | [[studio-process-workspace]] · `examples/blueprints/` |
 | How do I wire a GOAP flow by hand in the studio? | [[studio-compose-editor]] · `frontend/src/compose/model.ts` |
 | What is the studio's UI actually built on (frame, state, CSS order)? | [[studio-workspace-shell]] · `frontend/src/App.vue` |
+| What are the studio's UI rules (palette, button roles, where every close lands)? | [[studio-workspace-shell]] · `docs/architecture/studio-ui-design-language.md` |
 | Which generation technique should I use, and why? | [[generation-approaches]] (POC 24) · `poc/poc-24-generation-approaches/results/comparison.md` |
 | Which model does production actually call, and who decides? | [[model-calls-go-through-ai]] · `builder/core/AiSpecPromptCaller.java` |
 | What stops a live build on this endpoint, and how do I read the parity columns? | [[model-endpoint]] · `examples/parity-agentic.sh` |
@@ -281,6 +307,7 @@ Three entry points matter:
 | How do I get a `embabel-smith` binary with no JVM, and what does its CI prove? | [[native-binary]] · `make native` |
 | Can the portable unit be a `SKILL.md` instead of a YAML spec? | [[skill-generation]] (POC 25) |
 | How does a skill's JavaScript run inside the agent? | [[skill-scripts-graaljs]] (POC 26) |
+| How does a skill's Python run inside the agent? | [[skill-scripts-graalpy]] (POC 29) |
 | How do I write a skill script that runs on both hosts? | [[skill-script-javascript]] · `docs/concepts/skill-scripts.md` |
 | What build commands should I use? | [[build-tooling]] · `Makefile` |
 | How do I run the product in containers, and what does CI prove there? | [[containers]] · `docker/docker-compose.yml` · `.github/workflows/docker.yml` |
@@ -300,9 +327,9 @@ Three entry points matter:
 **Features** — [[nl-compile]] · [[spec-format-on-demand]] · [[runtime-adapter]] ·
 [[retrieval-shadowing]] · [[shadowing-remedies]] · [[spec-lifecycle]] · [[trust-tiers]] ·
 [[spec-security-scanning]] · [[progressive-disclosure]] · [[spec-composer]] · [[spec-sources]] ·
-[[embabel-smith-runtime]] · [[a2a-endpoint]] · [[a2ui-surface]] · [[cli-surface]] · [[tui-surface]] · [[embabel-smith-builder]] · [[embabel-smith-studio]] · [[embabel-smith-studio-web]] ·
+[[embabel-smith-runtime]] · [[a2a-endpoint]] · [[a2ui-surface]] · [[cli-surface]] · [[tui-surface]] · [[copilotkit-surface]] · [[admin-surface]] · [[embabel-smith-builder]] · [[embabel-smith-studio]] · [[embabel-smith-studio-web]] ·
 [[embabel-smith-studio-storage]] · [[studio-process-workspace]] · [[studio-compose-editor]] · [[studio-workspace-shell]] ·
-[[generation-approaches]] · [[skill-generation]] · [[skill-scripts-graaljs]] ·
+[[generation-approaches]] · [[skill-generation]] · [[skill-scripts-graaljs]] · [[skill-scripts-graalpy]] ·
 [[skill-script-javascript]] · [[two-candidate-build]] · [[skill-output-target]] ·
 [[pack-references]] · [[run-bounds-and-posture]] · [[coding-tool-addon]] · [[containers]]
 **Risks** — [[validate-before-write]] · [[model-calls-go-through-ai]]
@@ -329,6 +356,8 @@ the rest was found clean, and a held checkpoint is why a full ingest is owed.
 
 | Date | Pass | Scope | `last_commit` |
 | --- | --- | --- | --- |
+| 2026-12-18 | Full | ~170 files changed since `c5b6db80` — the iteration-9 wave (50 commits): a pack can declare its runtime wiring (`tool-groups.yml` + `mcp.json`, twelve new validation codes, both counted by the content hash, `auto-ontology` fully self-describing); the engine chooses the goal of a message that names none (Embabel's `Ranker`, the refusal kept without the bean, every host passes its ranker through); the admin wiring completed — all four surfaces carry `admin-client` though only the servlet hosts load it, the push carries `selfUrl` and a `name:port` default id, the server seeds a terminal run's steps from its trace, ITs contained by test shadows; the TUI's four screens retired into one chat view; the A2A root renders the agent card from a Jinjava template behind a default `local` profile; a2ui ships the introspection reach the observer pulls over; the copilotkit chat gained a goal selector; the studio boots splash → welcome into the shell, wears one design language end to end, and `/author` builds without publishing; `run-loop.sh` and the package-audit page removed, the `quickstart-studio` guide added. Four parallel writers over disjoint page sets — 37 pages owned, 30 updated, 7 verified OK — plus the front door's boot, admin-wiring, pack-wiring and goal-choice corrections; all 853 `source_paths` resolve at HEAD (10 are directory anchors), the broken-link hits are dated ingest-log history and one grep pattern inside a code span | advanced to `3a2957f1` |
+| 2026-12-17 | Full | ~378 files changed since `a9b74b06` — the iteration-8 wave landed as one squashed commit (`8b6b68d8`, merged as `c5b6db80`): the admin family (fleet observation, :18091), GraalPy as the second in-JVM script engine (POC 29), a pack's declared `a2ui.yml` response rendering as widgets from the terminal to the playground, the A2UI surface replatformed onto Vite + Vue 3 + CopilotKit with the AG-UI endpoint, config keys unified to `embabel-smith.{source,trust-tier,trace-dir,layout}` with the tier defaulting HIGH, the `file:`/`#ref` URI grammar, the studio's Settings rail replacing StoragePane plus the StartSplash boot screen and the docs-upload door, the three-image native matrix, 38 mutation survivors killed, and the Java 25 / Embabel 1.5.5 / GraalVM 25.6.5.1 toolchain. Three pages added ([[admin-surface]], [[skill-scripts-graalpy]], [[copilotkit-surface]]); the wave's own wiki half (18 pages of path remaps) was verified, and four parallel batches corrected the remaining 22 drifted pages, 3 verified OK. All 814 `source_paths` across 60 pages resolve. Note: wave-branch hashes cited in older prose (`812ab7d0`, `033472cb`, …) exist as objects but are not ancestors of HEAD — the landing squashed them; kept as history | advanced to `c5b6db80` |
 | 2026-12-12 | Full | ~1280 files changed since `04c5c2b4`: 132 added, 114 modified, 1 deleted, ~1040 renames across four waves — the studio feature packages + first ban enforcement (`5cbc2aa3`, `0bead5c4`), the family-prefix rename (`6871c402`, `f4c6630b`), the `embabel-smith-common` dissolution with POC isolation (`5fc79033`…`79383818`, `26462fcb`), and the spec/skills family extraction (`1617b4fc`, `1b45fdc2`). Three wiki sweeps had already landed inside those commits, so this pass verified rather than rewrote: all 731 `source_paths` across 57 pages resolve, the lint is clean (the broken-link hits are dated ingest-log history and two false positives), and the content spot-checks land on HEAD — four workflows, `docker/README.md:7`, 14 folders/15 packs, 28 POCs, the widened ban wording. `check-specs.sh`'s dead `-pl` path — which had broken [[upstream-example-corpus]]'s run commands — fixed in `4b031c07` | advanced to `4b031c07` |
 | 2026-12-11 | Full | 1146 files changed since `57f9580`: 1011 renames (951 R100, 60 non-R100), 46 modified, 81 added, 8 deleted. The repo restructure wave moved `prod/` → `modules/` with nested aggregators (`builder/`, `runtime/`), renamed runtime-common, and split docs into task-oriented folders. This pass verified all java/ts-file line citations across ~20+ pages against HEAD and corrected stale package-path references: controllers cited under `rest/` actually live in functional packages (`store/`, `extract/`, `compose/`, `status/`, `source/`, `run/`, `remote/`, `skill/`, `build/`, `retrieve/`). Comment-hygiene sweeps condensed javadoc blocks shifting many declarations upward; formatter auto-apply re-wrapped long comment lines. Fixed usePackFiles.ts function lines, upload.ts, client.ts, SpaWebConfig.java, LoopPublishPolicy.java, ValidationToolGroup.java, BuildCommand.java, PackSkills twin block, stageDescription brief assembly. All edits applied cleanly after reading files first | advanced to `04c5c2b4` |
 | 2026-12-11 | Full | The checkpoint `316d464` is off-lineage (it sits on `poc/iteration-5_backup`), so a whole-corpus verification rather than an incremental diff. The package rename (`com.embabel.smith` → `org.iromu.embabel.smith`) had already reconciled the pages' source paths and inline citations at `244cd244`; this pass closed the content coverage — three images and five compose services, the manual-only binary/docker workflows with wiki-pages as the fourth workflow, the `exports`/`run-tui`/`run-cli` targets, dependabot and its runtime-tui gap, the ArchUnit invariant and golden-fixture gates, the a2ui default-source correction and the runtime seam invariants — and added the TUI surface page. Every page's `source_paths` resolve at HEAD; the only broken links are dated ingest-log entries naming pre-rename pages, left as history | advanced to `57f9580` |

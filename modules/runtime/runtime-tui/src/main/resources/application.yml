@@ -18,5 +18,7 @@ embabel-smith:
   # HIGH: the tier gate is source-wide, so sibling packs' tool groups block the whole folder under STANDARD.
   trust-tier: ${EMBABEL_SMITH_TRUST_TIER:HIGH}
 spring:
+  application:
+    name: runtime-tui
   main:
     banner-mode: off

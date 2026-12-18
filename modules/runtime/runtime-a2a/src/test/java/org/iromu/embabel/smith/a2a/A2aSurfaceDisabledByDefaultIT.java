@@ -29,6 +29,13 @@ class A2aSurfaceDisabledByDefaultIT {
 	private ApplicationContext context;
 
 	@Test
+	void noAgentCardPageControllerIsRegisteredWhenTheSurfaceIsNotEnabled() {
+		assertThat(this.context.getBeanNamesForType(AgentCardPageController.class))
+			.as("root page controller with embabel-smith.a2a.enabled unset")
+			.isEmpty();
+	}
+
+	@Test
 	void noAgentCardHandlerBeanIsRegisteredWhenTheSurfaceIsNotEnabled() {
 		assertThat(this.context.getBeanNamesForType(AgentCardHandler.class))
 			.as("card handlers with embabel-smith.a2a.enabled unset")

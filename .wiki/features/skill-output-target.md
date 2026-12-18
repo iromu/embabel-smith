@@ -44,7 +44,7 @@ source_paths:
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
   - "docs/guides/build-a-pack.md"
-updated_at: "2026-12-13"
+updated_at: "2026-12-18"
 ---
 
 # The skill output target (`--target skill`)
@@ -77,12 +77,16 @@ exception to that split: shared code reads it **before** the target dispatch, so
 `--flow pack --technique embabel` is refused with exit 1 on a skill build as well
 (`cli/BuildCommand.java#call`, ahead of the `BuildTarget.SKILL` dispatch in the same method). `--flow` itself reaches
 `BuildOptions` on neither path — the flow is a `BuildCommand` field, not an option the pipeline sees —
-so on this target it is accepted and ignored: no pack sits behind a skill build ([[embabel-smith-builder]]). The studio's Author pane cannot select this target —
-`build/BuildController.java` hardcodes `BuildTarget.AGENT_SPEC`. Endpoint as usual ([[model-endpoint]]).
+so on this target it is accepted and ignored: no pack sits behind a skill build ([[embabel-smith-builder]]). The studio's Author pane offers it: `build/BuildController.java:67-68` parses
+`request.target()` (blank defaults to `AGENT_SPEC`) and routes `SKILL` to the skill seam at `:88-89`,
+and the pane's target select carries `skill` (`frontend/src/panes/AuthorPane.vue:80-87,175-179`).
+Endpoint as usual ([[model-endpoint]]).
 
 ## Pipeline
 
-`SkillBuilderService.build(...)`; a failing stage stops the build, names itself, publishes nothing.
+`SkillBuilderService.build(...)`; a failing stage stops the build, names itself, publishes nothing. A
+null target skips the publish step (`skill/SkillBuilderService.java:237-239`) — the studio's `/author`
+page names no output source, so a studio skill build can end built and gated but published nowhere.
 
 1. **Generate** (`SkillGenerator`) — one model call returns `description` + `body` and, where the
    responsibility has a step whose answer is computed rather than judged, a `scripts` list (the prompt half
@@ -175,15 +179,19 @@ for the 70.
 
 Block condition is `summary.lift() <= options.minLift()` with `DEFAULT_MIN_LIFT = 0.0` — strictly
 positive lift publishes; a tie blocks, because an *inclusive* comparison at that default would publish a
-skill that changed nothing. `--min-lift <n>` sets the minimum; it is a **CLI knob only** — the studio
-pins `BuildTarget.AGENT_SPEC`, so no studio request can reach it. Because the judge is non-deterministic
+skill that changed nothing. `--min-lift <n>` sets the minimum; it is a **CLI knob only** — the studio's
+`/api/build` builds its options with `BuildOptions.DEFAULT_MIN_LIFT` (`build/BuildController.java:87`),
+so no studio request can reach it. Because the judge is non-deterministic
 the gate is relative, and `SkillBuildResult.report()` prints both arms plus per-eval counts so a block is
 inspectable.
 
 Both arms are prompt substitution by default. With `embabel-smith.builder.skill-scripts.enabled` on, the
 with-skill arm is additionally offered a tool per script the skill carries, which the baseline arm is
 not — so the same threshold is then deciding a different comparison, and a lift taken with the switch on
-is not comparable with one taken with it off. See [[skill-scripts-graaljs]] for the engine and
+is not comparable with one taken with it off. The interpreter is a second key,
+`embabel-smith.builder.skill-scripts.engine`, `graaljs` or `graalpy`
+(`skill/script/SkillScriptEngineConfiguration.java:30-42`), and a native binary refuses `graalpy`
+at `:68` ([[skill-scripts-graalpy]]). See [[skill-scripts-graaljs]] for the engine and
 `docs/architecture/builder.md` §`skill` for how far the switch reaches.
 
 One switch-on build has been measured and its lift went **negative** for a reason the lift did not
@@ -202,7 +210,7 @@ skill.
 
 A published skill folder is no longer three files. `<out>/<name>/` still carries `SKILL.md`, `evals.json`
 and `lifecycle.yml`, and a scripted skill also writes `scripts/<name>.js` beside them
-(`publish/SkillPublishable.java:46,49-54`); a scriptless skill writes exactly the tree it always wrote. The
+(`publish/SkillPublishable.java:46-56`); a scriptless skill writes exactly the tree it always wrote. The
 content hash is SHA-256 over `SKILL.md`, `evals.json` **and the source of every script, in path order**
 (`skill/SkillContentHash.java:23-28`), so a scriptless skill's digest is the string it was before
 scripts existed and a script that drifted from the procedure written beside it is precisely the drift the
@@ -248,9 +256,10 @@ rather than load one ([[a2a-endpoint]]). The consumer that does exist is in the 
 attaches it to a model call ([[embabel-smith-builder]]) — one route, not a readership, and this sentence stays true
 as written because it names the runtime module. What the runtime does execute is a *pack's own* skill
 folders — `core/PackSkills` and `core/PackReferences` attach the selected engine when
-`embabel-smith.tools.scripts.engine` names one, `graaljs` (the in-JVM engine, now in the shared
-`modules/skills/skill-scripts` module) among them ([[skill-scripts-graaljs]]) — a different folder
-from anything this target writes. Both stage-7 static gates, the script scan and the `references`
+`embabel-smith.tools.scripts.engine` names one, the two in-JVM engines among them —
+`graaljs` in `modules/skills/skill-scripts-js` (a pure rename of the old `skill-scripts` module)
+and the wave's new `graalpy` in `modules/skills/skill-scripts-py` ([[skill-scripts-graaljs]],
+[[skill-scripts-graalpy]]) — a different folder from anything this target writes. Both stage-7 static gates, the script scan and the `references`
 check, sit **after** the eval arms, so a skill that was never going to be publishable has already paid four
 model calls per scenario before anything reads what it wrote (`docs/evidence/backlog.md` §Builder — skill scripts).
 That a script tool is *offered* to a model is now proven offline on both routes: the with-skill eval arm's

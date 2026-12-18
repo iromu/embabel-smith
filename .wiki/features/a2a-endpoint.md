@@ -9,26 +9,32 @@ source_paths:
   - "modules/runtime/runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aEnvironmentPostProcessor.java"
   - "modules/runtime/runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/RunBackedA2ARequestHandler.java"
   - "modules/runtime/runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/SourceDerivedAgentCardHandler.java"
+  - "modules/runtime/runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/AgentCardPageController.java"
   - "modules/runtime/runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/SpecSourceSkills.java"
   - "modules/runtime/runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/A2aConfiguration.java"
   - "modules/runtime/runtime-a2a/src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
   - "modules/runtime/runtime-a2a/src/main/resources/META-INF/spring.factories"
   - "modules/runtime/runtime-a2a/src/main/resources/application.yml"
+  - "modules/runtime/runtime-a2a/src/main/resources/a2a/agent-card.jinja"
   - "modules/runtime/runtime-a2a/README.md"
   - "modules/runtime/runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aEnvironmentPostProcessorTest.java"
   - "modules/runtime/runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/A2aAgentCardIT.java"
   - "modules/runtime/runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/A2aSurfaceDisabledByDefaultIT.java"
+  - "modules/runtime/runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/AgentCardPageControllerTest.java"
+  - "modules/runtime/runtime-a2a/src/test/resources/application-local.yaml"
   - "modules/runtime/runtime-a2a/pom.xml"
   - "modules/studio/pom.xml"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/EmbabelSmithProperties.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleBlockedException.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ServedRunConfiguration.java"
+  - "modules/admin/admin-client/src/main/java/org/iromu/embabel/smith/admin/client/AdminClientAutoConfiguration.java"
   - "docker/docker-compose.yml"
   - "docs/architecture/runtime.md"
   - "docs/evidence/backlog.md"
   - "docs/evidence/blockers.md"
   - "Makefile"
-updated_at: "2026-12-15"
+updated_at: "2026-12-18"
 ---
 
 # The A2A endpoint (`make run-a2a`)
@@ -54,7 +60,13 @@ real GOAP run and pay for its model calls ([[model-endpoint]]).
 
 ## What is served
 
-`GET /a2a/.well-known/agent.json` (the agent card) and `POST /a2a` (JSON-RPC), over **A2A protocol
+`GET /` renders the agent card as a human-readable page — the module's own controller, and the one
+path the library registers nothing on — from the Jinjava template
+`src/main/resources/a2a/agent-card.jinja`: the controller hands the card's fields to the template
+and writes no HTML itself, every interpolation escapes, and a readable source exporting no goals
+reads "No skills" (`AgentCardPageControllerTest` pins the page, the escaping and the empty state).
+The protocol surface is
+`GET /a2a/.well-known/agent.json` (the agent card) plus `POST /a2a` (JSON-RPC), over **A2A protocol
 0.3** — the card's own `protocolVersion` is `0.3.0`, which is what `embabel-agent-starter-a2a` 1.5.5
 implements. Two consequences for a client written against the current 1.0 specification: discovery lives
 at `/a2a/.well-known/agent.json`, not 1.0's `/.well-known/agent-card.json`, so a 1.0 client does not find
@@ -72,15 +84,17 @@ ${EMBABEL_SMITH_TRUST_TIER:HIGH}` — the committed default reads the repository
 folder, but a relative `folder:` resolves against the process's working directory, so it reads only from
 a repo-root CWD; `make run-a2a` passes an absolute `folder:$(CURDIR)/agent-specs` and never depends on
 that. The source, tier and trace location are the product's own keys (`embabel-smith.source`,
-`embabel-smith.trust-tier`, `embabel-smith.trace-dir`) — the same ones a host that merely embeds the
-surface sets. For a boot of this launcher `embabel-smith.trace-dir` (`EMBABEL_SMITH_TRACE_DIR`) decides
+`embabel-smith.trust-tier`, `embabel-smith.trace-dir`) — fields of one shared record,
+`EmbabelSmithProperties` (`modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/EmbabelSmithProperties.java:20-21`),
+the one key set every surface reads instead of a copy under its own name — the same ones a host that
+merely embeds the surface sets. For a boot of this launcher `embabel-smith.trace-dir` (`EMBABEL_SMITH_TRACE_DIR`) decides
 where its runs land, and it does so by bean rather than by precedence: the runtime's
 `core/ServedRunConfiguration` — `@Import`ed by name, because the launcher scans nothing — declares this
 process's `TraceStore` from that key, so the store the A2A wiring would otherwise contribute backs off.
 The served runs
 are the product's own, so `docs/architecture/runtime.md` §"A2A surface" is the runtime-facing version of
-the same page, and the module's own `README.md` lists every endpoint the boot answers — the A2A
-surface's own and the inherited introspection paths — in one table. The same binary runs as a container service (`docker/docker-compose.yml`, host port
+the same page, and the module's own `README.md` lists the boot's endpoint groups — the A2A
+surface's own, the inherited introspection paths and the process trio — in one table per group. The same binary runs as a container service (`docker/docker-compose.yml`, host port
 18090, image `embabel-smith-runtime-a2a`), and a caller drives it over `POST /a2a` with a
 `message/send`.
 
@@ -100,14 +114,32 @@ The **introspection half of the host** is not this module's code: the platform's
 `/api/v1/platform-info` and its `/agents /goals /actions /conditions /models /tool-groups` come from
 `embabel-agent-starter-webmvc`, which `modules/runtime/runtime-a2a`'s pom names beside
 `spring-boot-starter-web`, declared so that `docker/docker-compose.yml`'s healthcheck, `docker/smoke.sh`
-and the CI native check have something to probe. Nothing in `src/main` writes a controller, so the only
-thing between this module and a 404 on every one of those paths is a dependency line — invisible to a
-compile, and visible only as a request failing. `a2a/PlatformEndpointsIT` guards it: the introspection
+and the CI native check have something to probe. The one controller `src/main` writes maps `/`, not
+those paths, so the only thing between this module and a 404 on every one of them is a dependency
+line — invisible to a compile, and visible only as a request failing. `a2a/PlatformEndpointsIT` guards it: the introspection
 paths by their answers, the process-status/kill/SSE trio by the registered handler mappings, because a
 404 from `/api/v1/process/x` carries the same body an unmapped path does. The `POST /a2a` and the card
 are this module's own; the rest of the servlet host's surface is inherited. A dependency on the runtime
 hands no part of the table to a dependent: the runtime declares no web starter, and the studio — which
 depends on the runtime — serves none of these paths.
+
+A fourth group rides along: the module installs the admin client
+(`modules/admin/admin-client`, a compile dependency at `modules/runtime/runtime-a2a/pom.xml:44-45`,
+with the admin server itself test-scoped beside it at `:52-53`), and with its flag on the served runs
+gain a read-only listing, `GET /api/admin/runs`, that an admin observer pulls
+([[admin-surface]], `docs/architecture/admin.md`). The launcher sets that flag beside the surface's
+own, from `EMBABEL_SMITH_ADMIN_CLIENT_ENABLED`, default `true`
+(`EmbabelSmithA2aApplication.java:32-33`); the auto-config behind it is opt-in with no
+`matchIfMissing` (`AdminClientAutoConfiguration.java:30`), so a host that merely depends on the
+engine registers nothing. The native CI smoke curls the listing on the compiled image
+(`.github/workflows/binary.yml:184`), because the controller and record types answer only if the
+image's reachability metadata carries them. A plain dev run reads the developer's gitignored
+`application-local.yaml` — where a developer names the admin server — through the default `local`
+profile (`spring.profiles.default: local` in `application.yml`); a packaged run sets its own
+profile, so the file never applies there. The module's ITs stay out of the real registry through a
+test-resources `application-local.yaml` shadow that keeps the client off unless a test enables it
+inline and names its own server URL — `AdminSurfaceEndToEndIT` does exactly that, against an
+in-process admin server.
 
 ## How a request becomes a run
 
@@ -117,12 +149,15 @@ have run the goal through Embabel Autonomy and skipped both the tier gate and th
 
 - **One run is one task, and the task id is the trace `runId`.** `tasks/get` reads the JSONL trace
   store, so no second task registry exists and a task survives a restart.
-- A success is a `COMPLETED` task carrying the goal output as an artifact; a failure (missing goal,
-  tier block, unreadable source) is a `FAILED` task carrying the run's error.
+- A success is a `COMPLETED` task carrying the goal output as an artifact; a failure (tier block,
+  unreadable source, or a goal-less message the boot cannot rank) is a `FAILED` task carrying the
+  run's error.
 - The **trust tier** and the **spec source** are configured once for the endpoint
   (`embabel-smith.trust-tier`, default `HIGH`; `embabel-smith.source`) because the protocol request carries
   no caller identity and no source. Goal and planner *are* per-request, in the message `metadata` under
-  `goal` and `planner` ([[spec-sources]]).
+  `goal` and `planner` ([[spec-sources]]); a message that names no goal is not refused outright — the
+  engine's `Ranker` ranks the source's goals against the message and the top one runs, where the boot
+  carries a ranker bean, and a boot without one keeps the multi-goal refusal.
 - **Nothing stops a run.** The trace record is written after the run returns, so every stored task is
   already terminal: `tasks/cancel` refuses and says so, and `message/stream` emits the task, its
   artifact and a terminal status, with no invented progress.
@@ -153,8 +188,8 @@ advertise a goal the endpoint refuses.
   `matchIfMissing`, so a host that merely *depends* on the engine and never sets the flag — the studio,
   which declares no A2A starter at all, so the surface's classes are not even on its classpath —
   registers nothing and opens no A2A endpoint; `A2aSurfaceDisabledByDefaultIT` pins the flag-off host
-  from the other side: no card-handler bean, no mapping under `/a2a`, neither the embabel-smith beans nor the
-  library's own. When the flag is `true`, `EmbabelSmithA2aEnvironmentPostProcessor` adds one lowest-precedence source (`addLast`)
+  from the other side: no card-handler bean, no root-page controller, no mapping under `/a2a`, neither the
+  embabel-smith beans nor the library's own. When the flag is `true`, `EmbabelSmithA2aEnvironmentPostProcessor` adds one lowest-precedence source (`addLast`)
   carrying servlet mode and the `18090` default, so a host's own config files, `SERVER_PORT` and
   `SPRING_APPLICATION_JSON` all outrank it — and for a host that merely embeds the surface, one whose own
   file states `spring.main.web-application-type: none` keeps `none`. That reading holds for embedders

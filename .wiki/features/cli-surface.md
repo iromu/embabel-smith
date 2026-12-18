@@ -17,7 +17,8 @@ source_paths:
   - "modules/runtime/runtime-cli/src/test/java/org/iromu/embabel/smith/cli/CliBootsWithoutAWebLayerIT.java"
   - "modules/runtime/runtime-cli/pom.xml"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
-updated_at: "2026-12-12"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/EmbabelSmithProperties.java"
+updated_at: "2026-12-18"
 ---
 
 # The CLI surface
@@ -48,8 +49,14 @@ the A2UI surface's does.
 
 `run --source … --goal … --input … --planner … --trustTier …` executes an exported goal over a source
 and prints the goal's output — the ingest's notes printed apart from it, the error printed on failure.
+`--goal` is optional: a goal-less run takes the source's single exported goal, and where a source
+exports several the engine's `Ranker` picks one for the message — a boot without the ranker bean
+keeps the multi-goal refusal (`CliRunConfiguration` wires it through an `ObjectProvider`).
 The source and the tier are defaults of the deployment, not of the command: both are read from
-`embabel-smith.source` and `embabel-smith.trust-tier`, and either can be overridden per invocation. The run
+`embabel-smith.source` and `embabel-smith.trust-tier` — fields of the shared record
+`EmbabelSmithProperties` (`modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/EmbabelSmithProperties.java:20-21`),
+the one key set every surface reads instead of a copy under its own name — and either can be
+overridden per invocation. The run
 itself goes through the same `AgentSpecRunService` the other surfaces drive — the shell adds no run
 path of its own, and `CliRunConfiguration` wires the service the way the A2UI surface wires its own,
 over the booted platform.

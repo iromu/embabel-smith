@@ -10,7 +10,7 @@ source_paths:
   - "docker/README.md"
   - ".github/workflows/docker.yml"
   - "Makefile"
-updated_at: "2026-12-13"
+updated_at: "2026-12-17"
 ---
 
 # Containers
@@ -29,7 +29,7 @@ host.
 `runtime-a2ui` (`docker/README.md:7`; the single build stage compiles all three binaries at once). The
 build context is the repository root, because the compile that happens inside the image needs the
 reactor; `.dockerignore` at the root trims what that context carries. The second and third targets are
-mostly cache hits on the first. `make docker-build` builds all three (`Makefile:132-135`), and
+mostly cache hits on the first. `make docker-build` builds all three (`Makefile:134-137`), and
 `docker-smoke` and `docker-clean` drive the script and images below.
 
 ## Compose
@@ -65,8 +65,8 @@ no image bakes a sample.
 
 `.github/workflows/docker.yml` is manual-only: its one trigger is `workflow_dispatch` (`:6-8`, "Manual-only
 while the fixes are debugged"), so nothing builds the images automatically today. When it is run it builds
-the three targets with `docker/build-push-action@v6` (`:106`, `:125`, `:144`), runs the smoke script
-(`:164`), and scans all three images with trivy in report-only mode (`:171`, `:180`, `:189` —
+the three targets with `docker/build-push-action@v6` (`:107`, `:126`, `:145`), runs the smoke script
+(`:164`), and scans all three images with trivy in report-only mode (`:172`, `:181`, `:190` —
 `exit-code: 0`). The publish job (`:214`) is gated on `github.event_name == 'push'`, so with the
 dispatch-only trigger it publishes nothing; when the push trigger returns it publishes
 `ghcr.io/<owner>/embabel-smith-{studio,runtime-a2a,runtime-a2ui}` on a push to `main` or a `v*` tag.

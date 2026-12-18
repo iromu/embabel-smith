@@ -21,7 +21,7 @@ source_paths:
   - "docs/concepts/skill-scripts.md"
   - "docs/architecture/builder.md"
   - "docs/guides/rerun-a-poc.md"
-updated_at: "2026-12-13"
+updated_at: "2026-12-17"
 ---
 
 # Blueprint → Agent Skills (POC 25)
@@ -72,7 +72,10 @@ Every number on this page is a **prompt-substitution** lift: the with-skill arm 
 the model's context and nothing else, which is what a build does by default. `modules/` now has an
 off-by-default switch, `embabel-smith.builder.skill-scripts.enabled`, that additionally offers the with-skill
 arm a tool per script the skill carries — so a lift measured with it on is measuring "a skill you can
-execute" against "no skill", and is **not** comparable with the figures here. See
+execute" against "no skill", and is **not** comparable with the figures here. The interpreter is a second key,
+`embabel-smith.builder.skill-scripts.engine`, `graaljs` or the wave's new `graalpy`
+([[skill-scripts-graalpy]]) — one language per builder instance, and a native binary refuses
+`graalpy` (`skill/script/SkillScriptEngineConfiguration.java:68`). See
 [[skill-scripts-graaljs]] for the engine and `docs/architecture/builder.md` for the switch's reach.
 
 The lift concentrates exactly where it should — on non-obvious domain facts a general model does not
@@ -106,11 +109,11 @@ inspection and lift gates of [[skill-output-target]] apply and the seam adds non
 stage a gate refuses ends the run and is the report, with no aggregate.
 
 What it does **not** do: no shortlisting — every stage buys a skill (`:87`) — and no caller. The CLI's
-`--target skill` still hands `build` free text (`cli/BuildCommand.java:236-237`), so the only caller is the
+`--target skill` still hands `build` free text (`cli/BuildCommand.java:238,248`), so the only caller is the
 offline test with a stand-in `SpecPromptCaller` (`skill/SkillBuilderServiceFromAgentsPackTest`). The
 `builder-skill-from-process` pack named after the seam is inventory-only: no builder main source names
 it, no JVM code parses its `SkillBriefs`. **Status: implemented, offline-tested, unwired** —
-`docs/architecture/builder.md` §Agents-pack output — not a target output records the missing half as a caller ("what is not done is a
+`docs/architecture/builder.md` §Agents-pack output — not a target records the missing half as a caller ("what is not done is a
 caller"), and `docs/evidence/backlog.md` carries that half as open.
 
 ## Limits to keep in view
@@ -127,8 +130,8 @@ caller"), and `docs/evidence/backlog.md` carries that half as open.
 - **A skill is a description, not an executable spec** — as measured here. It improves understanding and
   decisions, not execution. Execution came afterwards and off by default: `modules/` runs a skill's
   `scripts/*.js` in-JVM under `embabel-smith.builder.skill-scripts.enabled` ([[skill-scripts-graaljs]]), and the
-  runtime offers the same shared engine over a pack's own skill folders under its own switch,
-  `embabel-smith.tools.scripts.engine=graaljs`; the one
+  runtime offers the same shared engines over a pack's own skill folders under its own switch,
+  `embabel-smith.tools.scripts.engine=graaljs|graalpy` ([[skill-scripts-graalpy]]); the one
   scripted skill shipped inside the builder's own jar — `skills/skill-card-generator/`, ported off Python —
   carries three written to run under that engine and under Node alike ([[skill-script-javascript]]). No
   figure on this page was taken with the switch on.

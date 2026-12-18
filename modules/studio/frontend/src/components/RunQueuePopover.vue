@@ -15,7 +15,7 @@
           {{ q.agent }}
           <span class="num" style="display: block; color: var(--p-ink-4); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ q.request }}</span>
         </span>
-        <button class="ib" aria-label="Cancel" @click="$emit('drop', q.id)"><i class="material-icons" style="font-size: 15px">close</i></button>
+        <q-btn flat dense round icon="close" color="negative" aria-label="Cancel" @click="$emit('drop', q.id)" />
       </div>
     </div>
   </transition>

@@ -31,10 +31,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CheckedInAgentSpecsValidateTest {
 
 	/**
-	 * The one accepted advisory is a property of the format, not of the pack; every other
+	 * The accepted advisories are properties of the writer, not of the pack; every other
 	 * advisory fails here.
 	 */
-	private static final Set<String> ACCEPTED_ADVISORIES = Set.of("REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE");
+	private static final Set<String> ACCEPTED_ADVISORIES = Set.of("REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE",
+			"TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE", "MCP_FILE_NOT_PRESERVED_ON_REWRITE");
 
 	private final AgentSpecValidator validator = new AgentSpecValidator();
 

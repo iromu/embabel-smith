@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "declared-stdio": {
+      "type": "stdio",
+      "command": "/bin/true"
+    }
+  }
+}

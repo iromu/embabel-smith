@@ -51,7 +51,7 @@
             <q-input v-model="input" label="Input" outlined data-test="run-input" />
           </div>
           <div class="col-auto">
-            <q-btn label="Run" color="primary" icon="play_arrow" @click="doRun" data-test="run-btn" />
+            <q-btn label="Run" color="positive" icon="play_arrow" @click="doRun" data-test="run-btn" />
           </div>
         </div>
       </SectionCard>

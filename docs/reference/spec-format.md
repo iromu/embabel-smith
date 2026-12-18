@@ -1,10 +1,11 @@
 # Agent spec format
 
-An **agent spec** is the on-disk unit of capability: a directory of pure YAML, no compiled code, no build
-step. The builder emits one; the no-code runtime ingests one with zero compilation.
+An **agent spec** is the on-disk unit of capability: a directory of YAML — plus one optional JSON file,
+`mcp.json` — no compiled code, no build step. The builder emits one; the no-code runtime ingests one with
+zero compilation.
 
 `spec-format` owns the format — `org.iromu.embabel.smith.specformat.model` (data model), `org.iromu.embabel.smith.specformat.io`
-(YAML I/O), `org.iromu.embabel.smith.specformat.validation` (checks). The POC modules map the format onto Embabel's
+(YAML and JSON I/O), `org.iromu.embabel.smith.specformat.validation` (checks). The POC modules map the format onto Embabel's
 runtime types; the format itself is framework-free. Ingest and run behaviour is in
 [`runtime.md`](../architecture/runtime.md), generation in [`builder.md`](../architecture/builder.md); the run commands live in `docs/guides/`.
 
@@ -21,6 +22,10 @@ runtime types; the format itself is framework-free. Ingest and run behaviour is 
     <name>.yml          DynamicTypeDef (intermediate pure-data types)
   references.yml        OPTIONAL — references the pack carries that are not skills,
                         each entry declaring `name`, `kind` and `path`
+  tool-groups.yml       OPTIONAL — tool groups the pack declares for the runtime,
+                        mirroring upstream's `embabel.agent.platform.tools` properties
+  mcp.json              OPTIONAL — MCP servers the pack declares for the runtime, in the
+                        community's universal MCP configuration shape
   skills/               OPTIONAL — Agent Skills the pack carries (pure data, no code)
     <name>/SKILL.md     front matter declares `name` and `description`
 ```
@@ -36,7 +41,7 @@ runtime types; the format itself is framework-free. Ingest and run behaviour is 
 
 ## The contract
 
-Nine invariants define the format. Both sides check against one schema, and field names follow Embabel's
+Eleven invariants define the format. Both sides check against one schema, and field names follow Embabel's
 own spec YAML (`stepType`, `export`, `inputTypeNames`, `outputTypeName`, `ownProperties`) — independent
 parsing by producer and consumer is how the two drift apart.
 
@@ -51,6 +56,8 @@ parsing by producer and consumer is how the two drift apart.
 | 7 | The manifest declares runtime defaults: `name` and `version` required, planner and model optional. |
 | 8 | A reference declared in `references.yml` has a kind the runtime can construct, its backing path is present in the pack, its `scripts` and `unfolding` switches appear only on kinds that hand out what they switch, and its name is unique once the platform sanitizes it into a tool prefix — two names collapsing to one prefix is a silent overwrite of one reference's tools, and a name resolving to nothing is a silent skip; neither is discoverable at run time. |
 | 9 | A step file carries only keys the format implements. The reader does not fail on an unknown key, so an invented key (a per-step approval, a retry count) reads as a control that was configured while doing nothing. |
+| 10 | The optional `tool-groups.yml` carries only keys the format implements, and every group it declares names a role and lists at least one tool — a group that declares nothing registers a role that answers nothing, and an unimplemented key reads as a control that was configured while doing nothing. |
+| 11 | The optional `mcp.json` carries only keys the format implements, and every server it declares has a name, a transport the format connects, and that transport's required field — `command` for `stdio`, `url` for `http` — with keys of the other transport refused: a server the runtime cannot build a transport for is a control configured while doing nothing. |
 
 ## `manifest.yml` — `AgentSpecManifest`
 
@@ -98,6 +105,79 @@ The pack's presentation declaration: the flow that renders its run, and the bind
 data the flow presents. The file is optional — a pack without it is valid, and the surface renders it
 through its own default, the `detail` flow. The full schema, with every field, its allowed values and the
 codes that refuse it, is in [`presentation-declaration.md`](../concepts/presentation-declaration.md).
+
+## `tool-groups.yml` — `PackToolGroups` (optional)
+
+```yaml
+includes:
+  search-tools:                     # the role the group answers
+    description: "Web search for the pack's steps"
+    provider: "brave"               # optional; defaults to embabel
+    tools:                          # tool-name suffixes, matched by endsWith
+      - search_web
+      - fetch_page
+excludes:                           # optional — suffixes withheld from every declared group
+  - dangerous_tool
+version: "0.1.0"                    # optional
+lazyInit: false                     # optional
+```
+
+The pack's tool-group declaration, mirroring upstream's own `embabel.agent.platform.tools`
+properties (`ToolGroupsProperties`): one MCP-backed group per declared role, its tools the boot's
+MCP clients' names ending in a declared suffix. The file is optional — a pack without it declares
+nothing, and a pack with it adds its groups to whatever the boot already resolves: the runtime
+registers the declared groups at boot (`PackToolGroupsAutoConfiguration`) through the platform
+resolver's provider channel, the same channel upstream's properties travel. Where a boot has no
+MCP clients configured, a declared group still answers its role, offering nothing.
+
+- `excludes` withholds suffixes from every group the file declares — upstream declares the key
+  and never applies it, so honoring it is the runtime's own reading.
+- `AgentSpecValidator` reads the file straight off disk, and `AgentSpecWriter` does not emit it
+  (check 13 — advisory): a studio save or builder repair ships the pack with its declared groups
+  gone, as with `references.yml`.
+
+## `mcp.json` — `PackMcpServers` (optional)
+
+```json
+{
+  "mcpServers": {
+    "search-web": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-search"],
+      "env": { "SEARCH_TOKEN": "tok" },
+      "enabled": true
+    },
+    "remote-server": {
+      "type": "http",
+      "url": "https://mcp.example.com/mcp",
+      "headers": { "Authorization": "Bearer token" }
+    }
+  }
+}
+```
+
+The pack's MCP server declaration, in the shape of the community's universal MCP configuration
+proposal: a root `mcpServers` mapping — the key the majority of MCP clients already use — to one
+declaration per server. A server declares a transport, `stdio` running a command or `http`
+connecting to a URL, with that transport's fields (`command`, `args`, `env` or `url`, `headers`)
+and `enabled`, absent of which means enabled. The file is optional — a pack without it declares
+nothing, and a pack with it brings its servers up at boot (`PackMcpServersAutoConfiguration`) as
+transports on the same channel the starter's own transport auto-configurations feed, so every
+client the boot builds from them is initialized, closed and consumed exactly like a
+property-configured one. Where a boot's properties already wire a server, the declaration adds a
+second client rather than displacing it; a server declared `enabled: false` is left alone.
+
+- It is the format's one JSON file: `Json` owns its single `ObjectMapper`, as `Yaml` does for the
+  YAML files.
+- `cwd`, which the community proposal carries, is refused: the runtime's stdio transport takes
+  command, args and env and has no working-directory knob, so the key would read as a control
+  configured while doing nothing — the one failure mode the format's invariants exist to prevent.
+- An http server's `url` is the endpoint the client connects to; a URL carrying its own path is
+  honoured as written, a bare host taking the streamable-HTTP default `/mcp`.
+- `AgentSpecValidator` reads the file straight off disk, and `AgentSpecWriter` does not emit it
+  (check 15 — advisory): a studio save or builder repair ships the pack with its declared servers
+  gone, as with `references.yml` and `tool-groups.yml`.
 
 ## `steps/<name>.yml` — `ActionStepSpec`
 
@@ -231,18 +311,26 @@ build. `type` is a plain scalar: `string`, `integer`, `number`, `boolean`, or an
 | 9 | **Step keys are keys the format has** — each step file and `goal.yml` is also read as written, since the runtime stages them verbatim and the reader ignores what it does not know. A key nothing in the format implements is named and refuses the pack. A key upstream implements but `AgentSpecWriter` never emits (`llm`, `tools`, `export`) is *advisory*: it honors at deploy and is lost at the next save. An action-only key in `goal.yml` is *advisory* too, under its own code, for the reason in check 8. |
 | 10 | **A references file survives a deploy, not a rewrite** — *advisory*, and it fires on every pack carrying the file. The writer emits `manifest.yml`, `goal.yml`, the optional `a2ui.yml`, `steps/` and `types/` and has no representation for `references.yml`, so a studio save or builder repair ships the pack with that file and the references it declares gone. The format deliberately gives the writer no passthrough, so the loss is said out loud instead of prevented. |
 | 11 | **A presentation declaration is the system's** — the pack's `a2ui.yml` names a flow the system owns (`PRESENTATION_UNKNOWN_FLOW`), every binding resolves like a prompt variable (`PRESENTATION_DANGLING_BINDING`), and the file carries `flow` and `bindings` only (`PRESENTATION_UNKNOWN_KEY` — an unknown key would be databound away in silence while the declaration still took effect). The file *is* the declaration — one per pack, no count to check — and a `presentation` key written anywhere else is a key the format does not implement, refused as `UNKNOWN_STEP_KEY` under check 9. |
+| 12 | **A tool-group declaration is what the runtime registers** — the optional `tool-groups.yml` carries only the keys the format implements (`TOOL_GROUPS_UNKNOWN_KEY`), every declared group names a role (`TOOL_GROUPS_GROUP_UNNAMED`) and lists at least one tool (`TOOL_GROUPS_NO_TOOLS`), and every value has the shape the runtime registers groups from (`TOOL_GROUPS_MALFORMED`). A group that declares nothing would answer its role with nothing for a step to call, the failure mode checks 8 and 9 exist to prevent. |
+| 13 | **A tool-groups file survives a deploy, not a rewrite** — *advisory*, and it fires on every pack carrying the file, exactly as check 10 does for `references.yml`: the writer has no representation for it, so a studio save or builder repair ships the pack with its declared groups gone. |
+| 14 | **An MCP declaration is what the runtime connects** — the optional `mcp.json` carries only the keys the format implements (`MCP_SERVERS_UNKNOWN_KEY`), every declared server has a name (`MCP_SERVERS_SERVER_UNNAMED`), a transport the format connects (`MCP_SERVERS_UNKNOWN_TYPE`) and that transport's required field — `command` for `stdio` (`MCP_SERVERS_NO_COMMAND`), `url` for `http` (`MCP_SERVERS_NO_URL`) — with keys of the other transport refused and every value shaped as the runtime builds transports from (`MCP_SERVERS_MALFORMED`). A server the runtime cannot build a transport for is a control configured while doing nothing, the failure mode checks 8 and 9 exist to prevent. |
+| 15 | **An MCP file survives a deploy, not a rewrite** — *advisory*, and it fires on every pack carrying the file, exactly as check 13 does for `tool-groups.yml`: the writer has no representation for it, so a studio save or builder repair ships the pack with its declared servers gone. |
 
-Issue codes — every one is a refusal, making the pack undeployable, except the four marked *advisory*:
+Issue codes — every one is a refusal, making the pack undeployable, except the six marked *advisory*:
 `LAYOUT_MISSING_MANIFEST`, `LAYOUT_MISSING_GOAL`, `LAYOUT_MISSING_STEPS`, `LAYOUT_EMPTY_STEPS`,
 `LAYOUT_MISSING_TYPES`, `SKILL_MISSING_DEFINITION`, `GOAL_MISSING`, `GOAL_NOT_EXPORTED`, `DANGLING_TYPE_REF`,
 `DANGLING_REFERENCE`, `PROMPT_MISSING`, `PROMPT_UNDECLARED_INPUT`, `PROMPT_UNKNOWN_PROPERTY`,
 `PROMPT_IGNORES_DECLARED_INPUT`, `REFERENCE_UNKNOWN_KIND`, `REFERENCE_MISSING_PATH`,
 `REFERENCE_SCRIPTS_UNSUPPORTED`, `REFERENCE_UNFOLDING_UNSUPPORTED`, `REFERENCE_UNUSABLE_NAME`,
 `REFERENCE_PREFIX_COLLISION`, `REFERENCE_UNNAMED`, `UNKNOWN_STEP_KEY`, `PRESENTATION_UNKNOWN_FLOW`,
-`PRESENTATION_UNKNOWN_KEY`, `PRESENTATION_DANGLING_BINDING`,
+`PRESENTATION_UNKNOWN_KEY`, `PRESENTATION_DANGLING_BINDING`, `TOOL_GROUPS_UNKNOWN_KEY`,
+`TOOL_GROUPS_MALFORMED`, `TOOL_GROUPS_GROUP_UNNAMED`, `TOOL_GROUPS_NO_TOOLS`,
+`MCP_SERVERS_UNKNOWN_KEY`, `MCP_SERVERS_MALFORMED`, `MCP_SERVERS_UNKNOWN_TYPE`,
+`MCP_SERVERS_NO_COMMAND`, `MCP_SERVERS_NO_URL`, `MCP_SERVERS_SERVER_UNNAMED`,
 `PARSE_ERROR`. Advisory —
 `REFERENCES_INERT_ON_GOAL`, `KEY_INERT_ON_GOAL`, `KEY_NOT_PRESERVED_ON_REWRITE`,
-`REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE`.
+`REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE`, `TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE`,
+`MCP_FILE_NOT_PRESERVED_ON_REWRITE`.
 
 `isValid()` means *no error finding*, not *no finding*: a pack carrying an advisory code validates and deploys,
 and the advisory is where a declaration that will be ignored — or lost at the next rewrite — is recorded. A
@@ -253,6 +341,14 @@ report that a pack is valid still shows its advisories.
 - `DynamicTypeDef` → Embabel `DynamicType` (own-properties → `ValuePropertyDefinition`).
 - `ActionStepSpec` / `GoalStepSpec` → Embabel `PromptedActionSpec` / `GoalSpec`, ingested via
   `YmlStepSpecRepository` + `StepSpecAgentScopeBuilder.deploy()` (no compilation).
+- `PackToolGroups` → one `McpToolGroup` per declared role, registered at boot by
+  `PackToolGroupsAutoConfiguration` through the platform resolver's `List<ToolGroup>` provider
+  channel — the same channel upstream's `ToolGroupsProperties` travels.
+- `PackMcpServers` → one transport per declared server (`StdioClientTransport` for `stdio`,
+  `HttpClientStreamableHttpTransport` for `http`), registered at boot by
+  `PackMcpServersAutoConfiguration` as a `List<NamedClientMcpTransport>` bean — the same channel
+  the starter's own transport auto-configurations feed, so the boot's client pipeline builds,
+  initializes and closes clients for them exactly as it does for property-configured servers.
 - The exported goal's `outputTypeName` is the type the runtime returns for a run.
 
 Ingestion path: `poc-1-no-code-runtime`. Emission path: `poc-3-builder-agent`.
@@ -326,6 +422,10 @@ member plans alone, which is how `agent-specs/skill-first-agent` is designed.
 - Unknown step keys and inert keys — `AgentSpecStepKeyTest`.
 - The presentation declaration — `AgentSpecPresentationTest`, and the schema page it pins —
   [`presentation-declaration.md`](../concepts/presentation-declaration.md).
+- `tool-groups.yml` declaration checks — `AgentSpecToolGroupsTest`; boot registration of a declared
+  group — `ResolvedToolGroupsIT`.
+- `mcp.json` declaration checks — `AgentSpecMcpJsonTest`; boot wiring of a declared server —
+  `DeclaredMcpServersIT`.
 - Agents-pack checks and round-trip — `AgentsPackValidatorTest`, `AgentsPackRoundTripTest`.
 - Check 5's motivation — POC 27's outer loop: its `detect` step interpolated no input, so six frozen tasks sent
   six byte-identical requests and no score could separate two candidates —

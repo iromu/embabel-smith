@@ -23,6 +23,8 @@ embabel-smith:
   # may declare no tool groups.
   trust-tier: ${EMBABEL_SMITH_TRUST_TIER:HIGH}
 spring:
+  application:
+    name: runtime-cli
   main:
     banner-mode: off
 # Logging lives in logback-spring.xml: the platform's logging post-processor yields to an

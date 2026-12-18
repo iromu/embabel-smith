@@ -6,20 +6,21 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Variable weight ranges: the sheets ask for 450/550/555/640/650, which static faces cannot serve without synthesis. -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap"
       rel="stylesheet"
     />
     <title>Embabel Smith — Studio</title>
     <style>
       /* Anti-flash: the sheet that carries the palette arrives with the bundle, so the first paint
-         states these two inline. They mirror tokens.css :root --p-bg (#090d15) and --p-ink
+         states these two inline. They mirror tokens.css :root --p-bg (#0a0e21) and --p-ink
          (#e8edf6) — change the palette and change them here too. */
       html,
       body {
         margin: 0;
         height: 100%;
-        background: #090d15;
+        background: #0a0e21;
         color: #e8edf6;
       }
       #app {

@@ -173,20 +173,19 @@
 
           <!-- The commands that drive the surface, floating on it rather than in a card above it. -->
           <div class="studio-strip row q-gutter-sm" data-test="compose-tools">
-            <q-btn label="Add step" outline icon="add" @click="addStep" data-test="compose-add-step" />
-            <q-btn
-              label="Add goal"
-              outline
-              icon="flag"
-              :disable="goalNode !== null"
-              @click="addGoal"
-              data-test="compose-add-goal"
-            />
-            <q-btn label="Validate" outline icon="check" @click="doValidate" data-test="compose-validate" />
+            <button class="cbtn cbtn--accent" @click="addStep" data-test="compose-add-step">
+              <i class="material-icons">add</i> Add step
+            </button>
+            <button class="cbtn cbtn--accent" :disabled="goalNode !== null" @click="addGoal" data-test="compose-add-goal">
+              <i class="material-icons">flag</i> Add goal
+            </button>
+            <button class="cbtn cbtn--accent" @click="doValidate" data-test="compose-validate">
+              <i class="material-icons">check</i> Validate
+            </button>
             <q-btn
               label="Export"
               icon="upload"
-              color="primary"
+              color="positive"
               @click="doExport"
               data-test="compose-export"
             />
@@ -199,7 +198,7 @@
             v-show="panel === 'step'"
             flat
             bordered
-            class="studio-panel compose-panel"
+            class="studio-panel pane-float compose-panel"
             data-test="compose-panel-step"
           >
             <div class="compose-panel__head">
@@ -212,6 +211,7 @@
                 round
                 size="sm"
                 icon="close"
+                color="negative"
                 aria-label="Close the step panel"
                 @click="panel = null"
                 data-test="compose-panel-step-close"
@@ -236,23 +236,13 @@
                 />
                 <div class="q-mt-sm">
                   <div class="text-caption text-grey-7">Input types</div>
-                  <div class="row q-gutter-xs q-mt-xs">
-                    <q-badge
-                      v-for="t in stepData.inputTypeNames"
-                      :key="t"
-                      color="primary"
-                      class="q-pr-xs"
-                    >
+                  <div class="chipset q-mt-xs">
+                    <span v-for="t in stepData.inputTypeNames" :key="t" class="chipset__c">
                       {{ t }}
-                      <q-btn
-                        flat
-                        dense
-                        round
-                        size="sm"
-                        icon="close"
-                        @click="removeInputType(t)"
-                      />
-                    </q-badge>
+                      <button :aria-label="`Remove ${t}`" @click="removeInputType(t)">
+                        <i class="material-icons">close</i>
+                      </button>
+                    </span>
                     <span v-if="stepData.inputTypeNames.length === 0" class="text-grey-6 text-caption">
                       none
                     </span>
@@ -266,14 +256,9 @@
                       style="flex: 1"
                       data-test="compose-step-input"
                     />
-                    <q-btn
-                      label="Add"
-                      dense
-                      outline
-                      icon="add"
-                      @click="addInputType"
-                      data-test="compose-step-input-add"
-                    />
+                    <button class="cbtn cbtn--accent" @click="addInputType" data-test="compose-step-input-add">
+                      <i class="material-icons">add</i> Add
+                    </button>
                   </div>
                 </div>
                 <q-input
@@ -333,7 +318,7 @@
             v-show="panel === 'export'"
             flat
             bordered
-            class="studio-panel studio-panel--wide compose-panel"
+            class="studio-panel pane-float studio-panel--wide compose-panel"
             data-test="compose-panel-export"
           >
             <div class="compose-panel__head">
@@ -344,6 +329,7 @@
                 round
                 size="sm"
                 icon="close"
+                color="negative"
                 aria-label="Close the export panel"
                 @click="panel = null"
                 data-test="compose-panel-export-close"
@@ -400,7 +386,7 @@
               dense
               no-caps
               :outline="panel !== t.key"
-              :color="panel === t.key ? 'primary' : undefined"
+              :data-on="panel === t.key ? '1' : '0'"
               :icon="t.icon"
               :label="t.label"
               :data-test="`compose-tab-${t.key}`"
@@ -694,11 +680,11 @@ void loadSources()
 .compose-canvas {
   flex: 1 1 auto;
   min-height: 0;
-  border: 1px solid var(--border, #2b3a4f);
-  border-radius: 8px;
+  border: 1px solid var(--p-line-2);
+  border-radius: var(--r-md);
   overflow: hidden;
   /* Same ground as the process workspace canvas — two flow editors, one surface. */
-  background-color: var(--app-bg, #0f172a);
+  background-color: var(--app-bg);
 }
 
 /* The ground wash (global.css `.studio-grid`) sits under the flow rather than as a background on it,
@@ -728,7 +714,8 @@ void loadSources()
   pointer-events: none;
 }
 
-/* The drop rejection floats bottom-right, beside the zoom pill rather than under it. */
+/* The drop rejection floats bottom-right, beside the zoom pill rather than under it. Same anatomy
+   as the process workspace's drop note, neutral by ruling: one event class, one treatment. */
 .compose-drop-error {
   position: absolute;
   right: 12px;
@@ -736,14 +723,14 @@ void loadSources()
   z-index: 5;
   max-width: 60%;
   padding: 3px 9px;
-  border: 1px solid color-mix(in srgb, var(--warn, #f5a524) 40%, transparent);
+  border: 1px solid var(--p-line-2);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface-2, #101826) 82%, transparent);
+  background: color-mix(in srgb, var(--surface-2) 82%, transparent);
   backdrop-filter: blur(6px);
-  font-family: var(--font-mono, ui-monospace);
+  font-family: var(--font-mono);
   font-size: 10.5px;
-  color: var(--warn, #f5a524);
-  opacity: 0.92;
+  color: var(--p-ink-2);
+  opacity: 0.9;
 }
 
 /* A panel starts below the canvas's corner tools, which live at the top-right of the surface and
@@ -759,7 +746,7 @@ void loadSources()
   justify-content: space-between;
   gap: 8px;
   padding: 8px 8px 8px 12px;
-  border-bottom: 1px solid var(--border, #2b3a4f);
+  border-bottom: 1px solid var(--border);
 }
 /* The card anatomy itself is in global.css, shared with the process workspace so the two canvases
    cannot drift apart. Only what is this pane's own business is here. */
@@ -770,6 +757,6 @@ void loadSources()
   border-color: var(--step-color, var(--border));
 }
 .compose-node.node.compose-node--goal {
-  border-color: var(--q-primary);
+  border-color: var(--k-goal);
 }
 </style>

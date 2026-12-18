@@ -1,0 +1,11 @@
+includes:
+  search-tools:
+    description: "Web search for the pack's steps"
+    provider: "brave"
+    tools:
+      - search_web
+      - fetch_page
+excludes:
+  - dangerous_tool
+version: "0.1.0"
+lazyInit: false

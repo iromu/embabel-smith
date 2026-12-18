@@ -23,11 +23,14 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
+import org.iromu.embabel.smith.specformat.io.Json;
 import org.iromu.embabel.smith.specformat.io.Yaml;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
+import org.iromu.embabel.smith.specformat.model.PackMcpServers;
+import org.iromu.embabel.smith.specformat.model.PackToolGroups;
 import org.iromu.embabel.smith.specformat.model.Presentation;
 import org.iromu.embabel.smith.specformat.model.ResponseWidget;
 
@@ -55,6 +58,40 @@ public class AgentSpecValidator {
 
 	/** The file a pack declares its non-skill references in; optional. */
 	private static final String REFERENCES_FILE = "references.yml";
+
+	/**
+	 * The top-level keys {@code tool-groups.yml} may carry — the properties of upstream's
+	 * {@code ToolGroupsProperties}, which the file mirrors. A key outside the set is a
+	 * control the format does not implement, refused the way an unknown step key is.
+	 */
+	private static final Set<String> TOOL_GROUP_FILE_KEYS = Set.of("includes", "excludes", "version", "lazyInit");
+
+	/** The keys one group declaration inside {@code tool-groups.yml} may carry. */
+	private static final Set<String> TOOL_GROUP_DECLARATION_KEYS = Set.of("description", "provider", "tools");
+
+	/**
+	 * The top-level keys {@code mcp.json} may carry — the one root key the community's
+	 * universal MCP configuration proposal gives the file, which the majority of MCP
+	 * clients already use.
+	 */
+	private static final Set<String> MCP_FILE_KEYS = Set.of("mcpServers");
+
+	/**
+	 * The keys one server entry inside {@code mcp.json} may carry. {@code cwd} is
+	 * deliberately absent: the runtime's stdio transport takes command, args and env and
+	 * has no working-directory knob, so a pack carrying one reads as a control that was
+	 * configured while doing nothing.
+	 */
+	private static final Set<String> MCP_SERVER_KEYS = Set.of("type", "command", "args", "env", "url", "headers",
+			"enabled");
+
+	/**
+	 * The keys each transport in {@code mcp.json} takes beyond the shared {@code type}
+	 * and {@code enabled} — a key declared on the wrong transport is configured while
+	 * doing nothing, and refused like one.
+	 */
+	private static final Map<String, Set<String>> MCP_TRANSPORT_KEYS = Map.of("stdio", Set.of("command", "args", "env"),
+			"http", Set.of("url", "headers"));
 
 	/**
 	 * The reference kinds the runtime can construct from pack files — a skills folder, a
@@ -184,6 +221,10 @@ public class AgentSpecValidator {
 		Map<String, String> declaredReferences = new LinkedHashMap<>();
 		issues.addAll(checkPackReferences(dir, carriedSkills, declaredReferences));
 		issues.addAll(checkReferencesFilePreserved(dir));
+		issues.addAll(checkPackToolGroups(dir));
+		issues.addAll(checkToolGroupsFilePreserved(dir));
+		issues.addAll(checkPackMcpJson(dir));
+		issues.addAll(checkMcpFilePreserved(dir));
 		issues.addAll(checkStepFileKeys(dir));
 
 		AgentSpec pack;
@@ -505,6 +546,283 @@ public class AgentSpecValidator {
 				REFERENCES_FILE + " has no representation in the model the writer emits, so a rewrite of this pack"
 						+ " (a studio save, a builder repair) drops it and the references it declares with it",
 				REFERENCES_FILE));
+	}
+
+	// --- pack tool groups (tool-groups.yml) -----------------------------------
+
+	/**
+	 * Checks the optional {@code tool-groups.yml}: the file's keys are the ones the
+	 * format implements, every declared group carries a role and at least one tool, and
+	 * every value has the shape the runtime registers groups from. A group the file
+	 * cannot name, or that names no tool, is a declaration that would answer its role
+	 * with nothing — refused here rather than resolved to silence at run time.
+	 * @param packDir the pack's directory
+	 * @return the issues found
+	 */
+	private List<ValidationIssue> checkPackToolGroups(Path packDir) {
+		Path file = packDir.resolve(PackToolGroups.FILE);
+		if (!Files.isRegularFile(file)) {
+			return List.of();
+		}
+		Map<?, ?> root;
+		try {
+			root = Yaml.mapper().readValue(Files.readString(file), Map.class);
+		}
+		catch (IOException | RuntimeException ex) {
+			return List.of(ValidationIssue.of("PARSE_ERROR",
+					PackToolGroups.FILE + " could not be read as a tool-group declaration: " + ex.getMessage(),
+					PackToolGroups.FILE));
+		}
+		if (root == null) {
+			return List.of();
+		}
+		List<ValidationIssue> issues = new ArrayList<>();
+		for (Object key : root.keySet()) {
+			if (!TOOL_GROUP_FILE_KEYS.contains(String.valueOf(key))) {
+				issues.add(ValidationIssue.of("TOOL_GROUPS_UNKNOWN_KEY",
+						PackToolGroups.FILE + " carries key '" + key
+								+ "', which the format does not implement. The keys it has are " + TOOL_GROUP_FILE_KEYS,
+						PackToolGroups.FILE));
+			}
+		}
+		Object includes = root.get("includes");
+		if (includes != null) {
+			if (includes instanceof Map<?, ?> groups) {
+				for (Map.Entry<?, ?> entry : groups.entrySet()) {
+					checkToolGroupDeclaration(entry, issues);
+				}
+			}
+			else {
+				issues.add(ValidationIssue.of("TOOL_GROUPS_MALFORMED",
+						"includes must be a mapping of role to group declaration, and is not", PackToolGroups.FILE));
+			}
+		}
+		Object excludes = root.get("excludes");
+		if (excludes != null && !(excludes instanceof List<?>)) {
+			issues.add(ValidationIssue.of("TOOL_GROUPS_MALFORMED", "excludes must be a list of tool names, and is not",
+					PackToolGroups.FILE));
+		}
+		else if (excludes instanceof List<?> excludedTools
+				&& excludedTools.stream().anyMatch((tool) -> !(tool instanceof String))) {
+			issues.add(ValidationIssue.of("TOOL_GROUPS_MALFORMED", "excludes must be a list of tool names, and is not",
+					PackToolGroups.FILE));
+		}
+		Object version = root.get("version");
+		if (version != null && !(version instanceof String)) {
+			issues.add(ValidationIssue.of("TOOL_GROUPS_MALFORMED", "version must be a string, and is not",
+					PackToolGroups.FILE));
+		}
+		Object lazyInit = root.get("lazyInit");
+		if (lazyInit != null && !(lazyInit instanceof Boolean)) {
+			issues.add(ValidationIssue.of("TOOL_GROUPS_MALFORMED", "lazyInit must be a boolean, and is not",
+					PackToolGroups.FILE));
+		}
+		return issues;
+	}
+
+	private void checkToolGroupDeclaration(Map.Entry<?, ?> entry, List<ValidationIssue> issues) {
+		String role = (entry.getKey() instanceof String declared) ? declared.trim() : null;
+		if (role == null || role.isBlank()) {
+			issues.add(ValidationIssue.of("TOOL_GROUPS_GROUP_UNNAMED",
+					"a group in " + PackToolGroups.FILE + " carries no role, so no step can name it",
+					PackToolGroups.FILE));
+			return;
+		}
+		if (!(entry.getValue() instanceof Map<?, ?> declaration)) {
+			issues.add(ValidationIssue.of("TOOL_GROUPS_MALFORMED",
+					"group '" + role + "' is not a declaration mapping of description, provider and tools",
+					PackToolGroups.FILE));
+			return;
+		}
+		for (Object key : declaration.keySet()) {
+			if (!TOOL_GROUP_DECLARATION_KEYS.contains(String.valueOf(key))) {
+				issues.add(ValidationIssue.of("TOOL_GROUPS_UNKNOWN_KEY",
+						"group '" + role + "' carries key '" + key
+								+ "', which the format does not implement. The keys a declaration " + "has are "
+								+ TOOL_GROUP_DECLARATION_KEYS,
+						PackToolGroups.FILE));
+			}
+		}
+		Object tools = declaration.get("tools");
+		if (tools == null) {
+			issues.add(noTools(role));
+		}
+		else if (!(tools instanceof List<?> listed)) {
+			issues.add(ValidationIssue.of("TOOL_GROUPS_MALFORMED",
+					"group '" + role + "' declares tools that are not a list of names", PackToolGroups.FILE));
+		}
+		else if (listed.isEmpty()) {
+			issues.add(noTools(role));
+		}
+		else if (listed.stream().anyMatch((tool) -> !(tool instanceof String))) {
+			issues.add(ValidationIssue.of("TOOL_GROUPS_MALFORMED",
+					"group '" + role + "' declares tools that are not all names", PackToolGroups.FILE));
+		}
+	}
+
+	private static ValidationIssue noTools(String role) {
+		return ValidationIssue.of("TOOL_GROUPS_NO_TOOLS",
+				"group '" + role + "' declares no tools, so it would answer its role with nothing for a step to call",
+				PackToolGroups.FILE);
+	}
+
+	private List<ValidationIssue> checkToolGroupsFilePreserved(Path packDir) {
+		if (!Files.isRegularFile(packDir.resolve(PackToolGroups.FILE))) {
+			return List.of();
+		}
+		return List.of(ValidationIssue.advisory("TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE",
+				PackToolGroups.FILE + " has no representation in the model the writer emits, so a rewrite of this pack"
+						+ " (a studio save, a builder repair) drops it and the tool groups it declares with it",
+				PackToolGroups.FILE));
+	}
+
+	// --- pack MCP servers (mcp.json) -------------------------------------------
+
+	/**
+	 * Checks the optional {@code mcp.json}: the file's keys are the ones the format
+	 * implements, every declared server names itself, carries a transport the format
+	 * connects and that transport's required field, and every value has the shape the
+	 * runtime builds transports from. A server the file cannot name, or that names no
+	 * transport or no required field, is a declaration the runtime cannot connect —
+	 * refused here rather than skipped in silence at boot.
+	 * @param packDir the pack's directory
+	 * @return the issues found
+	 */
+	private List<ValidationIssue> checkPackMcpJson(Path packDir) {
+		Path file = packDir.resolve(PackMcpServers.FILE);
+		if (!Files.isRegularFile(file)) {
+			return List.of();
+		}
+		Map<?, ?> root;
+		try {
+			root = Json.mapper().readValue(Files.readString(file), Map.class);
+		}
+		catch (IOException | RuntimeException ex) {
+			return List.of(ValidationIssue.of("PARSE_ERROR",
+					PackMcpServers.FILE + " could not be read as an MCP server declaration: " + ex.getMessage(),
+					PackMcpServers.FILE));
+		}
+		if (root == null) {
+			return List.of();
+		}
+		List<ValidationIssue> issues = new ArrayList<>();
+		for (Object key : root.keySet()) {
+			if (!MCP_FILE_KEYS.contains(String.valueOf(key))) {
+				issues.add(ValidationIssue.of("MCP_SERVERS_UNKNOWN_KEY",
+						PackMcpServers.FILE + " carries key '" + key
+								+ "', which the format does not implement. The keys it has are " + MCP_FILE_KEYS,
+						PackMcpServers.FILE));
+			}
+		}
+		Object servers = root.get("mcpServers");
+		if (servers != null) {
+			if (servers instanceof Map<?, ?> declared) {
+				for (Map.Entry<?, ?> entry : declared.entrySet()) {
+					checkMcpServerDeclaration(entry, issues);
+				}
+			}
+			else {
+				issues.add(ValidationIssue.of("MCP_SERVERS_MALFORMED",
+						"mcpServers must be a mapping of server name to declaration, and is not", PackMcpServers.FILE));
+			}
+		}
+		return issues;
+	}
+
+	private void checkMcpServerDeclaration(Map.Entry<?, ?> entry, List<ValidationIssue> issues) {
+		String name = (entry.getKey() instanceof String declared) ? declared.trim() : null;
+		if (name == null || name.isBlank()) {
+			issues.add(ValidationIssue.of("MCP_SERVERS_SERVER_UNNAMED",
+					"a server in " + PackMcpServers.FILE + " carries no name, so no client can name it",
+					PackMcpServers.FILE));
+			return;
+		}
+		if (!(entry.getValue() instanceof Map<?, ?> declaration)) {
+			issues.add(ValidationIssue.of("MCP_SERVERS_MALFORMED", "server '" + name
+					+ "' is not a declaration mapping of type, command, args, env, url, headers" + " and enabled",
+					PackMcpServers.FILE));
+			return;
+		}
+		for (Object key : declaration.keySet()) {
+			if (!MCP_SERVER_KEYS.contains(String.valueOf(key))) {
+				issues.add(ValidationIssue.of("MCP_SERVERS_UNKNOWN_KEY",
+						"server '" + name + "' carries key '" + key
+								+ "', which the format does not implement. The keys a declaration " + "has are "
+								+ MCP_SERVER_KEYS,
+						PackMcpServers.FILE));
+			}
+		}
+		Object type = declaration.get("type");
+		if (!(type instanceof String transport) || !MCP_TRANSPORT_KEYS.containsKey(transport)) {
+			issues.add(ValidationIssue.of("MCP_SERVERS_UNKNOWN_TYPE", "server '" + name + "' carries type '" + type
+					+ "', which is not one of the transports the format connects: " + MCP_TRANSPORT_KEYS.keySet(),
+					PackMcpServers.FILE));
+			return;
+		}
+		boolean stdio = "stdio".equals(transport);
+		String requiredKey = stdio ? "command" : "url";
+		Object required = declaration.get(requiredKey);
+		if (required == null) {
+			issues.add(ValidationIssue.of(
+					stdio ? "MCP_SERVERS_NO_COMMAND" : "MCP_SERVERS_NO_URL", "server '" + name + "' declares no "
+							+ requiredKey + ", so the runtime has nothing to " + (stdio ? "run" : "connect to"),
+					PackMcpServers.FILE));
+		}
+		else if (!(required instanceof String)) {
+			issues.add(ValidationIssue.of("MCP_SERVERS_MALFORMED", requiredKey + " must be a string, and is not",
+					PackMcpServers.FILE));
+		}
+		Set<String> taken = MCP_TRANSPORT_KEYS.get(transport);
+		for (Object key : declaration.keySet()) {
+			String declared = String.valueOf(key);
+			if (!"type".equals(declared) && !"enabled".equals(declared) && !taken.contains(declared)) {
+				issues.add(ValidationIssue.of("MCP_SERVERS_MALFORMED", "server '" + name + "' declares key '" + declared
+						+ "', which a " + transport + " server does not take", PackMcpServers.FILE));
+			}
+		}
+		checkMcpStringList(name, "args", declaration.get("args"), issues);
+		checkMcpStringMap(name, "env", declaration.get("env"), issues);
+		checkMcpStringMap(name, "headers", declaration.get("headers"), issues);
+		Object enabled = declaration.get("enabled");
+		if (enabled != null && !(enabled instanceof Boolean)) {
+			issues.add(ValidationIssue.of("MCP_SERVERS_MALFORMED", "enabled must be a boolean, and is not",
+					PackMcpServers.FILE));
+		}
+	}
+
+	private static void checkMcpStringList(String name, String key, Object value, List<ValidationIssue> issues) {
+		if (value == null) {
+			return;
+		}
+		if (!(value instanceof List<?> listed) || listed.stream().anyMatch((item) -> !(item instanceof String))) {
+			issues.add(ValidationIssue.of("MCP_SERVERS_MALFORMED",
+					"server '" + name + "' declares " + key + " that is not a list of names", PackMcpServers.FILE));
+		}
+	}
+
+	private static void checkMcpStringMap(String name, String key, Object value, List<ValidationIssue> issues) {
+		if (value == null) {
+			return;
+		}
+		if (!(value instanceof Map<?, ?> mapped) || !isStringMap(mapped)) {
+			issues.add(ValidationIssue.of("MCP_SERVERS_MALFORMED",
+					"server '" + name + "' declares " + key + " that is not a mapping of names to values",
+					PackMcpServers.FILE));
+		}
+	}
+
+	private static boolean isStringMap(Map<?, ?> map) {
+		return map.entrySet().stream().allMatch((e) -> e.getKey() instanceof String && e.getValue() instanceof String);
+	}
+
+	private List<ValidationIssue> checkMcpFilePreserved(Path packDir) {
+		if (!Files.isRegularFile(packDir.resolve(PackMcpServers.FILE))) {
+			return List.of();
+		}
+		return List.of(ValidationIssue.advisory("MCP_FILE_NOT_PRESERVED_ON_REWRITE",
+				PackMcpServers.FILE + " has no representation in the model the writer emits, so a rewrite of this pack"
+						+ " (a studio save, a builder repair) drops it and the MCP servers it declares with it",
+				PackMcpServers.FILE));
 	}
 
 	// --- step file keys -------------------------------------------------------

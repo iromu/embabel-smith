@@ -15,7 +15,7 @@
         natural-language description into deployable, no-code agent specs — declarative YAML
         step definitions — and the no-code runtime loads them with zero compilation and runs a
         GOAP plan to their goal. The modules/ tree is the shipped product; the poc/ tree is
-        frozen evidence behind the poc profile. Built on Embabel 1.5.4 / Java 25.
+        frozen evidence behind the poc profile. Built on Embabel 1.5.5 / Java 25.
     </description>
 
     <properties>

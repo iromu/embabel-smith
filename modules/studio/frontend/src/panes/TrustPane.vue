@@ -44,7 +44,7 @@
             />
           </div>
           <div class="col-auto">
-            <q-btn label="Check" color="primary" icon="verified_user" @click="doCheck" data-test="trust-btn" />
+            <q-btn label="Check" color="positive" icon="verified_user" @click="doCheck" data-test="trust-btn" />
           </div>
         </div>
       </SectionCard>

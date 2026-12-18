@@ -8,7 +8,9 @@ source_paths:
   - modules/runtime/runtime-common/pom.xml
   - modules/runtime/runtime-a2a/pom.xml
   - modules/runtime/runtime-common/src/test/java/org/iromu/embabel/smith/runtime/core/ResolvedToolGroupsIT.java
-updated_at: "2026-12-10"
+  - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java
+  - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackToolGroupsAutoConfiguration.java
+updated_at: "2026-12-18"
 ---
 # The coding tool addon
 
@@ -34,6 +36,19 @@ classpath registers it. `ResolvedToolGroupsIT` pins the default picture: `file` 
 That is the practical consequence of `provided`: the coding roles are there, and the riskier ones are
 not. A pack that asks for `shell` does not quietly gain a shell.
 
+## A pack can declare its own groups
+
+The addon is one route to a registered role; the others are the boot's properties and the pack
+itself. A pack can carry `tool-groups.yml`, and at boot `core/PackToolGroupsAutoConfiguration`
+registers each declared role on the platform resolver's `List<ToolGroup>` provider channel — the
+same channel upstream's properties travel ([[agent-spec-format]]). The declared role joins what the
+boot already answers and never displaces it: the platform takes the first role match, ToolGroup
+beans before `List<ToolGroup>` providers, so the addon still wins a role it already holds. The
+declared group's tools are the boot's MCP clients' names ending in a declared suffix, which is why
+the same wave added `mcp.json` for the servers behind them. `ResolvedToolGroupsIT`'s
+`ADeclaredPackGroup` pins the picture: a pack-declared role joins the resolver and resolves, while
+the boot's own `file` and `math` keep answering theirs.
+
 ## Presets are shorthand, not a second gate
 
 `embabel-smith.tools.preset` (`ToolGroupPresets.java:24`) selects a bundle of groups at once. It is not a
@@ -44,7 +59,12 @@ because a second precedence implementation remembered to check. That is why ther
 
 Worth pairing with [[run-bounds-and-posture]]: the script engine a step reaches through this module
 is confined to a run root from `embabel-smith.tools.coding.root`, so a referenced script reads inside a
-directory the operator chose rather than anywhere on the host.
+directory the operator chose rather than anywhere on the host. Which engine runs a step's scripts
+is one boot-time choice under the same prefix, `embabel-smith.tools.scripts.engine`
+(`modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java:66`):
+`none`, `process`, `docker`, `podman`, `graaljs` or `graalpy` — the iteration-8 wave added graalpy
+([[skill-scripts-graalpy]]), which an image refuses outright, GraalPy having no native-image support
+(`ScriptEngineConfig.java:213`).
 
 ## Why it is a separate module
 

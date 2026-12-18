@@ -13,7 +13,7 @@
         <span class="node__glyph"><i class="material-icons">{{ NODE_GLYPH[selected.data.kind as Kind] }}</i></span>
         <b>{{ selected.data.title }}</b>
         <span class="node__kind">{{ selected.data.kind }}</span>
-        <button class="ib" aria-label="Close" @click="state.selected = null"><i class="material-icons">close</i></button>
+        <q-btn flat dense round icon="close" color="negative" aria-label="Close" @click="state.selected = null" />
       </div>
       <div class="insp__b">
         <div v-if="selected.data.warn" class="insp__warn">
@@ -78,7 +78,7 @@
               </div>
               <div v-else-if="f.kind === 'toggle'" class="card__r">
                 <div class="card__l"><b>{{ f.label }}</b></div>
-                <q-toggle :model-value="Boolean(f.value)" color="positive" dense @update:model-value="f.value = Boolean($event)" />
+                <q-toggle :model-value="Boolean(f.value)" dense @update:model-value="f.value = Boolean($event)" />
               </div>
               <q-input
                 v-else-if="f.kind === 'area'"
@@ -120,7 +120,7 @@
           <div class="insp__list">
             <div v-for="s in readersOf(selected.id)" :key="s" class="kv kv--link"><span>step</span><b>{{ s }}</b></div>
           </div>
-          <button class="cbtn" style="width: 100%; justify-content: center; margin-top: 7px" aria-label="Edit this skill's files" @click="skillEditorOpen = true">
+          <button class="cbtn cbtn--accent" style="width: 100%; justify-content: center; margin-top: 7px" aria-label="Edit this skill's files" @click="skillEditorOpen = true">
             <i class="material-icons">edit_note</i> Edit skill files
           </button>
         </div>

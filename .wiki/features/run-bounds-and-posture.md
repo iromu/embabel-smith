@@ -10,7 +10,7 @@ source_paths:
   - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RePlanEvents.java
   - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ServedRunConfiguration.java
   - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/guardrails
-updated_at: "2026-12-13"
+updated_at: "2026-12-18"
 ---
 # Run bounds and posture
 
@@ -59,9 +59,11 @@ surface's own `application.yml` carries), so a run in flight gets a bounded wind
 mid-call cutoff — pinned by `GracefulShutdownOfServedRunsIT`.
 
 What supplies all of this to a served run is `ServedRunConfiguration`, imported by the surface's
-launcher rather than component-scanned; it hands the run service the script engine, the budget and the
-guardrail posture. One consequence worth remembering: for this process `embabel-smith.trace-dir` outranks
-`embabel-smith.trace-dir`.
+launcher rather than component-scanned; it hands the run service the script engine, the budget, the
+guardrail posture and the `Ranker` the boot provides when it has one — the engine's choice of goal
+for a message that names none ([[runtime-run]]). One consequence worth remembering: its store bean
+outranks the A2A wiring's, and `embabel-smith.trace-dir` is the only trace key left — the
+surface-specific one is gone.
 
 ## Related
 

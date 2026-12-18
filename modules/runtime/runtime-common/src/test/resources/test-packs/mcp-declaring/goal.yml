@@ -1,0 +1,5 @@
+stepType: goal
+name: mcpWorkDone
+description: "The work is done with the pack's declared MCP server in play"
+outputTypeName: BriefThing
+export: true

@@ -8,6 +8,7 @@ source_paths:
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/GenerateController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/SimulateController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/DiscoverController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/docs/DocsUploadController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/extract/ExtractController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/skill/SkillController.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
@@ -19,7 +20,7 @@ source_paths:
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/blueprint/BusinessProcessDiscovery.java"
   - "modules/builder/builder-common/src/main/resources/prompts/business_process_discovery.jinja"
   - "examples/blueprints"
-updated_at: "2026-12-13"
+updated_at: "2026-12-18"
 ---
 
 # The studio's process workspace
@@ -31,7 +32,7 @@ re-pointed at the production cores ([[embabel-smith-builder]], [[embabel-smith-r
 
 The wizard does not own the frame it renders in: `App.vue` is the workspace shell, and this stage flow
 sits inside it with its own canvas and corner controls ([[studio-workspace-shell]]). It keeps its own
-**Download** and **import** for the pack on screen (`ProcessWorkspace.vue:891,955,1574,1623`) — those now sit
+**Download** and **import** for the pack on screen (`ProcessWorkspace.vue:885,932,1607,1659`) — those now sit
 beside the header's file cluster rather than replacing it, which is the difference a pane makes to a
 wizard that used to draw the whole page. (Its import field takes a **filesystem path** — the shell's
 toolbar Import is a different route: a browser folder pick with a preview first,
@@ -42,10 +43,14 @@ The stages: **Discover → Generate → Simulate → Publish**.
 ## Discover — find the processes in your documents
 
 `POST /api/discover` (`store/DiscoverController.java:26`) runs
-`builder/blueprint/BusinessProcessDiscovery.java` over a **docs path** or a **repo URL** (cloned) —
-the UI's third source mode, pasted **text**, is carried into Generate as a blueprint rather than
-sent to Discover (`ProcessWorkspace.vue:1048-1053,1463-1468`). It uses the
-`prompts/business_process_discovery.jinja` prompt and returns the business processes it found. The
+`builder/blueprint/BusinessProcessDiscovery.java` over a **docs path** or a **repo URL** (cloned). It
+uses the `prompts/business_process_discovery.jinja` prompt and returns the business processes it
+found. The UI offers **four** source modes (`ProcessWorkspace.vue:1035-1040`): **Docs path**, **Repo
+URL**, **Upload docs** and pasted **text**. An **Upload docs** pick is posted to
+`POST /api/docs/upload` (`docs/DocsUploadController.java:62`), which lands the files in a fresh
+server-side temp directory and returns its path as the docs source the stages read
+(`ProcessWorkspace.vue:1434`); pasted **text** is the one mode never sent to Discover — it is
+carried into Generate as a blueprint instead (`ProcessWorkspace.vue:1499-1500`). The
 controller is **offline-safe** and records each run to the discovery history best-effort, so a
 history-write failure never fails the request. History is readable at `GET /api/store/discoveries`.
 
@@ -59,7 +64,7 @@ and, like Generate, returns the structured `MODEL_NOT_CONFIGURED` error with no 
 
 ## Generate — documents to a GOAP flow
 
-`POST /api/generate` (`store/GenerateController.java:30`) is **endpoint-gated**: without
+`POST /api/generate` (`store/GenerateController.java:37`) is **endpoint-gated**: without
 `OPENAI_CUSTOM_*` it returns the structured `MODEL_NOT_CONFIGURED` error rather than failing
 ([[model-endpoint]]). It reaches the model through a narrow `GenerateFn` seam, so the controller is
 offline-testable.
@@ -70,7 +75,7 @@ checks the produced flow before the UI ever renders it (`config/StudioConfigurat
 `generateFn`).
 
 **The technique selector matters.** The request carries `technique`, and the UI offers
-*Single-shot* and *Embabel NL compiler* (`ProcessWorkspace.vue:1054-1057`). `StudioConfiguration`
+*Single-shot* and *Embabel NL compiler* (`ProcessWorkspace.vue:1041-1043`). `StudioConfiguration`
 dispatches over the builder's `Map<GenerationTechnique, AgentSpecGenerator>`, built with
 `AgentSpecGenerators.production(ai, platform)`. The studio owns **no** generator of its own. The two
 techniques are what POC 24 measured head to head; see [[generation-approaches]].

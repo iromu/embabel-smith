@@ -28,10 +28,11 @@ its model calls.
 
 | Path | Method | What answers it |
 | --- | --- | --- |
+| `/` | GET | the agent card as a human-readable page — the same card the well-known path serves, rendered for a browser whatever the `Accept` header says |
 | `/a2a/.well-known/agent.json` | GET | the agent card — one skill per goal the configured source exports at the configured tier |
 | `/a2a` | POST | JSON-RPC 2.0 over **A2A protocol 0.3** — `message/send`, `message/stream`, `tasks/get`, `tasks/cancel` |
 
-Protocol 0.3 is what `embabel-agent-starter-a2a` 1.5.4 implements, and the card's own
+Protocol 0.3 is what `embabel-agent-starter-a2a` 1.5.5 implements, and the card's own
 `protocolVersion` reads `0.3.0`. Two consequences for a client written against the current
 1.0 specification: discovery lives at `/a2a/.well-known/agent.json`, not 1.0's
 `/.well-known/agent-card.json`; and dispatch keys off the 0.3 method names. Reaching 1.0
@@ -127,10 +128,10 @@ pack therefore stays on the card, and `message/send` for it returns a `FAILED` t
 
 It serves no endpoint beyond the three groups above: the studio's `/api` surface belongs to
 the studio, and the module's three starters — `embabel-agent-starter-a2a` for the protocol,
-`embabel-agent-starter-webmvc` and `spring-boot-starter-web` for the rest — are exactly what
-the tables are built from.
-It renders no presentation — a pack's `a2ui.yml` declaration is the browser surface's
-concern. It offers no run-and-exit mode: one AOT-frozen artifact cannot both run-and-exit and
+`embabel-agent-starter-webmvc` and `spring-boot-starter-web` for the rest — plus one
+controller of the module's own, the root page, are what the tables are built from.
+It renders no presentation beyond that root page — a pack's `a2ui.yml` declaration is the
+browser surface's concern. It offers no run-and-exit mode: one AOT-frozen artifact cannot both run-and-exit and
 serve-and-stay-up, so the one-shot run is the CLI surface's (`runtime-cli`). And
 the exclusion that keeps the library's own Autonomy-backed A2A auto-configuration out of the
 process — its unconditional card handler would put a second mapping on `/a2a` — is added by

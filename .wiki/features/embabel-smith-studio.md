@@ -19,20 +19,20 @@ source_paths:
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/improve/LoopScheduler.java"
   - "modules/studio/pom.xml"
   - "modules/studio/README.md"
-updated_at: "2026-12-13"
+updated_at: "2026-12-17"
 ---
 
 # The embabel-smith studio: the self-improvement loop
 
 **Where the code lives changed on 2026-11-21.** The loop's engine — `ImprovementLoop`, `Detector`,
 `Refiner`, `GateChain`, `ApprovalQueue`, `LifecycleTransitions`, `TraceWindowReader` — moved from
-`modules/studio` into `modules/builder/builder-cli` (`builder/improve`), because building
+`modules/studio` into `modules/builder/builder-common` (`builder/improve`), because building
 agents is the builder's concern and the studio is a frontend. What the studio keeps is the driving:
 `studio/improve/LoopService` and `LoopScheduler`, the REST surface, and the Vue UI. Everything this page
 says about **what the loop does** still holds; read "the studio" below as "the loop", and see
-[[embabel-smith-builder]] for its new home. The studio is also the repo's only long-lived servlet process, which
-is why it — and not the builder or the runtime — is where the A2A surface gets switched on
-([[a2a-endpoint]]); the dependency sits inert there until `embabel-smith.a2a.enabled` is set.
+[[embabel-smith-builder]] for its new home. The studio hosts no agent-serving surface of its own: A2A
+moved out to `modules/runtime/runtime-a2a`, whose own launcher sets `embabel-smith.a2a.enabled`
+([[a2a-endpoint]]).
 
 The loop (change 05) watches
 the runtime's traces ([[embabel-smith-runtime]]) and, when a spec's recent runs show trouble, rewrites the
@@ -101,7 +101,7 @@ publishes nothing.
 
 In-memory queue and watermarks (a restart reprocesses the window from the start); lifecycle state
 advisory **except for retirement** — the runtime drops a pack its sidecar marks `retired` at ingest
-(`runtime/core/RuntimeCore.java:108`) and refuses a goal only a retired pack exported
+(`runtime/core/RuntimeCore.java:114`) and refuses a goal only a retired pack exported
 (`LifecycleBlockedException`, same package) — while its trust tiers stay binding for every pack; and
 no per-spec error isolation (a failure in one spec aborts the pass — that spec retries on the next
 run). Scheduling is provided by the web layer ([[embabel-smith-studio-web]]). The model endpoint is

@@ -440,7 +440,7 @@ Java if it only mirrors the engine's `Context` builder and base prologue; copy b
 `GraalJsSkillScriptExecutionEngine` rather than reinvent them, or the arm measures the harness. Compare
 stdout bytes and exit codes rather than pass/fail heuristics, because the divergences that bite —
 completion values, big integers, `Math.sumPrecise` — all show up as different bytes. Pack building:
-[`../guide/build-a-pack.md`](../guides/build-a-pack.md).
+[`../guides/build-a-pack.md`](../guides/build-a-pack.md).
 
 ## When neutrality is the wrong goal
 

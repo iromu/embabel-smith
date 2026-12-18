@@ -8,6 +8,7 @@ package org.iromu.embabel.smith.tui;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -15,7 +16,10 @@ import java.util.concurrent.CompletionException;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 
-// Session state, free of terminal types so the screens test without a terminal.
+// Session state, free of terminal types so the chat test without a terminal. The surface
+// is one chat: a transcript of turns, a slash menu that picks the goal, the composer text
+// the caller holds, and the scroll and field-focus offsets the element tree cannot keep
+// because it is rebuilt every frame.
 final class TuiSession {
 
 	private final String sourceUri;
@@ -26,9 +30,7 @@ final class TuiSession {
 
 	private final TuiRunExecutor executor;
 
-	private Screen screen = Screen.GOALS;
-
-	private int goalIndex;
+	private final List<SessionTurn> transcript = new ArrayList<>();
 
 	private TuiGoalListing.RunnableGoal activeGoal;
 
@@ -36,17 +38,11 @@ final class TuiSession {
 
 	private CompletableFuture<AgentSpecRunService.RunResult> inFlight;
 
-	private SessionRun viewed;
+	private int transcriptScroll;
 
-	private final List<SessionRun> history = new ArrayList<>();
+	private int fieldFocus;
 
-	private int historyIndex;
-
-	private final Set<String> expandedFields = new HashSet<>();
-
-	private int collapsibleSelection;
-
-	private int responseScroll;
+	private int slashSelection;
 
 	TuiSession(String sourceUri, TrustTier tier, List<TuiGoalListing.RunnableGoal> goals, TuiRunExecutor executor) {
 		this.sourceUri = sourceUri;
@@ -59,16 +55,8 @@ final class TuiSession {
 		return this.goals;
 	}
 
-	Screen screen() {
-		return this.screen;
-	}
-
 	String sourceUri() {
 		return this.sourceUri;
-	}
-
-	int goalIndex() {
-		return this.goalIndex;
 	}
 
 	TuiGoalListing.RunnableGoal activeGoal() {
@@ -79,102 +67,50 @@ final class TuiSession {
 		return this.formError;
 	}
 
-	SessionRun viewed() {
-		return this.viewed;
-	}
-
-	List<SessionRun> history() {
-		return this.history;
-	}
-
-	int historyIndex() {
-		return this.historyIndex;
-	}
-
-	Set<String> expandedFields() {
-		return this.expandedFields;
-	}
-
-	int collapsibleSelection() {
-		return this.collapsibleSelection;
-	}
-
-	int responseScroll() {
-		return this.responseScroll;
-	}
-
-	void moveCollapsible(int delta, List<String> collapsibles) {
-		if (collapsibles.isEmpty()) {
-			return;
-		}
-		this.collapsibleSelection = Math.max(0, Math.min(collapsibles.size() - 1, this.collapsibleSelection + delta));
-	}
-
-	void toggleCollapsible(List<String> collapsibles) {
-		if (collapsibles.isEmpty()) {
-			return;
-		}
-		var field = collapsibles.get(Math.min(this.collapsibleSelection, collapsibles.size() - 1));
-		if (!this.expandedFields.remove(field)) {
-			this.expandedFields.add(field);
-		}
-	}
-
-	// The response area scrolls over whole fields; the key handler passes the declared
-	// field count as the bound.
-	void scrollResponse(int delta, int fieldCount) {
-		if (fieldCount <= 0) {
-			return;
-		}
-		this.responseScroll = Math.max(0, Math.min(fieldCount - 1, this.responseScroll + delta));
-	}
-
 	boolean isRunning() {
 		return this.inFlight != null;
 	}
 
-	void goalUp() {
-		this.goalIndex = Math.max(0, this.goalIndex - 1);
+	List<SessionTurn> transcript() {
+		return this.transcript;
 	}
 
-	void goalDown() {
-		if (this.goals.isEmpty()) {
-			return;
-		}
-		this.goalIndex = Math.min(this.goals.size() - 1, this.goalIndex + 1);
-	}
-
-	void openGoal() {
-		if (this.goals.isEmpty()) {
-			return;
-		}
-		this.activeGoal = this.goals.get(this.goalIndex);
+	// The run the composer holds starts only with a goal, an input the goal needs, and no
+	// run already in flight; a refusal names itself in formError and starts nothing.
+	boolean submit(String input) {
 		this.formError = null;
-		this.screen = Screen.INPUT;
-	}
-
-	boolean submitInput(String input) {
+		if (isRunning()) {
+			this.formError = "A run is in flight — wait for it to land";
+			return false;
+		}
+		if (this.activeGoal == null) {
+			this.formError = "Pick a goal first — type / and choose one";
+			return false;
+		}
 		if (this.activeGoal.requiresInput() && input.isBlank()) {
 			this.formError = "Goal '" + this.activeGoal.name() + "' needs input — the run was not started";
 			return false;
 		}
+		this.transcript.add(new SessionTurn(this.activeGoal.name(), true, input, null));
+		this.transcript.add(new SessionTurn(this.activeGoal.name(), false, null, null));
 		this.inFlight = this.executor.submit(this.sourceUri, this.activeGoal.name(), input, this.tier);
-		this.viewed = null;
-		this.screen = Screen.RUN;
+		pinToNewest();
 		return true;
 	}
 
-	// Called from the render loop: the session changes only on the UI's own thread.
+	// Called from the render loop: the session changes only on the UI's own thread. The
+	// pending turn carries the result once the run lands, and the view pins to it.
 	void pollRun() {
 		if ((this.inFlight == null) || !this.inFlight.isDone()) {
 			return;
 		}
 		var future = this.inFlight;
 		this.inFlight = null;
-		var run = new SessionRun(this.activeGoal.name(), outcomeOf(future));
-		this.history.add(run);
-		this.viewed = run;
-		resetResponseState();
+		var result = outcomeOf(future);
+		this.transcript.getLast().complete(result);
+		this.formError = null;
+		this.fieldFocus = 0;
+		pinToNewest();
 	}
 
 	private static AgentSpecRunService.RunResult outcomeOf(CompletableFuture<AgentSpecRunService.RunResult> future) {
@@ -186,54 +122,164 @@ final class TuiSession {
 		}
 	}
 
-	// A new result names its own fields; the previous result's expansion and scroll
-	// offset are not carried over.
-	private void resetResponseState() {
-		this.expandedFields.clear();
-		this.collapsibleSelection = 0;
-		this.responseScroll = 0;
+	// The transcript scrolls over whole blocks — a turn's heading and each of its fields
+	// — so the bound is the block count, not a row count.
+	int transcriptScroll() {
+		return this.transcriptScroll;
 	}
 
-	void backToGoals() {
-		if (isRunning()) {
+	int transcriptBlockCount() {
+		var count = 0;
+		for (var turn : this.transcript) {
+			count += blocksOf(turn);
+		}
+		return count;
+	}
+
+	void scrollTranscript(int delta) {
+		var top = Math.max(0, transcriptBlockCount() - 1);
+		this.transcriptScroll = Math.max(0, Math.min(top, this.transcriptScroll + delta));
+	}
+
+	// A new turn brings itself into view at the top of the transcript area.
+	private void pinToNewest() {
+		if (this.transcript.isEmpty()) {
+			this.transcriptScroll = 0;
 			return;
 		}
-		this.screen = Screen.GOALS;
+		this.transcriptScroll = Math.max(0, transcriptBlockCount() - blocksOf(this.transcript.getLast()));
+	}
+
+	private static int blocksOf(SessionTurn turn) {
+		if (turn.user() || turn.pending()) {
+			return 1;
+		}
+		var fields = ResponseRenderer.responseFields(turn.result());
+		return fields.isEmpty() ? 1 : fields.size() + 2;
+	}
+
+	// Tab lands on the collapsible fields across the whole transcript, in turn order; the
+	// focused one is the toggle target and the one the collapsed summary highlights.
+	int fieldFocus() {
+		return this.fieldFocus;
+	}
+
+	List<CollapsibleField> collapsibleFields() {
+		var fields = new ArrayList<CollapsibleField>();
+		for (var turn : this.transcript) {
+			if (turn.pending()) {
+				continue;
+			}
+			for (var name : ResponseRenderer.collapsibleFields(turn.result())) {
+				fields.add(new CollapsibleField(turn, name));
+			}
+		}
+		return fields;
+	}
+
+	void moveFieldFocus(int delta) {
+		var count = collapsibleFields().size();
+		if (count == 0) {
+			this.fieldFocus = 0;
+			return;
+		}
+		this.fieldFocus = Math.max(0, Math.min(count - 1, this.fieldFocus + delta));
+	}
+
+	String focusedCollapsible() {
+		var fields = collapsibleFields();
+		return fields.isEmpty() ? null : fields.get(Math.min(this.fieldFocus, fields.size() - 1)).field();
+	}
+
+	void toggleFocusedField() {
+		var fields = collapsibleFields();
+		if (fields.isEmpty()) {
+			return;
+		}
+		var focused = fields.get(Math.min(this.fieldFocus, fields.size() - 1));
+		if (!focused.turn().expanded().remove(focused.field())) {
+			focused.turn().expanded().add(focused.field());
+		}
+	}
+
+	// The slash menu reads the goal names under whatever follows the "/", and the
+	// selection clamps to the matches.
+	List<TuiGoalListing.RunnableGoal> slashMatches(String fragment) {
+		var needle = fragment.toLowerCase(Locale.ROOT);
+		return this.goals.stream().filter((goal) -> goal.name().toLowerCase(Locale.ROOT).startsWith(needle)).toList();
+	}
+
+	int slashSelection() {
+		return this.slashSelection;
+	}
+
+	void moveSlash(int delta, int matchCount) {
+		if (matchCount == 0) {
+			this.slashSelection = 0;
+			return;
+		}
+		this.slashSelection = Math.max(0, Math.min(matchCount - 1, this.slashSelection + delta));
+	}
+
+	void acceptSlashGoal(TuiGoalListing.RunnableGoal goal) {
+		this.activeGoal = goal;
 		this.formError = null;
+		this.slashSelection = 0;
 	}
 
-	void openHistory() {
-		if (isRunning() || this.history.isEmpty()) {
-			return;
+	record CollapsibleField(SessionTurn turn, String field) {
+	}
+
+	// A turn in the transcript: a user message, or the engine's answer. The assistant
+	// turn
+	// starts pending and carries its result and per-field expansion once it lands.
+	static final class SessionTurn {
+
+		private final String goalName;
+
+		private final boolean user;
+
+		private final String input;
+
+		private AgentSpecRunService.RunResult result;
+
+		private final Set<String> expanded = new HashSet<>();
+
+		SessionTurn(String goalName, boolean user, String input, AgentSpecRunService.RunResult result) {
+			this.goalName = goalName;
+			this.user = user;
+			this.input = input;
+			this.result = result;
 		}
-		this.historyIndex = this.history.size() - 1;
-		this.screen = Screen.HISTORY;
-	}
 
-	void historyUp() {
-		this.historyIndex = Math.max(0, this.historyIndex - 1);
-	}
-
-	void historyDown() {
-		this.historyIndex = Math.min(this.history.size() - 1, this.historyIndex + 1);
-	}
-
-	void viewHistorySelection() {
-		if (isRunning() || this.history.isEmpty()) {
-			return;
+		String goalName() {
+			return this.goalName;
 		}
-		this.viewed = this.history.get(this.historyIndex);
-		this.screen = Screen.RUN;
-		resetResponseState();
-	}
 
-	enum Screen {
+		boolean user() {
+			return this.user;
+		}
 
-		GOALS, INPUT, RUN, HISTORY
+		String input() {
+			return this.input;
+		}
 
-	}
+		AgentSpecRunService.RunResult result() {
+			return this.result;
+		}
 
-	record SessionRun(String goalName, AgentSpecRunService.RunResult result) {
+		Set<String> expanded() {
+			return this.expanded;
+		}
+
+		boolean pending() {
+			return !this.user && (this.result == null);
+		}
+
+		void complete(AgentSpecRunService.RunResult result) {
+			this.result = result;
+		}
+
 	}
 
 }

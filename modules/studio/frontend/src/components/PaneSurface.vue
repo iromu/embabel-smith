@@ -17,9 +17,7 @@
       <i class="material-icons" style="font-size: 16px; color: var(--p-ink-3)">dashboard</i>
       <b class="psurface__t">{{ label }}</b>
       <span class="psurface__p">{{ route.path }}</span>
-      <button class="ib" aria-label="Close pane" @click="close">
-        <i class="material-icons">close</i>
-      </button>
+      <q-btn flat dense round icon="close" color="negative" aria-label="Close pane" @click="close" />
     </header>
     <div class="psurface__b">
       <!-- Every pane is rooted in <q-page>, which renders nothing without a QLayout/QPageContainer

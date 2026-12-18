@@ -32,6 +32,11 @@
             <groupId>dev.tamboui</groupId>
             <artifactId>tamboui-jline3-backend</artifactId>
         </dependency>
+        <!-- The admin client: exposes runs to an admin server for observation. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.admin</groupId>
+            <artifactId>admin-client</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.junit.jupiter</groupId>

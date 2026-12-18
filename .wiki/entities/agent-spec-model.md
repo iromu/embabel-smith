@@ -17,12 +17,19 @@ source_paths:
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/ValidationIssue.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/ValidationResult.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ActionStepSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/Presentation.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ResponseWidget.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/GoalStepSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/PackToolGroups.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ToolGroupDeclaration.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/PackMcpServers.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/McpServerDeclaration.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/io/Json.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/samples/SampleAgentSpecs.java"
   - "modules/spec/spec-format/src/test/java/org/iromu/embabel/smith/specformat/io/AgentSpecWriterGoldenTest.java"
   - "modules/spec/spec-format/src/test/resources/golden/full/manifest.yml"
   - "modules/spec/spec-format/src/test/resources/golden/minimal/manifest.yml"
-updated_at: "2026-12-12"
+updated_at: "2026-12-18"
 ---
 
 # The agent-spec data model
@@ -43,6 +50,12 @@ All are Java `record`s annotated for Jackson YAML (de)serialization:
   the *in-memory* form of the directory; it is not itself serialized to one YAML file. Convenience
   accessors: `name()`, `version()`, `goalOutputType()` (the exported goal's output type),
   `step(name)`, `type(name)`.
+- **`Presentation`** — the `a2ui.yml` declaration itself: `flow`, `bindings` and `response`
+  (a `ResponseWidget` per declared output field, kept in declaration order); a two-argument
+  convenience constructor keeps call sites that declare no response mapping compiling
+  (`Presentation.java:21,29`). **`ResponseWidget`** — `widget` (required), chart `kind`,
+  `collapsible` (`ResponseWidget.java:31`); a bare YAML string names the widget alone, the object
+  form adds the other two, and an unknown key fails the parse rather than dropping the declaration.
 - **`AgentSpecManifest`** — `name`, `version`, optional `defaultPlanner`, `defaultModel`,
   `sampleInput` (a realistic sample `UserInput` text; a studio ghost example, not runtime behaviour).
 - **`GoalStepSpec`** — `stepType` (always `"goal"`), `name`, `description`, `outputTypeName`,
@@ -62,6 +75,13 @@ All are Java `record`s annotated for Jackson YAML (de)serialization:
 A compact constructor in each record normalizes null lists to empty immutable lists, so downstream
 code never sees null collections.
 
+Four records sit **beside** the aggregate rather than in it: `PackToolGroups` (`includes` — a map of
+role to `ToolGroupDeclaration` (`description`, `provider`, `tools`), plus `excludes`, `version`,
+`lazyInit`) and `PackMcpServers` (a map of server name to `McpServerDeclaration` (`type`, `command`,
+`args`, `env`, `url`, `headers`, `enabled`)) — the optional `tool-groups.yml` and `mcp.json`
+declarations ([[agent-spec-format]]). Neither has a home in `AgentSpec`: the validator and the boot's
+autoconfigurations read them straight off disk, and the writer never emits them.
+
 ## YAML I/O (`org.iromu.embabel.smith.specformat.io`)
 
 - **`AgentSpecReader.read(Path)`** — reads `manifest.yml`, `goal.yml`, the optional `a2ui.yml`,
@@ -80,6 +100,9 @@ code never sees null collections.
 - **`Yaml.mapper()`** — the single shared `ObjectMapper` (Jackson YAML). Configured to **omit null
   fields on write** and to **tolerate unknown fields on read**, so the reader can also ingest
   richer Embabel-emitted step files that carry extra fields the pure model doesn't retain.
+- **`Json.mapper()`** — the same configured `ObjectMapper` for the format's one JSON file,
+  `mcp.json`. The validator reads the declaration files as plain maps (the unknown-key check needs
+  keys the databind layer would drop), while the boot's autoconfigurations bind them to the records.
 - **`SpecFolders.classpath(resourcePath)`** — turns a pack that ships as a classpath directory (e.g.
   `specs/builder-single-spec`) into a listable `Path`, which is what `AgentSpecReader.read(Path)`
   needs: the class directory itself when classes are exploded, a cached temporary copy when they sit
@@ -113,18 +136,20 @@ the runtime ([[spec-composer]]), the build-time use in [[two-candidate-build]].
 ## Validation severity and the reference checks
 
 `AgentSpecValidator` is the single-pack validator, and its issues now carry a `Severity` — `ERROR` or
-`ADVISORY` (`validation/ValidationIssue.java:18-27`) — with `ValidationIssue.advisory(code, message,
-location)` as the factory for the soft kind and `isError()` as the discriminator. `ValidationResult`
-follows: an advisory is reported without failing the pack, so a check that names a smell rather than a
-break no longer blocks a build.
+`ADVISORY` (`validation/ValidationIssue.java:18`, the `advisory` factory at `:59`, `isError()` at
+`:67`). `ValidationResult` follows: an advisory is reported without failing the pack, so a check that
+names a smell rather than a break no longer blocks a build.
 
 Four of its check families exist because a pack now carries files beyond YAML, all over `references.yml`
-and `skills/SKILL.md`: `checkSkillFolders` (`AgentSpecValidator.java:265`) on the skills the pack ships,
-`checkPackReferences` (`:356`) on the `references:` a step names — including that each names a kind the
-runtime can actually construct from a path, which is `skills`, `directory`, `document` or `brief` (`:64`)
-— `checkReferencesFilePreserved` (`:482`) that a rewrite did not drop the file, and `checkStepFileKeys`
-(`:494`) on the step files' own keys. These are the checks a runtime that silently served nothing would
-never surface, which is why they sit on the format side.
+and `skills/SKILL.md`: `checkSkillFolders` (`AgentSpecValidator.java:324`) on the skills the pack ships,
+`checkPackReferences` (`:415`) on the `references:` a step names — including that each names a kind the
+runtime can actually construct from a path, which is `skills`, `directory`, `document` or `brief` (`:102`)
+— `checkReferencesFilePreserved` (`:541`) that a rewrite did not drop the file, and `checkStepFileKeys`
+(`:830`) on the step files' own keys. A fifth family validates the optional `a2ui.yml` declaration
+itself — file keys (`:187`), flow (`:163`), widget (`:171`) and chart kind (`:179`). Two more families
+cover the declaration files: `checkPackToolGroups` (`:562`) and `checkPackMcpJson` (`:691`) on their
+contents, each paired with a preservation advisory (`:669`, `:818`). These are the checks a runtime
+that silently served nothing would never surface, which is why they sit on the format side.
 
 ## Canonical samples (`SampleAgentSpecs`)
 

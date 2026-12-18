@@ -102,7 +102,7 @@ watch(
 }
 
 .code-editor :deep(.cm-scroller) {
-  font-family: var(--p-mono, ui-monospace, 'SF Mono', 'JetBrains Mono', monospace);
+  font-family: var(--mono);
   line-height: 1.55;
 }
 </style>

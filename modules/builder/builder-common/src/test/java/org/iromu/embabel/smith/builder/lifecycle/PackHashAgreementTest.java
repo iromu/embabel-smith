@@ -172,7 +172,7 @@ class PackHashAgreementTest {
 			return names;
 		}
 
-		// Mirrors PackContentHasher.formatFiles exactly: the four root names, and only
+		// Mirrors PackContentHasher.formatFiles exactly: the six root names, and only
 		// top-level yaml files below steps/ and types/.
 		private static boolean coveredByAllowlist(Path treeRoot, Path file) {
 			Path packRoot = packRootFor(treeRoot, file);
@@ -180,7 +180,8 @@ class PackHashAgreementTest {
 				return false;
 			}
 			String relative = slash(packRoot.relativize(file));
-			if (List.of("manifest.yml", "goal.yml", "a2ui.yml", "references.yml").contains(relative)) {
+			if (List.of("manifest.yml", "goal.yml", "a2ui.yml", "references.yml", "tool-groups.yml", "mcp.json")
+				.contains(relative)) {
 				return true;
 			}
 			int cut = relative.indexOf('/');

@@ -119,7 +119,7 @@
           <div class="col-auto">
             <q-btn
               label="Run"
-              color="primary"
+              color="positive"
               icon="play_arrow"
               :disable="!canRun"
               :loading="running"
@@ -138,14 +138,14 @@
 
         <div v-else-if="declined" class="q-mt-md" data-test="remote-declined">
           The sidecar declined the request (HTTP {{ declined.status }}):
-          <pre class="remote-output">{{ declined.sidecarBody }}</pre>
+          <pre class="remote-output bg-grey-1">{{ declined.sidecarBody }}</pre>
         </div>
 
         <div v-else-if="output !== null" class="q-mt-md" data-test="remote-output">
           <div class="text-caption text-grey-7">
             {{ outputBridge }}/{{ outputAction }} returned:
           </div>
-          <pre class="remote-output">{{ output }}</pre>
+          <pre class="remote-output bg-grey-1">{{ output }}</pre>
         </div>
 
         <div v-else-if="ranOnce" class="text-grey-7 q-mt-md" data-test="remote-nothing">Nothing to show yet.</div>
@@ -246,7 +246,7 @@ onMounted(loadBridges)
 <style scoped>
 .bridge-row {
   padding: 10px 0;
-  border-bottom: 1px solid var(--border, #2b3a4f);
+  border-bottom: 1px solid var(--border);
 }
 
 .bridge-row:last-child {
@@ -258,12 +258,10 @@ onMounted(loadBridges)
   padding-left: 18px;
 }
 
+/* Surface, border and radius come from the .bg-grey-1 inset recipe (global.css). */
 .remote-output {
   margin: 6px 0 0;
   padding: 10px 12px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid var(--border, #2b3a4f);
   white-space: pre-wrap;
   word-break: break-word;
   font-size: 12px;

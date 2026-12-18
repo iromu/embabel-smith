@@ -20,7 +20,7 @@
    (menus, selects, tooltips, cards) from here instead of shipping a second sass file. */
 .frame {
   --q-primary: var(--p-accent);
-  --q-secondary: #3f557d;
+  --q-secondary: color-mix(in srgb, var(--p-accent) 25%, var(--p-surface-4));
   --q-accent: var(--p-accent);
   --q-positive: var(--p-go);
   --q-negative: var(--p-hot);
@@ -29,7 +29,6 @@
   --q-dark: var(--p-surface);
   --q-dark-page: var(--p-bg);
   --q-text-dark: var(--p-ink);
-  --q-black: #05070c;
 
   position: fixed;
   inset: 0;
@@ -72,6 +71,13 @@
 .frame .q-field--filled .q-field__control { background: rgba(0, 0, 0, 0.32); border-radius: var(--r-sm); }
 .frame .q-field--filled .q-field__control::before { box-shadow: inset 0 0 0 1px var(--p-line-2); }
 .frame .q-field--filled.q-field--highlighted .q-field__control::before { box-shadow: inset 0 0 0 1px var(--p-accent); }
+/* R3: outlined and standard ride the filled language — same ring, hover and focus; both shapes stay.
+   Focus needs no rule: the control's currentColor is --q-primary, i.e. --p-accent inside .frame. */
+.frame .q-field--outlined .q-field__control { border-radius: var(--r-sm); }
+.frame .q-field--outlined .q-field__control::before { border-color: var(--p-line-2); }
+.frame .q-field--outlined .q-field__control:hover::before { border-color: var(--p-line-3); }
+.frame .q-field--standard .q-field__control::before { border-bottom-color: var(--p-line-2); }
+.frame .q-field--standard .q-field__control:hover::before { border-bottom-color: var(--p-line-3); }
 .frame .q-field--focused .q-field__label { color: var(--p-accent); }
 .frame .q-field__label { color: var(--p-ink-3); font-size: 12px; }
 .frame .q-field--dense .q-field__marginal { min-height: 20px; }
@@ -79,23 +85,14 @@
 .frame .q-field__append, .frame .q-field__prepend { color: var(--p-ink-3); }
 .frame .q-field--readonly .q-field__native { color: var(--p-ink-2); }
 
-.frame .q-menu {
-  background: var(--p-surface-2); border: 1px solid var(--p-line-2); border-radius: var(--r-md);
-  box-shadow: var(--e-pop); color: var(--p-ink);
-}
-/* Quasar's dark popup paints its own near-black background; retune it to the prototype surface. */
-.frame .q--dark .q-menu, .body--dark .frame .q-menu { background: var(--p-surface-2); }
+/* Menus, tooltips and notifications portal to <body>, so their retune lives in global.css —
+   .frame-scoped rules never reach them. */
 .frame .q-field--filled.q-field--dark .q-field__control::before { box-shadow: inset 0 0 0 1px var(--p-line-2); }
 .frame .q-field--dark.q-field--focused .q-field__control::before { box-shadow: inset 0 0 0 1px var(--p-accent); }
 .frame .q-item__label--caption { color: var(--p-ink-4); }
 .frame .q-item--active { color: var(--p-ink); }
 .frame .q-separator { background: var(--p-line); }
 .frame .q-chip { font-weight: 550; }
-.frame .q-tooltip {
-  background: #05070c; border: 1px solid var(--p-line-2); border-radius: var(--r-sm);
-  font-size: 11.5px; padding: 6px 9px; box-shadow: var(--e-3);
-}
-.frame .q-notification { border: 1px solid var(--p-line-2); border-radius: var(--r-md); box-shadow: var(--e-pop); }
 .frame .q-slider__track-container { background: rgba(255, 255, 255, 0.09); }
 .frame .q-slider__thumb { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6)); }
 .frame .q-spinner { color: var(--p-accent); }
@@ -111,13 +108,14 @@
   background: rgba(0, 0, 0, 0.35); border: 1px solid var(--p-line);
 }
 .frame .seg__b {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 7px;
-  color: var(--p-ink-3); font-weight: 550; font-size: 12.5px; transition: all var(--dur) var(--ease);
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 8px;
+  color: var(--p-ink-2); font-weight: 550; font-size: 12.5px; transition: all var(--dur) var(--ease);
+  border: 1px solid transparent;
 }
-.frame .seg__b:hover { color: var(--p-ink-2); background: rgba(255, 255, 255, 0.04); }
+.frame .seg__b:hover { color: var(--p-ink); background: rgba(255, 255, 255, 0.06); border-color: var(--p-line); }
 .frame .seg__b[data-on="1"] {
-  background: var(--p-surface-3); color: var(--p-ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 3px rgba(0, 0, 0, 0.5);
+  background: var(--p-surface-3); color: var(--p-ink); border-color: var(--p-line-2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 .frame .seg__b i { font-size: 15px; }
 
@@ -125,14 +123,14 @@
 .shell { height: 100%; position: relative; }
 .shell__head {
   height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px;
-  background: linear-gradient(180deg, #101725, #0c1220);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-surface) 40%, var(--p-bg)), var(--p-canvas));
   border-bottom: 1px solid var(--p-line);
   position: relative; z-index: 30;
 }
 .brand { display: flex; align-items: center; gap: 9px; padding-right: 4px; }
 .brand__mark {
   width: 19px; height: 19px; border-radius: 6px;
-  background: conic-gradient(from 200deg, #6aa9ff, #b493ff, #5fe3a1, #ffb066, #6aa9ff);
+  background: conic-gradient(from 200deg, var(--brand-spectrum), var(--k-step));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 2px 8px color-mix(in srgb, var(--p-accent) 35%, transparent);
 }
 .brand__name { font-weight: 640; letter-spacing: -0.1px; font-size: 13.5px; }
@@ -142,18 +140,19 @@
 .crumb__sep { color: var(--p-ink-4); }
 .crumb__here {
   color: var(--p-ink); font-weight: 500; padding: 3px 8px; border-radius: 6px; min-width: 96px; text-align: left;
-  background: rgba(0, 0, 0, 0.28); border: 1px solid var(--p-line); transition: all var(--dur) var(--ease);
+  background: color-mix(in srgb, var(--q-black) 28%, transparent); border: 1px solid var(--p-line); transition: all var(--dur) var(--ease);
 }
 .crumb__here:hover { background: rgba(255, 255, 255, 0.06); border-color: var(--p-line-2); }
 
 .head__spacer { flex: 1; }
 .hbtn {
-  height: 28px; min-width: 28px; padding: 0 8px; border-radius: 8px; display: inline-flex; align-items: center; gap: 7px;
-  color: var(--p-ink-2); border: 1px solid transparent; transition: all var(--dur) var(--ease);
+  height: 30px; min-width: 30px; padding: 0; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 0;
+  color: var(--p-ink-3); border: none; background: transparent; transition: all var(--dur) var(--ease);
 }
-.hbtn:hover { background: rgba(255, 255, 255, 0.06); color: var(--p-ink); border-color: var(--p-line); }
-.hbtn i { font-size: 16px; }
-.hbtn--on { background: rgba(255, 255, 255, 0.07); border-color: var(--p-line-2); color: var(--p-ink); }
+.hbtn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); color: var(--p-ink); }
+.hbtn:disabled { opacity: 0.35; cursor: not-allowed; }
+.hbtn i { font-size: 18px; }
+.hbtn--on { background: var(--p-accent-soft); color: var(--p-accent); }
 
 /* The file cluster (import / open / save / export), kept together behind a rule so it reads as one
    affordance beside run and help rather than four loose header buttons. */
@@ -174,28 +173,30 @@
 .rail {
   position: absolute; left: 0; top: 0; bottom: 0; width: 54px; z-index: 25;
   display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0;
-  background: linear-gradient(180deg, #0d1422, #0a1017);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-bg) 70%, var(--p-surface)), var(--p-bg));
   border-right: 1px solid var(--p-line);
 }
 .rail__b {
-  position: relative; width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center;
-  color: var(--p-ink-4); transition: all var(--dur) var(--ease);
+  position: relative; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+  color: var(--p-ink-3); border: none; background: transparent; transition: all var(--dur) var(--ease);
 }
-.rail__b:hover { color: var(--p-ink-2); background: rgba(255, 255, 255, 0.05); }
-.rail__b i { font-size: 19px; }
-.rail__b[data-on="1"] { color: var(--p-ink); background: var(--p-surface-3); box-shadow: var(--e-1); }
+.rail__b:hover:not(:disabled) { color: var(--p-ink); background: rgba(255, 255, 255, 0.06); }
+.rail__b:disabled { opacity: 0.35; cursor: not-allowed; }
+.rail__b i { font-size: 20px; }
+.rail__b[data-on="1"] { color: var(--p-accent); background: var(--p-accent-soft); }
 .rail__b[data-on="1"]::before {
-  content: ""; position: absolute; left: -9px; top: 8px; bottom: 8px; width: 2.5px; border-radius: 2px;
-  background: var(--p-accent); box-shadow: 0 0 10px var(--p-accent);
+  content: ""; position: absolute; left: -10px; top: 9px; bottom: 9px; width: 3px; border-radius: 2px;
+  background: var(--p-accent); box-shadow: 0 0 12px var(--p-accent);
 }
 /* A pane's own rail-foot button (ProcessWorkspace's publish trigger) is not inside this rail, so it
    inherits none of `.rail__b`. Same look, plus the reset a bare <button> needs so it does not paint
    its own chrome. */
 .studio-rail__b {
   width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center;
-  background: transparent; border: 0; color: var(--p-ink-4); transition: all var(--dur) var(--ease);
+  background: transparent; border: none; color: var(--p-ink-3); transition: all var(--dur) var(--ease);
 }
-.studio-rail__b:hover { color: var(--p-ink-2); background: rgba(255, 255, 255, 0.05); }
+.studio-rail__b:hover:not(:disabled) { color: var(--p-ink); background: rgba(255, 255, 255, 0.06); }
+.studio-rail__b:disabled { opacity: 0.35; cursor: not-allowed; }
 .studio-rail__b i { font-size: 19px; }
 .rail__sep { width: 22px; height: 1px; background: var(--p-line); margin: 6px 0; }
 .rail__foot { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
@@ -205,7 +206,7 @@
      drawer never covers the HUD that floats over the canvas. */
   position: absolute; top: 0; bottom: 84px; left: 54px; width: 304px; z-index: 24;
   display: flex; flex-direction: column;
-  background: rgba(15, 22, 35, 0.86); backdrop-filter: blur(16px) saturate(1.1);
+  background: var(--float-bg); backdrop-filter: var(--float-blur);
   border-right: 1px solid var(--p-line);
   animation: slidein 200ms var(--ease);
 }
@@ -216,11 +217,14 @@
 .panel__f { padding: 10px; border-top: 1px solid var(--p-line); }
 
 .ib {
-  width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; color: var(--p-ink-3);
-  transition: all var(--dur) var(--ease);
+  width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--p-ink-2);
+  border: 1px solid transparent; transition: all var(--dur) var(--ease);
 }
-.ib:hover { background: rgba(255, 255, 255, 0.07); color: var(--p-ink); }
-.ib i { font-size: 16px; }
+.ib:hover { background: rgba(255, 255, 255, 0.08); color: var(--p-ink); border-color: var(--p-line); }
+.ib i { font-size: 17px; }
+/* Dismiss/cancel buttons use the hot color to signal destructive or closing actions. */
+.ib--dismiss { color: var(--p-hot); }
+.ib--dismiss:hover { background: var(--p-hot-soft); color: var(--p-hot); border-color: rgba(255, 93, 115, 0.3); }
 
 .grp { margin: 10px 0 4px; }
 .grp__h { font-size: 10.5px; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase; color: var(--p-ink-4); margin-bottom: 5px; }
@@ -232,7 +236,7 @@
 .entry:hover { background: var(--p-surface-2); border-color: var(--p-line); }
 .entry:active { cursor: grabbing; }
 .entry__sw { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex: 0 0 auto; box-shadow: var(--e-1); }
-.entry__sw i { font-size: 13px; color: #05070c; }
+.entry__sw i { font-size: 13px; color: var(--q-black); }
 .entry__t { flex: 1; min-width: 0; }
 .entry__t b { display: block; font-weight: 500; font-size: 12.5px; }
 .entry__t span { display: block; font-size: 11px; color: var(--p-ink-4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -252,7 +256,7 @@
 /* status bar — global state is stated once, here */
 .shell__foot {
   height: 26px; display: flex; align-items: center; gap: 14px; padding: 0 11px;
-  background: #070b12; border-top: 1px solid var(--p-line); color: var(--p-ink-3);
+  background: var(--q-black); border-top: 1px solid var(--p-line); color: var(--p-ink-3);
   font-size: 11.5px; position: relative; z-index: 30;
 }
 .shell__foot .fmono { font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -293,9 +297,10 @@
 .vue-flow__edge:hover .vue-flow__edge-path { stroke-width: 3.2; opacity: 1; }
 .vue-flow__edge.animated .vue-flow__edge-path { stroke-dasharray: 7 9; animation: edgeflow 0.55s linear infinite; }
 @keyframes edgeflow { to { stroke-dashoffset: -16; } }
+/* Port dot: the pane supplies --port (the port's own hue); an untyped port falls back to --t-any. */
 .vue-flow__handle {
   width: 11px; height: 11px; min-width: 11px; min-height: 11px; border-radius: 50%;
-  background: var(--port, var(--t-any)); border: 2px solid #070b12;
+  background: var(--port, var(--t-any)); border: 2px solid var(--q-black);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
   transition: transform 120ms var(--ease), box-shadow 120ms var(--ease);
 }
@@ -338,14 +343,22 @@
   position: absolute; top: -9px; right: 8px; padding: 1px 6px; border-radius: 999px;
   background: var(--p-surface-4); border: 1px solid var(--p-line-2); font-family: var(--mono); font-size: 9.5px;
 }
-.node__badge--q { background: #2a2410; border-color: rgba(245, 165, 36, 0.4); color: var(--p-warn); }
+.node__badge--q { background: color-mix(in srgb, var(--p-warn) 15%, var(--q-black)); border-color: color-mix(in srgb, var(--p-warn) 40%, transparent); color: var(--p-warn); }
 
 /* floating surfaces over the canvas: they never move it. Anchored inside the surface's own card, so
    a maximised canvas carries its controls with it — the same rule the studio's panes already follow. */
 
 .float {
   position: absolute; z-index: 20; border-radius: var(--r-lg);
-  background: rgba(16, 23, 36, 0.82); backdrop-filter: blur(18px) saturate(1.15);
+  background: var(--float-bg); backdrop-filter: var(--float-blur);
+  border: 1px solid var(--p-line-2); box-shadow: var(--e-pop);
+}
+/* Panes mount this over their surface; the same recipe as .float, minus the placement. !important
+   on the surface pair because component-scoped opaque backgrounds (SectionCard) outrank a plain
+   class; .bg-grey-1 sets the precedent. */
+.pane-float {
+  border-radius: var(--r-lg);
+  background: var(--float-bg) !important; backdrop-filter: var(--float-blur) !important;
   border: 1px solid var(--p-line-2); box-shadow: var(--e-pop);
 }
 .float--bar { left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 7px 8px; }
@@ -364,7 +377,8 @@
   color: var(--p-ink-2); font-weight: 550; font-size: 12.5px; border: 1px solid transparent;
   transition: all var(--dur) var(--ease);
 }
-.cbtn:hover { background: rgba(255, 255, 255, 0.07); color: var(--p-ink); border-color: var(--p-line); }
+.cbtn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); color: var(--p-ink); border-color: var(--p-line); }
+.cbtn:disabled { opacity: 0.35; cursor: not-allowed; }
 .cbtn i { font-size: 16px; }
 .cbtn--go {
   background: linear-gradient(180deg, #37dd92, #17b878); color: #04240f; font-weight: 650;
@@ -372,6 +386,9 @@
 }
 .cbtn--go:hover { filter: brightness(1.05); color: #04240f; }
 .cbtn--go[disabled] { filter: saturate(0.35) brightness(0.85); cursor: progress; box-shadow: none; }
+/* Accent variant for navigation/action buttons that should feel interactive but aren't primary actions. */
+.cbtn--accent { color: var(--p-accent); }
+.cbtn--accent:hover:not(:disabled) { background: var(--p-accent-soft); color: var(--p-accent); }
 .cbtn--sq { padding: 0 7px; }
 .zoomctl { display: flex; align-items: center; gap: 1px; }
 .zoomctl b { font-family: var(--mono); font-size: 11.5px; color: var(--p-ink-2); min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -383,7 +400,7 @@
 .surface__hint {
   position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%); z-index: 19;
   padding: 4px 10px; border-radius: 999px; color: var(--p-ink-4); font-size: 11.5px; white-space: nowrap;
-  background: rgba(7, 11, 18, 0.55); border: 1px solid var(--p-line); backdrop-filter: blur(8px);
+  background: var(--float-bg); border: 1px solid var(--p-line); backdrop-filter: var(--float-blur);
 }
 kbd { font-family: var(--mono); font-size: 10px; background: rgba(255, 255, 255, 0.07); border: 1px solid var(--p-line-2); border-radius: 4px; padding: 0 4px; }
 
@@ -402,7 +419,7 @@ kbd { font-family: var(--mono); font-size: 10px; background: rgba(255, 255, 255,
 .insp {
   position: absolute; right: 12px; top: 50px; width: 304px; max-height: calc(100% - 116px); z-index: 21;
   display: flex; flex-direction: column; border-radius: var(--r-lg);
-  background: rgba(16, 23, 36, 0.9); backdrop-filter: blur(20px) saturate(1.2);
+  background: var(--float-bg); backdrop-filter: var(--float-blur);
   border: 1px solid var(--p-line-2); box-shadow: var(--e-pop);
   animation: inslide 180ms var(--ease);
 }
@@ -414,12 +431,12 @@ kbd { font-family: var(--mono); font-size: 10px; background: rgba(255, 255, 255,
 
 /* ── simplified app view ───────────────────────────────────────────────── */
 .gen { position: absolute; inset: 0; }
-.gen__left { padding: 16px 18px 24px; overflow-y: auto; background: #0c1126; }
+.gen__left { padding: 16px 18px 24px; overflow-y: auto; background: var(--p-canvas); }
 /* the preview and the outputs strip are one centred column inside the right pane; without the
    column the thumbnails sit at the pane's left edge under a preview floating in the middle */
 .gen__right {
   position: relative; overflow: hidden; display: flex; align-items: center; height: 100%;
-  background: radial-gradient(110% 80% at 72% 0%, #1a2140, #0a0e21 62%);
+  background: radial-gradient(110% 80% at 72% 0%, var(--p-surface-2), var(--p-bg) 62%);
 }
 .gen__col { width: min(100%, 760px); height: 100%; margin: 0 auto; display: flex; flex-direction: column; min-height: 0; }
 .gen__h { display: flex; align-items: baseline; gap: 9px; margin: 2px 0 14px; }
@@ -535,8 +552,8 @@ kbd { font-family: var(--mono); font-size: 10px; background: rgba(255, 255, 255,
 .insp__warn i { font-size: 14px; margin-right: 4px; vertical-align: -2px; }
 .insp__warn b { color: var(--p-warn); font-weight: 600; }
 
-/* the removable list: a chip you can delete reads as a chip with a handle on it, so the × is dim
-   until touched and the add affordance is the only dashed thing in the row */
+/* the removable list: the × is a dismiss affordance, so it wears a muted --p-hot at rest and the
+   full hue on hover; the add affordance is the only dashed thing in the row */
 .chipset { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .chipset__c {
   display: inline-flex; align-items: center; gap: 3px; padding: 1px 4px 1px 7px; border-radius: 999px;
@@ -546,7 +563,7 @@ kbd { font-family: var(--mono); font-size: 10px; background: rgba(255, 255, 255,
 }
 .chipset__c:hover { border-color: var(--p-line-2); color: var(--p-ink); }
 .chipset__c button, .chipset__c i {
-  display: grid; place-items: center; color: var(--p-ink-4); font-size: 12px; line-height: 1;
+  display: grid; place-items: center; color: color-mix(in srgb, var(--p-hot) 65%, var(--p-ink-3)); font-size: 12px; line-height: 1;
   transition: color var(--dur) var(--ease);
 }
 .chipset__c button:hover, .chipset__c button:hover i, .chipset__c i:hover { color: var(--p-hot); }

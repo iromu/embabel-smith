@@ -56,6 +56,7 @@ echo "Installing Qwen code rules..."
 mkdir -p .qwen/rules && for r in  \
   typescript-best-practices \
   python-conventions  \
+  jinja-best-practices \
   jinja-llm-prompts \
   skill-md-format \
   java-best-practices \

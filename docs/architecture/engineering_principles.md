@@ -215,7 +215,8 @@ A recommended structure is:
     │   ├── builder/
     │   ├── tools/
     │   ├── skills/                 the skill machinery: script engine + evaluator
-    │   ├── runtime/
+    │   ├── runtime/                the engine and its served surfaces
+    │   ├── admin/                  the admin client + server
     │   └── studio/
     │
     ├── agent-specs/                the pack catalog
@@ -227,7 +228,8 @@ A recommended structure is:
     │   ├── guides/
     │   ├── reference/
     │   ├── evidence/
-    │   └── decisions/
+    │   ├── decisions/
+    │   └── research/
     │
     ├── docker/
     ├── scripts/
@@ -382,6 +384,8 @@ Use the following categories:
 - `guides/`: practical workflows and examples.
 - `reference/`: schemas, APIs and configuration.
 - `decisions/`: Architecture Decision Records (ADRs).
+- `evidence/`: backlog, blockers and what is still open.
+- `research/`: design inquiry and how the project got here.
 
 Document decisions that have long-term architectural consequences.
 
@@ -453,3 +457,13 @@ Every architectural decision should reinforce the separation between:
 - Governing agents.
 
 **Embabel Smith should remain a platform for creating, distributing, governing and executing agents, not a code generator that happens to run agents.**
+
+## Evidence
+
+- §4's mandatory restrictions are enforced: `maven-enforcer-plugin` runs `ban-poc-dependencies`
+  (`modules/pom.xml`) and `ban-runtime-builder-dependency` (`modules/runtime/pom.xml`), which bans
+  every `org.iromu.embabel.smith.builder` artifact from the runtime tree.
+- The module boundaries are pinned by the architecture tests — `RuntimeArchitectureTest`,
+  `BuilderArchitectureTest`, `StudioArchitectureTest`, `SkillEvaluatorArchitectureTest` and
+  `AdminServerArchitectureTest`.
+- §10's decision list is instantiated by the ADRs in [`decisions/`](../decisions/) (0001–0006).

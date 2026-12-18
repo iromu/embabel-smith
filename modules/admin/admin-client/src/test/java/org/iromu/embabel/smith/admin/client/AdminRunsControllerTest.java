@@ -3,6 +3,7 @@ package org.iromu.embabel.smith.admin.client;
 import java.time.Instant;
 import java.util.List;
 
+import org.iromu.embabel.smith.trace.TraceRecord;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -56,6 +57,25 @@ class AdminRunsControllerTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$[0].status").value("REFUSED"))
 				.andExpect(jsonPath("$[0].refusalReason").value("Run blocked by trust tier"));
+		}
+
+	}
+
+	@Nested
+	class TheRecordedSteps {
+
+		@Test
+		void theStepsEndpointServesTheStepsOneRunRecorded() throws Exception {
+			var service = mock(RunListingService.class);
+			when(service.stepsFor("run-1"))
+				.thenReturn(List.of(new TraceRecord.StepRecord("compute", "completed", 10L, null)));
+
+			MockMvc mockMvc = mockMvcServing(service);
+
+			mockMvc.perform(get("/api/admin/runs/run-1/steps"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].name").value("compute"))
+				.andExpect(jsonPath("$[0].status").value("completed"));
 		}
 
 	}

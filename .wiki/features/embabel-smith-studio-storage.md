@@ -25,10 +25,11 @@ source_paths:
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/AgentsPackController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackValidation.java"
   - "modules/studio/src/main/resources/application.yml"
-  - "modules/studio/frontend/src/panes/StoragePane.vue"
+  - "modules/studio/frontend/src/App.vue"
+  - "modules/studio/frontend/src/api/client.ts"
   - "Makefile"
   - "docker/docker-compose-infra.yml"
-updated_at: "2026-12-13"
+updated_at: "2026-12-18"
 ---
 
 # The embabel-smith studio's durable storage
@@ -83,15 +84,18 @@ built: it reads the key through JDBC metadata and, when it is not `(name, versio
 backfills each row from the version its own stored `content` declares (default `1.0.0`), and replaces
 the key. Rows are never dropped.
 
-## The Storage pane and settings
+## The Settings panel and storage settings
 
-`GET /api/storage-settings` returns the persisted document (or the defaults); `PUT` accepts the
-pane's flat form (endpoint/user/password + trace backend), **validates the connection, rebinds live
-on success, and persists the settings** — on an unreachable endpoint it returns the failure and the
-previous working binding stays in effect. The routed **Storage pane** (`/storage`) pre-fills from
-the stored settings and shows success or the connection-failure message. The settings live as a
-local JSON document at `~/.embabel-smith/studio/storage.json` (mode 0600) — they cannot live in the
-database they configure.
+The routed Storage pane (`/storage`) is gone; its database-config role lives in the shell's fourth
+rail panel, **Settings** (`App.vue:315`), grouped Model layer / Storage / Price per step
+(`App.vue:168-247`). `GET /api/storage-settings` returns the persisted document (or the defaults);
+`PUT` accepts the panel's flat form (endpoint/user/password + trace backend), **validates the
+connection, rebinds live on success, and persists the settings** — on an unreachable endpoint it
+returns the failure and the previous working binding stays in effect. The Storage group pre-fills
+from the stored settings through `loadStorage`/`saveStorage` against `/api/storage-settings`
+(`App.vue:465-510`; `api/client.ts:252-256`) and shows the connection-failure message in place. The
+settings live as a local JSON document at `~/.embabel-smith/studio/storage.json` (mode 0600) — they
+cannot live in the database they configure.
 
 ## The pack store API
 
@@ -117,7 +121,7 @@ than `MAX_FILES = 400` (`:41`), and a request the container refuses to parse —
 limit, or more parts than the connector accepts — never reaches the method: Spring 7 resolves the
 multipart body before handler mapping, so the rejection surfaces as Spring's own `413` and the
 controller's `@ExceptionHandler(MultipartException.class)` (`:107`) never sees a parsing failure. The
-client side is `api/client.ts:241` (`uploadPackFiles`), and the form it posts comes from
+client side is `api/client.ts:242` (`uploadPackFiles`), and the form it posts comes from
 `workspace/upload.ts:23` (`buildUploadForm`). Both **import** routes also capture the pack's `skills/`
 text files with `store/PackSkillFiles.capture` as they store them (`StoreController.java:162`,
 `PackUploadController.java:255`), best-effort: a capture failure is logged, never fails the import.
@@ -132,7 +136,9 @@ load answers the pack with the same validation warnings a single pack carries.
 
 Validation runs at the store's doors, through `store/PackValidation.java`, which maps the spec-format
 module's own validators — `AgentSpecValidator` over a single spec, `AgentsPackValidator` plus each
-member's own findings over an agents-pack. **Load warns, it does not refuse:** the load routes answer
+member's own findings over an agents-pack. The gate is **errors-only**: the model-form checks emit
+errors alone — the advisories live in the directory-form checks of `AgentSpecValidator`, which the
+doors never call (`PackValidation.java:21-22`). **Load warns, it does not refuse:** the load routes answer
 with the pack plus a `warnings` list of every finding, the canvas draws the pack either way, and the
 shell turns the list into a notification when the pack opens ([[studio-workspace-shell]]). **Import
 refuses:** both import routes run the same validation before storing and refuse a pack that does not
@@ -151,7 +157,7 @@ pack on screen.
 ## Pluggable trace backends
 
 The `TraceStore` SPI (`append` / `read`) and its `TraceRecord` live in the `trace` module
-(`common/trace/`), not in the runtime module; the implementations stayed there — `JsonlTraceStore` is
+(`modules/trace/`), not in the runtime module; the implementations stayed there — `JsonlTraceStore` is
 the default and the CLI `--trace-dir` is unchanged. The studio adds `JpaTraceStore` against a storage
 binding (same or separate database). `StorageContext` exposes a **delegating** `TraceStore` that
 forwards to the current backend, so the backend can switch **at runtime** — `jsonl` (default),
@@ -163,9 +169,9 @@ record shape changing.
 `docker/docker-compose-infra.yml` (repo-level, the only compose file the studio uses) brings up a
 `postgres:16` with a named volume (`studio-pgdata`) and fixed dev credentials —
 `embabel_smith`/`embabel_smith`, database `embabel_smith`, host port **5433** → container 5432, with
-a `pg_isready` healthcheck. It is the documented endpoint the Storage pane's example shows (5433 so it
-coexists with a Postgres already on the conventional 5432), and the compose file's header comment states
-the same three names as its `environment:` block.
+a `pg_isready` healthcheck. It is the endpoint the Settings panel's Storage group shows as its
+placeholder (`App.vue:182`; 5433 so it coexists with a Postgres already on the conventional 5432),
+and the compose file's header comment states the same three names as its `environment:` block.
 
 A gitignored `application-local.yaml` at `modules/studio/src/main/resources/` supplies the
 dev settings: it sets `embabel-smith.studio.storage.url` to that endpoint and turns on
