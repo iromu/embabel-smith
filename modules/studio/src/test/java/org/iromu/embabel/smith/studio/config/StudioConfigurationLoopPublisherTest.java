@@ -44,7 +44,7 @@ class StudioConfigurationLoopPublisherTest {
 		System.setProperty("java.io.tmpdir", scratch.toString());
 		try {
 			Publisher publisher = new StudioConfiguration().loopPublisher(null, "",
-					new EmbabelSmithProperties(null, null, null, null), "");
+					new EmbabelSmithProperties(null, null, null, null, null), "");
 
 			assertThatThrownBy(
 					() -> publisher.publish(this.pack, new LifecycleStamper().stamp(this.pack, 1.0), true, true))
@@ -64,7 +64,7 @@ class StudioConfigurationLoopPublisherTest {
 	@Test
 	void aConfiguredImproveSourceStillGetsAPublisherThatWrites(@TempDir Path library) throws Exception {
 		Publisher publisher = new StudioConfiguration().loopPublisher(null, "folder:" + library,
-				new EmbabelSmithProperties(null, null, null, null), "");
+				new EmbabelSmithProperties(null, null, null, null, null), "");
 
 		PublishResult result = publisher.publish(this.pack, new LifecycleStamper().stamp(this.pack, 1.0), false, false);
 

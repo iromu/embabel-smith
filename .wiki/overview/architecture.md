@@ -9,8 +9,10 @@ source_paths:
   - "modules/pom.xml"
   - "modules/builder/pom.xml"
   - "modules/runtime/pom.xml"
+  - "modules/README.md"
   - "docs/architecture/modules.md"
-updated_at: "2026-12-18"
+  - "poc/poc-support/README.md"
+updated_at: "2026-12-21"
 ---
 
 # Architecture and module map
@@ -23,8 +25,10 @@ and the product under a `modules/` aggregator (`modules/pom.xml`) — **20 leaf 
 families (`spec/`, `builder/`, `skills/`, `runtime/`, `tools/`, `admin/`) wrapping sixteen of them
 and four standalones (`trace`, `model-endpoints`, `testsupport`, `studio`), extracting
 proven POC logic (see [[product-phase]] for the six changes that built the first six). The durable module map is
-[`docs/architecture/modules.md`](../../docs/architecture/modules.md); `README.md` carries only prose about what
-ships, no table.
+[`docs/architecture/modules.md`](../../docs/architecture/modules.md), which opens with a graphviz module map
+(`docs/assets/diagrams/modules.svg`); `modules/README.md` carries the module table, and each family now
+carries its own README (`spec/`, `builder/`, `skills/`, `runtime/`, `tools/`, `admin/`), while the root
+`README.md` carries only prose about what ships, no table.
 
 One asymmetry matters day to day: **the POCs are not in the default reactor.** The root POM's default
 `<modules>` is `modules`; `poc` sits inside a profile, so an ordinary `mvn` or `make`
@@ -54,12 +58,12 @@ embabel-smith/            parent POM (pom packaging; default reactor = modules)
 │   │   ├── runtime-a2ui        the A2UI surface: renders a pack's declared presentation — and its response as widgets — into a browser surface (:18029)
 │   │   ├── runtime-cli         the CLI surface: a Spring Shell REPL over the engine
 │   │   ├── runtime-tui         the TUI surface: a Tamboui full-screen terminal UI over the engine
-│   │   └── runtime-copilotkit  a CopilotKit chat over the a2ui agent's AG-UI endpoint — a pom placeholder; the reactor skips it
+│   │   └── runtime-copilotkit  the CopilotKit surface: the Vue chat plus the /api/copilotkit endpoint surface in one process, running the engine in-process (:18030)
 │   ├── admin/                  nested aggregator: the administration surface family ([[admin-surface]])
 │   │   ├── admin-client        the opt-in listing library, servlet-conditional (a2a + a2ui load it)
 │   │   └── admin-server        the read-only fleet window: registers, probes and follows runtimes (:18091)
 │   └── studio                  the self-improving studio (changes 05–06; the loop engine now lives in the builder)
-└── poc/                  aggregator for the POC modules — built only with -Ppoc; they consume poc-support's verbatim copies, never a product module
+└── poc/                  aggregator for the POC modules — built only with -Ppoc; they consume poc-support's repackaged copies, never a product module
     ├── poc-1-no-code-runtime          POC 1 — keystone: ingest a pack, run a plan
     ├── poc-2-nl-compile               POC 2 — description → draft
     ├── poc-3-builder-agent            POC 3 — the builder @Agent
@@ -95,9 +99,13 @@ embabel-smith/            parent POM (pom packaging; default reactor = modules)
 
 The key structural fact: **the format is a shared contract, not a hub module**. The agent spec format
 (data model, YAML I/O, validation) lives in `spec-format`, which is **framework-free** — no Embabel or
-Spring imports, so it is fully offline-testable. The POCs consume verbatim copies of the contract
-through `poc-support` and depend on no product module; the product modules depend on `spec-format`
-and Embabel directly. The format never knows Embabel exists.
+Spring imports, so it is fully offline-testable. The POCs consume **repackaged** copies of the
+contract through `poc-support` and depend on no product module — the product has moved beneath the
+copies: the spec format lives under `smith.specformat` in the product, under `smith.common` in
+poc-support, the layout the POC sources import (`poc/poc-support/README.md`); the product modules
+depend on `spec-format` and Embabel directly. The format never knows Embabel exists. Individual
+files can still be byte-identical — `PromptTemplates` and the seven builder jinja prompts diff clean
+against the product copies — but the tree as a whole is not verbatim.
 
 - **POC 1** (`poc-1-no-code-runtime`) — the keystone. Consumes the format, maps it onto Embabel
   `DynamicType`/`DomainType`, ingests via `YmlStepSpecRepository`, plans and runs. See
@@ -136,12 +144,13 @@ running a real agent ([[a2ui-surface]]). See [[what-the-pocs-prove]] for the per
 **The product modules** (`modules/`) are a *second* set of consumers of the same format, but with a
 harder rule: they depend on the shared contract modules (`spec-format`, `trace`) and Embabel directly,
 **never** on a `poc-*` artifact (enforced by the enforcer ban in `modules/pom.xml`) — and the POCs,
-conversely, depend on no product module at all, consuming `poc-support`'s verbatim copies (enforced by
-`ban-product-dependencies` in `poc/pom.xml`). `spec-sources` is framework-free like
-`spec-format`; runtime's `runtime-common` is the engine the four served surfaces ride rather than own
-one — `runtime-a2a`, `runtime-cli`, `runtime-tui` and the browser-facing `runtime-a2ui` all depend on
-it and run it in-process — and the builder's `builder-common` is the library the `builder-cli` app
-exposes; both trees reuse the same ingest/build seams the POCs proved.
+conversely, depend on no product module at all, consuming `poc-support`'s repackaged copies
+(enforced by `ban-product-dependencies` in `poc/pom.xml`). `spec-sources` is framework-free like
+`spec-format`; runtime's `runtime-common` is the engine the five served surfaces ride rather than own
+one — `runtime-a2a`, `runtime-cli`, `runtime-tui`, the browser-facing `runtime-a2ui` and
+`runtime-copilotkit` all depend on it and run it in-process — and the builder's `builder-common` is
+the library the `builder-cli` app exposes; both trees reuse the same ingest/build seams the POCs
+proved.
 See [[product-phase]] for the six changes that build them.
 
 ## The two "seams"

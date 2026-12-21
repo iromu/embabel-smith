@@ -31,6 +31,7 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptCallLog.java"
   - "docs/concepts/skill-scripts.md"
   - "docs/architecture/builder.md"
+  - "docs/architecture/modules.md"
   - "docs/evidence/backlog.md"
   - "modules/builder/builder-common/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
   - "modules/builder/builder-common/src/main/resources/skills/skill-card-generator/scripts/render_card.js"
@@ -41,10 +42,11 @@ source_paths:
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/Es2026Conformance.java"
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/ScriptEngineComparison.java"
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/SkillScriptAgent.java"
+  - "poc/poc-26-graaljs-skill-scripts/src/main/resources/prompts/invoicing_assistant.jinja"
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/ScriptExecutionResults.java"
   - "poc/poc-26-graaljs-skill-scripts/src/main/resources/skills/invoice-totalling/SKILL.md"
   - "poc/poc-26-graaljs-skill-scripts/pom.xml"
-updated_at: "2026-12-13"
+updated_at: "2026-12-21"
 ---
 
 # Skill scripts in the JVM (GraalJS — POC 26, now a shared module)
@@ -315,7 +317,13 @@ conformance, comparison) — the `-Ppoc` is not optional, because the POC reacto
 Maven can only select a module already in the reactor. The launcher is
 `mvn -pl poc/poc-26-graaljs-skill-scripts spring-boot:run` (its sections 1–5 print before Spring starts and
 need no endpoint; section 6, the model calling the script through the tool loop, is
-**endpoint-gated** ([[model-endpoint]])) — `docs/guides/rerun-a-poc.md` is the run book. The product half
+**endpoint-gated** ([[model-endpoint]])). The agent's system prompt — the text that keeps the model
+calling the script instead of doing the arithmetic itself — moved out of `SkillScriptAgent` into
+`src/main/resources/prompts/invoicing_assistant.jinja` on 2026-12-19, a verbatim extraction carrying
+the repo's changelog header, rendered by the POC's own Jinjava instance. The general run book
+(`docs/guides/rerun-a-poc.md`) was deleted at HEAD, so the per-POC run commands are orphaned rather
+than re-homed; the `-Ppoc` reactor mechanics above are recorded in `docs/architecture/modules.md`,
+and the module's own README is the surviving per-module guide. The product half
 runs with the shared module's own tests (`mvn -pl modules/skills/skill-scripts test`) and the
 builder module's (`mvn -pl modules/builder/builder-cli test`). Related: [[skill-generation]] and [[skill-output-target]] —
 the skills whose scripts this engine executes, and the target that writes the folder it reads — plus

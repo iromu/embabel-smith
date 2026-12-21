@@ -6,11 +6,16 @@ language: "default"
 source_paths:
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageContext.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageBinding.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageMode.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageMigration.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageSettingsService.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigration.java"
   - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigrationTest.java"
   - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigrationPostgresIT.java"
+  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/storage/StorageContextTest.java"
   - "modules/studio/src/main/resources/application-local.sample.yaml"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/PackEntity.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/AgentsPackEntity.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageSettings.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/JpaTraceStore.java"
   - "modules/trace/src/main/java/org/iromu/embabel/smith/trace/TraceStore.java"
@@ -20,16 +25,23 @@ source_paths:
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackSkillFiles.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/PackFileEntity.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageSettingsController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageMigrateRequest.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageMigrateResponse.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageStatusResponse.java"
+  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/settings/StorageSettingsControllerTest.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/StoreController.java"
+  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/store/StoreControllerTest.java"
+  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/store/AgentsPackControllerTest.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackUploadController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/AgentsPackController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/StoredSpecInfo.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackValidation.java"
   - "modules/studio/src/main/resources/application.yml"
   - "modules/studio/frontend/src/App.vue"
   - "modules/studio/frontend/src/api/client.ts"
   - "Makefile"
   - "docker/docker-compose-infra.yml"
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 
 # The embabel-smith studio's durable storage
@@ -45,10 +57,38 @@ Spring-managed bean, so a rebind never orphans live beans.
 `EmbabelSmithStudioApplication` excludes the datasource and Spring-Data-JPA auto-configurations, so no
 `DataSource` / `EntityManagerFactory` / repository bean is ever created by Spring. Startup
 resolution, in order: the persisted settings document → the `embabel-smith.studio.storage.url` property (the
-test profile / env) → **unbound**. A configured-but-unreachable database at startup leaves the
-context unbound (a warning) rather than failing the boot. When unbound, listing operations return
+test profile / env) → **unbound**. A configured-but-unreachable database at startup no longer leaves the
+context unbound — it binds the **H2 fallback** below. The context stays unbound only when nothing is
+configured, or when even the fallback file cannot be bound. When unbound, listing operations return
 empty and mutations/loads report a clear **"storage not configured"** error
 (`StorageNotConfiguredException`).
+
+## The H2 fallback and the migration out
+
+The fallback trigger is **startup only** — there is no mid-run failover. When the configured endpoint
+is unreachable at startup, `StorageContext.startup()` binds a **file-backed H2** at
+`jdbc:h2:<storage-dir>/fallback` (user `sa`, empty password) — the file lives beside the settings
+document and outlives the process, so data written while the endpoint is down is still there to
+migrate after a restart. The context tracks a `StorageMode` — `unbound`, `external` or
+`fallback-h2` (`storage/StorageMode.java`) — plus the startup failure's message, and
+`GET /api/storage-status` reports mode, bound endpoint and reason
+(`settings/StorageStatusResponse.java`). The shell carries a warning strip (`.dbwarn`,
+`App.vue:103`) between the header and the stage while the fallback answers, naming the failure and
+offering to open Settings ([[studio-workspace-shell]]), and the splash's database line names the
+fallback — "H2 fallback — configured database unreachable" — instead of claiming "connected".
+
+`POST /api/storage-migrate` (`settings/StorageSettingsController.java:63`) copies the data out: it
+stages a binding of the target, runs `storage/StorageMigration.copy` through it, and only then
+rebinds and **persists the target as the configured endpoint**. A target that cannot be reached or
+filled keeps the previous binding and mode. The copy covers all five tables and serves both
+hand-overs — the H2-fallback hand-over and an external-to-external copy: the natural-key tables
+(`packs`, `pack_files`, `agents_packs`) merge as stored, a row the target already holds at the same
+key being replaced, while the identity-keyed tables (`discovery_history`, `traces`) are copied as
+fresh rows so the target's own sequences stay authoritative. The source keeps its own copy — an H2
+target is a snapshot, even a backup — and the old fallback file stays on disk unless deleted. The
+Settings panel's Storage group shows a **Migrate data** subsection while any database is bound
+(`App.vue:231`). The module's `h2` dependency moved from test to runtime scope for this
+(`modules/studio/pom.xml`).
 
 ## The hot-swappable binding
 
@@ -70,12 +110,13 @@ rebind.
 would map to Postgres' non-portable `oid` large-object type): `packs` (**`(name, version)` primary
 key**, so every version of a pack is its own row; denormalized goal/steps/saved_at, content = the
 `AgentSpec` as JSON; a bare name read back means that pack's highest version, compared in Java rather
-than in a query — see [[embabel-smith-studio]] and `docs/reference/spec-sources.md`), `discovery_history`,
-`traces` (the scalar fields of a run trace; per-step records as a JSON array in `steps_json`), and
-`pack_files` (**`(pack name, path within the pack)` primary key**, `LONGVARCHAR` content): the text files
-a pack carries in its `skills/` folders, captured at import through `store/PackSkillFiles` so the
-SKILL box can edit them and the simulate dry-run can restore them under a rewritten copy
-([[studio-process-workspace]]).
+than in a query — see [[embabel-smith-studio]] and `docs/reference/spec-sources.md`), `agents_packs`
+(one row per saved agents-pack — `name`, `version`, denormalized `agent_count` and `saved_at`, the
+pack as JSON), `discovery_history`, `traces` (the scalar fields of a run trace; per-step records as a
+JSON array in `steps_json`), and `pack_files` (**`(pack name, path within the pack)` primary key**,
+`LONGVARCHAR` content): the text files a pack carries in its `skills/` folders, captured at import
+through `store/PackSkillFiles` so the SKILL box can edit them and the simulate dry-run can restore
+them under a rewritten copy ([[studio-process-workspace]]).
 
 `hbm2ddl.auto=update` adds tables and columns but never re-keys a primary key, so a studio deployed
 before the composite key would come up with a name-keyed table under an entity expecting two key
@@ -86,31 +127,37 @@ the key. Rows are never dropped.
 
 ## The Settings panel and storage settings
 
-The routed Storage pane (`/storage`) is gone; its database-config role lives in the shell's fourth
-rail panel, **Settings** (`App.vue:315`), grouped Model layer / Storage / Price per step
-(`App.vue:168-247`). `GET /api/storage-settings` returns the persisted document (or the defaults);
-`PUT` accepts the panel's flat form (endpoint/user/password + trace backend), **validates the
-connection, rebinds live on success, and persists the settings** — on an unreachable endpoint it
-returns the failure and the previous working binding stays in effect. The Storage group pre-fills
-from the stored settings through `loadStorage`/`saveStorage` against `/api/storage-settings`
-(`App.vue:465-510`; `api/client.ts:252-256`) and shows the connection-failure message in place. The
-settings live as a local JSON document at `~/.embabel-smith/studio/storage.json` (mode 0600) — they
-cannot live in the database they configure.
+The routed Storage pane (`/storage`) is gone; its database-config role lives in the shell's
+**Settings** rail panel (`App.vue`), grouped Model layer / Storage / Price per step.
+`GET /api/storage-settings` returns the persisted document (or the defaults); `PUT` accepts the
+panel's flat form (endpoint/user/password + trace backend), **validates the connection, rebinds live
+on success, and persists the settings** — on an unreachable endpoint it returns the failure and the
+previous working binding stays in effect. The Storage group pre-fills from the stored settings
+through `loadStorage`/`saveStorage` against `/api/storage-settings` (`App.vue`;
+`api/client.ts`'s `getStorageSettings`/`saveStorageSettings`) and shows the connection-failure
+message in place; `GET /api/storage-status` and `POST /api/storage-migrate` (above) live in the same
+controller. The settings live as a local JSON document at `~/.embabel-smith/studio/storage.json`
+(mode 0600) — they cannot live in the database they configure.
 
 ## The pack store API
 
-The durable-pack surface is **eleven routes over three controllers**, and all of them go through
-`ProcessStore`. `store/StoreController.java` holds eight:
+The durable-pack surface is **thirteen routes over three controllers**, and all of them go through
+`ProcessStore`. `store/StoreController.java` holds nine:
 
 - `POST /api/store/packs` — save an assembled pack; `GET /api/store/packs` — list what is stored
   (name + goal + step summary); `GET /api/store/packs/{name}` — load one back as JSON.
+- `GET /api/store/specs` — the store's **one listing of both kinds side by side**: every saved agent
+  spec and agents-pack, each entry carrying the goal name, step count, agent count and skill count
+  derived from the stored content (`store/StoredSpecInfo.java`; `ProcessStore.listSpecs` reads the
+  highest version per name and skips a row whose content no longer parses). The welcome dialog and
+  the header's open menu read that one list ([[embabel-smith-studio-web]]).
 - `GET /api/store/packs/{name}/download` — materialize the stored pack with the shared
   `AgentSpecWriter` and return it as a **zip**.
 - `POST /api/store/packs/import` (body: a filesystem path) — read a valid agent-spec directory into
   the database.
 - `GET /api/store/packs/{name}/skill-files` and `PUT /api/store/packs/{name}/skill-files` — read and
   save one of the pack's stored `skills/` text files; the PUT refuses any path that is not relative
-  under `skills/` (`:227`).
+  under `skills/` (`:237`).
 - `GET /api/store/discoveries` — the discovery history.
 
 The upload route, `POST /api/store/packs/upload`, is in its own controller,
@@ -121,18 +168,21 @@ than `MAX_FILES = 400` (`:41`), and a request the container refuses to parse —
 limit, or more parts than the connector accepts — never reaches the method: Spring 7 resolves the
 multipart body before handler mapping, so the rejection surfaces as Spring's own `413` and the
 controller's `@ExceptionHandler(MultipartException.class)` (`:107`) never sees a parsing failure. The
-client side is `api/client.ts:242` (`uploadPackFiles`), and the form it posts comes from
+client side is `api/client.ts`'s `uploadPackFiles` (`:256`), and the form it posts comes from
 `workspace/upload.ts:23` (`buildUploadForm`). Both **import** routes also capture the pack's `skills/`
-text files with `store/PackSkillFiles.capture` as they store them (`StoreController.java:162`,
+text files with `store/PackSkillFiles.capture` as they store them (`StoreController.java:205`,
 `PackUploadController.java:255`), best-effort: a capture failure is logged, never fails the import.
 
 Nothing reaches the upload route from a pick in the browser until the user confirms: the toolbar's
 folder pick opens an import preview first, and only its Import button posts the parts
 ([[studio-workspace-shell]]).
 
-The two agents-pack routes — `GET /api/store/agents-packs` and `GET /api/store/agents-packs/{name}` —
-are in `store/AgentsPackController.java`: the listing answers name, agent count and saved time, and the
-load answers the pack with the same validation warnings a single pack carries.
+The three agents-pack routes — `GET /api/store/agents-packs`, `GET /api/store/agents-packs/{name}`
+and `POST /api/store/agents-packs` — are in `store/AgentsPackController.java`: the listing answers
+name, agent count and saved time, the load answers the pack with the same validation warnings a
+single pack carries, and the POST saves an edited pack back **at the version its manifest declares**
+— editing and re-saving a loaded pack updates that version's row rather than adding one — gated by
+the same `PackValidation` (an invalid pack is refused).
 
 Validation runs at the store's doors, through `store/PackValidation.java`, which maps the spec-format
 module's own validators — `AgentSpecValidator` over a single spec, `AgentsPackValidator` plus each
@@ -144,7 +194,7 @@ shell turns the list into a notification when the pack opens ([[studio-workspace
 refuses:** both import routes run the same validation before storing and refuse a pack that does not
 validate clean — the path route returns the findings as its error, the upload route fails that entry
 without aborting the folder — so an invalid pack never becomes a stored row. **Save keeps the narrower
-rule:** `StoreController.java:87` refuses only an unreachable goal output via
+rule:** `StoreController.java:97` refuses only an unreachable goal output via
 `FlowValidator.goalOutputIssue`, the rule the Compose canvas enforces while you draw
 ([[studio-compose-editor]]).
 
@@ -170,8 +220,8 @@ record shape changing.
 `postgres:16` with a named volume (`studio-pgdata`) and fixed dev credentials —
 `embabel_smith`/`embabel_smith`, database `embabel_smith`, host port **5433** → container 5432, with
 a `pg_isready` healthcheck. It is the endpoint the Settings panel's Storage group shows as its
-placeholder (`App.vue:182`; 5433 so it coexists with a Postgres already on the conventional 5432),
-and the compose file's header comment states the same three names as its `environment:` block.
+placeholder (5433 so it coexists with a Postgres already on the conventional 5432), and the compose
+file's header comment states the same three names as its `environment:` block.
 
 A gitignored `application-local.yaml` at `modules/studio/src/main/resources/` supplies the
 dev settings: it sets `embabel-smith.studio.storage.url` to that endpoint and turns on
@@ -213,7 +263,9 @@ precedence than any classpath config file) — immune to the jar shadowing.
 
 **Tests:** `StorageContextTest` (bind → write → rebind; the new binding serves, the old database is
 untouched, the old pool is closed; unbound reports "storage not configured"; an unreachable endpoint
-keeps the previous binding), `PacksKeyMigrationTest` (H2: a name-keyed table is rebuilt on `(name,
+keeps the previous binding on a rebind, and binds the file-backed H2 fallback at startup),
+`StorageSettingsControllerTest` (the storage-status and migrate routes),
+`PacksKeyMigrationTest` (H2: a name-keyed table is rebuilt on `(name,
 version)` with its rows kept, an already-migrated table is left alone, and the re-key still works when
 the store keeps identifiers lower-cased), `ProcessStoreTest` (save/list/load/discovery against a bound
 H2), the `TraceControllerTest` (per-spec window over the store), and the endpoint-gated
@@ -222,4 +274,6 @@ The re-key has a live counterpart, `PacksKeyMigrationPostgresIT`, because the st
 spelling only Postgres decides are the DDL ones: it is `@Tag("live")` **and** gated on
 `EMBABEL_SMITH_POSTGRES_URL`, and refuses any database whose name does not read as scratch
 (`verify|test|scratch|tmp`) — a migration test that seeds by dropping a table must not be able to aim
-at real data.
+at real data. The fallback banner and the migrate form are pinned by the shell's
+`shell.boot.splash.test.ts` and `shell.storage.settings.component.test.ts`
+([[studio-workspace-shell]]).

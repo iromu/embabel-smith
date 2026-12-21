@@ -1,0 +1,84 @@
+// The self-improvement loop for docs/architecture/self-improvement-loop.md — detect, refine,
+// gate, publish, with the gate order and the studio-side scheduling and approval controls.
+// Render: dot -Tsvg -o improvement-loop.svg improvement-loop.dot
+// title: The self-improvement loop
+// desc: Runtime traces feed a window reader and detector; the refiner rewrites only the implicated step prompts; the gate chain runs cheap deterministic checks before model calls — structural validation, security scan, re-evaluation, then a strict baseline comparison; candidates hold for approval by default; publication reuses the builder's publishers under commit-never-push and moves the lifecycle state.
+digraph improvement_loop {
+	graph [
+		rankdir=LR,
+		bgcolor="transparent",
+		fontname="Helvetica,Arial,sans-serif",
+		fontsize=13, fontcolor="#2c3138",
+		nodesep=0.35, ranksep=0.50, pad="0.35,0.30",
+		labelloc="t",
+		label="The self-improvement loop — detect, refine, gate, publish"
+	];
+	node [shape=box, style="rounded,filled", fontname="Helvetica,Arial,sans-serif",
+		fontsize=10, margin="0.22,0.10", color="#8a8f98", fillcolor="#f4f5f7", fontcolor="#2c3138"];
+	edge [fontname="Helvetica,Arial,sans-serif", fontsize=9, color="#9aa0a8",
+		fontcolor="#565d66", arrowsize=0.75];
+
+	traces [label="runtime trace records\nruns.jsonl — or the studio's\nJpaTraceStore",
+		fillcolor="#fdf7e6", color="#bfa66a"];
+
+	subgraph cluster_engine {
+		label="engine — builder-common, builder/improve\nplain objects with injected collaborators — no Spring, no web layer";
+		style="rounded"; color="#d8c9a4";
+		fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#7a6432";
+
+		window [label="TraceWindowReader\nrolling window per spec —\ndefault 200, corrupt lines skipped"];
+		detect [label="Detector\nfailed traces that are not tier blocks |\npass-rate below the recorded baseline |\ncontent-hash drift",
+			fillcolor="#f8f0de", color="#c2a15e"];
+		refine [label="Refiner\nrewrites only the implicated\nstep prompts — never the whole pack",
+			fillcolor="#f8f0de", color="#c2a15e"];
+
+		subgraph cluster_gates {
+			label="GateChain — cheap deterministic checks\nbefore model calls"; style="rounded"; color="#d0b0ac";
+			fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#8a4a44";
+			g1 [label="1 structural validation", fillcolor="#faeae8", color="#bf5b54"];
+			g2 [label="2 static security scan", fillcolor="#faeae8", color="#bf5b54"];
+			g3 [label="3 re-evaluation\n(costs model calls)", fillcolor="#faeae8", color="#bf5b54"];
+			g4 [label="4 baseline comparison\nstrict > — equal is not progress", fillcolor="#faeae8", color="#bf5b54"];
+			g1 -> g2 -> g3 -> g4;
+		}
+
+		publish [label="Publisher\nreuses the builder's publishers",
+			fillcolor="#f8f0de", color="#c2a15e"];
+
+		window -> detect -> refine -> g1;
+	}
+
+	subgraph cluster_studio {
+		label="studio wiring — studio/loop"; style="rounded"; color="#c4b4d6";
+		fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#5c4a7a";
+		sched [label="LoopScheduler\n@Scheduled, default 60 s — off by default,\nstarted and stopped from the UI",
+			fillcolor="#f0e9f6", color="#9c85bb"];
+		approval [label="ApprovalQueue\ncandidates hold for approval by default —\napprove / reject / auto-publish",
+			fillcolor="#f0e9f6", color="#9c85bb"];
+		marks [label="watermark advances over the window;\nInFlightSet — one active improvement per spec",
+			style="rounded,filled,dashed", fillcolor="#ffffff", color="#c9ced6", fontcolor="#565d66"];
+	}
+
+	src [label="spec source\nfile:/git:", fillcolor="#fdf7e6", color="#bfa66a"];
+
+	traces -> window;
+	g4 -> approval;
+	approval -> publish;
+	publish -> src;
+
+	sched -> detect [style="dotted", label="triggers an iteration —\non demand: runOnce()", constraint=false];
+	marks -> detect [style="dotted", constraint=false];
+
+	life [label="publication moves the lifecycle state\nincubating -> active -> degraded -> retired",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#c9ced6", fontcolor="#565d66"];
+	publish -> life [style="dashed", constraint=false];
+	refuse [label="commit, never push — and a git: improve source\nwith pushing off is refused (PUSH_DISABLED);\nfolder: sources are unaffected",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#c9ced6", fontcolor="#565d66"];
+	publish -> refuse [style="dashed", constraint=false];
+	keep [label="a successful publish also records the candidate\nin the studio store — one patch version above\nthe pack it improved",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#c9ced6", fontcolor="#565d66"];
+	publish -> keep [style="dashed", constraint=false];
+	reject [label="a rejected candidate\nis never published",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#bf5b54", fontcolor="#a04c46"];
+	approval -> reject [style="dashed", color="#bf5b54", fontcolor="#a04c46", constraint=false];
+}

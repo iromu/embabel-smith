@@ -20,8 +20,8 @@ source_paths:
   - "modules/builder/builder-common/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
   - "docs/concepts/skill-scripts.md"
   - "docs/architecture/builder.md"
-  - "docs/guides/rerun-a-poc.md"
-updated_at: "2026-12-17"
+  - "docs/architecture/modules.md"
+updated_at: "2026-12-21"
 ---
 
 # Blueprint → Agent Skills (POC 25)
@@ -57,9 +57,10 @@ Per blueprint, every model-backed step is labelled with the prompt file it uses 
 
 Output: `results/<blueprint>/<skill>/SKILL.md` + `evals.json`, and `results/comparison.md`. Offline it is
 `mvn -Ppoc -pl poc/poc-25-skill-generation test`; the endpoint-gated arm runs the module directly. The
-`-Ppoc` switch and the general command form belong to
-[`docs/guides/rerun-a-poc.md`](../../docs/guides/rerun-a-poc.md), which names the POCs it lists rather than
-every module; the per-POC write-up is `docs/research/04-poc-run-results.md` §8. All runs
+`-Ppoc` switch is required because the POC reactor sits behind that profile
+(`docs/architecture/modules.md` records the mechanics); the general run book was deleted at HEAD, so
+the per-POC run commands are orphaned rather than re-homed — the module's own `README.md` is the
+surviving guide — and the per-POC write-up is `docs/research/04-poc-run-results.md` §8. All runs
 use `Qwen-instruct` at the same temperature, so the delta is the skill's presence, not the model.
 
 ## What it measured

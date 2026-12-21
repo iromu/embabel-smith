@@ -21,6 +21,8 @@ source_paths:
   - "modules/runtime/runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/A2aAgentCardIT.java"
   - "modules/runtime/runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/A2aSurfaceDisabledByDefaultIT.java"
   - "modules/runtime/runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/AgentCardPageControllerTest.java"
+  - "modules/runtime/runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/PlatformEndpointsGateIT.java"
+  - "modules/runtime/runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/EmbabelSmithA2aLiveIT.java"
   - "modules/runtime/runtime-a2a/src/test/resources/application-local.yaml"
   - "modules/runtime/runtime-a2a/pom.xml"
   - "modules/studio/pom.xml"
@@ -28,13 +30,16 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/EmbabelSmithProperties.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleBlockedException.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ServedRunConfiguration.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/web/PlatformEndpointsAutoConfiguration.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/web/PlatformEndpointsGate.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/web/PlatformEndpointsProperties.java"
   - "modules/admin/admin-client/src/main/java/org/iromu/embabel/smith/admin/client/AdminClientAutoConfiguration.java"
   - "docker/docker-compose.yml"
   - "docs/architecture/runtime.md"
   - "docs/evidence/backlog.md"
   - "docs/evidence/blockers.md"
   - "Makefile"
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 
 # The A2A endpoint (`make run-a2a`)
@@ -65,6 +70,11 @@ path the library registers nothing on — from the Jinjava template
 `src/main/resources/a2a/agent-card.jinja`: the controller hands the card's fields to the template
 and writes no HTML itself, every interpolation escapes, and a readable source exporting no goals
 reads "No skills" (`AgentCardPageControllerTest` pins the page, the escaping and the empty state).
+The page follows the system theme through CSS `light-dark()` colours, with a toggle that persists a
+light or dark override in `localStorage` under `smith-a2a-theme` — a pre-paint script applies the
+saved choice before the first render, and the dark ramp is the studio's deep-space palette kept in
+step by hand; the controller is unchanged, the whole theme rides the template (85aa6df1; the test now
+pins `data-theme` and `theme-toggle` in the page).
 The protocol surface is
 `GET /a2a/.well-known/agent.json` (the agent card) plus `POST /a2a` (JSON-RPC), over **A2A protocol
 0.3** — the card's own `protocolVersion` is `0.3.0`, which is what `embabel-agent-starter-a2a` 1.5.5
@@ -118,7 +128,17 @@ and the CI native check have something to probe. The one controller `src/main` w
 those paths, so the only thing between this module and a 404 on every one of them is a dependency
 line — invisible to a compile, and visible only as a request failing. `a2a/PlatformEndpointsIT` guards it: the introspection
 paths by their answers, the process-status/kill/SSE trio by the registered handler mappings, because a
-404 from `/api/v1/process/x` carries the same body an unmapped path does. The `POST /a2a` and the card
+404 from `/api/v1/process/x` carries the same body an unmapped path does.
+
+The paths now carry switches the library gives none of them: the runtime's `web/` gate
+(`embabel-smith.platform-endpoints`) is **open by default**, but `enabled=false` refuses every path
+the webmvc starter serves, `platform-info.<id>` refuses one introspection path at a time, a stated
+path outranks the family default, and a refused path answers the server's own 404 with the mappings
+still registered — the switch decides what a request meets rather than what the boot registers
+(9cf03332). `PlatformEndpointsGateIT` pins it over HTTP on a served boot: with the whole starter
+switched off every introspection path 404s while the module's own root page keeps answering.
+
+The `POST /a2a` and the card
 are this module's own; the rest of the servlet host's surface is inherited. A dependency on the runtime
 hands no part of the table to a dependent: the runtime declares no web starter, and the studio — which
 depends on the runtime — serves none of these paths.
@@ -177,6 +197,11 @@ nothing, not a failure.
 module reads it — so a goal exported only by a retired pack stays on the card, and `message/send` for
 it returns a `FAILED` task reading `Run blocked by lifecycle state` ([[spec-lifecycle]]). The card can
 advertise a goal the endpoint refuses.
+
+The live IT now proves the card against the surface it describes: `EmbabelSmithA2aLiveIT` asserts the
+card's capability claims (streaming on; push notifications and state-transition history off) and that
+the advertised skills are exactly the source's exported goals, then runs the second advertised goal
+end to end and reads its task back `completed` with the artifact (0f89ceeb).
 
 ## Two traps
 

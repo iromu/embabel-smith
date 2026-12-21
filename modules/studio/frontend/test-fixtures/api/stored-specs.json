@@ -1,0 +1,20 @@
+[
+  {
+    "name": "coding",
+    "kind": "spec",
+    "goal": "change",
+    "steps": 3,
+    "agents": 1,
+    "skills": 2,
+    "savedAt": "2026-12-03T18:04:12Z"
+  },
+  {
+    "name": "loan-intake",
+    "kind": "agents-pack",
+    "goal": "decision",
+    "steps": 5,
+    "agents": 3,
+    "skills": 1,
+    "savedAt": "2026-12-04T09:17:04Z"
+  }
+]

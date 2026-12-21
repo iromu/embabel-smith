@@ -79,6 +79,15 @@ class ProcessStoreTest {
 		return new AgentSpec(new AgentSpecManifest(name, version), goalSpec, List.of(step), List.of(type));
 	}
 
+	private AgentSpec packWithPlanner(String name, String goal, String planner) {
+		ActionStepSpec step = ActionStepSpec.action(name + "_step", "a step", List.of("UserInput"), name + "_Out",
+				"Produce {{userInput}} into the result.");
+		GoalStepSpec goalSpec = GoalStepSpec.exportedGoal(goal, "the goal", name + "_Out");
+		DynamicTypeDef type = new DynamicTypeDef(name + "_Out", "an output", null, null, null);
+		return new AgentSpec(new AgentSpecManifest(name, "1.0.0", planner, null, null), goalSpec, List.of(step),
+				List.of(type));
+	}
+
 	@Test
 	void saveListLoadRoundTripsAPack() {
 		ProcessStore store = boundStore();
@@ -97,6 +106,15 @@ class ProcessStoreTest {
 		assertThat(loaded.goal().outputTypeName()).isEqualTo("alpha_Out");
 		assertThat(loaded.steps()).hasSize(1);
 		assertThat(loaded.step("alpha_step").prompt()).isEqualTo(original.step("alpha_step").prompt());
+	}
+
+	@Test
+	void aDeclaredPlannerSurvivesTheSaveLoadRoundTrip() {
+		ProcessStore store = boundStore();
+		store.savePack(packWithPlanner("alpha", "alpha_goal", "GOAP"));
+
+		AgentSpec loaded = store.loadPack("alpha");
+		assertThat(loaded.manifest().defaultPlanner()).isEqualTo("GOAP");
 	}
 
 	@Test
@@ -193,6 +211,7 @@ class ProcessStoreTest {
 		ProcessStore store = boundStore();
 		assertThat(store.listPacks()).isEmpty();
 		assertThat(store.listAgentsPacks()).isEmpty();
+		assertThat(store.listSpecs()).isEmpty();
 		assertThat(store.discoveries()).isEmpty();
 	}
 
@@ -222,6 +241,18 @@ class ProcessStoreTest {
 	}
 
 	@Test
+	void aMemberAgentsDeclaredPlannerSurvivesTheRoundTrip() {
+		ProcessStore store = boundStore();
+		store.saveAgentsPack(agentsPack("loan-intake", "1.0.0", packWithPlanner("alpha", "alpha_goal", "UTILITY"),
+				pack("beta", "beta_goal")));
+
+		AgentsPack loaded = store.loadAgentsPack("loan-intake");
+		assertThat(loaded.agents().get(0).manifest().defaultPlanner()).isEqualTo("UTILITY");
+		// The member that declared no planner stays without one.
+		assertThat(loaded.agents().get(1).manifest().defaultPlanner()).isNull();
+	}
+
+	@Test
 	void listAgentsPacksReportsTheAgentCount() {
 		ProcessStore store = boundStore();
 		store
@@ -232,6 +263,57 @@ class ProcessStoreTest {
 		assertThat(records.get(0).name()).isEqualTo("loan-intake");
 		assertThat(records.get(0).agentCount()).isEqualTo(2);
 		assertThat(records.get(0).savedAt()).isNotBlank();
+	}
+
+	@Test
+	void listSpecsShowsBothKindsWithGoalStepsAgentsAndSkills() {
+		ProcessStore store = boundStore();
+		store.savePack(packWithSkills("alpha", "alpha_goal", "repo-map"));
+		store
+			.saveAgentsPack(agentsPack("loan-intake", "1.0.0", pack("beta", "beta_goal"), pack("gamma", "gamma_goal")));
+
+		List<StoredSpecInfo> specs = store.listSpecs();
+		assertThat(specs).extracting(StoredSpecInfo::name).containsExactlyInAnyOrder("alpha", "loan-intake");
+
+		StoredSpecInfo alpha = specNamed(specs, "alpha");
+		assertThat(alpha.kind()).isEqualTo("spec");
+		assertThat(alpha.goal()).isEqualTo("alpha_goal");
+		assertThat(alpha.steps()).isEqualTo(1);
+		assertThat(alpha.agents()).isEqualTo(1);
+		assertThat(alpha.skills()).isEqualTo(1);
+
+		StoredSpecInfo intake = specNamed(specs, "loan-intake");
+		assertThat(intake.kind()).isEqualTo("agents-pack");
+		assertThat(intake.agents()).isEqualTo(2);
+		assertThat(intake.steps()).isEqualTo(2);
+		// An agents-pack aims where its last agent aims.
+		assertThat(intake.goal()).isEqualTo("gamma_goal");
+		assertThat(intake.skills()).isZero();
+	}
+
+	@Test
+	void listSpecsCountsEachSkillOnce() {
+		ProcessStore store = boundStore();
+		store.savePack(packWithSkills("alpha", "alpha_goal", "repo-map", "repo-map", "patch-notes"));
+
+		assertThat(specNamed(store.listSpecs(), "alpha").skills()).isEqualTo(2);
+	}
+
+	/** An agent spec whose steps reference the given skills, one step per skill name. */
+	private AgentSpec packWithSkills(String name, String goal, String... skills) {
+		List<ActionStepSpec> steps = new ArrayList<>();
+		for (String skill : skills) {
+			steps.add(new ActionStepSpec(ActionStepSpec.STEP_TYPE, name + "_step_" + skill, "a step",
+					List.of("UserInput"), name + "_Out", "Produce {{userInput}}.", null, null, null, null, null, null,
+					null, List.of(skill)));
+		}
+		GoalStepSpec goalSpec = GoalStepSpec.exportedGoal(goal, "the goal", name + "_Out");
+		DynamicTypeDef type = new DynamicTypeDef(name + "_Out", "an output", null, null, null);
+		return new AgentSpec(new AgentSpecManifest(name, "1.0.0"), goalSpec, steps, List.of(type));
+	}
+
+	private static StoredSpecInfo specNamed(List<StoredSpecInfo> specs, String name) {
+		return specs.stream().filter((s) -> s.name().equals(name)).findFirst().orElseThrow();
 	}
 
 	@Test

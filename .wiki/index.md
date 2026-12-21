@@ -3,8 +3,8 @@ title: "Embabel Smith Wiki"
 type: "index"
 status: "active"
 language: "default"
-last_commit: "3a2957f165369d088eed115ee16b9f0570ce3ad0"
-updated_at: "2026-12-18"
+last_commit: "ae4701575683e8984be65d7af3b00b0cf47b23ac"
+updated_at: "2026-12-21"
 ---
 # Embabel Smith
 
@@ -144,7 +144,9 @@ Three entry points matter:
   persistence is plain files on disk (the runtime assembles a temp directory per run and leaves the
   source pack untouched). The **studio** optionally adds a **Postgres** database for saved packs,
   the discovery history, and run traces — hot-swappable from the UI, and the app still boots with
-  none ([[embabel-smith-studio-storage]]). Its dev database is `docker/docker-compose-infra.yml` on port
+  none: when the configured endpoint is unreachable at startup it falls back to a file-backed H2,
+  warns until an external database is set up, and migrates the data out on demand
+  ([[embabel-smith-studio-storage]]). Its dev database is `docker/docker-compose-infra.yml` on port
   5433 ([[build-tooling]]).
 
 ## 6. What are the important moving parts?
@@ -196,14 +198,20 @@ Three entry points matter:
   module is gone; its classes moved into the runtime, and then into `runtime-a2a` when the runtime
   became the engine alone. The sibling surfaces ride the same engine: `runtime-a2ui` renders a
   pack's declared presentation — and its declared response as widgets — into a browser workbench
-  (replatformed onto Vite + Vue 3 + CopilotKit; [[a2ui-surface]]), `runtime-tui` renders the same
+  (Vite + Vue 3, riding the module's own A2A leg; [[a2ui-surface]]), `runtime-tui` renders the same
   declaration as a full-screen chat ([[tui-surface]]), `runtime-cli` is a Spring
-  Shell REPL ([[cli-surface]]), and `runtime-copilotkit` is a pom placeholder whose Node + Vue chat
-  mounts the a2ui agent's AG-UI endpoint ([[copilotkit-surface]]). The `admin/` family is the
-  operator's read-only fleet window: `admin-client` is an opt-in listing library the web-served
-  runtimes install, `admin-server` (:18091) registers, probes and follows them
+  Shell REPL ([[cli-surface]]), and `runtime-copilotkit` is the humans' surface: the Vue chat
+  served by the Java runtime that speaks the `/api/copilotkit` endpoint surface — and, where a pack
+  declares a presentation, the generated interface the run answers with — running the engine
+  in-process ([[copilotkit-surface]]). The `admin/` family is the
+  operator's read-only fleet window: `admin-client` is a listing library all five runtime surfaces
+  carry but only the a2a and a2ui launchers switch on, and `admin-server` (:18091) registers, probes and
+  follows them from a tabbed workspace of overview, agents, runs, fleet and metrics views
   ([[admin-surface]]). Shared configuration is one key set every surface reads —
-  `embabel-smith.{source,trust-tier,trace-dir,layout}` — the tier defaulting to `HIGH` everywhere.
+  `embabel-smith.{source,trust-tier,trace-dir,layout,skills-dir}` — the tier defaulting to `HIGH`
+  everywhere, and the skills folder (a path, a classpath location, a `file://` path, a git
+  repository, or a `skills-lock.json`) offered to every step of every agent
+  ([[embabel-smith-runtime]]).
   The skills family carries the two in-JVM script engines — `skill-scripts-js` (GraalJS) and its
   sibling `skill-scripts-py` (GraalPy, same SPI, refused in a native binary;
   [[skill-scripts-graalpy]]) — and
@@ -255,7 +263,7 @@ Three entry points matter:
 
 | Question | Start here |
 | --- | --- |
-| How do I actually do a thing (build a pack, run one, start the studio, run the loop, re-run a POC)? | `docs/guides/` — `quickstart`, `quickstart-studio`, `build-a-pack`, `run-a-pack`, `operate-the-studio`, `run-the-loop`, `build-and-run-containers`, `rerun-a-poc` |
+| How do I actually do a thing (build a pack, run one, start the studio)? | `docs/guides/` — `quickstart`, `quickstart-studio`, `build-a-pack`, `run-a-pack`, `operate-the-studio`, `build-and-run-containers` |
 | What did the POCs actually prove? | [[what-the-pocs-prove]] · `docs/research/04-poc-run-results.md` |
 | How is an agent spec laid out? | [[agent-spec-format]] · `docs/reference/spec-format.md` |
 | How does a pack declare the runtime wiring it runs over (tool groups, MCP servers)? | [[agent-spec-format]] · [[coding-tool-addon]] · `agent-specs/auto-ontology/tool-groups.yml` |
@@ -356,6 +364,9 @@ the rest was found clean, and a held checkpoint is why a full ingest is owed.
 
 | Date | Pass | Scope | `last_commit` |
 | --- | --- | --- | --- |
+| 2026-12-21 | Full | 26 files changed since `77818ac8` — the README wave (6 commits): nine module READMEs landed (the five family aggregators `builder/`, `runtime/`, `skills/`, `spec/`, `tools/`, the admin family's three pages, and `poc/poc-support`), `modules/README.md` grew the admin rows and named `admin/` in the aggregator list, the five architecture docs each gained a graphviz diagram under `docs/assets/diagrams/`, and `docs/architecture/admin.md` caught up with the tree — the steps endpoint, five surfaces carry the client, the no-trace-store bullet. Four pages corrected: [[architecture]] and [[product-phase]] gave up their "verbatim copies" claims for the README's repackaged account (the format sits under `smith.common` in the copies, `smith.specformat` in the product); [[architecture]]'s engine rides five served surfaces, not four; [[product-phase]]'s admin-client row moved four surfaces → five and gained the steps endpoint; [[admin-surface]]'s trace bullet took the doc's new framing and the three admin READMEs joined its sources. The per-file "verbatim extraction" claims (`PromptTemplates`, the seven builder jinja prompts) were diffed against the product copies and hold — byte-identical. All 954 `source_paths` resolve at HEAD; zero broken links | advanced to `ae470157` |
+| 2026-12-21 | Full | ~326 files changed since `3a2957f1` — the iteration-10 wave (68 commits): the admin server became a tabbed workspace (five views, the dashboard/metrics/demo packages, concurrent board pulls, the local-profile default); the runtime grew `embabel-smith.skills-dir` — five location forms, the `runtime-skills` container riding every step — plus the platform-endpoints gate and the reply-streaming package; every prompt in the repo moved from Java into jinja templates behind `PromptTemplates`; the studio gained the H2 fallback with on-demand migration, the Improve button, the planner choice with graph-to-pack sync, the one-list store and the empty boot canvas; the A2UI surface's A2A leg and the CopilotKit surface's single-process repatform verified current from the 2026-12-20 scoped pass; the two run guides retired and every citation re-pointed — the per-POC commands orphaned, stated plainly. Four parallel writers over disjoint page sets — 27 pages owned, 23 updated, 4 verified OK left untouched ([[two-candidate-build]], [[agent-spec-format]], [[a2ui-surface]], [[copilotkit-surface]]); the front door's guide list, storage fallback, admin-client count and skills key set corrected. Two trailing doc/javadoc commits (`4b4b0d8f`, `77818ac8`) verified against the corpus before the checkpoint moved. All 949 `source_paths` across 60 pages resolve at HEAD; zero broken links | advanced to `77818ac8` |
+| 2026-12-20 | Scoped | the generated-interfaces wave's wiki half, two pages: the A2UI rendering machinery moved `runtime-a2ui` → `runtime-common` (emitter, layout resolver, flow templates, built-in `chat` layout, twelve emitter goldens — package `org.iromu.embabel.smith.runtime.a2ui`), and `runtime-copilotkit` grew a second answer — a declaring pack's run rides an `ACTIVITY_SNAPSHOT` `a2ui-surface` activity the frontend draws through `@a2ui/web_core`'s v1.0 `MessageProcessor`, an undeclared one keeps the text triple; [[a2ui-surface]]'s four moved source paths re-pointed, [[copilotkit-surface]] gained the gate, renderer registration, `GET /api/layout`, draft-token snapshots and corrected test counts. Both gate directions verified against HEAD; `last_commit` held — 55 commits since the checkpoint, full ingest still owed | held |
 | 2026-12-18 | Full | ~170 files changed since `c5b6db80` — the iteration-9 wave (50 commits): a pack can declare its runtime wiring (`tool-groups.yml` + `mcp.json`, twelve new validation codes, both counted by the content hash, `auto-ontology` fully self-describing); the engine chooses the goal of a message that names none (Embabel's `Ranker`, the refusal kept without the bean, every host passes its ranker through); the admin wiring completed — all four surfaces carry `admin-client` though only the servlet hosts load it, the push carries `selfUrl` and a `name:port` default id, the server seeds a terminal run's steps from its trace, ITs contained by test shadows; the TUI's four screens retired into one chat view; the A2A root renders the agent card from a Jinjava template behind a default `local` profile; a2ui ships the introspection reach the observer pulls over; the copilotkit chat gained a goal selector; the studio boots splash → welcome into the shell, wears one design language end to end, and `/author` builds without publishing; `run-loop.sh` and the package-audit page removed, the `quickstart-studio` guide added. Four parallel writers over disjoint page sets — 37 pages owned, 30 updated, 7 verified OK — plus the front door's boot, admin-wiring, pack-wiring and goal-choice corrections; all 853 `source_paths` resolve at HEAD (10 are directory anchors), the broken-link hits are dated ingest-log history and one grep pattern inside a code span | advanced to `3a2957f1` |
 | 2026-12-17 | Full | ~378 files changed since `a9b74b06` — the iteration-8 wave landed as one squashed commit (`8b6b68d8`, merged as `c5b6db80`): the admin family (fleet observation, :18091), GraalPy as the second in-JVM script engine (POC 29), a pack's declared `a2ui.yml` response rendering as widgets from the terminal to the playground, the A2UI surface replatformed onto Vite + Vue 3 + CopilotKit with the AG-UI endpoint, config keys unified to `embabel-smith.{source,trust-tier,trace-dir,layout}` with the tier defaulting HIGH, the `file:`/`#ref` URI grammar, the studio's Settings rail replacing StoragePane plus the StartSplash boot screen and the docs-upload door, the three-image native matrix, 38 mutation survivors killed, and the Java 25 / Embabel 1.5.5 / GraalVM 25.6.5.1 toolchain. Three pages added ([[admin-surface]], [[skill-scripts-graalpy]], [[copilotkit-surface]]); the wave's own wiki half (18 pages of path remaps) was verified, and four parallel batches corrected the remaining 22 drifted pages, 3 verified OK. All 814 `source_paths` across 60 pages resolve. Note: wave-branch hashes cited in older prose (`812ab7d0`, `033472cb`, …) exist as objects but are not ancestors of HEAD — the landing squashed them; kept as history | advanced to `c5b6db80` |
 | 2026-12-12 | Full | ~1280 files changed since `04c5c2b4`: 132 added, 114 modified, 1 deleted, ~1040 renames across four waves — the studio feature packages + first ban enforcement (`5cbc2aa3`, `0bead5c4`), the family-prefix rename (`6871c402`, `f4c6630b`), the `embabel-smith-common` dissolution with POC isolation (`5fc79033`…`79383818`, `26462fcb`), and the spec/skills family extraction (`1617b4fc`, `1b45fdc2`). Three wiki sweeps had already landed inside those commits, so this pass verified rather than rewrote: all 731 `source_paths` across 57 pages resolve, the lint is clean (the broken-link hits are dated ingest-log history and two false positives), and the content spot-checks land on HEAD — four workflows, `docker/README.md:7`, 14 folders/15 packs, 28 POCs, the widened ban wording. `check-specs.sh`'s dead `-pl` path — which had broken [[upstream-example-corpus]]'s run commands — fixed in `4b031c07` | advanced to `4b031c07` |
@@ -391,7 +402,8 @@ the rest was found clean, and a held checkpoint is why a full ingest is owed.
 Owed after this pass: the GitHub Pages re-publish, which needs this branch on `main` — the deploy path
 itself works, since `docs/evidence/blockers.md` §1 now says the Pages environment rule that used to
 refuse it was a mis-set `source.branch`, corrected on 2026-11-26. Two smaller debts are open by choice. Several pages
-run well past the length guideline (`embabel-smith-runtime`, the two skill-script pages) and would split into
+run well past the length guideline (`embabel-smith-runtime` at ~430 lines, `admin-surface` at ~1240 body
+words after the tabbed-workspace rewrite, the two skill-script pages) and would split into
 pages of their own rather than stay long. And inside `poc/` there are 40 references to the
 retired `docs/NN-*.md` pages across 27 files — countable with `git grep -c "docs/[0-9][0-9]" -- poc/`
 — that the sweeps have deliberately left alone: the POCs are frozen evidence, so repainting them is a

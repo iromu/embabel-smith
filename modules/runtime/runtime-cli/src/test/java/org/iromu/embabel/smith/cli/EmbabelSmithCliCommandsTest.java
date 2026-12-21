@@ -119,11 +119,11 @@ class EmbabelSmithCliCommandsTest {
 			writePack(library.resolve("shell"), "shell-pack", "shellPackGoal", "shell");
 
 			var standard = new EmbabelSmithCliCommands(null,
-					new EmbabelSmithProperties(List.of(DEFAULT_SOURCE), "STANDARD", null, null));
+					new EmbabelSmithProperties(List.of(DEFAULT_SOURCE), "STANDARD", null, null, null));
 			assertThat(standard.goals("folder:" + library)).contains("plainPackGoal").doesNotContain("shellPackGoal");
 
 			var high = new EmbabelSmithCliCommands(null,
-					new EmbabelSmithProperties(List.of(DEFAULT_SOURCE), "HIGH", null, null));
+					new EmbabelSmithProperties(List.of(DEFAULT_SOURCE), "HIGH", null, null, null));
 			assertThat(high.goals("folder:" + library)).contains("shellPackGoal");
 		}
 
@@ -159,7 +159,7 @@ class EmbabelSmithCliCommandsTest {
 
 	private static EmbabelSmithCliCommands commandsOver(AgentSpecRunService runService) {
 		return new EmbabelSmithCliCommands(runService,
-				new EmbabelSmithProperties(List.of(DEFAULT_SOURCE), DEFAULT_TIER, null, null));
+				new EmbabelSmithProperties(List.of(DEFAULT_SOURCE), DEFAULT_TIER, null, null, null));
 	}
 
 	// Line-for-line so the blank line separating the ingest notes from the goal output

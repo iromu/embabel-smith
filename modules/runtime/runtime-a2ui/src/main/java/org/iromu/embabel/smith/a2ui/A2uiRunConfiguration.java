@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import com.embabel.agent.api.common.ranking.Ranker;
 import com.embabel.agent.core.AgentPlatform;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
+import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
 import org.iromu.embabel.smith.trace.TraceStore;
 
@@ -30,8 +31,8 @@ public class A2uiRunConfiguration {
 
 	@Bean
 	public AgentSpecRunService agentSpecRunService(AgentPlatform platform, TraceStore traceStore,
-			ObjectProvider<Ranker> rankers) {
-		return new AgentSpecRunService(platform, traceStore, rankers.getIfAvailable());
+			ObjectProvider<Ranker> rankers, EmbabelSmithProperties settings) {
+		return new AgentSpecRunService(platform, traceStore, rankers.getIfAvailable(), settings.skillsDirOr());
 	}
 
 }

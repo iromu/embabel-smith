@@ -23,7 +23,7 @@ class SecurityControllerTest {
 	void scansPackAndReturnsVerdict(@TempDir Path tmp) {
 		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("summarizer", "summarize"));
 		SecurityController controller = new SecurityController(
-				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null), ""));
+				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null, null), ""));
 		SecurityResponse response = controller.scan(new SecurityRequest("folder:" + tmp, "summarizer"));
 		assertThat(response.error()).isNull();
 		assertThat(response.scan().specName()).isEqualTo("summarizer");
@@ -34,7 +34,7 @@ class SecurityControllerTest {
 	@Test
 	void returnsErrorWhenNoSourceOrSpec() {
 		SecurityController controller = new SecurityController(
-				new SourceService(new EmbabelSmithProperties(null, null, null, null), ""));
+				new SourceService(new EmbabelSmithProperties(null, null, null, null, null), ""));
 		SecurityResponse response = controller.scan(new SecurityRequest("", ""));
 		assertThat(response.error()).contains("No source or spec");
 	}
@@ -42,7 +42,7 @@ class SecurityControllerTest {
 	@Test
 	void returnsErrorForUnknownSpec(@TempDir Path tmp) {
 		SecurityController controller = new SecurityController(
-				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null), ""));
+				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null, null), ""));
 		SecurityResponse response = controller.scan(new SecurityRequest("folder:" + tmp, "nope"));
 		assertThat(response.error()).contains("not found");
 	}

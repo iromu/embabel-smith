@@ -15,6 +15,7 @@ import java.util.function.Supplier;
 import org.iromu.embabel.smith.admin.client.AdminPushPayload;
 import org.iromu.embabel.smith.admin.client.RunEntry;
 import org.iromu.embabel.smith.admin.client.RunStatus;
+import org.iromu.embabel.smith.admin.server.discovery.RunDiscoveryService;
 import org.iromu.embabel.smith.admin.server.registry.RegistryService;
 import org.iromu.embabel.smith.admin.server.registry.RegistryStore;
 import org.iromu.embabel.smith.admin.server.testsupport.StubRuntimeServer;
@@ -39,7 +40,8 @@ class RunObservationServiceTest {
 	@BeforeEach
 	void setUp() {
 		registry = new RegistryService(new RegistryStore(dir));
-		observation = new RunObservationService(registry, RestClient.builder());
+		observation = new RunObservationService(registry, new RunDiscoveryService(RestClient.builder()),
+				RestClient.builder());
 	}
 
 	private static String event(String json) {
@@ -76,7 +78,30 @@ class RunObservationServiceTest {
 				assertThat(view.steps()).extracting(RunFlowView.StepView::name).containsExactly("s1", "s2", "s3");
 				assertThat(view.steps()).extracting(RunFlowView.StepView::state)
 					.containsExactly("completed", "completed", "pending");
+				assertThat(view.steps()).extracting(RunFlowView.StepView::startMillis)
+					.as("the timeline reads each step's start as an offset from the run's start")
+					.containsExactly(2000L, 4000L, null);
+				assertThat(view.steps()).extracting(RunFlowView.StepView::endMillis)
+					.containsExactly(3000L, 5000L, null);
 				assertThat(view.live()).isFalse();
+			}
+		}
+
+		@Test
+		void theFlowGaugeCountsTheEventsTheStreamCarried() throws IOException {
+			try (StubRuntimeServer runtime = new StubRuntimeServer()) {
+				runtime.serveSse("/events/process/run-2", List.of(event("""
+						{"type":"AgentProcessCreationEvent","processId":"run-2",
+						 "timestamp":"2026-12-14T00:00:00Z"}"""), event("""
+						{"type":"ActionExecutionStartEvent","timestamp":"2026-12-14T00:00:01Z",
+						 "action":{"name":"s1"}}""")));
+				registry.registerManual(runtime.baseUrl(), "rt-1");
+
+				RunFlowView view = await(() -> observation.observe("rt-1", "run-2"), (seen) -> !seen.steps().isEmpty());
+
+				assertThat(view.eventsLastMinute()).as("the gauge reads event arrivals, and the stream carried two")
+					.isGreaterThanOrEqualTo(1);
+				assertThat(view.lastEventAt()).isNotNull();
 			}
 		}
 
@@ -100,13 +125,29 @@ class RunObservationServiceTest {
 				assertThat(signal.tier()).isEqualTo("standard");
 			});
 			assertThat(view.live()).isFalse();
+			assertThat(view.eventsLastMinute()).as("a refusal seeded from the listing carries no stream arrivals")
+				.isZero();
+			assertThat(view.lastEventAt()).isNull();
+		}
+
+		@Test
+		void aRunningRunSeedsTheGoalTheListingCarries() {
+			registry.registerSelf(new AdminPushPayload("rt-6", null, List.of(new RunEntry("run-6", "briefDone",
+					RunStatus.RUNNING, Instant.parse("2026-12-14T00:00:00Z"), null))));
+
+			RunFlowView view = observation.observe("rt-6", "run-6");
+
+			assertThat(view.goal()).as("the runhead names the goal a running run carries").isEqualTo("briefDone");
+			assertThat(view.status()).isEqualTo("running");
+			assertThat(view.live()).isFalse();
 		}
 
 		@Test
 		void aSeededTerminalRunCarriesTheStepsItsTraceRecorded() throws IOException {
 			try (StubRuntimeServer runtime = new StubRuntimeServer()) {
 				runtime.serveJson("/api/admin/runs/run-5/steps",
-						"[{\"name\":\"s1\",\"status\":\"completed\"},{\"name\":\"s2\",\"status\":\"failed\"}]");
+						"[{\"name\":\"s1\",\"status\":\"completed\",\"durationMs\":1500},"
+								+ "{\"name\":\"s2\",\"status\":\"failed\",\"durationMs\":2500}]");
 				registry.registerSelf(new AdminPushPayload("rt-5", runtime.baseUrl(), List.of(new RunEntry("run-5",
 						"explainDone", RunStatus.FAILED, Instant.parse("2026-12-14T00:00:00Z"), null))));
 
@@ -117,6 +158,10 @@ class RunObservationServiceTest {
 				assertThat(view.completedSteps()).isEqualTo(1);
 				assertThat(view.steps()).extracting(RunFlowView.StepView::name).containsExactly("s1", "s2");
 				assertThat(view.steps()).extracting(RunFlowView.StepView::state).containsExactly("completed", "failed");
+				assertThat(view.steps()).extracting(RunFlowView.StepView::startMillis)
+					.as("the trace carries no start time, so the recorded durations stack into offsets")
+					.containsExactly(0L, 1500L);
+				assertThat(view.steps()).extracting(RunFlowView.StepView::endMillis).containsExactly(1500L, 4000L);
 			}
 		}
 
@@ -131,7 +176,8 @@ class RunObservationServiceTest {
 					RunStatus.RUNNING, Instant.parse("2026-12-14T00:00:00Z"), null))));
 
 			RunFlowView opening = observation.observe("rt-3", "run-7");
-			assertThat(opening.status()).isEqualTo("observing");
+			assertThat(opening.status()).isEqualTo("running");
+			assertThat(opening.goal()).isEqualTo("explainDone");
 
 			registry.registerSelf(new AdminPushPayload("rt-3", null, List.of(new RunEntry("run-7", "explainDone",
 					RunStatus.FAILED, Instant.parse("2026-12-14T00:00:00Z"), null))));

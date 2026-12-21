@@ -1,5 +1,5 @@
 // The writes pane beside the conversation: the selected surface's operations as the JSON the
-// surface received. Mounted standalone — the pane carries no CopilotKit dependency, it is
+// surface received. Mounted standalone — the pane carries no wire dependency, it is
 // props in and DOM out, plus the two buttons the shell listens to.
 import { afterEach, describe, expect, it } from 'vitest'
 import { createApp, h, nextTick } from 'vue'

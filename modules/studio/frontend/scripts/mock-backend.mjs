@@ -112,6 +112,7 @@ const ROUTES = {
   'GET /api/goals': ['goals.json'],
   'GET /api/skills': ['skills.json'],
   'GET /api/store/packs': ['stored-packs.json'],
+  'GET /api/store/specs': ['stored-specs.json'],
   'GET /api/storage-settings': ['storage-settings.json'],
   'POST /api/simulate': ['simulate-ok.json'],
   'POST /api/run': ['run-ok.json'],

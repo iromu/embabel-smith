@@ -6,6 +6,7 @@
 package org.iromu.embabel.smith.builder.core;
 
 import java.util.List;
+import java.util.Map;
 
 import com.embabel.agent.api.common.Ai;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -17,6 +18,9 @@ public class SingleShotAgentsPackGenerator implements AgentsPackGenerator {
 
 	/** Classpath location of the bundled multi-agent generation prompt. */
 	private static final String PROMPT_RESOURCE = "/prompts/process_to_flow_multi.jinja";
+
+	/** Classpath location of the user message carrying the process description. */
+	private static final String USER_PROMPT_RESOURCE = "/prompts/process_to_flow_multi_user.jinja";
 
 	private final SpecPromptCaller caller;
 
@@ -53,8 +57,7 @@ public class SingleShotAgentsPackGenerator implements AgentsPackGenerator {
 
 	@Override
 	public AgentsPackDraft generateAgentsPack(String description, String model) {
-		String user = "Below is a business-process description. Produce the multi-agent process JSON for "
-				+ "the core end-to-end process.\n\n" + PromptData.block("document", description);
+		String user = PromptTemplates.render(USER_PROMPT_RESOURCE, Map.of("document", description));
 		String raw = this.caller.call(this.template, user, model);
 		MultiPackResponse response = parse(raw);
 

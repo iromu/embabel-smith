@@ -85,7 +85,7 @@ class ServesNothingBeyondTheSurfaceIT {
 	private ApplicationContext context;
 
 	@Test
-	void theOnlyEndpointsOfItsOwnAreTheSurfaceTheAguiRouteAndTheAdminListing() {
+	void theOnlyEndpointsOfItsOwnAreTheChromeAndTheA2aLeg() {
 		RequestMappingHandlerMapping mappings = this.context.getBean(RequestMappingHandlerMapping.class);
 		List<HandlerMethod> ownHandlers = mappings.getHandlerMethods().values().stream().filter(handler -> {
 			String packageName = handler.getBeanType().getPackageName();
@@ -93,20 +93,28 @@ class ServesNothingBeyondTheSurfaceIT {
 					|| packageName.startsWith("org.iromu.embabel.smith.admin.client");
 		}).toList();
 
-		// The surface is the module's whole web footprint: it renders a run, turns a
-		// dispatched action into the next run, offers the goals a run would accept, names
-		// the layout the shell renders, and reports readiness without raising. The AG-UI
-		// route is the discovery handshake and the run stream the page's CopilotKit
-		// client speaks. The admin client the host enables adds its run listing — part of
-		// the served surface, not a leak past it. Any endpoint beyond these nine would
-		// show up here and fail the count.
+		// The module's own code registers the page's chrome — the layout document and the
+		// readiness probe — and nothing else. The admin client the host enables adds its
+		// run listing — part of the served surface, not a leak past it. Any endpoint
+		// beyond these four would show up here and fail the count.
 		List<String> ownEndpoints = ownHandlers.stream()
 			.map(handler -> handler.getBeanType().getSimpleName() + "#" + handler.getMethod().getName())
 			.toList();
 		assertThat(ownEndpoints).as("endpoints the module's own code registers")
-			.containsExactlyInAnyOrder("A2uiController#run", "A2uiController#action", "A2uiController#goals",
-					"A2uiController#status", "A2uiController#layout", "AguiController#info", "AguiController#agui",
-					"AdminRunsController#runs", "AdminRunsController#steps");
+			.containsExactlyInAnyOrder("A2uiController#layout", "A2uiController#status", "AdminRunsController#runs",
+					"AdminRunsController#steps");
+
+		// The A2A leg is registered alongside them — by the library's registrar, on
+		// behalf of the module's card handler: the JSON-RPC endpoint and the card's two
+		// discovery paths. The leg is part of the surface, not beyond it.
+		var patterns = mappings.getHandlerMethods()
+			.keySet()
+			.stream()
+			.flatMap(info -> info.getPatternValues().stream())
+			.map(pattern -> pattern.startsWith("/") ? pattern : "/" + pattern)
+			.toList();
+		assertThat(patterns).as("paths the boot serves")
+			.contains("/a2a", "/a2a/.well-known/agent.json", "/a2a/.well-known/agent-card.json");
 	}
 
 	@Test

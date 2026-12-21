@@ -77,6 +77,15 @@
           <span v-else-if="savedFlash" class="text-caption text-positive">{{ savedFlash }}</span>
           <q-space />
           <q-btn
+            label="Improve"
+            color="primary"
+            flat
+            icon="auto_awesome"
+            data-test="skill-file-improve"
+            :disable="!canImprove"
+            @click="improveOpen = true"
+          />
+          <q-btn
             label="Save"
             color="positive"
             data-test="skill-file-save"
@@ -88,16 +97,25 @@
       </q-card-section>
     </q-card>
   </q-dialog>
+
+  <ImproveDialog
+    v-model="improveOpen"
+    :kind="improveKind"
+    :original="draft"
+    :title="'Improve ' + (activePath !== null ? relativePath(activePath) : 'file')"
+    @accept="onImproveAccept"
+  />
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
 import { getSkillFiles, saveSkillFile } from '../api/client'
-import type { SkillFile } from '../api/types'
+import type { ImproveKind, SkillFile } from '../api/types'
 import CodeEditor from './CodeEditor.vue'
 import type { EditorLang } from './CodeEditor.vue'
 import EmptyState from './EmptyState.vue'
+import ImproveDialog from './ImproveDialog.vue'
 
 const props = defineProps<{
   modelValue: boolean
@@ -116,6 +134,7 @@ const saving = ref(false)
 const saveError = ref<string | null>(null)
 const savedFlash = ref('')
 const confirmDiscard = ref(false)
+const improveOpen = ref(false)
 
 /** SKILL.md leads the list; the rest follow in path order. */
 const sortedFiles = computed(() =>
@@ -132,6 +151,9 @@ const dirty = computed(() => activePath.value !== null && draft.value !== stored
 const lang = computed<EditorLang>(() => (activePath.value === null ? 'text' : langForPath(activePath.value)))
 // A pack with nothing captured is one centered message, not an empty list beside an empty editor.
 const showEmptyState = computed(() => !loading.value && !loadError.value && sortedFiles.value.length === 0)
+// JavaScript files are improved as scripts; markdown and plain text as skill documents.
+const improveKind = computed<ImproveKind>(() => (lang.value === 'javascript' ? 'script' : 'skill'))
+const canImprove = computed(() => activePath.value !== null && draft.value.trim() !== '')
 
 function baseName(path: string): string {
   const cut = path.lastIndexOf('/')
@@ -169,6 +191,12 @@ function select(f: SkillFile): void {
 
 function onEdit(value: string): void {
   draft.value = value
+  savedFlash.value = ''
+}
+
+// Accepting fills the draft in place; the author still saves the file themselves.
+function onImproveAccept(text: string): void {
+  draft.value = text
   savedFlash.value = ''
 }
 

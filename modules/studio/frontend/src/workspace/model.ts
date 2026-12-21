@@ -27,6 +27,8 @@ export interface Field {
   inline?: boolean
   /** The ghost shown in an empty box — the entry node's sample input, when the pack declares one. */
   placeholder?: string
+  /** An LLM may revise this field's text; the inspector offers an Improve button beside it. */
+  improvable?: boolean
 }
 
 export interface NodeData {
@@ -183,25 +185,12 @@ export function kindColor(value: unknown): string {
   return typeof value === 'string' && value in KIND_COLOR ? KIND_COLOR[value as Kind] : 'var(--p-ink-3)'
 }
 
-export const AGENTS = ['survey', 'change', 'verify']
-export const PLANNERS = ['GOAP', 'Utility', 'Hybrid', 'Supervisor']
 export const MODEL_ROLES = ['default-llm', 'fast-llm', 'reasoning-llm']
 export const TOOL_GROUPS = ['file', 'math', 'shell', 'web']
+/** The planners the platform's PlannerType enum accepts, in the order the backend validates them. */
+export const PLANNER_TYPES = ['GOAP', 'UTILITY', 'HYBRID', 'SUPERVISOR']
 export const TRUST_TIERS: Array<{ id: string; groups: string; note: string }> = [
   { id: 'guarded', groups: 'file', note: 'read-only resolution' },
   { id: 'standard', groups: 'file, math', note: 'what a plain boot resolves' },
   { id: 'open', groups: 'file, math, shell', note: 'lets a step run commands' },
 ]
-
-/** Skills the pack ships, with the scope each was declared in. */
-export const SKILLS: Record<string, { scope: string; desc: string; lines: number }> = {
-  'repo-map': { scope: 'pack', desc: 'Where things live in an unfamiliar working directory, and what to open first', lines: 42 },
-  'patch-notes': { scope: 'agent: change', desc: 'How to edit a located file without drifting past the request', lines: 28 },
-}
-
-export const TYPES: Record<string, { fields: string[]; producer: string; consumers: string[] }> = {
-  UserInput: { fields: ['content: String'], producer: 'the invocation', consumers: ['locate', 'patch', 'check'] },
-  RepoMap: { fields: ['paths: List<String>', 'notes: String'], producer: 'locate', consumers: ['patch'] },
-  ChangeSet: { fields: ['touched: List<String>', 'summary: String'], producer: 'patch', consumers: [] },
-  BuildReport: { fields: ['command: String', 'passed: Boolean', 'firstFailure: String'], producer: 'check', consumers: [] },
-}

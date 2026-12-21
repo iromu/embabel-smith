@@ -18,7 +18,7 @@ source_paths:
   - "modules/runtime/runtime-cli/pom.xml"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/EmbabelSmithProperties.java"
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 
 # The CLI surface
@@ -59,7 +59,9 @@ the one key set every surface reads instead of a copy under its own name — and
 overridden per invocation. The run
 itself goes through the same `AgentSpecRunService` the other surfaces drive — the shell adds no run
 path of its own, and `CliRunConfiguration` wires the service the way the A2UI surface wires its own,
-over the booted platform.
+over the booted platform, handing it the boot's skills folder (`embabel-smith.skills-dir`, default
+`classpath:skills`, `EMBABEL_SMITH_SKILLS_DIR`) so every run's steps are offered the runtime's
+skills (15c282a0).
 
 `goals --source …` lists the goal names a source exports that **this deployment would accept**,
 filtered by the same per-pack checks a run applies: the lifecycle exclusion `RuntimeCore.ingest` makes

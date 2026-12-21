@@ -28,8 +28,8 @@ class OfferingAgreementTest {
 	void theStandardTierOffersWhatTheContractExpects() {
 		OfferingContract.buildLibrary(library);
 
-		var offered = new EmbabelSmithCliCommands(null,
-				new EmbabelSmithProperties(List.of("folder:configured-source"), OfferingContract.STANDARD, null, null))
+		var offered = new EmbabelSmithCliCommands(null, new EmbabelSmithProperties(List.of("folder:configured-source"),
+				OfferingContract.STANDARD, null, null, null))
 			.goals("folder:" + library);
 
 		assertThat(Set.of(offered.split("\n"))).isEqualTo(OfferingContract.offeredUnder(OfferingContract.STANDARD));
@@ -39,8 +39,8 @@ class OfferingAgreementTest {
 	void theHighTierOffersWhatTheContractExpects() {
 		OfferingContract.buildLibrary(library);
 
-		var offered = new EmbabelSmithCliCommands(null,
-				new EmbabelSmithProperties(List.of("folder:configured-source"), OfferingContract.HIGH, null, null))
+		var offered = new EmbabelSmithCliCommands(null, new EmbabelSmithProperties(List.of("folder:configured-source"),
+				OfferingContract.HIGH, null, null, null))
 			.goals("folder:" + library);
 
 		assertThat(Set.of(offered.split("\n"))).isEqualTo(OfferingContract.offeredUnder(OfferingContract.HIGH));

@@ -41,6 +41,7 @@ import org.iromu.embabel.smith.studio.storage.StorageSettings;
 import org.iromu.embabel.smith.studio.store.SimulateResponse;
 import org.iromu.embabel.smith.studio.store.StoredPackInfo;
 import org.iromu.embabel.smith.studio.store.StoredPackResponse;
+import org.iromu.embabel.smith.studio.store.StoredSpecInfo;
 import org.iromu.embabel.smith.studio.trace.StepInfo;
 import org.iromu.embabel.smith.studio.trace.TraceInfo;
 import org.iromu.embabel.smith.studio.trust.TrustResponse;
@@ -88,6 +89,11 @@ class DtoFixtureTest {
 						true),
 				new Case("stored-packs.json", StoredPackInfo.class,
 						List.of(new StoredPackInfo("coding", "change", 3, "2026-12-03T18:04:12Z")), true),
+				new Case("stored-specs.json", StoredSpecInfo.class,
+						List.of(new StoredSpecInfo("coding", "spec", "change", 3, 1, 2, "2026-12-03T18:04:12Z"),
+								new StoredSpecInfo("loan-intake", "agents-pack", "decision", 5, 3, 1,
+										"2026-12-04T09:17:04Z")),
+						true),
 				new Case("stored-pack.coding.json", StoredPackResponse.class, StoredPackResponse.of(codingSpec()),
 						false),
 				new Case("traces.coding.json", TraceInfo.class, traces(), true),

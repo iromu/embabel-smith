@@ -30,7 +30,7 @@ class SourceControllerTest {
 	@Test
 	void listsTheConfiguredSourceWithKind() {
 		SourceService sourceService = new SourceService(
-				new EmbabelSmithProperties(List.of("folder:/a"), null, null, null), "");
+				new EmbabelSmithProperties(List.of("folder:/a"), null, null, null, null), "");
 		SourceController controller = new SourceController(sourceService);
 		assertThat(controller.sources()).containsExactly(new SourceInfo("folder:/a", "folder"));
 	}
@@ -38,7 +38,7 @@ class SourceControllerTest {
 	@Test
 	void listsNoSourcesWhenUnconfigured() {
 		SourceController controller = new SourceController(
-				new SourceService(new EmbabelSmithProperties(null, null, null, null), ""));
+				new SourceService(new EmbabelSmithProperties(null, null, null, null, null), ""));
 		assertThat(controller.sources()).isEmpty();
 	}
 
@@ -53,7 +53,7 @@ class SourceControllerTest {
 		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("plain", "s1"));
 
 		SourceController controller = new SourceController(
-				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null), ""));
+				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null, null), ""));
 		List<PackInfo> packs = controller.packs("folder:" + tmp);
 		assertThat(packs).hasSize(2);
 
@@ -74,7 +74,7 @@ class SourceControllerTest {
 		writeSidecar(tmp.resolve("drifted"), "a-stale-hash", LifecycleState.ACTIVE, 0.5);
 
 		SourceController controller = new SourceController(
-				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null), ""));
+				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null, null), ""));
 		List<PackInfo> packs = controller.packs("folder:" + tmp);
 		assertThat(packs).hasSize(1);
 		assertThat(packs.get(0).drift()).isTrue();
@@ -87,7 +87,7 @@ class SourceControllerTest {
 		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("beta", "s1"));
 
 		SourceController controller = new SourceController(
-				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null), ""));
+				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null, null), ""));
 		// Each pack exports the goal named in its goal spec; the Run pane runs a goal,
 		// not a pack.
 		assertThat(controller.goals("folder:" + tmp)).containsExactlyInAnyOrder("alpha", "beta");

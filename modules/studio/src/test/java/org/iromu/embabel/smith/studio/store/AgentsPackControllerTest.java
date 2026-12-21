@@ -125,6 +125,39 @@ class AgentsPackControllerTest {
 	}
 
 	@Test
+	void saveStoresAValidAgentsPackAndReturnsItsName() {
+		AgentsPack pack = new AgentsPack("loan-intake", List.of(agent("alpha"), agent("beta")));
+
+		SaveAgentsPackResponse response = this.controller.saveAgentsPack(new SaveAgentsPackRequest(pack));
+
+		assertThat(response.ok()).isTrue();
+		assertThat(response.name()).isEqualTo("loan-intake");
+		assertThat(response.error()).isNull();
+		// The saved pack is readable back under the name it declares.
+		assertThat(this.controller.loadAgentsPack("loan-intake").pack()).isNotNull();
+	}
+
+	@Test
+	void saveRefusesAnAgentsPackWithABlankProcess() {
+		AgentsPack pack = new AgentsPack("   ", List.of(agent("alpha")));
+
+		SaveAgentsPackResponse response = this.controller.saveAgentsPack(new SaveAgentsPackRequest(pack));
+
+		assertThat(response.ok()).isFalse();
+		assertThat(response.error()).isEqualTo("No agents-pack to save.");
+	}
+
+	@Test
+	void saveRefusesAnAgentsPackThatDoesNotValidate() {
+		AgentsPack pack = new AgentsPack("broken", List.of(agent("alpha"), disconnectedAgent("beta")));
+
+		SaveAgentsPackResponse response = this.controller.saveAgentsPack(new SaveAgentsPackRequest(pack));
+
+		assertThat(response.ok()).isFalse();
+		assertThat(response.error()).contains("not valid").contains("Ghost");
+	}
+
+	@Test
 	void reportsAStorageFailureAsAStructuredError() {
 		ProcessStore failing = mock(ProcessStore.class);
 		when(failing.loadAgentsPack("loan-intake")).thenThrow(new StorageNotConfiguredException());

@@ -1,0 +1,17 @@
+{#
+    SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+    SPDX-License-Identifier: Apache-2.0
+    Purpose:  selector prompt format ID — lettered options, single-letter answer
+    Model:    the small selector model under measurement — POC 19's experimental subject
+    Expects:
+        - query (String): the user request to select a spec for
+        - options (String): the lettered candidate lines, built by DecisionPrompt
+    Changed:  2026-12-19 — extracted verbatim from DecisionPrompt; no behavioural change
+-#}
+Which spec should the agent invoke for this request?
+
+Request: "{{ query }}"
+
+Options:
+{{ options }}
+Answer with the single letter of the correct option.

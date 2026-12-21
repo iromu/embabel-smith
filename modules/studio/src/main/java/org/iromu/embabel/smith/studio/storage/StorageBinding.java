@@ -186,6 +186,14 @@ public final class StorageBinding {
 	}
 
 	/**
+	 * The JDBC URL this binding's pool is connected to.
+	 * @return the bound JDBC URL.
+	 */
+	public String url() {
+		return this.dataSource.getJdbcUrl();
+	}
+
+	/**
 	 * True once the connection pool has been closed (after a rebind or shutdown).
 	 * @return true once the connection pool has been closed.
 	 */

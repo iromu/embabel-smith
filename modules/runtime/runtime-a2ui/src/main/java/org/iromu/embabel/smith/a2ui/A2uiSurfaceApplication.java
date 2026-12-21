@@ -14,7 +14,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 
 // Servlet mode is a system property: spring.main.* is re-bound from the environment as the context starts.
 @SpringBootApplication
-@EnableConfigurationProperties(EmbabelSmithProperties.class)
+@EnableConfigurationProperties({ EmbabelSmithProperties.class, GreetingsProperties.class })
 public class A2uiSurfaceApplication {
 
 	public static void main(String[] args) {

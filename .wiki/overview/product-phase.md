@@ -26,7 +26,7 @@ source_paths:
   - "docs/architecture/self-improvement-loop.md"
   - "docs/architecture/model-layer.md"
   - "docs/evidence/backlog.md"
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 
 # The product phase
@@ -67,21 +67,21 @@ is [[architecture]]; `README.md` no longer carries one.
 
 | Module | What it is | Status |
 | --- | --- | --- |
-| `modules/spec/spec-format` | The agent spec **format** owner — a framework-free data model, YAML I/O and validation, consumed by the builder, the runtime, the studio and the POCs' verbatim copies. | done (change 01) |
+| `modules/spec/spec-format` | The agent spec **format** owner — a framework-free data model, YAML I/O and validation, consumed by the builder, the runtime, the studio and the POCs' repackaged copies (through `poc-support`, which keeps the format under `smith.common` while the product carries it under `smith.specformat`). | done (change 01) |
 | `modules/spec/spec-sources` | Spec sources: `file:` / `git:` URIs (`folder:` accepted as an alias, `#<ref>` pinning), pack discovery, cache, content hash. Shared by runtime (reads) and builder (publishes). | done (change 02) |
 | `modules/builder/builder-common` | The builder machinery as a library: pipeline, eval, security gate, publish, the improvement loop. | added later |
 | `modules/builder/builder-cli` | The builder product: `embabel-smith build` CLI — NL description → two candidates (a single-agent pack / an agents-pack), or a `SKILL.md` with `--target skill` → eval → security gate → lifecycle stamp → publish the winner. `embabel-smith build` also takes `--flow` with four values — `java` (the shipped default), `pack`, `agentic` and `harness` — that differ only in who issues the generation call, six packs sitting under `modules/builder/builder-common/src/main/resources/specs/` as classpath resources, three of them wired to a flow ([[embabel-smith-builder]]). | done (change 04, extended by the two builder changes) |
 | `modules/skills/skill-scripts-js` | The in-JVM GraalJS skill-script engine — extracted from the builder into a shared module both hosts depend on (a pure rename of the original `skill-scripts`). The builder publishes it behind `embabel-smith.builder.skill-scripts.enabled`; the runtime selects it with `embabel-smith.tools.scripts.engine=graaljs`, whose `fetch` reaches only the domains `embabel-smith.tools.scripts.fetch-domains` allows. | added later ([[skill-scripts-graaljs]], [[embabel-smith-runtime]]) |
 | `modules/skills/skill-scripts-py` | The GraalPy sibling engine — same SPI, same four budgets, chosen with `...engine=graalpy`; the native binary refuses the choice. | added later ([[skill-scripts-graalpy]]) |
 | `modules/skills/skill-evaluator` | The Tier 1 skill validator: a static, zero-model check pipeline the builder's `inspect` gate is the only production consumer of. | added later ([[skill-output-target]]) |
-| `modules/runtime/runtime-common` | The runtime engine: ingest packs from a source, run an exported goal, enforce trust tiers, refuse a pack the lifecycle retired at ingest (`RuntimeCore` skips a pack whose `LifecycleSidecar` says retired, and a source left empty by that refusal fails), record a JSONL trace. The served surfaces depend on it and run it in-process. | done (change 03) |
+| `modules/runtime/runtime-common` | The runtime engine: ingest packs from a source, run an exported goal, enforce trust tiers, refuse a pack the lifecycle retired at ingest (`RuntimeCore` skips a pack whose `LifecycleSidecar` says retired, and a source left empty by that refusal fails), record a JSONL trace, offer every step of every ingested agent the runtime's skills folder (`embabel-smith.skills-dir`, five location forms), and type a reply as the model produces it. The served surfaces depend on it and run it in-process. | done (change 03) |
 | `modules/runtime/runtime-a2a` | The A2A surface: serves the runs over JSON-RPC (`POST /a2a`) and the platform's introspection endpoints — the A2A classes live here, not in the engine ([[a2a-endpoint]]). | added later |
-| `modules/runtime/runtime-a2ui` | The A2UI surface: depends on the runtime for the engine and renders a pack's declared presentation — and its response as widgets — into a browser surface in-process, one page and five endpoints (`GET /api/layout`, `GET /api/goals`, `GET /api/run`, `GET /api/status`, `POST /api/action`), plus the platform's introspection and event endpoints the admin observer pulls listings and follows runs over, port 18029 by default. | added later ([[a2ui-surface]]) |
+| `modules/runtime/runtime-a2ui` | The A2UI surface: depends on the runtime for the engine and renders a pack's declared presentation — and its response as widgets — into a browser surface in-process, one page and the module's own A2A leg (`POST /a2a`, the agent card offering one skill per goal), plus the page's chrome (`GET /api/layout`, `GET /api/status`) and the run listing the admin observer pulls, port 18029 by default. | added later ([[a2ui-surface]]) |
 | `modules/runtime/runtime-cli` | The CLI surface: a Spring Shell REPL over the engine. | added later ([[cli-surface]]) |
 | `modules/runtime/runtime-tui` | The TUI surface: a Tamboui full-screen terminal UI over the engine. | added later ([[tui-surface]]) |
-| `modules/runtime/runtime-copilotkit` | A CopilotKit chat over the A2UI agent's AG-UI endpoint — a Vue frontend plus a standalone Node runtime (:8200). Its pom holds no Java sources; the reactor skips it. | added later ([[copilotkit-surface]]) |
+| `modules/runtime/runtime-copilotkit` | The CopilotKit surface: the Vue chat in `frontend/` served by the Java runtime that speaks the `/api/copilotkit` endpoint surface and runs `runtime-common` in-process, port 18030 by default. | added later ([[copilotkit-surface]]) |
 | `modules/tools` | Tool addons, itself an aggregator of one submodule per capability family (`tools-coding`). The runtime depends on the addon at **provided** scope, so the runtime's own boot answers the `file` tool-group role while the studio's resolves neither — pinned from both sides by `CodingToolGroupsOnThisBootIT` and `CodingToolGroupsAbsentIT`. | added later |
-| `modules/admin/admin-client` | The opt-in listing library: an event-ledger plus trace-store reader serving `GET /api/admin/runs`, pushing to the server when one is configured. All four runtime surfaces carry the dependency, but the beans are servlet-conditional — cli and tui pin `web-application-type: none`, so only a2a and a2ui load it. | added later ([[admin-surface]]) |
+| `modules/admin/admin-client` | The opt-in listing library: an event-ledger plus trace-store reader serving `GET /api/admin/runs` and the steps of one recorded run, pushing to the server when one is configured. Five runtime surfaces carry the dependency, but only the a2a and a2ui launchers set the flag from `EMBABEL_SMITH_ADMIN_CLIENT_ENABLED`; the beans are servlet-conditional, and cli and tui pin `web-application-type: none`, so the client never loads there. | added later ([[admin-surface]]) |
 | `modules/admin/admin-server` | The read-only fleet window: registers runtimes, probes them over their standard served endpoints, and follows their runs (:18091). | added later ([[admin-surface]]) |
 | `modules/trace` | The shared run-trace contract: one record shape the runtime writes and the studio and builder read. | added later |
 | `modules/model-endpoints` | The env-driven model endpoint gate and the Gemini profiles (see [[model-endpoint]]). | added later |
@@ -93,7 +93,7 @@ behaviour.
 
 The newest arrivals are one wave of December 2026 work: the **admin** family ([[admin-surface]]),
 the GraalPy engine sibling ([[skill-scripts-graalpy]] — the verdict of POC 29, *build the engine,
-JVM-only*), and the **runtime-copilotkit** placeholder ([[copilotkit-surface]]). The POC count the
+JVM-only*), and the **runtime-copilotkit** chat surface ([[copilotkit-surface]]). The POC count the
 product extracts from stands at 29 ([[what-the-pocs-prove]]).
 
 ## The six changes

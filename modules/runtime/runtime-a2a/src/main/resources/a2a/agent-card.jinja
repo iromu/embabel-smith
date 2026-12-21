@@ -4,14 +4,131 @@
   providerUrl, cardPath; skills is a list of {name, description}. The card comes from
   SourceDerivedAgentCardHandler, the surface's only handler, which sets every field; the
   controller passes the values raw and every interpolation escapes.
+  Colours follow the system theme via light-dark(); the toggle overrides it and the choice is
+  persisted in localStorage under 'smith-a2a-theme'. The dark ramp is the studio's deep-space
+  palette from modules/studio/frontend/src/assets/tokens.css, kept in step with it by hand.
 #}
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+try {
+  var saved = localStorage.getItem('smith-a2a-theme');
+  if (saved === 'light' || saved === 'dark') document.documentElement.setAttribute('data-theme', saved);
+} catch (e) { /* storage unavailable; fall through to the system theme */ }
+</script>
 <title>{{ name | escape }} - agent card</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f6fa, #0a0e21);
+  --ink: light-dark(#182238, #e8edf6);
+  --ink-2: light-dark(#46536f, #a6b2c6);
+  --ink-3: light-dark(#6b7891, #6f7f97);
+  --line: light-dark(rgba(10, 14, 33, 0.12), rgba(255, 255, 255, 0.12));
+  --accent: light-dark(#0369a1, #38bdf8);
+  --chip: light-dark(rgba(10, 14, 33, 0.06), rgba(255, 255, 255, 0.06));
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.55 ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+}
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 56px 24px 72px;
+}
+h1 {
+  margin: 0 0 6px;
+  font-size: 1.65rem;
+  letter-spacing: -0.01em;
+}
+h2 {
+  margin: 36px 0 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+p {
+  margin: 10px 0;
+  color: var(--ink-2);
+}
+strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  background: var(--chip);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 5px;
+}
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+#theme-toggle {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--chip);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+#theme-toggle:hover {
+  color: var(--ink);
+  border-color: var(--ink-3);
+}
+#theme-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+.icon-sun { display: none; }
+.icon-moon { display: block; }
+@media (prefers-color-scheme: dark) {
+  .icon-sun { display: block; }
+  .icon-moon { display: none; }
+}
+:root[data-theme="light"] .icon-sun { display: none; }
+:root[data-theme="light"] .icon-moon { display: block; }
+:root[data-theme="dark"] .icon-sun { display: block; }
+:root[data-theme="dark"] .icon-moon { display: none; }
+</style>
 </head>
 <body>
+<button id="theme-toggle" type="button" aria-label="Switch color theme">
+<svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+<svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+</button>
 <main>
 <h1>{{ name | escape }}</h1>
 <p>{{ description | escape }}</p>
@@ -29,5 +146,27 @@
 {%- endif %}
 <p><a href="{{ cardPath | escape }}">machine-readable card (JSON)</a></p>
 </main>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function effective() {
+    return root.getAttribute('data-theme') ||
+      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  }
+  function label() {
+    btn.setAttribute('aria-label',
+      effective() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+  }
+  btn.addEventListener('click', function () {
+    var next = effective() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('smith-a2a-theme', next); } catch (e) { /* storage unavailable */ }
+    label();
+  });
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', label);
+  label();
+})();
+</script>
 </body>
 </html>

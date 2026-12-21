@@ -5,6 +5,9 @@ status: "active"
 language: "default"
 source_paths:
   - "docs/architecture/admin.md"
+  - "modules/admin/README.md"
+  - "modules/admin/admin-client/README.md"
+  - "modules/admin/admin-server/README.md"
   - "modules/admin/pom.xml"
   - "modules/admin/admin-client/src/main/java/org/iromu/embabel/smith/admin/client/AdminClientAutoConfiguration.java"
   - "modules/admin/admin-client/src/main/java/org/iromu/embabel/smith/admin/client/AdminRunPusher.java"
@@ -18,12 +21,26 @@ source_paths:
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/observe/RunObservationService.java"
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/observe/RunFlow.java"
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/observe/FailureSignalClassifier.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/dashboard/DashboardController.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/dashboard/DashboardService.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/dashboard/DashboardView.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/dashboard/AgentView.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/metrics/MetricsController.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/metrics/MetricsService.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/metrics/MetricsView.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/demo/DemoRegistration.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/demo/DemoRunScript.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/demo/DemoRuntimeController.java"
+  - "modules/admin/admin-server/src/test/java/org/iromu/embabel/smith/admin/server/demo/DemoProfileIT.java"
+  - "modules/admin/admin-server/frontend/src/App.vue"
+  - "modules/admin/admin-server/frontend/src/views/"
   - "modules/admin/admin-server/src/main/resources/application.yml"
+  - "modules/admin/admin-server/src/test/resources/application-local.yaml"
   - "modules/runtime/runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/AdminSurfaceEndToEndIT.java"
   - "modules/runtime/runtime-a2a/pom.xml"
   - "modules/runtime/runtime-a2ui/pom.xml"
   - ".github/workflows/binary.yml"
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 
 # The admin surface
@@ -37,7 +54,12 @@ It exists because every rich endpoint an admin could use is keyed by a process i
 observer can discover, and upstream will not fill the gap — its observability line is export-only
 (Prometheus/OTel, no query API; verified against upstream `main` on 2026-12-13). The ruling that
 settled the shape: the admin connects only to the runtimes' **standard served endpoints**;
-`admin-client` is the sanctioned runtime-side addition that makes a served surface sufficient.
+`admin-client` is the sanctioned runtime-side addition that makes a served surface sufficient. The
+doc's connection map draws the five connections between the browser SPA, the server and one runtime —
+the SPA's `GET /api/admin/*`, the listing pull, the registration push, the per-viewed-run SSE stream
+and the probe — with the ruling that **no statistic crosses A2A**: the probe's read of the agent card
+is the one A2A touch, for skill names only, and every run, event and metric figure travels the
+listing, the push and the stream.
 
 ## The two modules
 
@@ -45,36 +67,69 @@ settled the shape: the admin connects only to the runtimes' **standard served en
 `embabel-smith.admin-client.enabled` with no `matchIfMissing`, servlet web only. An enabled runtime
 serves `GET /api/admin/runs` — its in-flight and recent runs as `RunEntry` records (id, goal, status,
 start time, a refusal's reason) — and `GET /api/admin/runs/{runId}/steps`, the steps one recorded run
-carries in the trace store, in execution order (empty when the run never reached a record, or the
-host carries no trace store). The listing is built from an event ledger **plus a trace-store
-reader**, because tier refusals and lifecycle blocks throw before a process ever exists and an
-events-only ledger would miss them. With `server-url` configured it also self-registers
-and pushes snapshots every `push-interval` (5 s) — the push direction exists for connectivity
-asymmetry: the server cannot always reach the runtime, so the runtime introduces itself. The push
-carries the runtime's own address (`selfUrl`, built from the server port) and an id that defaults to
-`spring.application.name` and the port — `name:port`, the port defaulting to 8080 — so the registry
-can pull a listing and follow an event stream at an address it holds; a host with no application
-name stays id-less and its pushes stay disabled, an id-less registration being refused anyway. All
-four runtime surfaces carry the dependency — cli and tui joined a2a and a2ui on it — and each
-declares `spring.application.name`, but the beans are servlet-conditional: on the cli and tui, which
-pin `web-application-type: none`, the client never loads. The a2a and a2ui launchers set the flag
-from `EMBABEL_SMITH_ADMIN_CLIENT_ENABLED`, default `"true"`. In `process-aot` the condition is
-decided at **build time**, so the server URL is the push switch, not a second gate a native build
-could freeze out (`docs/architecture/admin.md` §admin-client).
+carries in the trace store. The listing is built from an event ledger **plus a trace-store reader**,
+because tier refusals and lifecycle blocks throw before a process ever exists. With `server-url`
+configured it also self-registers and pushes snapshots every `push-interval` (5 s) — the push
+direction exists for connectivity asymmetry, and the push carries the runtime's own address
+(`selfUrl`) and an id defaulting to `spring.application.name` and the port. Five runtime surfaces
+carry the dependency — cli and tui joined a2a and a2ui, and copilotkit joined them — but only the a2a
+and a2ui launchers set the flag from `EMBABEL_SMITH_ADMIN_CLIENT_ENABLED`, default `"true"`, and the
+beans are servlet-conditional: on the cli and tui, which pin `web-application-type: none`, the client
+never loads. In `process-aot` the condition is decided at **build time**, so the server URL is the
+push switch, not a second gate (`docs/architecture/admin.md` §admin-client).
 
 **`admin-server`** is a long-lived web app like the studio, port **18091** by default, with its own
-Vue 3 + Quasar frontend. It registers runtimes (manually or by self-registration — a pushed
-`selfUrl` adopts into an entry that carries no URL of its own), probes each
-through its standard surface — reachability from `/api/v1/platform-info`, enriched with goals, actions,
-models, tool groups and the agent card — every `embabel-smith.admin.probe-interval` (30 s), merges
-pulled and pushed run listings, and follows a viewed run's buffered platform SSE stream
-(`/events/process/{id}`) into a read-only flow view. A run that ended before observation began gets
-its flow seeded with the steps its trace recorded — pulled from the runtime's steps endpoint — so the
-canvas carries the plan that ran instead of an empty stage. Failure signals are classified apart: a failed
-step, a trust-tier refusal (the tier named, never shown as a failed step —
-[[trust-tiers]]), an unregistered tool group, a run error. An unreachable runtime is marked, not
-dropped, and keeps its last inventory. The registry persists as `registry.json` at mode `0600` under
-`~/.embabel-smith/admin` (`EMBABEL_SMITH_ADMIN_DIR` overrides) — a registry of URLs needs no database.
+Vue 3 + Quasar frontend. It takes the `local` profile as its default like the studio and the runtimes
+(264c5b52), so a plain dev run falls back to the gitignored `application-local.yaml`, and a
+test-resources shadow keeps the ITs off a developer's local config. It registers runtimes (manually or
+by self-registration — a pushed `selfUrl` adopts into an entry that carries no URL of its own),
+probes each through its standard surface — reachability from `/api/v1/platform-info`, enriched with
+goals, actions, models, tool groups and the agent card — every `embabel-smith.admin.probe-interval`
+(30 s), merges pulled and pushed run listings, and follows a viewed run's buffered platform SSE
+stream (`/events/process/{id}`) into a read-only flow view. Observation seeds and converges from the
+**merged board listing** — pulled while the runtime answers, pushed otherwise — so a runtime that
+only serves its listing flows, and a run in progress carries the goal the listing names (0a41bd47);
+a run that ended before observation began gets its flow seeded with the steps its trace recorded.
+Failure signals are classified apart: a failed step, a trust-tier refusal (the tier named, never
+shown as a failed step — [[trust-tiers]]), an unregistered tool group, a run error. An unreachable
+runtime is marked, not dropped, and keeps its last inventory. The registry persists as
+`registry.json` at mode `0600` under `~/.embabel-smith/admin` (`EMBABEL_SMITH_ADMIN_DIR` overrides) —
+a registry of URLs needs no database.
+
+Three packages sit beside registry, probe, discovery and observe:
+
+- **`dashboard/`** (064351de) — `GET /api/admin/dashboard`: the agent dashboard. Every runtime's
+  listing grouped by the goal each run ran, joined with the goals the runtime's inventory serves, so
+  an agent that has never run still reads as served; agents with runs in flight head the list.
+- **`metrics/`** (8adf2d18) — `GET /api/admin/metrics`: every 5 s one sample of the event flow — the
+  summed gauge readings of every in-flight run — lands in a ten-minute ring (120 samples), and the
+  served view buckets the listed runs by the minute they started with their failures. Dashboard and
+  sampler pull every runtime's board **concurrently**, so an unreachable runtime's connect timeout no
+  longer stacks (2df28122).
+- **`demo/`** — the `demo` profile (`--spring.profiles.active=demo`, layered over the default
+  `local`): a scripted demo agent loops a five-step plan at human pace with three seeded terminal
+  runs of history (one failed), registers itself as its own runtime through the real registration
+  path, and serves its own `/demo` surface — platform-info, agent card, listing and stream — so the
+  visualizations have data without a fleet. No LLM is touched (8adf2d18).
+
+## The tabbed workspace
+
+The frontend (90a745ff) is a topbar carrying the fleet's live reading — runtimes up, active runs,
+events per minute — over a tab bar switching five views across a shared table language, wearing the
+ruled mock's geometry and ink (25826312, 94b76468). **Overview** stacks the sampler's tiles and
+charts over the registered runtimes as status cards counting their runs in flight. **Agents** is one
+sortable fleet-wide table (picking an agent presets the runs table). **Runs** merges every runtime's
+board into one fleet-wide table. **Fleet** draws the runtime→goal topology over the registry, edges
+animating where a run is in flight and unreachable runtimes marked down. **Metrics** draws the
+sampler's history charts alone — the headline tiles were dropped here so the two views stop reading
+as duplicates (caa87036); overview carries the right-now reading. Picking a run drills in under the
+runs tab with a back link home: **Timeline** draws one run's steps as Gantt bars over an adaptive
+time axis — the running step growing to a now cursor — and **Canvas** is the run's observed flow:
+Vue Flow over a dagre rankdir-LR layout, the plan's steps as the studio's node cards, the edge into
+the running step animated, heading the path with a progress ring and an events-per-minute flow gauge
+that glows while the run's stream feeds it. `RunBoard.vue` and `FleetRegistry.vue` are deleted at
+HEAD; `AgentTopology.vue`, `FleetMetrics.vue`, `FlowGauge.vue`, `StepNodeCard.vue`, `StepTimeline.vue`,
+`format.ts` and the `views/` directory carry the workspace.
 
 ## Read-only is pinned, not promised
 
@@ -89,9 +144,11 @@ refusal, an in-flight flow advancing then converging.
 
 ## What it does not carry
 
-No cost or model gauges (the trace record carries neither), no trace-read endpoint beyond the
-listing and the steps one run recorded, **no authentication** — an exposed port is a request amplifier toward arbitrary registered
-URLs, so the guard is deployment-side — and no container image; the matrix is three images
-([[containers]]). Open residuals are rowed up in `docs/evidence/backlog.md`.
+No cost or model gauges (the trace record carries neither), **no trace store of its own** — a
+viewed run's steps are fetched from the runtime that wrote them, over its served listing and its
+`/api/admin/runs/{runId}/steps` endpoint — **no authentication** — an exposed port is a request
+amplifier toward arbitrary registered URLs, so the guard is deployment-side — and no container
+image; the matrix is three images ([[containers]]). Open residuals are rowed up in
+`docs/evidence/backlog.md`.
 
 See [[embabel-smith-runtime]], [[a2a-endpoint]], [[a2ui-surface]] and [[build-tooling]].

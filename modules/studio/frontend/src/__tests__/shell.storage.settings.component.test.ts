@@ -35,6 +35,8 @@ vi.mock('../api/client', async (importOriginal) => {
     getCostSettings: vi.fn(),
     getStorageSettings: vi.fn(),
     saveStorageSettings: vi.fn(),
+    getStorageStatus: vi.fn(),
+    migrateStorage: vi.fn(),
   }
 })
 
@@ -47,6 +49,8 @@ const listStoredPacks = api.listStoredPacks as Mock
 const loadStoredPack = api.loadStoredPack as Mock
 const getStorageSettings = api.getStorageSettings as Mock
 const saveStorageSettings = api.saveStorageSettings as Mock
+const getStorageStatus = api.getStorageStatus as Mock
+const migrateStorage = api.migrateStorage as Mock
 
 const mounted: ReturnType<typeof mount>[] = []
 
@@ -98,6 +102,8 @@ beforeEach(() => {
     trace: { type: 'jsonl', url: null, user: null, password: null },
   })
   saveStorageSettings.mockResolvedValue({ ok: true, settings: null, error: null })
+  getStorageStatus.mockResolvedValue({ mode: 'external', endpoint: 'jdbc:postgresql://localhost:5432/db', error: null })
+  migrateStorage.mockResolvedValue({ ok: true, message: 'Migrated 0 packs, 0 skill files.', error: null })
   liveError.value = null
   state.queue = []
   state.running = false
@@ -164,5 +170,64 @@ describe('the settings rail: storage', () => {
     await clickSave(wrapper)
 
     expect(wrapper.find('[data-test="storage-error"]').text()).toContain('connection refused')
+  })
+})
+
+describe('the H2 fallback warning and the migration', () => {
+  it('raises the banner while the H2 fallback answers', async () => {
+    getStorageStatus.mockResolvedValue({
+      mode: 'fallback-h2',
+      endpoint: 'jdbc:h2:/home/studio/.embabel-smith/studio/fallback',
+      error: 'Cannot connect to the storage database',
+    })
+    const wrapper = await mountShell()
+
+    const banner = wrapper.find('[data-test="storage-fallback-banner"]')
+    expect(banner.exists()).toBe(true)
+    expect(banner.text()).toContain('H2')
+  })
+
+  it('stays quiet when an external database is bound', async () => {
+    const wrapper = await mountShell()
+
+    expect(wrapper.find('[data-test="storage-fallback-banner"]').exists()).toBe(false)
+  })
+
+  it('migrates the data to the target and the warning clears with it', async () => {
+    // The status flips when the migration succeeds, as it does on the backend.
+    let mode = 'fallback-h2'
+    getStorageStatus.mockImplementation(async () =>
+      mode === 'fallback-h2'
+        ? { mode: 'fallback-h2', endpoint: 'jdbc:h2:/fallback', error: 'Cannot connect' }
+        : { mode: 'external', endpoint: 'jdbc:postgresql://localhost:5432/db', error: null },
+    )
+    migrateStorage.mockImplementation(async () => {
+      mode = 'external'
+      return { ok: true, message: 'Migrated 1 packs, 0 skill files.', error: null }
+    })
+    const wrapper = await mountShell()
+    expect(wrapper.find('[data-test="storage-fallback-banner"]').exists()).toBe(true)
+
+    await openSettings(wrapper)
+    await wrapper.find('[data-test="migrate-url"]').setValue('jdbc:postgresql://localhost:5432/db')
+    await wrapper.find('[data-test="migrate-user"]').setValue('smith')
+    await wrapper.find('[data-test="storage-migrate"]').trigger('click')
+    await flushPromises()
+
+    expect(migrateStorage).toHaveBeenCalledWith({ url: 'jdbc:postgresql://localhost:5432/db', user: 'smith', password: '' })
+    expect(wrapper.find('[data-test="migrate-message"]').text()).toContain('Migrated 1 packs')
+    expect(wrapper.find('[data-test="storage-fallback-banner"]').exists()).toBe(false)
+  })
+
+  it('refuses to migrate without a target endpoint', async () => {
+    getStorageStatus.mockResolvedValue({ mode: 'fallback-h2', endpoint: 'jdbc:h2:/fallback', error: 'Cannot connect' })
+    const wrapper = await mountShell()
+    await openSettings(wrapper)
+
+    await wrapper.find('[data-test="storage-migrate"]').trigger('click')
+    await flushPromises()
+
+    expect(migrateStorage).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-test="migrate-error"]').text()).toContain('target JDBC endpoint is required')
   })
 })

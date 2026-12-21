@@ -57,6 +57,7 @@ import org.iromu.embabel.smith.specsource.SpecSource;
 import org.iromu.embabel.smith.studio.build.BuildController;
 import org.iromu.embabel.smith.studio.extract.ExtractController;
 import org.iromu.embabel.smith.studio.generate.FlowValidator;
+import org.iromu.embabel.smith.studio.improve.ImproveTextService;
 import org.iromu.embabel.smith.studio.improve.LoopSchedulerState;
 import org.iromu.embabel.smith.studio.run.RunController;
 import org.iromu.embabel.smith.studio.source.Sources;
@@ -160,6 +161,17 @@ public class StudioConfiguration {
 	@Bean
 	public PromptRewriter promptRewriter(Ai ai) {
 		return new AiPromptRewriter(ai);
+	}
+
+	/**
+	 * The Improve buttons' model call: one prompt, skill document or script revised on
+	 * demand.
+	 * @param ai the Embabel AI service the improver calls through.
+	 * @return the on-demand text improver.
+	 */
+	@Bean
+	public ImproveTextService improveTextService(Ai ai) {
+		return new ImproveTextService(ai);
 	}
 
 	/**

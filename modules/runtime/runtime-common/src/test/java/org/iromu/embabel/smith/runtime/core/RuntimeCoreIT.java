@@ -124,6 +124,34 @@ class RuntimeCoreIT {
 	}
 
 	@Test
+	void theConfiguredSkillsFolderIsScannedAndNamedAtIngest(@TempDir Path tmp) throws Exception {
+		Path skills = Files.createDirectories(tmp.resolve("runtime-skills/counter"));
+		Files.writeString(skills.resolve("SKILL.md"),
+				"---\nname: counter\ndescription: A skill for the test\n---\n\nRead these paths.\n");
+
+		IngestedSource ingested = new RuntimeCore(platform, null, null, tmp.resolve("runtime-skills").toString())
+			.ingest(TestPacks.resolve(TestPacks.library(tmp, "extract")));
+
+		assertThat(ingested.report().lines()).anyMatch((line) -> line.startsWith("runtime skills: 1 carried by")
+				&& line.contains("counter") && line.contains("offered to every step of every agent"));
+	}
+
+	@Test
+	void everyStepOfEveryIngestedAgentIsAttachedToTheRuntimeFolder(@TempDir Path tmp) throws Exception {
+		Path skills = Files.createDirectories(tmp.resolve("runtime-skills/counter"));
+		Files.writeString(skills.resolve("SKILL.md"),
+				"---\nname: counter\ndescription: A skill for the test\n---\n\nRead these paths.\n");
+
+		IngestedSource ingested = new RuntimeCore(platform, null, null, tmp.resolve("runtime-skills").toString())
+			.ingest(TestPacks.resolve(TestPacks.library(tmp, "extract", "explain")));
+
+		// Neither step declares a reference, so the folder is the only thing either is
+		// offered — the "every step of every agent" half, through the real ingest path.
+		assertThat(ingested.report().lines()).contains("extractTopic -> [runtime-skills]",
+				"writeExplainer -> [runtime-skills]");
+	}
+
+	@Test
 	void combinedTypesDeduplicateTheSharedIntermediate() throws Exception {
 		List<DomainType> types = core().combinedTypes(List.of(TestPacks.read("extract"), TestPacks.read("explain")));
 

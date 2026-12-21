@@ -29,7 +29,7 @@ contract module: the listing DTOs live in `admin-client` — a single producer/c
 Neither module carries an edge to `runtime-common`, the builder or the studio. The family observes the
 platform and runs no engine, so its footprint is smaller than the studio's.
 
-## admin-client — the listing both web-served runtimes serve
+## admin-client — the listing the web-serving runtimes expose
 
 The client is opt-in per host: a conditional auto-configuration on `embabel-smith.admin-client.enabled`
 with no `matchIfMissing`, servlet web applications only. A module that merely depends on the library
@@ -44,6 +44,7 @@ What an enabled host serves:
 - `GET /api/admin/runs` — its in-flight and recent runs as `RunEntry` records: the run id, the goal it
   ran, its status (`RUNNING`, `COMPLETED`, `FAILED`, `TERMINATED`, `REFUSED`), its start time, and a
   refused run's reason.
+- `GET /api/admin/runs/{runId}/steps` — the steps one recorded run carries in the trace store.
 - The listing is built from an `AgenticEventListener` ledger **plus a trace-store reader**: tier
   refusals and lifecycle blocks throw before `runAgentFrom` and never become processes, so an
   events-only ledger would silently miss them. The recent window seeds from the trace store at boot,
@@ -57,9 +58,11 @@ What an enabled host serves:
   pushing what the server would refuse.
 
 The push direction exists for connectivity asymmetry: the server cannot always reach the runtime
-(NAT, firewall, a remote host), so the runtime can introduce itself. Both web-served runtimes enable
-the client — `runtime-a2a` and `runtime-a2ui`; the `cli` and `tui` surfaces serve no HTTP and are
-unreachable. The A2UI surface's `ServesNothingBeyondTheSurfaceIT` names the listing endpoint as part of
+(NAT, firewall, a remote host), so the runtime can introduce itself. Five runtime surfaces carry the
+client — cli and tui joined a2a and a2ui, and copilotkit joined them — but only the a2a and a2ui
+launchers set the flag from `EMBABEL_SMITH_ADMIN_CLIENT_ENABLED`, and on the cli and tui, which pin
+`web-application-type: none`, the servlet-conditional client never loads. The A2UI surface's
+`ServesNothingBeyondTheSurfaceIT` names the listing endpoint as part of
 its asserted surface rather than a leak past it. The client's reachability metadata rides with its jar,
 and the CI native probe asks the listing path of the compiled A2A image.
 
@@ -75,6 +78,27 @@ A long-lived web application like the studio, declaring its own `spring-boot-sta
 | `POST` `/api/admin/runs` | inbound self-registration: a pushing runtime's registration and run-list snapshots |
 | `GET` `/api/admin/runtimes/{identity}/runs` | one runtime's in-flight and recent runs, pulled and pushed merged |
 | `GET` `/api/admin/runtimes/{identity}/runs/{runId}/flow` | one run's observed flow |
+| `GET` `/api/admin/dashboard` | the fleet's agents: every runtime's served goals with their live run counts |
+| `GET` `/api/admin/metrics` | the fleet's telemetry: sampled event flow, run buckets and the headline tiles |
+
+The five connections between the three parties — the browser SPA, this server, and one runtime
+surface:
+
+```mermaid
+flowchart LR
+    B["browser\nthe admin SPA"]
+    S["admin-server :18091\nregistry, discovery, observation, metrics"]
+    R["a runtime surface\nadmin-client enabled, served endpoints"]
+    B -->|"GET /api/admin/*"| S
+    S -->|"pull: GET /api/admin/runs"| R
+    R -->|"push: register + POST /api/admin/runs"| S
+    S -->|"SSE: GET /events/process/{runId}, per viewed run"| R
+    S -->|"probe: GET /api/v1/platform-info + the agent card"| R
+```
+
+No connection crosses A2A for statistics: the probe's read of the agent card is the one A2A touch,
+for skill names only, and every run, event and metric figure travels the listing, the push and the
+SSE stream.
 
 - **The registry** merges manual and self-registered entries by runtime identity, falling back to URL,
   and records how each was registered. It persists as `registry.json` under `~/.embabel-smith/admin/`
@@ -98,8 +122,43 @@ A long-lived web application like the studio, declaring its own `spring-boot-sta
 - **Read-only is pinned, not promised.** `ReadOnlyRouteTableIT` asserts the served route table contains
   no kill, cancel or run-triggering operation. The runtime surface has `DELETE /api/v1/process/{id}`;
   this server never calls it.
-- **The frontend** is Vue 3 + Quasar with the studio's canvas approach — Vue Flow over a dagre
-  rankdir-LR layout — built by `frontend-maven-plugin` the way the studio's is.
+- **The agent dashboard** groups each runtime's listing by the goal the runs ran and joins it with
+  the goals the runtime's inventory serves, so an agent that has never run still reads as served;
+  agents with runs in flight head the list. The flow view carries the gauge's reading — event
+  arrivals in the last minute and the most recent one — so the surface can show when information
+  is flowing, not only what has happened. The per-step timings the timeline draws ride with the
+  same view: live steps carry the stream's own start and end offsets, and a seeded terminal run's
+  steps stack their trace durations into cumulative offsets, since a trace record has no absolute
+  start time.
+- **The metrics sampler** keeps a ring of the last 120 samples — ten minutes at the 5 s cadence —
+  by reading the gauges of every in-flight run across the fleet, and buckets the listed runs by
+  the minute they started with their failures. The tiles headline the fleet: events per minute,
+  active runs, runtimes up over registered, and the failures of the last hour.
+- **The frontend** is Vue 3 + Quasar built by `frontend-maven-plugin` the way the studio's is: a
+  topbar carrying the fleet's live reading (runtimes up, active runs, events per minute), a tab bar
+  switching the workspace between five views, and — when a run is picked — the run's detail as a
+  drill-in under the runs tab with a back link home. **Overview** stacks the sampler's tiles and
+  charts over the registered runtimes as status cards counting their runs in flight. **Agents** is
+  one sortable table across the fleet — the status dot, the goal, the serving runtime, the run
+  counts, the last run — filtered by goal and runtime; picking an agent presets the runs table with
+  it. **Runs** merges every runtime's board into one fleet-wide table, filtered by goal, runtime and
+  status. **Fleet** draws the topology over the registry: the runtime→goal network — an edge pouring
+  into a goal with a run in flight is animated, an unreachable runtime keeps its node marked down,
+  picking a goal picks the agent — over one card per runtime carrying how it got here, whether it
+  answers and what it serves as chips. **Metrics** draws the sampler's series on its own: the
+  headline tiles, the sampled event flow as an area over the ring, and the run buckets as bars with
+  the failures marked on top. The run detail switches between **Timeline**, which draws one run's
+  steps as Gantt bars over an adaptive time axis — completed and failed steps solid with their
+  durations, the running step growing to a now cursor — and **Canvas**, the run's observed flow:
+  Vue Flow over a dagre rankdir-LR layout, the plan's steps as the studio's node cards over a dot
+  grid that pans with the viewport, the edge into the running step animated, heading the path with a
+  progress ring and an events-per-minute flow gauge that glows while the run's stream feeds it.
+- **The demo profile** (`--spring.profiles.active=demo`, layered over the default `local`) boots the server with a scripted demo
+  agent beside the real fleet: a `@Profile("demo")` component set that serves a five-step plan —
+  load brief, research context, draft outline, render spec, publish — over its own `/demo` surface,
+  registers itself with the real registration path as its own runtime, and loops the plan forever
+  with three seeded terminal runs of history, one of them failed. No LLM is touched; the flow exists
+  so the visualizations have data to show without a fleet.
 - **The studio's architecture rule carries over**: no raw JDK `HttpClient` in production classes,
   pinned by `AdminServerArchitectureTest`.
 
@@ -107,7 +166,8 @@ A long-lived web application like the studio, declaring its own `spring-boot-sta
 
 - **No cost or model gauges** — the trace record carries no model and no cost; upstream per-process
   cost is an open issue.
-- **No trace-read endpoint** beyond the listing.
+- **No trace store of its own** — a viewed run's steps are fetched from the runtime's served
+  `/api/admin/runs/{runId}/steps`, so the trace stays with the runtime that wrote it.
 - **No authentication** — the development posture the served surfaces already carry. An exposed port
   is therefore an unauthenticated request amplifier toward arbitrary registered URLs, so the guard is
   deployment-side: keep the port on localhost or a trusted network. `application.yml` carries the one

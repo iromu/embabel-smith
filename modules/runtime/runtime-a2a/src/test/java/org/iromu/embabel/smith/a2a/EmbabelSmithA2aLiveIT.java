@@ -10,6 +10,7 @@ import java.io.UncheckedIOException;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Tag;
@@ -33,7 +34,7 @@ class EmbabelSmithA2aLiveIT {
 	private static final Path TRACE_DIR = createTempDir("embabel-smith-a2a-live-trace-");
 
 	private static final Path LIBRARY = A2aTestPacks.library(createTempDir("embabel-smith-a2a-live-lib-"),
-			A2aTestPacks.EXTRACT);
+			A2aTestPacks.EXTRACT, A2aTestPacks.EXPLAIN);
 
 	@LocalServerPort
 	private int port;
@@ -78,6 +79,51 @@ class EmbabelSmithA2aLiveIT {
 		assertThat(last.path("kind").asText()).isEqualTo("status-update");
 		assertThat(last.path("final").asBoolean()).isTrue();
 		assertThat(last.path("status").path("state").asText()).isEqualTo("completed");
+	}
+
+	@Test
+	void theCardAdvertisesTheCapabilitiesAndGoalsTheSurfaceActuallyServes() {
+		HttpResponse<String> response = new A2aClient(this.port)
+			.get("/" + A2aConfiguration.ENDPOINT_PATH + "/.well-known/agent.json");
+
+		assertThat(response.statusCode()).isEqualTo(200);
+		JsonNode card = A2aClient.json(response.body());
+		assertThat(card.path("capabilities").path("streaming").asBoolean())
+			.as("the card claims streaming, which the message/stream test above proves")
+			.isTrue();
+		assertThat(card.path("capabilities").path("pushNotifications").asBoolean()).isFalse();
+		assertThat(card.path("capabilities").path("stateTransitionHistory").asBoolean()).isFalse();
+		assertThat(advertisedSkillNames(card)).containsExactlyInAnyOrder("briefDone", "explainDone");
+	}
+
+	@Test
+	void theSecondAdvertisedGoalRunsLiveAndItsTaskReadsBackCompletedWithTheArtifact() {
+		HttpResponse<String> sent = new A2aClient(this.port).rpc("""
+				{"jsonrpc":"2.0","id":3,"method":"message/send","params":{"message":{"role":"user","kind":"message",\
+				"messageId":"live-3","parts":[{"kind":"text","text":"Explain how a coffee machine works"}]},\
+				"metadata":{"goal":"explainDone"}}}""");
+
+		assertThat(sent.statusCode()).isEqualTo(200);
+		JsonNode task = A2aClient.json(sent.body()).path("result");
+		assertThat(task.path("status").path("state").asText())
+			.as("the run failed with: %s", task.path("status").path("message"))
+			.isEqualTo("completed");
+		assertThat(task.path("artifacts").get(0).path("parts").get(0).path("text").asText()).isNotBlank();
+
+		HttpResponse<String> read = new A2aClient(this.port)
+			.rpc("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tasks/get\",\"params\":{\"id\":\""
+					+ task.path("id").asText() + "\",\"historyLength\":0}}");
+
+		assertThat(read.statusCode()).isEqualTo(200);
+		JsonNode stored = A2aClient.json(read.body()).path("result");
+		assertThat(stored.path("status").path("state").asText()).isEqualTo("completed");
+		assertThat(stored.path("artifacts").get(0).path("parts").get(0).path("text").asText()).isNotBlank();
+	}
+
+	private static List<String> advertisedSkillNames(JsonNode card) {
+		List<String> advertised = new ArrayList<>();
+		card.path("skills").forEach((skill) -> advertised.add(skill.path("name").asText()));
+		return advertised;
 	}
 
 	private static Path createTempDir(String prefix) {

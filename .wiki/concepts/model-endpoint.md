@@ -17,7 +17,7 @@ source_paths:
   - "docs/architecture/builder.md"
   - "poc/poc-1-no-code-runtime/src/main/resources/application.yml"
   - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/NoCodeRuntime.java"
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 
 # Model endpoint and endpoint-gating
@@ -120,6 +120,9 @@ This is the project's central split:
 
 In `modules/` the marker is the JUnit `live` tag — excluded by the build's default `test.excludedGroups`,
 selected only by `make test-live` — and in the POCs it is the launcher's endpoint check. Which of them were
-actually run is recorded in `docs/research/04-poc-run-results.md`, and `docs/guides/rerun-a-poc.md` carries the
-commands that reproduce them. See [[what-is-embabel-smith]] and
+actually run is recorded in `docs/research/04-poc-run-results.md` (kept here as history; `docs/research/`
+is not a wiki source), and the commands that reproduce them were carried by
+`docs/guides/rerun-a-poc.md`, deleted at HEAD — the per-POC commands are orphaned rather than re-homed,
+with the POC reactor mechanics (`-Ppoc`, the freeze) in `docs/architecture/modules.md` and each POC
+module's README the surviving per-module guide. See [[what-is-embabel-smith]] and
 [[getting-started]].

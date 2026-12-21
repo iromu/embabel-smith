@@ -28,7 +28,7 @@ source_paths:
   - "docs/guides/build-and-run-containers.md"
   - "scripts/lint-comments.py"
   - "modules/studio/frontend/scripts/e2e-journey.mjs"
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 
 # Build and contribution tooling
@@ -165,9 +165,11 @@ the skill evaluator's lower layers never depend on its validator layer
 (`SkillEvaluatorArchitectureTest`) — beside `AgentSpecWriterGoldenTest`, which pins the spec writer's
 YAML output byte-for-byte against frozen fixtures ([[agent-spec-model]]). The testing wave of 2026-12-11
 extended that fixture pattern to six modules' worth of field-by-field assertions: tree-compared goldens
-under each module's `src/test/resources/golden/` now pin the a2ui flow renderings, the runtime trace
-records, the cli stdout, the tui screens, the builder's written pack tree, the studio REST responses and
-the A2A agent card; the duplicated sidecar stubs unified into one test-jar fixture
+now pin the cli stdout, the tui screens, the builder's written pack tree, the studio REST responses and
+the A2A agent card under their own module's `src/test/resources/golden/`, while the a2ui flow renderings
+and the runtime trace records live in `runtime-common` — the renderings under its `golden/`, the trace
+serialization under its `trace/` — and the a2ui frontend's tests read the emitter's goldens from there
+rather than copying them; the duplicated sidecar stubs unified into one test-jar fixture
 (`SidecarStub` in the `testsupport` module); `PackHashAgreementTest` proves the pack
 identity's two hashers agree by equivalence class; and a canonical `OfferingContract` library in the
 same test-jar proves cli and a2ui offer the same goal set at both trust tiers.
@@ -183,7 +185,7 @@ fixes are debugged" per their own comments. The Makefile gained `docker-build`, 
 comment blocks over `MAX_COMMENT_RUN = 10` lines, and JSON `comment` fields over
 `MAX_COMMENT_CHARS = 1000` characters fail the build; a dangling one-word line is advisory only,
 and both caps are ratchets (`scripts/lint-comments.py:5-18`). And the
-in-JVM GraalJS engine moved out of the builder into the shared `modules/skills/skill-scripts`
+in-JVM GraalJS engine moved out of the builder into the shared `modules/skills/skill-scripts-js`
 module (`modules/skills/pom.xml:21`), which the builder and the runtime both depend on — the two siblings meet
 only through the engine, never through each other — and the root pom declares the engine artifacts in its
 `dependencyManagement` (`pom.xml:362-371`). The restructure wave then nested the product tree:
@@ -250,7 +252,7 @@ separate folders, so an agentic run and a harness run do not clobber each other 
 the *same* arm does, in place and at different moments: `build.log` truncates and fills continuously
 while `report.md` and `exit.txt` are written only when the build ends. Two files in one folder can
 therefore come from two different builds. The repo tracks none of it: `examples/out/` is gitignored
-(`.gitignore:21`) and `git ls-tree -r --name-only HEAD -- examples/out` returns **0** — nothing, not even
+(`.gitignore:39`) and `git ls-tree -r --name-only HEAD -- examples/out` returns **0** — nothing, not even
 the published YAML a build leaves there. (It used to return 27 files, all of them the TradingAgents pack's
 published YAML; commit `3de6d4f` moved that pack to
 `examples/blueprints/TradingAgents/single_instrument_analysis/`, where it is tracked.) The tracked half of

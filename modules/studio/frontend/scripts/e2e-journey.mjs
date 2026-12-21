@@ -248,19 +248,19 @@ const PRICE_BOX = `input[aria-label="Price per step for ${MODEL}"]`
 const RUNS_RAIL = `[...document.querySelectorAll('.rail .rail__b')][1]`
 
 /**
- * The welcome screen's stored-packs door: open the dialog, press the coding row, and the studio
+ * The welcome screen's stored-specs door: open the dialog, press the coding row, and the studio
  * draws the pack on the canvas. This is the journey's route into the workspace — the boot no longer
  * auto-opens a pack, it lands on the welcome screen, so every step that needs a canvas opens one.
  */
 async function openCodingPack() {
   const door = await tap(`document.querySelector('[data-test="welcome-open"]')`)
   if (!door.ok) return { ok: false, detail: `door ${door.why}` }
-  const dialog = await until(`!!document.querySelector('[data-test="welcome-pack"]')`, 5000)
+  const dialog = await until(`!!document.querySelector('[data-test="welcome-spec"]')`, 5000)
   // The dialog's card animates in: the row exists before it has a box, and its box moves while the
   // card scales. Poll until the row's rect stops changing, so the press lands where the row settles
   // rather than on a zero rect mid-transition.
   const laid = await until(`(() => {
-    const el = document.querySelector('[data-test="welcome-pack"][data-pack="coding"]')
+    const el = document.querySelector('[data-test="welcome-spec"][data-pack="coding"]')
     if (!el) return false
     const r = el.getBoundingClientRect()
     if (r.height < 1) return false
@@ -269,7 +269,7 @@ async function openCodingPack() {
     window.__packRowRect = key
     return settled
   })()`, 5000)
-  const row = await tap(`document.querySelector('[data-test="welcome-pack"][data-pack="coding"]')`)
+  const row = await tap(`document.querySelector('[data-test="welcome-spec"][data-pack="coding"]')`)
   // The canvas always holds the default graph, so "a node exists" proves nothing; the rail is the
   // canvas view's own chrome and appears only once the open has switched the view to it.
   const canvas = await until(`!!document.querySelector('.rail')`, 8000)
@@ -308,6 +308,7 @@ await step(
       ['GET', '/api/sources'],
       ['GET', '/api/store/packs'],
       ['GET', '/api/store/agents-packs'],
+      ['GET', '/api/store/specs'],
       ['GET', '/api/cost-settings'],
     ])
       seen[pathStart] = (await logCount(method, pathStart)) > 0
@@ -316,7 +317,7 @@ await step(
       .map(([p]) => p)
     return {
       ok: welcomed && framed && missing.length === 0 && errs.length === 0,
-      detail: `splash=${sawSplash} welcome=${welcomed} head=${framed} calls=${Object.values(seen).filter(Boolean).length}/7 pageErrors=${errs.length}${missing.length ? ` missing ${missing.join(',')}` : ''}${errs.length ? ` ${errs[0]}` : ''}`,
+      detail: `splash=${sawSplash} welcome=${welcomed} head=${framed} calls=${Object.values(seen).filter(Boolean).length}/8 pageErrors=${errs.length}${missing.length ? ` missing ${missing.join(',')}` : ''}${errs.length ? ` ${errs[0]}` : ''}`,
     }
   },
 )

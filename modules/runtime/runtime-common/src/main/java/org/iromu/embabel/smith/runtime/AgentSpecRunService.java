@@ -69,6 +69,10 @@ public class AgentSpecRunService {
 		this(platform, new JsonlTraceStore(JsonlTraceStore.defaultPath()), null, null, null, ranker);
 	}
 
+	public AgentSpecRunService(AgentPlatform platform, Ranker ranker, String skillsDir) {
+		this(platform, new JsonlTraceStore(JsonlTraceStore.defaultPath()), null, null, null, ranker, skillsDir);
+	}
+
 	/**
 	 * JSONL traces at {@code traceFile} — the CLI {@code --trace-dir} path.
 	 * @param platform the booted agent platform
@@ -100,6 +104,10 @@ public class AgentSpecRunService {
 		this(platform, traceStore, null, null, null, ranker);
 	}
 
+	public AgentSpecRunService(AgentPlatform platform, TraceStore traceStore, Ranker ranker, String skillsDir) {
+		this(platform, traceStore, null, null, null, ranker, skillsDir);
+	}
+
 	public AgentSpecRunService(AgentPlatform platform, TraceStore traceStore, SkillScriptExecutionEngine scriptEngine) {
 		this(platform, traceStore, scriptEngine, null);
 	}
@@ -116,7 +124,12 @@ public class AgentSpecRunService {
 
 	public AgentSpecRunService(AgentPlatform platform, TraceStore traceStore, SkillScriptExecutionEngine scriptEngine,
 			Budget budget, RunPosture.Configured bootConfig, Ranker ranker) {
-		this.core = new RuntimeCore(platform, scriptEngine, budget);
+		this(platform, traceStore, scriptEngine, budget, bootConfig, ranker, null);
+	}
+
+	public AgentSpecRunService(AgentPlatform platform, TraceStore traceStore, SkillScriptExecutionEngine scriptEngine,
+			Budget budget, RunPosture.Configured bootConfig, Ranker ranker, String skillsDir) {
+		this.core = new RuntimeCore(platform, scriptEngine, budget, skillsDir);
 		this.recorder = new TraceRecorder(traceStore);
 		this.budget = (budget != null) ? budget : Budget.DEFAULT;
 		this.bootConfig = bootConfig;

@@ -77,7 +77,7 @@ class IntentCommandTest {
 
 	private IntentCommand command(Autonomy autonomy) {
 		return new IntentCommand(stubRunService(), autonomy,
-				new EmbabelSmithProperties(List.of(SOURCE), "HIGH", null, null));
+				new EmbabelSmithProperties(List.of(SOURCE), "HIGH", null, null, null));
 	}
 
 	private static Autonomy autonomyOver(List<Ranking<Goal>> rankings) {

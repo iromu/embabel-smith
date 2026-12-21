@@ -19,6 +19,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.iromu.embabel.smith.studio.storage.StorageBinding;
 import org.iromu.embabel.smith.studio.storage.StorageContext;
 import org.iromu.embabel.smith.studio.storage.entity.AgentsPackEntity;
@@ -26,6 +27,8 @@ import org.iromu.embabel.smith.studio.storage.entity.DiscoveryEntity;
 import org.iromu.embabel.smith.studio.storage.entity.PackEntity;
 import org.iromu.embabel.smith.studio.storage.entity.PackFileEntity;
 import org.iromu.embabel.smith.studio.storage.entity.PackFileEntityId;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The durable store for generated agent specs and discovery history. A saved pack is one
@@ -37,6 +40,8 @@ import org.iromu.embabel.smith.studio.storage.entity.PackFileEntityId;
  * @author Ivan Rodriguez
  */
 public class ProcessStore {
+
+	private static final Logger log = LoggerFactory.getLogger(ProcessStore.class);
 
 	private final StorageContext storage;
 
@@ -260,6 +265,76 @@ public class ProcessStore {
 					(e.getSavedAt() == null) ? "" : e.getSavedAt().toString()))
 			.sorted(Comparator.comparing(AgentsPackRecord::savedAt).reversed())
 			.toList();
+	}
+
+	/**
+	 * The saved specs — agent specs and agents-packs alike — in one listing, each entry
+	 * carrying the goal name, step count, agent count and skill count a selector shows.
+	 * The counts are derived from the stored content, and a name held at several versions
+	 * is listed once, by its highest version, so the listing agrees with
+	 * {@link #loadPack(String)} and {@link #loadAgentsPack(String)}. A row whose content
+	 * no longer parses is left out rather than failing the whole listing.
+	 * @return the saved specs, most recently saved first.
+	 */
+	public List<StoredSpecInfo> listSpecs() {
+		StorageBinding b = this.storage.main();
+		if (b == null) {
+			return List.of();
+		}
+		List<StoredSpecInfo> specs = new ArrayList<>();
+		List<PackEntity> packRows = b.tx().execute((status) -> b.packs().findAll());
+		for (PackEntity e : highestPerName(packRows, PackEntity::getName, PackEntity::getVersion)) {
+			AgentSpec spec;
+			try {
+				spec = fromJson(e.getContent());
+			}
+			catch (RuntimeException ex) {
+				log.warn("Stored pack {} could not be parsed for the listing", e.getName(), ex);
+				continue;
+			}
+			specs.add(new StoredSpecInfo(e.getName(), StoredSpecInfo.SPEC, goalNameOf(spec.goal()), spec.steps().size(),
+					1, skillCountOf(spec), savedAtOf(e.getSavedAt())));
+		}
+		List<AgentsPackEntity> agentsRows = b.tx().execute((status) -> b.agentsPacks().findAll());
+		for (AgentsPackEntity e : highestPerName(agentsRows, AgentsPackEntity::getName, AgentsPackEntity::getVersion)) {
+			AgentsPack pack;
+			try {
+				pack = agentsPackFromJson(e.getContent());
+			}
+			catch (RuntimeException ex) {
+				log.warn("Stored agents-pack {} could not be parsed for the listing", e.getName(), ex);
+				continue;
+			}
+			List<AgentSpec> agents = pack.agents();
+			AgentSpec last = agents.isEmpty() ? null : agents.get(agents.size() - 1);
+			specs.add(new StoredSpecInfo(e.getName(), StoredSpecInfo.AGENTS_PACK,
+					(last != null) ? goalNameOf(last.goal()) : null, pack.totalSteps(), agents.size(),
+					skillCountOf(agents), savedAtOf(e.getSavedAt())));
+		}
+		specs.sort(Comparator.comparing(StoredSpecInfo::savedAt).reversed());
+		return specs;
+	}
+
+	private static String goalNameOf(GoalStepSpec goal) {
+		return (goal != null) ? goal.name() : null;
+	}
+
+	/** The distinct skills an agent spec's steps reference, each named once. */
+	private static int skillCountOf(AgentSpec spec) {
+		return skillCountOf(List.of(spec));
+	}
+
+	/** The distinct skills every given agent's steps reference, each named once. */
+	private static int skillCountOf(List<AgentSpec> agents) {
+		return (int) agents.stream()
+			.flatMap((agent) -> agent.steps().stream())
+			.flatMap((step) -> step.references().stream())
+			.distinct()
+			.count();
+	}
+
+	private static String savedAtOf(Instant savedAt) {
+		return (savedAt != null) ? savedAt.toString() : "";
 	}
 
 	/**

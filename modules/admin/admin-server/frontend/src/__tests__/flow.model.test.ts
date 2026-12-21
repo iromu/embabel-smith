@@ -19,6 +19,8 @@ function view(overrides: Partial<RunFlowView> = {}): RunFlowView {
     elapsedMillis: 0,
     signals: [],
     live: true,
+    eventsLastMinute: 0,
+    lastEventAt: null,
     ...overrides,
   }
 }
@@ -56,6 +58,20 @@ describe('flowToGraph', () => {
     expect(graph.edges[0]!.target).toBe('s2')
     expect(graph.edges[1]!.source).toBe('s2')
     expect(graph.edges[1]!.target).toBe('s3')
+  })
+
+  it('animates only the edge pouring into the running step', () => {
+    const graph = flowToGraph(
+      view({
+        steps: [
+          { name: 's1', state: 'completed' },
+          { name: 's2', state: 'running' },
+          { name: 's3', state: 'pending' },
+        ],
+      }),
+    )
+    expect(graph.edges[0]!.animated).toBe(true)
+    expect(graph.edges[1]!.animated).toBe(false)
   })
 
   it('graphs a seeded refusal as an empty path', () => {

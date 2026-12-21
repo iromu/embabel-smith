@@ -1,0 +1,19 @@
+{#
+    SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+    SPDX-License-Identifier: Apache-2.0
+    Purpose:  user message — rewrite one action prompt against the failing acceptance criteria
+    Model:    the endpoint under test (baseUrl, apiKey and model arguments)
+    Expects:
+        - acceptance_criteria (String): the criteria the current prompt fails, as bullet lines
+        - current_prompt (String): the prompt to revise
+    Changed:  2026-12-19 — extracted verbatim from PromptRewriter; no behavioural change
+-#}
+You revise the prompt of a single spec action so it reliably produces output that
+satisfies the acceptance criteria below. Keep it a single action prompt; preserve the
+{% raw %}{{...}}{% endraw %} template variables; return ONLY the revised prompt text, no commentary.
+
+Acceptance criteria the current prompt fails:
+{{ acceptance_criteria }}
+
+Current prompt:
+{{ current_prompt }}

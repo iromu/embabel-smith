@@ -40,14 +40,14 @@ describe('componentMap', () => {
 })
 
 describe('operationsOf', () => {
-  it('reads the operations an activity message carries', () => {
+  it('reads the operations a surface turn carries', () => {
     const operations = [{ version: '1.0', createSurface: { surfaceId: 'ui-1' } }]
-    expect(operationsOf({ content: { a2ui_operations: operations } })).toBe(operations)
+    expect(operationsOf({ operations })).toBe(operations)
   })
 
-  it('tolerates a message that carries no operations', () => {
-    expect(operationsOf({ content: {} })).toEqual([])
-    expect(operationsOf({ content: { a2ui_operations: 'no' } })).toEqual([])
+  it('tolerates a turn that carries no operations', () => {
+    expect(operationsOf({})).toEqual([])
+    expect(operationsOf({ operations: 'no' })).toEqual([])
     expect(operationsOf(undefined)).toEqual([])
   })
 })

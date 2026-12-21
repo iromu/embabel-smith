@@ -71,10 +71,13 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-docker-compose</artifactId>
         </dependency>
+        <!-- The H2 fallback database: when the configured endpoint is unreachable at
+             startup the studio binds a file-backed H2 in its storage directory instead
+             of running unbound, until the data is migrated out. -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>test</scope>
+            <scope>runtime</scope>
         </dependency>
 
         <dependency>

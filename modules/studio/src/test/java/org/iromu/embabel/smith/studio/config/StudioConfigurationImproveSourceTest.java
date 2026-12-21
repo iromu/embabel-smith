@@ -30,7 +30,7 @@ class StudioConfigurationImproveSourceTest {
 	@Test
 	void withNoConfigurationTheLoopWatchesTheBuilderSourcePacks() throws Exception {
 		SpecSource source = new StudioConfiguration().improveSource("",
-				new EmbabelSmithProperties(null, null, null, null), "");
+				new EmbabelSmithProperties(null, null, null, null, null), "");
 
 		String root = source.resolve().origin().root().toString().replace(java.io.File.separatorChar, '/');
 		assertThat(root).as("the default surface is the builder's pack sources, named by path")
@@ -46,7 +46,7 @@ class StudioConfigurationImproveSourceTest {
 	@Test
 	void theDefaultSurfaceIsTheOneTheBuilderMutatesInPlace() throws Exception {
 		SpecSource source = new StudioConfiguration().improveSource("",
-				new EmbabelSmithProperties(null, null, null, null), "");
+				new EmbabelSmithProperties(null, null, null, null, null), "");
 
 		assertThat(source.resolve().origin().root()).isEqualTo(BuilderPackSurface.root());
 	}
@@ -57,7 +57,7 @@ class StudioConfigurationImproveSourceTest {
 		Path otherSource = Files.createTempDirectory("embabel-smith-studio-other-source-");
 
 		SpecSource source = new StudioConfiguration().improveSource("folder:" + library,
-				new EmbabelSmithProperties(List.of("folder:" + otherSource), null, null, null), "");
+				new EmbabelSmithProperties(List.of("folder:" + otherSource), null, null, null, null), "");
 
 		assertThat(source.resolve().origin().root()).isEqualTo(library);
 		assertThat(source.resolve().packs()).extracting(ResolvedSpec::name)
@@ -69,7 +69,7 @@ class StudioConfigurationImproveSourceTest {
 		this.writer.write(SampleAgentSpecs.explainer(), library.resolve(SampleAgentSpecs.explainer().name()));
 
 		SpecSource source = new StudioConfiguration().improveSource("",
-				new EmbabelSmithProperties(List.of("folder:" + library), null, null, null), "");
+				new EmbabelSmithProperties(List.of("folder:" + library), null, null, null, null), "");
 
 		assertThat(source.resolve().origin().root()).isEqualTo(library);
 	}

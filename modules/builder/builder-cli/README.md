@@ -20,7 +20,7 @@ product (change 05) can reuse the `BuilderService` and the pipeline stages direc
 extracts proven POC logic
 (POC 2/3 builder, POC 5 eval, POC 9 refiner, POC 21 security, POC 18 lifecycle, POC 25 skill
 generation and its with/without-skill eval) and never depends on a `poc-*` artifact (enforced by the
-`prod` enforcer rule).
+`ban-poc-dependencies` enforcer rule).
 
 ## Usage
 

@@ -105,6 +105,19 @@ class StoreControllerTest {
 	}
 
 	@Nested
+	class ListingSpecs {
+
+		@Test
+		void returnsTheStoresUnifiedListing() {
+			var coding = new StoredSpecInfo("coding", "spec", "change", 3, 1, 2, "2026-12-03T18:04:12Z");
+			when(StoreControllerTest.this.store.listSpecs()).thenReturn(List.of(coding));
+
+			assertThat(controller.listSpecs()).containsExactly(coding);
+		}
+
+	}
+
+	@Nested
 	class SavingAPack {
 
 		@Test

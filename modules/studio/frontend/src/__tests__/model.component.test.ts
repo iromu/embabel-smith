@@ -52,9 +52,10 @@ describe('ModelSelect', () => {
     await flushPromises()
 
     expect(listModels).toHaveBeenCalledTimes(1)
+    // The catalog lists alphabetically, whatever order the endpoint answers in.
     expect(second.findComponent({ name: 'QSelect' }).props('options')).toEqual([
-      'gpt-4.1',
       'claude-sonnet-4-6',
+      'gpt-4.1',
     ])
     first.unmount()
     second.unmount()

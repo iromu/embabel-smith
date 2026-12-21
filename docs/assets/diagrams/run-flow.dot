@@ -1,0 +1,67 @@
+// The no-code run flow for docs/architecture/runtime.md — the surfaces that drive
+// AgentSpecRunService, the RuntimeCore steps, the two gates and the trace record.
+// Render: dot -Tsvg -o run-flow.svg run-flow.dot
+// title: How a run happens in the no-code runtime
+// desc: The served and terminal surfaces each run runtime-common in-process and drive the same AgentSpecRunService. A run resolves a source, ingests every pack into one platform — retired packs excluded — checks the requested goal's lifecycle state and the trust tier over every pack before execution, selects the goal, plans deterministically and executes. Every run emits a trace record, including failed runs.
+digraph run_flow {
+	graph [
+		rankdir=TB,
+		bgcolor="transparent",
+		fontname="Helvetica,Arial,sans-serif",
+		fontsize=13, fontcolor="#2c3138",
+		nodesep=0.30, ranksep=0.45, pad="0.35,0.30",
+		labelloc="t",
+		label="How a run happens — the engine and the gates in front of it"
+	];
+	node [shape=box, style="rounded,filled", fontname="Helvetica,Arial,sans-serif",
+		fontsize=10, margin="0.22,0.10", color="#8a8f98", fillcolor="#f4f5f7", fontcolor="#2c3138"];
+	edge [fontname="Helvetica,Arial,sans-serif", fontsize=9, color="#9aa0a8",
+		fontcolor="#565d66", arrowsize=0.75];
+
+	subgraph cluster_surfaces {
+		label="the surfaces — each runs runtime-common in-process"; style="rounded"; color="#a8c8b4";
+		fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#3e6b52";
+		a2a [label="runtime-a2a\nA2A + platform webmvc :18090", fillcolor="#eef6f1", color="#7fae92"];
+		a2ui [label="runtime-a2ui\nA2UI page :18029", fillcolor="#eef6f1", color="#7fae92"];
+		copilotkit [label="runtime-copilotkit\nCopilotKit chat :18030", fillcolor="#eef6f1", color="#7fae92"];
+		shell [label="runtime-cli\nShell REPL", fillcolor="#eef6f1", color="#7fae92"];
+		tui [label="runtime-tui\nfull-screen TUI", fillcolor="#eef6f1", color="#7fae92"];
+		studio [label="studio\ndrives runs in-process", fillcolor="#f0e9f6", color="#9c85bb"];
+		embedder [label="an embedder\ncalling the service in-process"];
+	}
+
+	entry [label="AgentSpecRunService\nthe gated entry point — a plain class;\nthe runtime ships no launcher",
+		fillcolor="#e1efe7", color="#5f947a", penwidth=1.4];
+	a2a -> entry; a2ui -> entry; copilotkit -> entry; shell -> entry; tui -> entry;
+	studio -> entry; embedder -> entry;
+
+	entry -> r1;
+
+	subgraph cluster_core {
+		label="core/RuntimeCore"; style="rounded"; color="#a8c8b4";
+		fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#3e6b52";
+
+		r1 [label="resolve the source\nfile:/git: — spec sources"];
+		r2 [label="ingest every pack into one platform\nthe planner can chain across packs;\nretired packs excluded here — out of the library;\nduplicate exported goals fail here;\nvalidation drops are named by the source"];
+		r3 [label="the requested goal — lifecycle check\na retired pack's goal is a named block,\nnever a missing goal", fillcolor="#faeae8", color="#bf5b54"];
+		r4 [label="trust tier — every pack, once,\nbefore execution\na tier is a set of tool-group role names;\ndefault HIGH everywhere", fillcolor="#faeae8", color="#bf5b54"];
+		r5 [label="select the goal\nGoalNotFoundException lists what is available"];
+		r6 [label="plan — GOAP by default (PlannerResolver)\nplan structure is deterministic — the planner\nis not a model; SUPERVISOR routes to GOAP;\nthe utility family is one-step"];
+		r7 [label="execute the plan\naction bodies are model calls; re-plan events,\nrun bounds and posture lines to stderr first"];
+		r8 [label="every run emits a trace record —\nincluding failed runs, with the reason in error",
+			fillcolor="#fdf7e6", color="#bfa66a"];
+
+		r1 -> r2 -> r3 -> r4 -> r5 -> r6 -> r7 -> r8;
+	}
+
+	b3 [label="LifecycleBlockedException — the message\nprefix the loop filters on, so a retirement\nis never read as a spec defect",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#bf5b54", fontcolor="#a04c46"];
+	r3 -> b3 [style="dashed", color="#bf5b54", fontcolor="#a04c46", constraint=false];
+	b4 [label="TrustTierBlockedException — a single\ndisallowed pack aborts the whole run,\neven if nothing was heading for it",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#bf5b54", fontcolor="#a04c46"];
+	r4 -> b4 [style="dashed", color="#bf5b54", fontcolor="#a04c46", constraint=false];
+
+	store [label="TraceStore SPI\nJsonlTraceStore default (~/.embabel-smith/traces/runs.jsonl);\nJpaTraceStore in the studio",
+		fillcolor="#fdf7e6", color="#bfa66a"];
+	r8 -> store;
+}

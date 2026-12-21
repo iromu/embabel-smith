@@ -7,64 +7,46 @@ package org.iromu.embabel.smith.a2ui;
 
 import java.nio.file.Path;
 import java.util.HashSet;
-import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
+import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.testsupport.OfferingContract;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// The differential half of the offering contract: the goals endpoint must offer exactly
-// the canonical library's expected set, at both tiers, so the surface cannot drift into
-// disagreeing with the other surfaces about what a run would accept. A fresh controller per
-// tier: the controller caches a successful read, and one instance across tiers would never
-// see the tier change.
+// The differential half of the offering contract: the card's skill list must offer
+// exactly the canonical library's expected set, at both tiers, so the surface cannot
+// drift into disagreeing with the other surfaces about what a run would accept. A fresh
+// reader per tier: the reader caches a successful read, and one instance across tiers
+// would never see the tier change.
 class OfferingAgreementTest {
-
-	private static final ObjectMapper MAPPER = new ObjectMapper();
 
 	@TempDir
 	Path library;
 
 	@Test
-	void theStandardTierOffersWhatTheContractExpects() throws Exception {
+	void theStandardTierOffersWhatTheContractExpects() {
 		OfferingContract.buildLibrary(library);
 
-		assertThat(offered(controllerOver("folder:" + library, OfferingContract.STANDARD)))
+		assertThat(offered("folder:" + library, OfferingContract.STANDARD))
 			.isEqualTo(OfferingContract.offeredUnder(OfferingContract.STANDARD));
 	}
 
 	@Test
-	void theHighTierOffersWhatTheContractExpects() throws Exception {
+	void theHighTierOffersWhatTheContractExpects() {
 		OfferingContract.buildLibrary(library);
 
-		assertThat(offered(controllerOver("folder:" + library, OfferingContract.HIGH)))
+		assertThat(offered("folder:" + library, OfferingContract.HIGH))
 			.isEqualTo(OfferingContract.offeredUnder(OfferingContract.HIGH));
 	}
 
-	private static MockMvc controllerOver(String sourceUri, String tier) {
-		return MockMvcBuilders
-			.standaloneSetup(new A2uiController(null, new EmbabelSmithProperties(List.of(sourceUri), tier, null, null)))
-			.build();
-	}
-
-	private static Set<String> offered(MockMvc mvc) throws Exception {
-		var body = mvc.perform(get("/api/goals"))
-			.andExpect(status().isOk())
-			.andReturn()
-			.getResponse()
-			.getContentAsString();
+	private static Set<String> offered(String sourceUri, String tier) {
+		var skills = new A2uiSourceSkills(sourceUri, TrustTier.valueOf(tier.toUpperCase(Locale.ROOT))).skills();
 		var names = new HashSet<String>();
-		MAPPER.readTree(body).forEach((node) -> names.add(node.asText()));
+		skills.forEach(skill -> names.add(skill.name()));
 		return names;
 	}
 

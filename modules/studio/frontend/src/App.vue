@@ -17,13 +17,13 @@
 
       <span class="crumb__sep">/</span>
       <q-btn flat dense no-caps class="crumb__here" style="text-transform: none">
-        {{ state.pack }}
+        {{ state.pack || '—' }}
         <i class="material-icons" style="font-size: 15px; color: var(--p-ink-4)">expand_more</i>
         <q-menu anchor="bottom left" self="top left" :offset="[0, 6]" style="min-width: 230px">
           <div style="padding: 6px 0">
             <div class="eyebrow" style="padding: 6px 12px 4px">Loaded packs</div>
             <q-item v-for="p in packNames" :key="p" v-close-popup clickable :active="p === state.pack" @click="selectPack(p)">
-              <q-item-section avatar><q-icon :name="p === state.pack ? 'check_circle' : 'folder_open'" size="18px" /></q-item-section>
+              <q-item-section avatar><q-icon :name="p === state.pack ? 'check_circle' : 'inventory_2'" size="18px" /></q-item-section>
               <q-item-section>
                 <q-item-label>{{ p }}</q-item-label>
                 <q-item-label caption>{{ p === state.pack ? (goals.length ? `${goals.length} goals` : 'loaded') : 'not inspected' }}</q-item-label>
@@ -34,16 +34,16 @@
         </q-menu>
       </q-btn>
 
-      <q-btn flat dense no-caps class="crumb__here" style="text-transform: none" @click="pickAgent(state.agent)">
+      <q-btn v-if="canvasAgents.length > 1" flat dense no-caps class="crumb__here" style="text-transform: none" @click="pickAgent(state.agent)">
         {{ state.agent }}
         <i class="material-icons" style="font-size: 15px; color: var(--p-ink-4)">expand_more</i>
         <q-menu anchor="bottom left" self="top left" :offset="[0, 6]" style="min-width: 250px">
           <q-list dense style="padding: 4px 0">
-            <q-item v-for="a in AGENTS" :key="a" v-close-popup clickable :active="a === state.agent" @click="pickAgent(a)">
+            <q-item v-for="a in canvasAgents" :key="a.title" v-close-popup clickable :active="a.title === state.agent" @click="pickAgent(a.title)">
               <q-item-section avatar><q-icon name="smart_toy" size="18px" /></q-item-section>
               <q-item-section>
-                <q-item-label>{{ a }}</q-item-label>
-                <q-item-label caption>{{ descOf(a) }}</q-item-label>
+                <q-item-label>{{ a.title }}</q-item-label>
+                <q-item-label caption>{{ a.desc }}</q-item-label>
               </q-item-section>
             </q-item>
           </q-list>
@@ -97,6 +97,19 @@
 
       <ShortcutsMenu />
     </header>
+
+    <!-- The fallback warning: up while the H2 snapshot answers, until an external endpoint is
+         configured and the data migrated out of it. -->
+    <div v-if="storageStatus?.mode === 'fallback-h2'" class="dbwarn" data-test="storage-fallback-banner">
+      <i class="material-icons">warning</i>
+      <span>
+        Running on the temporary H2 database — the configured endpoint is unreachable{{ storageStatus.error ? ` (${storageStatus.error})` : '' }}.
+        Data stays here until you configure the database in Settings → Storage and migrate it.
+      </span>
+      <button class="cbtn cbtn--accent" data-test="storage-fallback-open-settings" @click="openSettingsRail">
+        <i class="material-icons">settings</i>Open settings
+      </button>
+    </div>
 
     <div class="stage">
       <!-- The boot curtain: checks the model and the database, then hands off to the welcome screen. -->
@@ -170,7 +183,7 @@
                 <div class="grp__h">Model layer</div>
                 <q-select v-model="state.modelRole" :options="MODEL_ROLES" label="role in use" dense filled dark emit-value map-options />
                 <div class="kv" style="margin-top: 8px"><span>endpoint</span><b>{{ state.endpoint }}</b></div>
-                <div class="kv"><span>planner</span><b>{{ state.planner }}</b></div>
+                <q-select :model-value="planner" :options="PLANNER_TYPES" label="planner" dense filled dark emit-value map-options style="margin-top: 8px" @update:model-value="setPlanner(String($event))" />
                 <div class="kv"><span>cost budget</span><b>{{ state.budget.toFixed(2) }}</b></div>
               </div>
 
@@ -213,6 +226,24 @@
                   <i class="material-icons">save</i>{{ savingStorage ? 'Saving…' : 'Save storage' }}
                 </button>
                 <div v-if="storageError" class="text-negative text-caption" style="margin-top: 8px" data-test="storage-error">{{ storageError }}</div>
+
+                <template v-if="storageStatus && storageStatus.mode !== 'unbound'">
+                  <div class="eyebrow" style="margin-top: 14px">Migrate data</div>
+                  <div class="note" style="margin-top: 4px">
+                    Copies every stored row into the target endpoint, then rebinds to it and saves it as the
+                    configured database. The source keeps its own copy — an H2 target is a snapshot, even a backup.
+                  </div>
+                  <q-input v-model="migrateUrl" dense filled dark label="Target endpoint" placeholder="jdbc:postgresql://host:5432/db" style="margin-top: 8px" data-test="migrate-url" />
+                  <div style="display: flex; gap: 8px; margin-top: 8px">
+                    <q-input v-model="migrateUser" dense filled dark label="User" style="flex: 1" data-test="migrate-user" />
+                    <q-input v-model="migratePassword" dense filled dark label="Password" type="password" style="flex: 1" data-test="migrate-password" />
+                  </div>
+                  <button class="cbtn cbtn--go" style="margin-top: 8px" :disabled="migrating" data-test="storage-migrate" @click="migrate">
+                    <i class="material-icons">publish</i>{{ migrating ? 'Migrating…' : 'Migrate data' }}
+                  </button>
+                  <div v-if="migrateMessage" class="text-positive text-caption" style="margin-top: 8px" data-test="migrate-message">{{ migrateMessage }}</div>
+                  <div v-if="migrateError" class="text-negative text-caption" style="margin-top: 8px" data-test="migrate-error">{{ migrateError }}</div>
+                </template>
               </div>
 
               <div class="grp">
@@ -300,7 +331,7 @@
           <i class="material-icons">{{ r[1] }}</i>
           <q-tooltip anchor="center right" self="center left" :offset="[10, 0]">{{ r[2] }}</q-tooltip>
         </button>
-        <span class="rail__sep"></span>
+        <span class="rail__sep rail__sep--strong"></span>
         <div class="rail__foot">
           <button
             class="rail__b"
@@ -308,7 +339,6 @@
             :data-on="route.name === 'author' ? '1' : '0'"
             @click="router.push('/author')"
           ><i class="material-icons">build</i><q-tooltip>Build — author an agent spec or a skill</q-tooltip></button>
-          <button class="rail__b" aria-label="Simplified view" @click="showView('app')"><i class="material-icons">auto_awesome</i><q-tooltip>Simplified view</q-tooltip></button>
           <!-- The fourth rail panel: the studio's settings — model layer, storage, prices. Same
                panel mechanism as the three above, so the entry is a normal rail button — enabled,
                and in the tab order. -->
@@ -326,7 +356,7 @@
       <simplified-panel v-show="state.view === 'app'" @run="start" />
 
       <!-- The pane a deep link asked for, floated over the canvas. Absent from the DOM on the
-           canvas routes, so `/` stays exactly the prototype canvas. -->
+           canvas routes, so `/` stays the canvas view. -->
       <pane-surface />
     </div>
 
@@ -347,7 +377,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRoute, useRouter } from 'vue-router'
-import { getStorageSettings, saveStorageSettings } from './api/client'
+import { getStorageSettings, getStorageStatus, migrateStorage, saveStorageSettings } from './api/client'
+import type { StorageStatus } from './api/types'
 import FileToolbar from './components/FileToolbar.vue'
 import FlowCanvas from './components/FlowCanvas.vue'
 import PaneSurface from './components/PaneSurface.vue'
@@ -359,25 +390,18 @@ import SimplifiedPanel from './components/SimplifiedPanel.vue'
 import { goals, liveError, loadCatalog, loadPrices, loadSkills, loadStatus, packNames, platformModel, prices, runGoal, savePrices, simulatePack, skills, sourceUri } from './composables/useStudioData'
 import { useModelCatalog } from './composables/useModelCatalog'
 import { openStoredPack, type Report } from './composables/usePackFiles'
-import { loadedPack } from './workspace/graph'
+import { installedGraph, loadedPack } from './workspace/graph'
 import { isTypingTarget } from './workspace/keys'
 import { moneyText, runMeta } from './workspace/format'
-import {
-  AGENTS,
-  isFrameworkType,
-  KIND_COLOR,
-  MODEL_ROLES,
-  NODE_GLYPH,
-  TRUST_TIERS,
-  TYPES,
-} from './workspace/model'
+import { KIND_COLOR, MODEL_ROLES, NODE_GLYPH, PLANNER_TYPES, TRUST_TIERS } from './workspace/model'
 import {
   edges,
-  findNode,
   nodes,
+  plannerValue,
+  setPlanner,
   state,
 } from './composables/useWorkspace'
-import type { Kind, QueueItem, Run } from './workspace/model'
+import type { EmbabelSmithNode, Kind, QueueItem, Run } from './workspace/model'
 
 const RAIL: Array<['pack' | 'runs' | 'model', string, string]> = [
   ['pack', 'account_tree', 'This pack'],
@@ -392,6 +416,10 @@ const router = useRouter()
 const search = ref('')
 const queueOpen = ref(false)
 const canvasRef = useTemplateRef<{ focus: (id: string) => void }>('canvas')
+
+/** The settings rail's planner mirrors the selected agent's declared planner — the same field the
+ * canvas inspector and the run panel edit — so a pack carries a single planner choice. */
+const planner = computed(() => plannerValue())
 
 // ---- Settings rail: what a step costs, per model ---------------------------
 const { models: catalogModels } = useModelCatalog()
@@ -502,10 +530,61 @@ async function saveStorage(): Promise<void> {
       return
     }
     $q.notify({ type: 'positive', message: 'Storage saved', timeout: 3000 })
+    void loadStorageStatus()
   } catch (e) {
     storageError.value = e instanceof Error ? e.message : String(e)
   } finally {
     savingStorage.value = false
+  }
+}
+
+// ---- Settings rail: storage status and migration ---------------------------
+const storageStatus = ref<StorageStatus | null>(null)
+const migrateUrl = ref('')
+const migrateUser = ref('')
+const migratePassword = ref('')
+const migrating = ref(false)
+const migrateError = ref<string | null>(null)
+const migrateMessage = ref<string | null>(null)
+
+async function loadStorageStatus(): Promise<void> {
+  try {
+    storageStatus.value = await getStorageStatus()
+  } catch {
+    // Status not readable; the banner keeps its last known state.
+  }
+}
+
+function openSettingsRail(): void {
+  state.rail = 'settings'
+  state.panelOpen = true
+  void loadPrices()
+  void loadStorage()
+  void loadStorageStatus()
+}
+
+async function migrate(): Promise<void> {
+  if (migrateUrl.value.trim() === '') {
+    migrateError.value = 'A target JDBC endpoint is required.'
+    return
+  }
+  migrating.value = true
+  migrateError.value = null
+  migrateMessage.value = null
+  try {
+    const res = await migrateStorage({ url: migrateUrl.value.trim(), user: migrateUser.value.trim(), password: migratePassword.value })
+    if (!res.ok) {
+      migrateError.value = res.error ?? 'The migration was refused; the previous database stays in effect.'
+      return
+    }
+    migrateMessage.value = res.message ?? 'Migration complete.'
+    $q.notify({ type: 'positive', message: 'Storage migrated', timeout: 3000 })
+    await loadStorageStatus()
+    await loadStorage()
+  } catch (e) {
+    migrateError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    migrating.value = false
   }
 }
 
@@ -516,11 +595,27 @@ interface Entry {
   note: string
 }
 
+/** The installed graph's nodes once a pack is loaded, else the canvas's — the panel's source. */
+const graphNodes = computed(() => installedGraph.value?.nodes ?? nodes.value)
+
+const canvasAgents = computed(() =>
+  graphNodes.value
+    .filter((n) => n.data.kind === 'agent')
+    .map((n) => ({ title: n.data.title, desc: n.data.desc }))
+    .sort((a, b) => a.title.localeCompare(b.title)),
+)
+
+/** A type's note: the step that produces it when the graph names one, else the pack's own description. */
+function typeNote(n: EmbabelSmithNode): string {
+  const producer = n.data.meta.find(([k]) => k === 'produced by')?.[1]
+  return producer && producer !== '—' ? `produced by ${producer}` : n.data.desc
+}
+
 const groups = computed(() => {
   const q = search.value.trim().toLowerCase()
   const keep = (e: Entry) => !q || e.title.toLowerCase().includes(q) || e.note.toLowerCase().includes(q)
   const raw: Array<{ title: string; items: Entry[] }> = [
-    { title: 'Agents', items: AGENTS.map((a) => ({ id: `agent:${a}`, kind: 'agent' as Kind, title: a, note: descOf(a) })) },
+    { title: 'Agents', items: canvasAgents.value.map((a) => ({ id: `agent:${a.title}`, kind: 'agent' as Kind, title: a.title, note: a.desc })) },
     {
       title: 'Steps',
       items: nodes.value
@@ -538,20 +633,14 @@ const groups = computed(() => {
     },
     {
       title: 'Domain types',
-      items: Object.entries(TYPES).map(([name, t]) => ({
-        id: `type:${name}`,
-        kind: (isFrameworkType(name) ? 'entry' : 'type') as Kind,
-        title: name,
-        note: `produced by ${t.producer}`,
-      })),
+      items: graphNodes.value
+        .filter((n) => n.data.kind === 'type' || n.data.kind === 'entry')
+        .map((n) => ({ id: n.id, kind: n.data.kind as Kind, title: n.data.title, note: typeNote(n) }))
+        .sort((a, b) => a.title.localeCompare(b.title)),
     },
   ]
   return raw.map((g) => ({ ...g, items: g.items.filter(keep) })).filter((g) => g.items.length)
 })
-
-function descOf(agent: string): string {
-  return findNode(`agent:${agent}`)?.data.desc ?? ''
-}
 
 /** The shell's voice for a file report — what the toolbar says out loud, the selector and boot say too. */
 function report(r: Report): void {
@@ -568,7 +657,8 @@ function selectPack(pack: string): void {
 onMounted(async () => {
   // Prices load with the rest of the boot data: the run list arrives from loadRuns and prices itself
   // against this map, so a run rendered before the settings panel was ever opened still shows a cost.
-  await Promise.all([loadStatus(), loadSkills(), loadCatalog(), loadPrices()])
+  // The storage status rides along so the fallback banner is up before the first screen renders.
+  await Promise.all([loadStatus(), loadSkills(), loadCatalog(), loadPrices(), loadStorageStatus()])
 })
 
 function showView(view: 'canvas' | 'app'): void {
@@ -581,16 +671,18 @@ function pickRail(rail: 'pack' | 'runs' | 'model' | 'settings'): void {
     state.rail = rail
     state.panelOpen = true
     // Opening the panel re-reads what it shows — prices in case another tab changed them, storage
-    // so the form holds what the backend holds rather than a stale draft.
+    // so the form holds what the backend holds rather than a stale draft, the status so the
+    // migration subsection reflects what is bound right now.
     if (rail === 'settings') {
       void loadPrices()
       void loadStorage()
+      void loadStorageStatus()
     }
   }
 }
 
 function pick(entry: Entry): void {
-  if (entry.kind === 'agent' && AGENTS.includes(entry.title)) state.agent = entry.title
+  if (entry.kind === 'agent') state.agent = entry.title
   focusNode(entry.id)
 }
 

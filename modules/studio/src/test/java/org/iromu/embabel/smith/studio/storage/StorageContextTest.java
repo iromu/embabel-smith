@@ -11,6 +11,7 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
@@ -105,8 +106,100 @@ class StorageContextTest {
 		ctx.shutdown();
 	}
 
-	private StorageContext newContext() {
+	@Test
+	void unreachableEndpointAtStartupBindsTheH2Fallback() {
 		StorageSettingsService settingsService = new StorageSettingsService(root);
+		settingsService.save(settings("jdbc:postgresql://127.0.0.1:1/none"));
+		StorageContext ctx = newContext(settingsService);
+
+		ctx.startup();
+
+		ProcessStore store = new ProcessStore(ctx);
+		assertThat(ctx.mode()).isEqualTo(StorageMode.FALLBACK_H2);
+		assertThat(ctx.fallbackReason()).contains("Cannot connect");
+		store.savePack(pack("alpha"));
+		assertThat(store.listPacks()).extracting(ProcessStore.PackRecord::name).containsExactly("alpha");
+
+		ctx.shutdown();
+	}
+
+	@Test
+	void fallbackDataSurvivesARestart() {
+		StorageSettingsService settingsService = new StorageSettingsService(root);
+		settingsService.save(settings("jdbc:postgresql://127.0.0.1:1/none"));
+		StorageContext first = newContext(settingsService);
+		first.startup();
+		new ProcessStore(first).savePack(pack("alpha"));
+		first.shutdown();
+
+		StorageContext second = newContext(settingsService);
+		second.startup();
+
+		assertThat(second.mode()).isEqualTo(StorageMode.FALLBACK_H2);
+		assertThat(new ProcessStore(second).listPacks()).extracting(ProcessStore.PackRecord::name)
+			.containsExactly("alpha");
+
+		second.shutdown();
+	}
+
+	@Test
+	void bindingAnExternalDatabaseClearsTheFallback() {
+		StorageSettingsService settingsService = new StorageSettingsService(root);
+		settingsService.save(settings("jdbc:postgresql://127.0.0.1:1/none"));
+		StorageContext ctx = newContext(settingsService);
+		ctx.startup();
+		assertThat(ctx.mode()).isEqualTo(StorageMode.FALLBACK_H2);
+
+		ctx.bind(settings(memUrl("external")));
+
+		assertThat(ctx.mode()).isEqualTo(StorageMode.EXTERNAL);
+		assertThat(ctx.fallbackReason()).isNull();
+
+		ctx.shutdown();
+	}
+
+	@Test
+	void migrateToCopiesTheRowsAndRebinds() throws Exception {
+		StorageSettingsService settingsService = new StorageSettingsService(root);
+		settingsService.save(settings("jdbc:postgresql://127.0.0.1:1/none"));
+		StorageContext ctx = newContext(settingsService);
+		ctx.startup();
+		ProcessStore store = new ProcessStore(ctx);
+		store.savePack(pack("alpha"));
+		store.savePackFiles("alpha", Map.of("skills/a/SKILL.md", "the file"));
+		store.recordDiscovery("folder", "/docs", 3);
+
+		String target = memUrl("target");
+		StorageMigration.MigrationCounts counts = ctx.migrateTo(settings(target));
+
+		assertThat(counts.packs()).isEqualTo(1);
+		assertThat(counts.packFiles()).isEqualTo(1);
+		assertThat(counts.discoveries()).isEqualTo(1);
+		assertThat(ctx.mode()).isEqualTo(StorageMode.EXTERNAL);
+		assertThat(ctx.activeUrl()).isEqualTo(target);
+		assertThat(store.listPacks()).extracting(ProcessStore.PackRecord::name).containsExactly("alpha");
+		assertThat(store.loadPackFiles("alpha")).containsEntry("skills/a/SKILL.md", "the file");
+		// The fallback file keeps its copy: the snapshot outlives the migration.
+		assertThat(packCount(fallbackUrl())).isEqualTo(1);
+
+		ctx.shutdown();
+	}
+
+	@Test
+	void migrateWithoutABoundSourceFails() {
+		StorageContext ctx = newContext();
+
+		assertThatThrownBy(() -> ctx.migrateTo(settings(memUrl("target"))))
+			.isInstanceOf(StorageNotConfiguredException.class);
+
+		ctx.shutdown();
+	}
+
+	private StorageContext newContext() {
+		return newContext(new StorageSettingsService(root));
+	}
+
+	private StorageContext newContext(StorageSettingsService settingsService) {
 		return new StorageContext(settingsService, new JsonlTraceStore(root.resolve("runs.jsonl")), null, null, null);
 	}
 
@@ -117,6 +210,10 @@ class StorageContextTest {
 
 	private static String memUrl(String tag) {
 		return "jdbc:h2:mem:" + tag + "-" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE";
+	}
+
+	private String fallbackUrl() {
+		return "jdbc:h2:" + root.resolve("fallback");
 	}
 
 	private static int packCount(String url) throws Exception {

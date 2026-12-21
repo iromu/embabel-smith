@@ -139,7 +139,7 @@ class RetrieveControllerTest {
 	private static MockMvc mvc(Path sourceRoot) {
 		return MockMvcBuilders
 			.standaloneSetup(new RetrieveController(new SourceService(
-					new EmbabelSmithProperties(List.of("folder:" + sourceRoot), null, null, null), "")))
+					new EmbabelSmithProperties(List.of("folder:" + sourceRoot), null, null, null, null), "")))
 			.build();
 	}
 

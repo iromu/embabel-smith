@@ -59,7 +59,7 @@ class TraceRecordJsonTest {
 	// values, not whitespace or field order. A failing golden must be
 	// regenerated deliberately; the codec rejects unknown fields on read.
 	private void assertMatchesGolden(TraceRecord record, String goldenName) throws Exception {
-		Path golden = Path.of(TraceRecordJsonTest.class.getResource("/golden/" + goldenName).toURI());
+		Path golden = Path.of(TraceRecordJsonTest.class.getResource("/trace/" + goldenName).toURI());
 		ObjectMapper mapper = new ObjectMapper();
 		assertThat(mapper.readTree(codec.serialize(record))).as(goldenName)
 			.isEqualTo(mapper.readTree(Files.readString(golden, StandardCharsets.UTF_8)));

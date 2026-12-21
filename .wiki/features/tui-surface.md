@@ -29,7 +29,7 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
   - "agent-specs/auto-ontology/a2ui.yml"
   - "Makefile"
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 
 # The TUI surface
@@ -135,7 +135,10 @@ infer).
 The source and the tier are environment-driven (`EMBABEL_SMITH_SOURCE` → `embabel-smith.source`,
 `EMBABEL_SMITH_TRUST_TIER` → `embabel-smith.trust-tier`, `STANDARD` or `HIGH`,
 case-insensitive), beside the model endpoint (`OPENAI_CUSTOM_BASE_URL`, `OPENAI_CUSTOM_API_KEY`,
-`OPENAI_CUSTOM_MODELS`, `EMBABEL_MODELS_DEFAULT_LLM`) — the full table is the module README's. The
+`OPENAI_CUSTOM_MODELS`, `EMBABEL_MODELS_DEFAULT_LLM`) — the full table is the module README's.
+The boot also binds the skills folder — `EMBABEL_SMITH_SKILLS_DIR` → `embabel-smith.skills-dir`,
+default `classpath:skills` — and `TuiRunConfiguration` hands it to the run service, so every run's
+steps are offered the runtime's skills (15c282a0). The
 theme is no longer this module's: `runtime-common`'s shared `EmbabelSmithTheme` record (prefix
 `embabel-smith.theme`) carries the palette and the welcome banner for every surface that draws,
 each key defaulting to the deep-space palette the `deepSpace()` factory holds; the surface takes the

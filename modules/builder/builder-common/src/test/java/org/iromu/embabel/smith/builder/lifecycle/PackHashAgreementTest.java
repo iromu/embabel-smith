@@ -119,8 +119,8 @@ class PackHashAgreementTest {
 				Map.entry("**/references/*.md",
 						"material a pack's references.yml points at; the declaration is hashed, the referenced files are not"),
 				Map.entry("README.md", "catalog documentation at the tree root, not pack content"),
-				Map.entry("**/NOTES.md", "maintainer notes, not pack content"), Map.entry("coding-agent/process.yml",
-						"process grouping metadata above the coding-agent packs; itself not a pack"));
+				Map.entry("**/NOTES.md", "maintainer notes, not pack content"),
+				Map.entry("*/process.yml", "process grouping metadata above the packs; itself not a pack"));
 
 		@Test
 		void everyShapeInTheBuilderPackSourceIsCoveredByTheAllowlist() throws IOException {

@@ -17,6 +17,9 @@ embabel-smith:
   source: ${EMBABEL_SMITH_SOURCE:folder:./agent-specs}
   # HIGH: the tier gate is source-wide, so sibling packs' tool groups block the whole folder under STANDARD.
   trust-tier: ${EMBABEL_SMITH_TRUST_TIER:HIGH}
+  # The folder scanned for the skills every step of every agent may use; the default is the
+  # skills folder on this boot's classpath.
+  skills-dir: ${EMBABEL_SMITH_SKILLS_DIR:classpath:skills}
 spring:
   application:
     name: runtime-tui

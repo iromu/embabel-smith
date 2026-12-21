@@ -1,0 +1,14 @@
+{#
+    SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+    SPDX-License-Identifier: Apache-2.0
+    Purpose:  user message carrying the application's source and documentation for process reconstruction
+    Model:    platform default
+    Expects:
+        - codebase (String): the source code and documentation, fenced in <codebase>
+    Changed:  2026-12-19 — extracted verbatim from ProcessExtractor.extractCodebase; no behavioural change
+-#}
+Below is the source code and documentation of an application. Reconstruct the business processes the implementation carries, translating technical detail into business concepts. Everything you need is below: write the deliverable documents themselves in markdown, beginning with the first heading, rather than saying what you intend to do.
+
+<codebase>
+{{ codebase }}
+</codebase>

@@ -8,10 +8,10 @@
  * this module performs no I/O. See `docs/architecture/studio.md`.
  */
 
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
-import { getCostSettings, getStatus, listModels, listSkills, listSources, listStoredAgentsPacks, listStoredPacks, run, saveCostSettings, simulate, traces } from '../api/client'
-import type { CostSettingsSaveResponse, RunResponse, SimulateResponse, StoredAgentsPackInfo, StoredPackInfo, TraceInfo } from '../api/types'
+import { getCostSettings, getStatus, listModels, listSkills, listSources, listStoredSpecs, run, saveCostSettings, simulate, traces } from '../api/client'
+import type { CostSettingsSaveResponse, RunResponse, SimulateResponse, StoredSpecInfo, TraceInfo } from '../api/types'
 import type { ComposePack } from '../compose/model'
 import { state } from './useWorkspace'
 import type { QueueItem, Run, TranscriptLine } from '../workspace/model'
@@ -19,20 +19,21 @@ import type { QueueItem, Run, TranscriptLine } from '../workspace/model'
 /** Set by any loader that failed, so the UI shows an empty state instead of a stale fixture. */
 export const liveError = ref<string | null>(null)
 
-/** Pack names the studio offers, filled from the store by {@link applyStoredPacks}. */
-export const packNames = ref<string[]>(['coding-agent'])
+/** Stored specs from /api/store/specs — agent specs and agents-packs in one list, alphabetical. */
+export const storedSpecs = ref<StoredSpecInfo[]>([])
+
+/**
+ * The pack names the header's picker offers: the spec kind of the stored list, so both lists always
+ * agree. Agents-packs are not among them — a multi-agent pack is navigated by the agent picker once
+ * loaded, not switched between like the working packs.
+ */
+export const packNames = computed(() => storedSpecs.value.filter((s) => s.kind === 'spec').map((s) => s.name))
 
 /** The goals the workspace offers: the one goal the opened pack exports. */
 export const goals = ref<string[]>([])
 
-/** Skills from /api/skills; replaces the SKILLS const the skill nodes read. */
+/** Skills from /api/skills — the published set the skill nodes and the inspector's chip pool read. */
 export const skills = ref<Array<{ name: string; description: string; scripts: number }>>([])
-
-/** Stored packs from /api/store/packs — the packs the studio can actually draw and run. */
-export const storedPacks = ref<Array<{ name: string; goal: string | null; steps: number }>>([])
-
-/** Stored agents-packs from /api/store/agents-packs — the multi-agent canvases the studio can draw. */
-export const storedAgentsPacks = ref<Array<{ name: string; agentCount: number }>>([])
 
 /** The source a run posts to /api/run; empty until a folder: or git: source is configured. */
 export const sourceUri = ref('')
@@ -116,11 +117,13 @@ export async function loadStatus(): Promise<void> {
 /** The skills published on disk, as the builder's loader reads them. */
 export async function loadSkills(): Promise<void> {
   try {
-    skills.value = (await listSkills()).map((s) => ({
-      name: s.name,
-      description: s.description ?? '',
-      scripts: s.scripts,
-    }))
+    skills.value = (await listSkills())
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((s) => ({
+        name: s.name,
+        description: s.description ?? '',
+        scripts: s.scripts,
+      }))
   } catch (e) {
     fail('skills', e)
   }
@@ -201,59 +204,41 @@ export async function runGoal(args: {
 }
 
 /**
- * A stored-pack listing mapped into the two refs the pack pickers read. An empty listing leaves the
- * current list standing: a store answering with nothing is likelier a failed read than an empty
+ * The unified listing applied, alphabetical per the standing selector ruling. An empty listing leaves
+ * the current list standing: a store answering with nothing is likelier a failed read than an empty
  * database, and the pickers would go blank on a guess.
  */
-function applyStoredPacks(packs: StoredPackInfo[]): void {
-  if (!packs.length) return
-  storedPacks.value = packs.map((p) => ({ name: p.name, goal: p.goal, steps: p.steps }))
-  packNames.value = packs.map((p) => p.name)
+function applyStoredSpecs(specs: StoredSpecInfo[]): void {
+  if (!specs.length) return
+  storedSpecs.value = [...specs].sort((a, b) => a.name.localeCompare(b.name))
 }
 
 /**
- * The pack catalog: stored packs drive the pack picker, and `/api/sources` is read for the
+ * The pack catalog: the stored specs drive the pack pickers, and `/api/sources` is read for the
  * `folder:`/`git:` source `/api/run` needs.
  */
 export async function loadCatalog(): Promise<void> {
   try {
-    const [sources, packs] = await Promise.all([listSources(), listStoredPacks()])
+    const [sources, specs] = await Promise.all([listSources(), listStoredSpecs()])
     if (sources.length) sourceUri.value = sources[0].uri
-    applyStoredPacks(packs)
+    applyStoredSpecs(specs)
   } catch (e) {
     fail('catalog', e)
   }
-  // Agents-packs load on their own: a failed read — or an endpoint not deployed yet — must not
-  // blank the pack catalog beside it.
-  void loadStoredAgentsPacks()
 }
 
-/** The stored packs alone, after something just changed them — an upload, a save; not the sources. */
-export async function loadStoredPacks(): Promise<void> {
+/** The stored specs alone, after something just changed them — an upload, a save; not the sources. */
+export async function loadStoredSpecs(): Promise<void> {
   try {
-    applyStoredPacks(await listStoredPacks())
+    applyStoredSpecs(await listStoredSpecs())
   } catch (e) {
-    fail('stored packs', e)
+    fail('stored specs', e)
   }
 }
 
-/**
- * The stored agents-packs alone. An empty listing leaves the current list standing, the same rule
- * {@link applyStoredPacks} follows: a store answering with nothing is likelier a failed read than an
- * empty database.
- */
-export async function loadStoredAgentsPacks(): Promise<void> {
-  try {
-    const packs = await listStoredAgentsPacks()
-    if (packs.length) storedAgentsPacks.value = packs.map((p) => ({ name: p.name, agentCount: p.agentCount }))
-  } catch (e) {
-    fail('agents-packs', e)
-  }
-}
-
-/** The goal a stored pack exports, or null when the workspace knows none. */
+/** The goal a stored spec exports, or null when the workspace knows none. */
 export function goalOf(name: string): string | null {
-  return storedPacks.value.find((p) => p.name === name)?.goal ?? null
+  return storedSpecs.value.find((s) => s.name === name)?.goal ?? null
 }
 
 /**

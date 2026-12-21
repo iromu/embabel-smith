@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The A2UI surface's frontend leg: a CopilotKit Vue app that drives the module's AG-UI endpoint and renders the A2UI it carries, built by Vite into the static resources the module serves.",
+  "description": "The A2UI surface's frontend leg: a Vue app that drives the module's A2A endpoint (JSON-RPC 2.0 over SSE) with a hand-rolled client and renders the A2UI it carries with the official Lit renderer, built by Vite into the static resources the module serves.",
   "scripts": {
     "dev": "vite",
     "build": "node ../../../../scripts/frontend-gate.mjs build:raw ../src/main/resources/static/index.html",
@@ -11,9 +11,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@a2ui/web_core": "0.15.0",
-    "@copilotkit/vue": "1.92.1",
+    "@a2ui/lit": "0.17.1",
+    "@a2ui/web_core": "0.18.0",
     "chart.js": "^4.4.0",
+    "lit": "^3.3.3",
     "vue": "^3.5.13",
     "zod": "^3.25.76"
   },

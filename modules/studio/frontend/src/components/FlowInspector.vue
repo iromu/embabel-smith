@@ -80,19 +80,33 @@
                 <div class="card__l"><b>{{ f.label }}</b></div>
                 <q-toggle :model-value="Boolean(f.value)" dense @update:model-value="f.value = Boolean($event)" />
               </div>
-              <q-input
-                v-else-if="f.kind === 'area'"
-                :model-value="f.bind ? bindValue(f.bind) : String(f.value ?? '')"
-                :label="f.label"
-                :placeholder="f.placeholder ?? f.label"
-                type="textarea"
-                autogrow
-                dense
-                filled
-                dark
-                input-aria-label="Prompt"
-                @update:model-value="writeField(f, String($event))"
-              />
+              <div v-else-if="f.kind === 'area'" class="insp__area">
+                <q-input
+                  :model-value="f.bind ? bindValue(f.bind) : String(f.value ?? '')"
+                  :label="f.label"
+                  :placeholder="f.placeholder ?? f.label"
+                  type="textarea"
+                  autogrow
+                  dense
+                  filled
+                  dark
+                  input-aria-label="Prompt"
+                  @update:model-value="writeField(f, String($event))"
+                />
+                <q-btn
+                  v-if="f.improvable"
+                  flat
+                  dense
+                  size="12px"
+                  color="primary"
+                  icon="auto_awesome"
+                  label="Improve"
+                  aria-label="Improve this prompt with a model"
+                  data-test="flow-improve"
+                  :disable="String(f.value ?? '').trim() === ''"
+                  @click="openImprove(f)"
+                />
+              </div>
               <q-input
                 v-else
                 :model-value="f.bind ? bindValue(f.bind) : String(f.value ?? '')"
@@ -109,7 +123,7 @@
 
         <div v-if="selected.data.kind === 'agent'" class="insp__sec">
           <span class="eyebrow">Run</span>
-          <div class="kv"><span>plan</span><b>{{ planFor(selected.data.title).map(stepName).join(' → ') }}</b></div>
+          <div class="kv"><span>plan</span><b>{{ planOf(selected.id).map(stepName).join(' → ') }}</b></div>
           <button class="cbtn cbtn--go" style="width: 100%; justify-content: center; margin-top: 7px" :disabled="state.running" @click="runAgent(selected.data.title)">
             <i class="material-icons">play_arrow</i> Run {{ selected.data.title }}
           </button>
@@ -124,13 +138,6 @@
             <i class="material-icons">edit_note</i> Edit skill files
           </button>
         </div>
-
-        <div v-if="selected.data.kind === 'type' || selected.data.kind === 'entry'" class="insp__sec">
-          <span class="eyebrow">Fields</span>
-          <div class="insp__list">
-            <div v-for="f in fieldsOf(selected.id)" :key="f.name" class="kv"><span>{{ f.name }}</span><b>{{ f.type }}</b></div>
-          </div>
-        </div>
       </div>
 
       <SkillFileEditor
@@ -141,13 +148,23 @@
       />
     </aside>
   </transition>
+
+  <ImproveDialog
+    v-model="improveOpen"
+    kind="prompt"
+    :original="improveField === null ? '' : String(improveField.value ?? '')"
+    :title="'Improve ' + (improveField?.label ?? 'prompt')"
+    @accept="onImproveAccept"
+  />
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { NODE_GLYPH, SKILLS, shortTypeName, TOOL_GROUPS, TYPES } from '../workspace/model'
-import { bindValue, edges, findNode, planFor, setBind, state } from '../composables/useWorkspace'
+import { NODE_GLYPH, TOOL_GROUPS } from '../workspace/model'
+import { bindValue, edges, findNode, planOf, setBind, state } from '../composables/useWorkspace'
+import { skills } from '../composables/useStudioData'
 import type { Field, Kind } from '../workspace/model'
+import ImproveDialog from './ImproveDialog.vue'
 import SkillFileEditor from './SkillFileEditor.vue'
 
 const emit = defineEmits<{ run: [] }>()
@@ -155,6 +172,9 @@ const emit = defineEmits<{ run: [] }>()
 const selected = computed(() => findNode(state.selected))
 // The skill-file editor opens from the skill section; it edits the selected skill's stored files.
 const skillEditorOpen = ref(false)
+// The field the Improve dialog is revising; null while it is closed.
+const improveField = ref<Field | null>(null)
+const improveOpen = ref(false)
 
 function upstream(nodeId: string, handle: string): string {
   const hits = edges.value.filter((e) => e.target === nodeId && e.targetHandle === handle)
@@ -174,16 +194,29 @@ function shortName(id: string): string {
 function readersOf(skillId: string): string[] {
   return edges.value.filter((e) => e.source === skillId).map((e) => shortName(e.target))
 }
-function fieldsOf(typeId: string): Array<{ name: string; type: string }> {
-  // The id can carry an FQN — the entry node keeps the name the pack wrote — so look up by short name.
-  const info = TYPES[shortTypeName(typeId.replace('type:', ''))]
-  return info ? info.fields.map((f) => ({ name: f.split(':')[0], type: f.split(':')[1].trim() })) : []
-}
-
 function writeField(f: Field, value: string): void {
   if (f.bind) setBind(f.bind, value)
   else f.value = value
+  // The agent node's planner badge is a snapshot taken when the pack was drawn; keep it in step so an
+  // edit shows on the node itself, not only in the inspector.
+  if (f.key === 'planner' && selected.value) {
+    const planner = value.trim()
+    selected.value.data.chips = planner ? [planner] : ['agent']
+  }
   state.dirty = true
+}
+
+function openImprove(f: Field): void {
+  improveField.value = f
+  improveOpen.value = true
+}
+
+// Accepting fills the field in place; the sync on save carries the edit into the pack.
+function onImproveAccept(text: string): void {
+  const f = improveField.value
+  if (f === null) return
+  writeField(f, text)
+  improveField.value = null
 }
 
 function chipsOf(f: Field): string[] {
@@ -193,8 +226,8 @@ function chipsOf(f: Field): string[] {
     .filter(Boolean)
 }
 function addable(f: Field): string[] {
-  const pool = f.resolvesTo === 'skills' ? Object.keys(SKILLS) : TOOL_GROUPS
-  return pool.filter((o) => !chipsOf(f).includes(o))
+  const pool = f.resolvesTo === 'skills' ? skills.value.map((s) => s.name) : TOOL_GROUPS
+  return pool.filter((o) => !chipsOf(f).includes(o)).sort((a, b) => a.localeCompare(b))
 }
 function addChip(f: Field, value: string): void {
   f.value = [...chipsOf(f), value].join(', ')
@@ -207,8 +240,9 @@ function removeChip(f: Field, value: string): void {
   state.dirty = true
 }
 
+/** A step's name for the plan row: the id's last segment, which drops both the prefix and an agent namespace. */
 function stepName(id: string): string {
-  return id.replace('step:', '')
+  return id.slice(id.lastIndexOf(':') + 1)
 }
 
 function runAgent(agent: string): void {

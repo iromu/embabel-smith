@@ -11,14 +11,24 @@ import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * The product's shared settings — the spec sources, the trust tier, the trace directory
- * and the shell layout — under one key set every surface reads instead of a copy under
- * its own name.
+ * The product's shared settings — the spec sources, the trust tier, the trace directory,
+ * the shell layout and the skills folder — under one key set every surface reads instead
+ * of a copy under its own name.
  *
  * @author Ivan Rodriguez
  */
 @ConfigurationProperties(prefix = "embabel-smith")
-public record EmbabelSmithProperties(List<String> source, String trustTier, String traceDir, String layout) {
+public record EmbabelSmithProperties(List<String> source, String trustTier, String traceDir, String layout,
+		String skillsDir) {
+
+	// A second constructor here breaks Spring's binder, which then binds nothing: callers
+	// state every component rather than reach for a shorter form.
+
+	/**
+	 * The skills folder a runtime scans for the skills every step may use, when none is
+	 * stated.
+	 */
+	public static final String DEFAULT_SKILLS_DIR = "classpath:skills";
 
 	/**
 	 * The configured sources as stated — trimmed, blank entries dropped, never null.
@@ -63,6 +73,15 @@ public record EmbabelSmithProperties(List<String> source, String trustTier, Stri
 	 */
 	public String layoutOr(String fallback) {
 		return (this.layout != null && !this.layout.isBlank()) ? this.layout.trim() : fallback;
+	}
+
+	/**
+	 * The configured skills folder as stated, or {@link #DEFAULT_SKILLS_DIR} when none is
+	 * stated.
+	 * @return the folder every step of every agent is offered skills from
+	 */
+	public String skillsDirOr() {
+		return (this.skillsDir != null && !this.skillsDir.isBlank()) ? this.skillsDir.trim() : DEFAULT_SKILLS_DIR;
 	}
 
 }

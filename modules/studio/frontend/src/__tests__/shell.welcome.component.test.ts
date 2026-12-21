@@ -17,7 +17,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import App from '../App.vue'
 import * as api from '../api/client'
-import { storedAgentsPacks, storedPacks } from '../composables/useStudioData'
+import { storedSpecs } from '../composables/useStudioData'
 import { state } from '../composables/useWorkspace'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver and Vue Flow both need it to render.
@@ -39,8 +39,7 @@ vi.mock('../api/client', async (importOriginal) => {
     listModels: vi.fn(),
     listSources: vi.fn(),
     listSkills: vi.fn(),
-    listStoredPacks: vi.fn(),
-    listStoredAgentsPacks: vi.fn(),
+    listStoredSpecs: vi.fn(),
     loadStoredPack: vi.fn(),
     getCostSettings: vi.fn(),
   }
@@ -50,8 +49,7 @@ const getStatus = api.getStatus as Mock
 const listModels = api.listModels as Mock
 const listSources = api.listSources as Mock
 const listSkills = api.listSkills as Mock
-const listStoredPacks = api.listStoredPacks as Mock
-const listStoredAgentsPacks = api.listStoredAgentsPacks as Mock
+const listStoredSpecs = api.listStoredSpecs as Mock
 const loadStoredPack = api.loadStoredPack as Mock
 const getCostSettings = api.getCostSettings as Mock
 
@@ -86,8 +84,7 @@ beforeEach(() => {
   listModels.mockResolvedValue({ models: ['gpt-4.1', 'gpt-4o'], defaultModel: 'gpt-4o' })
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listSkills.mockResolvedValue([])
-  listStoredPacks.mockResolvedValue([])
-  listStoredAgentsPacks.mockResolvedValue([])
+  listStoredSpecs.mockResolvedValue([])
   loadStoredPack.mockResolvedValue({ pack: null, error: 'none' })
   getCostSettings.mockResolvedValue({ prices: {} })
   state.queue = []
@@ -96,8 +93,7 @@ beforeEach(() => {
   state.view = 'welcome'
   // The store listing is module-level too, and an empty listing leaves the current one standing —
   // so a test that means "the store holds nothing" has to empty it outright.
-  storedPacks.value = []
-  storedAgentsPacks.value = []
+  storedSpecs.value = []
 })
 
 afterEach(() => {
@@ -107,7 +103,9 @@ afterEach(() => {
 
 describe('the welcome screen the studio hands off to', () => {
   it('stands in for the canvas, hides the rail, and opens nothing by itself', async () => {
-    listStoredPacks.mockResolvedValue([{ name: 'pipeline', goal: 'Ship it', steps: 2 }])
+    listStoredSpecs.mockResolvedValue([
+      { name: 'pipeline', kind: 'spec', goal: 'Ship it', steps: 2, agents: 1, skills: 0, savedAt: '2026-12-03T18:04:12Z' },
+    ])
     const wrapper = await mountShell()
 
     expect(wrapper.find('[data-test="welcome-screen"]').exists()).toBe(true)
@@ -142,33 +140,39 @@ describe('the welcome screen the studio hands off to', () => {
   })
 
   it('keeps the store behind its door and lists it when opened', async () => {
-    listStoredPacks.mockResolvedValue([
-      { name: 'pipeline', goal: 'Ship it', steps: 2 },
-      { name: 'lonely', goal: null, steps: 1 },
+    listStoredSpecs.mockResolvedValue([
+      { name: 'pipeline', kind: 'spec', goal: 'Ship it', steps: 2, agents: 1, skills: 1, savedAt: '2026-12-03T18:04:12Z' },
+      { name: 'lonely', kind: 'spec', goal: null, steps: 1, agents: 1, skills: 0, savedAt: '2026-12-03T18:04:12Z' },
     ])
     const wrapper = await mountShell()
 
-    // The wall of packs is not on the screen: the door is what keeps the first screen short.
-    expect(document.querySelectorAll('[data-test="welcome-pack"]').length).toBe(0)
+    // The wall of specs is not on the screen: the door is what keeps the first screen short.
+    expect(document.querySelectorAll('[data-test="welcome-spec"]').length).toBe(0)
     await wrapper.find('[data-test="welcome-open"]').trigger('click')
     await flushPromises()
 
-    const rows = [...document.querySelectorAll('[data-test="welcome-pack"]')]
+    const rows = [...document.querySelectorAll('[data-test="welcome-spec"]')]
     expect(rows.length).toBe(2)
-    expect(rows[0].getAttribute('data-pack')).toBe('pipeline')
-    expect(rows[0].textContent).toContain('goal Ship it · 2 steps')
-    expect(rows[1].textContent).toContain('no exported goal · 1 step')
+    // The store lists alphabetically, whatever order the endpoint answered in, and every row
+    // carries the same four counts: goal, steps, agents, skills.
+    expect(rows[0].getAttribute('data-pack')).toBe('lonely')
+    expect(rows[0].textContent).toContain('no exported goal · 1 step · 1 agent · 0 skills')
+    expect(rows[1].getAttribute('data-pack')).toBe('pipeline')
+    expect(rows[1].textContent).toContain('goal Ship it · 2 steps · 1 agent · 1 skill')
   })
 
-  it('lists agents-packs beside the packs in the dialog', async () => {
-    listStoredAgentsPacks.mockResolvedValue([{ name: 'crew', agentCount: 3 }])
+  it('lists multi-agent specs beside the agent specs in the one dialog', async () => {
+    listStoredSpecs.mockResolvedValue([
+      { name: 'crew', kind: 'agents-pack', goal: 'decision', steps: 5, agents: 3, skills: 2, savedAt: '2026-12-04T09:17:04Z' },
+    ])
     const wrapper = await mountShell()
     await wrapper.find('[data-test="welcome-open"]').trigger('click')
     await flushPromises()
 
-    const row = document.querySelector('[data-test="welcome-agents-pack"][data-pack="crew"]')
+    const row = document.querySelector('[data-test="welcome-spec"][data-pack="crew"]')
     expect(row).not.toBeNull()
-    expect(row?.textContent).toContain('3 agents · multi-agent canvas')
+    expect(row?.getAttribute('data-kind')).toBe('agents-pack')
+    expect(row?.textContent).toContain('goal decision · 5 steps · 3 agents · 2 skills')
   })
 
   it('says what to do when the store holds nothing', async () => {

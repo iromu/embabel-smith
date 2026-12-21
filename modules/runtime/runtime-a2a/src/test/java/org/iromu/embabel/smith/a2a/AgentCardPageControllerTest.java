@@ -50,6 +50,23 @@ class AgentCardPageControllerTest {
 	}
 
 	@Nested
+	class TheThemeFollowsTheSystemAndCanBeToggled {
+
+		@Test
+		void itSwitchesTokensOnTheSystemSchemeAndExposesAnOverrideAndAToggle() {
+			giveCard(cardWith(List.of(theBriefSkill())));
+
+			var body = controller.agentCardPage(new MockHttpServletRequest()).getBody();
+
+			assertThat(body).contains("color-scheme: light dark")
+				.contains("light-dark(")
+				.contains("data-theme")
+				.contains("theme-toggle");
+		}
+
+	}
+
+	@Nested
 	class AReadableSourceThatExportsNoGoals {
 
 		@Test
@@ -74,7 +91,9 @@ class AgentCardPageControllerTest {
 
 			var body = controller.agentCardPage(new MockHttpServletRequest()).getBody();
 
-			assertThat(body).doesNotContain("<script>").doesNotContain("<b>bold</b>").contains("&lt;script&gt;");
+			assertThat(body).doesNotContain("<script>alert(1)</script>")
+				.doesNotContain("<b>bold</b>")
+				.contains("&lt;script&gt;");
 		}
 
 	}

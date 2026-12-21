@@ -127,6 +127,18 @@
   border-bottom: 1px solid var(--p-line);
   position: relative; z-index: 30;
 }
+/* The H2-fallback warning strip: sits between the head and the stage while the fallback
+   database answers, so it never hides behind a pane. */
+.dbwarn {
+  display: flex; align-items: center; gap: 9px; padding: 6px 12px;
+  background: color-mix(in srgb, var(--p-warn) 14%, var(--p-bg));
+  border-bottom: 1px solid color-mix(in srgb, var(--p-warn) 38%, transparent);
+  color: var(--p-ink-2); font-size: 12.5px; position: relative; z-index: 29;
+}
+.dbwarn i { font-size: 16px; color: var(--p-warn); flex: none; }
+.dbwarn span { flex: 1; }
+.dbwarn .cbtn { flex: none; }
+
 .brand { display: flex; align-items: center; gap: 9px; padding-right: 4px; }
 .brand__mark {
   width: 19px; height: 19px; border-radius: 6px;
@@ -198,8 +210,19 @@
 .studio-rail__b:hover:not(:disabled) { color: var(--p-ink); background: rgba(255, 255, 255, 0.06); }
 .studio-rail__b:disabled { opacity: 0.35; cursor: not-allowed; }
 .studio-rail__b i { font-size: 19px; }
-.rail__sep { width: 22px; height: 1px; background: var(--p-line); margin: 6px 0; }
-.rail__foot { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
+/* The separator between the panel toggles (top) and the app navigation (bottom). Stronger than
+   .rail__sep so the two groups read as different interaction models at a glance. */
+.rail__sep--strong { width: 30px; height: 1px; background: var(--p-line-2); margin: 8px 0; }
+/* The bottom group: app navigation, not panel toggles. Slightly smaller icons, a subtle zone tint,
+   and no glowing active indicator — these buttons navigate or switch views, they don't open panels. */
+.rail__foot {
+  margin-top: auto; display: flex; flex-direction: column; gap: 4px;
+  padding: 6px 4px; border-radius: 12px;
+  background: color-mix(in srgb, var(--p-surface) 40%, transparent);
+}
+.rail__foot .rail__b { width: 34px; height: 34px; border-radius: 9px; }
+.rail__foot .rail__b i { font-size: 17px; }
+.rail__foot .rail__b[data-on="1"]::before { display: none; }
 
 .panel {
   /* Ends above the bottom chrome band (canvas hint line at 78px, pane zoom+legend at ~80px) so the
@@ -428,6 +451,9 @@ kbd { font-family: var(--mono); font-size: 10px; background: rgba(255, 255, 255,
 .insp__h b { flex: 1; font-size: 12.5px; font-weight: 600; }
 .insp__b { padding: 11px 12px 13px; overflow-y: auto; display: grid; gap: 12px; }
 .insp__sec > .eyebrow { margin-bottom: 7px; display: block; }
+/* An improvable text field carries its Improve button beneath the editor, right-aligned. */
+.insp__area { display: grid; gap: 3px; }
+.insp__area > .q-btn { justify-self: end; }
 
 /* ── simplified app view ───────────────────────────────────────────────── */
 .gen { position: absolute; inset: 0; }
@@ -445,13 +471,6 @@ kbd { font-family: var(--mono); font-size: 10px; background: rgba(255, 255, 255,
 .blk { margin-bottom: 16px; }
 .blk > .eyebrow { display: flex; align-items: center; margin-bottom: 7px; }
 .blk > .eyebrow em { margin-left: auto; font-style: normal; font-family: var(--mono); font-size: 10.5px; color: var(--p-ink-4); text-transform: none; letter-spacing: 0; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.chipx {
-  padding: 3px 9px; border-radius: 999px; border: 1px solid var(--p-line); background: rgba(255, 255, 255, 0.03);
-  color: var(--p-ink-3); font-size: 11.5px; transition: all var(--dur) var(--ease);
-}
-.chipx:hover { color: var(--p-ink); border-color: var(--p-line-2); background: rgba(255, 255, 255, 0.07); }
-.chipx[data-on="1"] { color: var(--p-ink); border-color: color-mix(in srgb, var(--p-accent) 55%, transparent); background: var(--p-accent-soft); }
 
 .card {
   border-radius: var(--r-md); background: rgba(255, 255, 255, 0.025); border: 1px solid var(--p-line);

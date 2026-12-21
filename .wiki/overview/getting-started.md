@@ -16,24 +16,24 @@ source_paths:
   - "docs/architecture/model-layer.md"
   - "docs/guides/quickstart.md"
   - "docs/guides/quickstart-studio.md"
-  - "docs/guides/run-the-loop.md"
-  - "docs/guides/rerun-a-poc.md"
-updated_at: "2026-12-18"
+  - "docs/architecture/self-improvement-loop.md"
+updated_at: "2026-12-21"
 ---
 
 # Get started
 
 A smart newcomer's first ten minutes. `README.md` is an overview — two diagrams, the sample pack, and
 pointers to `docs/index.md` and `.wiki/index.md` — and holds no command reference, so the run book this
-page summarizes lives in [`docs/guides/`](../../docs/guides/) — eight task-shaped guides:
+page summarizes lives in [`docs/guides/`](../../docs/guides/) — six task-shaped guides:
 [`quickstart.md`](../../docs/guides/quickstart.md) for the build, test and live-opt-in commands,
 [`quickstart-studio.md`](../../docs/guides/quickstart-studio.md) for the studio's first run,
 `build-a-pack.md` and `run-a-pack.md` for the builder and the runtime, `operate-the-studio.md`,
-[`run-the-loop.md`](../../docs/guides/run-the-loop.md) for the studio's trace-driven improvement loop,
-`build-and-run-containers.md`, and [`rerun-a-poc.md`](../../docs/guides/rerun-a-poc.md) for the per-POC
-launchers. The mechanism
-those commands rest on — module map, gating taxonomy, ports — is
-[`docs/architecture/modules.md`](../../docs/architecture/modules.md), and the verdicts a POC launcher
+and `build-and-run-containers.md`. Two guides of the old set were retired with the iteration-10 wave:
+`run-the-loop.md` and `rerun-a-poc.md` no longer exist — the improvement loop's mechanism is carried by
+[`docs/architecture/self-improvement-loop.md`](../../docs/architecture/self-improvement-loop.md), and
+the per-POC re-run commands are orphaned; the `-Ppoc` reactor rules they needed are in
+[`docs/architecture/modules.md`](../../docs/architecture/modules.md), which also carries the mechanism
+those commands rest on — module map, gating taxonomy, ports — and the verdicts a POC launcher
 reproduces are in `docs/research/04-poc-run-results.md`.
 
 ## The one command that always works
@@ -124,8 +124,9 @@ does not resolve from the module's working directory).
 ## First files to read (in order)
 
 1. `README.md` — the short overview: what the project does and one command to run it. The commands that
-   build, test and re-run a POC are in `docs/guides/quickstart.md` and `docs/guides/rerun-a-poc.md`; what
-   makes them behave that way is in `docs/architecture/modules.md`.
+   build and test are in `docs/guides/quickstart.md`; re-running a POC has no guide — the commands are
+   orphaned, and the `-Ppoc` reactor rules they need are in `docs/architecture/modules.md`, which also
+   says what makes the commands behave that way.
 2. `docs/reference/spec-format.md` — the on-disk contract. See [[agent-spec-format]].
 3. `agent-specs/explainer/` — the concrete sample pack (manifest, goal, two steps, one type).
 4. `poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/SpecRunner.java` — the

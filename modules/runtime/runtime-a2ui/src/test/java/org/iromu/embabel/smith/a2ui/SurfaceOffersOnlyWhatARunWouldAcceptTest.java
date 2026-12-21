@@ -8,12 +8,12 @@ package org.iromu.embabel.smith.a2ui;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.core.LifecycleSidecar;
+import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,8 +31,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class SurfaceOffersOnlyWhatARunWouldAcceptTest {
 
-	private static final ObjectMapper MAPPER = new ObjectMapper();
-
 	@TempDir
 	Path library;
 
@@ -42,7 +40,7 @@ class SurfaceOffersOnlyWhatARunWouldAcceptTest {
 		Path retired = writePack(library.resolve("retired"), "retired-pack", "retiredPackGoal", null);
 		Files.writeString(retired.resolve(LifecycleSidecar.FILE_NAME), "state: retired\n");
 
-		var offered = offered(controllerOver("folder:" + library, "HIGH"));
+		var offered = offered("folder:" + library, "HIGH");
 		// The control: the filter is not blanket — a healthy pack beside the retired
 		// one is offered, so the retired pack's absence is the lifecycle check's doing.
 		assertThat(offered).contains("healthyPackGoal").doesNotContain("retiredPackGoal");
@@ -55,7 +53,7 @@ class SurfaceOffersOnlyWhatARunWouldAcceptTest {
 		// shell tool group under STANDARD, the shell-runner pack's shape.
 		writePack(library.resolve("shell"), "shell-pack", "shellPackGoal", "shell");
 
-		var offered = offered(controllerOver("folder:" + library, "STANDARD"));
+		var offered = offered("folder:" + library, "STANDARD");
 		assertThat(offered).contains("plainPackGoal").doesNotContain("shellPackGoal");
 	}
 
@@ -66,7 +64,7 @@ class SurfaceOffersOnlyWhatARunWouldAcceptTest {
 		// arithmetic's math and shell-runner's shell travel with the rest. The catalog's
 		// folders of definitions (coding-agent/, skill-first-agent/) are not flat packs,
 		// and a folder source passes them by without a word.
-		var offered = offered(controllerOver("folder:../../../agent-specs", "HIGH"));
+		var offered = offered("folder:../../../agent-specs", "HIGH");
 		assertThat(offered).containsExactlyInAnyOrder("arithmeticAnswered", "cliDone", "domainAnswer",
 				"explainerComplete", "explainerDone", "ontologyQuestionAnswered", "topicBriefProduced",
 				"topicExtracted");
@@ -75,44 +73,35 @@ class SurfaceOffersOnlyWhatARunWouldAcceptTest {
 	@Test
 	void anUnreadableSourceRaisesNamingIt() {
 		var missing = library.resolve("not-yet");
-		var mvc = controllerOver("folder:" + missing, "HIGH");
-		var thrown = catchThrowable(() -> mvc.perform(get("/api/goals")));
-		// MockMvc may wrap the raise in a servlet exception, so the IllegalStateException
-		// is picked out of the chain rather than assumed to be the outermost.
-		IllegalStateException raised = null;
-		for (var cause = thrown; cause != null; cause = cause.getCause()) {
-			if (cause instanceof IllegalStateException ex) {
-				raised = ex;
-				break;
-			}
-		}
-		assertThat(raised).as("the unreadable source raises, naming it").isNotNull();
-		assertThat(raised).hasMessageContaining("folder:" + missing);
+		var skills = new A2uiSourceSkills("folder:" + missing, TrustTier.HIGH);
+		var thrown = catchThrowable(skills::skills);
+		assertThat(thrown).as("the unreadable source raises, naming it").isInstanceOf(IllegalStateException.class);
+		assertThat(thrown).hasMessageContaining("folder:" + missing);
 	}
 
 	@Test
 	void aFailureIsNotCachedSoTheEndpointRecoversWhenTheSourceArrives() throws Exception {
 		var late = library.resolve("late");
-		var mvc = controllerOver("folder:" + late, "HIGH");
-		// The first read raises, and the raise must not wedge the endpoint: only a
+		var skills = new A2uiSourceSkills("folder:" + late, TrustTier.HIGH);
+		// The first read raises, and the raise must not wedge the reader: only a
 		// successful read is cached.
-		assertThat(catchThrowable(() -> mvc.perform(get("/api/goals")))).isNotNull();
+		assertThat(catchThrowable(skills::skills)).isNotNull();
 		writePack(late.resolve("late-pack"), "late-pack", "latePackGoal", null);
-		assertThat(offered(mvc)).containsExactly("latePackGoal");
+		assertThat(namesOf(skills)).containsExactly("latePackGoal");
 	}
 
 	@Test
 	void statusReportsAnUnreadableSourceWithoutRaising() throws Exception {
-		var mvc = controllerOver("folder:" + library.resolve("not-yet"), "HIGH");
+		var missing = library.resolve("not-yet");
+		var mvc = controllerOver("folder:" + missing, "HIGH");
 		var body = mvc.perform(get("/api/status"))
 			.andExpect(status().isOk())
 			.andReturn()
 			.getResponse()
 			.getContentAsString();
-		// The control the goals endpoint cannot give: the same unreadable source that
-		// raises there is named here, as data rather than as a failure.
-		assertThat(body).contains("\"source\":\"folder:" + library.resolve("not-yet") + "\"")
-			.contains("\"sourceReadable\":false");
+		// The control the card cannot give: the same unreadable source that raises in
+		// the skill list is named here, as data rather than as a failure.
+		assertThat(body).contains("\"source\":\"folder:" + missing + "\"").contains("\"sourceReadable\":false");
 	}
 
 	@Test
@@ -127,20 +116,20 @@ class SurfaceOffersOnlyWhatARunWouldAcceptTest {
 	}
 
 	private static MockMvc controllerOver(String sourceUri, String tier) {
+		var skills = new A2uiSourceSkills(sourceUri, TrustTier.valueOf(tier.toUpperCase(Locale.ROOT)));
 		return MockMvcBuilders
-			.standaloneSetup(new A2uiController(null, new EmbabelSmithProperties(List.of(sourceUri), tier, null, null)))
+			.standaloneSetup(
+					new A2uiController(skills, new EmbabelSmithProperties(List.of(sourceUri), tier, null, null, null),
+							new GreetingsProperties(null)))
 			.build();
 	}
 
-	private static List<String> offered(MockMvc mvc) throws Exception {
-		var body = mvc.perform(get("/api/goals"))
-			.andExpect(status().isOk())
-			.andReturn()
-			.getResponse()
-			.getContentAsString();
-		var names = new ArrayList<String>();
-		MAPPER.readTree(body).forEach((node) -> names.add(node.asText()));
-		return names;
+	private static List<String> offered(String sourceUri, String tier) {
+		return namesOf(new A2uiSourceSkills(sourceUri, TrustTier.valueOf(tier.toUpperCase(Locale.ROOT))));
+	}
+
+	private static List<String> namesOf(A2uiSourceSkills skills) {
+		return skills.skills().stream().map(skill -> skill.name()).toList();
 	}
 
 	// A pack in the shape the runtime's own test packs carry: manifest, goal, one action

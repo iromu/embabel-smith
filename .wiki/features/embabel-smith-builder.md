@@ -80,7 +80,17 @@ source_paths:
   - "docs/guides/build-a-pack.md"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/DraftToAgentSpec.java"
   - "modules/builder/builder-cli/README.md"
-updated_at: "2026-12-18"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/PromptTemplates.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/SingleShotAgentSpecGenerator.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/SingleShotAgentsPackGenerator.java"
+  - "modules/builder/builder-common/src/main/resources/prompts/business_process_discovery_codebase.jinja"
+  - "modules/builder/builder-common/src/main/resources/prompts/business_process_discovery_documents.jinja"
+  - "modules/builder/builder-common/src/main/resources/prompts/process_to_flow_multi_user.jinja"
+  - "modules/builder/builder-common/src/main/resources/prompts/process_to_flow_user.jinja"
+  - "modules/builder/builder-common/src/main/resources/prompts/rewrite_action_prompt_system.jinja"
+  - "modules/builder/builder-common/src/main/resources/prompts/rewrite_action_prompt_user.jinja"
+  - "modules/builder/builder-common/pom.xml"
+updated_at: "2026-12-21"
 ---
 
 # The embabel-smith builder product (`embabel-smith build`)
@@ -482,6 +492,20 @@ it:
   (`PromptRunner.withSystemPrompt`), skipped when blank.
 - `eval/AiPromptRewriter` — the `PromptRewriter` stage 3 refines with. Replaces the deleted
   `LlmPromptRewriter`; a blank completion still returns the original prompt unchanged.
+
+Since 2026-12-19 (`8066d15c`; header rule `f24a8f12`) the prompt *text* is not Java either: the
+builder's LLM-facing instructions are jinja templates under `src/main/resources/prompts/`, rendered
+by `core/PromptTemplates` through Jinjava — `blueprint/ProcessExtractor` draws the discovery pair
+(`business_process_discovery_documents.jinja`, `business_process_discovery_codebase.jinja`), the two
+single-shot generators their process-to-flow user message (`process_to_flow_user.jinja`,
+`process_to_flow_multi_user.jinja`), and `eval/AiPromptRewriter` its system/user pair
+(`rewrite_action_prompt_system.jinja`, `rewrite_action_prompt_user.jinja`); `generate_skill.jinja`
+already lived there. The pipeline did not move with the prompts. The repo-wide template rule: every
+template carries a changelog header — purpose, target model, expected variables, a dated `Changed`
+line — inside an SPDX comment Jinjava strips at render; literal `{{...}}` spec variables are wrapped
+in `{% raw %}`; and an unknown `{{ token }}` fails the render rather than emptying the slot, because
+a prompt with a missing instruction reads as a plausible but worse completion, not an error.
+`poc/poc-support` carries the utility verbatim so the standalone POCs render the same way.
 
 Because of that, `BuildCommand` receives no base URL, key or model name, and
 `EmbabelSmithBuilderApplication` no longer reads `OPENAI_CUSTOM_*` itself. What it does take grew at the other end:

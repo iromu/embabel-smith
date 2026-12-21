@@ -1,0 +1,51 @@
+# Inert on purpose: the platform hard-fails with zero models, and the anthropic starter without a key.
+embabel:
+  models:
+    default-llm: ${EMBABEL_MODELS_DEFAULT_LLM:embabel-smith-copilotkit-no-endpoint}
+  agent:
+    platform:
+      models:
+        openai:
+          api-key: ${OPENAI_API_KEY:sk-embabel-smith-no-endpoint}
+          custom:
+            api-key: ${OPENAI_CUSTOM_API_KEY:sk-embabel-smith-no-endpoint}
+            base-url: ${OPENAI_CUSTOM_BASE_URL:http://127.0.0.1:9/v1}
+            models: ${OPENAI_CUSTOM_MODELS:embabel-smith-copilotkit-no-endpoint}
+        anthropic:
+          api-key: ${ANTHROPIC_API_KEY:sk-embabel-smith-no-endpoint}
+embabel-smith:
+  # The spec source the surface runs: a folder whose immediate subdirectories are the packs,
+  # resolved against the process's working directory — this module's directory under both
+  # spring-boot:run and the test JVM.
+  source: ${EMBABEL_SMITH_SOURCE:folder:./agent-specs}
+  # HIGH because the gate is source-wide: sibling packs in the same folder (arithmetic's math,
+  # shell-runner's shell) block the whole run under STANDARD, even though a pack the surface runs
+  # may declare no tool groups.
+  trust-tier: ${EMBABEL_SMITH_TRUST_TIER:HIGH}
+  # The folder scanned for the skills every step of every agent may use; the default is the
+  # skills folder on this boot's classpath.
+  skills-dir: ${EMBABEL_SMITH_SKILLS_DIR:classpath:skills}
+  # Whether the chat types the reply as the model produces it — on by default; the run's
+  # model tokens stream to the surface as draft text while it runs, and the run's answer
+  # replaces the draft when it lands.
+  stream-replies: ${EMBABEL_SMITH_STREAM_REPLIES:true}
+  copilotkit:
+    # The welcome screen's greeting: one random sentence per page load. An empty list
+    # leaves the chat's own default greeting in place.
+    greetings:
+      - "How can I help you today?"
+      - "Ready when you are"
+      - "What's on your mind today?"
+server:
+  # A known-free port by default; override with SERVER_PORT. 8080 is left to other local services.
+  port: ${SERVER_PORT:18030}
+
+spring:
+  application:
+    name: runtime-copilotkit
+  # Default profile so a plain dev run picks up the gitignored application-local.yaml; a packaged run sets its own
+  # profile, so that file and the container it starts never apply there.
+  profiles:
+    default: local
+  main:
+    banner-mode: off

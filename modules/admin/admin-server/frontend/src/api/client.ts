@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { RunBoard, RunFlowView, RuntimeEntry } from './types'
+import type { DashboardView, MetricsView, RunBoard, RunFlowView, RuntimeEntry } from './types'
 
 async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(path)
@@ -15,6 +15,14 @@ async function getJson<T>(path: string): Promise<T> {
 
 export function listRuntimes(): Promise<RuntimeEntry[]> {
   return getJson<RuntimeEntry[]>('/api/admin/runtimes')
+}
+
+export function dashboard(): Promise<DashboardView> {
+  return getJson<DashboardView>('/api/admin/dashboard')
+}
+
+export function metrics(): Promise<MetricsView> {
+  return getJson<MetricsView>('/api/admin/metrics')
 }
 
 export function boardFor(identity: string): Promise<RunBoard> {
