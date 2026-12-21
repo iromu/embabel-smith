@@ -48,6 +48,9 @@ embabel-smith:
   # with no opinion.
   source: ${EMBABEL_SMITH_SOURCE:folder:./agent-specs}
   trust-tier: ${EMBABEL_SMITH_TRUST_TIER:HIGH}
+  # The folder scanned for the skills every step of every agent may use; the default is the
+  # skills folder on this boot's classpath.
+  skills-dir: ${EMBABEL_SMITH_SKILLS_DIR:classpath:skills}
   # Where this boot's served runs land; a host that composes a TraceStore of its own wins the @ConditionalOnMissingBean
   # race instead.
   trace-dir: ${EMBABEL_SMITH_TRACE_DIR:}

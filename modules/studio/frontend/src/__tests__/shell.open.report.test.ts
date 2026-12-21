@@ -41,8 +41,7 @@ vi.mock('../api/client', async (importOriginal) => {
     listPacks: vi.fn(),
     listGoals: vi.fn(),
     listSkills: vi.fn(),
-    listStoredPacks: vi.fn(),
-    listStoredAgentsPacks: vi.fn(),
+    listStoredSpecs: vi.fn(),
     loadStoredPack: vi.fn(),
     traces: vi.fn(),
     simulate: vi.fn(),
@@ -55,8 +54,7 @@ const getStatus = api.getStatus as Mock
 const listModels = api.listModels as Mock
 const listSources = api.listSources as Mock
 const listSkills = api.listSkills as Mock
-const listStoredPacks = api.listStoredPacks as Mock
-const listStoredAgentsPacks = api.listStoredAgentsPacks as Mock
+const listStoredSpecs = api.listStoredSpecs as Mock
 const loadStoredPack = api.loadStoredPack as Mock
 const traces = api.traces as Mock
 
@@ -76,7 +74,9 @@ const PACK: ComposePack = {
   types: [],
 }
 
-const STORED = [{ name: 'pipeline', goal: 'Ship it', steps: 2 }]
+const STORED = [
+  { name: 'pipeline', kind: 'spec', goal: 'Ship it', steps: 2, agents: 1, skills: 0, savedAt: '2026-12-03T18:04:12Z' },
+]
 
 const mounted: Array<ReturnType<typeof mount>> = []
 
@@ -99,12 +99,12 @@ function said(): string {
   return [...document.querySelectorAll('.q-notification')].map((n) => n.textContent ?? '').join(' ')
 }
 
-/** The stored pack's row, reached through the welcome screen's door: the wall of packs lives behind it. */
+/** The stored spec's row, reached through the welcome screen's door: the wall of specs lives behind it. */
 async function packRow(wrapper: ReturnType<typeof mount>): Promise<HTMLButtonElement> {
   await wrapper.find('[data-test="welcome-open"]').trigger('click')
   await flushPromises()
-  const row = document.querySelector<HTMLButtonElement>('[data-test="welcome-pack"][data-pack="pipeline"]')
-  if (!row) throw new Error('the stored-pack dialog does not list the stored pack')
+  const row = document.querySelector<HTMLButtonElement>('[data-test="welcome-spec"][data-pack="pipeline"]')
+  if (!row) throw new Error('the stored-spec dialog does not list the stored spec')
   return row
 }
 
@@ -114,8 +114,7 @@ beforeEach(() => {
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listSkills.mockResolvedValue([])
-  listStoredPacks.mockResolvedValue(STORED)
-  listStoredAgentsPacks.mockResolvedValue([])
+  listStoredSpecs.mockResolvedValue(STORED)
   loadStoredPack.mockResolvedValue({ pack: PACK, error: null, warnings: [] })
   traces.mockResolvedValue([])
   loadedPack.value = null

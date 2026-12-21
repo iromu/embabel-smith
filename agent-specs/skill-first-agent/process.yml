@@ -1,0 +1,10 @@
+process: skill-first-agent
+version: 1.0.0
+agents:
+  - skill-first-orient
+  - skill-first-select
+  - skill-first-plan
+  - skill-first-act
+  - skill-first-script
+  - skill-first-verify
+  - skill-first-escalate

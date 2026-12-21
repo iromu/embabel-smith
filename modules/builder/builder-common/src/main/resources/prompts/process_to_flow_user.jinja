@@ -1,0 +1,14 @@
+{#
+    SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+    SPDX-License-Identifier: Apache-2.0
+    Purpose:  user message carrying one business-process description to the single-agent spec generator
+    Model:    platform default; the caller may pin one
+    Expects:
+        - document (String): the business-process description, fenced in <document>
+    Changed:  2026-12-19 — extracted verbatim from SingleShotAgentSpecGenerator; no behavioural change
+-#}
+Below is a business-process description. Produce the agent spec JSON for the core end-to-end process.
+
+<document>
+{{ document }}
+</document>

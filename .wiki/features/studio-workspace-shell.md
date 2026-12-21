@@ -33,7 +33,7 @@ source_paths:
   - "modules/studio/frontend/src/assets/shell.css"
   - "modules/studio/frontend/scripts/layout-contract.mjs"
   - "docs/architecture/studio-ui-design-language.md"
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 
 # The studio's workspace shell: one frame, canvas first
@@ -50,26 +50,41 @@ same screen.
 `src/App.vue` **is** the workspace shell — `App.vue:81` mounts `<FileToolbar />` into it. It is not a
 sidebar app with a routed page inside it: the frame is fixed to the window and carries a header (pack /
 agent crumbs, a Canvas ↔ Simplified segmented switch, the file cluster below, run-queue count, shortcuts),
-a status bar, an icon rail that opens one floating panel at a time — a loaded pack, run history, trust &
-skills, or the studio's **Settings** — and the canvas itself.
+a status bar, an icon rail, and the canvas itself. The rail is **two groups**: three panel toggles — a
+loaded pack, run history, trust & skills — above a strong separator, and an **app-navigation foot**
+below: **Build** (routes to `/author`) and **Settings**, drawn with smaller icons, a subtle zone tint
+and no glowing active indicator, because those buttons navigate rather than open panels (`5cdfc03a`).
+The rail's former **Simplified** entry is gone (`d3c660a8`): the view toggles from the header's
+segmented control, the canvas command bar's Simplified button (`FlowCanvas.vue:105`) and the
+simplified view's own "Open in canvas" button — a rail button that only existed on the canvas was a
+one-way trap. A warning strip (`.dbwarn`, `App.vue:103`) sits between the header and the stage while
+the studio runs on the H2 fallback, naming the failure and offering to open Settings
+([[embabel-smith-studio-storage]]).
 `components/WorkspaceShell.vue` survives only as a pass-through (`display: contents`) so pane markup that
 wrapped its surface in it renders unchanged. There is no `components/GlobalSettings.vue`: what was a
 settings drawer hanging off a nav drawer became header and status-bar controls, because a drawer you have
 to open to find out whether a model endpoint is configured tells you nothing until you open it. The
-studio's own settings — model layer, storage, price per step — live in a fourth rail panel, **Settings**
-(`App.vue:315`, groups at `:168-247`), opened through the same panel mechanism as the pack, runs and
-trust panels; its storage half replaced the old routed Storage pane ([[embabel-smith-studio-storage]]).
+studio's own settings — model layer, storage, price per step — live in the **Settings** rail panel
+(`App.vue` — groups Model layer / Storage / Price per step, the Storage group carrying the endpoint
+form and, while a database is bound, the migrate subsection), opened through the same panel mechanism
+as the pack, runs and trust panels; its storage half replaced the old routed Storage pane
+([[embabel-smith-studio-storage]]).
 
 **The header's file cluster.** Import, open from the database, save and export sit in
-`components/FileToolbar.vue` (import `:17`, open-from-DB `:21-48`, save `:51`, export `:58`). The work is
-in `composables/usePackFiles.ts` (`openStoredPack:68`, `openStoredAgentsPack:88`, `saveLoadedPack:103`,
-`exportLoadedPack:126`, `importFromFolder:158`), and `workspace/upload.ts:23` (`buildUploadForm`)
-assembles the multipart body the upload route expects. The convention the cluster holds to: an action
+`components/FileToolbar.vue` (import `:17`, open-from-DB `:21`, save `:41`, export `:48`). The work is
+in `composables/usePackFiles.ts` (`openStoredPack:82`, `openStoredAgentsPack:102`, `saveLoadedPack:117`,
+`exportLoadedPack:146`, `importFromFolder:178`), and `workspace/upload.ts:23` (`buildUploadForm`)
+assembles the multipart body the upload route expects. The open menu lists the store's one
+stored-specs list — both kinds, `hub` for an agents-pack and `inventory_2` for a spec, `check_circle`
+on the loaded one, each row captioned with its goal, step, agent and skill counts — and routes an
+agents-pack through its own open path ([[embabel-smith-studio-web]]). The header's pack picker, by
+contrast, lists the spec kind alone: an agents-pack is navigated by the agent picker once loaded, not
+switched between like packs (`a84b6727`, `de0082e1`). The convention the cluster holds to: an action
 returns what to say rather than saying it, and the toolbar renders a result rather than computing one.
 
 **An open reports what the store found wrong.** The load routes answer with the pack plus a `warnings`
 list — the spec-format module's validators run at the store's door ([[embabel-smith-studio-storage]]) —
-held in `workspace/graph.ts`'s `loadWarnings`. `usePackFiles.ts`'s `openReport:55` reads it: a pack with
+held in `workspace/graph.ts`'s `loadWarnings`. `usePackFiles.ts`'s `openReport:69` reads it: a pack with
 findings opens as a warning-tone report naming the first few, a clean pack with the positive
 "Opened from the database". The canvas draws the pack either way — a finding is a reason to look, not a
 block on editing.
@@ -100,23 +115,32 @@ Two more behaviours are deliberate, and both came out of the parity work against
 
 ## How a screen is built
 
-Four views over **one** state object. `composables/useWorkspace.ts:11` holds module-level `reactive`
+Four views over **one** state object. `composables/useWorkspace.ts:10` holds module-level `reactive`
 state — `view` is `'splash' | 'welcome' | 'canvas' | 'app'`, defaulting to `'splash'` — plus the
 `nodes`/`edges` refs; the canvas view and the simplified view are two projections of it, so a control
 moved in either moves the other. Module-level rather than per-call because the views share one
 workspace across route changes, the way `useModelCatalog` shares a catalog.
 
-The boot is two screens. `components/SplashScreen.vue` (`App.vue:103`, `v-if="state.view === 'splash'"`)
+The canvas **boots empty** (`d30de68e`): `nodes`/`edges` start as empty arrays — the hand-written demo
+coding agent left the UI code entirely — so every node on screen comes from a loaded pack, and the
+header's agent picker and the simplified view's agent segment appear only when more than one agent
+gives a choice ([[studio-compose-editor]]).
+
+The boot is two screens. `components/SplashScreen.vue` (`App.vue:116`, `v-if="state.view === 'splash'"`)
 is a curtain over the welcome hero: it checks the model endpoint and the database in parallel, counts
 the agents the store holds, and reveals its three check lines one at a time with a 180 ms stagger — a
-failed check names itself on its line but never blocks the door. After a minimum display beat it hands
-off on its own. `components/WelcomeScreen.vue` (`App.vue:106`) is the former splash, recomposed: the
+failed check names itself on its line but never blocks the door, and the database line names the H2
+fallback ("H2 fallback — configured database unreachable", `SplashScreen.vue:104`) instead of claiming
+"connected" when the fallback database answers ([[embabel-smith-studio-storage]]). After a minimum display
+beat it hands off on its own. `components/WelcomeScreen.vue` (`App.vue:119`) is the former splash,
+recomposed: the
 canvas's own dotted field left empty, with the floating card over it whose hero is a generated
 agent-graph render (`public/welcome-screen.webp`) inside the card under a scrim, the brand mark and
 heading rising out of it; three doors — **Build an agent or skill** (routes to `/author`), **Open
-stored packs** (a dialog rather than a wall of rows) and **Continue on the canvas**. An open emits
+stored packs** (a dialog rather than a wall of rows — the dialog reads the store's one stored-specs
+list, both kinds, icon-marked and counted) and **Continue on the canvas**. An open emits
 `opened` for the shell to report, and only a non-negative tone leaves the screen
-(`WelcomeScreen.vue:172`).
+(`WelcomeScreen.vue:161`).
 
 `composables/useStudioData.ts` is the other half: every backend fetch, each behind an exported loader so
 importing the module does no I/O. Pure vocabulary (kinds, port kinds, glyphs, the planner and model-role
@@ -165,7 +189,7 @@ What the dev box actually serves shapes the UI:
 
 | Endpoint | Supplies | State on a dev box |
 | --- | --- | --- |
-| `GET /api/store/packs` | the pack picker, and the graph the canvas draws via `/api/store/packs/{name}` | real |
+| `GET /api/store/specs` | the header's pack picker (spec kind), the open menu and the welcome dialog; the graph the canvas draws still loads via `/api/store/packs/{name}` | real |
 | `POST /api/simulate` | runs of the pack on screen — step statuses, durations, excerpts | real |
 | `POST /api/run` | a goal over a configured `folder:`/`git:` source | real when a source is configured |
 | `GET /api/sources` | the source URI `/api/run` needs | empty until one is configured |

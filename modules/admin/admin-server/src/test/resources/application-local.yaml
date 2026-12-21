@@ -1,0 +1,3 @@
+# Shadows the developer's local yaml the default local profile loads from the main
+# resources: tests must not pick up a developer's registry directory or probe cadence.
+# The ITs set their own temp dir and quiet probe interval inline.

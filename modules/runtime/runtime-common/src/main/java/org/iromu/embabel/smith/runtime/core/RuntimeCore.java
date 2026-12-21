@@ -75,6 +75,13 @@ public class RuntimeCore {
 	 */
 	private final Budget budget;
 
+	/**
+	 * The skills folder scanned for the skills every step of every agent may use; null
+	 * falls back to {@link EmbabelSmithProperties#DEFAULT_SKILLS_DIR}, passed by the host
+	 * like scriptEngine.
+	 */
+	private final String skillsDir;
+
 	public RuntimeCore(AgentPlatform platform) {
 		this(platform, null);
 	}
@@ -84,9 +91,15 @@ public class RuntimeCore {
 	}
 
 	public RuntimeCore(AgentPlatform platform, SkillScriptExecutionEngine scriptEngine, Budget budget) {
+		this(platform, scriptEngine, budget, null);
+	}
+
+	public RuntimeCore(AgentPlatform platform, SkillScriptExecutionEngine scriptEngine, Budget budget,
+			String skillsDir) {
 		this.platform = platform;
 		this.scriptEngine = scriptEngine;
 		this.budget = (budget != null) ? budget : Budget.DEFAULT;
+		this.skillsDir = skillsDir;
 	}
 
 	public IngestedSource ingest(ResolvedSpecSource source) {
@@ -146,8 +159,9 @@ public class RuntimeCore {
 
 		String suffix = Long.toHexString(System.nanoTime());
 		Map<String, PackReferences> referencesByStep = referencesOf(packs, deployed);
+		RuntimeSkills runtimeSkills = RuntimeSkills.at(this.skillsDir, this.scriptEngine);
 		ReferenceAwareStepSpecRepository steps = new ReferenceAwareStepSpecRepository(
-				new YmlStepSpecRepository(stepsDir.toString(), List.of()), referencesByStep);
+				new YmlStepSpecRepository(stepsDir.toString(), List.of()), referencesByStep, runtimeSkills.reference());
 		StepSpecAgentScopeBuilder builder = new StepSpecAgentScopeBuilder("embabel-smith-spec-scope-" + suffix,
 				this.platform, steps, types, List.of(), List.of());
 		Agent agent = builder.deploy()
@@ -156,7 +170,7 @@ public class RuntimeCore {
 		// Read after the deploy: the scope builder is what asks the repository for its
 		// steps, so a declaration that resolved to nothing is only known once it has.
 		return new IngestedSource(source, packs, excluded, agent,
-				report(source.warnings(), referencesByStep, steps.attached(), steps.unresolved(),
+				report(source.warnings(), referencesByStep, runtimeSkills, steps.attached(), steps.unresolved(),
 						steps.scriptsOffered(), steps.formsOffered(), unresolvedRoles(packs)));
 	}
 
@@ -173,12 +187,14 @@ public class RuntimeCore {
 		return byStep;
 	}
 
-	private RunReport report(List<String> dropped, Map<String, PackReferences> referencesByStep, List<String> attached,
-			List<String> unresolved, List<String> scriptOffer, List<String> formOffer, List<String> unresolvedRoles) {
+	private RunReport report(List<String> dropped, Map<String, PackReferences> referencesByStep,
+			RuntimeSkills runtimeSkills, List<String> attached, List<String> unresolved, List<String> scriptOffer,
+			List<String> formOffer, List<String> unresolvedRoles) {
 		List<String> lines = new ArrayList<>(dropped);
 		for (PackReferences references : referencesByStep.values().stream().distinct().toList()) {
 			lines.addAll(references.notes());
 		}
+		lines.addAll(runtimeSkills.notes());
 		lines.addAll(attached);
 		lines.addAll(scriptOffer);
 		lines.addAll(formOffer);

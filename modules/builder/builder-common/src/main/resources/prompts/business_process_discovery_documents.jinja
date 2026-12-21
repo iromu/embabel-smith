@@ -1,0 +1,14 @@
+{#
+    SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+    SPDX-License-Identifier: Apache-2.0
+    Purpose:  user message carrying the application's business documents for process reconstruction
+    Model:    platform default; the caller may pin one
+    Expects:
+        - documents (String): the business-process documents, fenced in <documents>
+    Changed:  2026-12-19 — extracted verbatim from ProcessExtractor.extract; no behavioural change
+-#}
+Below are the business-process documents for an application. Reconstruct the business processes and workflows they describe.
+
+<documents>
+{{ documents }}
+</documents>

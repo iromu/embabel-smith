@@ -6,8 +6,10 @@
 package org.iromu.embabel.smith.eval;
 
 import java.util.List;
+import java.util.Map;
 
 import com.embabel.agent.api.common.Ai;
+import org.iromu.embabel.smith.builder.core.PromptTemplates;
 import org.iromu.embabel.smith.common.model.ActionStepSpec;
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.common.validation.AgentSpecValidator;
@@ -34,17 +36,9 @@ public class PromptRewriteLoop {
 		if (ai == null) {
 			throw new IllegalStateException("rewritePrompt requires a live LLM (an Ai bean)");
 		}
-		String instruction = """
-				Rewrite the following spec-action prompt so that it handles the failing case better.
-
-				Failing input: %s
-				Acceptance criteria: %s
-
-				Current prompt:
-				%s
-
-				Return ONLY the revised prompt text.
-				""".formatted(failingTask.input(), failingTask.acceptanceCriteria(), currentPrompt);
+		String instruction = PromptTemplates.render("/prompts/rewrite_failing_prompt.jinja",
+				Map.of("failing_input", failingTask.input(), "acceptance_criteria", failingTask.acceptanceCriteria(),
+						"current_prompt", currentPrompt));
 		return ai.withDefaultLlm().generateText(instruction);
 	}
 

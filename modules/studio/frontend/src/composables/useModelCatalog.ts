@@ -31,7 +31,7 @@ function loadCatalog(): Promise<void> {
       loading.value = true
       try {
         const catalog = await listModels()
-        models.value = catalog.models
+        models.value = [...catalog.models].sort((a, b) => a.localeCompare(b))
         defaultModel.value = catalog.defaultModel
       } catch {
         // No catalog reachable: the selector offers only the platform default.

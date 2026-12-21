@@ -14,14 +14,14 @@
         <div class="gen__left">
           <div class="gen__h">
             <h2>Run</h2>
-            <span>{{ state.planner }} · {{ state.pack }}/{{ state.agent }}</span>
+            <span>{{ planner }} · {{ state.pack || '—' }}/{{ state.agent || '—' }}</span>
           </div>
 
-          <div class="blk">
+          <div v-if="agents.length > 1" class="blk">
             <span class="eyebrow">Agent <em>{{ state.pack }}/{{ state.agent }}</em></span>
             <div class="seg" role="group" aria-label="Agent">
               <button
-                v-for="a in AGENTS"
+                v-for="a in agents"
                 :key="a"
                 class="seg__b"
                 :data-on="state.agent === a ? '1' : ''"
@@ -44,20 +44,9 @@
               dark
               dense
               input-aria-label="Request"
-              placeholder="What should the agent do in the working directory?"
+              placeholder="What should the agent do?"
               @update:model-value="writeRequest"
             />
-            <div class="chips">
-              <button
-                v-for="p in PRESETS"
-                :key="p.label"
-                class="chipx"
-                :data-on="state.request === p.text ? '1' : '0'"
-                @click="writeRequest(p.text)"
-              >
-                {{ p.label }}
-              </button>
-            </div>
           </div>
 
           <div class="blk">
@@ -72,6 +61,18 @@
               options-dense
               input-aria-label="Model role"
               @update:model-value="write('modelRole', String($event))"
+            />
+            <q-select
+              :model-value="planner"
+              :options="PLANNER_TYPES"
+              label="planner"
+              dense
+              filled
+              dark
+              options-dense
+              input-aria-label="Planner"
+              style="margin-top: 8px"
+              @update:model-value="setPlanner(String($event))"
             />
             <div class="tier" role="group" aria-label="Trust tier">
               <button
@@ -272,19 +273,21 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { AGENTS, MODEL_ROLES, TRUST_TIERS } from '../workspace/model'
+import { MODEL_ROLES, PLANNER_TYPES, TRUST_TIERS } from '../workspace/model'
 import { hhmm, metric, moneyText, runMeta } from '../workspace/format'
-import { activeRun, findNode, setBind, state } from '../composables/useWorkspace'
+import { activeRun, findNode, nodes, plannerValue, setBind, setPlanner, state } from '../composables/useWorkspace'
 import { platformModel, prices } from '../composables/useStudioData'
 import type { Artifact, BindKey, Run, TranscriptLine } from '../workspace/model'
 
 defineEmits<{ run: [source: string] }>()
 
-const PRESETS = [
-  { label: 'Add a flag', text: 'Add a --dry-run flag to the compose CLI, printing what it would do without touching the filesystem, and keep the existing tests green.' },
-  { label: 'Rename safely', text: 'Rename ComposePane to BuilderPane across the studio frontend and update every reference, then run ./mvnw -q test and report the first failure.' },
-  { label: 'Fix a break', text: 'The compose command broke after the last refactor. Find the failing path in modules/studio and fix it without breaking the tests.' },
-]
+/** The agents the loaded graph holds — the segment's buttons, and empty at boot. */
+const agents = computed(() =>
+  nodes.value
+    .filter((n) => n.data.kind === 'agent')
+    .map((n) => n.data.title)
+    .sort((a, b) => a.localeCompare(b)),
+)
 
 const GLYPH: Record<TranscriptLine['kind'], string> = {
   plan: '▸',
@@ -306,6 +309,10 @@ const lines = computed<TranscriptLine[]>(() => run.value?.transcript ?? [])
 const arts = computed<Artifact[]>(() => run.value?.artifacts ?? [])
 
 const agentDesc = computed(() => findNode(`agent:${state.agent}`)?.data.desc ?? 'No agent node in the loaded pack.')
+
+/** The planner select mirrors the selected agent's declared planner, so it reads the pack, not the
+ * workspace default, and an edit here is the edit a save carries into the pack. */
+const planner = computed(() => plannerValue())
 
 const tier = computed(() => TRUST_TIERS.find((t) => t.id === state.trustTier) ?? TRUST_TIERS[0])
 const tierGroups = computed(() => tier.value.groups)

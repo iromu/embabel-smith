@@ -38,12 +38,14 @@ class ReadOnlyRouteTableIT {
 
 	/**
 	 * The whole served surface: the registry's list, register and remove, the inbound
-	 * self-registration, the run board, and the run flow. The registry routes change the
-	 * admin's own state — never a runtime's.
+	 * self-registration, the run board, the run flow, the agent dashboard, and the
+	 * fleet's telemetry. The registry routes change the admin's own state — never a
+	 * runtime's.
 	 */
 	private static final Set<String> SERVED_ROUTES = Set.of("GET /api/admin/runtimes", "POST /api/admin/runtimes",
 			"DELETE /api/admin/runtimes/{identity}", "POST /api/admin/runs", "GET /api/admin/runtimes/{identity}/runs",
-			"GET /api/admin/runtimes/{identity}/runs/{runId}/flow");
+			"GET /api/admin/runtimes/{identity}/runs/{runId}/flow", "GET /api/admin/dashboard",
+			"GET /api/admin/metrics");
 
 	private static final List<String> STATE_CHANGING_WORDS = List.of("kill", "cancel", "stop", "trigger", "start",
 			"execute");

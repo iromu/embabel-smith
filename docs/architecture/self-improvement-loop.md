@@ -11,6 +11,8 @@ The classes are plain objects with injected collaborators — `TraceWindowReader
 a `PromptRewriter`, `GateChain` over an `InvokerFactory` and the eval tasks, a `Publisher` — with no Spring
 and no web layer, so the whole loop is unit-testable offline with fakes.
 
+![Improvement loop — traces through the window reader, detector and refiner into the four-stage gate chain, then approval and publication with the lifecycle transition](../assets/diagrams/improvement-loop.svg)
+
 ## Detect
 
 `Detector` triggers on three things: failed traces that are *not* tier blocks (refining prompts against a

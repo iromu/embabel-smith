@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 
 import com.embabel.agent.api.common.Ai;
 import com.fasterxml.jackson.databind.DeserializationFeature;
@@ -19,6 +20,9 @@ public class SingleShotAgentSpecGenerator implements AgentSpecGenerator {
 
 	/** Classpath location of the bundled generation prompt. */
 	private static final String PROMPT_RESOURCE = "/prompts/process_to_flow.jinja";
+
+	/** Classpath location of the user message carrying the process description. */
+	private static final String USER_PROMPT_RESOURCE = "/prompts/process_to_flow_user.jinja";
 
 	private final SpecPromptCaller caller;
 
@@ -67,8 +71,7 @@ public class SingleShotAgentSpecGenerator implements AgentSpecGenerator {
 
 	@Override
 	public CompiledDraft generate(String description, String model) {
-		String user = "Below is a business-process description. Produce the agent spec JSON for the "
-				+ "core end-to-end process.\n\n" + PromptData.block("document", description);
+		String user = PromptTemplates.render(USER_PROMPT_RESOURCE, Map.of("document", description));
 		String raw = this.caller.call(this.template, user, model);
 		AgentSpec pack = parse(raw);
 		return new CompiledDraft(pack.name(), pack, List.of());

@@ -63,6 +63,16 @@ public class StoreController {
 			.toList();
 	}
 
+	/**
+	 * The saved specs — agent specs and agents-packs in one list — each carrying the goal
+	 * name, step count, agent count and skill count the selectors show.
+	 * @return the listing entries.
+	 */
+	@GetMapping("/api/store/specs")
+	public List<StoredSpecInfo> listSpecs() {
+		return this.store.listSpecs();
+	}
+
 	@GetMapping("/api/store/packs/{name}")
 	public StoredPackResponse loadPack(@PathVariable("name") String name) {
 		AgentSpec pack;

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * The canvas's domain-type toggle: what the press contracts the graph into — the types off, the
+ * The canvas's domain-type toggle: what the press contracts a loaded graph into — the types off, the
  * paths through them reconnected, the remainder reflowed — what it gives back, and the places the
  * state must outlive the click: the selection and a pack switch.
  */
@@ -16,10 +16,9 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import App from '../App.vue'
 import * as api from '../api/client'
-import { forgetInstalledGraph, loadPackGraph } from '../workspace/graph'
+import { forgetInstalledGraph, loadedPack, loadPackGraph } from '../workspace/graph'
 import { edges, nodes, state } from '../composables/useWorkspace'
 import type { ComposePack } from '../compose/model'
-import type { EmbabelSmithEdge, EmbabelSmithNode } from '../workspace/model'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver and Vue Flow both need it to render.
 vi.stubGlobal(
@@ -58,11 +57,37 @@ const loadStoredPack = api.loadStoredPack as Mock
 
 const mounted: VueWrapper[] = []
 
-/** The demo graph as the workspace boots with, cloned by value so each test restores it cleanly. */
-const demoNodes = JSON.parse(JSON.stringify(nodes.value)) as EmbabelSmithNode[]
-const demoEdges = JSON.parse(JSON.stringify(edges.value)) as EmbabelSmithEdge[]
+/**
+ * The pack the canvas draws for these tests: two steps handing a Draft type over, a framework entry
+ * the first step reads, and a skill the first step references — one node of every kind the
+ * projection cares about.
+ */
+const PIPELINE: ComposePack = {
+  manifest: { name: 'pipeline', version: '1.0.0' },
+  goal: { stepType: 'goal', name: 'pipeline', description: '', outputTypeName: 'Result', export: true },
+  steps: [
+    {
+      stepType: 'action',
+      name: 'draft',
+      description: '',
+      inputTypeNames: ['UserInput'],
+      outputTypeName: 'Draft',
+      prompt: '',
+      references: ['web-search'],
+    },
+    {
+      stepType: 'action',
+      name: 'finish',
+      description: '',
+      inputTypeNames: ['Draft'],
+      outputTypeName: 'Result',
+      prompt: '',
+    },
+  ],
+  types: [{ name: 'Draft', description: '' }],
+}
 
-/** The shell as the app runs it, with the demo graph the workspace boots with on the canvas. */
+/** The shell as the app runs it, over the graph the store just supplied. */
 async function mountShell() {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -79,6 +104,12 @@ async function mountShell() {
   return wrapper
 }
 
+/** The store answers with the pipeline pack and the canvas draws it. */
+async function loadPipeline(): Promise<void> {
+  loadStoredPack.mockResolvedValue({ pack: PIPELINE, error: null })
+  expect(await loadPackGraph('pipeline')).toBe(true)
+}
+
 const typesToggle = (wrapper: VueWrapper) => wrapper.find('[data-test="canvas-types"]')
 
 beforeEach(() => {
@@ -86,16 +117,18 @@ beforeEach(() => {
   getStatus.mockResolvedValue({ configured: true })
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
   listStoredPacks.mockResolvedValue([])
-  // The workspace state is module-level and outlives one mount; every test starts from the boot.
-  // The graph module's install outlives it too, so a test that loaded a pack forgets it here, and
-  // the demo graph is restored by value so a replaced canvas leaves no trace.
+  // The workspace state is module-level and outlives one mount; every test starts from the boot —
+  // an empty canvas, no pack named, no install standing.
   state.hideTypes = false
   state.selected = null
   state.rail = 'pack'
   state.panelOpen = false
+  state.pack = ''
+  state.agent = ''
   forgetInstalledGraph()
-  nodes.value.splice(0, nodes.value.length, ...JSON.parse(JSON.stringify(demoNodes)))
-  edges.value.splice(0, edges.value.length, ...JSON.parse(JSON.stringify(demoEdges)))
+  loadedPack.value = null
+  nodes.value.splice(0, nodes.value.length)
+  edges.value.splice(0, edges.value.length)
 })
 
 afterEach(() => {
@@ -118,64 +151,60 @@ describe('the domain-type toggle on the workspace canvas', () => {
     expect(toggle.attributes('aria-label')).toBe('Show domain type nodes')
   })
 
-  it('contracts the graph: types off, their paths reconnected, the remainder reflowed', async () => {
+  it('contracts the graph: types off, their paths reconnected, the remainder kept', async () => {
+    await loadPipeline()
     const wrapper = await mountShell()
     // The edges that run through the pack's own types, named outright — the entry type's edges are
     // not among them, because the entry type is not a domain type and stays on the canvas.
     const throughTypes = [
-      'step:locate.out:RepoMap->type:RepoMap.in:data',
-      'type:RepoMap.out:data->step:patch.in:RepoMap',
-      'step:patch.out:ChangeSet->type:ChangeSet.in:data',
-      'step:check.out:BuildReport->type:BuildReport.in:data',
+      'step:draft.out:Draft->type:Draft.in:Draft',
+      'type:Draft.out:Draft->step:finish.in:Draft',
+      'step:finish.out:Result->type:Result.in:Result',
     ]
     for (const id of throughTypes) {
       expect(wrapper.find(`.vue-flow__edge[data-id="${id}"]`).exists(), id).toBe(true)
     }
-    // The demo's rows stack locate and patch in one column; the reflow must break that.
-    const locateBefore = nodes.value.find((n) => n.id === 'step:locate')!.position
-    const patchBefore = nodes.value.find((n) => n.id === 'step:patch')!.position
-    expect(patchBefore.x).toBe(locateBefore.x)
+    const draftBefore = nodes.value.find((n) => n.id === 'step:draft')!.position
+    const finishBefore = nodes.value.find((n) => n.id === 'step:finish')!.position
 
     await typesToggle(wrapper).trigger('click')
     await flushPromises()
 
     // The domain types are off the canvas...
-    expect(wrapper.find('.vue-flow__node[data-id="type:RepoMap"]').exists()).toBe(false)
-    expect(wrapper.find('.vue-flow__node[data-id="type:ChangeSet"]').exists()).toBe(false)
+    expect(wrapper.find('.vue-flow__node[data-id="type:Draft"]').exists()).toBe(false)
+    expect(wrapper.find('.vue-flow__node[data-id="type:Result"]').exists()).toBe(false)
     for (const id of throughTypes) {
       expect(wrapper.find(`.vue-flow__edge[data-id="${id}"]`).exists(), id).toBe(false)
     }
-    // ...and the path RepoMap carried is reconnected: locate feeds patch directly. ChangeSet and
-    // BuildReport fed no step, so their lines simply end.
-    expect(wrapper.find('.vue-flow__edge[data-id="step:locate.out:RepoMap->step:patch.in:RepoMap"]').exists()).toBe(true)
-    // What is not a domain type stays: steps, skills, agents, goals — and the entry type with its lines.
-    expect(wrapper.find('.vue-flow__node[data-id="step:patch"]').exists()).toBe(true)
-    expect(wrapper.find('.vue-flow__node[data-id="skill:repo-map"]').exists()).toBe(true)
-    expect(wrapper.find('.vue-flow__node[data-id="goal:codeChangeApplied"]').exists()).toBe(true)
+    // ...and the paths the types carried are reconnected: draft feeds finish, finish achieves the
+    // goal through the type it used to run through.
+    expect(wrapper.find('.vue-flow__edge[data-id="step:draft.out:Draft->step:finish.in:Draft"]').exists()).toBe(true)
+    expect(wrapper.find('.vue-flow__edge[data-id="step:finish.out:Result->goal:pipeline.in:Result"]').exists()).toBe(true)
+    // What is not a domain type stays: steps, skills, goals — and the entry type with its lines.
+    expect(wrapper.find('.vue-flow__node[data-id="step:finish"]').exists()).toBe(true)
+    expect(wrapper.find('.vue-flow__node[data-id="skill:web-search"]').exists()).toBe(true)
+    expect(wrapper.find('.vue-flow__node[data-id="goal:pipeline"]').exists()).toBe(true)
     expect(wrapper.find('.vue-flow__node[data-id="type:UserInput"]').exists()).toBe(true)
-    expect(wrapper.find('.vue-flow__edge[data-id="type:UserInput.out:data->step:locate.in:UserInput"]').exists()).toBe(true)
-    // The reflow: the reconnecting edge ranks patch after locate, so the column gap closes.
-    const locateAfter = nodes.value.find((n) => n.id === 'step:locate')!.position
-    const patchAfter = nodes.value.find((n) => n.id === 'step:patch')!.position
-    expect(patchAfter.x).toBeGreaterThan(locateAfter.x)
+    expect(wrapper.find('.vue-flow__edge[data-id="type:UserInput.out:UserInput->step:draft.in:UserInput"]').exists()).toBe(true)
 
     await typesToggle(wrapper).trigger('click')
     await flushPromises()
-    expect(wrapper.find('.vue-flow__node[data-id="type:RepoMap"]').exists()).toBe(true)
+    expect(wrapper.find('.vue-flow__node[data-id="type:Draft"]').exists()).toBe(true)
     for (const id of throughTypes) {
       expect(wrapper.find(`.vue-flow__edge[data-id="${id}"]`).exists(), id).toBe(true)
     }
-    expect(wrapper.find('.vue-flow__edge[data-id="step:locate.out:RepoMap->step:patch.in:RepoMap"]').exists()).toBe(false)
-    // Showing gives the layout back: the rows are as they were before the contraction.
-    expect(nodes.value.find((n) => n.id === 'step:locate')!.position).toEqual(locateBefore)
-    expect(nodes.value.find((n) => n.id === 'step:patch')!.position).toEqual(patchBefore)
+    expect(wrapper.find('.vue-flow__edge[data-id="step:draft.out:Draft->step:finish.in:Draft"]').exists()).toBe(false)
+    // Showing gives the layout back: the nodes are where the contraction found them.
+    expect(nodes.value.find((n) => n.id === 'step:draft')!.position).toEqual(draftBefore)
+    expect(nodes.value.find((n) => n.id === 'step:finish')!.position).toEqual(finishBefore)
   })
 
   it('drops the focus when the selected node is one it hides', async () => {
+    await loadPipeline()
     const wrapper = await mountShell()
-    await wrapper.find('.vue-flow__node[data-id="type:RepoMap"]').trigger('click')
+    await wrapper.find('.vue-flow__node[data-id="type:Draft"]').trigger('click')
     await flushPromises()
-    expect(state.selected).toBe('type:RepoMap')
+    expect(state.selected).toBe('type:Draft')
 
     await typesToggle(wrapper).trigger('click')
     await flushPromises()
@@ -183,58 +212,34 @@ describe('the domain-type toggle on the workspace canvas', () => {
   })
 
   it('lifts the toggle when the pack panel focuses a type the projection took off', async () => {
+    await loadPipeline()
     const wrapper = await mountShell()
     state.rail = 'pack'
     state.panelOpen = true
     await flushPromises()
     await typesToggle(wrapper).trigger('click')
     await flushPromises()
-    expect(wrapper.find('.vue-flow__node[data-id="type:RepoMap"]').exists()).toBe(false)
+    expect(wrapper.find('.vue-flow__node[data-id="type:Draft"]').exists()).toBe(false)
 
-    // The panel lists the demo vocabulary's types even while the toggle hides them; picking one
-    // must bring the graph back rather than centre a node that is not there. The title is the
-    // entry's own word — a step's note can name the same type without being the type.
-    const entry = wrapper.findAll('.entry').find((e) => e.find('b').text() === 'RepoMap')
+    // The panel lists the loaded pack's types even while the toggle hides them; picking one must
+    // bring the graph back rather than centre a node that is not there. The title is the type's own
+    // word — a step's note can name the same type without being the type.
+    const entry = wrapper.findAll('.entry').find((e) => e.find('b').text() === 'Draft')
     expect(entry).toBeDefined()
     await entry!.trigger('click')
     await flushPromises()
 
     expect(state.hideTypes).toBe(false)
-    expect(wrapper.find('.vue-flow__node[data-id="type:RepoMap"]').exists()).toBe(true)
-    expect(state.selected).toBe('type:RepoMap')
+    expect(wrapper.find('.vue-flow__node[data-id="type:Draft"]').exists()).toBe(true)
+    expect(state.selected).toBe('type:Draft')
   })
 
   it('lets a pack loaded under the toggle arrive with its types already contracted out', async () => {
-    const pack: ComposePack = {
-      manifest: { name: 'pipeline', version: '1.0.0' },
-      goal: { stepType: 'goal', name: 'pipeline', description: '', outputTypeName: 'Result', export: true },
-      steps: [
-        {
-          stepType: 'action',
-          name: 'draft',
-          description: '',
-          inputTypeNames: ['UserInput'],
-          outputTypeName: 'Draft',
-          prompt: '',
-          references: ['web-search'],
-        },
-        {
-          stepType: 'action',
-          name: 'finish',
-          description: '',
-          inputTypeNames: ['Draft'],
-          outputTypeName: 'Result',
-          prompt: '',
-        },
-      ],
-      types: [{ name: 'Draft', description: '' }],
-    }
-    loadStoredPack.mockResolvedValue({ pack, error: null })
     const wrapper = await mountShell()
     await typesToggle(wrapper).trigger('click')
     await flushPromises()
 
-    expect(await loadPackGraph('pipeline')).toBe(true)
+    await loadPipeline()
     await flushPromises()
 
     // The pack's own domain types are contracted out; the framework entry type is not a domain

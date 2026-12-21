@@ -1,0 +1,8 @@
+# Registers the environment contribution that keeps the Embabel library's own A2A
+# auto-configuration out of this surface: its unconditional card handler would put a
+# second mapping on /a2a, and this module wires its own card and request handlers
+# behind the library's endpoint registrar. Boot 4.1 loads EnvironmentPostProcessors
+# from spring.factories under this key (the META-INF/spring/*.imports convention is
+# auto-configuration only).
+org.springframework.boot.EnvironmentPostProcessor=\
+org.iromu.embabel.smith.a2ui.A2uiA2aEnvironmentPostProcessor

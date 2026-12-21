@@ -1,134 +1,104 @@
-// The copied playground catalog through the shipped surface: the Q3 sales dashboard the
-// a2ui-playground generates is fed the way the runtime would serve it — the surface names the
-// basic catalog the shipped catalog extends — and the ported components must carry the
-// dashboard's content. The processing mirrors the headless renderer test in
-// surface-flows.test.js: one MessageProcessor over the shipped catalog, mounted through the
-// same child walk the renderer performs.
+// The shipped catalog: the v1.0 basic catalog the emitter composes — its id preserved, so the
+// emitter's messages resolve — with the two response widgets the format owns and the basic
+// catalog lacks, Code and Chart, added on top as custom elements the official renderer draws
+// like any basic component. The processing mirrors surface-flows.test.js: one MessageProcessor
+// over the shipped catalog, mounted through the official <a2ui-surface> element.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { ComponentContext, MessageProcessor } from '@a2ui/web_core/v1_0'
-import { createApp, h, nextTick } from 'vue'
-import { surfaceCatalog } from '../src/catalog.js'
+import '@a2ui/lit'
+import { MessageProcessor } from '@a2ui/web_core'
+import { rendererCapabilities, surfaceCatalog } from '../src/catalog.js'
 
-function dashboardOperations() {
-  // Vitest runs in the frontend dir the Maven build works in, so the fixture resolves from the
-  // process's working directory.
-  const path = resolve(process.cwd(), 'test/fixtures/q3-dashboard.json')
-  return JSON.parse(readFileSync(path, 'utf8'))
+// jsdom carries no constructable-stylesheet support; the renderer's elements inject their
+// styles through it, so the sheet records nothing and the elements render unstyled.
+if (typeof CSSStyleSheet !== 'undefined' && !CSSStyleSheet.prototype.replaceSync) {
+  CSSStyleSheet.prototype.replaceSync = function replaceSync() {}
 }
 
-// The shipped A2UIDeferredChild walk, headless: look each component up in the surface's model,
-// render it through the catalog's Vue implementation, and hand that implementation a
-// ComponentContext plus a buildChild that inherits this child's basePath.
-function SurfaceView(surface) {
-  return {
-    setup() {
-      const makeBuildChild = (basePath) => (id, childBasePath) => {
-        const effective = childBasePath ?? basePath
-        const component = surface.componentsModel.get(id)
-        if (!component) {
-          return h('div', '…')
-        }
-        const implementation = surface.catalog.components.get(component.type)
-        if (!implementation?.render) {
-          return h('div', { style: { color: 'red' } }, `Unknown component: ${component.type}`)
-        }
-        return h(implementation.render, {
-          context: new ComponentContext(surface, id, effective),
-          buildChild: makeBuildChild(effective),
-        })
-      }
-      return () => makeBuildChild('/')('root', '/')
-    },
-  }
+// The emitter's golden fixtures, which runtime-common's own tests assert — read, not copied.
+// Vitest transforms import.meta.url through Vite's /@fs/ prefix, so paths resolve from the
+// process's working directory — the frontend dir.
+const GOLDEN_DIR = resolve(process.cwd(), '../../runtime-common/src/test/resources/golden')
+
+function golden(name) {
+  return JSON.parse(readFileSync(resolve(GOLDEN_DIR, `${name}.json`), 'utf8'))
 }
 
-let app = null
-
-async function renderDashboard() {
-  const operations = dashboardOperations()
+async function renderGolden(name) {
+  const operations = golden(name)
   const processor = new MessageProcessor([surfaceCatalog])
   processor.processMessages(operations)
   const surfaceId = operations.find((operation) => operation.createSurface).createSurface.surfaceId
-  const surface = processor.model.getSurface(surfaceId)
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  app = createApp(SurfaceView(surface))
-  app.mount(container)
-  await nextTick()
-  await nextTick()
-  return container
+  const el = document.createElement('a2ui-surface')
+  el.surface = processor.model.getSurface(surfaceId)
+  document.body.appendChild(el)
+  await new Promise((done) => setTimeout(done, 150))
+  return el
 }
 
 afterEach(() => {
-  app?.unmount()
-  app = null
   document.body.innerHTML = ''
 })
 
-describe('the copied playground catalog', () => {
-  it('carries the dashboard heading, KPIs, chart, table and profile cards', async () => {
-    const el = await renderDashboard()
-    const text = el.textContent
-    // The heading carries the title, the eyebrow and the subtitle.
-    expect(text).toContain('Q3 Global Regional Sales Performance')
-    expect(text).toContain('Executive Dashboard')
-    expect(text).toContain('Consolidated performance across North America')
-    // The KPI grid: every stat's label, value and caption.
-    expect(text).toContain('Total Q3 Revenue')
-    expect(text).toContain('$24.8M')
-    expect(text).toContain('+12.4%')
-    expect(text).toContain('Target Attainment')
-    expect(text).toContain('104.2%')
-    expect(text).toContain('Top Region')
-    expect(text).toContain('North America')
-    expect(text).toContain('45% of total sales')
-    expect(text).toContain('Fastest Growing')
-    expect(text).toContain('Asia-Pacific')
-    // The chart section carries the BarChart's own title and subtitle.
-    expect(text).toContain('Revenue & Target Comparison')
-    expect(text).toContain('Regional Revenue vs Target (USD Millions)')
-    expect(text).toContain('Q3 2024 Actual vs Quota')
-    // The table formats revenue as currency and quota as percent.
-    expect(text).toContain('Regional Performance Detail')
-    expect(text).toContain('4 rows')
-    expect(text).toContain('$11,200,000')
-    expect(text).toContain('106.7%')
-    expect(text).toContain('24.8%')
-    // The profile cards.
-    expect(text).toContain('Regional Sales Leads')
-    expect(text).toContain('Marcus Vance')
-    expect(text).toContain('VP Sales, North America')
-    expect(text).toContain('Enterprise Accounts')
-    expect(text).toContain('Closed $4.2M key financial services renewal')
-    expect(text).toContain('Li Wei')
-    expect(text).toContain('Sofia Ortiz')
-    expect(text).toContain('118%')
-    // The caption.
-    expect(text).toContain('Illustrative data')
-    // No component the catalog does not carry may slip through the walk.
-    expect(text).not.toContain('Unknown component')
+describe('the shipped catalog', () => {
+  it('preserves the basic catalog identity and adds the response widgets', () => {
+    expect(surfaceCatalog.id).toBe('https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json')
+    const names = [...surfaceCatalog.components.keys()]
+    expect(names).toHaveLength(20)
+    for (const name of [
+      'Text',
+      'Image',
+      'Icon',
+      'Video',
+      'AudioPlayer',
+      'Row',
+      'Column',
+      'List',
+      'Card',
+      'Tabs',
+      'Modal',
+      'Divider',
+      'Button',
+      'TextField',
+      'CheckBox',
+      'ChoicePicker',
+      'Slider',
+      'DateTimeInput',
+    ]) {
+      expect(names).toContain(name)
+    }
+    expect(names).toContain('Code')
+    expect(names).toContain('Chart')
   })
 
-  it('sorts the table by a column when its header is clicked', async () => {
-    const el = await renderDashboard()
-    // The chart falls back to a table of its data when chart.js has not loaded (jsdom), so the
-    // sort test scopes to the table whose headers are buttons — the DataTable's.
-    const table = [...el.querySelectorAll('table')].find((candidate) => candidate.querySelector('th button'))
-    expect(table).toBeDefined()
-    const revenueHeader = [...table.querySelectorAll('th button')].find((button) =>
-      button.textContent.includes('Revenue'),
-    )
-    expect(revenueHeader).toBeDefined()
-    revenueHeader.click()
-    await nextTick()
-    let rows = [...table.querySelectorAll('tbody tr')]
-    // Ascending: the smallest revenue first.
-    expect(rows[0].textContent).toContain('Latin America')
-    revenueHeader.click()
-    await nextTick()
-    rows = [...table.querySelectorAll('tbody tr')]
-    expect(rows[0].textContent).toContain('North America')
+  it('binds the response widgets as custom elements', () => {
+    const code = surfaceCatalog.components.get('Code')
+    expect(code.tagName).toBe('a2ui-code')
+    expect(typeof code.element).toBe('function')
+    const chart = surfaceCatalog.components.get('Chart')
+    expect(chart.tagName).toBe('a2ui-chart')
+    expect(typeof chart.element).toBe('function')
+  })
+
+  it('offers the capabilities the message metadata carries', () => {
+    expect(rendererCapabilities()).toEqual({ '1.0': { supportedCatalogIds: [surfaceCatalog.id] } })
+  })
+})
+
+describe('the response widgets through the official renderer', () => {
+  it('draws a structured answer as labelled text, a code block and a chart', async () => {
+    const el = await renderGolden('response-detail')
+    const text = el.textContent
+    // The bound fields carry the answer's content.
+    expect(text).toContain('what was the last pnl')
+    expect(text).toContain('The most recent profit-and-loss snapshot')
+    // The SQL renders in a code block, bound through the data model.
+    expect(el.querySelector('a2ui-code')).not.toBeNull()
+    expect(el.querySelector('pre code')?.textContent).toContain('SELECT ts, pnl FROM main.pnl')
+    // The chart widget renders against its rows.
+    expect(el.querySelector('[data-a2ui-chart]')).not.toBeNull()
+    // No component the catalog does not carry may slip through.
+    expect(text).not.toContain('Unknown component')
   })
 })

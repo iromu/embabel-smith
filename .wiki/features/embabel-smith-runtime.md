@@ -12,6 +12,8 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/trace/JsonlTraceStore.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/StepSpecAssembler.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackSkills.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeSkills.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RemoteSkills.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java"
   - "modules/skills/skill-scripts-js/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RecordingScriptExecutionEngine.java"
@@ -21,6 +23,13 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RunOutcome.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RePlanEvents.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RePlanEventConfiguration.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/streaming/ReplyStreamingAutoConfiguration.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/streaming/TokenDeltaRegistry.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/streaming/StreamingChatClientLlmOperations.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/streaming/StreamingPublishingMessageSender.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/web/PlatformEndpointsAutoConfiguration.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/web/PlatformEndpointsGate.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/web/PlatformEndpointsProperties.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/guardrails/PromptInjectionGuardRail.java"
   - "modules/runtime/runtime-common/pom.xml"
   - "modules/runtime/runtime-common/src/test/java/org/iromu/embabel/smith/runtime/core/ResolvedToolGroupsIT.java"
@@ -43,7 +52,7 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/resources/application.yml"
   - "modules/trace/src/main/java/org/iromu/embabel/smith/trace/TraceRecord.java"
   - "modules/runtime/runtime-common/README.md"
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 
 # The embabel-smith runtime product
@@ -85,7 +94,8 @@ that serves cannot also be a one-shot command. The substance of the retired comm
 `AgentSpecRunService`, and the CLI surface's `run` command drives it ([[cli-surface]]). Everything the
 old flags carried is now environmental:
 `SERVER_PORT`, `EMBABEL_SMITH_SOURCE` (`folder:<path>` or `git:<url>[#ref]`), `EMBABEL_SMITH_TRUST_TIER`
-(`HIGH` default, or `STANDARD`), `EMBABEL_SMITH_TRACE_DIR` (default `~/.embabel-smith/traces`, file `runs.jsonl`), and
+(`HIGH` default, or `STANDARD`), `EMBABEL_SMITH_TRACE_DIR` (default `~/.embabel-smith/traces`, file `runs.jsonl`),
+`EMBABEL_SMITH_SKILLS_DIR` (the skills folder, default `classpath:skills`), and
 the model env vars — nothing baked. The trust tier gates a run: it is refused when a pack declares
 tool groups the configured tier does not allow ([[trust-tiers]]). What resolves at all, before any tier is
 consulted, is narrower than the addon list: this module carries the edge to the coding addon
@@ -137,7 +147,13 @@ pom names, and nothing in either module's `src/main` writes a controller, so a d
 invisible to a compile and shows up only as a 404. `a2a/PlatformEndpointsIT` in the `runtime-a2a` module closes that:
 it reads the introspection paths by their answers, and the process status/kill/SSE trio by the
 registered handler mappings — a 404 from `/api/v1/process/x` carries the same body an unmapped path
-does, so a status code cannot prove the controller is on the host. See [[a2a-endpoint]].
+does, so a status code cannot prove the controller is on the host. The paths now carry switches the
+library gives none of them: `web/PlatformEndpointsAutoConfiguration` gates both rows with
+`embabel-smith.platform-endpoints` — the gate is open by default, but `enabled=false` refuses every
+path the starter serves, `platform-info.<id>` refuses one introspection path at a time, a stated
+path outranks the family default, and a refused path answers the server's own 404 with the mappings
+still registered. The gate stays out of every host that does not carry the starter;
+`PlatformEndpointsGateIT` proves it over HTTP (9cf03332). See [[a2a-endpoint]].
 
 ## Ingest + run
 
@@ -152,6 +168,18 @@ and runs it. One platform behaviour worth knowing: action errors (e.g. a model-c
 **rethrown** to the caller rather than recorded on the process, so `run()` converts them into a
 failed `RunOutcome`.
 
+**The runtime's own skills ride every step.** `embabel-smith.skills-dir` (default `classpath:skills`,
+env `EMBABEL_SMITH_SKILLS_DIR`) names the folder `core/RuntimeSkills` scans at ingest; the
+`runtime-skills` container it builds is offered to every step of every agent — declared or not —
+unless the pack already carries that name. The location is one of five forms: a filesystem path, a
+`classpath:` location, a `file://` location, a git repository over http(s) (a GitHub tree URL
+`https://github.com/<owner>/<repo>/tree/<ref>/<path>` clones the repo at `<ref>` and scans `<path>`;
+any other repository URL is cloned whole), or a `skills-lock.json` whose every skill is fetched at
+its pinned commit and assembled into one folder — `core/RemoteSkills` does the fetching. A
+classpath location inside an archive has no file form for the loader to read, and that refusal is
+named rather than left as an empty scan (`RuntimeSkills.java:150`). Every served surface's boot
+binds the folder and hands it to the run service the way it hands the script engine (15c282a0).
+
 **A message that names no goal gets the engine's choice.** Goal resolution is `chooseGoal`: a named
 goal always wins; a source exporting one goal runs it; a source exporting several ranks the deployed
 agent's own `Goal` objects against the message with Embabel's `Ranker` and runs the top one, logging
@@ -161,9 +189,10 @@ too. Every host passes its ranker through: the served surfaces and the studio ea
 service with `rankers.getIfAvailable()`. `AgentSpecRunServiceGoalChoiceTest` pins the three shapes.
 
 The service's API grew with the config it now reads. Alongside the older forms it takes constructors
-accepting a `SkillScriptExecutionEngine`, a `Budget`, a `RunPosture.Configured` and Embabel's
-`Ranker` — the engine the host chose for skill scripts, the run's bounds, the guardrail classes this
-boot named, and the goal chooser. `RunResult` (nested in `AgentSpecRunService`) carries seven
+accepting a `SkillScriptExecutionEngine`, a `Budget`, a `RunPosture.Configured`, Embabel's
+`Ranker` and the skills folder — the engine the host chose for skill scripts, the run's bounds, the
+guardrail classes this boot named, the goal chooser, and the folder every step is offered skills
+from. `RunResult` (nested in `AgentSpecRunService`) carries seven
 components — `success`, `output`, `outputJson`, `error`, `trace`, `notes` and `presentation` —
 `notes` being the lines ingest has to state, a refused skill folder or a reference that did not
 resolve, which a caller otherwise never sees because they belong to neither the output nor the error,
@@ -307,6 +336,22 @@ An untouched boot gets `Budget.DEFAULT` by identity and installs **no** policy (
 platform's own default numbers as bounds would start stopping runs that were never promised a ceiling, so
 only an operator who moved a knob gets one.
 
+## Reply streaming
+
+`streaming/` types a run's reply as the model produces it, for the surfaces that listen.
+`TokenDeltaRegistry` holds the per-process sinks a running surface registers; a `@Primary`
+`LlmOperations` (`StreamingChatClientLlmOperations`) swaps a process's model call to a streaming
+sender only when that process's surface listens; and the sender
+(`StreamingPublishingMessageSender`) aggregates the stream back into the one reply the blocking call
+would have returned — the run's result, trace and tool loop cannot tell the two paths apart. Three
+guards keep the swap faithful: a call the model answers with its own native structured output stays
+blocking; a stream that errors, times out or ends without a final message falls back to the blocking
+call; and a failed sink takes no run down with it. The whole machinery is conditional on
+`embabel-smith.stream-replies` (`ReplyStreamingAutoConfiguration`, `havingValue = "true"`, no
+`matchIfMissing`): the a2ui and copilotkit boots set it on by default, and a boot leaving it unset —
+the studio's included — carries neither bean and keeps the platform's blocking call (b4d3511f,
+daaba017).
+
 ## The trace seam
 
 The per-step data comes from `AgentProcess.getHistory()` (exactly one `ActionInvocation` per
@@ -380,8 +425,14 @@ invariants are pinned by `RemoteBridgeShapesTest` (the record-guard shapes, whic
 `BridgeStateTest`) and the trace tests' null/limit cases. `LiveRunIntegrationIT` is the endpoint-gated
 live run. The script surface is covered by `core/PackSkillsScriptToolTest` (no script tool with the
 switch unset), `core/ScriptEngineConfigTest` (the boot states of `embabel-smith.tools.scripts.engine`, and a
-value that is none of the five), `core/ScriptExecutionTest` and `core/ScriptOutputCapTest`. The served
+value that is none of the five), `core/ScriptExecutionTest` and `core/ScriptOutputCapTest`. The
+skills wave adds `core/RuntimeSkillsTest` (the scan and its refusals), the streaming tests
+(`TokenDeltaRegistryTest`, `StreamingPublishingMessageSenderTest`), `web/PlatformEndpointsPropertiesTest`,
+and the end-to-end pin of the runtime folder's reach — `ReferenceAwareStepSpecRepositoryTest` reads a
+wrapped step's emit through the platform's own resolved-reference field, and `RuntimeCoreIT` reports
+both undeclaring steps of a two-pack ingest attached to `runtime-skills` (f9ed6976). The served
 surface's tests live with the `runtime-a2a` module — `A2aEndpointOverHttpIT`, `A2aAgentCardIT` (the card compared
 whole against a golden `agent-card.json`, pinning `additionalInterfaces`, `preferredTransport`,
 `protocolVersion` and skill order), `A2aDeviationRecordIT`,
-`A2aSurfaceDisabledByDefaultIT` and `PlatformEndpointsIT`; see [[a2a-endpoint]].
+`A2aSurfaceDisabledByDefaultIT`, `PlatformEndpointsIT`, `PlatformEndpointsGateIT` and
+`EmbabelSmithA2aLiveIT`; see [[a2a-endpoint]].

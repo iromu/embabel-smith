@@ -32,22 +32,35 @@ class EmbabelSmithPropertiesTest {
 		EmbabelSmithProperties bound = new Binder(source).bind("embabel-smith", EmbabelSmithProperties.class)
 			.orElseThrow(() -> new AssertionError("the record did not bind"));
 		assertThat(bound.layoutOr("chat")).isEqualTo("chat");
-		assertThat(new EmbabelSmithProperties(null, null, null, null).layoutOr("chat")).isEqualTo("chat");
-		assertThat(new EmbabelSmithProperties(null, null, null, "  ").layoutOr("chat")).isEqualTo("chat");
+		assertThat(new EmbabelSmithProperties(null, null, null, null, null).layoutOr("chat")).isEqualTo("chat");
+		assertThat(new EmbabelSmithProperties(null, null, null, "  ", null).layoutOr("chat")).isEqualTo("chat");
 	}
 
 	@Test
 	void sourcesAreTrimmedAndOrderedAndBlanksAreDropped() {
-		assertThat(new EmbabelSmithProperties(List.of(" folder:/a ", "", "folder:/b"), null, null, null).sources())
+		assertThat(
+				new EmbabelSmithProperties(List.of(" folder:/a ", "", "folder:/b"), null, null, null, null).sources())
 			.containsExactly("folder:/a", "folder:/b");
 	}
 
 	@Test
 	void blankAndMissingSourcesLeaveTheFirstReaderOnTheFallback() {
-		assertThat(new EmbabelSmithProperties(null, null, null, null).sources()).isEmpty();
-		assertThat(new EmbabelSmithProperties(null, null, null, null).sourceOr("fallback")).isEqualTo("fallback");
-		assertThat(new EmbabelSmithProperties(List.of(" ", ""), null, null, null).sourceOr("fallback"))
+		assertThat(new EmbabelSmithProperties(null, null, null, null, null).sources()).isEmpty();
+		assertThat(new EmbabelSmithProperties(null, null, null, null, null).sourceOr("fallback")).isEqualTo("fallback");
+		assertThat(new EmbabelSmithProperties(List.of(" ", ""), null, null, null, null).sourceOr("fallback"))
 			.isEqualTo("fallback");
+	}
+
+	@Test
+	void aStatedSkillsFolderBindsAndAMissingOneLeavesTheReaderOnTheClasspathDefault() {
+		var source = new MapConfigurationPropertySource(Map.of("embabel-smith.skills-dir", " /tmp/skills "));
+		EmbabelSmithProperties bound = new Binder(source).bind("embabel-smith", EmbabelSmithProperties.class)
+			.orElseThrow(() -> new AssertionError("the record did not bind"));
+		assertThat(bound.skillsDirOr()).isEqualTo("/tmp/skills");
+		assertThat(new EmbabelSmithProperties(null, null, null, null, null).skillsDirOr())
+			.isEqualTo("classpath:skills");
+		assertThat(new EmbabelSmithProperties(null, null, null, null, "  ").skillsDirOr())
+			.isEqualTo("classpath:skills");
 	}
 
 }

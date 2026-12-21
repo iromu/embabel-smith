@@ -5,8 +5,11 @@
 
 package org.iromu.embabel.smith.admin.server.observe;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,11 +34,24 @@ public class RunFlow {
 
 	private static final String FAILED = "failed";
 
+	// The window the flow gauge reads over: event arrivals older than this have left
+	// the gauge by the time the next snapshot is served.
+	private static final Duration EVENT_WINDOW = Duration.ofSeconds(60);
+
 	private final String runId;
 
 	private final List<RunSignal> signals = new CopyOnWriteArrayList<>();
 
 	private final Map<String, String> stepStates = new LinkedHashMap<>();
+
+	// Each step's start and end as offsets from the run's start, when the stream or the
+	// trace carried the time — what the timeline draws its bars from.
+	private final Map<String, Long> stepStartMillis = new LinkedHashMap<>();
+
+	private final Map<String, Long> stepEndMillis = new LinkedHashMap<>();
+
+	// Event arrival times, oldest first — what the stream taught the flow, and when.
+	private final Deque<Instant> eventArrivals = new ArrayDeque<>();
 
 	private String goal;
 
@@ -67,8 +83,8 @@ public class RunFlow {
 					this.stepStates.putIfAbsent(step, PENDING);
 				}
 			}
-			case "ActionExecutionStartEvent" -> markStep(actionName(event), RUNNING);
-			case "ActionExecutionResultEvent" -> markResult(event);
+			case "ActionExecutionStartEvent" -> markStart(actionName(event), timestamp);
+			case "ActionExecutionResultEvent" -> markResult(event, timestamp);
 			case "GoalAchievedEvent" -> {
 				String achieved = event.path("goal").path("name").asText(null);
 				if (achieved != null) {
@@ -82,6 +98,11 @@ public class RunFlow {
 			}
 		}
 		FailureSignalClassifier.fromEvent(event).ifPresent(this::addSignal);
+		// The gauge reads arrivals — when information reached the admin — not the
+		// event's own timestamp, which can lag the stream behind it.
+		Instant arrival = Instant.now();
+		this.eventArrivals.addLast(arrival);
+		trimArrivals();
 		this.updatedAt = ((timestamp != null) ? timestamp : Instant.now());
 	}
 
@@ -89,6 +110,18 @@ public class RunFlow {
 		if (!this.signals.contains(signal)) {
 			this.signals.add(signal);
 		}
+	}
+
+	// The listing's own goal for a run in progress, seeded before the stream teaches
+	// the flow which goal it runs; a later GoalAchievedEvent refines it.
+	public synchronized void markRunning(String goal, Instant startedAt) {
+		if (this.goal == null) {
+			this.goal = goal;
+		}
+		if (this.startedAt == null) {
+			this.startedAt = startedAt;
+		}
+		this.status = RUNNING;
 	}
 
 	// The listing's own verdict for a run the stream never carried — a refusal above all
@@ -110,10 +143,19 @@ public class RunFlow {
 
 	// A finished run's path is recorded by the runtime's trace store: seeding it keeps
 	// the canvas carrying the run's steps instead of an empty stage. The states are the
-	// trace's own — completed or failed — which are the canvas's states.
-	public synchronized void seedSteps(Map<String, String> states) {
-		this.planSteps = List.copyOf(states.keySet());
-		this.stepStates.putAll(states);
+	// trace's own — completed or failed — and the trace carries no start time, so the
+	// seed carries the step offsets the caller stacked from the recorded durations.
+	public synchronized void seedSteps(List<StepSeed> seeds) {
+		this.planSteps = seeds.stream().map(StepSeed::name).toList();
+		for (StepSeed seed : seeds) {
+			this.stepStates.put(seed.name(), seed.state());
+			if (seed.startMillis() != null) {
+				this.stepStartMillis.put(seed.name(), seed.startMillis());
+			}
+			if (seed.endMillis() != null) {
+				this.stepEndMillis.put(seed.name(), seed.endMillis());
+			}
+		}
 	}
 
 	public synchronized boolean hasSteps() {
@@ -121,17 +163,19 @@ public class RunFlow {
 	}
 
 	public synchronized RunFlowView snapshot(boolean live) {
+		trimArrivals();
 		int completed = 0;
 		List<RunFlowView.StepView> steps = new ArrayList<>();
 		for (Map.Entry<String, String> step : this.stepStates.entrySet()) {
-			steps.add(new RunFlowView.StepView(step.getKey(), step.getValue()));
+			steps.add(new RunFlowView.StepView(step.getKey(), step.getValue(), this.stepStartMillis.get(step.getKey()),
+					this.stepEndMillis.get(step.getKey())));
 			if (COMPLETED.equals(step.getValue())) {
 				completed++;
 			}
 		}
 		long elapsed = elapsedMillis();
 		return new RunFlowView(this.runId, this.goal, this.status, List.copyOf(steps), completed, this.planSteps.size(),
-				elapsed, List.copyOf(this.signals), live);
+				elapsed, List.copyOf(this.signals), live, this.eventArrivals.size(), this.eventArrivals.peekLast());
 	}
 
 	public synchronized boolean isTerminal() {
@@ -144,15 +188,45 @@ public class RunFlow {
 		return this.stepStates.isEmpty() && this.signals.isEmpty();
 	}
 
-	private void markResult(JsonNode event) {
+	private void markResult(JsonNode event, Instant timestamp) {
 		String statusCode = event.path("actionStatus").path("status").asText("");
 		String step = actionName(event);
 		if ("SUCCEEDED".equals(statusCode)) {
 			markStep(step, COMPLETED);
+			markEnd(step, timestamp);
 		}
 		else if ("FAILED".equals(statusCode)) {
 			markStep(step, FAILED);
+			markEnd(step, timestamp);
 		}
+	}
+
+	private void markStart(String step, Instant timestamp) {
+		markStep(step, RUNNING);
+		markOffset(this.stepStartMillis, step, timestamp);
+	}
+
+	private void markEnd(String step, Instant timestamp) {
+		markOffset(this.stepEndMillis, step, timestamp);
+	}
+
+	private void markOffset(Map<String, Long> target, String step, Instant timestamp) {
+		if (step == null) {
+			return;
+		}
+		Long offset = offsetOf((timestamp != null) ? timestamp : Instant.now());
+		if (offset != null) {
+			target.put(step, offset);
+		}
+	}
+
+	// The offset of a moment from the run's start — null while the start itself is
+	// unknown, which is the seeded verdict's case.
+	private Long offsetOf(Instant at) {
+		if (this.startedAt == null) {
+			return null;
+		}
+		return Math.max(0, at.toEpochMilli() - this.startedAt.toEpochMilli());
 	}
 
 	private void markStep(String step, String state) {
@@ -164,6 +238,13 @@ public class RunFlow {
 	private void finish(String status) {
 		this.status = status;
 		this.terminal = true;
+	}
+
+	private void trimArrivals() {
+		Instant cutoff = Instant.now().minus(EVENT_WINDOW);
+		while (!this.eventArrivals.isEmpty() && this.eventArrivals.peekFirst().isBefore(cutoff)) {
+			this.eventArrivals.removeFirst();
+		}
 	}
 
 	private long elapsedMillis() {
@@ -197,6 +278,12 @@ public class RunFlow {
 		catch (RuntimeException ex) {
 			return null;
 		}
+	}
+
+	/**
+	 * One seeded step: its state and, when the trace carried the durations, its offsets.
+	 */
+	public record StepSeed(String name, String state, Long startMillis, Long endMillis) {
 	}
 
 }

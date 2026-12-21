@@ -244,6 +244,19 @@ describe('api/client — the single fetch site', () => {
     expect(packs[0].steps).toBe(3)
   })
 
+  it('listStoredSpecs GETs /api/store/specs and parses the unified list', async () => {
+    const { calls } = stubFetch([
+      { name: 'alpha', kind: 'spec', goal: 'alpha_goal', steps: 3, agents: 1, skills: 2, savedAt: '2026-01-01T00:00:00Z' },
+      { name: 'loan-intake', kind: 'agents-pack', goal: 'decision', steps: 5, agents: 3, skills: 1, savedAt: '2026-01-02T00:00:00Z' },
+    ])
+    const specs = await api.listStoredSpecs()
+    expect(calls[0].url).toBe('/api/store/specs')
+    expect(specs[0].kind).toBe('spec')
+    expect(specs[0].agents).toBe(1)
+    expect(specs[1].kind).toBe('agents-pack')
+    expect(specs[1].agents).toBe(3)
+  })
+
   it('loadStoredPack GETs /api/store/packs/{name} with the name encoded', async () => {
     const { calls } = stubFetch({ pack: { manifest: { name: 'a b', version: '1.0.0' } }, error: null })
     const res = await api.loadStoredPack('a b')

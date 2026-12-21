@@ -8,8 +8,9 @@ source_paths:
   - "poc/poc-5-eval/src/main/java/org/iromu/embabel/smith/eval/SpecEvalScorer.java"
   - "poc/poc-5-eval/src/main/java/org/iromu/embabel/smith/eval/AgentInvocationSpecInvoker.java"
   - "poc/poc-5-eval/src/main/java/org/iromu/embabel/smith/eval/PromptRewriteLoop.java"
+  - "poc/poc-5-eval/src/main/resources/prompts/rewrite_failing_prompt.jinja"
   - "poc/poc-5-eval/src/test/java/org/iromu/embabel/smith/eval/ScoreStabilityTest.java"
-updated_at: "2026-12-04"
+updated_at: "2026-12-21"
 ---
 
 # Eval and scoring (POC 5)
@@ -61,7 +62,9 @@ not, and a 0.2 range still is. See [[what-the-pocs-prove]].
 `PromptRewriteLoop` is the eval→rewrite half (task 6.2, marked stretch in the tasks file):
 
 - **`rewritePrompt`** — *endpoint-gated.* Asks the LLM to revise the prompt so it handles a
-  failing case better.
+  failing case better; since 2026-12-19 the instruction renders from
+  `src/main/resources/prompts/rewrite_failing_prompt.jinja` through `poc-support`'s copy of
+  `PromptTemplates` — a verbatim extraction, so the loop behaves as it did before the move.
 - **`applyRevisedPrompt`** — *pure.* Splices the revised prompt into the named step, rebuilds the
   `AgentSpec`, and **re-runs the group-1 validation**. Nothing is written; the caller decides what
   to do with the result. The re-validation half is what is verified offline.

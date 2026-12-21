@@ -1,0 +1,135 @@
+// Module map for docs/architecture/modules.md — dependency edges verified against the module poms.
+// Render: dot -Tsvg -o modules.svg modules.dot
+// title: Embabel Smith module map
+// desc: The modules tree in layers: shared contracts at the bottom, the skills family, the builder, the runtime engine with its five surface siblings, the studio, the admin family and the tools addon. Thin grey edges are pom dependencies; the runtime family never depends on the builder and no product module depends on the frozen POC tree — both bans are enforced in the poms.
+digraph modules {
+	graph [
+		rankdir=TB,
+		bgcolor="transparent",
+		fontname="Helvetica,Arial,sans-serif",
+		fontsize=13, fontcolor="#2c3138",
+		nodesep=0.40, ranksep=0.60, pad="0.40,0.35",
+		labelloc="t",
+		label="Module map — the modules/ tree"
+	];
+	node [shape=box, style="rounded,filled", fontname="Helvetica,Arial,sans-serif",
+		fontsize=10, margin="0.22,0.10", color="#8a8f98", fillcolor="#f4f5f7", fontcolor="#2c3138"];
+	edge [fontname="Helvetica,Arial,sans-serif", fontsize=9, color="#9aa0a8",
+		fontcolor="#565d66", arrowsize=0.75];
+
+	subgraph cluster_modules {
+		label="modules/ — the default reactor";
+		fontname="Helvetica,Arial,sans-serif"; fontsize=11; fontcolor="#4a5058";
+		color="#c9ced6"; style="rounded";
+
+		subgraph cluster_surfaces {
+			label="runtime — engine + served and terminal surfaces"; style="rounded"; color="#a8c8b4";
+			fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#3e6b52";
+			a2a [label="runtime-a2a\nA2A + platform webmvc :18090",
+				fillcolor="#eef6f1", color="#7fae92"];
+			a2ui [label="runtime-a2ui\nA2UI page + its A2A leg :18029",
+				fillcolor="#eef6f1", color="#7fae92"];
+			copilotkit [label="runtime-copilotkit\nCopilotKit chat :18030",
+				fillcolor="#eef6f1", color="#7fae92"];
+			shell [label="runtime-cli\nSpring Shell REPL — no web layer",
+				fillcolor="#eef6f1", color="#7fae92"];
+			tui [label="runtime-tui\nTamboui full-screen TUI — no web layer",
+				fillcolor="#eef6f1", color="#7fae92"];
+			rcommon [label="runtime-common\nthe engine — no launcher, serves nothing",
+				fillcolor="#e1efe7", color="#5f947a", penwidth=1.4];
+			a2a -> rcommon; a2ui -> rcommon; copilotkit -> rcommon; shell -> rcommon; tui -> rcommon;
+		}
+
+		studio [label="studio\nVue 3 + Quasar frontend + Spring Boot",
+			fillcolor="#f0e9f6", color="#9c85bb"];
+
+		subgraph cluster_builder {
+			label="builder"; style="rounded"; color="#d8c9a4";
+			fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#7a6432";
+			buildercli [label="builder-cli\nCLI, picocli commands, native binary",
+				fillcolor="#f8f0de", color="#c2a15e"];
+			buildercommon [label="builder-common\ngeneration, validate, eval, improve",
+				fillcolor="#f8f0de", color="#c2a15e"];
+			buildercli -> buildercommon;
+		}
+
+		subgraph cluster_admin {
+			label="admin — observation only, runs no engine"; style="rounded"; color="#a8c8cc";
+			fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#3d6b72";
+			adminserver [label="admin-server\nfleet view :18091",
+				fillcolor="#e6f1f2", color="#6ba0a8"];
+			adminclient [label="admin-client\nthe run-listing library\nGET /api/admin/runs",
+				fillcolor="#e6f1f2", color="#6ba0a8"];
+			adminserver -> adminclient;
+		}
+
+		subgraph cluster_tools {
+			label="tools addon"; style="rounded"; color="#d0b4b4";
+			fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#7a4a4a";
+			toolscoding [label="tools-coding\ncoding tool groups",
+				fillcolor="#f5eaea", color="#b08383"];
+		}
+
+		subgraph cluster_skills {
+			label="skills family"; style="rounded"; color="#c9ced6";
+			fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#4a5058";
+			skillevaluator [label="skill-evaluator\nTier 1 skill validation — no model call",
+				fillcolor="#f4f5f7", color="#8a8f98"];
+			skilljs [label="skill-scripts-js\nGraalJS engine",
+				fillcolor="#f4f5f7", color="#8a8f98"];
+			skillpy [label="skill-scripts-py\nGraalPy engine",
+				fillcolor="#f4f5f7", color="#8a8f98"];
+		}
+
+		subgraph cluster_contracts {
+			label="shared contracts"; style="rounded"; color="#b4c2d6";
+			fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#41567a";
+			specformat [label="spec-format\nthe agent-spec format, YAML I/O, validation",
+				fillcolor="#e9eef6", color="#7d93b2"];
+			specsources [label="spec-sources\nfile:/git: sources, publish —\nthe only piece shared across builder,\nruntime and studio",
+				fillcolor="#e9eef6", color="#7d93b2", penwidth=1.4];
+			trace [label="trace\nTraceRecord + TraceStore SPI",
+				fillcolor="#e9eef6", color="#7d93b2"];
+			modelendpoints [label="model-endpoints\nthe env-driven endpoint gate",
+				fillcolor="#e9eef6", color="#7d93b2"];
+			testsupport [label="testsupport\nshared fixtures, test-jar (test scope only)",
+				fillcolor="#e9eef6", color="#7d93b2", style="rounded,filled,dashed"];
+		}
+
+		specsources -> specformat;
+
+		buildercommon -> trace; buildercommon -> specformat; buildercommon -> specsources;
+		buildercommon -> skillevaluator; buildercommon -> skilljs; buildercommon -> skillpy;
+
+		rcommon -> trace; rcommon -> specformat; rcommon -> specsources;
+		rcommon -> skilljs; rcommon -> skillpy;
+
+		a2a -> adminclient; a2ui -> adminclient; copilotkit -> adminclient;
+		shell -> adminclient; tui -> adminclient;
+		a2a -> toolscoding [label="provided", color="#b08383", fontcolor="#7a4a4a"];
+
+		studio -> buildercommon [label="builds specs —\nthe legitimate builder edge",
+			color="#3e7a5e", fontcolor="#3e6b52"];
+		studio -> rcommon [label="drives runs"];
+		studio -> trace; studio -> specformat; studio -> specsources;
+		studio -> modelendpoints;
+
+		adminclient -> trace;
+		adminserver -> cluster_surfaces [style="dotted", label="observes runtimes over HTTP —\nno module edge", constraint=false];
+	}
+
+	subgraph cluster_poc {
+		label="poc/ — frozen evidence, outside the default reactor (-Ppoc)";
+		style="rounded"; color="#b0b0b0";
+		fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#5a5a5a";
+		poc [label="29 POC modules\ndepend on no product module —\npoc-support carries verbatim copies",
+			fillcolor="#efefef", color="#8f8f8f", style="rounded,filled,dashed"];
+	}
+
+	cluster_surfaces -> cluster_builder [style="dashed", color="#bf5b54", penwidth=1.3,
+		fontcolor="#a04c46",
+		label="banned — the runtime never depends on the builder\n(ADR 0002; enforcer ban-runtime-builder-dependency)"];
+	cluster_modules -> cluster_poc [style="dashed", color="#bf5b54", penwidth=1.3,
+		fontcolor="#a04c46",
+		label="banned — no product module depends on poc-*\n(enforcer ban-poc-dependencies)"];
+}

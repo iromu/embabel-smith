@@ -5,11 +5,18 @@
 
 import { computed, ref } from 'vue'
 
-import { downloadPackZip, savePack, uploadPackFiles } from '../api/client'
-import { loadedPack, loadAgentsPackGraph, loadPackGraph, loadWarnings } from '../workspace/graph'
+import { downloadPackZip, saveAgentsPack, savePack, uploadPackFiles } from '../api/client'
+import {
+  loadedAgentsPack,
+  loadedPack,
+  loadAgentsPackGraph,
+  loadPackGraph,
+  loadWarnings,
+  syncGraphToPack,
+} from '../workspace/graph'
 import { errorMessage } from '../workspace/errors'
 import { buildUploadForm } from '../workspace/upload'
-import { goalOf, goals, liveError, loadRuns, loadStoredPacks } from './useStudioData'
+import { goalOf, goals, liveError, loadRuns, loadStoredSpecs } from './useStudioData'
 import { state } from './useWorkspace'
 
 /** What a file action wants the user told: how to colour it, what it says, and the detail under it. */
@@ -28,6 +35,13 @@ export const busy = ref<'' | 'import' | 'open' | 'save' | 'export'>('')
  * enable both buttons against an empty workspace.
  */
 export const packLoaded = computed(() => loadedPack.value !== null)
+
+/**
+ * Whether there is a pack to save. Unlike export — which zips a single spec and so gates on
+ * {@link packLoaded} — a save writes whichever kind the canvas holds, a single spec or an
+ * agents-pack, so it enables for either.
+ */
+export const packSaveable = computed(() => loadedPack.value !== null || loadedAgentsPack.value !== null)
 
 const EMPTY = 'Nothing loaded'
 const LOAD_FIRST = 'Open a pack from the database first.'
@@ -99,13 +113,19 @@ export async function openStoredAgentsPack(name: string): Promise<Report> {
   }
 }
 
-/** Save the pack on screen back to the database under its own name. */
+/** Save the pack on screen back to the database under its own name, be it a spec or an agents-pack. */
 export async function saveLoadedPack(): Promise<Report> {
-  const pack = loadedPack.value
-  if (!pack) return { tone: 'negative', message: EMPTY, caption: LOAD_FIRST }
+  const single = loadedPack.value
+  const agents = loadedAgentsPack.value
+  if (!single && !agents) return { tone: 'negative', message: EMPTY, caption: LOAD_FIRST }
+  // The canvas holds the edits and the pack holds what a save writes, so the edits land on the
+  // pack before it goes.
+  syncGraphToPack()
   busy.value = 'save'
   try {
-    const res = await savePack({ pack })
+    const res = single
+      ? await savePack({ pack: single })
+      : await saveAgentsPack({ pack: agents! })
     if (!res.ok || res.error) {
       return { tone: 'negative', message: 'The database refused the save', caption: res.error ?? 'It gave no reason.' }
     }
@@ -113,8 +133,8 @@ export async function saveLoadedPack(): Promise<Report> {
     // goes with it, because what it marked — work not yet written — is now written.
     state.dirty = false
     state.savedAt = 'just now'
-    await loadStoredPacks()
-    return { tone: 'positive', message: 'Saved to the database', caption: res.name ?? pack.manifest.name }
+    await loadStoredSpecs()
+    return { tone: 'positive', message: 'Saved to the database', caption: res.name ?? state.pack }
   } catch (e) {
     return { tone: 'negative', message: 'Save failed', caption: errorMessage(e) }
   } finally {
@@ -162,7 +182,7 @@ export async function importFromFolder(files: File[]): Promise<Report> {
     const res = await uploadPackFiles(buildUploadForm(files))
     const imported = res.imported ?? []
     const failed = res.failed ?? []
-    await loadStoredPacks()
+    await loadStoredSpecs()
     if (imported.length) {
       const first = imported[0]
       await (first.agentsPack ? openStoredAgentsPack(first.name) : openStoredPack(first.name))

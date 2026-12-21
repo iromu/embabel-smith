@@ -68,6 +68,17 @@ invisible to a compile, visible only as a request failing. `PlatformEndpointsIT`
 by their answers for the introspection paths and by the registered handler mappings for the
 process trio below.
 
+**The switches.** The library gives the introspection controller no switch of its own, so
+runtime-common's `PlatformEndpointsAutoConfiguration` adds one key set over it and over the
+process trio: `embabel-smith.platform-endpoints.enabled=false` refuses every path both
+tables list, and `embabel-smith.platform-endpoints.platform-info.<id>` refuses one
+introspection path at a time — `summary` (the root), `agents`, `goals`, `actions`,
+`conditions`, `models`, `tool-groups`. A stated per-path value outranks `platform-info.enabled`,
+the family's default; all of them default to on, so a boot that states nothing serves exactly
+what the healthcheck probes. A refused path answers the server's own 404, the same body an
+unmapped path gets, and the mappings stay registered — the switch decides what a request
+meets, not what the boot registers. `PlatformEndpointsGateIT` proves it over HTTP.
+
 ### Process control — the platform's trio, one switch each
 
 | Path | Method | Switch (`embabel.agent.platform.rest.…`) |
@@ -78,7 +89,10 @@ process trio below.
 
 All three register under the defaults; each switch removes its own endpoint and nothing
 else. An unknown process id answers the same 404 an unmapped path does, which is why the IT
-checks the request-mapping registry rather than a status.
+checks the request-mapping registry rather than a status. The family-wide
+`embabel-smith.platform-endpoints.enabled=false` refuses these three as well, whatever their
+own switches say — and since an unknown id 404s gated or not, only a live run tells the two
+apart.
 
 ## Configuration
 

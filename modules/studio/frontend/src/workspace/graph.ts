@@ -3,18 +3,24 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 
 import { loadStoredAgentsPack, loadStoredPack } from '../api/client'
 import { layoutFlow } from '../compose/model'
 import type { ComposeActionSpec, ComposeAgentsPack, ComposePack } from '../compose/model'
 import { liveError } from '../composables/useStudioData'
 import { edges, nodes, state } from '../composables/useWorkspace'
-import { isFrameworkType, link, MODEL_ROLES, shortTypeName } from './model'
+import { isFrameworkType, link, MODEL_ROLES, PLANNER_TYPES, shortTypeName } from './model'
 import type { Field, PortKind, EmbabelSmithEdge, EmbabelSmithNode } from './model'
 
 /** The pack the canvas draws, kept so a run simulates from the graph on screen rather than a re-fetch. */
 export const loadedPack = ref<ComposePack | null>(null)
+
+/**
+ * The agents-pack the canvas draws, kept the way {@link loadedPack} keeps a single spec. The two are
+ * mutually exclusive: opening one clears the other, and a save writes whichever is held.
+ */
+export const loadedAgentsPack = ref<ComposeAgentsPack | null>(null)
 
 /**
  * The validation findings the last load returned, reset and refilled by both load functions so the
@@ -39,7 +45,7 @@ function stepNode(step: ComposeActionSpec, agentName?: string): EmbabelSmithNode
     { key: 'toolGroups', label: 'tool groups', kind: 'chips', value: groups.join(', '), resolvesTo: 'toolGroups' },
     // Unbound on purpose: a bound prompt renders the request the workspace holds, and a real pack's
     // step prompt is the pack's own text.
-    { key: 'prompt', label: 'prompt', kind: 'area', value: text(step.prompt) },
+    { key: 'prompt', label: 'prompt', kind: 'area', value: text(step.prompt), improvable: true },
   ]
   return {
     // Namespaced by the agent so two members of an agents-pack may share a step name without
@@ -58,9 +64,9 @@ function stepNode(step: ComposeActionSpec, agentName?: string): EmbabelSmithNode
       // Handles keep the name the pack wrote — an edge stays type-compatible by its handle id —
       // while the label shows the short name, so an FQN does not stretch a card's row.
       in: [
-        // A step inside an agents-pack is planned by its agent: the dashed PLAN edge from the agent
-        // node lands here. A lone pack has no agent node, so its steps carry no plan port.
-        ...(agentName !== undefined ? [{ id: 'in:plan', label: 'plan', kind: 'PLAN' as PortKind }] : []),
+        // Every step is planned by the graph's agent node — the single pack's own agent as much as
+        // an agents-pack's members — so the dashed PLAN edge lands here on every step.
+        { id: 'in:plan', label: 'plan', kind: 'PLAN' as PortKind },
         ...ins.map((t) => ({ id: `in:${t}`, label: shortTypeName(t), kind: 'TYPE' as PortKind })),
         ...(refs.length ? [{ id: 'in:refs', label: 'references', kind: 'SKILL' as PortKind }] : []),
       ],
@@ -196,13 +202,16 @@ function agentNode(member: ComposePack): EmbabelSmithNode {
       title: name,
       desc: '',
       meta: [
-        ['planner', planner || '—'],
         ['version', member.manifest.version],
         ['steps', String(steps.length)],
       ],
       in: [],
       out: [{ id: 'out:plan', label: 'plan', kind: 'PLAN' as PortKind }],
-      fields: [],
+      fields: [
+        // The pack's declared default planner, editable here and written back on save; the run's
+        // own planner choice is the workspace's, not the pack's.
+        { key: 'planner', label: 'planner', kind: 'select', options: PLANNER_TYPES, value: planner ?? '' },
+      ],
       state: 'idle',
       prog: 0,
       chips: planner ? [planner] : ['agent'],
@@ -265,7 +274,8 @@ export function packToGraph(pack: ComposePack): { nodes: EmbabelSmithNode[]; edg
     if (s.outputTypeName && !producerOf.has(s.outputTypeName)) producerOf.set(s.outputTypeName, s.name)
   }
 
-  const graphNodes: EmbabelSmithNode[] = steps.map((s) => stepNode(s))
+  // The pack's own agent node, the node an agents-pack gives each member: it plans the steps.
+  const graphNodes: EmbabelSmithNode[] = [agentNode(pack), ...steps.map((s) => stepNode(s))]
   // A framework type is an entry only when the runtime supplies it into the graph — some step reads
   // it and no step produces it. A framework type a step outputs (BackgroundMessage, the usual goal
   // output) is a type node; an entry badge would claim a start the run does not have.
@@ -287,6 +297,11 @@ export function packToGraph(pack: ComposePack): { nodes: EmbabelSmithNode[]; edg
   graphNodes.push(goalNode(pack))
 
   const graphEdges: EmbabelSmithEdge[] = []
+  // The agent plans through its steps: one dashed PLAN edge from the agent's out-port to each step,
+  // the wiring an agents-pack gives every member.
+  for (const s of steps) {
+    graphEdges.push(link(`agent:${pack.manifest.name}`, 'out:plan', `step:${s.name}`, 'in:plan', 'PLAN', true))
+  }
   for (const name of types) {
     const producer = producerOf.get(name)
     if (producer !== undefined) {
@@ -442,18 +457,18 @@ function fail(what: string, e: unknown): void {
 }
 
 /**
- * The unprojected graph on the canvas, held so the toggle can give the original back: the projection
- * is a view of it, never a replacement — showing the types again restores the graph and the layout
- * exactly as they were before the contraction.
+ * The unprojected graph the last load installed, held so the toggle can give the original back: the
+ * projection is a view of it, never a replacement — showing the types again restores the graph and
+ * the layout exactly as they were before the contraction. Null at boot, before any pack is opened.
  */
-let fullGraph: { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] } | null = null
+export const installedGraph = shallowRef<{ nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] } | null>(null)
 /** Where the nodes sat before the projection reflowed them, so showing gives the layout back. */
 let shownPositions: Map<string, { x: number; y: number }> | null = null
 
 // The refs carry the new graph before publish() so the extras pass never mistakes the outgoing
 // graph's nodes for dropped copies.
 function install(graph: { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] }): void {
-  fullGraph = graph
+  installedGraph.value = graph
   shownPositions = null
   nodes.value = [...graph.nodes]
   edges.value = graph.edges
@@ -462,8 +477,8 @@ function install(graph: { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] }
 
 // Nodes the canvas gained on its own ride along in both projections — they are the user's, not the pack's.
 function publish(): void {
-  if (fullGraph === null) return
-  const full = fullGraph
+  if (installedGraph.value === null) return
+  const full = installedGraph.value
   // Compared by id, not by object: the canvas reads its nodes through Vue's reactive proxies while
   // the installed graph holds the raw objects, so a reference check would never match.
   const extras = nodes.value.filter((n) => !full.nodes.some((m) => m.id === n.id))
@@ -528,26 +543,41 @@ function projectWithoutTypes(
 
 export function toggleHideTypes(): void {
   state.hideTypes = !state.hideTypes
-  if (fullGraph === null) {
-    // Nothing was ever installed — the demo graph is on the canvas, and it is the graph to project from.
-    fullGraph = { nodes: nodes.value, edges: edges.value }
+  publish()
+}
+
+/** Re-runs the flow layout over the installed graph, discarding dragged positions. */
+export function relayout(): void {
+  if (installedGraph.value === null) return
+  const full = installedGraph.value
+  const at = layoutFlow(
+    full.nodes.map((n) => ({ id: n.id })),
+    full.edges.map((e) => ({ id: e.id, source: e.source, target: e.target })),
+  )
+  for (const n of full.nodes) {
+    const p = at[n.id]
+    if (p) n.position = p
   }
+  shownPositions = null
   publish()
 }
 
 /**
- * Drops the installed graph and the saved layout, returning the module to boot: the next toggle
- * captures whatever the canvas holds. A caller that swaps the canvas graph out from under the
- * module must say so here, or the stale install would project over a canvas it no longer describes.
+ * Drops the installed graph and the saved layout, returning the module to boot: the canvas goes
+ * back to whatever it holds — nothing, until a pack is opened. A caller that swaps the canvas graph
+ * out from under the module must say so here, or the stale install would project over a canvas it
+ * no longer describes.
  */
 export function forgetInstalledGraph(): void {
-  fullGraph = null
+  installedGraph.value = null
   shownPositions = null
+  loadedPack.value = null
+  loadedAgentsPack.value = null
 }
 
 export function isProjectedOut(id: string): boolean {
-  if (!state.hideTypes || fullGraph === null) return false
-  return fullGraph.nodes.some((n) => n.id === id && n.data.kind === 'type')
+  if (!state.hideTypes || installedGraph.value === null) return false
+  return installedGraph.value.nodes.some((n) => n.id === id && n.data.kind === 'type')
 }
 
 export async function loadPackGraph(name: string): Promise<boolean> {
@@ -572,14 +602,17 @@ export async function loadPackGraph(name: string): Promise<boolean> {
   const graph = packToGraph(pack)
   install(graph)
   loadedPack.value = pack
+  loadedAgentsPack.value = null
   state.pack = name
+  // The pack's own agent node, pinned the way an agents-pack pins its first member.
+  state.agent = graph.nodes.find((n) => n.data.kind === 'agent')?.data.title ?? ''
   // A selection is an id, and ids are per-pack: keep it only if the node survived the reload.
   if (state.selected !== null && !graph.nodes.some((n) => n.id === state.selected)) state.selected = null
   return true
 }
 
-// loadedPack is cleared because the save and export buttons gate on it, and the backend offers
-// neither for an agents-pack.
+// loadedPack stays null for an agents-pack — export zips a single spec, and the backend offers no
+// agents-pack export — while loadedAgentsPack carries the pack the save writes back.
 export async function loadAgentsPackGraph(name: string): Promise<boolean> {
   loadWarnings.value = []
   let pack: ComposeAgentsPack | null = null
@@ -602,8 +635,66 @@ export async function loadAgentsPackGraph(name: string): Promise<boolean> {
   const graph = agentsPackToGraph(pack)
   install(graph)
   loadedPack.value = null
+  loadedAgentsPack.value = pack
   state.pack = name
+  // The first member is the agent the canvas pins until another is picked.
+  state.agent = graph.nodes.find((n) => n.data.kind === 'agent')?.data.title ?? ''
   // A selection is an id, and ids are per-pack: keep it only if the node survived the reload.
   if (state.selected !== null && !graph.nodes.some((n) => n.id === state.selected)) state.selected = null
   return true
+}
+
+/**
+ * Writes the canvas's pack-data edits back into the loaded pack before a save: each step node's
+ * prompt and tool groups, and each agent node's planner, land on the pack member they were drawn
+ * from. Bound fields (model, temperature, request) belong to the run, not the pack, and are left
+ * alone; a node that matches no pack member — a dragged clone, say — is skipped.
+ */
+export function syncGraphToPack(): void {
+  const single = loadedPack.value
+  if (single) {
+    for (const n of nodes.value) {
+      if (n.data.kind === 'step') {
+        const step = single.steps.find((s) => s.name === n.id.slice('step:'.length))
+        if (step) writeStepEdits(step, n)
+      } else if (n.data.kind === 'agent' && n.data.title === single.manifest.name) {
+        writePlanner(single, n)
+      }
+    }
+    return
+  }
+  const agents = loadedAgentsPack.value
+  if (!agents) return
+  for (const n of nodes.value) {
+    if (n.data.kind === 'step') {
+      // `step:<agent>:<name>` — the member and the step within it.
+      const parts = n.id.split(':')
+      const member = agents.agents.find((a) => a.manifest.name === parts[1])
+      const step = member?.steps.find((s) => s.name === parts.slice(2).join(':'))
+      if (step) writeStepEdits(step, n)
+    } else if (n.data.kind === 'agent') {
+      const member = agents.agents.find((a) => a.manifest.name === n.data.title)
+      if (member) writePlanner(member, n)
+    }
+  }
+}
+
+function writeStepEdits(step: ComposeActionSpec, node: EmbabelSmithNode): void {
+  const prompt = node.data.fields.find((f) => f.key === 'prompt')
+  if (prompt) step.prompt = String(prompt.value ?? '')
+  const tools = node.data.fields.find((f) => f.key === 'toolGroups')
+  if (tools) {
+    const groups = String(tools.value ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    step.toolGroups = groups.length ? groups : undefined
+  }
+}
+
+function writePlanner(member: ComposePack, node: EmbabelSmithNode): void {
+  const planner = node.data.fields.find((f) => f.key === 'planner')
+  if (!planner) return
+  const value = String(planner.value ?? '').trim()
+  member.manifest.defaultPlanner = value || undefined
 }

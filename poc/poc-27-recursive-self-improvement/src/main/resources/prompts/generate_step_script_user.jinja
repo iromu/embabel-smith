@@ -1,0 +1,16 @@
+{#
+    SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+    SPDX-License-Identifier: Apache-2.0
+    Purpose:  user message — the step brief the generated script must implement
+    Model:    live model behind SpecPromptCaller; a canned caller offline
+    Expects:
+        - script_file_name (String): the script file name the skill will carry
+        - step_name (String): the action step the script implements
+        - step_brief (String): the step's declaration, fenced in <step>
+    Changed:  2026-12-19 — extracted verbatim from StepSkillGenerator; no behavioural change
+-#}
+Below is one action step of an agent spec. Write the JavaScript script the skill named '{{ script_file_name }}.js' needs, for the step named '{{ step_name }}'.
+
+<step>
+{{ step_brief }}
+</step>

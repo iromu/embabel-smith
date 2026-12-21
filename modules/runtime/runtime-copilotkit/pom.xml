@@ -10,12 +10,123 @@
         <version>0.1.0-SNAPSHOT</version>
     </parent>
 
+    <groupId>org.iromu.embabel.smith.runtime</groupId>
     <artifactId>runtime-copilotkit</artifactId>
     <name>No-code execution engine copilotkit</name>
     <description>
-        The CopilotKit surface over the runtime engine: a Node Copilot Runtime serves
-        /api/copilotkit on its own port and reaches the engine through the AG-UI endpoint
-        runtime-a2ui serves; the Vue chat is the browser side. No Java sources — this pom
-        exists so the module sits in the runtime family and the reactor skips it.
+        The CopilotKit surface over the runtime engine: it runs runtime-common in-process and
+        serves the Vue chat plus the endpoint surface the @copilotkit/vue client speaks —
+        the /api/copilotkit info handshake and the agent's AG-UI run route — from one process,
+        so the page needs no cross-origin grant and no second service. The controller maps a
+        chat turn to a run of AgentSpecRunService and answers with the engine's text reply as
+        AG-UI events.
     </description>
+    <properties>
+        <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
+        <frontend-maven-plugin.nodeVersion>v26.13.1</frontend-maven-plugin.nodeVersion>
+    </properties>
+
+    <dependencies>
+        <!-- The engine the surface runs in-process: the module loads and deploys packs and runs
+             them through AgentSpecRunService directly, so the page needs no cross-origin grant
+             and no second service. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.runtime</groupId>
+            <artifactId>runtime-common</artifactId>
+        </dependency>
+        <!-- The spec reading the goal listing applies: the same reader, lifecycle and tier
+             checks a run does before it accepts a goal. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.spec</groupId>
+            <artifactId>spec-format</artifactId>
+        </dependency>
+        <!-- The run's trace record: the run service writes through the store this surface
+             wires. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>trace</artifactId>
+        </dependency>
+        <!-- The admin client this surface installs: with its flag on, the runs it renders
+     gain a listing endpoint an admin observer pulls, and push to an admin server
+     when one is configured. The launcher sets the flag. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.admin</groupId>
+            <artifactId>admin-client</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <!-- The servlet host this surface serves its page and controller on. Named rather than
+             left to arrive through the runtime: the runtime is the engine and stays surfaceless,
+             so the servlet engine a web surface serves on is stated on the surface's own pom. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- The surface is a servlet host that boots the platform and serves the page, so the
+             run-route verification boots it with @SpringBootTest and MockMvc, which this
+             starter brings. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>com.github.eirslett</groupId>
+                <artifactId>frontend-maven-plugin</artifactId>
+                <version>${frontend-maven-plugin.version}</version>
+                <configuration>
+                    <workingDirectory>${basedir}/frontend</workingDirectory>
+                </configuration>
+                <executions>
+                    <!-- The npm runs bind to generate-resources, before maven-resources-plugin
+                         copies src/main/resources/static at process-resources; bound later, a clean
+                         single-pass build ships a jar with no assets and only a rebuild looks right. -->
+                    <execution>
+                        <id>install node</id>
+                        <goals>
+                            <goal>install-node-and-npm</goal>
+                        </goals>
+                        <configuration>
+                            <nodeVersion>${frontend-maven-plugin.nodeVersion}</nodeVersion>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>modules install</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <arguments>install</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>bundle chat</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <phase>generate-resources</phase>
+                        <configuration>
+                            <arguments>run build</arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>

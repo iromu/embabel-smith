@@ -5,16 +5,16 @@
 
 import { reactive, ref } from 'vue'
 
-import { MODEL_ROLES, PLANNERS, SKILLS, TYPES, link } from '../workspace/model'
-import type { BindKey, NodeState, PortKind, QueueItem, Run, EmbabelSmithEdge, EmbabelSmithNode } from '../workspace/model'
+import type { BindKey, NodeState, QueueItem, Run, EmbabelSmithEdge, EmbabelSmithNode } from '../workspace/model'
 
 export const state = reactive({
   // The studio boots onto the splash curtain, which checks the model and the database and then hands
   // off to the welcome screen; 'welcome' is the door the header's Canvas/Simplified switch and the
   // welcome screen's own buttons leave through.
   view: 'splash' as 'canvas' | 'app' | 'splash' | 'welcome',
-  pack: 'coding-agent',
-  agent: 'change',
+  // Both empty until a stored pack is opened: the canvas draws what the store holds, nothing else.
+  pack: '',
+  agent: '',
   // The request the prompt fields bind to. Empty rather than a sample sentence: what goes here is
   // the user's task, and a canned request reads as one already entered.
   request: '',
@@ -45,213 +45,9 @@ export const state = reactive({
   draggingType: '',
 })
 
-function stepNode(id: string, name: string, desc: string, ins: string[], out: string, groups: string[], refs: string[], prompt: string): EmbabelSmithNode {
-  return {
-    id: `step:${id}`,
-    type: 'embabel-smith',
-    position: { x: 0, y: 0 },
-    data: {
-      kind: 'step',
-      title: name,
-      desc,
-      meta: [
-        ['inputs', ins.join(', ') || '—'],
-        ['output', out],
-      ],
-      in: [
-        ...ins.map((t) => ({ id: `in:${t}`, label: t, kind: 'TYPE' as PortKind })),
-        ...(refs.length ? [{ id: 'in:refs', label: 'references', kind: 'SKILL' as PortKind }] : []),
-      ],
-      out: [
-        { id: `out:${out}`, label: out, kind: 'TYPE' as PortKind },
-        { id: 'out:goal', label: 'goal', kind: 'GOAL' as PortKind },
-      ],
-      fields: [
-        { key: 'model', label: 'model role', kind: 'select', bind: 'modelRole', options: MODEL_ROLES },
-        { key: 'temperature', label: 'temperature', kind: 'mono', bind: 'temperature' },
-        { key: 'toolGroups', label: 'tool groups', kind: 'chips', value: groups.join(', '), resolvesTo: 'toolGroups' },
-        { key: 'references', label: 'references', kind: 'chips', value: refs.join(', '), resolvesTo: 'skills' },
-        { key: 'prompt', label: 'prompt', kind: 'area', bind: 'prompt', value: prompt },
-      ],
-      state: 'idle',
-      prog: 0,
-      chips: groups.length ? [...groups] : ['no tools'],
-      warn: refs.some((r) => !SKILLS[r]) ? `unresolved reference: ${refs.filter((r) => !SKILLS[r]).join(', ')}` : undefined,
-    },
-  }
-}
-
-function agentNode(id: string, desc: string, steps: string[], goal: string): EmbabelSmithNode {
-  return {
-    id: `agent:${id}`,
-    type: 'embabel-smith',
-    position: { x: 0, y: 0 },
-    data: {
-      kind: 'agent',
-      title: id,
-      desc,
-      meta: [
-        ['manifest', `${state.pack}-${id}`],
-        ['planner', 'GOAP'],
-      ],
-      in: [],
-      out: [{ id: 'out:plan', label: 'steps', kind: 'PLAN' as PortKind }],
-      fields: [
-        { key: 'planner', label: 'planner', kind: 'select', bind: 'planner', options: PLANNERS },
-        { key: 'maxSteps', label: 'max steps', kind: 'mono', bind: 'maxSteps' },
-        { key: 'budget', label: 'cost budget', kind: 'mono', bind: 'budget' },
-      ],
-      state: 'idle',
-      prog: 0,
-      chips: ['v1.0.0', steps.length + (steps.length === 1 ? ' step' : ' steps'), `goal ${goal}`],
-    },
-  }
-}
-
-function typeNode(id: string, label?: string): EmbabelSmithNode {
-  const info = TYPES[id]
-  // UserInput is the runtime's entry point, not a type the pack produces — it wears the entry kind
-  // and carries the run's text box on the card, the same way a loaded pack's entry node does.
-  const entry = id === 'UserInput'
-  return {
-    id: `type:${id}`,
-    type: 'embabel-smith',
-    position: { x: 0, y: 0 },
-    data: {
-      kind: entry ? 'entry' : 'type',
-      title: id,
-      desc: entry ? 'The run starts here — the text typed on this card is the request.' : `produced by ${info.producer}`,
-      meta: info.fields.map((f) => [f.split(':')[0], f.split(':')[1].trim()] as [string, string]),
-      in: entry ? [] : [{ id: 'in:data', label: 'value', kind: 'TYPE' as PortKind }],
-      out: [{ id: 'out:data', label: 'value', kind: 'TYPE' as PortKind }],
-      fields: entry ? [{ key: 'request', label: 'user input', kind: 'area', bind: 'request', inline: true }] : [],
-      state: 'idle',
-      prog: 0,
-      chips: label ? [label] : info.consumers.length ? [`${info.consumers.length} consumer${info.consumers.length === 1 ? '' : 's'}`] : ['terminal'],
-    },
-  }
-}
-
-function skillNode(id: string): EmbabelSmithNode {
-  const s = SKILLS[id]
-  return {
-    id: `skill:${id}`,
-    type: 'embabel-smith',
-    position: { x: 0, y: 0 },
-    data: {
-      kind: 'skill',
-      title: id,
-      desc: s.desc,
-      meta: [
-        ['declared in', s.scope],
-        ['SKILL.md', s.lines + ' lines'],
-      ],
-      in: [],
-      out: [{ id: 'out:ref', label: 'read by', kind: 'SKILL' as PortKind }],
-      fields: [{ key: 'description', label: 'description', kind: 'area', value: s.desc }],
-      state: 'idle',
-      prog: 0,
-      chips: [s.scope.startsWith('pack') ? 'pack scope' : 'agent scope'],
-    },
-  }
-}
-
-function goalNode(id: string, desc: string, typeName: string): EmbabelSmithNode {
-  return {
-    id: `goal:${id}`,
-    type: 'embabel-smith',
-    position: { x: 0, y: 0 },
-    data: {
-      kind: 'goal',
-      title: id,
-      desc,
-      meta: [
-        ['output type', typeName],
-        ['export', 'true'],
-      ],
-      in: [{ id: 'in:goal', label: 'achieved by', kind: 'GOAL' as PortKind }],
-      out: [],
-      fields: [{ key: 'export', label: 'export', kind: 'toggle', value: true }],
-      state: 'idle',
-      prog: 0,
-      chips: ['goal'],
-    },
-  }
-}
-
-const LOCATE_PROMPT = `Locate, do not change, the files in the working directory that the request below
-bears on. The repo-map skill says where to look first. Open at most two files, and list the paths
-you relied on rather than their contents.
-
-User request: {{userInput.content}}`
-
-const PATCH_PROMPT = `Make the change asked for below in the working directory. Start from the paths
-located earlier rather than hunting for them again; read a file before editing it, and change no more
-than the request asks. List the paths you touched.
-
-Paths located earlier: {{repoMap.paths}}
-
-User request: {{userInput.content}}`
-
-const CHECK_PROMPT = `Run one command in the working directory and report what it returned. Decide what
-to run from the request itself: if it names a check command, run that; if it names none, run the
-conventional check for the toolchain the request implies. State the command run, whether it passed,
-and the first line that explains a failure. Run nothing else.`
-
-export const nodes = ref<EmbabelSmithNode[]>([
-  agentNode('survey', 'Finds the files a request bears on, and names them', ['locate'], 'codebaseMapped'),
-  agentNode('change', 'Makes the asked-for change in the working directory', ['patch'], 'codeChangeApplied'),
-  agentNode('verify', "Runs the working directory's own check once", ['check'], 'buildVerified'),
-  typeNode('UserInput', 'entry point'),
-  stepNode('locate', 'locate', 'Locates the files the request bears on', ['UserInput'], 'RepoMap', ['file'], ['repo-map'], LOCATE_PROMPT),
-  typeNode('RepoMap'),
-  stepNode('patch', 'patch', 'Makes the change the request asks for', ['UserInput', 'RepoMap'], 'ChangeSet', ['file'], ['repo-map', 'patch-notes'], PATCH_PROMPT),
-  typeNode('ChangeSet'),
-  stepNode('check', 'check', "Runs the directory's own check once", ['UserInput'], 'BuildReport', ['shell'], [], CHECK_PROMPT),
-  typeNode('BuildReport'),
-  goalNode('codebaseMapped', 'The files bearing on the request have been located and named', 'RepoMap'),
-  goalNode('codeChangeApplied', 'The asked-for change has been made in the working directory', 'ChangeSet'),
-  goalNode('buildVerified', "The directory's own check has been run and reported", 'BuildReport'),
-  skillNode('repo-map'),
-  skillNode('patch-notes'),
-])
-
-export const edges = ref<EmbabelSmithEdge[]>([
-  link('agent:survey', 'out:plan', 'step:locate', 'in:refs', 'PLAN', true),
-  link('agent:change', 'out:plan', 'step:patch', 'in:refs', 'PLAN', true),
-  link('agent:verify', 'out:plan', 'step:check', 'in:refs', 'PLAN', true),
-  link('type:UserInput', 'out:data', 'step:locate', 'in:UserInput', 'TYPE'),
-  link('type:UserInput', 'out:data', 'step:patch', 'in:UserInput', 'TYPE'),
-  link('type:UserInput', 'out:data', 'step:check', 'in:UserInput', 'TYPE'),
-  link('step:locate', 'out:RepoMap', 'type:RepoMap', 'in:data', 'TYPE'),
-  link('type:RepoMap', 'out:data', 'step:patch', 'in:RepoMap', 'TYPE'),
-  link('step:patch', 'out:ChangeSet', 'type:ChangeSet', 'in:data', 'TYPE'),
-  link('step:check', 'out:BuildReport', 'type:BuildReport', 'in:data', 'TYPE'),
-  link('step:locate', 'out:goal', 'goal:codebaseMapped', 'in:goal', 'GOAL'),
-  link('step:patch', 'out:goal', 'goal:codeChangeApplied', 'in:goal', 'GOAL'),
-  link('step:check', 'out:goal', 'goal:buildVerified', 'in:goal', 'GOAL'),
-  link('skill:repo-map', 'out:ref', 'step:locate', 'in:refs', 'SKILL', true),
-  link('skill:repo-map', 'out:ref', 'step:patch', 'in:refs', 'SKILL', true),
-  link('skill:patch-notes', 'out:ref', 'step:patch', 'in:refs', 'SKILL', true),
-])
-
-/** Row per agent: the agent, its step, the type it produces, the goal it satisfies. */
-const ROWS: Array<{ y: number; dx: Record<string, number> }> = [
-  { y: 40, dx: { 'agent:survey': 0, 'type:UserInput': 316, 'step:locate': 640, 'type:RepoMap': 964, 'goal:codebaseMapped': 1264 } },
-  { y: 286, dx: { 'agent:change': 0, 'step:patch': 640, 'type:ChangeSet': 964, 'goal:codeChangeApplied': 1264 } },
-  { y: 552, dx: { 'agent:verify': 0, 'step:check': 640, 'type:BuildReport': 964, 'goal:buildVerified': 1264 } },
-  { y: 812, dx: { 'skill:repo-map': 640, 'skill:patch-notes': 964 } },
-]
-
-export function layout(): void {
-  for (const n of nodes.value) {
-    for (const row of ROWS) {
-      const dx = row.dx[n.id]
-      if (dx !== undefined) n.position = { x: dx, y: row.y }
-    }
-  }
-}
-layout()
+/** The graph the canvas holds. Empty at boot; `workspace/graph.ts` installs a stored pack's graph. */
+export const nodes = ref<EmbabelSmithNode[]>([])
+export const edges = ref<EmbabelSmithEdge[]>([])
 
 export function findNode(id: string | null): EmbabelSmithNode | undefined {
   return id ? nodes.value.find((n) => n.id === id) : undefined
@@ -270,6 +66,31 @@ export function setBind(key: BindKey, value: string): void {
   state.dirty = true
 }
 
+/** The planner the run surfaces show: the selected agent's declared planner when the loaded graph
+ * carries one — the same field the canvas inspector edits — else the workspace's transient run
+ * planner, which is all the no-pack source path has. */
+export function plannerValue(): string {
+  const field = findNode(`agent:${state.agent}`)?.data.fields.find((f) => f.key === 'planner')
+  return field ? String(field.value ?? '') : state.planner
+}
+
+/** Writes a planner onto the selected agent's field and its badge when the graph carries one, so a save
+ * syncs it into the pack; onto the transient workspace planner otherwise. state.planner is kept in step
+ * either way, so the source path and every reader of it agree on one value. */
+export function setPlanner(value: string): void {
+  const node = findNode(`agent:${state.agent}`)
+  const field = node?.data.fields.find((f) => f.key === 'planner')
+  if (node && field) {
+    field.value = value
+    const planner = value.trim()
+    node.data.chips = planner ? [planner] : ['agent']
+    state.planner = value
+    state.dirty = true
+  } else {
+    setBind('planner', value)
+  }
+}
+
 export function setNodeState(id: string, next: NodeState, prog = 0): void {
   const n = findNode(id)
   if (!n) return
@@ -277,14 +98,9 @@ export function setNodeState(id: string, next: NodeState, prog = 0): void {
   n.data.prog = prog
 }
 
-/**
- * The plan the planner assembles. Running `change` reaches through the survey agent's step, because
- * the only producer of RepoMap lives there — the planner binds by type, not by folder.
- */
-export function planFor(agent: string): string[] {
-  if (agent === 'survey') return ['step:locate']
-  if (agent === 'verify') return ['step:check']
-  return ['step:locate', 'step:patch']
+/** The steps an agent plans: the steps its PLAN edges point at, in edge order. */
+export function planOf(agentId: string): string[] {
+  return edges.value.filter((e) => e.source === agentId && e.sourceHandle === 'out:plan').map((e) => e.target)
 }
 
 /** A node dropped onto the canvas arrives as an orphan, so it is cloned rather than moved. */

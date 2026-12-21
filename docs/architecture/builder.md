@@ -12,6 +12,8 @@ time; the emitted prompts are model-generated.
 
 ## Pipeline
 
+![Build pipeline — document-ingestion pre-stages feeding the eight numbered stages; validate before write, inspect before eval, a CRITICAL security finding blocks publication](../assets/diagrams/build-pipeline.svg)
+
 | # | Stage | Rule |
 | --- | --- | --- |
 | 1 | generate | `core/BuilderAgent` generates a draft from the description, or from the corpus a `--docs` build assembles. |

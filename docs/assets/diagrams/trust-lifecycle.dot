@@ -1,0 +1,68 @@
+// Trust and lifecycle for docs/architecture/trust-and-lifecycle.md — the builder-owned
+// lifecycle states and the two scope-wide gates the runtime runs before execution.
+// Render: dot -Tsvg -o trust-lifecycle.svg trust-lifecycle.dot
+// title: Trust tiers and lifecycle gates
+// desc: Top: the four lifecycle states, stamped incubating at build and moved by the improvement loop; only retired blocks. Bottom: the runtime's two gates in order — retired packs excluded at ingest, a retired pack's goal refused as a named lifecycle block, then the trust tier checked over every pack once before execution. Both gates are scope-wide; a blocked run still emits a trace record.
+digraph trust_lifecycle {
+	graph [
+		rankdir=TB,
+		bgcolor="transparent",
+		fontname="Helvetica,Arial,sans-serif",
+		fontsize=13, fontcolor="#2c3138",
+		nodesep=0.30, ranksep=0.50, pad="0.35,0.30",
+		labelloc="t",
+		label="Trust tiers and lifecycle — two gates, both scope-wide, before execution"
+	];
+	node [shape=box, style="rounded,filled", fontname="Helvetica,Arial,sans-serif",
+		fontsize=10, margin="0.22,0.10", color="#8a8f98", fillcolor="#f4f5f7", fontcolor="#2c3138"];
+	edge [fontname="Helvetica,Arial,sans-serif", fontsize=9, color="#9aa0a8",
+		fontcolor="#565d66", arrowsize=0.75];
+
+	subgraph cluster_states {
+		label="lifecycle states — the builder owns the vocabulary\nlifecycle/LifecycleState and LifecycleStamper; the runtime reads state as a string";
+		style="rounded"; color="#d8c9a4";
+		fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#7a6432";
+
+		sidecar [label="lifecycle.yml sidecar\nwritten at build — content hash,\nbaseline pass-rate, state"];
+		inc [label="incubating", fillcolor="#f8f0de", color="#c2a15e"];
+		act [label="active", fillcolor="#f8f0de", color="#c2a15e"];
+		deg [label="degraded", fillcolor="#f8f0de", color="#c2a15e"];
+		ret [label="retired", fillcolor="#faeae8", color="#bf5b54"];
+
+		sidecar -> inc;
+		inc -> act -> deg -> ret [label="via LifecycleTransitions"];
+	}
+
+	onlyret [label="only retired blocks —\nINCUBATING and DEGRADED stay runnable,\nadvisory by choice;\nno sidecar, or one that cannot be parsed,\nreads as no recorded state — and runs",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#c9ced6", fontcolor="#565d66"];
+	ret -> onlyret [style="dashed", constraint=false];
+
+	subgraph cluster_gates {
+		label="the runtime gates — in the order RuntimeCore runs them"; style="rounded"; color="#a8c8b4";
+		fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#3e6b52";
+
+		req [label="a run asks for a goal\nat a granted tier (default HIGH everywhere)"];
+		gi [label="ingest — RuntimeCore.ingest\nexcludes retired packs: not deployed, neither\ngoal nor actions plannable;\nretirement kept out of the duplicate-goal check",
+			fillcolor="#faeae8", color="#bf5b54"];
+		gl [label="the requested goal\na retired pack's goal -> LifecycleBlockedException —\na named block, not a missing goal;\na live pack exporting the same goal still wins",
+			fillcolor="#faeae8", color="#bf5b54"];
+		gt [label="trust tier — RuntimeCore.checkTier\nhanded every ingested pack, once before execution;\na single disallowed pack aborts the whole run;\na tier is a set of tool-group role names and nothing else",
+			fillcolor="#faeae8", color="#bf5b54"];
+		run [label="plan and execute\nthe trust tier is recorded in the trace, so a policy\nblock is never mistaken for a bad spec"];
+
+		req -> gi -> gl -> gt -> run;
+	}
+
+	trustnote [label="a tier cannot restrict a capability that registers\nno role — a script, a reference, or any tool\nthat does not answer to a role",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#c9ced6", fontcolor="#565d66"];
+	gt -> trustnote [style="dashed", constraint=false];
+	revive [label="no override — the documented revival is an\nexplicit rebuild, which republishes the pack\nand leaves it retired",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#bf5b54", fontcolor="#a04c46"];
+	gi -> revive [style="dashed", color="#bf5b54", fontcolor="#a04c46", constraint=false];
+	trace [label="a blocked run emits a trace record\nlike any other failure: no steps, no pack,\nthe reason in error",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#c9ced6", fontcolor="#565d66"];
+	gt -> trace [style="dashed", constraint=false];
+
+	ret -> gi [style="dashed", color="#bf5b54", fontcolor="#a04c46", label="retired packs"];
+	ret -> gl [style="dashed", color="#bf5b54", fontcolor="#a04c46", label="a retired pack's goal", constraint=false];
+}

@@ -11,7 +11,7 @@ source_paths:
   - modules/spec/spec-sources/src/main/java/org/iromu/embabel/smith/specsource/PackContentHasher.java
   - agent-specs/skill-first-agent
   - agent-specs/reference-heavy
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 # Pack references and skill-first packs
 
@@ -36,6 +36,11 @@ upstream looks, and its one-line header comment (`:23`) says plainly that upstre
 reference in silence while this wrapper makes the lookup hit and the miss visible — the assertable
 thing offline is the context this class installs. A reference that names no sibling definition does not
 resolve, and the miss is recorded for the run report rather than failing the run.
+
+The wrapper carries one container the pack never declares: the runtime's own skills folder
+(`embabel-smith.skills-dir`) rides every step as `runtime-skills`, declared or not, unless the pack
+already carries that name — the scan and its five location forms belong to the runtime page
+([[embabel-smith-runtime]]).
 
 The payoff is [[progressive-disclosure]] with teeth. `agent-specs/reference-heavy` no longer tells
 its model in prose to "load only the part you need" — the step declares `references: [domain-guide]`
@@ -70,7 +75,11 @@ the manifest, goal, the optional `a2ui.yml`, steps and types, and the builder's 
 (`lifecycle/SpecContentHash.java:45-48`). A pack whose references changed but whose steps did not is
 still a changed pack.
 
-`SkillFirstPackOfflineIT` is the guard that the skill-first packs deploy and resolve offline.
+`SkillFirstPackOfflineIT` is the guard that the skill-first packs deploy and resolve offline. The
+runtime folder's reach is pinned end to end offline too: `ReferenceAwareStepSpecRepositoryTest`
+reads the wrapped step's emit through the platform's own resolved-reference field, and
+`RuntimeCoreIT` reports both undeclaring steps of a two-pack ingest attached to `runtime-skills`
+(f9ed6976).
 
 ## Related
 

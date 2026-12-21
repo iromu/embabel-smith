@@ -46,6 +46,7 @@ vi.mock('../api/client', async (importOriginal) => {
     simulate: vi.fn(),
     run: vi.fn(),
     checkTrust: vi.fn(),
+    getStorageStatus: vi.fn(),
   }
 })
 
@@ -56,6 +57,7 @@ const listSkills = api.listSkills as Mock
 const listStoredPacks = api.listStoredPacks as Mock
 const listStoredAgentsPacks = api.listStoredAgentsPacks as Mock
 const traces = api.traces as Mock
+const getStorageStatus = api.getStorageStatus as Mock
 
 const mounted: Array<ReturnType<typeof mount>> = []
 
@@ -95,6 +97,7 @@ beforeEach(() => {
   listStoredPacks.mockResolvedValue([{ name: 'pipeline', goal: 'Ship it', steps: 2 }])
   listStoredAgentsPacks.mockResolvedValue([])
   traces.mockResolvedValue([])
+  getStorageStatus.mockResolvedValue({ mode: 'external', endpoint: null, error: null })
   loadedPack.value = null
   state.queue = []
   state.running = false
@@ -144,6 +147,15 @@ describe('the boot curtain', () => {
     // Wait for all checks to settle (agents settles last due to the stagger).
     await vi.waitFor(() => expect(line(wrapper, 'splash-agents').state).toBe('fail'), { timeout: 2000 })
     expect(line(wrapper, 'splash-database').text).toContain('unreachable')
+    await handedOff()
+  })
+
+  it('names the H2 fallback on the database line instead of claiming a plain connection', async () => {
+    getStorageStatus.mockResolvedValue({ mode: 'fallback-h2', endpoint: 'jdbc:h2:/fallback', error: 'Cannot connect' })
+    const wrapper = await mountShell()
+
+    await vi.waitFor(() => expect(line(wrapper, 'splash-agents').state).toBe('ok'), { timeout: 2000 })
+    expect(line(wrapper, 'splash-database').text).toContain('H2 fallback')
     await handedOff()
   })
 

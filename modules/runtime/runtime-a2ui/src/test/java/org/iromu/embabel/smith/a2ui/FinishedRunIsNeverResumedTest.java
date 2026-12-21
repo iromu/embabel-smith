@@ -7,16 +7,20 @@ package org.iromu.embabel.smith.a2ui;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import io.a2a.spec.DataPart;
+import io.a2a.spec.Message;
+import io.a2a.spec.MessageSendParams;
+import io.a2a.spec.SendMessageRequest;
+import io.a2a.spec.SendMessageResponse;
+import io.a2a.spec.Task;
+import io.a2a.spec.TextPart;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
-import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.trace.TraceRecord;
+import org.iromu.embabel.smith.trace.TraceStore;
 import org.junit.jupiter.api.Test;
-
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -24,48 +28,44 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class FinishedRunIsNeverResumedTest {
 
-	private static final ObjectMapper MAPPER = new ObjectMapper();
-
 	@Test
-	void theContinuationStartsAFreshRunAndTouchesNothingElse() throws Exception {
+	void theContinuationStartsAFreshRunAndTouchesNothingElse() {
 		var runService = mock(AgentSpecRunService.class);
 		// The engine answers the action with a fresh run: its own identifier, its own
 		// trace.
 		when(runService.run(any(), any(), any(), any(), any())).thenReturn(new AgentSpecRunService.RunResult(true,
 				"the brief", null, trace("run-the-action-starts"), List.of(), null));
+		var handler = new A2uiA2ARequestHandler(runService, mock(TraceStore.class), "folder:../../../agent-specs",
+				TrustTier.HIGH, null);
 
-		var controller = new A2uiController(runService,
-				new EmbabelSmithProperties(List.of("folder:../../../agent-specs"), "HIGH", null, null));
-		var mvc = MockMvcBuilders.standaloneSetup(controller).build();
+		// An action arrives after the run that produced the surface has finished. It
+		// rides the wire as the extension's renderer-to-agent message: the action's name
+		// and resolved selections in a DataPart — and no run identity anywhere.
+		var action = new DataPart(
+				Map.of(A2uiA2ARequestHandler.A2UI_MESSAGES_KEY,
+						List.of(Map.of("version", "1.0", "action",
+								Map.of("name", "explainWidget", "context", Map.of("topic", "quantum-widget"),
+										"surfaceId", "run-the-surface", "sourceComponentId", "button-explain",
+										"timestamp", "2026-12-05T00:00:00Z")))),
+				Map.of("mimeType", A2uiA2ARequestHandler.A2UI_MIME_TYPE));
+		var message = new Message(Message.Role.USER, List.of(new TextPart("explain the widget"), action), "msg-1", null,
+				null, null, Map.of(A2uiA2ARequestHandler.RENDERER_CAPABILITIES_KEY, Map.of("1.0", Map.of())), null);
+		var response = (SendMessageResponse) handler.handleJsonRpc(new SendMessageRequest("req-1",
+				new MessageSendParams(message, null, Map.of("goal", "explainerComplete", "planner", "GOAP"))));
 
-		// An action arrives after the run that produced the surface has finished. The
-		// request carries the message, the resolved selections and the metadata keys —
-		// and no run identity.
-		var result = mvc
-			.perform(post("/api/action").contentType(MediaType.APPLICATION_JSON)
-				.content(
-						"""
-								{"userMessage":"explain the widget","context":{"topic":"quantum-widget"},"metadata":{"goal":"explainerComplete","planner":"GOAP"}}
-								"""))
-			.andExpect(status().isOk())
-			.andReturn();
-
-		// The continuation travels the existing request shape: the goal and the planner
-		// under the keys the handler reads, the message and the selections as the input.
+		// The continuation travels the wire's shapes: the goal and the planner under the
+		// request metadata keys, the message and the action's context as the input.
 		verify(runService).run("folder:../../../agent-specs", "explainerComplete",
 				"explain the widget\ntopic: quantum-widget", "GOAP", TrustTier.HIGH);
 		// Nothing else is touched: the one ask of the engine is a fresh run — no resume
 		// is attempted, and there is no resume to attempt.
 		verifyNoMoreInteractions(runService);
 
-		// The fresh run answers: its own identifier carries the surface.
-		var messages = MAPPER.readTree(result.getResponse().getContentAsString());
-		assertThat(messages.get(0).get("createSurface").get("surfaceId").asText()).isEqualTo("run-the-action-starts");
+		// The fresh run answers: its own identifier carries the task.
+		assertThat(((Task) response.getResult()).getId()).isEqualTo("run-the-action-starts");
 	}
 
 	private static TraceRecord trace(String runId) {

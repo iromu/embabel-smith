@@ -12,6 +12,7 @@ import java.util.List;
 import org.iromu.embabel.smith.admin.client.AdminPushPayload;
 import org.iromu.embabel.smith.admin.client.RunEntry;
 import org.iromu.embabel.smith.admin.client.RunStatus;
+import org.iromu.embabel.smith.admin.server.discovery.RunDiscoveryService;
 import org.iromu.embabel.smith.admin.server.registry.RegistryService;
 import org.iromu.embabel.smith.admin.server.registry.RegistryStore;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +38,8 @@ class RunFlowControllerTest {
 	@BeforeEach
 	void setUp() {
 		this.registry = new RegistryService(new RegistryStore(this.dir));
-		RunObservationService observation = new RunObservationService(this.registry, RestClient.builder());
+		RunObservationService observation = new RunObservationService(this.registry,
+				new RunDiscoveryService(RestClient.builder()), RestClient.builder());
 		this.mvc = MockMvcBuilders.standaloneSetup(new RunFlowController(this.registry, observation)).build();
 	}
 

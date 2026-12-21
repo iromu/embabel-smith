@@ -14,13 +14,18 @@ source_paths:
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/blueprint/BlueprintLoader.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/SpecPromptCaller.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/PromptTemplates.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/generate/FlowValidator.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackSkillFiles.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/blueprint/ProcessExtractor.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/blueprint/BusinessProcessDiscovery.java"
   - "modules/builder/builder-common/src/main/resources/prompts/business_process_discovery.jinja"
+  - "modules/builder/builder-common/src/main/resources/prompts/business_process_discovery_documents.jinja"
+  - "modules/builder/builder-common/src/main/resources/prompts/business_process_discovery_codebase.jinja"
+  - "modules/builder/builder-common/src/main/resources/prompts/process_to_flow_user.jinja"
+  - "modules/builder/builder-common/src/main/resources/prompts/process_to_flow_multi_user.jinja"
   - "examples/blueprints"
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 
 # The studio's process workspace
@@ -38,15 +43,23 @@ wizard that used to draw the whole page. (Its import field takes a **filesystem 
 toolbar Import is a different route: a browser folder pick with a preview first,
 [[studio-workspace-shell]].) The stages, endpoints and delegates below are unchanged by that.
 
-The stages: **Discover → Generate → Simulate → Publish**.
+The stages: **Discover → Generate → Simulate → Publish**. Every selector in the wizard lists
+alphabetically — the source options and the published-skills list sort by name at the computed that
+feeds them (`ProcessWorkspace.vue:1379,1692`; `fb6fa872`), the ruling the whole studio follows
+([[embabel-smith-studio-web]]).
 
 ## Discover — find the processes in your documents
 
 `POST /api/discover` (`store/DiscoverController.java:26`) runs
-`builder/blueprint/BusinessProcessDiscovery.java` over a **docs path** or a **repo URL** (cloned). It
-uses the `prompts/business_process_discovery.jinja` prompt and returns the business processes it
-found. The UI offers **four** source modes (`ProcessWorkspace.vue:1035-1040`): **Docs path**, **Repo
-URL**, **Upload docs** and pasted **text**. An **Upload docs** pick is posted to
+`builder/blueprint/BusinessProcessDiscovery.java` over a **docs path** or a **repo URL** (cloned) and
+returns the corpus it loaded — **no model call**, which is why the endpoint rides no model timer on
+the client side. The discovery prompt itself runs one stage later, at Extract: its system prompt is
+the builder's `prompts/business_process_discovery.jinja` and its user message is rendered from
+`business_process_discovery_documents.jinja` (a codebase variant,
+`business_process_discovery_codebase.jinja`, exists for code extraction) by builder-common's
+`core/PromptTemplates` — `8066d15c` moved the prompts that used to be hardcoded in Java into
+classpath jinja. The UI offers **four** source modes (`ProcessWorkspace.vue:1035-1040`): **Docs path**,
+**Repo URL**, **Upload docs** and pasted **text**. An **Upload docs** pick is posted to
 `POST /api/docs/upload` (`docs/DocsUploadController.java:62`), which lands the files in a fresh
 server-side temp directory and returns its path as the docs source the stages read
 (`ProcessWorkspace.vue:1434`); pasted **text** is the one mode never sent to Discover — it is
@@ -72,7 +85,10 @@ offline-testable.
 The pipeline: `builder/blueprint/BlueprintLoader.java` reads the blueprint documents, the builder's
 generator for the chosen technique asks the model for the pack, and `generate/FlowValidator.java`
 checks the produced flow before the UI ever renders it (`config/StudioConfiguration.java`
-`generateFn`).
+`generateFn`). The generators' prompts are classpath jinja rendered through the same `PromptTemplates`
+utility — `process_to_flow.jinja` with `process_to_flow_user.jinja` for single-shot,
+`process_to_flow_multi.jinja` with `process_to_flow_multi_user.jinja` for the Embabel NL compiler
+(`8066d15c`).
 
 **The technique selector matters.** The request carries `technique`, and the UI offers
 *Single-shot* and *Embabel NL compiler* (`ProcessWorkspace.vue:1041-1043`). `StudioConfiguration`

@@ -24,6 +24,20 @@ semantics: [`docs/architecture/runtime.md`](../../../docs/architecture/runtime.m
 retired runtime `smith run` command's work, and the TUI's run screen — each driving the same
 service.
 
+## Switches over the served surface
+
+The engine ships one web-facing piece: `PlatformEndpointsAutoConfiguration`, which stays out of
+every host that does not carry `embabel-agent-starter-webmvc`'s controller and gates the platform's
+own endpoints in every host that does. Under `embabel-smith.platform-endpoints`,
+`enabled=false` refuses every path the starter serves — the introspection rows and the process
+trio alike — while `platform-info.enabled` is the introspection family's default and
+`platform-info.<id>` refuses one path at a time (`summary`, `agents`, `goals`, `actions`,
+`conditions`, `models`, `tool-groups`), a stated path value outranking the family default. All
+default to on. The process trio keeps the library's own `embabel.agent.platform.rest.process-*-enabled`
+switches for per-endpoint control; this key set adds the family-wide switch and the
+introspection switches the library never had. A refused path answers the server's own 404, the
+same body an unmapped path gets.
+
 ## Model endpoint (env-driven)
 
 The model endpoint is fully environment-driven — nothing is hardcoded (same convention as the

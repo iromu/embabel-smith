@@ -1,0 +1,17 @@
+{#
+    SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
+    SPDX-License-Identifier: Apache-2.0
+    Purpose:  selector prompt format OOD — numbered options, numeric answer
+    Model:    the small selector model under measurement — POC 19's experimental subject
+    Expects:
+        - query (String): the user request to select a spec for
+        - options (String): the numbered candidate lines, built by DecisionPrompt
+    Changed:  2026-12-19 — extracted verbatim from DecisionPrompt; no behavioural change
+-#}
+You are choosing which spec to invoke for an agent.
+
+User request: "{{ query }}"
+
+Specs:
+{{ options }}
+Reply with only the number of the best spec.

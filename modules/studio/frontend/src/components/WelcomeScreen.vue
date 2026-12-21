@@ -92,45 +92,24 @@
         <q-separator />
 
         <q-card-section class="welcome__list">
-          <template v-if="storedPacks.length">
-            <div class="eyebrow">Packs</div>
+          <template v-if="storedSpecs.length">
+            <div class="eyebrow">Stored specs</div>
             <button
-              v-for="p in storedPacks"
+              v-for="p in storedSpecs"
               :key="p.name"
               class="entry welcome__row"
-              data-test="welcome-pack"
+              data-test="welcome-spec"
               :data-pack="p.name"
+              :data-kind="p.kind"
               :disabled="busy === 'open'"
-              @click="open(p.name, false)"
+              @click="open(p.name, p.kind === 'agents-pack')"
             >
-              <span class="entry__sw" style="background: color-mix(in srgb, var(--p-accent) 20%, transparent)">
-                <i class="material-icons">inventory_2</i>
+              <span class="entry__sw" :style="p.kind === 'agents-pack' ? 'background: color-mix(in srgb, var(--p-warn) 20%, transparent)' : 'background: color-mix(in srgb, var(--p-accent) 20%, transparent)'">
+                <i class="material-icons">{{ p.kind === 'agents-pack' ? 'hub' : 'inventory_2' }}</i>
               </span>
               <span class="entry__t">
                 <b>{{ p.name }}</b>
-                <span>{{ p.goal ? `goal ${p.goal}` : 'no exported goal' }} · {{ p.steps }} {{ p.steps === 1 ? 'step' : 'steps' }}</span>
-              </span>
-              <i class="material-icons entry__go">open_in_new</i>
-            </button>
-          </template>
-
-          <template v-if="storedAgentsPacks.length">
-            <div class="eyebrow">Agents-packs</div>
-            <button
-              v-for="p in storedAgentsPacks"
-              :key="p.name"
-              class="entry welcome__row"
-              data-test="welcome-agents-pack"
-              :data-pack="p.name"
-              :disabled="busy === 'open'"
-              @click="open(p.name, true)"
-            >
-              <span class="entry__sw" style="background: color-mix(in srgb, var(--p-warn) 20%, transparent)">
-                <i class="material-icons">hub</i>
-              </span>
-              <span class="entry__t">
-                <b>{{ p.name }}</b>
-                <span>{{ p.agentCount }} {{ p.agentCount === 1 ? 'agent' : 'agents' }} · multi-agent canvas</span>
+                <span>{{ statsOf(p) }}</span>
               </span>
               <i class="material-icons entry__go">open_in_new</i>
             </button>
@@ -145,7 +124,8 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { storedAgentsPacks, storedPacks } from '../composables/useStudioData'
+import type { StoredSpecInfo } from '../api/types'
+import { storedSpecs } from '../composables/useStudioData'
 import { busy, openStoredAgentsPack, openStoredPack, type Report } from '../composables/usePackFiles'
 import { state } from '../composables/useWorkspace'
 
@@ -153,8 +133,17 @@ const emit = defineEmits<{ opened: [report: Report] }>()
 const router = useRouter()
 
 const storeOpen = ref(false)
-const storeEmpty = computed(() => storedPacks.value.length === 0 && storedAgentsPacks.value.length === 0)
-const storeCount = computed(() => storedPacks.value.length + storedAgentsPacks.value.length)
+const storeEmpty = computed(() => storedSpecs.value.length === 0)
+const storeCount = computed(() => storedSpecs.value.length)
+
+/** The row's one caption: what the spec aims at, and how big it is. */
+function statsOf(p: StoredSpecInfo): string {
+  const goal = p.goal ? `goal ${p.goal}` : 'no exported goal'
+  const steps = `${p.steps} ${p.steps === 1 ? 'step' : 'steps'}`
+  const agents = `${p.agents} ${p.agents === 1 ? 'agent' : 'agents'}`
+  const skills = `${p.skills} ${p.skills === 1 ? 'skill' : 'skills'}`
+  return `${goal} · ${steps} · ${agents} · ${skills}`
+}
 
 function build(): void {
   void router.push('/author')

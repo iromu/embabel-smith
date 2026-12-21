@@ -35,6 +35,8 @@ import type {
   GenerateResponse,
   ImportPackRequest,
   ImportPackResponse,
+  ImproveTextRequest,
+  ImproveTextResponse,
   IterationInfo,
   LoopStatus,
   LoopTriggerRequest,
@@ -47,6 +49,8 @@ import type {
   RetrieveResponse,
   RunRequest,
   RunResponse,
+  SaveAgentsPackRequest,
+  SaveAgentsPackResponse,
   SavePackRequest,
   SavePackResponse,
   SaveSkillFileResponse,
@@ -62,9 +66,13 @@ import type {
   StoredAgentsPackResponse,
   StoredPackInfo,
   StoredPackResponse,
+  StoredSpecInfo,
+  StorageMigrateRequest,
+  StorageMigrateResponse,
   StorageSettings,
   StorageSettingsSaveRequest,
   StorageSettingsSaveResponse,
+  StorageStatus,
   TraceInfo,
   TrustRequest,
   TrustResponse,
@@ -211,6 +219,9 @@ export const extract = (req: ExtractRequest): Promise<ExtractResponse> =>
 
 export const listStoredPacks = (): Promise<StoredPackInfo[]> =>
   get<StoredPackInfo[]>('/api/store/packs')
+/** The saved specs — agent specs and agents-packs in one list — with the counts the selectors show. */
+export const listStoredSpecs = (): Promise<StoredSpecInfo[]> =>
+  get<StoredSpecInfo[]>('/api/store/specs')
 export const loadStoredPack = (name: string): Promise<StoredPackResponse> =>
   get<StoredPackResponse>(`/api/store/packs/${encodeURIComponent(name)}`)
 /** The saved agents-packs, most recently saved first; a name held at several versions is listed once. */
@@ -221,6 +232,9 @@ export const loadStoredAgentsPack = (name: string): Promise<StoredAgentsPackResp
   get<StoredAgentsPackResponse>(`/api/store/agents-packs/${encodeURIComponent(name)}`)
 export const savePack = (req: SavePackRequest): Promise<SavePackResponse> =>
   post<SavePackResponse>('/api/store/packs', req)
+/** Store an edited agents-pack back under the name its manifest declares. */
+export const saveAgentsPack = (req: SaveAgentsPackRequest): Promise<SaveAgentsPackResponse> =>
+  post<SaveAgentsPackResponse>('/api/store/agents-packs', req)
 /**
  * The skill files a saved pack carries in its `skills/` folders, so the SKILL box can show and edit
  * them. An empty `files` list is the honest "nothing captured" state, not an error.
@@ -254,6 +268,11 @@ export const getStorageSettings = (): Promise<StorageSettings> =>
 /** Validates the endpoint and rebinds on success; the previous binding is kept on failure. */
 export const saveStorageSettings = (req: StorageSettingsSaveRequest): Promise<StorageSettingsSaveResponse> =>
   put<StorageSettingsSaveResponse>('/api/storage-settings', req)
+/** What the storage is bound to: the configured endpoint, the H2 fallback, or nothing. */
+export const getStorageStatus = (): Promise<StorageStatus> => get<StorageStatus>('/api/storage-status')
+/** Copies every stored row into the target endpoint, rebinds to it and persists it as the configured one. */
+export const migrateStorage = (req: StorageMigrateRequest): Promise<StorageMigrateResponse> =>
+  post<StorageMigrateResponse>('/api/storage-migrate', req)
 
 /**
  * The price per step-call, in US dollars, keyed by model. An empty map is the answer of a studio
@@ -303,3 +322,7 @@ export const loopStatus = (): Promise<LoopStatus> => get<LoopStatus>('/api/loop/
 export const getAutoPublish = (): Promise<LoopStatus> => get<LoopStatus>('/api/loop/auto-publish')
 export const setAutoPublish = (req: AutoPublishRequest): Promise<LoopStatus> =>
   put<LoopStatus>('/api/loop/auto-publish', req)
+
+/** Revise one prompt, skill document or script on demand; a model call, so it rides the timer. */
+export const improveText = (req: ImproveTextRequest): Promise<ImproveTextResponse> =>
+  withModelTimer('Improve', () => post<ImproveTextResponse>('/api/improve/text', req))

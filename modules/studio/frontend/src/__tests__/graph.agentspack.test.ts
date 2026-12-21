@@ -140,4 +140,13 @@ describe('agentsPackToGraph', () => {
     expect(connected(g, 'type:RepoMap', 'out:RepoMap', 'goal:surveyed', 'in:RepoMap')).toBe(true)
     expect(connected(g, 'type:RepoMap', 'out:RepoMap', 'step:change:patch', 'in:RepoMap')).toBe(false)
   })
+
+  it('seeds each agent node planner field from its declared planner', () => {
+    const g = agentsPackToGraph(agentsPack())
+    const plannerOf = (id: string) => nodeOf(g, id).data.fields.find((f) => f.key === 'planner')?.value
+    // The declared planner rides onto the node when the pack is drawn, so reopening a saved pack shows
+    // the planner it was saved with; a member that declares none seeds the field empty.
+    expect(plannerOf('agent:survey')).toBe('GOAP')
+    expect(plannerOf('agent:change')).toBe('')
+  })
 })

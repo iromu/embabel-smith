@@ -631,7 +631,7 @@ function doValidate() {
 
 const sources = ref<SourceInfo[]>([])
 const source = ref('')
-const sourceOptions = computed(() => sources.value.map((s) => s.uri))
+const sourceOptions = computed(() => sources.value.map((s) => s.uri).sort((a, b) => a.localeCompare(b)))
 const overwrite = ref(false)
 const push = ref(false)
 const exportResult = ref<ComposeResponse | null>(null)

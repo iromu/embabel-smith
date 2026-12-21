@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Embabel Smith — CopilotKit chat</title>
+    <script>
+      // CopilotKit's chat dark mode is a Tailwind class (.dark) the host toggles — the
+      // library ships no prefers-color-scheme rules of its own. Follow the OS preference,
+      // before first paint and on every change; color-scheme rides along so native input
+      // and scroll chrome match the surface.
+      const scheme = window.matchMedia('(prefers-color-scheme: dark)')
+      const applyTheme = () => {
+        const root = document.documentElement
+        root.classList.toggle('dark', scheme.matches)
+        root.style.colorScheme = scheme.matches ? 'dark' : 'light'
+      }
+      applyTheme()
+      scheme.addEventListener('change', applyTheme)
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

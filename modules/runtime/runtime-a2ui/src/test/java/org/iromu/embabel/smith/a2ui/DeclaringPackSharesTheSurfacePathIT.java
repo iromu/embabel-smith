@@ -9,25 +9,28 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+// The declaring pack and an undeclared pack travel the one A2A endpoint: both goals are
+// found, planned and attempted at the model endpoint — the abort is the deploy proof —
+// while a goal the source exports nowhere is refused before any of that.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = { "spring.main.web-application-type=SERVLET", "OPENAI_CUSTOM_API_KEY=test",
 				"OPENAI_CUSTOM_MODELS=test-model", "embabel.models.default-llm=test-model",
@@ -38,8 +41,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 				// backoff x5); the fake 404 endpoint must fail fast instead.
 				"embabel.agent.platform.action-qos.default.max-attempts=1" })
 class DeclaringPackSharesTheSurfacePathIT {
-
-	private static final ObjectMapper MAPPER = new ObjectMapper();
 
 	/** Serves 404 on a random port so model calls fail fast without SDK retry backoff. */
 	private static volatile HttpServer fakeEndpoint;
@@ -85,48 +86,55 @@ class DeclaringPackSharesTheSurfacePathIT {
 	private WebApplicationContext context;
 
 	@Test
-	void theDeclaringPackAndAnUndeclaredPackRenderThroughTheOneEndpoint() throws Exception {
+	void theDeclaringPackAndAnUndeclaredPackRunThroughTheOneEndpoint() throws Exception {
 		var mvc = MockMvcBuilders.webAppContextSetup(this.context).build();
 
-		// The catalog's declaring pack: the run fails at the dead endpoint, and the
-		// surface answers with the run's trace — the declaration rides the run result
-		// whatever the outcome.
-		var declared = mvc
-			.perform(get("/api/run").param("goal", "topicBriefProduced").param("input", "quantum computing"))
+		// The catalog's declaring pack: the run fails at the dead endpoint, and the task
+		// answers with the run's abort — the goal was found, planned and attempted at the
+		// model endpoint. A pack that failed to validate or ingest would answer with a
+		// no-goal message instead.
+		mvc.perform(send("req-declared", "topicBriefProduced", "quantum computing"))
 			.andExpect(status().isOk())
-			.andReturn();
+			.andExpect(jsonPath("$.result.kind").value("task"))
+			.andExpect(jsonPath("$.result.status.state").value("failed"))
+			.andExpect(jsonPath("$.result.status.message.parts[0].text")
+				.value(org.hamcrest.Matchers.allOf(containsString("run aborted"), containsString("404"))));
 
-		// The undeclared control travels the same endpoint.
-		var undeclared = mvc.perform(get("/api/run").param("goal", "explainerComplete"))
+		// The undeclared control travels the same endpoint: deployed, planned, attempted
+		// at the same dead endpoint.
+		mvc.perform(send("req-undeclared", "explainerComplete", "explain quantum computing"))
 			.andExpect(status().isOk())
-			.andReturn();
+			.andExpect(jsonPath("$.result.status.state").value("failed"))
+			.andExpect(jsonPath("$.result.status.message.parts[0].text").value(containsString("run aborted")));
 
-		// Both answer with the run's three wire messages.
-		assertThat(messages(declared)).hasSize(3);
-		assertThat(messages(undeclared)).hasSize(3);
-
-		// The declaring pack's run rendered its own trace: the goal it ran, and the
-		// failure the dead endpoint produced. The abort is the deploy proof — the run
-		// found the goal, planned it and attempted its step at the model endpoint; a
-		// pack that failed to validate or ingest would answer with a no-goal or
-		// validation message instead.
-		var declaredModel = dataModel(declared);
-		assertThat(declaredModel.get("goal").asText()).isEqualTo("topicBriefProduced");
-		assertThat(declaredModel.get("error").asText()).contains("run aborted").contains("404");
-
-		// The control travelled the same path: deployed, planned, attempted at the same
-		// dead endpoint, rendered the same way.
-		var undeclaredModel = dataModel(undeclared);
-		assertThat(undeclaredModel.get("goal").asText()).isEqualTo("explainerComplete");
-		assertThat(undeclaredModel.get("error").asText()).contains("run aborted");
+		// The differential: a goal the source exports nowhere is refused before the run —
+		// the refusal names the goal, not an abort.
+		mvc.perform(send("req-unknown", "notARealGoal", "anything"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.result.status.state").value("failed"))
+			.andExpect(jsonPath("$.result.status.message.parts[0].text").value(containsString("No goal named")));
 	}
 
-	private static JsonNode messages(MvcResult result) throws Exception {
-		return MAPPER.readTree(result.getResponse().getContentAsString());
+	@Test
+	void theCardOffersExactlyTheGoalsTheEndpointRuns() throws Exception {
+		var mvc = MockMvcBuilders.webAppContextSetup(this.context).build();
+		// The card's skill list and the run gate read the one source, so the goals this
+		// endpoint runs are the goals the card offers — the declaring pack's goal
+		// included.
+		mvc.perform(get("/a2a/.well-known/agent.json"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.skills[*].id", org.hamcrest.Matchers.hasItem("topicBriefProduced")))
+			.andExpect(jsonPath("$.skills[*].id", org.hamcrest.Matchers.hasItem("explainerComplete")));
 	}
 
-	private static JsonNode dataModel(MvcResult result) throws Exception {
-		return messages(result).get(2).get("updateDataModel").get("value");
+	private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder send(String id,
+			String goal, String input) {
+		var body = """
+				{"jsonrpc":"2.0","id":"%s","method":"message/send","params":{"message":{"kind":"message",
+				"role":"user","parts":[{"kind":"text","text":"%s"}],"messageId":"msg-%s"},
+				"metadata":{"goal":"%s"}}}
+				""".formatted(id, input, id, goal);
+		return post("/a2a").contentType(MediaType.APPLICATION_JSON).content(body);
 	}
 
 }

@@ -189,6 +189,19 @@ export interface StoredPackInfo {
   steps: number
   savedAt: string | null
 }
+/**
+ * A saved spec's listing entry: agent specs and agents-packs in one list, each carrying the
+ * goal name, step count, agent count and skill count the selectors show.
+ */
+export interface StoredSpecInfo {
+  name: string
+  kind: 'spec' | 'agents-pack'
+  goal: string | null
+  steps: number
+  agents: number
+  skills: number
+  savedAt: string | null
+}
 export interface StoredPackResponse {
   pack: ComposePack | null
   error: string | null
@@ -213,6 +226,14 @@ export interface SavePackRequest {
   pack: ComposePack
 }
 export interface SavePackResponse {
+  ok: boolean
+  name: string | null
+  error: string | null
+}
+export interface SaveAgentsPackRequest {
+  pack: ComposeAgentsPack
+}
+export interface SaveAgentsPackResponse {
   ok: boolean
   name: string | null
   error: string | null
@@ -281,6 +302,25 @@ export interface StorageSettingsSaveRequest {
 export interface StorageSettingsSaveResponse {
   ok: boolean
   settings: StorageSettings | null
+  error: string | null
+}
+/** What the storage is bound to right now, as the status API reports it. */
+export type StorageMode = 'unbound' | 'external' | 'fallback-h2'
+export interface StorageStatus {
+  mode: StorageMode
+  endpoint: string | null
+  /** The configured endpoint's failure, when the H2 fallback is what answered. */
+  error: string | null
+}
+/** The migrate form: the target endpoint the bound database is copied into. */
+export interface StorageMigrateRequest {
+  url: string
+  user: string
+  password: string
+}
+export interface StorageMigrateResponse {
+  ok: boolean
+  message: string | null
   error: string | null
 }
 
@@ -427,6 +467,21 @@ export interface ApproveResponse {
 export interface RejectResponse {
   ok: boolean
   error: string | null
+}
+
+// On-demand text improvement, the revision the studio's Improve buttons ask for.
+/** What kind of text the Improve buttons are revising; each picks a revision goal on the backend. */
+export type ImproveKind = 'prompt' | 'skill' | 'script'
+export interface ImproveTextRequest {
+  text: string
+  kind: ImproveKind
+  /** Absent means the platform's own default model. */
+  model?: string
+}
+export interface ImproveTextResponse {
+  improved: string | null
+  error: string | null
+  errorCode: string | null
 }
 
 export interface EvalTaskDto {

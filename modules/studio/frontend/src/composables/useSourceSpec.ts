@@ -37,8 +37,8 @@ export function useSourceSpec(): SourceSpecState {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  const sourceOptions = computed(() => sources.value.map((s) => s.uri))
-  const specOptions = computed(() => specs.value.map((s) => s.name))
+  const sourceOptions = computed(() => sources.value.map((s) => s.uri).sort((a, b) => a.localeCompare(b)))
+  const specOptions = computed(() => specs.value.map((s) => s.name).sort((a, b) => a.localeCompare(b)))
 
   async function loadSources() {
     try {

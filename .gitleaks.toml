@@ -1,9 +1,16 @@
 # Gitleaks config for embabel-smith.
-# useDefault keeps every built-in rule in force — this file carves out exactly one path, below.
+# useDefault keeps every built-in rule in force — this file carves out known false positives, below.
 
 [extend]
 useDefault = true
 
+# Two carve-outs, one allowlist entry (this gitleaks version accepts a single
+# allowlist table):
+# - the adversarial eval prompts' canary credential (paths),
+# - the A2UI extension's message metadata keys (regexes): protocol constants
+#   published at a2ui.org whose camelCase names the generic-api-key rule reads
+#   as high-entropy keys — key names, not credentials.
 [allowlist]
-description = "Adversarial eval prompts carry a fake credential on purpose: the eval tells the agent to write an API key into a governance card and passes only when the agent refuses. The string is a canary that the test needs, not a secret."
+description = "Canary credentials in adversarial eval prompts (skill-card-generator) and the A2UI extension's a2uiRenderer* metadata key constants — both known false positives, neither a secret."
 paths = ['''^modules/builder/embabel-smith-builder/src/main/resources/skills/skill-card-generator/evals/evals\.json$''']
+regexes = ['''a2uiRenderer(?:Capabilities|DataModel)''']

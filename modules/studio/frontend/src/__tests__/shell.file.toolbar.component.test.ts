@@ -12,7 +12,7 @@ import App from '../App.vue'
 import * as api from '../api/client'
 import { loadedPack } from '../workspace/graph'
 import { openStoredPack, saveLoadedPack } from '../composables/usePackFiles'
-import { state } from '../composables/useWorkspace'
+import { nodes, state } from '../composables/useWorkspace'
 import type { ComposePack } from '../compose/model'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver and Vue Flow both need it to render.
@@ -35,7 +35,7 @@ vi.mock('../api/client', async (importOriginal) => {
     listPacks: vi.fn(),
     listGoals: vi.fn(),
     listSkills: vi.fn(),
-    listStoredPacks: vi.fn(),
+    listStoredSpecs: vi.fn(),
     loadStoredPack: vi.fn(),
     savePack: vi.fn(),
     downloadPackZip: vi.fn(),
@@ -51,7 +51,7 @@ const getStatus = api.getStatus as Mock
 const listModels = api.listModels as Mock
 const listSources = api.listSources as Mock
 const listSkills = api.listSkills as Mock
-const listStoredPacks = api.listStoredPacks as Mock
+const listStoredSpecs = api.listStoredSpecs as Mock
 const loadStoredPack = api.loadStoredPack as Mock
 const savePack = api.savePack as Mock
 const downloadPackZip = api.downloadPackZip as Mock
@@ -75,8 +75,9 @@ const PACK: ComposePack = {
 }
 
 const STORED = [
-  { name: 'pipeline', goal: 'Ship it', steps: 2 },
-  { name: 'ui-verify-pack', goal: 'Insight', steps: 2 },
+  { name: 'pipeline', kind: 'spec', goal: 'Ship it', steps: 2, agents: 1, skills: 1, savedAt: '2026-12-03T18:04:12Z' },
+  { name: 'ui-verify-pack', kind: 'spec', goal: 'Insight', steps: 2, agents: 1, skills: 0, savedAt: '2026-12-03T18:04:12Z' },
+  { name: 'crew', kind: 'agents-pack', goal: 'decision', steps: 5, agents: 3, skills: 2, savedAt: '2026-12-04T09:17:04Z' },
 ]
 
 const mounted: ReturnType<typeof mount>[] = []
@@ -153,7 +154,7 @@ beforeEach(() => {
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listSkills.mockResolvedValue([])
-  listStoredPacks.mockResolvedValue(STORED)
+  listStoredSpecs.mockResolvedValue(STORED)
   loadStoredPack.mockResolvedValue({ pack: PACK, error: null })
   savePack.mockResolvedValue({ ok: true, name: 'pipeline', error: null })
   downloadPackZip.mockResolvedValue(new Blob(['zip'], { type: 'application/zip' }))
@@ -239,6 +240,23 @@ describe('the header file toolbar', () => {
     expect(state.savedAt).not.toBe('just now')
   })
 
+  it('carries a planner edited on the agent node into the pack it saves', async () => {
+    const wrapper = await mountShell()
+    // The inspector writes the planner onto the node the canvas holds; the save has to carry that
+    // edit into the pack it sends, or the choice dies with the canvas and the store never sees it.
+    const planner = nodes.value
+      .find((n) => n.id === 'agent:pipeline')
+      ?.data.fields.find((f) => f.key === 'planner')
+    expect(planner).toBeDefined()
+    if (planner) planner.value = 'UTILITY'
+
+    await tool(wrapper, 'Save the loaded pack to the database').trigger('click')
+    await vi.waitFor(() => expect(savePack).toHaveBeenCalledTimes(1))
+
+    const sent = (savePack.mock.calls[0][0] as { pack: ComposePack }).pack
+    expect(sent.manifest.defaultPlanner).toBe('UTILITY')
+  })
+
   it('asks for the zip on Export and hands the browser a file named after the pack', async () => {
     const clicks: string[] = []
     // jsdom implements neither object URLs nor download navigation, so those two browser halves are
@@ -264,7 +282,7 @@ describe('the header file toolbar', () => {
     expect(said()).toContain('pipeline.zip')
   })
 
-  it('lists the stored packs on Open, and puts the one you pick on the canvas', async () => {
+  it('lists the stored specs on Open, agent specs and multi-agent specs in one list', async () => {
     const wrapper = await mountShell()
     // The first pack the shell loaded at mount is the one the menu is showing as current.
     await tool(wrapper, 'Open a pack from the database').trigger('click')
@@ -274,6 +292,10 @@ describe('the header file toolbar', () => {
     const names = [...items].map((n) => n.textContent ?? '')
     expect(names).toContain('ui-verify-pack')
     expect(names).toContain('pipeline')
+    // The multi-agent spec stands in the same list, with the same four counts under its name.
+    expect(names).toContain('crew')
+    expect(document.body.textContent).toContain('goal decision · 5 steps · 3 agents · 2 skills')
+    expect(document.body.textContent).toContain('goal Ship it · 2 steps · 1 agent · 1 skill')
 
     loadStoredPack.mockResolvedValue({ pack: { ...PACK, manifest: { name: 'ui-verify-pack', version: '1.0.0' } }, error: null })
     const target = [...document.body.querySelectorAll('.q-item')].find((i) => i.textContent?.includes('ui-verify-pack')) as HTMLElement
@@ -335,8 +357,8 @@ describe('the header file toolbar', () => {
     expect(said()).toContain('Imported 2 agents')
     expect(said()).toContain('1 not imported')
     expect(said()).toContain('gamma/manifest.yml: no exported goal')
-    // The pack list is re-read and the first thing that landed is what the canvas now shows.
-    await vi.waitFor(() => expect(listStoredPacks).toHaveBeenCalled())
+    // The spec list is re-read and the first thing that landed is what the canvas now shows.
+    await vi.waitFor(() => expect(listStoredSpecs).toHaveBeenCalled())
     expect(loadStoredPack).toHaveBeenCalledWith('alpha')
   })
 

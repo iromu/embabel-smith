@@ -14,6 +14,8 @@ module map and ports in [`modules.md`](modules.md), the trust and lifecycle gate
 
 ## How a run happens
 
+![Run flow — the surfaces driving AgentSpecRunService through RuntimeCore's resolve, ingest, lifecycle and trust gates, goal selection, plan and execute, to the trace record](../assets/diagrams/run-flow.svg)
+
 `AgentSpecRunService` is the entry point; `core/RuntimeCore` does the work. A run resolves a source, ingests
 every pack into one platform, selects the goal, and executes a plan.
 
@@ -159,6 +161,14 @@ A step's `references:` entry names something its definition carries — a skill 
   Ancestors higher up are never consulted.
 - **Own shadows shared.** A name the agent's own folder carries is served by that copy, and the run names the
   folder that answered.
+- **The runtime's own folder rides every step.** `embabel-smith.skills-dir` (default `classpath:skills`) names
+  the folder `core/RuntimeSkills` scans at ingest, and the `runtime-skills` container it builds is offered to
+  every step of every agent — declared or not — with the ingest report naming the count and the names. The
+  location is a filesystem path, a `classpath:` location, a `file://` location, a git repository over http(s),
+  or a `skills-lock.json`: a GitHub tree URL is cloned at its ref and its subfolder scanned, any other
+  repository URL is cloned whole, and a lock file has every skill it names fetched at its pinned commit and
+  assembled into one folder (`core/RemoteSkills` does the fetching). A classpath location inside an archive
+  has no file form the loader can read, and that refusal is named rather than left as an empty scan.
 - **The names are the wire.** Embabel prefixes every callable name with the sanitized reference name, so a
   skill's activation tool reaches the model as `ask_skills_notes_activate_skill`, not `notes_activate_skill`.
   Skill text points at paths inside the folder rather than at tool names for that reason.
@@ -286,7 +296,14 @@ The platform and process rows are not this module's code: they come from `com.em
 check, `docker/smoke.sh` and the CI native probe ask those paths of a compiled image. A dependency on the
 runtime hands no part of the table to a dependent, though: the runtime declares no web starter, and
 `studio` — which depends on the runtime — serves none of these paths. The `process-*-enabled`
-switches, all three on unless the surface's host turns one off, are the only lever.
+switches, all three on unless the surface's host turns one off, gate the trio; the introspection
+controller carries no switch in the library, so runtime-common's `PlatformEndpointsAutoConfiguration`
+gates both rows with `embabel-smith.platform-endpoints` — `enabled=false` refuses every path the
+starter serves, and `platform-info.<id>` refuses one introspection path at a time, a stated path
+value outranking the family's `platform-info.enabled` default. All default to on, so the healthcheck
+and `docker/smoke.sh` keep their probes; a refused path answers the server's own 404 and the
+mappings stay registered, the switch deciding what a request meets rather than what the boot
+registers.
 
 The two web-served runtimes also install `admin-client`: `GET /api/admin/runs` lists the host's
 in-flight and recent runs, including the runs the platform never made into processes. The contract —
@@ -343,6 +360,7 @@ studio boot opens nothing. The surface is
 | `EMBABEL_SMITH_SOURCE` | `embabel-smith.source` | spec source every run executes against, and the only thing the card's skills come from — unset, the card answers 500. A product-level key every surface reads; the `runtime-a2a` module's boot binds a `folder:./agent-specs` default for it |
 | `EMBABEL_SMITH_TRUST_TIER` | `embabel-smith.trust-tier` | `STANDARD` or `HIGH`, default `HIGH`; a product-level key, so the same host value reaches every surface the boot carries |
 | `EMBABEL_SMITH_TRACE_DIR` | `embabel-smith.trace-dir` | trace directory (default `~/.embabel-smith/traces`) for a host that has no store of its own; the product-level key the runtime's `ServedRunConfiguration` already reads |
+| `EMBABEL_SMITH_SKILLS_DIR` | `embabel-smith.skills-dir` | the skills location scanned at every ingest and offered to every step of every agent, default `classpath:skills`; may name a `file://` path, a git repository over http(s) or a `skills-lock.json`; a product-level key every runtime reads |
 
 **Five operations, never six:** `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`, plus the card
 document. Listing tasks is not among them, and a client that asks gets HTTP 500 with
@@ -391,13 +409,17 @@ trace file directly, which is what both operations are built on.
 
 The runtime stays surfaceless: it owns no browser-facing endpoint of its own. The browser surface is
 `runtime-a2ui`, a module that depends on this one for the engine and runs it in-process. It
-serves one page and four endpoints — `GET /api/run`, `POST /api/action`, `GET /api/goals` and
-`GET /api/status` — from a single origin, so the page and its requests are same-origin and need no
-cross-origin configuration and no second service; the module's own code registers exactly those
-endpoints plus the `admin-client` run listing the host enables, pinned by
-`ServesNothingBeyondTheSurfaceIT`. `GET /api/goals` offers only the goals this deployment would accept:
-each pack passes the same lifecycle and tier checks a run applies, so the surface never offers a goal its
-own run would refuse.
+serves one page and an A2A leg of its own — `POST /a2a`, JSON-RPC 2.0 over A2A protocol 0.3, with
+`message/send` and `message/stream` (SSE) running a goal and `tasks/get` and `tasks/cancel` reading
+a recorded run back, the agent card at `/a2a/.well-known/agent.json` (and
+`/a2a/.well-known/agent-card.json`) advertising one skill per goal — plus the page's chrome,
+`GET /api/layout` and `GET /api/status`, from a single origin, so the page and its requests are
+same-origin and need no cross-origin configuration and no second service; the module's own code
+registers exactly those endpoints plus the `admin-client` run listing the host enables, pinned by
+`ServesNothingBeyondTheSurfaceIT`. The card's skill list offers only the goals this deployment
+would accept: each pack passes the same lifecycle and tier checks a run applies, so the surface
+never offers a goal its own run would refuse, and the list and the run gate read the one source,
+so they cannot disagree.
 
 - It binds port **18029** by default (`SERVER_PORT` overrides) — a known-free port, distinct from the A2A
   surface's 18090.
@@ -405,9 +427,17 @@ own run would refuse.
   for its model calls — the same development posture as the A2A surface. Exposure stays a deployment
   decision; the module does not widen it on its own.
 - The source and the tier are the boot's environment (`EMBABEL_SMITH_SOURCE`, `EMBABEL_SMITH_TRUST_TIER`, default
-  `HIGH`); the goal and the input are per request, on the run endpoint's query. The surface's traces land
+  `HIGH`); the goal and the input are per request — the goal in the request's `metadata` under `goal`, the
+  input the message's text. The surface's traces land
   under the module's `target/`, not the shared `~/.embabel-smith` default — a surface run is evidence for this
   module, not a record of the machine's runs.
+- **A2UI rides the A2A task's DataParts.** A successful run's answer travels as the emitter's operation
+  array in a DataPart whose metadata carries `mimeType: application/a2ui+json`, the message list wrapped
+  under the `a2uiMessages` key — the 0.3 SDK types a DataPart's data as an object, so a list has to
+  travel wrapped. A message that offers no renderer capabilities for the extension's version —
+  `https://a2ui.org/a2a-extension/a2ui/v1.0`, advertised on the card — gets no A2UI payload, and the run
+  answers as plain text, per the extension's scoping rule; a renderer's dispatched action arrives as an
+  A2UI DataPart on the message and starts a new run, never a resume.
 - Rendering a run adds no model call of its own: the emitter is a pure function of the run's trace record
   and the pack's presentation declaration, so the surface costs nothing beyond the run it renders — and one
   run rendered twice presents byte-identical messages.
@@ -419,6 +449,26 @@ own run would refuse.
   it. A run that produced nothing renders as a refusal carrying its reason — a tier or lifecycle block
   states it was blocked and why, a mid-run failure shows which steps ran, which one failed and the
   failure reason, a run that found no goal states that outcome — never as an empty or successful result.
+- **The run reads as it unfolds, and the reply types as the model produces it.** A `message/stream`
+  request answers an SSE stream of A2A events: each progress event is a Message carrying the run's lines
+  so far as TextParts and, once the model is typing and the renderer takes A2UI, the draft as A2UI
+  messages against the one draft surface (`smith-draft`), created on the first tick that carries text;
+  the run's answer lands as the Task and then its `TaskStatusUpdateEvent(final=true)`. The typing is reply
+  streaming, the runtime-common `streaming` package: a `TokenDeltaRegistry` of per-process sinks the
+  run's own listener registers on its first event, a `@Primary` `LlmOperations` that swaps a process's
+  model call to a streaming sender only when that process's surface listens, and a sender that
+  aggregates the stream back into the one reply the blocking call would have returned — the run's
+  result, trace and tool loop cannot tell the two paths apart, and tool calls ride the stream's final
+  message exactly as they ride the blocking one. Three guards keep the swap faithful: a call the model
+  answers with its own native structured output stays blocking, by the platform's own decision
+  function; a stream that errors, times out or ends without a final message falls back to the blocking
+  call; and a sink that fails takes no run down with it. The draft is the reply text itself — a goal
+  answering through a message type streams a JSON envelope, and the surface lifts the envelope's
+  `content` field, so the typing shows the text rather than the braces. The whole machinery hangs on
+  `embabel-smith.stream-replies` (`EMBABEL_SMITH_STREAM_REPLIES` on this surface, on by default): the
+  beans are an auto-configuration conditional on the property, so a boot that leaves it unset — the
+  studio's included — carries neither the registry nor the second `LlmOperations` and keeps the
+  platform's blocking call for every run.
 
 The declaration the surface renders and the flows it owns: [`presentation-declaration.md`](../concepts/presentation-declaration.md).
 
@@ -614,7 +664,18 @@ value. The model-touching cases are endpoint-gated.
   re-render, the no-model-call emitter, the approved-catalog check, the offering filter and the same-origin
   serving — pinned by `A2uiEmitterTest`, `ActionStartsANewRunIT`,
   `SurfaceOffersOnlyWhatARunWouldAcceptTest`, `SurfaceIsServedSameOriginIT` and
-  `ServesNothingBeyondTheSurfaceIT` in `modules/runtime/runtime-a2ui`.
+  `ServesNothingBeyondTheSurfaceIT` in `modules/runtime/runtime-a2ui`. The A2A reply contract — the
+  renderer's offer decides surface versus text, the declaring pack's flow rides the one endpoint, the
+  card offers exactly the goals the endpoint runs — pinned by `ReplyFollowsTheRendererOfferIT` and
+  `DeclaringPackSharesTheSurfacePathIT`.
+- The reply-streaming chain — the run's own model call reaching the endpoint as a stream with the boot
+  probe excluded, the draft projecting the reply text out of the structured envelope, and the sink's
+  register-and-detach lifecycle — pinned by `RunStreamCarriesTheReplyIT` (offline, against a fake streaming
+  endpoint, asserting the A2A stream's progress Messages carry the draft) and `RunProgressEventsTest` in
+  `modules/runtime/runtime-a2ui`; the sender's native-output
+  gate, its blocking fallback and the registry's sink semantics by `StreamingPublishingMessageSenderTest`
+  and `TokenDeltaRegistryTest` in `modules/runtime/runtime-common`; the shell's draft bubble — typed
+  in flight, gone when the run ends — by `shell-layout.test.js` in the surface's frontend suite.
 - The terminal surface's contracts — the source-wide tier gate in the listing, the retired-pack
   exclusion, the goal-and-input gate, the pending-turn-until-completion presentation, the
   declared-response rendering with its collapsible fields and transcript-held scroll, the transcript

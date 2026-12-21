@@ -30,6 +30,12 @@ public class StorageContext {
 
 	private final String propertyPassword;
 
+	private static final String FALLBACK_DB = "fallback";
+
+	private static final String FALLBACK_USER = "sa";
+
+	private static final String FALLBACK_PASSWORD = "";
+
 	private final TraceStore traceStore = new DelegatingTraceStore();
 
 	private volatile StorageBinding main;
@@ -37,6 +43,10 @@ public class StorageContext {
 	private volatile StorageBinding traceSeparate;
 
 	private volatile TraceStore activeTrace;
+
+	private volatile StorageMode mode = StorageMode.UNBOUND;
+
+	private volatile String fallbackReason;
 
 	public StorageContext(StorageSettingsService settingsService, JsonlTraceStore jsonlTraceStore, String propertyUrl,
 			String propertyUser, String propertyPassword) {
@@ -59,8 +69,26 @@ public class StorageContext {
 				bind(settings);
 			}
 			catch (RuntimeException ex) {
-				log.warn("Storage database not reachable at startup; starting unbound: {}", ex.getMessage());
+				log.warn("Storage database not reachable at startup; falling back to H2: {}", ex.getMessage());
+				bindFallback(settings, ex);
 			}
+		}
+	}
+
+	// The fallback file lives beside the settings document and outlives the process, so
+	// data written while the endpoint is down is still there to migrate after a restart.
+	private void bindFallback(StorageSettings configured, RuntimeException cause) {
+		StorageSettings fallback = new StorageSettings(
+				new StorageSettings.DbSettings("jdbc:h2:" + this.settingsService.directory().resolve(FALLBACK_DB),
+						FALLBACK_USER, FALLBACK_PASSWORD),
+				configured.trace());
+		try {
+			bind(fallback);
+			this.mode = StorageMode.FALLBACK_H2;
+			this.fallbackReason = cause.getMessage();
+		}
+		catch (RuntimeException ex) {
+			log.error("The H2 fallback database could not be bound either; starting unbound", ex);
 		}
 	}
 
@@ -119,10 +147,60 @@ public class StorageContext {
 		StorageBinding newMain = StorageBinding.create(settings.packDb());
 		StorageBinding oldMain = this.main;
 		this.main = newMain;
+		this.mode = StorageMode.EXTERNAL;
+		this.fallbackReason = null;
 		if (oldMain != null) {
 			oldMain.close();
 		}
 		applyTraceBackend(settings.trace());
+	}
+
+	/**
+	 * Copies every stored row into the settings' endpoint and rebinds to it. The copy
+	 * runs against a staged binding of the target, so a target that cannot be reached or
+	 * filled leaves the current binding — and its mode — in place.
+	 * @param next the settings to rebind to once the copy has succeeded.
+	 * @return how many rows each table contributed.
+	 */
+	public synchronized StorageMigration.MigrationCounts migrateTo(StorageSettings next) {
+		StorageBinding source = requireMain();
+		StorageBinding staging = StorageBinding.create(next.packDb());
+		StorageMigration.MigrationCounts counts;
+		try {
+			counts = StorageMigration.copy(source, staging);
+		}
+		catch (RuntimeException ex) {
+			staging.close();
+			throw ex;
+		}
+		staging.close();
+		bind(next);
+		return counts;
+	}
+
+	/**
+	 * What the storage is bound to: the configured endpoint, the H2 fallback, or nothing.
+	 * @return the current storage mode.
+	 */
+	public StorageMode mode() {
+		return this.mode;
+	}
+
+	/**
+	 * Why the configured endpoint was refused, when the fallback is what is bound.
+	 * @return the startup failure's message, or {@code null} outside the fallback.
+	 */
+	public String fallbackReason() {
+		return this.fallbackReason;
+	}
+
+	/**
+	 * The bound endpoint's JDBC URL, or {@code null} when unbound.
+	 * @return the bound JDBC URL.
+	 */
+	public String activeUrl() {
+		StorageBinding b = this.main;
+		return (b != null) ? b.url() : null;
 	}
 
 	private synchronized void applyTraceBackend(StorageSettings.TraceSettings trace) {

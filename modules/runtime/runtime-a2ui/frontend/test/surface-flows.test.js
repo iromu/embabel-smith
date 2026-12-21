@@ -1,160 +1,321 @@
-// The headless renderer test: the catalog the page ships presents the emitter's live output —
-// the fixtures the Java tests write to target/a2ui/ — for each rendered flow and for the
-// fallback. The fixtures are fed as emitted, with no dialect rewrite, because the catalog the
-// page ships is the v1.0 basic catalog the emitter names. It asserts real renderer components
-// carry the run's content, not merely that a message array parsed. The processing mirrors what
-// the shipped surface renderer does: the operations go through one MessageProcessor over the
-// shipped catalog, and the surface mounts through the same child walk the renderer performs —
-// each child inherits its parent's basePath unless it names its own.
-import { existsSync, readFileSync } from 'node:fs'
+// The A2A leg and the golden surfaces: the hand-rolled client's wire contract — the
+// JSON-RPC envelope, the SSE event chain, the A2UI DataParts — proved against fake streams,
+// and the emitter's golden output (the fixtures the backend's own tests assert) processed
+// under the shipped catalog, one of them drawn through the official element.
+import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { ComponentContext, MessageProcessor } from '@a2ui/web_core/v1_0'
-import { createApp, h, nextTick } from 'vue'
+import '@a2ui/lit'
+import { MessageProcessor } from '@a2ui/web_core'
+import { A2UI_MIME_TYPE, DRAFT_SURFACE_ID, buildMessage, classifyResult, draftTextOf, streamRun } from '../src/a2a-client.js'
 import { surfaceCatalog } from '../src/catalog.js'
 
-function emittedFixture(name) {
-  // Vitest transforms import.meta.url through Vite's /@fs/ prefix, so the fixture path is
-  // resolved from the process's working directory — the frontend dir the Maven build runs in.
-  const path = resolve(process.cwd(), `../target/a2ui/${name}.json`)
-  if (!existsSync(path)) {
-    throw new Error(
-      `missing ${path} — the Java tests write the emitter output there; run the Maven build, not npm test alone`,
-    )
-  }
-  // The shipped renderer deep-copies each operation and drops the redundant top-level surfaceId.
-  return JSON.parse(JSON.stringify(JSON.parse(readFileSync(path, 'utf8')))).map((operation) => {
-    const message = { ...operation }
-    delete message.surfaceId
-    return message
-  })
+// jsdom carries no constructable-stylesheet support; the renderer's elements inject their
+// styles through it, so the sheet records nothing and the surface renders unstyled.
+if (typeof CSSStyleSheet !== 'undefined' && !CSSStyleSheet.prototype.replaceSync) {
+  CSSStyleSheet.prototype.replaceSync = function replaceSync() {}
 }
 
-// The shipped A2UIDeferredChild walk, headless: look each component up in the surface's model,
-// render it through the catalog's Vue implementation, and hand that implementation a
-// ComponentContext plus a buildChild that inherits this child's basePath.
-function SurfaceView(surface) {
-  return {
-    setup() {
-      const makeBuildChild = (basePath) => (id, childBasePath) => {
-        const effective = childBasePath ?? basePath
-        const component = surface.componentsModel.get(id)
-        if (!component) {
-          return h('div', '…')
-        }
-        const implementation = surface.catalog.components.get(component.type)
-        if (!implementation?.render) {
-          return h('div', { style: { color: 'red' } }, `Unknown component: ${component.type}`)
-        }
-        return h(implementation.render, {
-          context: new ComponentContext(surface, id, effective),
-          buildChild: makeBuildChild(effective),
-        })
-      }
-      return () => makeBuildChild('/')('root', '/')
+// The emitter's golden fixtures, which runtime-common's own tests assert — read, not copied.
+// Vitest transforms import.meta.url through Vite's /@fs/ prefix, so paths resolve from the
+// process's working directory — the frontend dir.
+const GOLDEN_DIR = resolve(process.cwd(), '../../runtime-common/src/test/resources/golden')
+
+const BASIC_CATALOG_ID = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json'
+const CAPS = { '1.0': { supportedCatalogIds: [BASIC_CATALOG_ID] } }
+
+function golden(name) {
+  return JSON.parse(readFileSync(resolve(GOLDEN_DIR, `${name}.json`), 'utf8'))
+}
+
+const FORM = golden('form')
+
+// The draft as the stream types it: the smith-draft surface, created once, then its one Text
+// component re-typed with each tick — the shape A2uiA2ARequestHandler.sendProgress produces.
+const DRAFT_MESSAGES = [
+  { version: '1.0', createSurface: { surfaceId: DRAFT_SURFACE_ID, catalogId: BASIC_CATALOG_ID } },
+  {
+    version: '1.0',
+    updateComponents: {
+      surfaceId: DRAFT_SURFACE_ID,
+      components: [{ id: 'draftText', component: 'Text', text: 'Quantum widgets are tiny energy sips' }],
     },
+  },
+]
+
+function surfaceTask() {
+  return {
+    kind: 'task',
+    id: 'run-1',
+    status: { state: 'completed' },
+    artifacts: [{ parts: [{ kind: 'data', data: { a2uiMessages: FORM }, metadata: { mimeType: A2UI_MIME_TYPE } }] }],
   }
 }
 
-let app = null
+// The SSE body as the endpoint sends it: one `data:` line per JSON-RPC response envelope —
+// the event under `result`, or an error at the envelope level — and [DONE] at the end. The
+// split option cuts the text at arbitrary boundaries, proving the reader buffers across
+// chunks the way a real stream does.
+function sseChunks(envelopes, { split = false } = {}) {
+  const text = [...envelopes.map((envelope) => `data: ${JSON.stringify(envelope)}\n\n`), 'data: [DONE]\n\n'].join('')
+  if (!split) {
+    return [text]
+  }
+  const chunks = []
+  for (let index = 0; index < text.length; index += 17) {
+    chunks.push(text.slice(index, index + 17))
+  }
+  return chunks
+}
 
-async function renderPack(name) {
-  const operations = emittedFixture(name)
-  const processor = new MessageProcessor([surfaceCatalog])
-  processor.processMessages(operations)
-  const surfaceId = operations.find((operation) => operation.createSurface).createSurface.surfaceId
-  const surface = processor.model.getSurface(surfaceId)
-  const container = document.createElement('div')
-  document.body.appendChild(container)
-  app = createApp(SurfaceView(surface))
-  app.mount(container)
-  await nextTick()
-  await nextTick()
-  return container
+// One successful response envelope: the event rides under `result`, as the ITs read them.
+function envelope(result) {
+  return { jsonrpc: '2.0', id: 'resp-1', result }
+}
+
+function readerOver(chunks) {
+  const encoder = new TextEncoder()
+  let index = 0
+  return {
+    getReader: () => ({
+      read: async () =>
+        index < chunks.length
+          ? { done: false, value: encoder.encode(chunks[index++]) }
+          : { done: true, value: undefined },
+    }),
+  }
 }
 
 afterEach(() => {
-  app?.unmount()
-  app = null
   document.body.innerHTML = ''
 })
 
-describe('the fallback presentation', () => {
-  it('presents the goal, the executed steps and the output as real components', async () => {
-    const el = await renderPack('emitted-fallback')
-    const text = el.textContent
-    expect(text).toContain('explainerComplete')
-    expect(text).toContain('writeExplainer')
-    expect(text).toContain('excerpt')
+describe('buildMessage', () => {
+  it('carries the text as a TextPart and the capabilities under the extension key', () => {
+    const message = buildMessage({ text: 'Write a brief', capabilities: CAPS })
+    expect(message.jsonrpc).toBe('2.0')
+    expect(message.method).toBe('message/stream')
+    expect(message.params.message).toMatchObject({ kind: 'message', role: 'user' })
+    expect(message.params.message.parts).toEqual([{ kind: 'text', text: 'Write a brief' }])
+    expect(message.params.message.metadata.a2uiRendererCapabilities).toEqual(CAPS)
+    expect(message.params.metadata).toBeUndefined()
+  })
+
+  it('puts the goal at the request level, beside the message', () => {
+    const message = buildMessage({ text: 'Write a brief', goal: 'write-explainer', capabilities: CAPS })
+    expect(message.params.metadata).toEqual({ goal: 'write-explainer' })
+    expect(message.params.message.metadata).not.toHaveProperty('goal')
+  })
+
+  it('carries an action as the A2UI DataPart the backend action rule reads', () => {
+    const message = buildMessage({ action: { name: 'submit', context: { topic: 'quantum' } }, capabilities: CAPS })
+    expect(message.params.message.parts).toEqual([
+      {
+        kind: 'data',
+        data: { a2uiMessages: [{ version: '1.0', action: { name: 'submit', context: { topic: 'quantum' } } }] },
+        metadata: { mimeType: A2UI_MIME_TYPE },
+      },
+    ])
   })
 })
 
-describe('the detail flow', () => {
-  it('presents the goal, the executed steps and the output as real components', async () => {
-    const el = await renderPack('emitted-detail')
-    const text = el.textContent
-    expect(text).toContain('explainerComplete')
-    expect(text).toContain('writeExplainer')
-    expect(text).toContain('excerpt')
+describe('classifyResult', () => {
+  it('classifies a progress message text part', () => {
+    expect(classifyResult({ kind: 'message', parts: [{ kind: 'text', text: 'Thinking' }] })).toEqual([
+      { kind: 'progress', text: 'Thinking' },
+    ])
+  })
+
+  it('classifies an A2UI DataPart as a draft batch', () => {
+    const events = classifyResult({
+      kind: 'message',
+      parts: [{ kind: 'data', data: { a2uiMessages: DRAFT_MESSAGES }, metadata: { mimeType: A2UI_MIME_TYPE } }],
+    })
+    expect(events).toEqual([{ kind: 'draft', messages: DRAFT_MESSAGES }])
+  })
+
+  it('keeps both events of a message carrying a line and a draft', () => {
+    const events = classifyResult({
+      kind: 'message',
+      parts: [
+        { kind: 'text', text: 'Thinking' },
+        { kind: 'data', data: { a2uiMessages: DRAFT_MESSAGES }, metadata: { mimeType: A2UI_MIME_TYPE } },
+      ],
+    })
+    expect(events.map((event) => event.kind)).toEqual(['progress', 'draft'])
+  })
+
+  it('ignores a data part that is not the A2UI mime', () => {
+    const events = classifyResult({
+      kind: 'message',
+      parts: [{ kind: 'data', data: { other: true }, metadata: { mimeType: 'application/json' } }],
+    })
+    expect(events).toEqual([])
+  })
+
+  it('passes the task and the terminal status update through', () => {
+    const task = { kind: 'task', id: 'run-1' }
+    expect(classifyResult(task)).toEqual([{ kind: 'task', task }])
+    const update = { kind: 'status-update', taskId: 'run-1' }
+    expect(classifyResult(update)).toEqual([{ kind: 'statusUpdate', task: update }])
+  })
+
+  it('reads anything else as no event', () => {
+    expect(classifyResult(null)).toEqual([])
+    expect(classifyResult({ kind: 'something-else' })).toEqual([])
   })
 })
 
-describe('the list flow', () => {
-  it('shows one row of values per goal-output entry', async () => {
-    const el = await renderPack('emitted-list')
-    const text = el.textContent
-    expect(text).toContain('First')
-    expect(text).toContain('Second')
-    expect(text).toContain('First body')
-    expect(text).toContain('Second body')
+describe('draftTextOf', () => {
+  it('reads the draft component text', () => {
+    expect(draftTextOf(DRAFT_MESSAGES)).toBe('Quantum widgets are tiny energy sips')
+  })
+
+  it('is empty when no draft component has arrived', () => {
+    expect(draftTextOf([])).toBe('')
+    expect(draftTextOf(undefined)).toBe('')
+    expect(draftTextOf([{ version: '1.0', updateComponents: { components: [{ id: 'other', text: 'x' }] } }])).toBe('')
   })
 })
 
-describe('the compare flow', () => {
-  it('shows one cell per binding per goal-output entry', async () => {
-    const el = await renderPack('emitted-compare')
-    const text = el.textContent
-    expect(text).toContain('First')
-    expect(text).toContain('Second')
-    expect(text).toContain('First body')
-    expect(text).toContain('Second body')
-    expect(text).toContain('Title')
-    expect(text).toContain('Body')
+describe('streamRun', () => {
+  it('posts one JSON-RPC message/stream call to /a2a', async () => {
+    const calls = []
+    const fetchImpl = async (url, init) => {
+      calls.push([url, init])
+      return { ok: true, body: readerOver([]) }
+    }
+    await streamRun({ text: 'hello', capabilities: CAPS, fetchImpl })
+    expect(calls).toHaveLength(1)
+    const [url, init] = calls[0]
+    expect(url).toBe('/a2a')
+    expect(init.method).toBe('POST')
+    expect(init.headers['Content-Type']).toBe('application/json')
+    expect(init.headers.Accept).toBe('text/event-stream')
+    const body = JSON.parse(init.body)
+    expect(body.jsonrpc).toBe('2.0')
+    expect(body.method).toBe('message/stream')
+    expect(body.params.message.parts).toEqual([{ kind: 'text', text: 'hello' }])
+    expect(body.params.message.metadata.a2uiRendererCapabilities).toEqual(CAPS)
+  })
+
+  it('hands each classified event to onEvent, across chunk boundaries', async () => {
+    const events = []
+    const outcome = await streamRun({
+      text: 'Write the brief',
+      capabilities: CAPS,
+      onEvent: (event) => events.push(event),
+      fetchImpl: async () => ({
+        ok: true,
+        body: readerOver(
+          sseChunks(
+            [
+              envelope({ kind: 'message', parts: [{ kind: 'text', text: 'Planning the run' }] }),
+              envelope({
+                kind: 'message',
+                parts: [{ kind: 'data', data: { a2uiMessages: DRAFT_MESSAGES }, metadata: { mimeType: A2UI_MIME_TYPE } }],
+              }),
+              envelope(surfaceTask()),
+            ],
+            { split: true },
+          ),
+        ),
+      }),
+    })
+    expect(events.map((event) => event.kind)).toEqual(['progress', 'draft', 'task'])
+    expect(events[0].text).toBe('Planning the run')
+    expect(events[1].messages).toEqual(DRAFT_MESSAGES)
+    expect(outcome.taskId).toBe('run-1')
+    expect(outcome.state).toBe('completed')
+    expect(outcome.a2uiMessages).toEqual(FORM)
+    expect(outcome.error).toBeNull()
+  })
+
+  it('records a JSON-RPC error on the outcome', async () => {
+    const outcome = await streamRun({
+      text: 'hello',
+      capabilities: CAPS,
+      fetchImpl: async () => ({
+        ok: true,
+        body: readerOver(sseChunks([{ jsonrpc: '2.0', id: 'resp-1', error: { code: -32603, message: 'the run broke' } }])),
+      }),
+    })
+    expect(outcome.error).toBe('the run broke')
+  })
+
+  it('reads a failed task status message as the error', async () => {
+    const outcome = await streamRun({
+      text: 'hello',
+      capabilities: CAPS,
+      fetchImpl: async () => ({
+        ok: true,
+        body: readerOver(
+          sseChunks([
+            envelope({
+              kind: 'task',
+              id: 'run-9',
+              status: { state: 'failed', message: { parts: [{ kind: 'text', text: 'The model refused.' }] } },
+            }),
+          ]),
+        ),
+      }),
+    })
+    expect(outcome.state).toBe('failed')
+    expect(outcome.error).toBe('The model refused.')
+  })
+
+  it('resolves a text artifact as the reply', async () => {
+    const outcome = await streamRun({
+      text: 'hello',
+      capabilities: CAPS,
+      fetchImpl: async () => ({
+        ok: true,
+        body: readerOver(
+          sseChunks([
+            envelope({
+              kind: 'task',
+              id: 'run-8',
+              status: { state: 'completed' },
+              artifacts: [{ parts: [{ kind: 'text', text: 'Done.' }] }],
+            }),
+          ]),
+        ),
+      }),
+    })
+    expect(outcome.text).toBe('Done.')
+    expect(outcome.a2uiMessages).toBeNull()
+  })
+
+  it('reports a non-OK endpoint answer', async () => {
+    const outcome = await streamRun({ text: 'hello', capabilities: CAPS, fetchImpl: async () => ({ ok: false, status: 503 }) })
+    expect(outcome.error).toContain('503')
   })
 })
 
-describe('the timeline flow', () => {
-  it('presents each step as a card carrying the step output', async () => {
-    const el = await renderPack('emitted-timeline')
-    const text = el.textContent
-    expect(text).toContain('explainerComplete')
-    expect(text).toContain('writeExplainer')
-    expect(text).toContain('wrote')
+describe('the golden surfaces', () => {
+  it('processes every golden fixture under the shipped catalog', () => {
+    const files = readdirSync(GOLDEN_DIR).filter((file) => file.endsWith('.json'))
+    expect(files.length).toBeGreaterThan(0)
+    for (const file of files) {
+      const operations = golden(file.replace(/\.json$/, ''))
+      const processor = new MessageProcessor([surfaceCatalog])
+      processor.processMessages(operations)
+      const surfaceId = operations.find((operation) => operation.createSurface).createSurface.surfaceId
+      const surface = processor.model.getSurface(surfaceId)
+      expect(surface, file).toBeTruthy()
+      expect(surface.componentsModel.get('root'), file).toBeTruthy()
+    }
   })
-})
 
-describe('the form flow', () => {
-  it('shows a labelled field and a submit button', async () => {
-    const el = await renderPack('emitted-form')
-    const text = el.textContent
-    expect(text).toContain('Topic')
-    expect(text).toContain('Submit')
-  })
-})
-
-describe('the response widgets', () => {
-  it('presents a structured output as labelled text, a code block and a chart', async () => {
-    const el = await renderPack('emitted-response')
-    const text = el.textContent
-    // The field labels and the text widgets carry the answer's content.
-    expect(text).toContain('Question')
-    expect(text).toContain('Answer')
-    expect(text).toContain('what was the last pnl')
-    expect(text).toContain('The most recent profit-and-loss snapshot')
-    // The SQL renders in a code block, bound through the data model.
-    expect(text).toContain('SELECT ts, pnl FROM main.pnl')
-    expect(el.querySelector('pre code')).not.toBeNull()
-    // The graph widget renders a chart carrying the rows.
-    expect(el.querySelector('[data-a2ui-chart]')).not.toBeNull()
+  it('renders the form surface through the official element', async () => {
+    const processor = new MessageProcessor([surfaceCatalog])
+    processor.processMessages(FORM)
+    const surfaceId = FORM.find((operation) => operation.createSurface).createSurface.surfaceId
+    const el = document.createElement('a2ui-surface')
+    el.surface = processor.model.getSurface(surfaceId)
+    document.body.appendChild(el)
+    await new Promise((done) => setTimeout(done, 150))
+    expect(el.textContent).toContain('Topic')
+    expect(el.textContent).toContain('Submit')
   })
 })

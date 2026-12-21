@@ -31,8 +31,8 @@
         <module>runtime-cli</module>
         <!-- The terminal-UI surface over the same engine; builds after the runtime. -->
         <module>runtime-tui</module>
-        <!-- The CopilotKit surface: a Node Copilot Runtime beside the Vue chat, wired to the
-             engine's AG-UI endpoint. No Java sources, so the reactor skips it. -->
+        <!-- The CopilotKit surface: the Vue chat served by the Java runtime that speaks the
+             /api/copilotkit endpoint surface, running the engine in-process. -->
         <module>runtime-copilotkit</module>
     </modules>
 

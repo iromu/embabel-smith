@@ -54,7 +54,7 @@ pack, continue to the canvas) — and no pack opens by itself at boot.
 | `composables/useStudioData.ts` | every backend fetch behind an exported loader, so importing it performs no I/O |
 | `composables/useModelCatalog.ts` | the shared model catalog, module-level for the same reason |
 | `composables/usePackFiles.ts` | the header's four file actions as module-level state; an action returns what to say rather than saying it |
-| `workspace/model.ts` | the pure vocabulary: kinds, port kinds, glyphs, the planner and model-role lists |
+| `workspace/model.ts` | the pure vocabulary: kinds, port kinds, glyphs, the model-role, tool-group and trust-tier lists |
 | `workspace/graph.ts` | the stored-pack DTO mapped onto nodes and edges |
 | `workspace/upload.ts` | the multipart body a picked folder becomes: one part per file, named by its path inside the folder |
 | `workspace/docsUpload.ts` | the same body for the document pickers: one part per `.md`/`.markdown`/`.txt` file, named by its path |
@@ -246,6 +246,7 @@ reason once, in one shared value, so the UI shows an empty state rather than a s
 | Endpoint | Feeds | On an unconfigured dev box |
 | --- | --- | --- |
 | `GET /api/store/packs` | the pack picker, and via `/api/store/packs/{name}` the graph the canvas draws | real |
+| `GET /api/store/specs` | the stored-specs selectors — agent specs and agents-packs in one list, each row carrying its goal name, step count, agent count and skill count, derived from the stored content | real |
 | `POST /api/simulate` | runs of the pack on screen — step statuses, durations, output excerpts | real |
 | `POST /api/run` | a goal over a configured `folder:`/`git:` source | real when a source is configured |
 | `GET /api/sources` | the source URI `/api/run` needs | empty until one is configured |

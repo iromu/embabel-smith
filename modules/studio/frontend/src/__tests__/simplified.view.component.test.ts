@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { Quasar } from 'quasar'
+import { QSelect, Quasar } from 'quasar'
 import { nextTick } from 'vue'
 
 import SimplifiedPanel from '../components/SimplifiedPanel.vue'
-import { state } from '../composables/useWorkspace'
+import { nodes, plannerValue, setPlanner, state } from '../composables/useWorkspace'
 import type { Artifact, Run, TranscriptLine } from '../workspace/model'
 
 vi.stubGlobal(
@@ -43,7 +43,10 @@ function mountPanel() {
 }
 
 beforeEach(() => {
+  nodes.value.splice(0, nodes.value.length)
   state.request = ''
+  state.agent = ''
+  state.planner = 'GOAP'
   showRun()
 })
 
@@ -154,5 +157,60 @@ describe('simplified panel drives the workspace through the store', () => {
     await busy.find('button.cbtn--go').trigger('click')
     expect(busy.emitted('run')).toBeUndefined()
     state.running = false
+  })
+})
+
+describe('simplified panel planner mirrors the selected agent', () => {
+  function agentWithPlanner(planner: string): void {
+    nodes.value.push({
+      id: 'agent:survey',
+      type: 'embabel-smith',
+      position: { x: 0, y: 0 },
+      data: {
+        kind: 'agent',
+        title: 'survey',
+        desc: '',
+        meta: [],
+        in: [],
+        out: [],
+        fields: [{ key: 'planner', label: 'planner', kind: 'select', options: ['GOAP', 'UTILITY', 'HYBRID', 'SUPERVISOR'], value: planner }],
+        state: 'idle',
+        prog: 0,
+        chips: planner ? [planner] : ['agent'],
+      },
+    })
+    state.agent = 'survey'
+  }
+
+  function plannerSelect(wrapper: ReturnType<typeof mountPanel>) {
+    return wrapper.findAllComponents(QSelect).find((s) => s.props('label') === 'planner')
+  }
+
+  it('shows the agent declared planner, not the workspace default', () => {
+    agentWithPlanner('UTILITY')
+    state.planner = 'GOAP'
+    const wrapper = mountPanel()
+
+    expect(plannerSelect(wrapper)?.props('modelValue')).toBe('UTILITY')
+  })
+
+  it('writes a chosen planner back to the node field, its badge and the workspace', async () => {
+    agentWithPlanner('UTILITY')
+    state.planner = 'GOAP'
+    const wrapper = mountPanel()
+
+    plannerSelect(wrapper)?.vm.$emit('update:modelValue', 'HYBRID')
+    await nextTick()
+
+    expect(nodes.value[0].data.fields.find((f) => f.key === 'planner')?.value).toBe('HYBRID')
+    expect(nodes.value[0].data.chips).toEqual(['HYBRID'])
+    expect(state.planner).toBe('HYBRID')
+  })
+
+  it('falls back to the workspace planner when no agent node is loaded', () => {
+    expect(plannerValue()).toBe('GOAP')
+    setPlanner('UTILITY')
+    expect(state.planner).toBe('UTILITY')
+    expect(plannerValue()).toBe('UTILITY')
   })
 })

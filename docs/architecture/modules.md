@@ -7,6 +7,8 @@ Commands: [`../guides/quickstart.md`](../guides/quickstart.md).
 
 ## Module map
 
+![Module map — shared contracts, the skills family, the builder, the runtime engine with its surface siblings, the studio, the admin family and the tools addon; the two enforced dependency bans](../assets/diagrams/modules.svg)
+
 The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC tree behind the `poc` profile.
 
 | Tree | Contents |
@@ -25,8 +27,9 @@ The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC t
   calls — and moved out when the runtime became the engine alone; the studio dropped A2A hosting in the same
   pass, so the `runtime-a2a` module is the dedicated A2A server. What it serves: [`runtime.md`](runtime.md) §A2A surface.
 - The A2UI surface is the other way round: it has a module of its own, `runtime-a2ui`, which
-  depends on the runtime's `runtime-common` module for the engine and runs it in-process. It serves one page and four
-  endpoints — `GET /api/run`, `POST /api/action`, `GET /api/goals`, `GET /api/status` — from a single origin, so the page
+  depends on the runtime's `runtime-common` module for the engine and runs it in-process. It serves one page and an
+  A2A leg of its own — `POST /a2a`, JSON-RPC over A2A protocol 0.3, the goals travelling on the agent card's
+  skill list — plus the page's chrome, `GET /api/layout` and `GET /api/status`, from a single origin, so the page
   needs no cross-origin grant and no second service, and the runtime stays surfaceless — every
   browser-facing endpoint lives in this module. It binds port `18029` by
   default (`SERVER_PORT` overrides), carries no authentication and no TLS, and leaves exposure a deployment
@@ -104,7 +107,7 @@ The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC t
 - `skill-scripts-js` and `skill-scripts-py` are the shared homes of the in-JVM skill-script engines:
   `GraalJsSkillScriptExecutionEngine` runs a skill's `scripts/*.js` on GraalJS and
   `GraalPySkillScriptExecutionEngine` its `scripts/*.py` on GraalPy — no Node, no Python interpreter, no
-  container, no GraalVM distribution. The builder and the runtime both depend on each; the builder publishes
+  container, no GraalVM distribution. The builder and the runtime both depend on it; the builder publishes
   the bean under `embabel-smith.builder.skill-scripts.enabled` (off by default) with
   `embabel-smith.builder.skill-scripts.engine` picking one language per builder instance, the runtime
   selects through `embabel-smith.tools.scripts.engine`, `graaljs` and `graalpy` being two of six selectable

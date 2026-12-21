@@ -15,10 +15,10 @@ export function componentMap(operations) {
   return map
 }
 
-// An activity message's operations: the array the emitter produced, which the surface renders
-// and the panel shows as the JSON the surface received. A message carrying none reads as empty.
-export function operationsOf(message) {
-  const operations = message?.content?.a2ui_operations
+// A surface turn's operations: the array the emitter produced, which the surface renders
+// and the panel shows as the JSON the surface received. A turn carrying none reads as empty.
+export function operationsOf(turn) {
+  const operations = turn?.operations
   return Array.isArray(operations) ? operations : []
 }
 

@@ -30,8 +30,8 @@ Two roles, one contract:
 - **Consumer** — POC 1 (`poc/poc-1-no-code-runtime`) reads and runs it; the product's runtime engine
   (`modules/runtime/runtime-common`) does so today, served over A2A, the CLI, the TUI and the browser's
   A2UI surface ([[a2a-endpoint]], [[cli-surface]], [[tui-surface]], [[a2ui-surface]]), watched by the
-  read-only admin fleet window ([[admin-surface]]), with a CopilotKit chat over the A2UI agent's AG-UI
-  endpoint ([[copilotkit-surface]]) and the studio workspace on top ([[studio-workspace-shell]]).
+  read-only admin fleet window ([[admin-surface]]), with a CopilotKit chat surface ([[copilotkit-surface]])
+  and the studio workspace on top ([[studio-workspace-shell]]).
 - **Shared contract** — `modules/spec/spec-format` owns the agent spec format so both sides are
   checked against the same schema. See [[agent-spec-format]] and [[agent-spec-model]].
 

@@ -6,12 +6,14 @@
 package org.iromu.embabel.smith.runtime.core;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
 import com.embabel.agent.api.reference.LlmReference;
+import com.embabel.agent.core.Action;
 import com.embabel.agent.core.DataDictionary;
 import com.embabel.agent.domain.io.UserInput;
 import com.embabel.agent.spec.model.StepSpec;
@@ -95,6 +97,44 @@ class ReferenceAwareStepSpecRepositoryTest {
 
 		assertThat(repository.attached()).isEmpty();
 		assertThat(repository.unresolved()).isEmpty();
+	}
+
+	@Test
+	void theRuntimeFolderIsOfferedToAStepDeclaringNothing() throws IOException {
+		ReferenceAwareStepSpecRepository repository = runtimeRepository(List.of(), skillsFolder("counter"));
+		repository.findAll();
+
+		assertThat(repository.attached()).containsExactly("locate -> [runtime-skills]");
+		assertThat(repository.unresolved()).isEmpty();
+	}
+
+	@Test
+	void theRuntimeFolderJoinsTheContainersAStepDeclares() throws IOException {
+		ReferenceAwareStepSpecRepository repository = runtimeRepository(List.of("repo-map"), skillsFolder("counter"));
+		repository.findAll();
+
+		assertThat(repository.attached()).containsExactly("locate -> [survey-skills, runtime-skills]");
+	}
+
+	@Test
+	void theEmittedStepCarriesTheRuntimeFolderAmongItsResolvedReferences()
+			throws IOException, ReflectiveOperationException {
+		ReferenceAwareStepSpecRepository repository = runtimeRepository(List.of(), skillsFolder("counter"));
+		StepSpec<?> step = repository.findAll().iterator().next();
+
+		Action emitted = (Action) step.emit(context());
+		Field resolved = emitted.getClass().getDeclaredField("resolvedReferences");
+		resolved.setAccessible(true);
+
+		@SuppressWarnings("unchecked")
+		List<LlmReference> carried = (List<LlmReference>) resolved.get(emitted);
+		assertThat(carried)
+			.as("the attachment lines are written when the step is wrapped, before the emit"
+					+ " path runs; if this goes red the deployed step stopped carrying what"
+					+ " the report claims it carries, and the platform's private field is the"
+					+ " only place that can still be seen")
+			.extracting(LlmReference::getName)
+			.containsExactly("runtime-skills");
 	}
 
 	@Test
@@ -294,6 +334,37 @@ class ReferenceAwareStepSpecRepositoryTest {
 		Files.createDirectories(this.tmp.resolve("survey/steps"));
 		Files.writeString(this.tmp.resolve("survey/manifest.yml"), "name: survey\nversion: 0.1.0\n");
 		return this.tmp.resolve("survey");
+	}
+
+	/**
+	 * The wrapper over the step under test, given the runtime's own skills folder as the
+	 * container every step is offered.
+	 * @param declared the {@code references} entries the step writes; empty declares none
+	 * @param skillsFolder the folder the runtime scans
+	 * @return the wrapper
+	 */
+	private ReferenceAwareStepSpecRepository runtimeRepository(List<String> declared, Path skillsFolder)
+			throws IOException {
+		return new ReferenceAwareStepSpecRepository(new YmlStepSpecRepository(steps(declared).toString(), List.of()),
+				declared.isEmpty() ? Map.of() : Map.of("locate", PackReferences.at(pack("repo-map"), "survey")),
+				RuntimeSkills.at(skillsFolder.toString(), null).reference());
+	}
+
+	/**
+	 * A folder carrying one skill folder per name, the shape the runtime's own scan
+	 * reads.
+	 * @param names the skill folder names
+	 * @return the folder to scan
+	 */
+	private Path skillsFolder(String... names) throws IOException {
+		Path folder = this.tmp.resolve("runtime-skills");
+		for (String name : names) {
+			Path skill = folder.resolve(name);
+			Files.createDirectories(skill);
+			Files.writeString(skill.resolve("SKILL.md"),
+					"---\nname: " + name + "\ndescription: A skill for the test\n---\n\nRead these paths.\n");
+		}
+		return folder;
 	}
 
 	private static StepSpecContext context() {

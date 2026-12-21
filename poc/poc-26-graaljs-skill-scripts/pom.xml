@@ -38,6 +38,11 @@
             <artifactId>embabel-agent-starter-openai-custom</artifactId>
         </dependency>
 
+        <!-- Renders the module's jinja agent prompt. -->
+        <dependency>
+            <groupId>com.hubspot.jinjava</groupId>
+            <artifactId>jinjava</artifactId>
+        </dependency>
         <!-- GraalJS embedded: "js" is a POM that pulls js-language, regex and the Truffle runtime. -->
         <dependency>
             <groupId>org.graalvm.polyglot</groupId>

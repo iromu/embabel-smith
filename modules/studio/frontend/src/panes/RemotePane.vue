@@ -182,14 +182,17 @@ const outputAction = ref('')
 
 const selectedBridge = computed(() => bridges.value.find((candidate) => candidate.name === bridgeName.value))
 
-const bridgeOptions = computed(() => bridges.value.map((bridge) => bridge.name))
+const bridgeOptions = computed(() => bridges.value.map((bridge) => bridge.name).sort((a, b) => a.localeCompare(b)))
 
 /**
  * Only actions the sidecar declares as one `UserInput` are offered. Anything else is still listed
  * above with its declared input types — this pane has one text box and cannot feed it.
  */
 const actionOptions = computed(() =>
-  (selectedBridge.value?.actions ?? []).filter((candidate) => candidate.runnable).map((candidate) => candidate.name),
+  (selectedBridge.value?.actions ?? [])
+    .filter((candidate) => candidate.runnable)
+    .map((candidate) => candidate.name)
+    .sort((a, b) => a.localeCompare(b)),
 )
 
 const canRun = computed(() => bridgeName.value !== '' && action.value !== '')

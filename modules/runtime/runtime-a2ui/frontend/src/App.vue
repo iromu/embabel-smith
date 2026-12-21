@@ -1,14 +1,10 @@
 <script setup>
-import { CopilotKitProvider } from '@copilotkit/vue/v2'
-import { surfaceCatalog } from './catalog.js'
 import ShellLayout from './layouts/ShellLayout.vue'
 </script>
 
 <template>
   <div class="wrap">
-    <CopilotKitProvider runtime-url="/api/agui" :a2ui="{ catalog: surfaceCatalog, includeSchema: false }">
-      <ShellLayout />
-    </CopilotKitProvider>
+    <ShellLayout />
   </div>
 </template>
 

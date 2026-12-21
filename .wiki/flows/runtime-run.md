@@ -8,9 +8,10 @@ source_paths:
   - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/SpecRunner.java"
   - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/PlannerResolver.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeSkills.java"
   - "modules/runtime/runtime-common/src/test/java/org/iromu/embabel/smith/runtime/AgentSpecRunServiceGoalChoiceTest.java"
   - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiController.java"
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 
 # Runtime run flow (POC 1)
@@ -59,7 +60,7 @@ uses. See [[exported-goal-as-spec]] and [[builder-pipeline]].
 ## The product path: what a run result now carries
 
 The product's flow is the same eight steps behind `modules/runtime/runtime-common`'s
-`AgentSpecRunService` (see [[embabel-smith-runtime]]), and four of its properties are worth knowing before
+`AgentSpecRunService` (see [[embabel-smith-runtime]]), and five of its properties are worth knowing before
 you read a run result or a surface:
 
 - **The result carries the declaring pack's presentation.** `RunResult`'s last component is
@@ -90,3 +91,9 @@ you read a run result or a surface:
   `RunBackedA2ARequestHandler` already reads. The action carries no run identity to resume with, and
   the service exposes no resume to call (`FinishedRunIsNeverResumedTest` pins the call shape against
   a mock; `ActionStartsANewRunIT` proves it against the real engine). See [[a2ui-surface]].
+- **Every step is offered the runtime's skills folder.** The run service takes a skills location —
+  `embabel-smith.skills-dir`, default `classpath:skills`, accepting a filesystem path, `classpath:`,
+  `file://`, a git repository over http(s), or a `skills-lock.json` of pinned commits — and
+  `core/RuntimeSkills` wraps it as the `runtime-skills` reference that rides every ingest: every step of
+  every ingested agent is offered what the folder carries, declared or not. A location that refuses or
+  carries nothing never fails a run — it reports a note and rides nothing (`RuntimeSkillsTest`).

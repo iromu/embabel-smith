@@ -12,11 +12,13 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.iromu.embabel.smith.builder.core.PromptTemplates;
 import org.iromu.embabel.smith.common.model.ActionStepSpec;
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.common.validation.AgentSpecValidator;
@@ -45,17 +47,8 @@ public class PromptRewriter {
 				.append(task.acceptanceCriteria())
 				.append('\n');
 		}
-		String instruction = """
-				You revise the prompt of a single spec action so it reliably produces output that
-				satisfies the acceptance criteria below. Keep it a single action prompt; preserve the
-				{{...}} template variables; return ONLY the revised prompt text, no commentary.
-
-				Acceptance criteria the current prompt fails:
-				%s
-
-				Current prompt:
-				%s
-				""".formatted(criteria, currentPrompt);
+		String instruction = PromptTemplates.render("/prompts/prompt_rewrite_user.jinja",
+				Map.of("acceptance_criteria", criteria.toString(), "current_prompt", currentPrompt));
 
 		try {
 			ObjectNode body = this.json.createObjectNode();
@@ -63,7 +56,7 @@ public class PromptRewriter {
 			ArrayNode messages = body.putArray("messages");
 			ObjectNode sys = messages.addObject();
 			sys.put("role", "system");
-			sys.put("content", "You are an expert at writing precise LLM action prompts.");
+			sys.put("content", PromptTemplates.render("/prompts/prompt_rewrite_system.jinja"));
 			ObjectNode user = messages.addObject();
 			user.put("role", "user");
 			user.put("content", instruction);

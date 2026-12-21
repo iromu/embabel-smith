@@ -6,9 +6,11 @@ language: "default"
 source_paths:
   - "poc/poc-9-quality-refinement/src/main/java/org/iromu/embabel/smith/refinement/RefinementRunner.java"
   - "poc/poc-9-quality-refinement/src/main/java/org/iromu/embabel/smith/refinement/PromptRewriter.java"
+  - "poc/poc-9-quality-refinement/src/main/resources/prompts/prompt_rewrite_system.jinja"
+  - "poc/poc-9-quality-refinement/src/main/resources/prompts/prompt_rewrite_user.jinja"
   - "poc/poc-9-quality-refinement/src/main/java/org/iromu/embabel/smith/refinement/TaglineSpec.java"
   - "poc/poc-9-quality-refinement/src/main/java/org/iromu/embabel/smith/refinement/RefinementScorer.java"
-updated_at: "2026-11-01"
+updated_at: "2026-12-21"
 ---
 
 # Eval-guided refinement (POC 9)
@@ -28,7 +30,11 @@ the rewrite both call the model); the scoring and re-validation halves are pure.
    is already good and the loop is a no-op.
 3. **Rewrite the prompt.** `PromptRewriter.rewrite` (*endpoint-gated*) asks the model — via the
    OpenAI-compatible `chat/completions` endpoint — to revise the named step's prompt so it satisfies
-   the failing criteria, preserving the `{{...}}` template variables.
+   the failing criteria, preserving the `{{...}}` template variables. The instruction and the system
+   prompt are classpath jinja resources since 2026-12-19 (`prompt_rewrite_user.jinja` and
+   `prompt_rewrite_system.jinja` under the module's `src/main/resources/prompts/`), rendered through
+   `poc-support`'s copy of `PromptTemplates` — a verbatim extraction with the repo's changelog
+   header, so the rewrite behaves as it did before the move.
 4. **Apply and re-validate.** `PromptRewriter.applyRevisedPrompt` (*pure*) splices the revised
    prompt into the step, rebuilds the `AgentSpec`, and re-runs `AgentSpecValidator`. If the revised
    pack fails validation, the loop throws — nothing is accepted. See [[validate-before-write]].

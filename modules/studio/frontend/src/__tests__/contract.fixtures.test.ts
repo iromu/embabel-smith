@@ -18,6 +18,7 @@ import type {
   StatusInfo,
   StoredPackInfo,
   StoredPackResponse,
+  StoredSpecInfo,
   StorageSettings,
   TraceInfo,
   TrustResponse,
@@ -42,6 +43,7 @@ import statusFixture from '../../test-fixtures/api/status.json'
 import storageFixture from '../../test-fixtures/api/storage-settings.json'
 import storedPackFixture from '../../test-fixtures/api/stored-pack.coding.json'
 import storedPacksFixture from '../../test-fixtures/api/stored-packs.json'
+import storedSpecsFixture from '../../test-fixtures/api/stored-specs.json'
 import tracesFixture from '../../test-fixtures/api/traces.coding.json'
 
 /** Asserts every named key is present on the response object, including when its value is null. */
@@ -55,6 +57,11 @@ function readsKeys(value: object, keys: string[]): void {
  */
 function asSourceKind(kind: string): SourceInfo['kind'] {
   if (kind !== 'folder' && kind !== 'git') throw new Error(`source kind "${kind}" is outside the declared union`)
+  return kind
+}
+
+function asSpecKind(kind: string): StoredSpecInfo['kind'] {
+  if (kind !== 'spec' && kind !== 'agents-pack') throw new Error(`spec kind "${kind}" is outside the declared union`)
   return kind
 }
 
@@ -102,6 +109,7 @@ const packs: PackInfo[] = packsFixture
 const goals: string[] = goalsFixture
 const skills: SkillInfo[] = skillsFixture
 const storedPacks: StoredPackInfo[] = storedPacksFixture
+const storedSpecs: StoredSpecInfo[] = storedSpecsFixture.map((s) => ({ ...s, kind: asSpecKind(s.kind) }))
 const storedPack: StoredPackResponse = {
   pack: asComposePack(storedPackFixture.pack),
   error: storedPackFixture.error,
@@ -150,6 +158,13 @@ describe('api contract fixtures — keys the frontend reads', () => {
   it('stored-packs carries the picker fields and nothing beyond the step count', () => {
     for (const pack of storedPacksFixture) readsKeys(pack, ['name', 'goal', 'steps'])
     expect(storedPacks.map((p) => p.name)).toContain('coding')
+  })
+
+  it('stored-specs carries the unified list: both kinds with the four counts the selectors show', () => {
+    for (const spec of storedSpecsFixture) readsKeys(spec, ['name', 'kind', 'goal', 'steps', 'agents', 'skills'])
+    expect(storedSpecs.map((s) => s.name)).toContain('coding')
+    expect(storedSpecs[0].kind).toBe('spec')
+    expect(storedSpecs[1].kind).toBe('agents-pack')
   })
 
   it('a stored pack carries the canvas graph the flow builder draws', () => {

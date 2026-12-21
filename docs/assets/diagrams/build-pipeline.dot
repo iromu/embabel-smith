@@ -1,0 +1,79 @@
+// Builder pipeline for docs/architecture/builder.md — the numbered stage table, plus the
+// document-ingestion pre-stages and the technique/flow inputs that feed stage 1.
+// Render: dot -Tsvg -o build-pipeline.svg build-pipeline.dot
+// title: The builder pipeline
+// desc: Left to right: a natural-language description, optionally assembled from documents through the ingestion pre-stages, feeds generation under a chosen technique and flow. The eight numbered stages run in order: generate, validate, write, evaluate, inspect, security scan, lifecycle stamp, publish. The validate, evaluate and scan stages can block the build; the published candidate lands in a spec source with commit-never-push.
+digraph build_pipeline {
+	graph [
+		rankdir=LR,
+		bgcolor="transparent",
+		fontname="Helvetica,Arial,sans-serif",
+		fontsize=13, fontcolor="#2c3138",
+		nodesep=0.35, ranksep=0.50, pad="0.35,0.30",
+		labelloc="t",
+		label="The builder pipeline — description in, published spec out"
+	];
+	node [shape=box, style="rounded,filled", fontname="Helvetica,Arial,sans-serif",
+		fontsize=10, margin="0.22,0.10", color="#8a8f98", fillcolor="#f4f5f7", fontcolor="#2c3138"];
+	edge [fontname="Helvetica,Arial,sans-serif", fontsize=9, color="#9aa0a8",
+		fontcolor="#565d66", arrowsize=0.75];
+
+	desc [label="natural-language\ndescription", fillcolor="#f0e9f6", color="#9c85bb"];
+	tech [label="--technique\nsingle-shot (default) | embabel",
+		fillcolor="#f8f0de", color="#c2a15e"];
+	flow [label="--flow — who issues the call\njava (default) | pack | agentic | harness",
+		fillcolor="#f8f0de", color="#c2a15e"];
+
+	subgraph cluster_ingest {
+		label="document ingestion (--docs builds) — pre-stages,\neach ends in a String; the gate pipeline is untouched";
+		style="rounded"; color="#c9ced6";
+		fontname="Helvetica,Arial,sans-serif"; fontsize=10; fontcolor="#4a5058";
+		docs [label="documents\n.md / .markdown, folder or bounded clone"];
+		load [label="load\nBusinessProcessDiscovery\n300K presented"];
+		assemble [label="assemble\nBlueprintLoader\n200K run from"];
+		extract [label="extract\nProcessExtractor — the answer\nis plain text, not a spec"];
+		docs -> load -> assemble -> extract;
+	}
+
+	extract -> desc [label="the description\na build consumes", constraint=false, style="dotted"];
+	desc -> s1; tech -> s1; flow -> s1;
+
+	s1 [label="1 generate\nBuilderAgent drafts the spec —\nissues block at build",
+		fillcolor="#f8f0de", color="#c2a15e"];
+	s2 [label="2 validate\nthe deterministic AgentSpecValidator\nmust pass", fillcolor="#faeae8", color="#bf5b54"];
+	s3 [label="3 write\nthe validated spec\nlands on disk"];
+	s4 [label="4 evaluate\ndeploy the pack and runAgentFrom\nthe goal it declares", fillcolor="#faeae8", color="#bf5b54"];
+	s5 [label="5 inspect\nthe skill writing guidelines —\nthe skill target's gate"];
+	s6 [label="6 security scan\nthe install-time static scan\nproven in POC 21", fillcolor="#faeae8", color="#bf5b54"];
+	s7 [label="7 lifecycle stamp\nlifecycle.yml: content hash,\nbaseline pass-rate, state incubating"];
+	s8 [label="8 publish\npublishes only the recommended\ncandidate", fillcolor="#f8f0de", color="#c2a15e"];
+
+	s1 -> s2 -> s3 -> s4 -> s5 -> s6 -> s7 -> s8;
+
+	b2 [label="an invalid draft returns a blocked result —\nnothing is written",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#bf5b54", fontcolor="#a04c46"];
+	s2 -> b2 [style="dashed", color="#bf5b54", fontcolor="#a04c46", constraint=false];
+	b4 [label="an unachieved goal yields no output and fails\nthe eval task — the refinement loop acts",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#bf5b54", fontcolor="#a04c46"];
+	s4 -> b4 [style="dashed", color="#bf5b54", fontcolor="#a04c46", constraint=false];
+	b5 [label="blocking findings go back to the model\nas a redraft request, at most 2 —\na failing draft is refused at inspect",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#c9ced6", fontcolor="#565d66"];
+	s5 -> b5 [style="dashed", constraint=false];
+	b6 [label="CRITICAL blocks publication;\nWARN forces review without blocking",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#bf5b54", fontcolor="#a04c46"];
+	s6 -> b6 [style="dashed", color="#bf5b54", fontcolor="#a04c46", constraint=false];
+
+	src [label="spec source\nfile:/git: — the grammar in spec sources",
+		fillcolor="#fdf7e6", color="#bfa66a"];
+	s8 -> src;
+	p8 [label="commit, never push —\npushing takes an explicit --push;\ncollisions take --overwrite",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#c9ced6", fontcolor="#565d66"];
+	s8 -> p8 [style="dashed", constraint=false];
+	base [label="the pass-rate that clears the gate becomes the\nrecorded baseline — the improvement loop\ncompares future behaviour against it",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#c9ced6", fontcolor="#565d66"];
+	s7 -> base [style="dashed", constraint=false];
+
+	note [label="both targets are parallel services — the gate differs per target.\nEvery agent-spec build also generates and scores an agents-pack\ncandidate; a build stores both candidates and publishes\nonly the recommended one.",
+		style="rounded,filled,dashed", fillcolor="#ffffff", color="#c9ced6", fontcolor="#565d66"];
+	note -> s8 [style="dotted", constraint=false];
+}

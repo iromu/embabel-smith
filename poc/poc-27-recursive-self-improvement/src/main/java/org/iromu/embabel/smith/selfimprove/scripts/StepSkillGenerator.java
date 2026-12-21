@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import com.embabel.agent.skills.script.ScriptLanguage;
@@ -18,7 +19,7 @@ import com.embabel.agent.skills.script.SkillScript;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.builder.core.PackName;
-import org.iromu.embabel.smith.builder.core.PromptData;
+import org.iromu.embabel.smith.builder.core.PromptTemplates;
 import org.iromu.embabel.smith.builder.core.SpecPromptCaller;
 import org.iromu.embabel.smith.builder.skill.LlmJson;
 import org.iromu.embabel.smith.builder.skill.Skill;
@@ -45,30 +46,7 @@ public final class StepSkillGenerator {
 	 * because a script that assumes a Node global it was never given fails at run time
 	 * rather than at generation time.
 	 */
-	public static final String SCRIPT_PROMPT = """
-			You write one JavaScript file for the scripts/ folder of an Agent Skill.
-
-			The file runs inside a hardened in-JVM JavaScript interpreter, not inside Node. The only
-			globals it is given are:
-			  args                 an array of the string arguments the caller passed
-			  stdin                the text piped in, as a string
-			  console.log/info/debug   writes to captured stdout
-			  console.warn/error       writes to captured stderr
-			  process.argv         the same args array
-			  process.exit(code)   stop the script with that exit code
-			  process.env          always empty
-			  readFile(name)       read a file that was staged for this run, by basename
-			  writeFile(name, text)  write a file into this run's output directory
-
-			There is no require, no module, no __dirname, no filesystem, no network, no child
-			process, no thread, and no way to name a host class. Do not use any of them.
-
-			The script must do its work from stdin and args alone, print what it produced to
-			stdout, and exit 0 on success or a non-zero code when it could not do the work.
-
-			Answer with a single JSON object and nothing else:
-			{"script": "<the JavaScript source>"}
-			""";
+	public static final String SCRIPT_PROMPT = PromptTemplates.render("/prompts/generate_step_script.jinja");
 
 	private final SpecPromptCaller caller;
 
@@ -125,9 +103,8 @@ public final class StepSkillGenerator {
 	 * @return the source to write under {@code scripts/}.
 	 */
 	private String generateScript(ActionStepSpec step, String brief) {
-		String user = "Below is one action step of an agent spec. Write the JavaScript script the skill named '"
-				+ PackName.slug(step.name()) + ".js' needs, for the step named '" + step.name() + "'.\n\n"
-				+ PromptData.block("step", brief);
+		String user = PromptTemplates.render("/prompts/generate_step_script_user.jinja",
+				Map.of("script_file_name", PackName.slug(step.name()), "step_name", step.name(), "step_brief", brief));
 		return LlmJson.callAndParse(this.caller, SCRIPT_PROMPT, user, 3, "the generated skill script",
 				(raw) -> scriptOf(raw, step));
 	}

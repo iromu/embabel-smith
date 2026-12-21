@@ -16,8 +16,8 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteBridges.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/remote/RemoteController.java"
   - "docs/architecture/runtime.md"
-  - "docs/guides/rerun-a-poc.md"
-updated_at: "2026-12-11"
+  - "docs/architecture/modules.md"
+updated_at: "2026-12-21"
 ---
 
 # Runtime adapter: CLI + remote/MCP + remote-action invocation (POC 7, POC 13, POC 16)
@@ -31,11 +31,14 @@ network. POC 16 covers the **remote-action bridge**: a GOAP plan plans over, and
 HTTP, an action running in a separate sidecar process. All three bridges are now exercised (see
 [[what-the-pocs-prove]]).
 
-**Where to launch them:** `docs/guides/rerun-a-poc.md` holds the per-POC commands (POC 7 with
-`BUILDER_PACK_DIR=…/agent-specs/shell-runner`, POC 13 with `SERVER_PORT=` plus `BUILDER_MCP_URL=`, POC 16
-with `spring-boot:run`), and it opens by saying what the README no longer does — every `mvn -pl poc/…`
-needs `-Ppoc`, because the POC reactor sits behind that profile and Maven can only select a module that
-is in the reactor. The run *evidence* for these three is `docs/research/04-poc-run-results.md` §7.2
+**Where to launch them:** the per-POC guide is retired — `docs/guides/rerun-a-poc.md` was deleted at
+`4df37ce9` and has no successor collection — and each POC module's own README carries its launch
+command: POC 7 with `BUILDER_PACK_DIR=…/agent-specs/shell-runner`, POC 13 with `SERVER_PORT=` plus
+`BUILDER_MCP_URL=`, POC 16 with `spring-boot:run`. Every `mvn -pl poc/…` needs `-Ppoc`, because the
+POC reactor sits behind that profile and Maven can only select a module that is in the reactor — the
+requirement is `docs/architecture/modules.md` §"POCs are frozen evidence", and the root Makefile adds
+the flag via `POC=1` or a `MODULE` under `poc/`. The module READMEs print the commands without
+`-Ppoc`, so as printed they fail. The run *evidence* for these three is `docs/research/04-poc-run-results.md` §7.2
 (Runtime bridges, C11 / C16), with the per-POC entries under §Run evidence. POC 16's sidecar listens on
 18090, the port the A2A surface serves, so running both at once means moving one.
 

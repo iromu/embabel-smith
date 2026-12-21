@@ -102,9 +102,10 @@ function connected(g: Graph, source: string, sourceHandle: string, target: strin
 }
 
 describe('packToGraph', () => {
-  it('maps one node per step, one per domain type, the entry type and the goal', () => {
+  it('maps the agent node, one node per step, one per domain type, the entry type and the goal', () => {
     const g = packToGraph(pack())
     expect(g.nodes.map((n) => n.id)).toEqual([
+      'agent:reporter',
       'step:gather',
       'step:draft',
       'step:finalize',
@@ -114,14 +115,29 @@ describe('packToGraph', () => {
       'type:UserInput',
       'goal:reporter',
     ])
-    expect(g.nodes.length).toBe(8)
-    expect(g.edges.length).toBe(8)
+    expect(g.nodes.length).toBe(9)
+    expect(g.edges.length).toBe(11)
   })
 
-  it('gives a step a TYPE in-port per input type and a typed out-port', () => {
+  it('draws the agent node and plans every step from it, as an agents-pack plans from its members', () => {
     const g = packToGraph(pack())
-    expect(nodeOf(g, 'step:gather').data.in).toEqual([{ id: 'in:UserInput', label: 'UserInput', kind: 'TYPE' }])
-    expect(nodeOf(g, 'step:draft').data.in.map((p) => p.id)).toEqual(['in:UserInput', 'in:Notes'])
+    const agent = nodeOf(g, 'agent:reporter')
+    expect(agent.data.kind).toBe('agent')
+    expect(agent.data.title).toBe('reporter')
+    expect(agent.data.out).toContainEqual({ id: 'out:plan', label: 'plan', kind: 'PLAN' })
+    for (const step of ['gather', 'draft', 'finalize']) {
+      expect(connected(g, 'agent:reporter', 'out:plan', `step:${step}`, 'in:plan')).toBe(true)
+    }
+    expect(g.edges.filter((e) => e.sourceHandle === 'out:plan').length).toBe(3)
+  })
+
+  it('gives a step a PLAN port, a TYPE in-port per input type and a typed out-port', () => {
+    const g = packToGraph(pack())
+    expect(nodeOf(g, 'step:gather').data.in).toEqual([
+      { id: 'in:plan', label: 'plan', kind: 'PLAN' },
+      { id: 'in:UserInput', label: 'UserInput', kind: 'TYPE' },
+    ])
+    expect(nodeOf(g, 'step:draft').data.in.map((p) => p.id)).toEqual(['in:plan', 'in:UserInput', 'in:Notes'])
     expect(nodeOf(g, 'step:gather').data.out).toEqual([{ id: 'out:Notes', label: 'Notes', kind: 'TYPE' }])
   })
 
@@ -194,6 +210,7 @@ describe('packToGraph', () => {
     ])
     // The step's port keeps the FQN as its id so the edge stays type-compatible, but shows the short name.
     expect(nodeOf(g, 'step:gather').data.in).toEqual([
+      { id: 'in:plan', label: 'plan', kind: 'PLAN' },
       { id: 'in:com.embabel.agent.domain.io.UserInput', label: 'UserInput', kind: 'TYPE' },
     ])
     expect(connected(g, 'type:com.embabel.agent.domain.io.UserInput', 'out:com.embabel.agent.domain.io.UserInput', 'step:draft', 'in:com.embabel.agent.domain.io.UserInput')).toBe(true)
@@ -244,7 +261,7 @@ describe('packToGraph', () => {
     // Every edge — the goal edge included — joins two handles carrying the same type name, which is
     // what the editor enforces for a dragged connection.
     const drawn = packToGraph(pack()).edges
-    expect(drawn.length).toBe(8)
+    expect(drawn.length).toBe(11)
     for (const e of drawn) {
       expect(isValidConnection(e.sourceHandle ?? null, e.targetHandle ?? null)).toBe(true)
     }
@@ -272,7 +289,7 @@ describe('packToGraph', () => {
   it('carries the pack step prompt rather than the shared request', () => {
     const g = packToGraph(pack())
     const prompt = nodeOf(g, 'step:gather').data.fields.find((f) => f.key === 'prompt')
-    expect(prompt).toEqual({ key: 'prompt', label: 'prompt', kind: 'area', value: 'read {{userInput.content}}' })
+    expect(prompt).toEqual({ key: 'prompt', label: 'prompt', kind: 'area', value: 'read {{userInput.content}}', improvable: true })
     expect(nodeOf(g, 'step:gather').data.fields.find((f) => f.key === 'toolGroups')?.value).toBe('file')
     expect(nodeOf(g, 'step:draft').data.chips).toEqual(['no tools'])
   })
@@ -307,7 +324,7 @@ describe('packToGraph skills', () => {
 
   it('leaves a step that declares no references without a references port', () => {
     const g = packToGraph(packWithSkills())
-    expect(nodeOf(g, 'step:write').data.in.map((p) => p.id)).toEqual(['in:Findings'])
+    expect(nodeOf(g, 'step:write').data.in.map((p) => p.id)).toEqual(['in:plan', 'in:Findings'])
   })
 
   it('draws no skill node for a pack whose steps reference nothing', () => {

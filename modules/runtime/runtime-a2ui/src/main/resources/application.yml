@@ -22,9 +22,20 @@ embabel-smith:
   # shell-runner's shell) block the whole run under STANDARD, even though a pack the surface runs
   # may declare no tool groups.
   trust-tier: ${EMBABEL_SMITH_TRUST_TIER:HIGH}
+  # The folder scanned for the skills every step of every agent may use; the default is the
+  # skills folder on this boot's classpath.
+  skills-dir: ${EMBABEL_SMITH_SKILLS_DIR:classpath:skills}
   # The app-level layout the shell renders — chat by default. The property names a layout; the
   # page resolves the name through its layout registry, so an unregistered name still presents.
   layout: ${EMBABEL_SMITH_LAYOUT:chat}
+  # The greeting the landing shows: one sentence of this list, picked at random per page load.
+  greetings:
+    - "How can I help you today?"
+    - "Ready when you are"
+    - "What's on your mind today?"
+  # The shell types the reply as the model produces it: the run's model tokens stream to the
+  # surface as STATE_SNAPSHOT draft text, and the run's answer replaces the draft when it lands.
+  stream-replies: ${EMBABEL_SMITH_STREAM_REPLIES:true}
 server:
   # A known-free port by default; override with SERVER_PORT. 8080 is left to other local services.
   port: ${SERVER_PORT:18029}

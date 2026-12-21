@@ -55,7 +55,7 @@
         <button class="cbtn cbtn--sq" @click="state.grid = !state.grid" aria-label="Toggle grid">
           <i class="material-icons">{{ state.grid ? 'grid_on' : 'grid_4x4' }}</i>
         </button>
-        <button class="cbtn cbtn--sq" aria-label="Re-arrange by agent" @click="rearrange">
+        <button class="cbtn cbtn--sq" aria-label="Re-arrange the graph" @click="rearrange">
           <i class="material-icons">auto_fix_normal</i>
         </button>
         <button class="cbtn cbtn--sq" :aria-pressed="maximised" :aria-label="maximised ? 'Restore the canvas' : 'Take the window'" @click="maximised = !maximised">
@@ -87,7 +87,7 @@
       <!-- command bar -->
       <div class="float float--bar">
         <button class="cbtn cbtn--go" :disabled="state.running" @click="$emit('run', 'canvas')">
-          <i class="material-icons">play_arrow</i> Run {{ state.agent }}
+          <i class="material-icons">play_arrow</i> Run{{ state.agent ? ' ' + state.agent : '' }}
           <span class="count" :class="state.queue.length ? 'count--go' : ''">{{ state.queue.length }}</span>
         </button>
         <button class="cbtn cbtn--accent" @click="$emit('run', 'queue')"><i class="material-icons">playlist_add</i> Queue</button>
@@ -112,7 +112,7 @@
       </div>
 
       <div class="surface__hint">
-        drag to pan · wheel to zoom · <kbd>F</kbd> fit · <kbd>P</kbd> plan · <kbd>R</kbd> run {{ state.agent }} · <kbd>Esc</kbd> deselect
+        drag to pan · wheel to zoom · <kbd>F</kbd> fit · <kbd>P</kbd> plan · <kbd>R</kbd> run{{ state.agent ? ' ' + state.agent : '' }} · <kbd>Esc</kbd> deselect
       </div>
 
       <div class="float float--mini">
@@ -141,14 +141,13 @@ import { useVueFlow, VueFlow, type Node } from '@vue-flow/core'
 import FlowInspector from './FlowInspector.vue'
 import FlowNodeCard from './FlowNodeCard.vue'
 import { LEGEND, NODE_GLYPH, PORT_COLOR, kindColor } from '../workspace/model'
-import { isProjectedOut, toggleHideTypes } from '../workspace/graph'
+import { isProjectedOut, relayout, toggleHideTypes } from '../workspace/graph'
 import {
   cloneNode,
   edges,
   findNode,
-  layout,
   nodes,
-  planFor,
+  planOf,
   setNodeState,
   state,
 } from '../composables/useWorkspace'
@@ -184,7 +183,7 @@ function onNodeClick(event: { node?: Node }): void {
 /** Highlights the plan the planner would assemble for the selected agent. */
 function togglePlan(): void {
   planOn.value = !planOn.value
-  const plan = planFor(state.agent)
+  const plan = planOf(`agent:${state.agent}`)
   nodes.value.forEach((n) => {
     if (n.data.kind !== 'step') return
     setNodeState(n.id, planOn.value && plan.includes(n.id) ? 'planned' : 'idle')
@@ -212,7 +211,7 @@ function fit(): void {
 }
 
 function rearrange(): void {
-  layout()
+  relayout()
   setTimeout(fit, 30)
   state.dirty = true
 }
@@ -241,6 +240,9 @@ function focus(id: string): void {
 
 /* minimap geometry */
 const bounds = computed(() => {
+  // An empty canvas has no bounds to measure; Math.min of nothing is Infinity, and the minimap
+  // would divide by it.
+  if (!nodes.value.length) return { x: 0, y: 0, w: 1, h: 1 }
   const xs = nodes.value.map((n) => n.position.x)
   const ys = nodes.value.map((n) => n.position.y)
   return {

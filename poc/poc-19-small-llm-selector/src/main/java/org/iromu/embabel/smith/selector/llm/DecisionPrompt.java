@@ -5,10 +5,16 @@
 
 package org.iromu.embabel.smith.selector.llm;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.hubspot.jinjava.Jinjava;
+import com.hubspot.jinjava.JinjavaConfig;
 import org.iromu.embabel.smith.retrieval.SpecEntry;
 
 /**
@@ -33,6 +39,13 @@ public final class DecisionPrompt {
 
 	private static final Pattern FIRST_NUMBER = Pattern.compile("\\d+");
 
+	private static final Jinjava JINJA = new Jinjava(JinjavaConfig.newBuilder()
+		.withFailOnUnknownTokens(true)
+		.withTrimBlocks(true)
+		.withLstripBlocks(true)
+		.withKeepTrailingNewline(true)
+		.build());
+
 	private DecisionPrompt() {
 	}
 
@@ -56,11 +69,21 @@ public final class DecisionPrompt {
 				.append('\n');
 		}
 		if (format == Format.ID) {
-			return "Which spec should the agent invoke for this request?\n\n" + "Request: \"" + query + "\"\n\n"
-					+ "Options:\n" + options + "\nAnswer with the single letter of the correct option.";
+			return render("/prompts/select_spec_id.jinja", Map.of("query", query, "options", options.toString()));
 		}
-		return "You are choosing which spec to invoke for an agent.\n\n" + "User request: \"" + query + "\"\n\n"
-				+ "Specs:\n" + options + "\nReply with only the number of the best spec.";
+		return render("/prompts/select_spec_ood.jinja", Map.of("query", query, "options", options.toString()));
+	}
+
+	private static String render(String resource, Map<String, ?> context) {
+		try (InputStream in = DecisionPrompt.class.getResourceAsStream(resource)) {
+			if (in == null) {
+				throw new IllegalStateException("prompt resource not found: " + resource);
+			}
+			return JINJA.render(new String(in.readAllBytes(), StandardCharsets.UTF_8), context);
+		}
+		catch (IOException ex) {
+			throw new IllegalStateException("Failed to load prompt " + resource + ": " + ex.getMessage(), ex);
+		}
 	}
 
 	public static String parse(Format format, String reply, List<SpecEntry> candidates) {

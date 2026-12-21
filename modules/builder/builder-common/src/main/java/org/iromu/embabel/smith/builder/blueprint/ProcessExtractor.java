@@ -8,14 +8,21 @@ package org.iromu.embabel.smith.builder.blueprint;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
-import org.iromu.embabel.smith.builder.core.PromptData;
+import org.iromu.embabel.smith.builder.core.PromptTemplates;
 import org.iromu.embabel.smith.builder.core.SpecPromptCaller;
 
 public class ProcessExtractor {
 
 	/** Classpath location of the bundled discovery prompt. */
 	private static final String PROMPT_RESOURCE = "/prompts/business_process_discovery.jinja";
+
+	/** Classpath location of the user message that carries the documents alone. */
+	private static final String DOCUMENTS_USER_RESOURCE = "/prompts/business_process_discovery_documents.jinja";
+
+	/** Classpath location of the user message that carries the codebase alone. */
+	private static final String CODEBASE_USER_RESOURCE = "/prompts/business_process_discovery_codebase.jinja";
 
 	private final SpecPromptCaller caller;
 
@@ -52,17 +59,12 @@ public class ProcessExtractor {
 	}
 
 	public String extract(String corpus, String model) {
-		String user = "Below are the business-process documents for an application. Reconstruct the "
-				+ "business processes and workflows they describe.\n\n" + PromptData.block("documents", corpus);
+		String user = PromptTemplates.render(DOCUMENTS_USER_RESOURCE, Map.of("documents", corpus));
 		return this.caller.call(this.template, user, model);
 	}
 
 	public String extractCodebase(String corpus) {
-		String user = "Below is the source code and documentation of an application. Reconstruct the "
-				+ "business processes the implementation carries, translating technical detail into "
-				+ "business concepts. Everything you need is below: write the deliverable documents "
-				+ "themselves in markdown, beginning with the first heading, rather than saying what "
-				+ "you intend to do.\n\n<codebase>\n" + corpus + "\n</codebase>";
+		String user = PromptTemplates.render(CODEBASE_USER_RESOURCE, Map.of("codebase", corpus));
 		return this.caller.call(this.template, user, null);
 	}
 

@@ -5,21 +5,24 @@ status: "active"
 language: "default"
 source_paths:
   - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiController.java"
-  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiEmitter.java"
-  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/AguiController.java"
-  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/ActionRequest.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiA2ARequestHandler.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiAgentCardHandler.java"
+  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiSourceSkills.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/a2ui/A2uiEmitter.java"
   - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiSurfaceApplication.java"
   - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiRunConfiguration.java"
-  - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/LayoutDocuments.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/a2ui/LayoutDocuments.java"
   - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/RunProgressEvents.java"
   - "modules/runtime/runtime-a2ui/src/main/resources/application.yml"
-  - "modules/runtime/runtime-a2ui/src/main/resources/a2ui/layouts/chat.json"
+  - "modules/runtime/runtime-common/src/main/resources/a2ui/layouts/chat.json"
   - "modules/runtime/runtime-a2ui/pom.xml"
+  - "modules/runtime/runtime-a2ui/frontend/src/a2a-client.js"
   - "modules/runtime/runtime-a2ui/frontend/src/catalog.js"
   - "modules/runtime/runtime-a2ui/frontend/src/layouts/ShellLayout.vue"
   - "modules/runtime/runtime-a2ui/frontend/src/layouts/WritesPane.vue"
-  - "modules/runtime/runtime-a2ui/src/test/resources/golden/response-detail.json"
+  - "modules/runtime/runtime-common/src/test/resources/golden/response-detail.json"
   - "modules/runtime/runtime-a2ui/src/test/java/org/iromu/embabel/smith/a2ui/ServesNothingBeyondTheSurfaceIT.java"
+  - "modules/runtime/runtime-a2ui/src/test/java/org/iromu/embabel/smith/a2ui/RunStreamCarriesTheReplyIT.java"
   - "modules/runtime/runtime-a2ui/src/test/resources/application-local.yaml"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/AgentSpecRunService.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/Presentation.java"
@@ -28,7 +31,7 @@ source_paths:
   - "agent-specs/auto-ontology/a2ui.yml"
   - "docs/concepts/presentation-declaration.md"
   - "docs/architecture/runtime.md"
-updated_at: "2026-12-18"
+updated_at: "2026-12-20"
 ---
 
 # The A2UI surface
@@ -37,10 +40,12 @@ updated_at: "2026-12-18"
 pack, composed from the pack's presentation declaration and the run's own trace record. The runtime
 stays **surfaceless** — it owns no browser-facing endpoint of its own, and every browser-facing
 endpoint lives in this module (`docs/architecture/runtime.md` §A2UI surface is the durable
-statement). The A2A surface is JSON-RPC for programs ([[a2a-endpoint]]); this is the surface for a
-person, riding the same engine: the module depends on `runtime-common` and runs it in-process, so
-the page and its run request are same-origin and need no cross-origin grant and no second service.
-A CopilotKit chat can mount the same runs through the AG-UI endpoint ([[copilotkit-surface]]).
+statement). The page speaks the module's own **A2A leg** — `POST /a2a`, the same JSON-RPC door the
+A2A surface speaks ([[a2a-endpoint]]) — but it carries the renderer's offer, so the run answers
+with a surface where a plain client gets text. The CopilotKit chat surface is a sibling module
+that runs the same engine its own way ([[copilotkit-surface]]); this module depends on
+`runtime-common` and runs it in-process, so the page and its run request are same-origin and need
+no cross-origin grant and no second service.
 
 ## How you run it
 
@@ -49,44 +54,47 @@ the runtime's and the studio's launchers take). Its `application.yml` decides th
 source (`embabel-smith.source`, default `folder:./agent-specs` — resolved against the process's
 working directory, so the committed default reads the packs only from a repo-root CWD; under
 `spring-boot:run` or the test JVM the CWD is the module's directory, where that default fails with
-`folder source root does not exist`, which is why the source-dependent ITs pin `folder:../../agent-specs`),
-the tier every run executes under (`embabel-smith.trust-tier`, default **HIGH** — because the tier gate
-is source-wide, sibling packs in the same folder such as `arithmetic`'s math or `shell-runner`'s shell
-block the whole run under STANDARD even when the pack being run declares no tool groups), and the app
-layout the shell renders (`embabel-smith.layout`, default `chat`). The port is **18029** by default
-(`SERVER_PORT` overrides — 18090 belongs to the A2A surface). There is no `make` target for this
-module; the run book is `spring-boot:run` on the module or its native binary. It carries **no
-authentication and no TLS**: anyone who can reach the port can start a real run and pay for its model
-calls, so exposure is a deployment decision.
+`folder source root does not exist`, which is why the source-dependent ITs pin
+`folder:../../../agent-specs`), the tier every run executes under
+(`embabel-smith.trust-tier`, default **HIGH** — because the tier gate is source-wide, sibling packs
+in the same folder such as `arithmetic`'s math or `shell-runner`'s shell block the whole run under
+STANDARD even when the pack being run declares no tool groups), and the app layout the shell
+renders (`embabel-smith.layout`, default `chat`). The port is **18029** by default (`SERVER_PORT`
+overrides — 18090 belongs to the A2A surface). There is no `make` target for this module; the run
+book is `spring-boot:run` on the module or its native binary. It carries **no authentication and no
+TLS**: anyone who can reach the port can start a real run and pay for its model calls, so exposure
+is a deployment decision.
 
 Traces of surface runs land under the module's `target/a2ui-traces/runs.jsonl`, not the shared
-`~/.embabel-smith` default (`A2uiRunConfiguration`): a surface run is evidence for this module, not a
-record of the machine's runs.
+`~/.embabel-smith` default (`A2uiRunConfiguration`): a surface run is evidence for this module, not
+a record of the machine's runs.
 
-## Two doors onto the same run
+## One door, the A2A leg
 
-`A2uiController` serves the standalone page: `GET /api/goals`, `GET /api/run?goal=&input=` and
-`POST /api/action`, returning the emitter's wire messages, plus `GET /api/layout` — the layout
-document below — and `GET /api/status`, the readiness line. A run that names no goal is ranked, not
-refused: the engine's `Ranker` picks the top goal for the message, where the boot carries a ranker
-bean (`A2uiRunConfiguration` wires it through an `ObjectProvider`); a boot without one keeps the
-multi-goal refusal. `AguiController` is the CopilotKit door: `POST /api/agui/agent/{agentId}/run` streams
-AG-UI events over SSE. A pack **with** a declaration answers with an `ACTIVITY_SNAPSHOT` carrying
-`content.a2ui_operations` under `activityType: "a2ui-surface"` — the rendered surface rides the
-activity message; a pack with none answers with the plain text-message triple, so an undeclared pack
-still chats. `RunProgressEvents` is a per-process listener appending one line per notable event
-(action start/result, model call/answer, tool call, plan formulated, retries, re-plans); the
-controller wraps those lines into `STATE_SNAPSHOT` events, and the shell renders the last eight live
-while a run is in flight.
+Every run crosses `POST /a2a` as JSON-RPC 2.0 — `message/send` and `message/stream` (SSE) run a
+goal, `tasks/get` and `tasks/cancel` read back a recorded run. The agent card
+(`/a2a/.well-known/agent-card.json`, with `/a2a/.well-known/agent.json` beside it) offers **one
+skill per goal this deployment would accept**, filtered by the same lifecycle and tier checks a run
+applies ([[runtime-run]]); the page's goal selector reads that list, so the surface cannot offer a
+goal its own run would refuse — `SurfaceOffersOnlyWhatARunWouldAcceptTest` and `OfferingAgreementTest`
+(diffing against the canonical `OfferingContract` library at both tiers) pin that, and cannot drift
+from [[cli-surface]]. The goal and the planner travel under the request's `metadata` keys `goal` and
+`planner`; a run that names no goal is ranked, not refused: the engine's `Ranker` picks the top goal
+for the message, where the boot carries a ranker bean (`A2uiRunConfiguration` wires it through an
+`ObjectProvider`); a boot without one keeps the multi-goal refusal.
 
-`GET /api/goals` answers with the goals **this deployment would accept**, filtered by the same
-per-pack checks a run applies — the lifecycle exclusion and the tier predicate ([[runtime-run]]).
-`SurfaceOffersOnlyWhatARunWouldAcceptTest` and `OfferingAgreementTest` (diffing against the canonical
-`OfferingContract` library at both tiers) pin that the surface cannot offer a goal its own run would
-refuse, and cannot drift from [[cli-surface]]. One Jackson seam is worth knowing: the emitter composes
-**Jackson 2** nodes (spec-format's line) but Spring Boot 4 renders with Jackson 3, which would
-serialize a Jackson 2 node as a bean; the controller's `convertValue` hands Jackson 3 a plain
-structure it serializes natively.
+What makes the door answer with a UI is the A2UI-over-A2A extension's scoping rule: a message that
+offers renderer capabilities for the extension's version (`message.metadata` key
+`a2uiRendererCapabilities`) gets its A2UI payload — the emitter's messages as a DataPart under the
+MIME type `application/a2ui+json`, the list wrapped under `a2uiMessages` — and a message that
+offers none gets the plain text reply. `ReplyFollowsTheRendererOfferIT` proves the split against a
+model that answers. On a stream, progress Messages carry the run's lines as TextParts and, once the
+model is typing, the draft as A2UI messages against the one draft surface (`smith-draft`); the
+answer lands as the Task and then its terminal status update — `RunStreamCarriesTheReplyIT` walks
+the whole chain offline. One Jackson seam is worth knowing: the emitter composes **Jackson 2** nodes
+(spec-format's line) but Spring Boot 4 renders with Jackson 3, which would serialize a Jackson 2
+node as a bean; the A2A handler's `convertValue` hands Jackson 3 a plain structure it serializes
+natively.
 
 ## Beyond the module's doors
 
@@ -94,12 +102,14 @@ The host serves more than the module's own doors: the pom names `embabel-agent-s
 beside `spring-boot-starter-web`, the same dependency that puts the platform's introspection and
 event endpoints — `/api/v1/platform-info` and the process trio — on the A2A surface's host
 ([[a2a-endpoint]]), and the enabled admin client adds the run listing and the steps endpoint an
-admin observer pulls ([[admin-surface]]). `ServesNothingBeyondTheSurfaceIT` counts the module's web
-footprint at nine handlers — the surface's five, the AG-UI pair and the admin client's two — and
-nothing rides past them. A plain dev run reads the developer's gitignored `application-local.yaml`
-through the default `local` profile; the ITs keep the client off through a test-resources
-`application-local.yaml` shadow unless a test enables it inline, so no test registers with a real
-admin server.
+admin observer pulls ([[admin-surface]]). `ServesNothingBeyondTheSurfaceIT` counts the module's own
+code at exactly four endpoints — the page's chrome (`A2uiController#layout`, `#status`) and the
+admin client's pair — and holds the A2A leg's paths (`/a2a` and the card's two discovery paths)
+alongside them: the library's registrar registers the leg on behalf of the module's card handler,
+so the leg is part of the surface, not beyond it. No cross-origin source is configured anywhere. A
+plain dev run reads the developer's gitignored `application-local.yaml` through the default `local`
+profile; the ITs keep the client off through a test-resources `application-local.yaml` shadow unless
+a test enables it inline, so no test registers with a real admin server.
 
 ## The response renders as widgets
 
@@ -107,9 +117,13 @@ A pack declares how its result is presented in its own `a2ui.yml` — `flow` (`d
 `compare`, `form` or `timeline`), `bindings`, and `response`: a mapping from the goal output type's
 properties to widgets (`text`, `code` or `graph`, optionally with a chart `kind` and `collapsible`)
 ([[agent-spec-format]]; the full contract is `docs/concepts/presentation-declaration.md`). The
-wiring is one link long: `AgentSpecRunService` carries the declaration on the run result, the
-controller hands the emitter the trace, the declaration and the **full goal output**, and
+wiring is one link long: `AgentSpecRunService` carries the declaration on the run result, the A2A
+handler hands the emitter the trace, the declaration and the **full goal output**, and
 `A2uiEmitter.emit(...)` is a **pure function** of those — no model call, no pack-specific branch.
+The rendering machinery — the emitter, `LayoutDocuments`, the flow templates and the built-in
+`chat` layout — lives in `runtime-common` (package `org.iromu.embabel.smith.runtime.a2ui`), so
+every surface that answers with a presentation draws from one implementation ([[copilotkit-surface]]
+renders the same declaration inside the chat).
 
 The response mapping renders **only through the `detail` flow**: each declared field becomes a label
 plus a widget bound to `/fields/<name>`, in declaration order, replacing the flow's output section.
@@ -125,12 +139,13 @@ Two packs declare today: `topic-brief` (the `detail` flow, no response mapping) 
 (all eight `OntologyAnswer` attributes mapped — the SQL as collapsible code, the rows as an inferred
 graph). `DeclaringPackSharesTheSurfacePathIT` walks a declaring pack through validation, ingest, run
 and render beside an undeclared one, because a declaration selects a rendering, it never opens a
-second path; `ReplyFollowsThePackDeclarationIT` proves the same split on the AG-UI door.
+second path.
 
 ## The layout is a served document, and the shell is a workbench
 
 The app shell is an **a2ui surface document**, not compiled Vue: `embabel-smith.layout` names a
-built-in (`chat`, at `src/main/resources/a2ui/layouts/chat.json`) or a `file:`/`classpath:` URI;
+built-in (`chat`, at runtime-common's `src/main/resources/a2ui/layouts/chat.json`) or a
+`file:`/`classpath:` URI;
 `LayoutDocuments` validates any served document through the emitter's own approved-components gate
 and falls back to the built-in on any failure, so an unloadable document never blanks the page. The
 frontend binds behavior to reserved role IDs (`root`, `header`, `thread`, `composer`, `starters`, …)
@@ -140,26 +155,29 @@ updateDataModel): the layout is the same wire shape as a response.
 
 The shell (`ShellLayout.vue`) is the playground's workbench: conversation scrolling above a pinned
 composer, a landing state with starter prompts until the first prompt, and surface turns that gain
-the chip selecting them. `WritesPane.vue` shows the selected surface's operations as pretty-printed
-JSON beside the conversation from 900px (collapsed to a rail below, state in localStorage under
-`smith-writes-pane`).
+the chip selecting them. Its wire leg is a hand-rolled A2A client (`a2a-client.js`): one JSON-RPC
+`message/stream` call per run, the SSE events classified into progress lines, draft text and the
+terminal answer. The surfaces are drawn by the official Lit renderer (`@a2ui/lit`'s
+`<a2ui-surface>`), whose catalog the frontend extends with its two custom elements (`catalog.js`).
+`WritesPane.vue` shows the selected surface's operations as pretty-printed JSON beside the
+conversation from 900px (collapsed to a rail below, state in localStorage under `smith-writes-pane`).
 
 ## The closed component set
 
 Every component the emitter names — and every component a served layout names — is checked against
-`APPROVED_COMPONENTS`, **28 names**: the 18 basic-catalog components plus `Code` and `Chart` (the
-response widgets) plus nine ported playground components (a `Column` override adding `gap`, `Grid`,
-`Caption`, `Heading`, `Section`, `Stat`, `BarChart`, `DataTable`, `ProfileCard`). The gate lives only
-in Java (`A2uiEmitter.assertComponentsApproved`); the frontend's `catalog.js` carries the matching
-Vue renderers. A rendering can never reach a browser with a component outside the approved set.
+`APPROVED_COMPONENTS`, **20 names**: the 18 basic-catalog components plus `Code` and `Chart` (the
+response widgets). The gate lives only in Java (`A2uiEmitter.assertComponentsApproved`); the
+frontend's catalog carries the matching Lit elements for the two response widgets. A rendering can
+never reach a browser with a component outside the approved set.
 
 ## Actions are new runs, never resumes
 
-A form submission posts its resolved selections to `POST /api/action`; the controller turns that into
-**one fresh run** — the message and the selections (sorted, joined `key: value` lines) become the
-input, and goal and planner travel under the metadata keys the A2A handler already reads. A finished
-run is **never resumed**: `FinishedRunIsNeverResumedTest` mocks the run service and asserts the one
-call, and `ActionStartsANewRunIT` proves the mapping against the real engine.
+A dispatched action arrives as an A2UI DataPart on the message — the action's name and its resolved
+selections — and the handler folds them into **one fresh run**: the context joins the message's text
+as input, and the goal and planner travel under the metadata keys the handler already reads. A
+finished run is **never resumed**: `FinishedRunIsNeverResumedTest` mocks the run service and asserts
+the one call, and `ActionStartsANewRunIT` proves the mapping and the fresh task id against the real
+engine.
 
 ## The parity bar and the native leg
 
@@ -167,7 +185,8 @@ The surface is the productization of POC 28's renderings: `src/test/resources/po
 frozen POC emitter output, and `ShippedSurfaceMatchesThePocResultTest` requires byte equality
 everywhere except the three additions the product tests pin (step durations, form labels derived from
 the binding name, the submit button's required-check gating). The response rendering is pinned by the
-`golden/response-detail.json` fixture and the emitter suite. The module declares the `native` opt-in
+`golden/response-detail.json` fixture and the emitter suite, which live in `runtime-common` beside
+the machinery they pin. The module declares the `native` opt-in
 (`imageName` `embabel-smith-runtime-a2ui`) and carries one reflection entry of its own — the
 `Presentation` record — because the image's boot proved the gap: without it the image fails to parse
 exactly the declaring packs ([[native-binary]]).

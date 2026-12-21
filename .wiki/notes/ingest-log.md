@@ -3,7 +3,7 @@ title: "Wiki ingest log"
 type: "note"
 status: "active"
 language: "default"
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 
 # Wiki ingest log
@@ -14,6 +14,75 @@ still lands somewhere; shorthand mentions the sweep could not match (`docs/05`, 
 numbering of the day they were written. They record what each ingest pass covered, what it refused to
 believe, and why it did or did not move `last_commit`. They are not current state — for that read
 [[what-is-embabel-smith]] and the pages it links.
+
+<!-- Full ingest 2026-12-21 (the README wave; 26 files since `77818ac8`, 6 commits, checkpoint
+advanced to `ae470157`). The wave gave every product family its own README — the five aggregators
+(`builder/`, `runtime/`, `skills/`, `spec/`, `tools/`), the admin family's three pages (the
+aggregator, the client, the server — each endpoint, route, property default and constant traced to
+current code), and `poc/poc-support`'s page (the copies repackaged to the layout the POC sources
+import: the product's spec format sits under `smith.specformat`, the copies under `smith.common`);
+`modules/README.md` grew the admin-client and admin-server rows and named `admin/` in the aggregator
+list; the five architecture docs each gained a graphviz diagram under `docs/assets/diagrams/` (the
+module map with both enforced bans, the build pipeline, the improvement loop, the run flow, the
+trust/lifecycle gates); and `docs/architecture/admin.md` caught up with the tree — the steps
+endpoint, five surfaces carry the client with only the a2a and a2ui launchers setting the flag, the
+no-trace-store bullet. Four pages corrected against it: [[architecture]]'s three "verbatim copies"
+claims and [[product-phase]]'s spec-format row give way to the repackaged account — individual files
+can still be byte-identical (`PromptTemplates` and the seven builder jinja prompts diff clean
+against the product copies, verified by diff) but the tree as a whole is repackaged, not verbatim;
+[[architecture]]'s engine now rides five served surfaces (copilotkit joined the four);
+[[product-phase]]'s admin-client row moved four surfaces → five and gained the steps endpoint;
+[[admin-surface]]'s trace bullet took the doc's new framing and the three admin READMEs joined its
+`source_paths`. The a2a and a2ui pages were verified current — their admin-client prose already
+matched the updated doc. All 954 `source_paths` resolve at HEAD; zero broken links. -->
+
+<!-- Full ingest 2026-12-21 (the iteration-10 wave; ~326 files since `3a2957f1`, 68 commits landing
+at `f072769a`, checkpoint advanced to `77818ac8` after two trailing doc/javadoc commits — `4b4b0d8f`
+a Javadoc re-wrap, `77818ac8` two doc-claim fixes — were verified against the corpus and found to
+invalidate no page). The wave carried the surfaces' replatforms and the runtime's growth: the A2UI
+surface rides its own A2A leg (hand-rolled JSON-RPC/SSE client, the official Lit renderer, the AG-UI
+endpoint removed, the approved catalog narrowed 28→20) and the CopilotKit surface became a
+single-process runtime — both verified current from the 2026-12-20 scoped pass rather than rewritten;
+the admin server became a tabbed workspace (topbar fleet reading, five views, the run drill-in with
+timeline and canvas sub-tabs, the dashboard/metrics/demo packages, concurrent board pulls, the
+local-profile default); the runtime grew `embabel-smith.skills-dir` — five location forms, the
+`runtime-skills` container offered to every step of every agent, `RemoteSkills` fetching the git and
+lock-file forms — plus the `platform-endpoints` gate and the reply-streaming package (`stream-replies`,
+on by default only where a surface listens); every prompt in the repo moved from hardcoded Java into
+jinja templates behind `PromptTemplates`, each carrying a changelog header; the studio gained the H2
+fallback with on-demand migration, the Improve button over prompts/skills/scripts, the planner choice
+with graph-to-pack sync, the one-list store, alphabetical selectors and the empty boot canvas. The
+two run guides (`rerun-a-poc`, `run-the-loop`) were retired at `4df37ce9` with dangling references
+left standing in `docs/` — every wiki citation re-pointed and the orphaned per-POC commands stated
+plainly, never re-homed. Drift swept in four disjoint batches (admin + served surfaces, studio,
+builder + prompts, overview + verification): 27 pages owned, 23 updated, 4 verified OK left untouched
+([[two-candidate-build]], [[agent-spec-format]], [[a2ui-surface]], [[copilotkit-surface]]); the front
+door's guide list, storage fallback, admin-client count (five surfaces carry the client, only the a2a
+and a2ui launchers switch it on) and skills key set corrected. Repo-side debt flagged, not fixed:
+`docs/` still links the retired guides, the POC module READMEs print `mvn -pl poc/…` without
+`-Ppoc` so they fail as printed, `.gitleaks.toml`'s allowlist names a pre-rename builder path, and
+the copilotkit pom's admin-client comment promises a launcher flag the launcher does not set. All 949
+`source_paths` across 60 pages resolve at HEAD; zero broken links; the theme, streaming-guard,
+metrics-ring and jinja-changelog claims were spot-checked against source. -->
+
+<!-- Scoped ingest 2026-12-20 (the generated-interfaces wave's wiki half; two pages, the
+checkpoint held at `3a2957f1` with 55 commits since). The wave moved the A2UI rendering machinery
+from `runtime-a2ui` into `runtime-common` — `A2uiEmitter`, `LayoutDocuments`, the flow templates,
+the built-in `chat` layout and the twelve emitter goldens, under package
+`org.iromu.embabel.smith.runtime.a2ui` — and gave `runtime-copilotkit` a second answer: a run whose
+pack declares a presentation rides an `ACTIVITY_SNAPSHOT` under the `a2ui-surface` activity type
+with the emitter's operations under `a2ui_operations`, drawn by the frontend's
+`A2uiSurfaceRenderer` through `@a2ui/web_core`'s v1.0 `MessageProcessor` (the root processor, the
+package's built-in A2UI renderer being v0.9) against the basic catalog plus `Code` and `Chart`,
+the same 20 approved names; an undeclared pack keeps the text-message triple. [[a2ui-surface]] had
+its four moved source paths re-pointed and its body told where the machinery now lives;
+[[copilotkit-surface]] gained the gate, the stable renderer registration, `GET /api/layout`, the
+draft-token `STATE_SNAPSHOT` (`embabel-smith.stream-replies`) and corrected test counts (22 unit
+tests, the three-test `CopilotKitRunIT`). Verified against HEAD before writing: the gate and the
+endpoint read in `CopilotKitController`, the renderer and catalog in full, both gate directions in
+`CopilotKitRunIT`, the golden fixtures confirmed moved, and the frontend confirmed not to consume
+`/api/layout` yet — the page says what the endpoint serves, not that the chat renders it.
+`last_commit` held: the pass covered two pages of the tree, so the full ingest is still owed. -->
 
 <!-- Full ingest 2026-12-18 (the iteration-9 wave; ~170 files since `c5b6db80`, 50 commits landing
 at `3a2957f1`). The wave carried seven threads: the pack's own runtime wiring (an optional

@@ -6,7 +6,7 @@ language: "default"
 source_paths:
   - "docs/architecture/builder.md"
   - "docs/architecture/self-improvement-loop.md"
-  - "docs/guides/rerun-a-poc.md"
+  - "docs/architecture/modules.md"
   - "poc/poc-24-generation-approaches/README.md"
   - "poc/poc-25-skill-generation/README.md"
   - "poc/poc-26-graaljs-skill-scripts/README.md"
@@ -14,7 +14,7 @@ source_paths:
   - "poc/poc-28-a2ui-generic-ui/README.md"
   - "poc/poc-29-graalpy-skill-script-spike/README.md"
   - "docs/evidence/backlog.md"
-updated_at: "2026-12-17"
+updated_at: "2026-12-21"
 ---
 
 # What the POCs prove (vs. the theory)
@@ -23,8 +23,9 @@ This page is the **conclusion** of the POC run (2026-11-02, re-verified 2026-11-
 against the hypothesis in docs 01–03. It answers: what did the POCs actually prove, what did they
 not, and what is still missing. The raw run evidence (green loop, offline baseline, defects fixed)
 lives in `docs/research/04-poc-run-results.md` §Run evidence evidence, with its per-area numbers under §Shared
-results by hypothesis area; the commands that reproduce them are in `docs/guides/rerun-a-poc.md`. This page
-distills the verdict. The POC suite is now
+results by hypothesis area; the commands that reproduce them were in `docs/guides/rerun-a-poc.md`, retired
+with the iteration-10 wave — the re-run mechanics, the `-Ppoc` reactor rules, are in
+`docs/architecture/modules.md`. This page distills the verdict. The POC suite is now
 **frozen evidence** for the [[product-phase]] (the `modules/` modules that extract this proven logic).
 
 ## The hypothesis, in one line

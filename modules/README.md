@@ -7,8 +7,9 @@ an A2UI surface, two terminal surfaces and an A2A endpoint as the surfaces over 
 
 `modules/` is an aggregator POM (`modules`) with nested aggregators — `spec/` for the agent-spec
 contract (the format and its sources), `skills/` for the skill machinery, `builder/` for the builder
-application, `runtime/` for the engine and its served surfaces, and `tools/` for the tool addons — so
-it builds as one reactor and carries the one rule that holds the product apart from the POCs. The
+application, `runtime/` for the engine and its served surfaces, `tools/` for the tool addons, and
+`admin/` for the operator's fleet view — so it builds as one reactor and carries the one rule that
+holds the product apart from the POCs. The
 agent-spec format is framework-free and lives here: [`spec/spec-format`](spec/spec-format) is the data
 model and validator that both the producer and the consumer depend on.
 
@@ -32,6 +33,8 @@ model and validator that both the producer and the consumer depend on.
 | `builder-common` | the builder machinery as a library: two candidates, validate, eval and refine, security scan, lifecycle stamp, publish — hosted by the CLI and the studio alike | [README](builder/builder-common/README.md) | [`docs/architecture/builder.md`](../docs/architecture/builder.md) |
 | `builder-cli` | the builder's CLI surface: the launcher, the picocli commands and the native binary over that library | [README](builder/builder-cli/README.md) | [`docs/architecture/builder.md`](../docs/architecture/builder.md) |
 | `studio` | one Spring Boot app and a Vue 3 + Quasar SPA: run, build, inspect, govern, operate, configure | [README](studio/README.md) | [`docs/architecture/studio.md`](../docs/architecture/studio.md) |
+| `admin-client` | the opt-in library a web-serving runtime installs: an event ledger and a trace reader behind the run listing and its steps read, plus a configurable push that registers the runtime with an admin server | [README](admin/admin-client/README.md) | [`docs/architecture/admin.md`](../docs/architecture/admin.md) §admin-client |
+| `admin-server` | the application an operator runs: registers runtimes by URL and by self-registration, probes them for inventory and health, pulls their run listings and follows their runs over the buffered event stream — read-only, pinned by IT | [README](admin/admin-server/README.md) | [`docs/architecture/admin.md`](../docs/architecture/admin.md) §admin-server |
 | `tools` | an aggregator of tool addons, one submodule per capability family (`tools-coding`: `file`, `shell`) | [README](tools/tools-coding/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) |
 
 ## The dependency shape

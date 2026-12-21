@@ -14,6 +14,7 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import org.iromu.embabel.smith.runtime.a2ui.A2uiEmitter;
 import org.iromu.embabel.smith.specformat.model.Presentation;
 import org.iromu.embabel.smith.specformat.model.ResponseWidget;
 import org.iromu.embabel.smith.trace.TraceRecord;

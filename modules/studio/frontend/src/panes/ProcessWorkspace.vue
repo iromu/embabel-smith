@@ -1376,7 +1376,7 @@ const selectedSimDuration = computed<number | null>(() => selectedSimStep.value?
 
 const sources = ref<SourceInfo[]>([])
 const publishSource = ref('')
-const sourceOptions = computed(() => sources.value.map((s) => s.uri))
+const sourceOptions = computed(() => sources.value.map((s) => s.uri).sort((a, b) => a.localeCompare(b)))
 const overwrite = ref(false)
 const publishResult = ref<ComposeResponse | null>(null)
 const publishError = ref<string | null>(null)
@@ -1689,7 +1689,7 @@ async function refreshLibrary() {
     discoveries.value = []
   }
   try {
-    skills.value = await listSkills()
+    skills.value = (await listSkills()).sort((a, b) => a.name.localeCompare(b.name))
   } catch {
     skills.value = []
   }

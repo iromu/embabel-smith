@@ -14,13 +14,13 @@ import type { Edge, Node } from '@vue-flow/core'
 
 import type { RunFlowView, SignalKind } from '../api/types'
 
-/** The step box the layout spaces around. */
+/** The step card the layout spaces around — the card's painted size lives in admin.css. */
 export const LAYOUT = {
   /** Gap between ranks, measured along the flow (dagre's `ranksep`). */
-  colGap: 220,
+  colGap: 240,
   /** Gap between siblings within a rank, across the flow (dagre's `nodesep`). */
   rowGap: 120,
-  nodeWidth: 190,
+  nodeWidth: 172,
   nodeHeight: 56,
 } as const
 
@@ -82,11 +82,12 @@ export function layoutSteps(names: readonly string[]): Record<string, { x: numbe
 export function flowToGraph(view: RunFlowView): FlowGraph {
   const names = view.steps.map((step) => step.name)
   const positions = layoutSteps(names)
-  const nodes: Node<StepNodeData>[] = view.steps.map((step) => ({
+  const states = view.steps.map((step) => stepState(step.state))
+  const nodes: Node<StepNodeData>[] = view.steps.map((step, index) => ({
     id: step.name,
     type: 'step',
     position: positions[step.name] ?? { x: 0, y: 0 },
-    data: { name: step.name, state: stepState(step.state) },
+    data: { name: step.name, state: states[index] ?? 'pending' },
   }))
   const edges: Edge[] = []
   for (let i = 0; i + 1 < names.length; i++) {
@@ -95,6 +96,8 @@ export function flowToGraph(view: RunFlowView): FlowGraph {
       source: names[i],
       target: names[i + 1],
       type: 'default',
+      // The edge pouring into the step that is running carries the flow animation.
+      animated: states[i + 1] === 'running',
     })
   }
   return { nodes, edges }

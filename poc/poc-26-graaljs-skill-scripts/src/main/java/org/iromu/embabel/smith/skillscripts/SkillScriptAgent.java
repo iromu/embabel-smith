@@ -5,12 +5,19 @@
 
 package org.iromu.embabel.smith.skillscripts;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
 import com.embabel.agent.api.annotation.AchievesGoal;
 import com.embabel.agent.api.annotation.Action;
 import com.embabel.agent.api.annotation.Agent;
 import com.embabel.agent.api.common.OperationContext;
 import com.embabel.agent.domain.io.UserInput;
 import com.embabel.agent.skills.Skills;
+import com.hubspot.jinjava.Jinjava;
+import com.hubspot.jinjava.JinjavaConfig;
 
 /**
  * The end-to-end case: an LLM agent that answers an invoicing question by calling the
@@ -21,16 +28,17 @@ import com.embabel.agent.skills.Skills;
 @Agent(description = "Answers invoice questions by running the invoice-totalling skill's JavaScript")
 public class SkillScriptAgent {
 
+	private static final Jinjava JINJA = new Jinjava(JinjavaConfig.newBuilder()
+		.withFailOnUnknownTokens(true)
+		.withTrimBlocks(true)
+		.withLstripBlocks(true)
+		.withKeepTrailingNewline(true)
+		.build());
+
 	/**
 	 * Prompt that keeps the model on the script instead of doing the arithmetic itself.
 	 */
-	static final String SYSTEM_PROMPT = """
-			You are an invoicing assistant. You must not compute any figure yourself.
-			Activate the invoice-totalling skill and call its compute_totals script with the
-			invoice as JSON on stdin and any --discount or --approval flags the customer asked
-			for, then report exactly the figures the script returned. If the script rejects the
-			invoice, report its rejection reason verbatim and do not retry with changed numbers.
-			""";
+	static final String SYSTEM_PROMPT = render("/prompts/invoicing_assistant.jinja", Map.of());
 
 	private final Skills skills;
 
@@ -53,6 +61,18 @@ public class SkillScriptAgent {
 			.withSystemPrompt(SYSTEM_PROMPT)
 			.generateText(request.getContent());
 		return new ScriptedAnswer(answer);
+	}
+
+	private static String render(String resource, Map<String, ?> context) {
+		try (InputStream in = SkillScriptAgent.class.getResourceAsStream(resource)) {
+			if (in == null) {
+				throw new IllegalStateException("prompt resource not found: " + resource);
+			}
+			return JINJA.render(new String(in.readAllBytes(), StandardCharsets.UTF_8), context);
+		}
+		catch (IOException ex) {
+			throw new IllegalStateException("Failed to load prompt " + resource + ": " + ex.getMessage(), ex);
+		}
 	}
 
 	/**

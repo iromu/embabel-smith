@@ -75,6 +75,7 @@ const FIXTURES = [
   // Ordered: the one-pack endpoint before the pack list, whose URL is a prefix of it.
   { match: '/api/store/packs/', file: 'stored-pack.coding.json' },
   { match: '/api/store/packs', file: 'stored-packs.json' },
+  { match: '/api/store/specs', file: 'stored-specs.json' },
   { match: '/api/traces', file: 'traces.coding.json' },
   // The boot's own four. They are not decoration: vite proxies /api to :8080, which is not the
   // studio, and an unanswered request there hangs instead of failing, so App.vue's onMounted never

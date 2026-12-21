@@ -22,36 +22,26 @@
       <q-tooltip>Open a stored pack</q-tooltip>
       <q-menu anchor="bottom end" self="top end" :offset="[0, 6]" style="min-width: 250px" @before-show="refresh">
         <q-list dense style="padding: 4px 0">
-          <div class="eyebrow" style="padding: 6px 12px 4px">Stored packs</div>
-          <q-item v-for="p in storedPacks" :key="p.name" v-close-popup clickable :active="p.name === state.pack" @click="act(openStoredPack(p.name))">
+          <div class="eyebrow" style="padding: 6px 12px 4px">Stored specs</div>
+          <q-item v-for="p in storedSpecs" :key="p.name" v-close-popup clickable :active="p.name === state.pack" @click="act(openSpec(p))">
             <q-item-section avatar>
-              <q-icon :name="p.name === state.pack ? 'check_circle' : 'inventory_2'" size="18px" />
+              <q-icon :name="p.name === state.pack ? 'check_circle' : p.kind === 'agents-pack' ? 'hub' : 'inventory_2'" size="18px" />
             </q-item-section>
             <q-item-section>
               <q-item-label>{{ p.name }}</q-item-label>
-              <q-item-label caption>{{ p.goal ? `goal ${p.goal}` : 'no exported goal' }} · {{ p.steps }} {{ p.steps === 1 ? 'step' : 'steps' }}</q-item-label>
+              <q-item-label caption>{{ statsOf(p) }}</q-item-label>
             </q-item-section>
           </q-item>
-          <div v-if="!storedPacks.length" class="note" style="padding: 6px 12px">{{ liveError ?? 'The database holds no packs yet.' }}</div>
-          <div v-if="storedAgentsPacks.length" class="eyebrow" style="padding: 6px 12px 4px">Agents-packs</div>
-          <q-item v-for="p in storedAgentsPacks" :key="p.name" v-close-popup clickable :active="p.name === state.pack" @click="act(openStoredAgentsPack(p.name))">
-            <q-item-section avatar>
-              <q-icon :name="p.name === state.pack ? 'check_circle' : 'hub'" size="18px" />
-            </q-item-section>
-            <q-item-section>
-              <q-item-label>{{ p.name }}</q-item-label>
-              <q-item-label caption>{{ p.agentCount }} {{ p.agentCount === 1 ? 'agent' : 'agents' }} · multi-agent canvas</q-item-label>
-            </q-item-section>
-          </q-item>
+          <div v-if="!storedSpecs.length" class="note" style="padding: 6px 12px">{{ liveError ?? 'The database holds no packs yet.' }}</div>
         </q-list>
       </q-menu>
     </q-btn>
 
-    <span class="filetools__slot" :data-off="packLoaded ? '0' : '1'">
-      <q-btn flat dense round icon="save" class="hbtn" aria-label="Save the loaded pack to the database" :disable="!packLoaded" :loading="busy === 'save'" @click="act(saveLoadedPack())">
-        <q-tooltip v-if="packLoaded">Save {{ state.pack }} to the database</q-tooltip>
+    <span class="filetools__slot" :data-off="packSaveable ? '0' : '1'">
+      <q-btn flat dense round icon="save" class="hbtn" aria-label="Save the loaded pack to the database" :disable="!packSaveable" :loading="busy === 'save'" @click="act(saveLoadedPack())">
+        <q-tooltip v-if="packSaveable">Save {{ state.pack }} to the database</q-tooltip>
       </q-btn>
-      <q-tooltip v-if="!packLoaded">{{ nothingLoaded }}</q-tooltip>
+      <q-tooltip v-if="!packSaveable">{{ nothingLoaded }}</q-tooltip>
     </span>
 
     <span class="filetools__slot" :data-off="packLoaded ? '0' : '1'">
@@ -74,7 +64,8 @@
 import { useQuasar } from 'quasar'
 import { ref, shallowRef, useTemplateRef } from 'vue'
 
-import { loadStoredAgentsPacks, loadStoredPacks, liveError, storedAgentsPacks, storedPacks } from '../composables/useStudioData'
+import type { StoredSpecInfo } from '../api/types'
+import { loadStoredSpecs, liveError, storedSpecs } from '../composables/useStudioData'
 import {
   busy,
   exportLoadedPack,
@@ -82,6 +73,7 @@ import {
   openStoredAgentsPack,
   openStoredPack,
   packLoaded,
+  packSaveable,
   saveLoadedPack,
   type Report,
 } from '../composables/usePackFiles'
@@ -139,7 +131,20 @@ function cancelImport(): void {
 }
 
 function refresh(): void {
-  void loadStoredPacks()
-  void loadStoredAgentsPacks()
+  void loadStoredSpecs()
+}
+
+/** Which open path a stored spec takes: agents-packs load as a multi-agent canvas, specs as one. */
+function openSpec(p: StoredSpecInfo): Promise<Report> {
+  return p.kind === 'agents-pack' ? openStoredAgentsPack(p.name) : openStoredPack(p.name)
+}
+
+/** The row's one caption: what the spec aims at, and how big it is. */
+function statsOf(p: StoredSpecInfo): string {
+  const goal = p.goal ? `goal ${p.goal}` : 'no exported goal'
+  const steps = `${p.steps} ${p.steps === 1 ? 'step' : 'steps'}`
+  const agents = `${p.agents} ${p.agents === 1 ? 'agent' : 'agents'}`
+  const skills = `${p.skills} ${p.skills === 1 ? 'skill' : 'skills'}`
+  return `${goal} · ${steps} · ${agents} · ${skills}`
 }
 </script>

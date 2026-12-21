@@ -5,68 +5,110 @@
 
 package org.iromu.embabel.smith.a2ui;
 
-import java.util.Map;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
+import org.springframework.boot.test.web.server.LocalServerPort;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Pinned so no machine-local profile file can redirect the run off the catalog it executes against.
-@SpringBootTest(properties = { "embabel-smith.source=folder:../../../agent-specs" })
+// The declared pack run against the live model, over the A2A leg: the dispatched action's
+// context is the run's input, the run completes, and the surface's data model carries the
+// goal, the input, the brief the model wrote, and the step that wrote it.
+// Pinned so no machine-local profile file can redirect the run off the catalog it executes
+// against.
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+		properties = { "spring.main.web-application-type=SERVLET", "embabel-smith.source=folder:../../../agent-specs" })
 @Tag("live")
 @EnabledIfEnvironmentVariable(named = "OPENAI_CUSTOM_BASE_URL", matches = ".+")
 class LiveTopicBriefSurfaceRunIT {
 
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
-	@Autowired
-	private WebApplicationContext context;
+	/**
+	 * The Basic Catalog's id — the one the extension's params name and the emitter
+	 * composes.
+	 */
+	private static final String CATALOG_ID = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
 
-	private MockMvc mvc;
-
-	@BeforeEach
-	void buildMockMvc() {
-		this.mvc = MockMvcBuilders.webAppContextSetup(this.context).build();
-	}
+	@LocalServerPort
+	private int port;
 
 	@Test
-	void theActionEndpointRunsTheDeclaredPackAgainstTheLiveModel() throws Exception {
-		var body = MAPPER.writeValueAsString(Map.of("context", Map.of("topic", "quantum computing"), "metadata",
-				Map.of("goal", "topicBriefProduced")));
-		var response = this.mvc.perform(post("/api/action").contentType(MediaType.APPLICATION_JSON).content(body))
-			.andExpect(status().isOk())
-			.andReturn()
-			.getResponse()
-			.getContentAsString();
-		var messages = MAPPER.readTree(response);
+	void theActionRunsTheDeclaredPackAgainstTheLiveModel() throws Exception {
+		var message = MAPPER.createObjectNode();
+		message.put("kind", "message");
+		message.put("role", "user");
+		var dataPart = message.putArray("parts").addObject();
+		dataPart.put("kind", "data");
+		dataPart.putObject("data")
+			.putArray("a2uiMessages")
+			.addObject()
+			.put("version", "1.0")
+			.putObject("action")
+			.put("name", "submit")
+			.putObject("context")
+			.put("topic", "quantum computing");
+		dataPart.putObject("metadata").put("mimeType", "application/a2ui+json");
+		message.put("messageId", "msg-live");
+		message.putObject("metadata")
+			.putObject("a2uiRendererCapabilities")
+			.putObject("1.0")
+			.putArray("supportedCatalogIds")
+			.add(CATALOG_ID);
+		var root = MAPPER.createObjectNode();
+		root.put("jsonrpc", "2.0");
+		root.put("id", "req-live");
+		root.put("method", "message/send");
+		var params = root.putObject("params");
+		params.set("message", message);
+		params.putObject("metadata").put("goal", "topicBriefProduced");
+
+		var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + this.port + "/a2a"))
+			.header("Content-Type", "application/json")
+			.timeout(Duration.ofMinutes(5))
+			.POST(HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(root)))
+			.build();
+		var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+
+		assertThat(response.statusCode()).isEqualTo(200);
+		var result = MAPPER.readTree(response.body()).path("result");
+		assertThat(result.path("kind").asText()).isEqualTo("task");
+		assertThat(result.path("status").path("state").asText()).isEqualTo("completed");
+
+		var surface = result.path("artifacts").get(0);
+		assertThat(surface.path("name").asText()).isEqualTo("a2ui-surface");
+		var part = surface.path("parts").get(0);
+		assertThat(part.path("kind").asText()).isEqualTo("data");
+		assertThat(part.path("metadata").path("mimeType").asText()).isEqualTo("application/a2ui+json");
+		var messages = part.path("data").path("a2uiMessages");
 		assertThat(messages).hasSize(3);
-		var surfaceId = messages.get(0).get("createSurface").get("surfaceId").asText();
-		assertThat(surfaceId).isNotBlank();
-		assertThat(messages.get(1).get("updateComponents").get("surfaceId").asText()).isEqualTo(surfaceId);
-		assertThat(messages.get(2).get("updateDataModel").get("surfaceId").asText()).isEqualTo(surfaceId);
-		var value = messages.get(2).get("updateDataModel").get("value");
-		assertThat(value.get("goal").asText()).isEqualTo("topicBriefProduced");
-		assertThat(value.get("input").asText()).contains("quantum computing");
-		assertThat(value.get("output").asText()).isNotBlank();
+
+		var surfaceId = messages.get(0).path("createSurface").path("surfaceId").asText();
+		assertThat(surfaceId).isEqualTo(result.path("id").asText());
+		assertThat(messages.get(1).path("updateComponents").path("surfaceId").asText()).isEqualTo(surfaceId);
+		assertThat(messages.get(2).path("updateDataModel").path("surfaceId").asText()).isEqualTo(surfaceId);
+
+		var value = messages.get(2).path("updateDataModel").path("value");
+		assertThat(value.path("goal").asText()).isEqualTo("topicBriefProduced");
+		assertThat(value.path("input").asText()).contains("quantum computing");
+		assertThat(value.path("output").asText()).isNotBlank();
 		assertThat(value.has("error")).isFalse();
-		var steps = value.get("steps");
+
+		var steps = value.path("steps");
 		assertThat(steps).hasSize(1);
-		assertThat(steps.get(0).get("name").asText()).isEqualTo("writeBrief");
-		assertThat(steps.get(0).get("status").asText()).isEqualTo("completed");
-		assertThat(steps.get(0).get("durationMs").asLong()).isPositive();
+		assertThat(steps.get(0).path("name").asText()).isEqualTo("writeBrief");
+		assertThat(steps.get(0).path("status").asText()).isEqualTo("completed");
+		assertThat(steps.get(0).path("durationMs").asLong()).isPositive();
 	}
 
 }

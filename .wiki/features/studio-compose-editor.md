@@ -1,5 +1,5 @@
 ---
-title: "The studio's Compose pane: a visual GOAP flow editor"
+title: "The studio's Compose pane and canvas: the visual flow editor and the loaded-pack graph"
 type: "feature"
 status: "active"
 language: "default"
@@ -8,19 +8,33 @@ source_paths:
   - "modules/studio/frontend/src/compose/model.ts"
   - "modules/studio/frontend/src/composables/useComposeCanvas.ts"
   - "modules/studio/frontend/src/composables/useDropLoad.ts"
+  - "modules/studio/frontend/src/workspace/graph.ts"
+  - "modules/studio/frontend/src/workspace/model.ts"
+  - "modules/studio/frontend/src/composables/useWorkspace.ts"
+  - "modules/studio/frontend/src/composables/usePackFiles.ts"
+  - "modules/studio/frontend/src/components/FlowCanvas.vue"
+  - "modules/studio/frontend/src/components/FlowInspector.vue"
+  - "modules/studio/frontend/src/components/SimplifiedPanel.vue"
+  - "modules/studio/frontend/src/components/ImproveDialog.vue"
+  - "modules/studio/frontend/src/components/SkillFileEditor.vue"
+  - "modules/studio/frontend/src/__tests__/graph.sync.test.ts"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/compose/ComposeController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/generate/FlowValidator.java"
   - "modules/studio/frontend/src/__tests__/compose.model.test.ts"
   - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/compose/ComposeControllerTest.java"
-updated_at: "2026-12-18"
+updated_at: "2026-12-21"
 ---
 
-# The Compose pane
+# The Compose pane and the studio canvas
 
 The visual editor in the studio ([[embabel-smith-studio-web]]): drag action steps onto a canvas, wire them
 to a goal by **type name**, and export the result as a publishable agent spec
 ([[agent-spec-format]]). It is the product version of POC 14's headless Composer and POC 15's canvas
 ([[spec-composer]]) — same idea, wired to the production publishers instead of a POC launcher.
+
+The studio carries **two canvases**, and this page describes both: the Compose pane assembles a flow
+from nothing, while the shell's canvas ([[studio-workspace-shell]]) draws a pack the store already
+holds — the surface where edits are saved back into the stored artifact.
 
 ## No model in the loop
 
@@ -29,7 +43,7 @@ This is the pane to reach for when you already know the shape of the flow. `POST
 validates, stamps, and publishes it. That makes it the only authoring path in the studio that works
 with no model endpoint configured.
 
-## The canvas
+## The Compose canvas
 
 `panes/ComposePane.vue` renders a `VueFlow` graph with type-carrying handles. A connection is
 accepted only when the output type of one node is the input type the next one needs. That gate is not in
@@ -66,6 +80,41 @@ A pack that passes is stamped `INCUBATING` with a **0.0** eval baseline
 lifecycle machinery starts it at the bottom ([[spec-lifecycle]]). It then publishes through the
 builder's `FolderPublisher` / `GitPublisher` to a `folder:` or `git:` source ([[spec-sources]]).
 
-**Tests:** `compose.model.test.ts` (connection rules, flow validation, assembly) and
-`ComposeControllerTest` (the server-side shape gate). Related: [[studio-process-workspace]] — the
-wizard that generates a flow with a model, which you can then open here to adjust by hand.
+## The studio canvas: a loaded pack, drawn
+
+The shell's canvas (`components/FlowCanvas.vue` + `workspace/graph.ts`) draws a **loaded stored
+pack** — single spec or agents-pack — and boots empty: no demo graph ships, every node derives from the
+pack ([[studio-workspace-shell]]). Three behaviours make it a live editor of the stored artifact
+rather than a viewer:
+
+- **Every pack carries its agent node** (`4b361547`). `packToGraph` gives a single pack's own agent
+  the node an agents-pack gives each member, wired to every step by a dashed **PLAN** edge — so the
+  plan highlight, the inspector's run section and the pinned agent behave as in a multi-agent pack.
+  The two agent selectors (the header picker, the simplified view's segment) stay multi-agent-only,
+  appearing when more than one agent gives a choice.
+- **The planner is a choice, not a display** (`c8a0865b`). The agent node carries a `planner` field
+  seeded from the member's declared `defaultPlanner`, so a reopened pack shows the planner it was
+  saved with (`b8a18ecf`). Three surfaces read and write that same field through
+  `plannerValue()`/`setPlanner()` (`composables/useWorkspace.ts`): the node's inspector
+  (`components/FlowInspector.vue`), the run panel (`components/SimplifiedPanel.vue`) and the settings
+  rail (`App.vue`). An edit lands on the node and moves its badge the moment it is made (`1995e879`);
+  only **Save** carries it into the pack. The transient workspace planner (`state.planner`, default
+  GOAP) is the fallback for the no-pack source path alone. The round-trips are regression-tested
+  (`c37abad2`, `c3b54879`).
+- **Save syncs the graph into the pack** (`c8a0865b`). `syncGraphToPack` (`workspace/graph.ts`)
+  writes the canvas's pack-data edits — each step's prompt and tool groups, each agent's planner —
+  back onto the loaded pack member before the save posts (`composables/usePackFiles.ts`'s
+  `saveLoadedPack`). Bound fields belong to the run, not the pack, and are left alone; a node matching
+  no member — a dragged clone — is skipped. Pinned by `__tests__/graph.sync.test.ts`.
+
+**Improve revises the text in place.** The inspector's Improve button beside a step's prompt, and the
+skill editor's beside a stored skill's document or script (`components/SkillFileEditor.vue`), open
+`components/ImproveDialog.vue` — a preview dialog that revises on a chosen model and Accepts into the
+field; the sync on save carries the edit into the pack (the backend surface is on
+[[embabel-smith-studio-web]]).
+
+**Tests:** `compose.model.test.ts` (connection rules, flow validation, assembly),
+`graph.sync.test.ts` (the graph-to-pack sync — step prompts, tool groups and planner carried back
+onto the pack; run-bound fields left alone), and `ComposeControllerTest` (the server-side shape
+gate). Related: [[studio-process-workspace]] — the wizard that generates a flow with a model, which
+you can then open here to adjust by hand.

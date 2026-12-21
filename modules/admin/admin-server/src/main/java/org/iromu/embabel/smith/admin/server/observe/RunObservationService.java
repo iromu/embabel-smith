@@ -12,12 +12,15 @@ import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.iromu.embabel.smith.admin.client.RunEntry;
 import org.iromu.embabel.smith.admin.client.RunStatus;
+import org.iromu.embabel.smith.admin.server.discovery.RunBoard;
+import org.iromu.embabel.smith.admin.server.discovery.RunDiscoveryService;
 import org.iromu.embabel.smith.admin.server.registry.RegistryService;
 import org.iromu.embabel.smith.admin.server.registry.RuntimeEntry;
 import org.slf4j.Logger;
@@ -31,11 +34,10 @@ import org.springframework.web.client.RestClient;
 
 /**
  * Follows a viewed run over the runtime's buffered event stream: one subscription per
- * viewed run, opened on observation. A listing-seeded subscription is evicted once its
- * flow is terminal; a subscription the stream filled stays, carrying a path no later seed
- * can rebuild. A stream that dies having taught its flow nothing is dropped, so the next
- * observation rebuilds it; only a flow that learned something stays frozen until the
- * listing carries the verdict, which converges it.
+ * viewed run, opened on observation. The seeding and the convergence read the merged
+ * board listing, so a runtime that only serves its listing flows too. A listing-seeded
+ * subscription is evicted once its flow is terminal; a stream that dies having taught its
+ * flow nothing is dropped for the next observation to rebuild.
  *
  * @author Ivan Rodriguez
  */
@@ -50,14 +52,18 @@ public class RunObservationService {
 
 	private final RegistryService registry;
 
+	private final RunDiscoveryService discovery;
+
 	private final Map<String, Subscription> subscriptions = new ConcurrentHashMap<>();
 
 	private final RestClient restClient;
 
 	private final JsonMapper json = JsonMapper.builder().build();
 
-	public RunObservationService(RegistryService registry, RestClient.Builder restClientBuilder) {
+	public RunObservationService(RegistryService registry, RunDiscoveryService discovery,
+			RestClient.Builder restClientBuilder) {
 		this.registry = registry;
+		this.discovery = discovery;
 		var factory = new SimpleClientHttpRequestFactory();
 		factory.setConnectTimeout(Duration.ofSeconds(3));
 		factory.setReadTimeout(Duration.ofSeconds(5));
@@ -68,10 +74,16 @@ public class RunObservationService {
 		RuntimeEntry entry = this.registry.find(runtimeIdentity);
 		String key = runtimeIdentity + "/" + runId;
 		if (entry == null) {
-			return new Subscription(key, null, runId).view();
+			return new Subscription(key, null, null, runId).view();
 		}
-		Subscription subscription = this.subscriptions.computeIfAbsent(key, (k) -> new Subscription(k, entry, runId));
-		subscription.convergeWith(entry);
+		// The observation seeds and converges from the merged board listing — pulled
+		// while the runtime answers, pushed otherwise — the same listing the board
+		// surface serves, so a manually registered runtime whose runs are never pushed
+		// still flows.
+		RunBoard board = this.discovery.boardFor(entry);
+		Subscription subscription = this.subscriptions.computeIfAbsent(key,
+				(k) -> new Subscription(k, board, entry, runId));
+		subscription.convergeWith(board);
 		subscription.seedRecordedSteps(entry);
 		// A listing-seeded subscription adds nothing by staying: the next observation
 		// re-seeds the same verdict. One the stream filled or the listing converged
@@ -100,24 +112,24 @@ public class RunObservationService {
 
 		private volatile boolean connected;
 
-		private Subscription(String key, RuntimeEntry entry, String runId) {
+		private Subscription(String key, RunBoard board, RuntimeEntry entry, String runId) {
 			this.key = key;
 			this.runId = runId;
 			this.flow = new RunFlow(this.runId);
-			seedFrom(entry);
+			seedFrom(board);
 			this.seededTerminal = this.flow.isTerminal();
-			if ((entry != null) && (entry.url() != null) && !this.seededTerminal) {
+			if (!this.seededTerminal) {
 				connect(entry);
 			}
 		}
 
 		// A run the listing already carries a verdict for — a refusal, above all — is
 		// seeded with it, so the flow never shows a refusal as a run in progress.
-		private void seedFrom(RuntimeEntry entry) {
-			if (entry == null) {
+		private void seedFrom(RunBoard board) {
+			if (board == null) {
 				return;
 			}
-			for (RunEntry run : entry.pushedRuns()) {
+			for (RunEntry run : board.runs()) {
 				if (!this.runId.equals(run.runId())) {
 					continue;
 				}
@@ -126,7 +138,10 @@ public class RunObservationService {
 					this.flow.markRefused(run.goal(), run.startedAt());
 					this.refusal = true;
 				}
-				else if (run.status() != RunStatus.RUNNING) {
+				else if (run.status() == RunStatus.RUNNING) {
+					this.flow.markRunning(run.goal(), run.startedAt());
+				}
+				else {
 					this.flow.markTerminal(statusOf(run.status()), run.goal(), run.startedAt());
 				}
 			}
@@ -134,7 +149,8 @@ public class RunObservationService {
 
 		// A flow seeded with a terminal verdict and taught nothing by the stream takes
 		// the run's steps from the runtime's trace store, so a finished run's canvas
-		// carries its recorded path instead of an empty stage.
+		// carries its recorded path instead of an empty stage. The trace carries no start
+		// time, so the steps read sequentially and their durations stack into offsets.
 		private void seedRecordedSteps(RuntimeEntry entry) {
 			if (this.flow.isTerminal() && !this.flow.hasSteps() && !this.refusal && (entry != null)
 					&& (entry.url() != null)) {
@@ -143,11 +159,21 @@ public class RunObservationService {
 						.uri(entry.url() + RUNS_PATH + "/" + this.runId + "/steps")
 						.retrieve()
 						.body(String.class);
-					Map<String, String> states = new LinkedHashMap<>();
+					List<RunFlow.StepSeed> seeds = new ArrayList<>();
+					long cursor = 0;
 					for (JsonNode step : RunObservationService.this.json.readTree(body)) {
-						states.put(step.path("name").asText("step"), step.path("status").asText("failed"));
+						long duration = step.path("durationMs").asLong(0);
+						Long start = null;
+						Long end = null;
+						if (duration > 0) {
+							start = cursor;
+							end = cursor + duration;
+							cursor = end;
+						}
+						seeds.add(new RunFlow.StepSeed(step.path("name").asText("step"),
+								step.path("status").asText("failed"), start, end));
 					}
-					this.flow.seedSteps(states);
+					this.flow.seedSteps(seeds);
 				}
 				catch (RuntimeException ex) {
 					log.debug("Recorded steps of {} unreadable: {}", this.runId, ex.getMessage());
@@ -159,11 +185,11 @@ public class RunObservationService {
 		// carry, so the listing's verdict — closed there from the runtime's own trace
 		// proof — converges the flow here. The reader ends its own stream on the next
 		// timeout wake: a disconnect from this thread deadlocks against its blocked read.
-		private void convergeWith(RuntimeEntry entry) {
-			if (this.flow.isTerminal() || (entry == null)) {
+		private void convergeWith(RunBoard board) {
+			if (this.flow.isTerminal() || (board == null)) {
 				return;
 			}
-			for (RunEntry run : entry.pushedRuns()) {
+			for (RunEntry run : board.runs()) {
 				if (!this.runId.equals(run.runId()) || (run.status() == RunStatus.RUNNING)) {
 					continue;
 				}
@@ -180,6 +206,9 @@ public class RunObservationService {
 		}
 
 		private void connect(RuntimeEntry entry) {
+			if ((entry == null) || (entry.url() == null)) {
+				return;
+			}
 			this.connected = true;
 			Thread thread = new Thread(() -> consume(entry.url() + "/events/process/" + this.runId),
 					"admin-sse-" + this.runId);

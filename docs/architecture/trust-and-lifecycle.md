@@ -4,6 +4,8 @@ Two gates decide whether a pack may run at all: the **trust tier**, which reads 
 **lifecycle state**, which reads what a pack is marked. Both are scope-wide and run before execution.
 `remote/` is the one part of the runtime that talks to another process.
 
+![Trust and lifecycle — the four lifecycle states and the runtime's two scope-wide gates in order: retired packs excluded at ingest, a retired goal refused as a named block, then the trust tier checked over every pack](../assets/diagrams/trust-lifecycle.svg)
+
 ## Trust tiers
 
 `core/TrustTier` and `core/TrustTierPolicy` gate which **packs** may run.

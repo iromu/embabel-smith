@@ -46,6 +46,14 @@ public class StorageSettingsService {
 	}
 
 	/**
+	 * The directory the settings document and its siblings live in.
+	 * @return the settings directory.
+	 */
+	Path directory() {
+		return this.file.getParent();
+	}
+
+	/**
 	 * The settings document, or {@code null} when no document exists yet.
 	 * @return the settings document, or {@code null} when no document exists yet.
 	 */

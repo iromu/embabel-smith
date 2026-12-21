@@ -52,9 +52,18 @@ export interface RunBoard {
   asOf: string | null
 }
 
+/** A run merged into the fleet-wide listing: the run plus the runtime whose board carried it. */
+export interface FleetRun extends RunEntry {
+  runtime: string
+  pulled: boolean
+}
+
 export interface StepView {
   name: string
   state: string
+  /** Offsets from the run's start, when the stream or the trace carried the time. */
+  startMillis?: number | null
+  endMillis?: number | null
 }
 
 export interface RunSignal {
@@ -73,4 +82,53 @@ export interface RunFlowView {
   elapsedMillis: number
   signals: RunSignal[]
   live: boolean
+  eventsLastMinute: number
+  lastEventAt: string | null
+}
+
+export interface AgentView {
+  runtime: string
+  goal: string
+  reachable: boolean | null
+  running: number
+  completed: number
+  failed: number
+  lastRunAt: string | null
+  lastRunId: string | null
+}
+
+export interface DashboardView {
+  agents: AgentView[]
+  runtimesUp: number
+  runtimesTotal: number
+  activeRuns: number
+  asOf: string
+}
+
+export interface MetricSample {
+  at: string
+  eventsPerMinute: number
+  activeRuns: number
+}
+
+export interface RunMinute {
+  minute: string
+  started: number
+  completed: number
+  failed: number
+}
+
+export interface MetricsTiles {
+  eventsPerMinute: number
+  activeRuns: number
+  runtimesUp: number
+  runtimesTotal: number
+  failedLastHour: number
+}
+
+export interface MetricsView {
+  samples: MetricSample[]
+  runs: RunMinute[]
+  tiles: MetricsTiles
+  asOf: string
 }

@@ -27,6 +27,9 @@ public final class ReferenceAwareStepSpecRepository implements StepSpecRepositor
 
 	private final Map<String, PackReferences> byStepName;
 
+	/** Null where the boot's skills folder carries nothing to offer to every step. */
+	private final LlmReference runtimeSkills;
+
 	private final Set<String> unresolved = new LinkedHashSet<>();
 
 	private final Set<String> attached = new LinkedHashSet<>();
@@ -36,8 +39,14 @@ public final class ReferenceAwareStepSpecRepository implements StepSpecRepositor
 	private final Set<String> formOffer = new LinkedHashSet<>();
 
 	public ReferenceAwareStepSpecRepository(StepSpecRepository delegate, Map<String, PackReferences> byStepName) {
+		this(delegate, byStepName, null);
+	}
+
+	public ReferenceAwareStepSpecRepository(StepSpecRepository delegate, Map<String, PackReferences> byStepName,
+			LlmReference runtimeSkills) {
 		this.delegate = delegate;
 		this.byStepName = Map.copyOf(byStepName);
+		this.runtimeSkills = runtimeSkills;
 	}
 
 	@Override
@@ -84,7 +93,7 @@ public final class ReferenceAwareStepSpecRepository implements StepSpecRepositor
 	}
 
 	private StepSpec<?> wrap(StepSpec<?> stepSpec) {
-		if (!(stepSpec instanceof PromptedActionSpec action) || action.getReferences().isEmpty()) {
+		if (!(stepSpec instanceof PromptedActionSpec action)) {
 			return stepSpec;
 		}
 		PackReferences carried = this.byStepName.get(action.getName());
@@ -103,6 +112,14 @@ public final class ReferenceAwareStepSpecRepository implements StepSpecRepositor
 				containers.add(holder.getName());
 				forms.add(declared + " " + carried.forms().get(declared));
 			}
+		}
+		// The runtime's own folder rides every step, declared or not — unless a pack
+		// already carries the name, where the pack's copy wins.
+		if ((this.runtimeSkills != null)
+				&& attached.stream().noneMatch((held) -> held.getName().equals(this.runtimeSkills.getName()))) {
+			attached.add(this.runtimeSkills);
+			containers.add(this.runtimeSkills.getName());
+			forms.add(this.runtimeSkills.getName() + " " + PackReferences.DIRECT);
 		}
 		if (containers.isEmpty()) {
 			return stepSpec;

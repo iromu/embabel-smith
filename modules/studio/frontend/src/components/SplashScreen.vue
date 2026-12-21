@@ -45,7 +45,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 
-import { getStatus, listStoredAgentsPacks, listStoredPacks } from '../api/client'
+import { getStorageStatus, getStatus, listStoredAgentsPacks, listStoredPacks } from '../api/client'
 import { state } from '../composables/useWorkspace'
 
 type CheckState = 'pending' | 'ok' | 'fail'
@@ -99,7 +99,9 @@ onMounted(async () => {
     await delay(REVEAL_MS * 2)
     if (!disposed) {
       packCount = ps.length
-      settle('database', 'ok', 'connected')
+      // The line says which database answered: "connected" alone would hide the fallback.
+      const status = await getStorageStatus().catch(() => null)
+      settle('database', 'ok', status?.mode === 'fallback-h2' ? 'H2 fallback — configured database unreachable' : 'connected')
     }
   }, async () => {
     await delay(REVEAL_MS * 2)

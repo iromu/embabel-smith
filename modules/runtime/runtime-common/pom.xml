@@ -95,6 +95,12 @@
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-jsr310</artifactId>
         </dependency>
+        <!-- The Jinja engine that renders the shared emitter's wire messages from the flow
+             templates; the emitter gathers the run's data and the templates compose. -->
+        <dependency>
+            <groupId>com.hubspot.jinjava</groupId>
+            <artifactId>jinjava</artifactId>
+        </dependency>
         <!-- ChatClientAutoConfiguration's @AutoConfiguration names ToolCallingAutoConfiguration.
              Spring AI marks that jar optional, so it is absent here and the reference dangles: on
              the JVM that is a swallowed TypeNotPresentException, but in the native image the
@@ -106,6 +112,20 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-autoconfigure-model-tool</artifactId>
             <version>${spring-ai.version}</version>
+        </dependency>
+        <!-- The platform-endpoints gate, and only it: the surface modules that carry
+             embabel-agent-starter-webmvc get the gate from this module's auto-configuration,
+             whose @ConditionalOnClass keeps it out of every host that does not. Optional so
+             the engine itself still hands no web dependency to a dependent. -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-webmvc</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
+            <optional>true</optional>
         </dependency>
 
         <dependency>
