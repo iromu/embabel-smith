@@ -41,11 +41,12 @@ jobs:
 
       # A pom-hash key alone misses on every dependency bump and re-downloads the whole
       # reactor's dependencies, which is what drew Maven Central's 429s; the prefix
-      # fallback restores the newest cache and downloads only the delta.
+      # fallback restores the newest cache and downloads only the delta. All of ~/.m2,
+      # not just the repository — the wrapper distribution is a per-run download too.
       - name: Cache the Maven repository
         uses: actions/cache@v4
         with:
-          path: ~/.m2/repository
+          path: ~/.m2
           key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
           restore-keys: maven-${{ runner.os }}-
 
