@@ -295,7 +295,9 @@ class AdminSurfaceEndToEndIT {
 			HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
 			server.createContext("/", exchange -> {
 				try {
-					Thread.sleep(3000);
+					// The delay is the RUNNING window; wide enough that the slipping
+					// 1s push cadence cannot miss it under build load.
+					Thread.sleep(10_000);
 				}
 				catch (InterruptedException ex) {
 					Thread.currentThread().interrupt();

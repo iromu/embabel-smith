@@ -45,6 +45,7 @@
       "toolGroups" : [ "shell" ],
       "references" : [ ]
     } ],
+    "formSteps" : [ ],
     "types" : [ {
       "name" : "RepoMap",
       "description" : "Where the relevant code lives, as paths",
