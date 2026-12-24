@@ -34,11 +34,11 @@ import org.springframework.context.ApplicationContext;
 
 /**
  * The platform's {@link ChatClientLlmOperations} with one seam changed: a model call
- * belonging to a process whose surface registered a reply sink streams its tokens to that
- * surface and still hands the run one aggregated reply, so the run's result, trace, and
- * tool loop are untouched. The bean exists only when {@code embabel-smith.stream-replies}
- * is on, and it wraps only the processes that ask — every other boot and every other run
- * keeps the platform's blocking call.
+ * belonging to a process whose surface registered a reply sink — or a calling thread with
+ * an open scope, the seam a process-less caller like the studio's build hears through —
+ * streams its tokens and still hands the run one aggregated reply, so the run's result,
+ * trace and tool loop are untouched. The bean exists only when {@code
+ * embabel-smith.stream-replies} is on, and wraps only the calls that ask.
  *
  * @author Ivan Rodriguez
  */
@@ -78,15 +78,18 @@ public class StreamingChatClientLlmOperations extends ChatClientLlmOperations {
 			return sender;
 		}
 		boolean hasSink = this.registry.hasSink(event.getProcessId());
+		// A process-less caller — the studio's build — hears its calls through its
+		// thread's open scope.
+		var scopeSink = hasSink ? null : this.registry.threadScope();
 		boolean streaming = llmService.supportsStreaming();
-		if (!hasSink || !streaming) {
+		if ((!hasSink && (scopeSink == null)) || !streaming) {
 			return sender;
 		}
 		try {
 			var nativeSupport = (llmService instanceof SpringAiLlmService springAi) ? springAi.getNativeSupport()
 					: null;
 			return new StreamingPublishingMessageSender(requestAware, llmService.createMessageStreamer(llmOptions),
-					event.getProcessId(), this.registry, nativeSupport);
+					event.getProcessId(), this.registry, nativeSupport, scopeSink);
 		}
 		catch (RuntimeException ex) {
 			// A service that claims streaming but cannot build a streamer keeps the

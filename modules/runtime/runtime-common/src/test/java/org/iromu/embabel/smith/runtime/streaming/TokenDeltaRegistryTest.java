@@ -60,4 +60,39 @@ class TokenDeltaRegistryTest {
 		assertThat(second).containsExactly("hello");
 	}
 
+	@Test
+	void anOpenThreadScopeNamesItsSinkOnThatThread() throws Exception {
+		var registry = new TokenDeltaRegistry();
+		var heard = new CopyOnWriteArrayList<String>();
+		try (var scope = registry.openThreadScope(heard::add)) {
+			assertThat(registry.threadScope()).isNotNull();
+			registry.threadScope().accept("hello");
+		}
+		assertThat(heard).containsExactly("hello");
+		assertThat(registry.threadScope()).isNull();
+	}
+
+	@Test
+	void aThreadScopeDoesNotLeakToAnotherThread() throws Exception {
+		var registry = new TokenDeltaRegistry();
+		var heard = new CopyOnWriteArrayList<String>();
+		try (var scope = registry.openThreadScope(heard::add)) {
+			var thread = Thread.ofVirtual().start(() -> assertThat(registry.threadScope()).isNull());
+			thread.join();
+		}
+		assertThat(registry.threadScope()).isNull();
+	}
+
+	@Test
+	void aSecondScopeOnTheSameThreadReplacesTheFirst() throws Exception {
+		var registry = new TokenDeltaRegistry();
+		var first = new CopyOnWriteArrayList<String>();
+		var second = new CopyOnWriteArrayList<String>();
+		try (var outer = registry.openThreadScope(first::add); var inner = registry.openThreadScope(second::add)) {
+			registry.threadScope().accept("hello");
+		}
+		assertThat(first).isEmpty();
+		assertThat(second).containsExactly("hello");
+	}
+
 }

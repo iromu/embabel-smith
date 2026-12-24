@@ -6,8 +6,8 @@
 /**
  * The runs view under jsdom: the merged fleet-wide listing renders one row per run tagged
  * with its runtime, the goal/runtime/status filters narrow it, an agent preset arrives as a
- * chip that seeds the filters and clears on demand, and picking a run emits it for the
- * detail to open.
+ * chip that seeds the filters and clears on demand, picking a run emits it for the detail
+ * to open, and the export button carries the filtered rows.
  */
 
 import { mount } from '@vue/test-utils'
@@ -91,6 +91,12 @@ describe('RunsView', () => {
     const emitted = wrapper.emitted('open')
     expect(emitted).toHaveLength(1)
     expect((emitted?.[0]?.[0] as { runId: string }).runId).toBe('run-1')
+  })
+
+  it('carries the export button — the rows go to the browser as a CSV download', () => {
+    const wrapper = mountView()
+
+    expect(wrapper.find('[data-test="runs-export"]').text()).toBe('Export CSV')
   })
 
   it('says so when the listing is empty', () => {

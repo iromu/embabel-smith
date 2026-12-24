@@ -22,6 +22,7 @@ import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
 import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.iromu.embabel.smith.specformat.model.PropertyDef;
+import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 
 public class DraftToAgentSpec {
 
@@ -92,7 +93,7 @@ public class DraftToAgentSpec {
 		return new ActionStepSpec(ActionStepSpec.STEP_TYPE, spec.getName(), spec.getDescription(),
 				new ArrayList<>(spec.getInputTypeNames()), spec.getOutputTypeName(), spec.getPrompt(), spec.getPre(),
 				spec.getPost(), spec.getCost(), spec.getValue(), spec.getCanRerun(), spec.getNullable(),
-				spec.getToolGroups(), spec.getReferences());
+				spec.getToolGroups(), spec.getReferences().stream().map(ReferenceSpec::of).toList());
 	}
 
 	private GoalStepSpec toGoal(GoalSpec spec) {

@@ -5,8 +5,8 @@
 
 package org.iromu.embabel.smith.skillgen;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Turns a business-process blueprint into an Agent Skill. The skill name is fixed by the

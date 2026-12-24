@@ -1,0 +1,64 @@
+# Inert on purpose: the platform hard-fails with zero models, and the anthropic starter without a key.
+embabel:
+  models:
+    default-llm: ${EMBABEL_MODELS_DEFAULT_LLM:embabel-smith-msteams-no-endpoint}
+  agent:
+    platform:
+      models:
+        openai:
+          api-key: ${OPENAI_API_KEY:sk-embabel-smith-no-endpoint}
+          custom:
+            api-key: ${OPENAI_CUSTOM_API_KEY:sk-embabel-smith-no-endpoint}
+            base-url: ${OPENAI_CUSTOM_BASE_URL:http://127.0.0.1:9/v1}
+            models: ${OPENAI_CUSTOM_MODELS:embabel-smith-msteams-no-endpoint}
+        anthropic:
+          api-key: ${ANTHROPIC_API_KEY:sk-embabel-smith-no-endpoint}
+embabel-smith:
+  # The spec source the surface runs: a folder whose immediate subdirectories are the packs,
+  # resolved against the process's working directory.
+  source: ${EMBABEL_SMITH_SOURCE:folder:./agent-specs}
+  # HIGH because the gate is source-wide: sibling packs in the same folder block the whole
+  # run under STANDARD, even though a pack the surface runs may declare no tool groups.
+  trust-tier: ${EMBABEL_SMITH_TRUST_TIER:HIGH}
+  # The folder scanned for the skills every step of every agent may use; the default is the
+  # skills folder on this boot's classpath.
+  skills-dir: ${EMBABEL_SMITH_SKILLS_DIR:classpath:skills}
+  admin-client:
+    enabled: ${EMBABEL_SMITH_ADMIN_CLIENT_ENABLED:true}
+  msteams:
+    # The bot's Microsoft App ID: the audience the signed activity token carries, and the
+    # client id the connector's service token is requested with. Empty for the local loop.
+    app-id: ${EMBABEL_SMITH_MSTEAMS_APP_ID:}
+    # The bot's App secret, for the connector's service token only. Never needed by the
+    # echo delivery, which is what the Agents Playground loop runs on.
+    app-secret: ${EMBABEL_SMITH_MSTEAMS_APP_SECRET:}
+    # Verify the Bot Framework's signed activity tokens. Off by default: the Agents
+    # Playground's mock activities carry no token, and this surface is a local
+    # development surface until a deployment says otherwise.
+    auth-enabled: ${EMBABEL_SMITH_MSTEAMS_AUTH_ENABLED:false}
+    # The Bot Framework's static OpenID metadata document; its jwks_uri names the signing
+    # keys the activity tokens are verified against.
+    openid-metadata-url: ${EMBABEL_SMITH_MSTEAMS_OPENID_METADATA_URL:https://login.botframework.com/v1/.well-known/openidconfiguration}
+    # echo answers inside the HTTP response — what the Playground and the emulator read;
+    # connector acknowledges at once and sends through the Bot Framework connector, which
+    # is what a real Teams channel needs of a run slower than its patience.
+    delivery: ${EMBABEL_SMITH_MSTEAMS_DELIVERY:echo}
+    # Render the reply as an Adaptive Card; off, the reply is the text itself.
+    cards-enabled: ${EMBABEL_SMITH_MSTEAMS_CARDS_ENABLED:true}
+    # The greeting a conversationUpdate earns when it added the bot or a new participant —
+    # an AI disclosure under EU AI Act Article 50. The multi-line default lives in
+    # MsTeamsSurfaceProperties (a placeholder default cannot carry newlines here);
+    # EMBABEL_SMITH_MSTEAMS_GREETING overrides it, and [Bot Name] in the configured text
+    # resolves to the bot's display name at send time.
+server:
+  # A known-free port by default; override with SERVER_PORT. 8080 is left to other local services.
+  port: ${SERVER_PORT:18031}
+  # Connector-mode runs travel off the request thread, so a stop drains them first.
+  shutdown: graceful
+spring:
+  application:
+    name: runtime-msteams
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  main:
+    banner-mode: off

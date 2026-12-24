@@ -5,18 +5,15 @@
 
 package org.iromu.embabel.smith.specformat.model;
 
-import java.io.IOException;
-import java.util.Iterator;
 import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonDeserializer;
-import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
 /**
  * One entry of a pack's {@code response} presentation mapping: how a single attribute of
@@ -36,12 +33,12 @@ public record ResponseWidget(String widget, String kind, Boolean collapsible) {
 	 * {@code collapsible}. An unknown key throws — the reader surfaces it as a parse
 	 * failure rather than dropping the declaration in silence.
 	 */
-	public static final class Deserializer extends JsonDeserializer<ResponseWidget> {
+	public static final class Deserializer extends ValueDeserializer<ResponseWidget> {
 
 		private static final Set<String> KNOWN_KEYS = Set.of("widget", "kind", "collapsible");
 
 		@Override
-		public ResponseWidget deserialize(JsonParser parser, DeserializationContext context) throws IOException {
+		public ResponseWidget deserialize(JsonParser parser, DeserializationContext context) {
 			JsonNode node = parser.readValueAsTree();
 			if (node.isTextual()) {
 				return new ResponseWidget(node.asText(), null, null);
@@ -50,10 +47,9 @@ public record ResponseWidget(String widget, String kind, Boolean collapsible) {
 				return (ResponseWidget) context.reportInputMismatch(ResponseWidget.class,
 						"a response declaration is either a widget name or an object, not %s", node.getNodeType());
 			}
-			for (Iterator<String> fields = node.fieldNames(); fields.hasNext();) {
-				String key = fields.next();
+			for (String key : node.propertyNames()) {
 				if (!KNOWN_KEYS.contains(key)) {
-					throw new JsonMappingException(parser,
+					return context.reportInputMismatch(ResponseWidget.class,
 							"a response declaration object carries '" + key
 									+ "', which the format does not implement; its keys are 'widget', 'kind' and"
 									+ " 'collapsible' only");

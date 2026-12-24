@@ -67,33 +67,51 @@ make dead           # PMD unused-code scan over the product modules, report-only
 
 ## Run the first loop
 
-Description → built agent spec → goal output, in one command:
+The loop is two documented halves: the builder publishes the pack, a runtime serves the goal.
+
+Build the pack from the sentence. The CLI starts one of three ways — the examples scripts, a plain
+`java -cp`, or the native binary — [`build-a-pack.md`](build-a-pack.md) §Start the CLI is the route;
+the command and its flags are the same whichever way it starts:
 
 ```bash
-./run-loop.sh "An agent spec that explains a topic in plain language and posts it as a background message" \
-              "Explain how a coffee machine works"
+embabel-smith build "An agent spec that explains a topic in plain language and posts it as a background message" \
+                    --out "folder:$PWD/built-specs"
 ```
 
-Both arguments have defaults, so a bare `./run-loop.sh` works. `PLANNER` (default `GOAP`) and
-`BUILDER_OUTPUT_DIR` (default `$PWD/built-specs`) are environment overrides.
+The report ends in a verdict line — `BUILD OK: …` with the published path, or
+`BUILD BLOCKED at <stage> (<name>)` naming the gate that stopped it — and the pack lands under
+`built-specs/<name>/`.
+
+Then boot a runtime over that source and run the exported goal.
+[`quickstart-runtime.md`](quickstart-runtime.md) has the full boot, the agent-card check and the
+exact request; pointing the boot at the built source is the only difference:
+
+```bash
+EMBABEL_SMITH_SOURCE=folder:$PWD/built-specs make run-a2a
+```
 
 ## You should see
 
+The build's verdict line, e.g.:
+
 ```
-==> [0/2] Building modules to the local repo (mvn install -DskipTests)
-==> [1/2] Builder — description: <your description>
-    built agent spec: <absolute path under built-specs>
-==> [2/2] No-code runtime — input: <your input> (planner=GOAP)
-==> Loop complete.
+BUILD OK: <pack-name>
+  candidate:   single-agent spec chosen; the agents-pack '…' did not validate (…)
+  eval score:  1.000
+  security:    SAFE (0 critical, 0 warning) at T1_COMMUNITY
+  lifecycle:   INCUBATING (hash …, baseline 1.000)
+  published:   <absolute path under built-specs>
 ```
 
-`make test` and `make lint` end in `BUILD SUCCESS` with the reactor's modules listed. `make test-live`
-adds the endpoint-driven tests.
+and the A2A surface answers the request with a `COMPLETED` task carrying the goal output as its
+artifact. `make test` and `make lint` end in `BUILD SUCCESS` with the reactor's modules listed;
+`make test-live` adds the endpoint-driven tests.
 
 ## If … then …
 
-- **`Missing model endpoint env vars: OPENAI_CUSTOM_BASE_URL …`** — the four variables are unset.
-  Export them and re-run; `run-loop.sh` checks before spending anything.
+- **A build fails at the first model call** — the four endpoint variables are unset. The CLI boots
+  anyway — `application.yml` feeds each provider an inert placeholder — so the failure lands where
+  the model is first reached, not at startup. Export them and re-run.
 - **`mvn test -Dgroups=live` ran nothing** — the default exclusion still applies, and live tests are
   failsafe `*IT`s that only run at `verify`. Opt in through the `live` profile: `mvn -Plive verify`,
   which is what `make test-live` passes.
@@ -111,8 +129,8 @@ adds the endpoint-driven tests.
 | Task | Page |
 | --- | --- |
 | Turn a sentence into a pack | [`build-a-pack.md`](build-a-pack.md) |
-| Boot a runtime and run an exported goal | [`run-a-pack.md`](run-a-pack.md) |
+| Boot a runtime and run an exported goal | [`quickstart-runtime.md`](quickstart-runtime.md) |
 | Drive the browser UI | [`operate-the-studio.md`](operate-the-studio.md) |
-| Run an improvement loop | [`run-the-loop.md`](run-the-loop.md) |
-| Build and run the images | [`build-and-run-containers.md`](build-and-run-containers.md) |
-| Re-run a POC | [`rerun-a-poc.md`](rerun-a-poc.md) |
+| Run an improvement loop | [`operate-the-studio.md`](operate-the-studio.md) |
+| Build and run the images | [`quickstart-runtime.md`](quickstart-runtime.md) §Track B |
+| Re-run a POC | [`../research/04-poc-run-results.md`](../research/04-poc-run-results.md) §Re-run |

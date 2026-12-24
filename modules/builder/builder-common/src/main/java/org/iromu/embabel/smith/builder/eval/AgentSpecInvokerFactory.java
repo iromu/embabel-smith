@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
+import com.embabel.agent.api.event.AgenticEventListener;
 import com.embabel.agent.core.Agent;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.AgentProcess;
@@ -22,6 +23,7 @@ import com.embabel.agent.domain.io.UserInput;
 import com.embabel.agent.spec.StepSpecAgentScopeBuilder;
 import com.embabel.agent.spec.model.BackgroundMessage;
 import com.embabel.agent.spec.yml.YmlStepSpecRepository;
+import org.iromu.embabel.smith.builder.BuildObserver;
 import org.iromu.embabel.smith.specformat.io.AgentSpecWriter;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentsPack;
@@ -43,25 +45,35 @@ public class AgentSpecInvokerFactory implements InvokerFactory, AgentsPackInvoke
 	@Override
 	public AgentSpecInvoker invokerFor(AgentSpec pack) {
 		// A lone pack exports one goal, so the deployed agent already runs the right one.
-		return invokerFor(List.of(pack), null, null);
+		return invokerFor(List.of(pack), null, null, BuildObserver.NOOP);
 	}
 
 	@Override
 	public AgentSpecInvoker invokerFor(AgentSpec pack, String model) {
-		return invokerFor(List.of(pack), null, model);
+		return invokerFor(List.of(pack), null, model, BuildObserver.NOOP);
+	}
+
+	@Override
+	public AgentSpecInvoker invokerFor(AgentSpec pack, String model, BuildObserver observer) {
+		return invokerFor(List.of(pack), null, model, observer);
 	}
 
 	@Override
 	public AgentSpecInvoker invokerFor(AgentsPack agentsPack) {
-		return invokerFor(agentsPack.agents(), entryGoalName(agentsPack), null);
+		return invokerFor(agentsPack.agents(), entryGoalName(agentsPack), null, BuildObserver.NOOP);
 	}
 
 	@Override
 	public AgentSpecInvoker invokerFor(AgentsPack agentsPack, String model) {
-		return invokerFor(agentsPack.agents(), entryGoalName(agentsPack), model);
+		return invokerFor(agentsPack.agents(), entryGoalName(agentsPack), model, BuildObserver.NOOP);
 	}
 
-	private AgentSpecInvoker invokerFor(List<AgentSpec> packs, String goalName, String model) {
+	@Override
+	public AgentSpecInvoker invokerFor(AgentsPack agentsPack, String model, BuildObserver observer) {
+		return invokerFor(agentsPack.agents(), entryGoalName(agentsPack), model, observer);
+	}
+
+	private AgentSpecInvoker invokerFor(List<AgentSpec> packs, String goalName, String model, BuildObserver observer) {
 		List<Path> packDirs = packs.stream().map(this::writeTempPack).toList();
 		DataDictionary types = this.platform
 			.plus(DataDictionary.fromDomainTypes("builder-eval-types", this.typeMapper.allRuntimeTypes(packs)));
@@ -84,12 +96,27 @@ public class AgentSpecInvokerFactory implements InvokerFactory, AgentsPackInvoke
 			.createAgent("builder-eval-agent-" + suffix, "eval-spec", "Builder eval: " + packs.get(0).name());
 		Agent goalAgent = (null != goalName) ? withGoal(agent, goalName) : agent;
 		this.platform.deploy(goalAgent);
+		// The run's own execution rides the build's observability: each notable event of
+		// the process — step, tool, model call, achieved goal — becomes one build line.
+		AgenticEventListener runEvents = new BuildRunEvents(observer);
 		return (input) -> {
 			// Run the entry goal, whatever its output type is — a spec's goal output is
 			// the deliverable it was generated to produce (a domain type), so looking
 			// the agent up by a fixed output class would never find it.
-			AgentProcess process = this.platform.runAgentFrom(goalAgent, ProcessOptions.DEFAULT,
-					Map.of("userInput", new UserInput(input)));
+			AgentProcess process;
+			try {
+				process = this.platform.runAgentFrom(goalAgent, ProcessOptions.DEFAULT.withListener(runEvents),
+						Map.of("userInput", new UserInput(input)));
+			}
+			catch (Exception ex) {
+				// A run the platform refuses — a model answering prose where the goal's
+				// JSON binding expects JSON, for one — produced no output: the eval task
+				// fails on it and the build's own gates turn that into the verdict,
+				// rather
+				// than the run's exception surfacing as the build's.
+				observer.event("eval", "the eval run failed: " + ex.getMessage());
+				return null;
+			}
 			if (process.getStatus() != AgentProcessStatusCode.COMPLETED) {
 				// The goal was not achieved: no output, so the eval task fails and the
 				// refinement loop gets the chance to fix it.

@@ -22,15 +22,21 @@ public class BlueprintLoader {
 
 	public String resolve(String text, String path) {
 		if (path != null && !path.isBlank()) {
-			return readDocs(expandHome(path.trim()));
+			Path resolved = expandHome(path.trim());
+			if (Files.isDirectory(resolved)) {
+				return readDocs(resolved);
+			}
+			// A single document named outright is the corpus itself — the blueprint a
+			// build points at is often one file, not a folder of them.
+			if (Files.isRegularFile(resolved)) {
+				return read(resolved);
+			}
+			throw new IllegalArgumentException("Not a file or directory: " + resolved);
 		}
 		return (text == null || text.isBlank()) ? null : text;
 	}
 
 	private String readDocs(Path dir) {
-		if (!Files.isDirectory(dir)) {
-			throw new IllegalArgumentException("Not a directory: " + dir);
-		}
 		List<Path> files;
 		try (Stream<Path> walk = Files.walk(dir)) {
 			files = walk.filter(Files::isRegularFile)

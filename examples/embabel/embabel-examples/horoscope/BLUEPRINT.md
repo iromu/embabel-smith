@@ -38,14 +38,16 @@ Both sources put `@AchievesGoal` on the writeup action and nowhere else: Java `:
 opening verb. That is the entry point the example's own shell command and its MCP tool name
 (`find_horoscope_news`, `README.md:768`) both ask for, so it is the goal the pack exports.
 
-The goal is reachable from `UserInput` through `extractStarPerson`. `Horoscope` has no producer in the
-pack — see the first bullet under **Not expressible**.
+`extractStarPerson` is a `form` step producing `StarPerson` — the operator supplies the name and
+sign at the form gate — but the goal does not plan: `writeup` needs `RelevantNewsStories` and
+`Horoscope`, and `Horoscope` is produced only by an HTTP call. **Named finding** — see the first
+bullet under **Not expressible**.
 
 ### Steps
 
 | Step | In → out | What the prompt asks for |
 | --- | --- | --- |
-| `extractStarPerson` | `UserInput` → `StarPerson` | "Create a person from this user input, extracting their name and star sign" followed by the request text. Identical wording in Java `:94-96` and Kotlin `:181-184`. |
+| `extractStarPerson` | — → `StarPerson` | Upstream a prompt: "Create a person from this user input, extracting their name and star sign" followed by the request text (Java `:94-96`, Kotlin `:181-184`). The pack carries it as a `form` step — the run parks and the operator submits the `StarPerson`, one control per property; the extraction prompt is not carried. |
 | `findNewsStories` | `StarPerson`, `Horoscope` → `RelevantNewsStories` | Names the person and sign, quotes today's reading, then asks for web-tool search queries that turn up five relevant stories with URLs, steering away from astrology results. Kotlin `:224-240`. |
 | `writeup` | `StarPerson`, `RelevantNewsStories`, `Horoscope` → `Writeup` | Summarise the horoscope amusingly, then the news, end with a surprising signoff, 100 words, Markdown with links. Kotlin `:276-290`. |
 
@@ -87,10 +89,11 @@ Not declared: `Starry` (Java `Starry.java:22`, Kotlin `StarNewsFinder.kt:45-49`)
   fetch the reading would change the source text, which the pack does not do.
 - **The star-sign form.** `makeStarry` interrupts for a form submission — `WaitFor.formSubmission`
   (Java `:75-79`, call at `:77`) and `fromForm` (Kotlin `:141-145`, call at `:145`) — with `Starry`
-  typed as a form field (`@Text(label = "Star sign")`, `Starry.java:22`, `StarNewsFinder.kt:46`). There
-  is no HITL step type, so the pack has only the `extractStarPerson` path: a request that names no sign
-  cannot be completed, where upstream would fall back to asking. The `cost = 100.0` that priced that
-  action (Java `:75`, Kotlin `:141`) is therefore carried nowhere.
+  typed as a form field (`@Text(label = "Star sign")`, `Starry.java:22`, `StarNewsFinder.kt:46`). The
+  pack's HITL leg is now the `extractStarPerson` `form` step, which always parks and asks for the name
+  and sign — but that is the extraction path turned into a form, not `makeStarry`'s fallback: a run
+  whose request already named the person is asked anyway, and the `cost = 100.0` that priced
+  `makeStarry` (Java `:75`, Kotlin `:141`) is carried nowhere.
 - **The assembler.** `assembleStarPerson(Person, Starry)` is a constructor call (Java `:81-87`, Kotlin
   `:157-165`).
 - **`extractPerson`.** Prompt-backed (Java `:63-73`, Kotlin `:121-129`) and producing the framework's
@@ -109,9 +112,12 @@ Not declared: `Starry` (Java `Starry.java:22`, Kotlin `StarNewsFinder.kt:45-49`)
   `LlmOptions.withModel(defaultLlm).withThinking(Effort.LOW).withTimeout(Duration.ofMinutes(3)))`
   (Java `:116`), `withFirstAvailableLlmOf(CLAUDE_SONNET_5_5, GPT_41_MINI, defaultLlm).withTimeout(3 min)`
   (Java `:173-175`), `withLlm(model)` (Kotlin `:220`) and `.withTemperature(0.9)` (Kotlin `:273-274`).
-  `Effort.LOW`/`MEDIUM` are thinking token budgets (`Effort.kt:32-35`). The manifest's `defaultModel` is
-  pack-wide and the step-level `llm` key is not emitted, so no step-level model choice survives; the pack
-  declares no `defaultModel` either, because the sources read theirs from configuration
+  `Effort.LOW`/`MEDIUM` are thinking token budgets (`Effort.kt:32-35`). The step-level `llm` key now
+  carries scalar model options, but `withLlmByRole("best")` sat on `extractStarPerson`, which the pack
+  now carries as a `form` step whose keys carry no `llm`, so it is carried nowhere either; the
+  thinking effort, the timeout, the first-available criteria and the configuration-read models have no
+  scalar form and are not carried. The pack declares no
+  `defaultModel` either, because the sources read theirs from configuration
   (`embabel.models.default-llm`, Java `:56`; `star-news-finder.model`, default `gpt-4.1-mini`, Kotlin
   `:101`).
 - **Configuration values inside prompts.** `storyCount` (`${star-news-finder.story.count:5}`, Java `:56`,
@@ -121,9 +127,10 @@ Not declared: `Starry` (Java `Starry.java:22`, Kotlin `StarNewsFinder.kt:45-49`)
 - **Remote publication and starting inputs.** `@Export(remote = true, name = "starNewsWriteupJava",
   startingInputTypes = {StarPerson.class, UserInput.class})` (Java `:142-145`) and
   `Export(remote = true, name = "StarNewsWriteup", startingInputTypes = [StarPerson::class])` (Kotlin
-  `:260-264`). `GoalSpec.emit` hardcodes `Export(local = true)`, so the pack's goal is local-only, and
-  `startingInputTypes` has no key at all: a run cannot start from an existing `StarPerson`, only from
-  `UserInput`.
+  `:260-264`). The format now carries these declarations — `remote`, `exportName` and
+  `startingInputTypeNames` on the goal — but the two sources disagree (a different export name, one
+  starting type against two), so the pack declares no single export; putting it over MCP or A2A
+  would in any case be a host-side leg, not a pack key.
 - **Call ids.** `withId("select_news_stories")` (Java `:117`) and
   `withId("StarNewsFinder.FindNewsStories")` (Kotlin `:221`).
 - **The writeup's sources block.** The Java version appends a `### Sources` section it builds in code,

@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.iromu.embabel.smith.admin.client.RunEntry;
 import org.iromu.embabel.smith.admin.client.RunStatus;
 import org.iromu.embabel.smith.admin.server.discovery.RunBoard;
-import org.iromu.embabel.smith.admin.server.discovery.RunDiscoveryService;
+import org.iromu.embabel.smith.admin.server.discovery.RunBoardCache;
 import org.iromu.embabel.smith.admin.server.registry.RegistryService;
 import org.iromu.embabel.smith.admin.server.registry.RuntimeEntry;
 import org.slf4j.Logger;
@@ -52,7 +52,7 @@ public class RunObservationService {
 
 	private final RegistryService registry;
 
-	private final RunDiscoveryService discovery;
+	private final RunBoardCache boards;
 
 	private final Map<String, Subscription> subscriptions = new ConcurrentHashMap<>();
 
@@ -60,10 +60,9 @@ public class RunObservationService {
 
 	private final JsonMapper json = JsonMapper.builder().build();
 
-	public RunObservationService(RegistryService registry, RunDiscoveryService discovery,
-			RestClient.Builder restClientBuilder) {
+	public RunObservationService(RegistryService registry, RunBoardCache boards, RestClient.Builder restClientBuilder) {
 		this.registry = registry;
-		this.discovery = discovery;
+		this.boards = boards;
 		var factory = new SimpleClientHttpRequestFactory();
 		factory.setConnectTimeout(Duration.ofSeconds(3));
 		factory.setReadTimeout(Duration.ofSeconds(5));
@@ -80,7 +79,7 @@ public class RunObservationService {
 		// while the runtime answers, pushed otherwise — the same listing the board
 		// surface serves, so a manually registered runtime whose runs are never pushed
 		// still flows.
-		RunBoard board = this.discovery.boardFor(entry);
+		RunBoard board = this.boards.boardFor(entry);
 		Subscription subscription = this.subscriptions.computeIfAbsent(key,
 				(k) -> new Subscription(k, board, entry, runId));
 		subscription.convergeWith(board);

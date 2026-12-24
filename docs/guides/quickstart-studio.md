@@ -29,7 +29,7 @@ no database.
 From the repository root, install the studio module and everything upstream of it into your local repo:
 
 ```bash
-./mvnw install -DskipTests -pl modules/studio -am
+./mvnw install -DskipTests -DskipITs -pl modules/studio -am
 ```
 
 You should see:
@@ -95,9 +95,18 @@ An agent spec that explains a topic in plain language and posts it as a backgrou
 Leave **Target** at `agent-spec`, leave **Model** empty to use the default, and click **Build**.
 
 The build makes several model calls — generate, validate, evaluate and refine — so expect it to take a
-few minutes. The Result card header shows an elapsed timer while it works:
+few minutes. Watch the whole run narrated, with the stage chain and the live model stream:
 
-<img src="../assets/quickstart-studio-building.png" width="100%" alt="The Build pane mid-build: the description is filled in and the Result card header reads Build 14.8s with an hourglass, the body still reading Nothing built yet." />
+<video src="../assets/quickstart-studio-build.mp4" controls width="100%" alt="A narrated walkthrough of one studio build: boot checks, the three welcome doors, the description typed into the Build pane, the ten-stage progress chain with the model stream drawing the agent graph live, the eval and score gates, the security scan, the lifecycle stamp, and the BUILT result card landing.">Your browser does not support embedded video — the same flow is captured step by step below.</video>
+
+During the generate stage the Model Stream card streams the model's raw output first:
+
+<img src="../assets/quickstart-studio-raw-stream.gif" width="100%" alt="The Model Stream card in Raw view during the generate stage: the model's raw output streams into the panel line by line while the PROGRESS card above advances through the stage chain and the run log streams beneath." />
+
+Switch to **Graph** and the same stream draws the agent graph live, node by node, as the model's
+pieces close:
+
+<img src="../assets/quickstart-studio-model-stream-nodes.gif" width="100%" alt="The Model Stream card in Graph view during the generate stage: step nodes appear one by one — Briefing, Meeting, Participants, IndustryAnalysis — each wired to the goal node as the model produces them." />
 
 ## 4. See it work
 
@@ -134,6 +143,7 @@ lifecycle — ran before the spec was considered built. An agent here is data, n
 
 ## Next steps
 
-- [Run a pack](run-a-pack.md) — boot the runtime and execute an exported goal, including the trust-tier paths.
+- [Runtime quickstart](quickstart-runtime.md) — boot a runtime over an agent-spec source and execute
+  an exported goal, every surface, with and without Docker.
 - [Operate the studio](operate-the-studio.md) — storage, the full route table, and the dev Postgres.
 - [The agent spec format](../reference/spec-format.md) — what the spec you just built actually contains.

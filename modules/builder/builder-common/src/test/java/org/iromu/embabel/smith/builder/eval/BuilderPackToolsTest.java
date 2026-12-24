@@ -11,11 +11,10 @@ import java.util.Map;
 
 import com.embabel.agent.api.annotation.LlmTool;
 import com.embabel.agent.api.tool.Tool;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.builder.tools.AgentSpecValidationTool;
 import org.iromu.embabel.smith.builder.tools.ToolSurface;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -39,7 +38,7 @@ class BuilderPackToolsTest {
 	}
 
 	@Test
-	void theToolBodyCallsTheValidatorAndReportsExactlyWhatItFound() throws JsonProcessingException {
+	void theToolBodyCallsTheValidatorAndReportsExactlyWhatItFound() {
 		String wellFormed = BuilderPackTools.findings(wrapped(specJson("com.embabel.chat.AssistantMessage")));
 		String broken = BuilderPackTools.findings(wrapped(specJson("NoSuchType")));
 
@@ -53,7 +52,7 @@ class BuilderPackToolsTest {
 	}
 
 	@Test
-	void aSpecCarriedAsTheArgumentIsCheckedAsASpecRatherThanAsADirectoryOnDisk() throws JsonProcessingException {
+	void aSpecCarriedAsTheArgumentIsCheckedAsASpecRatherThanAsADirectoryOnDisk() {
 		String findings = BuilderPackTools.findings(wrapped(specJson("NoSuchType")));
 
 		assertThat(findings).as("findings for a draft whose step outputs an undeclared type")
@@ -72,7 +71,7 @@ class BuilderPackToolsTest {
 			.doesNotContain("LAYOUT_MISSING_MANIFEST");
 	}
 
-	private static String wrapped(String spec) throws JsonProcessingException {
+	private static String wrapped(String spec) {
 		return new ObjectMapper().writeValueAsString(Map.of(SPEC_JSON, spec));
 	}
 
@@ -93,7 +92,7 @@ class BuilderPackToolsTest {
 	}
 
 	@Test
-	void aDraftWhoseOnlyDefectTheBuildPatchesIsNotHandedBackAsHomework() throws JsonProcessingException {
+	void aDraftWhoseOnlyDefectTheBuildPatchesIsNotHandedBackAsHomework() {
 		String findings = BuilderPackTools.findings(wrapped(specJson("com.embabel.chat.AssistantMessage", false)));
 
 		assertThat(findings).as("nothing to edit").contains("No findings you need to fix");
@@ -108,7 +107,7 @@ class BuilderPackToolsTest {
 	 * first.
 	 */
 	@Test
-	void aFindingTheBuildCannotFixKeepsItsLineBesideTheNoteAboutTheOnesItCan() throws JsonProcessingException {
+	void aFindingTheBuildCannotFixKeepsItsLineBesideTheNoteAboutTheOnesItCan() {
 		String findings = BuilderPackTools.findings(wrapped(specJson("NoSuchType", false)));
 
 		assertThat(findings).contains(DANGLING).contains("GOAL_NOT_EXPORTED").contains("normalizer");

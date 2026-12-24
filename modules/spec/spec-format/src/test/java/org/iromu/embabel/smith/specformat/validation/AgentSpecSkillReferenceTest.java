@@ -15,6 +15,7 @@ import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
+import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 import org.iromu.embabel.smith.specformat.samples.SampleAgentSpecs;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -239,7 +240,7 @@ class AgentSpecSkillReferenceTest {
 	private static ActionStepSpec step(String name, String description, List<String> references) {
 		return new ActionStepSpec(ActionStepSpec.STEP_TYPE, name, description, List.of(SampleAgentSpecs.USER_INPUT),
 				SampleAgentSpecs.BACKGROUND_MESSAGE, "Work on: {{userInput.content}}", null, null, null, null, null,
-				null, null, references);
+				null, null, references.stream().map(ReferenceSpec::of).toList());
 	}
 
 }

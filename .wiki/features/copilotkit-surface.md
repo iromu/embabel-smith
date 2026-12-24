@@ -13,9 +13,9 @@ source_paths:
   - "modules/runtime/runtime-copilotkit/src/main/java/org/iromu/embabel/smith/copilotkit"
   - "modules/runtime/runtime-copilotkit/pom.xml"
   - "modules/runtime/runtime-copilotkit/README.md"
-  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/a2ui"
+  - "modules/a2ui/a2ui-render"
   - "modules/runtime/pom.xml"
-updated_at: "2026-12-20"
+updated_at: "2026-12-23"
 ---
 
 # The CopilotKit surface
@@ -26,7 +26,8 @@ client needs, running `runtime-common` in-process like every other surface. It a
 no model path of its own: a chat turn becomes a run of the gated `AgentSpecRunService`. It is not
 only a human in a copilot chat — a run whose pack declares a presentation answers with a
 **generated interface**: the same A2UI operations [[a2ui-surface]] draws, composed by the shared
-machinery in `runtime-common`. A run whose pack declares none answers with the engine's text
+`a2ui-render` contract (`modules/a2ui/a2ui-render`, the `a2ui` family's contract module). A run
+whose pack declares none answers with the engine's text
 reply, which the chat renders as one assistant message.
 
 The earlier shape — a Vue frontend, a standalone Node Copilot Runtime on :8200 that forwarded runs
@@ -88,9 +89,10 @@ leg: the action leaves as `forwardedProps.a2uiAction` on a fresh `runAgent` call
 during a run in flight is dropped rather than interleaved.
 
 The machinery behind all of it — `A2uiEmitter`, `LayoutDocuments`, the flow templates, the
-built-in `chat` layout and the golden fixtures — lives in `runtime-common` (package
-`org.iromu.embabel.smith.runtime.a2ui`), so this surface and [[a2ui-surface]] compose identical
-operations from identical declarations.
+built-in `chat` layout and the golden fixtures — lives in `modules/a2ui/a2ui-render` (package
+`org.iromu.embabel.smith.a2uirender`), the `a2ui` family's shared-contract module that
+`runtime-common` is enforcer-banned from depending on, so this surface and [[a2ui-surface]]
+compose identical operations from identical declarations.
 
 ## Running it
 

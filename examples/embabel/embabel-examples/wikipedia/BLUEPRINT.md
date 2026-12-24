@@ -19,27 +19,31 @@ goal is the `@AchievesGoal` on `performResearch` (`WikiAgent.java:81`) with
 repository produces — no action, shell command or other agent constructs it. So a caller supplies the
 subject and the run returns `ResearchReport`, which is the exported goal's `outputTypeName`.
 
-The pack keeps that shape and states the cost: `GoalSpec.emit` in the upstream spec module hardcodes
-`startingInputTypes = setOf(UserInput::class.java)`, so an exported goal that starts from a domain type
-has no form at all. `goal.yml` exports `performResearch` with `outputTypeName: ResearchReport`, but
-there is no `wikiSearch`-style remote entry point taking a `ResearchSubject`, and no step in the pack
-produces `ResearchSubject` either — inventing one would mean writing a prompt the source never has.
-**The chain therefore does not start from `UserInput`.** A run against the deployed pack needs a
-`ResearchSubject` on the blackboard from outside the pack.
+The pack keeps that shape: `goal.yml` exports `performResearch` with `outputTypeName:
+ResearchReport` and carries the source's export declaration — `remote: true`, `exportName:
+wikiSearch` and `startingInputTypeNames: [ResearchSubject]` — so the goal is the `wikiSearch` entry
+point the example was built to demonstrate, entering from the domain type. The format's run path
+supplies a declared starting type that resolves to a class from the run's input; `ResearchSubject`
+is declared in the pack's `types/` with no class behind it, so today a run enters from the user's
+text — run supply for the dynamic declaration is a named residual — while the corpus's plan check
+counts the declared entry as a real way in and the pack's steps carry the run to `ResearchReport`;
+**the chain plans from its declared entry, not from `UserInput`.** Nothing in the pack produces
+`ResearchSubject` — inventing a prompt the source never has would be a fabrication — so the
+declared entry is the format's way in.
 
 **Steps.**
 
 | step | in → out | what the prompt asks for |
 | --- | --- | --- |
 | `focusAreas` | `ResearchSubject` → `FocusAreas` | Interesting topics to explore about the subject, each as a separate line, emphasizing quirky and lesser-known aspects, with Wikipedia as the source (`:58-62`). Web tools (`:57`). |
-| `findFocusArea` | `ResearchSubject`, `FocusAreas` → `FocusArea` | Upstream a form: the subject, the list of topics, and "Please select one of the topics above to focus on" (`:68-74`). The pack asks the model the same words. |
+| `findFocusArea` | — → `FocusArea` | Upstream a form: the subject, the list of topics, and "Please select one of the topics above to focus on" (`:68-74`). The pack carries it as a `form` step — the run parks and the operator submits the `FocusArea`. The list is not presented: the form renders one control per `FocusArea` property (`topic` alone), so the operator types the topic rather than choosing from the proposals. |
 | `performResearch` | `ResearchSubject`, `FocusArea` → `ResearchReport` | Research the subject on Wikipedia with the given focus area and summarize it in 200 words (`:88-92`). Web tools (`:87`). |
 
-`focusAreas` and `findFocusArea` are sequential — the second declares the first's output — and both
-feed `performResearch`, which is also the goal step. `{{focusAreas.focusAreas}}` stands where the
-source streamed `focusAreas.focusAreas()` and joined the `FocusArea::topic` values with newlines
-(`:71-73`); a list property is flattened to a `string`, so the whole list renders rather than only the
-topics.
+With `findFocusArea` a `form` step, the second no longer declares the first's output: `focusAreas`
+still runs and produces `FocusAreas`, but no step consumes it, and the chain that plans is
+`findFocusArea` → `performResearch`, the goal step. The source's presentation of the proposed topics
+to the person (`:71-73`) has no form — a form renders the output type's properties, not another
+step's list.
 
 **Types.** `ResearchSubject(String name)`, `FocusAreas(List<FocusArea> focusAreas)`,
 `FocusArea(String topic)`, `ResearchReport(String subject, String summary)` — the last three declared
@@ -52,13 +56,15 @@ under the same name — a different pack, a different type.
 **Not expressible in the spec format — loses a capability.**
 
 - `@Export(remote = true, name = "wikiSearch", startingInputTypes = {ResearchSubject.class})` (`:82`)
-  — `GoalSpec.emit` hardcodes `Export(local = true)` and `startingInputTypes = setOf(UserInput::class.java)`,
-  so the pack loses both halves of the declaration: the goal is local-only rather than published over
-  MCP or A2A, and it cannot start from the domain type. An exported goal with a domain starting type
-  has no form, so the remote entry point the example was built to demonstrate does not exist.
+  — the goal now carries the declaration: `remote: true`, `exportName: wikiSearch` and
+  `startingInputTypeNames: [ResearchSubject]`, so the pack keeps both the entry point and the domain
+  starting type. What stays outside the format is serving: this runtime emits the declared scope and
+  name but publishes nothing by itself, so putting `wikiSearch` over MCP or A2A is a host-side leg,
+  not a pack key.
 - `llm.withTemperature(.6)` (`:56`) and `llm.withTemperature(.8)` (`:86`) — a colder listing call and a
-  warmer research call on the same model. The manifest's `defaultModel` is pack-wide and the step-level
-  `llm` key is not preserved, so both steps run with the deployment's default temperature.
+  warmer research call on the same model. The step-level `llm` key now carries scalar model options, so
+  both are carried: `focusAreas` declares `llm: {temperature: 0.6}` and `performResearch`
+  `llm: {temperature: 0.8}`.
 - `LlmOptions.withModel(model)` from `@Value("${wiki.llm:gpt-6-luna}")` (`:48`, applied `:49`) — the
   model is a Spring property here rather than a pack field. `defaultModel` could name `gpt-6-luna`
   pack-wide, but that would hardcode one deployment's model into a portable pack, so the manifest
@@ -70,10 +76,6 @@ under the same name — a different pack, a different type.
 
 **Not expressible in the spec format — changes what the run does.**
 
-- `WaitFor.formSubmission(…)` (`:68`) — the human-in-the-loop choice of a focus area. There is no HITL
-  step type, so `findFocusArea` asks the model the same words and lets it pick. The run no longer
-  presents the list to a person, and the topic it researches is the model's guess rather than a
-  person's choice.
 - Nothing gates a step: `StepSpecAgentScopeBuilder` deploys `conditions = emptySet()` and the example
   declares no `@Condition`, so no `pre` or `post` is written — those keys take *names*, and nothing
   resolves them here.

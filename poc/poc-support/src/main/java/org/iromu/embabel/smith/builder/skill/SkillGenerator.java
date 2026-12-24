@@ -9,10 +9,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.builder.core.PromptData;
 import org.iromu.embabel.smith.builder.core.SpecPromptCaller;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 // The skill name is fixed by the description, so rebuilding the same description targets
 // the same skill folder.

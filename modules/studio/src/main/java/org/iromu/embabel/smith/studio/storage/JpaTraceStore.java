@@ -9,12 +9,11 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.Supplier;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.type.CollectionType;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.iromu.embabel.smith.studio.storage.entity.TraceEntity;
 import org.iromu.embabel.smith.trace.TraceRecord;
 import org.iromu.embabel.smith.trace.TraceStore;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.type.CollectionType;
 
 /**
  * A {@link TraceStore} backed by the storage database (change:
@@ -28,7 +27,7 @@ public class JpaTraceStore implements TraceStore {
 
 	private final Supplier<StorageBinding> binding;
 
-	private final ObjectMapper json = new ObjectMapper().registerModule(new JavaTimeModule());
+	private final ObjectMapper json = new ObjectMapper();
 
 	public JpaTraceStore(Supplier<StorageBinding> binding) {
 		this.binding = binding;

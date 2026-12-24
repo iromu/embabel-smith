@@ -24,6 +24,7 @@ import org.iromu.embabel.smith.specformat.model.AgentsPack;
 import org.iromu.embabel.smith.specformat.model.AgentsPackManifest;
 import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
+import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 import org.iromu.embabel.smith.studio.storage.StorageContext;
 import org.iromu.embabel.smith.studio.storage.StorageSettings;
 import org.iromu.embabel.smith.studio.storage.StorageSettingsService;
@@ -305,7 +306,7 @@ class ProcessStoreTest {
 		for (String skill : skills) {
 			steps.add(new ActionStepSpec(ActionStepSpec.STEP_TYPE, name + "_step_" + skill, "a step",
 					List.of("UserInput"), name + "_Out", "Produce {{userInput}}.", null, null, null, null, null, null,
-					null, List.of(skill)));
+					null, List.of(ReferenceSpec.of(skill))));
 		}
 		GoalStepSpec goalSpec = GoalStepSpec.exportedGoal(goal, "the goal", name + "_Out");
 		DynamicTypeDef type = new DynamicTypeDef(name + "_Out", "an output", null, null, null);

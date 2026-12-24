@@ -28,9 +28,7 @@
     </properties>
 
     <dependencies>
-        <!-- The emitter's input: the run's TraceRecord. The emitter stays pure — it composes
-             wire messages from the run's recorded data and the declaration, and reaches for
-             nothing else. -->
+        <!-- The run's trace record: the surface reads it to render the run's wire messages. -->
         <dependency>
             <groupId>org.iromu.embabel.smith</groupId>
             <artifactId>trace</artifactId>
@@ -47,14 +45,14 @@
             <artifactId>spec-format</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
+            <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
-        <!-- The Jinja engine that renders the emitter's wire messages from the flow
-             templates; the emitter gathers the run's data and the templates compose. -->
+        <!-- The render contract: the emitter and the layout resolver the surface renders its
+             runs through; the engine stays flow-agnostic and carries neither. -->
         <dependency>
-            <groupId>com.hubspot.jinjava</groupId>
-            <artifactId>jinjava</artifactId>
+            <groupId>org.iromu.embabel.smith.a2ui</groupId>
+            <artifactId>a2ui-render</artifactId>
         </dependency>
         <!-- The engine the surface runs in-process: the module loads and deploys packs and runs
              them through AgentSpecRunService directly, so the page needs no cross-origin grant

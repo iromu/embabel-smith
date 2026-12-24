@@ -12,7 +12,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The inner loop: generate policies, run them over both corpus splits, score them, keep
@@ -171,7 +172,7 @@ public final class InnerLoop {
 			try {
 				out.append(JSON.writeValueAsString(record.asMap())).append('\n');
 			}
-			catch (IOException ex) {
+			catch (JacksonException ex) {
 				throw new IllegalStateException(
 						"could not render the generation record " + record.index() + ": " + ex.getMessage(), ex);
 			}

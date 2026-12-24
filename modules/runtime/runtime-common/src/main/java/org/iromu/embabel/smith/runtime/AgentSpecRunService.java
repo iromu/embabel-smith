@@ -15,7 +15,6 @@ import com.embabel.agent.core.Agent;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.Budget;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
-import com.fasterxml.jackson.databind.JsonNode;
 import org.iromu.embabel.smith.runtime.core.GoalNotFoundException;
 import org.iromu.embabel.smith.runtime.core.IngestedSource;
 import org.iromu.embabel.smith.runtime.core.LifecycleBlockedException;
@@ -33,6 +32,7 @@ import org.iromu.embabel.smith.trace.TraceRecord;
 import org.iromu.embabel.smith.trace.TraceStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.databind.JsonNode;
 
 // A plain class rather than a Spring bean, so the CLI and the studio can both embed it.
 public class AgentSpecRunService {

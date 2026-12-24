@@ -64,8 +64,11 @@ or a list of records.
   pre-populated with customer 123 "John" (`InMemoryCustomerRepository.java:23-38`). A deterministic
   service call is not a step, so the pack has **no producer for `Customer`**, and `SupportInput` has
   none either: upstream both came from code (the repository, and the shell command at
-  `SupportAgentShellCommands.java:36`). The chain does not start from `UserInput`; a run needs both
-  records on the blackboard from outside the pack.
+  `SupportAgentShellCommands.java:36`). This is a **named finding**: the format now carries a goal's
+  entry declaration (`startingInputTypeNames`, supplied by the run), but these entries are produced
+  by services — a repository-loaded customer has no producer the format can write and nothing a run
+  can supply it from. The chain still does not start from `UserInput`; a run needs both records on
+  the blackboard from outside the pack.
 - The `customer == null` early return of "Customer not found with this id" (`:61-63`) — a computed
   answer with no model call. The deployed step always prompts.
 - `withLlm(OpenAiModels.GPT_41_MINI)` (`:65`) — the model for this action. The manifest's

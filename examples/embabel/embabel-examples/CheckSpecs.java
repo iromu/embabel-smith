@@ -6,6 +6,7 @@
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
+import org.iromu.embabel.smith.specformat.model.FormStepSpec;
 import org.iromu.embabel.smith.specformat.validation.AgentSpecValidator;
 import org.iromu.embabel.smith.specformat.validation.ValidationIssue;
 import org.iromu.embabel.smith.specformat.validation.ValidationResult;
@@ -61,7 +62,7 @@ public final class CheckSpecs {
 				failed++;
 			}
 		}
-		System.out.printf("%n%d pack(s) checked, %d invalid, %d with no plan from UserInput%n",
+		System.out.printf("%n%d pack(s) checked, %d invalid, %d with no plan from UserInput or a declared starting type%n",
 				packs.size(), failed, unplannable);
 
 		// A pack that cannot plan on its own is not necessarily broken: a folder of
@@ -99,9 +100,13 @@ public final class CheckSpecs {
 	}
 
 	/**
-	 * Whether the pack's own steps can carry {@code UserInput} to its goal's output type,
-	 * as a fixpoint over the steps whose declared inputs are all already available. Type
-	 * names are compared by simple name, which is how a prompt binds them.
+	 * Whether the pack's own steps can carry its run's entry points to its goal's output
+	 * type, as a fixpoint over the steps whose declared inputs are all already available.
+	 * The entry points are {@code UserInput} plus any starting type the goal declares — the
+	 * run path supplies a class-resolvable declared starting type from the run's input, so a
+	 * declared entry is a real way in; a dynamic declaration is seeded here with its run supply
+	 * a named residual. Type names are compared by simple name, which is how a prompt binds
+	 * them.
 	 */
 	private static String planCheck(AgentSpecReader reader, Path pack, List<Path> source) {
 		AgentSpec spec;
@@ -112,15 +117,32 @@ public final class CheckSpecs {
 			return "plan: unreadable, not checked";
 		}
 		List<ActionStepSpec> allSteps = new ArrayList<>();
+		List<FormStepSpec> allFormSteps = new ArrayList<>();
 		for (Path member : source) {
 			try {
-				allSteps.addAll(reader.read(member).steps());
+				AgentSpec memberSpec = reader.read(member);
+				allSteps.addAll(memberSpec.steps());
+				allFormSteps.addAll(memberSpec.formSteps());
 			}
 			catch (IOException | RuntimeException ex) {
 				return "plan: unreadable source, not checked";
 			}
 		}
-		Set<String> reachable = new HashSet<>(Set.of("UserInput"));
+		Set<String> seeds = new LinkedHashSet<>();
+		seeds.add("UserInput");
+		List<String> declared = spec.goal().startingInputTypeNames();
+		if (declared != null) {
+			for (String input : declared) {
+				seeds.add(simple(input));
+			}
+		}
+		Set<String> reachable = new HashSet<>(seeds);
+		// A form step is a human-in-the-loop gate: the run parks there and the operator's
+		// submission supplies the declared output type, so its output is a source — reachable
+		// without an input, the way UserInput and a declared starting type are.
+		for (FormStepSpec form : allFormSteps) {
+			reachable.add(simple(form.outputTypeName()));
+		}
 		List<ActionStepSpec> unusable = new ArrayList<>(allSteps);
 		boolean grew = true;
 		while (grew) {
@@ -136,7 +158,9 @@ public final class CheckSpecs {
 		}
 		String goalOutput = simple(spec.goal().outputTypeName());
 		if (reachable.contains(goalOutput)) {
-			return "plan: UserInput -> " + goalOutput;
+			String entry = (declared != null && !declared.isEmpty()) ? String.join(" + ", simpleNames(declared))
+					: "UserInput";
+			return "plan: " + entry + " -> " + goalOutput;
 		}
 		Set<String> missing = new LinkedHashSet<>();
 		for (ActionStepSpec step : allSteps) {

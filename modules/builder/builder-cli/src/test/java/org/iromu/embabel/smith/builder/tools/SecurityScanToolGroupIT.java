@@ -13,7 +13,6 @@ import com.embabel.agent.api.tool.Tool;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.ToolGroup;
 import com.embabel.agent.core.ToolGroupDescription;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.builder.core.BuilderPackPaths;
 import org.iromu.embabel.smith.builder.security.AgentSpecSecurityScanner;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
@@ -23,6 +22,7 @@ import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.iromu.embabel.smith.specformat.samples.SampleAgentSpecs;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

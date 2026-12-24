@@ -11,7 +11,7 @@ property before the builder runs, so the module serves no endpoint whatever the 
 ships.
 
 ```bash
-./mvnw -q install -DskipTests -pl modules/runtime/runtime-cli -am
+./mvnw -q install -DskipTests -DskipITs -pl modules/runtime/runtime-cli -am
 java --enable-native-access=ALL-UNNAMED -jar modules/runtime/runtime-cli/target/runtime-cli-<version>-exec.jar
 ```
 

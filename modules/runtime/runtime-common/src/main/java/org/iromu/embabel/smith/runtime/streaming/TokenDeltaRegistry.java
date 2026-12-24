@@ -13,13 +13,16 @@ import java.util.function.Consumer;
  * process id. A surface that renders a run live registers a sink for the run's process
  * while the run is in flight and removes it when the run answers; a model call inside a
  * process with no registered sink publishes to no one, and the run keeps the platform's
- * blocking call.
+ * blocking call. A second, thread-scoped path serves callers whose calls have no process
+ * of their own; see {@link #openThreadScope}.
  *
  * @author Ivan Rodriguez
  */
 public class TokenDeltaRegistry {
 
 	private final ConcurrentHashMap<String, Consumer<String>> sinks = new ConcurrentHashMap<>();
+
+	private final ThreadLocal<Consumer<String>> threadScopes = new ThreadLocal<>();
 
 	/**
 	 * The sink that will hear every token of the process's model calls from now on,
@@ -67,6 +70,28 @@ public class TokenDeltaRegistry {
 				sink.accept(delta);
 			}
 		}
+	}
+
+	/**
+	 * Opens a sink on the calling thread: the model calls this thread makes that have no
+	 * process sink publish to it. Closing the scope removes it; a caller that opens a
+	 * second scope replaces the first on the same thread.
+	 * @param sink the caller's delta consumer
+	 * @return a handle that closes the scope
+	 */
+	public AutoCloseable openThreadScope(Consumer<String> sink) {
+		this.threadScopes.set(sink);
+		return () -> this.threadScopes.remove();
+	}
+
+	/**
+	 * The sink the calling thread's scope names, or null when the thread has no open
+	 * scope. Read where a call is set up, not where it runs: the sink it names keeps
+	 * hearing from the stream's own thread after the setup returns.
+	 * @return the thread's scope sink
+	 */
+	public Consumer<String> threadScope() {
+		return this.threadScopes.get();
 	}
 
 }

@@ -40,12 +40,16 @@ public class RuntimeProbeService {
 
 	private final RegistryService registry;
 
+	private final ReachabilityHistory history;
+
 	private final RestClient restClient;
 
 	private final JsonMapper json = JsonMapper.builder().build();
 
-	public RuntimeProbeService(RegistryService registry, RestClient.Builder restClientBuilder) {
+	public RuntimeProbeService(RegistryService registry, ReachabilityHistory history,
+			RestClient.Builder restClientBuilder) {
 		this.registry = registry;
+		this.history = history;
 		var factory = new SimpleClientHttpRequestFactory();
 		factory.setConnectTimeout(Duration.ofSeconds(3));
 		factory.setReadTimeout(Duration.ofSeconds(5));
@@ -57,7 +61,9 @@ public class RuntimeProbeService {
 			return;
 		}
 		Optional<RuntimeInventory> inventory = probe(entry.url());
-		this.registry.recordProbe(entry.identity(), inventory.isPresent(), inventory.orElse(null));
+		boolean reachable = inventory.isPresent();
+		this.registry.recordProbe(entry.identity(), reachable, inventory.orElse(null));
+		this.history.record(entry.identity(), reachable);
 	}
 
 	public Optional<RuntimeInventory> probe(String baseUrl) {

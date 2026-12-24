@@ -1,9 +1,5 @@
-stepType: action
+stepType: form
 name: acquireTarget
 description: "The person to find interesting facts about, asked as a form upstream"
-inputTypeNames:
-  - UserInput
+instruction: "Please enter the name and star sign of a person"
 outputTypeName: TargetPerson
-prompt: |
-  Please enter the name and star sign of a person
-  {{userInput.content}}

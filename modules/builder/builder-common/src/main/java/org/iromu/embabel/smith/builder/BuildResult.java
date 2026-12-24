@@ -12,10 +12,11 @@ import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.publish.PublishResult;
 import org.iromu.embabel.smith.builder.security.ScanReport;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
+import org.iromu.embabel.smith.specformat.model.AgentsPack;
 
 public record BuildResult(Status status, String stage, String packName, Double score, List<String> issues,
-		ScanReport scan, LifecycleMetadata lifecycle, PublishResult published, AgentSpec draft,
-		Recommendation recommendation, BuildFlow flow) {
+		ScanReport scan, LifecycleMetadata lifecycle, PublishResult published, AgentSpec draft, AgentSpec builtSpec,
+		AgentsPack builtAgentsPack, Recommendation recommendation, BuildFlow flow) {
 
 	public enum Status {
 
@@ -38,14 +39,14 @@ public record BuildResult(Status status, String stage, String packName, Double s
 
 	public static BuildResult built(String packName, double score, ScanReport scan, LifecycleMetadata lifecycle,
 			PublishResult published, Recommendation recommendation) {
-		return new BuildResult(Status.BUILT, "done", packName, score, List.of(), scan, lifecycle, published, null,
-				recommendation, null);
+		return new BuildResult(Status.BUILT, "done", packName, score, List.of(), scan, lifecycle, published, null, null,
+				null, recommendation, null);
 	}
 
 	public static BuildResult blocked(String stage, String packName, List<String> issues, Double score, ScanReport scan,
 			AgentSpec draft) {
 		return new BuildResult(Status.BLOCKED, stage, packName, score,
-				(issues != null) ? List.copyOf(issues) : List.of(), scan, null, null, draft, null, null);
+				(issues != null) ? List.copyOf(issues) : List.of(), scan, null, null, draft, null, null, null, null);
 	}
 
 	/**
@@ -54,7 +55,27 @@ public record BuildResult(Status status, String stage, String packName, Double s
 	 */
 	public BuildResult withFlow(BuildFlow flow) {
 		return new BuildResult(this.status, this.stage, this.packName, this.score, this.issues, this.scan,
-				this.lifecycle, this.published, this.draft, this.recommendation, flow);
+				this.lifecycle, this.published, this.draft, this.builtSpec, this.builtAgentsPack, this.recommendation,
+				flow);
+	}
+
+	/**
+	 * A copy carrying the built unit: the agent spec a single-agent build stands behind.
+	 * A dual build carries both units — the pair with {@link #withBuiltAgentsPack} — and
+	 * {@link #recommendation()} names which the build chose.
+	 */
+	public BuildResult withBuiltSpec(AgentSpec spec) {
+		return new BuildResult(this.status, this.stage, this.packName, this.score, this.issues, this.scan,
+				this.lifecycle, this.published, this.draft, spec, this.builtAgentsPack, this.recommendation, this.flow);
+	}
+
+	/**
+	 * A copy carrying the built unit: the agents-pack a multi-agent build stands behind,
+	 * present beside {@link #withBuiltSpec} when the build produced both candidates.
+	 */
+	public BuildResult withBuiltAgentsPack(AgentsPack agentsPack) {
+		return new BuildResult(this.status, this.stage, this.packName, this.score, this.issues, this.scan,
+				this.lifecycle, this.published, this.draft, this.builtSpec, agentsPack, this.recommendation, this.flow);
 	}
 
 	/** A human-readable build report for stdout. */

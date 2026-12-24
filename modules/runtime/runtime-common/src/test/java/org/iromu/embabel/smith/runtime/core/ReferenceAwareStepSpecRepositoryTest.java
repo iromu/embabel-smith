@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.embabel.agent.api.reference.LlmReference;
 import com.embabel.agent.core.Action;
@@ -20,6 +21,7 @@ import com.embabel.agent.spec.model.StepSpec;
 import com.embabel.agent.spec.model.StepSpecContext;
 import com.embabel.agent.spec.persistence.StepSpecRepository;
 import com.embabel.agent.spec.yml.YmlStepSpecRepository;
+import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -72,8 +74,8 @@ class ReferenceAwareStepSpecRepositoryTest {
 		repository.findAll();
 
 		assertThat(repository.unresolved())
-			.containsExactly("step 'locate' declares reference 'typo-map' that neither its definition's skills nor"
-					+ " its references file carries");
+			.containsExactly("step 'locate' declares reference 'typo-map' that the pack carries nowhere: no skill"
+					+ " and no step declares it");
 		// Nothing attached, so the step is emitted as authored rather than rewritten to
 		// name a container that holds nothing.
 		assertThat(repository.attached()).isEmpty();
@@ -143,13 +145,13 @@ class ReferenceAwareStepSpecRepositoryTest {
 		repository.findAll();
 
 		// One step, two kinds, one line: the container its skill folder belongs to, and
-		// the document its references file declares.
+		// the document the run carries a declaration for.
 		assertThat(repository.attached()).containsExactly("locate -> [survey-skills, domain-guide]");
 		assertThat(repository.unresolved()).isEmpty();
 	}
 
 	@Test
-	void theSameStepOnAPackWithoutTheReferencesFileAttachesTheSkillAndNamesTheOther() throws IOException {
+	void theSameStepOnAPackWithoutTheDeclarationAttachesTheSkillAndNamesTheOther() throws IOException {
 		ReferenceAwareStepSpecRepository repository = twoKindRepository(List.of("repo-map", "domain-guide"), false);
 		repository.findAll();
 
@@ -160,12 +162,12 @@ class ReferenceAwareStepSpecRepositoryTest {
 		// upstream skip.
 		assertThat(repository.attached()).containsExactly("locate -> [survey-skills]");
 		assertThat(repository.unresolved()).containsExactly("step 'locate' declares reference 'domain-guide' that"
-				+ " neither its definition's skills nor its references file carries");
+				+ " the pack carries nowhere: no skill and no step declares it");
 	}
 
 	@Test
 	void aReferenceThePackAskedToBeUnfoldedIsReportedInTheFormItWasGiven() throws IOException {
-		ReferenceAwareStepSpecRepository repository = formsRepository(formsPack(true));
+		ReferenceAwareStepSpecRepository repository = formsRepository(true);
 		repository.findAll();
 
 		// The pair to the test below, and the one that makes the other non-vacuous: a
@@ -178,7 +180,7 @@ class ReferenceAwareStepSpecRepositoryTest {
 
 	@Test
 	void aPackThatAskedForNothingReportsEveryReferenceItGaveAsDirect() throws IOException {
-		ReferenceAwareStepSpecRepository repository = formsRepository(formsPack(false));
+		ReferenceAwareStepSpecRepository repository = formsRepository(false);
 		repository.findAll();
 
 		// Absent means direct, and the run says so for every name rather than naming only
@@ -191,7 +193,8 @@ class ReferenceAwareStepSpecRepositoryTest {
 
 	@Test
 	void bothHoldersReachTheCallUnderTheirOwnPrefixesWithTheirOwnDescriptions() throws IOException {
-		PackReferences refs = PackReferences.at(twoKindPack(true), "survey");
+		PackReferences refs = PackReferences.at(twoKindPack(), "survey",
+				List.of(new ReferenceSpec("domain-guide", "document", "docs/domain.md", null, null)), Set.of(), null);
 		StepSpecContext context = context();
 
 		StepSpecContext carried = ReferenceAwareStepSpecRepository.carrying(context,
@@ -224,14 +227,16 @@ class ReferenceAwareStepSpecRepositoryTest {
 	 * The wrapper over the same step declaring two names, standing for a definition that
 	 * carries one of them as a skill and the other as a document.
 	 * @param declared the names the step declares, in order
-	 * @param referencesFile whether the pack writes {@code references.yml} at all — the
-	 * variant without it is the pack that can only ever attach the skill
+	 * @param documentDeclared whether the run carries a declaration for the document —
+	 * the variant without one is the pack that can only ever attach the skill
 	 * @return the wrapper
 	 */
-	private ReferenceAwareStepSpecRepository twoKindRepository(List<String> declared, boolean referencesFile)
+	private ReferenceAwareStepSpecRepository twoKindRepository(List<String> declared, boolean documentDeclared)
 			throws IOException {
+		List<ReferenceSpec> declarations = documentDeclared
+				? List.of(new ReferenceSpec("domain-guide", "document", "docs/domain.md", null, null)) : List.of();
 		return new ReferenceAwareStepSpecRepository(new YmlStepSpecRepository(steps(declared).toString(), List.of()),
-				Map.of("locate", PackReferences.at(twoKindPack(referencesFile), "survey")));
+				Map.of("locate", PackReferences.at(twoKindPack(), "survey", declarations, Set.of(), null)));
 	}
 
 	private static List<String> names(String declared) {
@@ -270,21 +275,12 @@ class ReferenceAwareStepSpecRepositoryTest {
 	/**
 	 * The pack of {@link #pack(String)}, additionally carrying the folder and the file a
 	 * document reference resolves against.
-	 * @param referencesFile whether to write {@code references.yml} declaring that file
 	 * @return the pack directory
 	 */
-	private Path twoKindPack(boolean referencesFile) throws IOException {
+	private Path twoKindPack() throws IOException {
 		Path packDir = pack("repo-map");
 		Files.createDirectories(packDir.resolve("docs"));
 		Files.writeString(packDir.resolve("docs/domain.md"), "The domain of the survey pack.\n");
-		if (referencesFile) {
-			Files.writeString(packDir.resolve(PackReferences.REFERENCES_FILE), """
-					references:
-					  - name: domain-guide
-					    kind: document
-					    path: docs/domain.md
-					""");
-		}
 		return packDir;
 	}
 
@@ -292,33 +288,27 @@ class ReferenceAwareStepSpecRepositoryTest {
 	 * The pack of {@link #pack(String)}, additionally carrying a folder that a directory
 	 * reference resolves against — the kind that lists tools, and so the kind a shape
 	 * question can actually be asked about.
-	 * @param asks whether {@code references.yml} adds {@code unfolding: true} to the
-	 * entry
 	 * @return the pack directory
 	 */
-	private Path formsPack(boolean asks) throws IOException {
+	private Path formsPack() throws IOException {
 		Path packDir = pack("repo-map");
 		Files.createDirectories(packDir.resolve("notes"));
 		Files.writeString(packDir.resolve("notes/one.md"), "One note.\n");
-		Files.writeString(packDir.resolve(PackReferences.REFERENCES_FILE), """
-				references:
-				  - name: notes-dir
-				    kind: directory
-				    path: notes
-				%s""".formatted(asks ? "    unfolding: true\n" : ""));
 		return packDir;
 	}
 
 	/**
 	 * The wrapper over one step declaring both kinds, over a pack that either asks for
 	 * the folder to be unfolded or asks for nothing at all.
-	 * @param packDir the pack whose references stand for the definition
+	 * @param asks whether the folder's declaration carries {@code unfolding: true}
 	 * @return the wrapper
 	 */
-	private ReferenceAwareStepSpecRepository formsRepository(Path packDir) throws IOException {
+	private ReferenceAwareStepSpecRepository formsRepository(boolean asks) throws IOException {
+		List<ReferenceSpec> declarations = List
+			.of(new ReferenceSpec("notes-dir", "directory", "notes", null, asks ? Boolean.TRUE : null));
 		return new ReferenceAwareStepSpecRepository(
 				new YmlStepSpecRepository(steps(List.of("repo-map", "notes-dir")).toString(), List.of()),
-				Map.of("locate", PackReferences.at(packDir, "survey")));
+				Map.of("locate", PackReferences.at(formsPack(), "survey", declarations, Set.of(), null)));
 	}
 
 	/**

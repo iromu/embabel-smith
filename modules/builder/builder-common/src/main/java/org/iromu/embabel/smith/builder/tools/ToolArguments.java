@@ -5,8 +5,8 @@
 
 package org.iromu.embabel.smith.builder.tools;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 // The platform delivers arguments as the model wrote them; a bare payload and a bare
 // quoted string were both seen in the wild, so both are tolerated.

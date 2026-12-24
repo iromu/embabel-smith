@@ -6,7 +6,7 @@
 package org.iromu.embabel.smith.runtime.core;
 
 import com.embabel.agent.core.AgentProcess;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 public record RunOutcome(AgentProcess process, boolean success, String output, JsonNode outputJson, String error,
 		String plannerName, PlannerResolver.Decision plannerChoice) {

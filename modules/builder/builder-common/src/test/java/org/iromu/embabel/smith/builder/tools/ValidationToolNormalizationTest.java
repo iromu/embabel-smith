@@ -7,13 +7,14 @@ package org.iromu.embabel.smith.builder.tools;
 
 import java.util.List;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.builder.tools.AgentSpecValidationTool.ValidationReport;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.validation.AgentSpecValidator;
 import org.iromu.embabel.smith.specformat.validation.ValidationIssue;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -114,8 +115,9 @@ class ValidationToolNormalizationTest {
 
 	private List<ValidationIssue> rawFindings(String draft) {
 		try {
-			ObjectMapper mapper = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
-					false);
+			ObjectMapper mapper = JsonMapper.builder()
+				.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+				.build();
 			return this.validator.validate(mapper.readValue(draft, AgentSpec.class)).issues();
 		}
 		catch (Exception ex) {

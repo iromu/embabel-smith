@@ -1,11 +1,15 @@
-name: Deploy static site to Pages
+name: Deploy docs site to Pages
 
 # The repo's Pages publishing source must be set to "GitHub Actions", not a branch.
+# One site built from docs/ by docs/site/build-site.mjs in the studio design
+# language; the product guide (docs/assets/guide.html) is promoted to the root
+# landing page. The wiki section is retired — .wiki/ stays in the repo as
+# ingestion context only and is no longer published.
 on:
   push:
     branches: [main]
     paths:
-      - '.wiki/**'
+      - 'docs/**'
       - '.github/workflows/wiki-pages.yml'
   workflow_dispatch:
 
@@ -28,11 +32,16 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v4
 
-      - name: Build the wiki site
-        uses: iromu/wiki-site-action@main
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
-          wiki-dir: .wiki
-          out-dir: dist
+          node-version: 24
+
+      - name: Install the site builder's dependencies
+        run: npm install --no-save --no-audit --no-fund marked gray-matter marked-highlight highlight.js
+
+      - name: Build the docs site
+        run: node docs/site/build-site.mjs dist
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

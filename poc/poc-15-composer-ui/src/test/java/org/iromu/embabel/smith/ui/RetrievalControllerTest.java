@@ -8,11 +8,11 @@ package org.iromu.embabel.smith.ui;
 import java.util.List;
 import java.util.Optional;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.ui.dto.RetrieveResponse;
 import org.iromu.embabel.smith.ui.dto.RetrieveResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;

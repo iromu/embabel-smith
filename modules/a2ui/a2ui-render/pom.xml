@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>a2ui</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <groupId>org.iromu.embabel.smith.a2ui</groupId>
+    <artifactId>a2ui-render</artifactId>
+    <name>A2UI render contract</name>
+    <description>
+        The shared A2UI presentation contract: A2uiEmitter turns a run's trace record and the
+        pack's presentation declaration into A2UI v1.0 wire messages through the Jinja flow
+        templates, and LayoutDocuments resolves the surface's layout document against the
+        emitter's approved catalog. A pure library — no auto-configuration and no launcher;
+        the surfaces that render depend on it, and the engine stays flow-agnostic.
+    </description>
+
+    <dependencies>
+        <!-- The spec the emitter renders against: the presentation declaration, the response
+             widgets and the validation the tests drive. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.spec</groupId>
+            <artifactId>spec-format</artifactId>
+        </dependency>
+        <!-- The emitter's input: the run's TraceRecord. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>trace</artifactId>
+        </dependency>
+        <!-- The Jinja engine that renders the wire messages from the flow templates; the
+             emitter gathers the run's data and the templates compose. -->
+        <dependency>
+            <groupId>com.hubspot.jinjava</groupId>
+            <artifactId>jinjava</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+</project>

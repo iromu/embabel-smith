@@ -285,6 +285,10 @@ target, which is why they are parallel services rather than an overloaded `build
 Every `agent-spec` build also generates and scores an agents-pack candidate, whatever the caller asked
 for — a second set of model calls per build, not surfaced in `--help`.
 
+A built result carries the unit it stands behind: `BuildResult` holds `builtSpec` or
+`builtAgentsPack` — exactly one, the recommended candidate — so a caller can show or store what was
+built without reading the scratch directory the spec was written to.
+
 ### `agent-spec` (default)
 
 The pipeline above, publishing through the grammar in [spec sources](../reference/spec-sources.md).

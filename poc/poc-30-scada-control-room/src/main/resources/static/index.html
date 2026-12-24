@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smith Control Room — POC 30</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0d1117; color: #c9d1d9;
+         font: 14px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  [hidden] { display: none !important; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 14px 20px;
+           border-bottom: 1px solid #21262d; }
+  header h1 { font-size: 15px; letter-spacing: 2px; margin: 0; color: #e6edf3; }
+  #asof { color: #7d8590; font-size: 12px; }
+  #degraded { display: none; margin-left: auto; color: #d29922; border: 1px solid #d29922;
+              border-radius: 4px; padding: 2px 10px; font-size: 12px; cursor: help; }
+  #tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 16px 20px; }
+  .tile { background: #161b22; border: 1px solid #21262d; border-radius: 6px; padding: 12px 16px; }
+  .tile .v { font-size: 26px; color: #e6edf3; }
+  .tile .k { color: #7d8590; font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+             margin-top: 4px; }
+  #topology { margin: 0 20px 12px; }
+  #topo-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  #topo-status { color: #7d8590; font-size: 12px; }
+  #topo-tools { margin-left: auto; display: flex; gap: 6px; }
+  .tool { background: #0d1117; border: 1px solid #30363d; color: #c9d1d9; border-radius: 4px;
+          padding: 2px 10px; font: inherit; font-size: 11px; cursor: pointer; }
+  .tool:hover { border-color: #7d8590; }
+  #topo-chips { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  #topo-chips .k { color: #7d8590; font-size: 10px; letter-spacing: 1px;
+                   text-transform: uppercase; flex: none; }
+  #topo-rt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: #0d1117; border: 1px solid #30363d; color: #c9d1d9; border-radius: 10px;
+          padding: 2px 10px; font: inherit; font-size: 11px; cursor: pointer; }
+  .chip:hover { border-color: #7d8590; }
+  .chip-active { border-color: #58a6ff; color: #58a6ff; }
+  #topo-body { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  #topo-body.open { grid-template-columns: 1fr 300px; }
+  #topo-stage { max-height: 460px; overflow-y: auto; }
+  #topo-stage svg { width: 100%; height: auto; display: block; }
+  #topo-detail { display: none; background: #0d1117; border: 1px solid #21262d;
+                 border-radius: 6px; padding: 12px 14px; align-self: start;
+                 max-height: 460px; overflow-y: auto; }
+  #topo-body.open #topo-detail { display: block; }
+  .detail-head { display: flex; align-items: baseline; }
+  .detail-kind { color: #7d8590; font-size: 10px; letter-spacing: 1.5px; }
+  .detail-close { margin-left: auto; background: none; border: none; color: #7d8590;
+                  cursor: pointer; font: inherit; font-size: 12px; }
+  .detail-close:hover { color: #e6edf3; }
+  .detail-name { color: #e6edf3; font-size: 13px; margin: 4px 0 2px;
+                 word-break: break-all; }
+  .detail-status { color: #7d8590; font-size: 11px; margin-bottom: 10px; }
+  .detail-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0;
+                border-bottom: 1px solid #21262d; font-size: 12px; }
+  .detail-row .k { color: #7d8590; }
+  .detail-row .v { color: #e6edf3; text-align: right; word-break: break-all; }
+  .detail-sec { color: #7d8590; font-size: 10px; letter-spacing: 1.5px; margin: 12px 0 6px; }
+  .detail-conn { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px;
+                 margin: 0 -8px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  .detail-conn:hover { background: #161b22; }
+  .detail-conn .n { color: #e6edf3; overflow: hidden; text-overflow: ellipsis;
+                    white-space: nowrap; }
+  .detail-conn .c { color: #7d8590; flex: none; }
+  .detail-back { background: none; border: none; color: #58a6ff; cursor: pointer;
+                 font: inherit; font-size: 11px; padding: 0; margin: 0 0 6px; }
+  .detail-load { color: #7d8590; font-size: 12px; padding: 8px 0; }
+  .agent-line { color: #7d8590; font-size: 11px; word-break: break-all; }
+  .agent-line b { color: #e6edf3; font-weight: normal; }
+  .step { display: flex; gap: 8px; padding: 3px 0; border-bottom: 1px solid #21262d;
+          font-size: 11px; }
+  .step:last-child { border-bottom: none; }
+  .step .st { flex: none; width: 70px; color: #7d8590; }
+  .step-completed .st { color: #2ea043; }
+  .step-running .st { color: #d29922; }
+  .step-failed .st { color: #da3633; }
+  .step .nm { color: #e6edf3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tagwrap { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tagwrap-scroll { max-height: 110px; overflow-y: auto; }
+  .tag { border: 1px solid #30363d; border-radius: 8px; padding: 1px 8px; font-size: 10px;
+         color: #c9d1d9; }
+  .detail-note { color: #d29922; font-size: 10px; margin-top: 10px; }
+  #topo-legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+                 margin-top: 8px; color: #7d8590; font-size: 11px; }
+  #topo-legend .hint { margin-left: auto; }
+  .lg { display: inline-block; width: 18px; border-top: 2px solid; margin-right: 5px;
+        vertical-align: middle; }
+  .lg-flow { border-color: #2ea043; }
+  .lg-failed { border-color: #d29922; }
+  .lg-dead { border-color: #da3633; opacity: 0.5; }
+  .lg-idle { border-color: #3d444d; }
+  .topo-col { fill: #7d8590; font-size: 10px; letter-spacing: 2px; }
+  .topo-edge { fill: none; stroke: #3d444d; }
+  .topo-edge--flow { stroke: #2ea043; }
+  .topo-edge--failed { stroke: #d29922; }
+  .topo-edge--dead { stroke: #da3633; opacity: 0.4; }
+  .topo-edge--selected { stroke: #58a6ff; }
+  .topo-edge-hit { fill: none; stroke: transparent; stroke-width: 10; cursor: pointer; }
+  .topo-particle { fill: #3fb950; pointer-events: none; }
+  .topo-edge-label { display: none; fill: #7d8590; font-size: 9px; pointer-events: none; }
+  .topo-edge-label.shown { display: block; }
+  .topo-node { cursor: pointer; }
+  .topo-ring { fill: #161b22; stroke-width: 3; }
+  .ring-up, .ring-run { stroke: #2ea043; }
+  .ring-down { stroke: #da3633; }
+  .ring-failed { stroke: #d29922; }
+  .ring-unknown, .ring-idle { stroke: #3d444d; }
+  .topo-node:hover .topo-ring { stroke: #58a6ff; }
+  .topo-glyph rect, .topo-glyph circle { fill: #8b949e; }
+  .topo-target { fill: none; stroke: #8b949e; stroke-width: 2; }
+  .topo-target-core { fill: #8b949e; }
+  .topo-badge { fill: #0d1117; stroke: #30363d; }
+  .topo-badge-t { fill: #c9d1d9; font-size: 9px; }
+  .topo-dim { opacity: 0.12; }
+  .topo-name { fill: #e6edf3; font-size: 11px; }
+  .topo-sub { fill: #7d8590; font-size: 9px; }
+  /* The goal step canvas — the studio's chain grammar applied to a goal's providers. */
+  .topo-goal-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .topo-goal-bar { display: flex; align-items: baseline; gap: 12px; }
+  .topo-goal-title { color: #e6edf3; font-size: 13px; }
+  .topo-goal-legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+                      color: #7d8590; font-size: 11px; }
+  .topo-goal-legend .hint { margin-left: auto; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+        margin-right: 5px; vertical-align: middle; }
+  #topo-goal-canvas { overflow: auto; max-height: 60vh; }
+  .topo-step { stroke-width: 1.5; }
+  .topo-step--completed { fill: #2ea04326; stroke: #2ea043; }
+  .topo-step--running { fill: #d2992226; stroke: #d29922; }
+  .topo-step--failed { fill: #da363326; stroke: #da3633; }
+  .topo-step--idle { fill: #21262d; stroke: #3d444d; }
+  .topo-step-t { fill: #e6edf3; font-size: 11px; }
+  .topo-step-d { fill: #7d8590; font-size: 9px; }
+  .topo-step-edge { stroke: #3d444d; stroke-width: 2; marker-end: url(#topo-arrow); }
+  .topo-arrow { fill: #3d444d; }
+  main { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; padding: 0 20px 20px; }
+  section { background: #161b22; border: 1px solid #21262d; border-radius: 6px; padding: 12px 16px; }
+  section h2 { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #7d8590;
+               margin: 0 0 10px; }
+  .alarm { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid #21262d;
+           align-items: baseline; }
+  .alarm:last-child, .rt:last-child { border-bottom: none; }
+  .sev { flex: none; font-size: 10px; letter-spacing: 1px; border-radius: 3px; padding: 2px 6px; }
+  .sev-FAILURE { background: #da3633; color: #fff; }
+  .sev-LOOP { background: #d29922; color: #0d1117; }
+  .sev-FLAP { background: #9e6a03; color: #fff; }
+  .alarm .d { color: #e6edf3; }
+  .alarm .m { color: #7d8590; font-size: 12px; margin-left: auto; flex: none; }
+  .rt { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid #21262d;
+        align-items: baseline; }
+  .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; align-self: center; }
+  .dot-up { background: #2ea043; }
+  .dot-down { background: #da3633; }
+  .dot-unknown { background: #7d8590; }
+  .rt .u { color: #7d8590; font-size: 12px; margin-left: auto; }
+  .empty { color: #7d8590; padding: 8px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SMITH CONTROL ROOM</h1>
+  <span id="asof">waiting for the feed…</span>
+  <span id="degraded" title="">FEED DEGRADED</span>
+</header>
+<div id="tiles"></div>
+<section id="topology">
+  <h2>Topology · runtimes × goals</h2>
+  <div id="topo-bar">
+    <span id="topo-status">waiting for the feed…</span>
+    <span id="topo-tools">
+      <button id="topo-zoom-out" class="tool" title="zoom out">−</button>
+      <button id="topo-zoom-in" class="tool" title="zoom in">+</button>
+      <button id="topo-zoom-fit" class="tool" title="reset zoom">fit</button>
+      <button id="topo-clear" class="tool" hidden>clear</button>
+    </span>
+  </div>
+  <div id="topo-chips">
+    <span class="k">runtimes</span>
+    <div id="topo-rt-chips"></div>
+  </div>
+  <div id="topo-body">
+    <div id="topo-stage"><div class="empty">waiting for the feed…</div></div>
+    <div id="topo-detail"></div>
+  </div>
+  <div id="topo-goal" class="topo-goal-wrap" hidden>
+    <div class="topo-goal-bar">
+      <button id="topo-goal-back" class="tool" type="button">← topology</button>
+      <span id="topo-goal-title" class="topo-goal-title"></span>
+    </div>
+    <div class="topo-goal-legend">
+      <span><i class="sw" style="background:#2ea043"></i>step completed</span>
+      <span><i class="sw" style="background:#d29922"></i>step running</span>
+      <span><i class="sw" style="background:#da3633"></i>step failed</span>
+      <span><i class="sw" style="background:#3d444d"></i>step idle / no run</span>
+      <span class="hint">esc or ← topology returns to the map</span>
+    </div>
+    <div id="topo-goal-canvas"></div>
+  </div>
+  <div id="topo-legend">
+    <span><i class="lg lg-flow"></i>run in flight</span>
+    <span><i class="lg lg-failed"></i>failed runs</span>
+    <span><i class="lg lg-dead"></i>runtime down</span>
+    <span><i class="lg lg-idle"></i>idle</span>
+    <span class="hint">click a goal to open its step plans · click an edge to inspect its agent · click a runtime to focus · esc clears</span>
+  </div>
+</section>
+<main>
+  <section>
+    <h2>Alarm queue</h2>
+    <div id="alarms"><div class="empty">no alarms</div></div>
+  </section>
+  <section>
+    <h2>Fleet</h2>
+    <div id="runtimes"><div class="empty">no runtimes registered</div></div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

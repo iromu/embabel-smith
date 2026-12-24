@@ -5,10 +5,11 @@
   The fleet view: the topology — runtimes over the goals they serve, the edge pouring into a
   goal with a run in flight animated — over the registry itself: one card per runtime carrying
   how it got here, whether it answers, what it serves as chips, and what it pushed. Picking a
-  goal in the topology opens that agent's runs.
+  goal in the topology opens that agent's runs; picking a card opens the runtime's drill-in;
+  the overview's picked card arrives focused.
 -->
 <template>
-  <section data-test="fleet-view">
+  <section ref="registrySection" data-test="fleet-view">
     <AgentTopology :dashboard="dashboard" :runtimes="runtimes" @select="$emit('inspect', $event)" />
 
     <h3 class="section-title">Registry</h3>
@@ -17,8 +18,11 @@
         v-for="runtime in runtimes"
         :key="runtime.identity"
         class="regcard"
+        :class="{ 'regcard--focused': runtime.identity === focused }"
         data-test="regcard"
         :data-identity="runtime.identity"
+        title="Open the runtime's detail"
+        @click="$emit('open-runtime', runtime.identity)"
       >
         <div class="regcard__head">
           <span class="dot" :class="dotClass(runtime)" data-test="regcard-dot"></span>
@@ -60,13 +64,34 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted, ref } from 'vue'
+
 import AgentTopology from '../components/AgentTopology.vue'
 import { formatTime, shortUrl } from '../format'
 import type { AgentView, DashboardView, RuntimeEntry } from '../api/types'
 
-defineProps<{ dashboard: DashboardView | null; runtimes: RuntimeEntry[] }>()
+const props = defineProps<{
+  dashboard: DashboardView | null
+  runtimes: RuntimeEntry[]
+  focused?: string | null
+}>()
 
-defineEmits<{ inspect: [agent: AgentView] }>()
+defineEmits<{ inspect: [agent: AgentView]; 'open-runtime': [identity: string] }>()
+
+// The overview's picked card arrives as the focus: its registry entry is marked and brought
+// into view; jsdom has no scrollIntoView, so the call is optional there.
+const registrySection = ref<HTMLElement | null>(null)
+
+onMounted(() => {
+  const focused = props.focused
+  if (!focused || !registrySection.value) return
+  for (const card of registrySection.value.querySelectorAll('[data-test="regcard"]')) {
+    if (card.getAttribute('data-identity') === focused) {
+      card.scrollIntoView?.({ block: 'nearest' })
+      break
+    }
+  }
+})
 
 const INVENTORY_GROUPS = [
   { key: 'goals', label: 'Goals' },

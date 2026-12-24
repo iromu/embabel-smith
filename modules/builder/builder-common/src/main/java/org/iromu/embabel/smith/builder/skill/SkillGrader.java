@@ -8,10 +8,10 @@ package org.iromu.embabel.smith.builder.skill;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.builder.core.PromptData;
 import org.iromu.embabel.smith.builder.core.SpecPromptCaller;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 public class SkillGrader {
 

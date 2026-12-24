@@ -5,27 +5,34 @@ status: "active"
 language: "default"
 source_paths:
   - modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ActionStepSpec.java
+  - modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ReferenceSpec.java
   - modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/AgentSpecValidator.java
   - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ReferenceAwareStepSpecRepository.java
   - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackReferences.java
   - modules/spec/spec-sources/src/main/java/org/iromu/embabel/smith/specsource/PackContentHasher.java
   - agent-specs/skill-first-agent
   - agent-specs/reference-heavy
-updated_at: "2026-12-21"
+updated_at: "2026-12-23"
 ---
 # Pack references and skill-first packs
 
 A step can point at another pack's capabilities instead of restating them. This is how one pack
 borrows a skill folder, a directory of documents, or a brief — without importing code.
 
-Two pieces carry it. A step declares `references:` by name (`ActionStepSpec.java:28`, the 14th
-component; a compatibility constructor keeps the earlier call sites compiling). The pack's
-`references.yml` says what each name means, with a kind of `skills`, `directory`, `document` or
-`brief`. At deploy, `ReferenceAwareStepSpecRepository` resolves each name through `PackReferences.java`,
-which owns the vocabulary: the file name (`REFERENCES_FILE`, `:33`), the two reference forms
-(`DIRECT` `:36`, `FACADE` for an unfolding reference `:39`), and the legal kinds (`KINDS`, `:42`).
+One key carries it: the step's `references:` (`ActionStepSpec.java:28`, the 14th component). An
+entry is either a **bare name** — a request for a reference the pack carries automatically, a skill
+under its own `skills/` or the folder sharing it — or a **declaration** the step carries itself:
+an object with a `name`, a `kind` of `skills`, `directory`, `document` or `brief`, the backing
+`path` for the path-backed kinds, and the two switches `scripts` and `unfolding` (`ReferenceSpec`).
+The rule for which form a reference takes: every reference the pack does not carry automatically —
+every non-skill kind, and a skills folder outside the pack's own `skills/` — is declared; a skill
+under the pack's own `skills/` needs no declaration, the bare name alone asks for it. At deploy,
+`ReferenceAwareStepSpecRepository` resolves each name through `PackReferences.java`, which owns
+the vocabulary: the two reference forms (`DIRECT` `:33`, `FACADE` for an unfolding reference
+`:36`), the kinds it can construct (`KINDS` `:39`), and the path-backed subset of them (`:42`).
 A separate shared container is loaded beside the pack — `PackSkills.SHARED_REFERENCE_NAME`,
-`PackSkills.java:65` — so a pack can inherit a common skills folder without naming it in every step.
+`PackSkills.java:34` — so a pack can inherit a common skills folder without naming it in every
+step.
 
 ## Why a wrapper exists
 
@@ -38,42 +45,48 @@ thing offline is the context this class installs. A reference that names no sibl
 resolve, and the miss is recorded for the run report rather than failing the run.
 
 The wrapper carries one container the pack never declares: the runtime's own skills folder
-(`embabel-smith.skills-dir`) rides every step as `runtime-skills`, declared or not, unless the pack
-already carries that name — the scan and its five location forms belong to the runtime page
+(`embabel-smith.skills-dir`) rides every step as `runtime-skills` — a step with no `references:`
+key at all is offered it just the same — unless the pack already carries that name, where the
+pack's copy wins. The scan and its five location forms belong to the runtime page
 ([[embabel-smith-runtime]]).
 
 The payoff is [[progressive-disclosure]] with teeth. `agent-specs/reference-heavy` no longer tells
-its model in prose to "load only the part you need" — the step declares `references: [domain-guide]`
-and `references.yml` binds that name to a directory, so the model gets tools to list and read. The
-same mechanism lets a pack be **skill-first**: `agent-specs/skill-first-agent/` holds several packs
-(`act/`, `escalate/`, `select/`) whose steps reference shared capabilities rather than embedding
-them — `select/steps/select.yml:7` is one such declaration.
+its model in prose to "load only the part you need" — the step's `references:` key carries the
+declaration itself (`name: domain-guide`, `kind: directory`, `path: references`), so the model gets
+tools to list and read. The same mechanism lets a pack be **skill-first**:
+`agent-specs/skill-first-agent/` holds several packs (`act/`, `escalate/`, `select/`) whose steps
+reference shared capabilities rather than embedding them — `select/steps/select.yml:7` is one such
+declaration, a bare name asking for the folder's own `workspace-inventory` skill.
 
 ## What the validator knows about it
 
-Four check families in `AgentSpecValidator` cover the surface: skill folders (`:324`), pack
-references (`:415`), references-file preservation (`:541`), and step file keys (`:830`). The codes
-worth knowing are `DANGLING_REFERENCE` (`:970`) for a name nothing binds, `REFERENCE_UNKNOWN_KIND`
-(`:454`), `REFERENCE_MISSING_PATH` (`:462`, `:467`), `REFERENCE_UNUSABLE_NAME` (`:486`) and
-`REFERENCE_PREFIX_COLLISION` (`:492`) when two references would hand out colliding tool prefixes.
-Two switches exist on an entry — `scripts:` and `unfolding:` — and they are refused on kinds that
-cannot honour them (`REFERENCE_SCRIPTS_UNSUPPORTED` `:473`, `REFERENCE_UNFOLDING_UNSUPPORTED` `:478`)
-rather than ignored.
+The check families in `AgentSpecValidator` that cover the surface: skill folders
+(`checkSkillFolders`, `:357`), the declarations the steps carry (`checkPackReferences` `:457`, with
+`checkReferenceDeclaration` `:499` building each entry), and step file keys (`:895`). The codes
+worth knowing are `DANGLING_REFERENCE` (`:1059`) for a name nothing binds, `REFERENCE_UNKNOWN_KIND`
+(`:515`), `REFERENCE_MISSING_PATH` (`:523`, `:528`), `REFERENCE_UNUSABLE_NAME` (`:548`),
+`REFERENCE_PREFIX_COLLISION` (`:559`) when two references would hand out colliding tool prefixes,
+and `REFERENCE_CONFLICT` (`:569`) when two steps declare the same name differently — the runtime
+would construct one reference and let the other overwrite it in silence; the same name declared
+identically by two steps is one reference, not a conflict. Two switches exist on an entry —
+`scripts:` and `unfolding:` — and they are refused on kinds that cannot honour them
+(`REFERENCE_SCRIPTS_UNSUPPORTED` `:535`, `REFERENCE_UNFOLDING_UNSUPPORTED` `:540`) rather than
+ignored.
 
-## The trap: it is not in the model
+## The declarations are in the model
 
-`references.yml` has no representation in the parsed `AgentSpec`. Nothing reads it into an object,
-so the first round-trip that rewrites the pack can drop it. The validator notices and reports the
-advisory `REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` (`:545`) — advisory, so it will not stop a
-build. Builder-side rewrites do carry it forward deliberately (`AgentSpecNormalizer`,
-`DraftToAgentSpec`, the refinement loop and the refiner each pass it through), which is exactly the
-kind of thing that silently regresses when a rewrite path is added and forgotten.
+The sidecar this page used to describe — a pack's `references.yml`, read by the runtime at run time
+and outside the parsed model — is retired (`da69addd`). The declarations ride in the step files,
+which the model holds: `ReferenceSpec` is a component of `ActionStepSpec`, the writer emits the key
+it parses, and a name-only entry serializes back as the bare name, byte-identically. A studio save
+or a builder repair therefore carries every reference forward, and the preservation advisory that
+used to warn about the drop (`REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE`) is gone with the file.
 
-Because the model never holds the file, the content hash is the only drift detector that can see it —
-so `PackContentHasher.java:43-44` hashes `references.yml`, `tool-groups.yml` and `mcp.json` alongside
-the manifest, goal, the optional `a2ui.yml`, steps and types, and the builder's own `SpecContentHash` adds a `|refs:` clause per declaring step
-(`lifecycle/SpecContentHash.java:45-48`). A pack whose references changed but whose steps did not is
-still a changed pack.
+The drift detectors see the declarations twice over: the pack content hash hashes the step files
+they ride in (`PackContentHasher.java:43`), and the builder's semantic `SpecContentHash` adds a
+`|refs:` clause per declaring step (`lifecycle/SpecContentHash.java:46-49`) that now carries the
+whole declaration — name, kind, path and switches — because the model holds it, so a retargeted
+path changes the hash too.
 
 `SkillFirstPackOfflineIT` is the guard that the skill-first packs deploy and resolve offline. The
 runtime folder's reach is pinned end to end offline too: `ReferenceAwareStepSpecRepositoryTest`
@@ -83,7 +96,7 @@ reads the wrapped step's emit through the platform's own resolved-reference fiel
 
 ## Related
 
-- [[agent-spec-format]] — the directory layout `references.yml` sits in.
+- [[agent-spec-format]] — the format the declarations ride in.
 - [[validation-codes]] — full code list, with which ones block.
 - [[progressive-disclosure]] — the context-bounding idea this implements as a declaration.
 - [[skill-output-target]] — where skill folders come from.

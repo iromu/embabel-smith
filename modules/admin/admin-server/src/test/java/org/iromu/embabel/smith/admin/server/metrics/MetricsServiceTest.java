@@ -6,7 +6,6 @@
 package org.iromu.embabel.smith.admin.server.metrics;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -14,16 +13,15 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import org.iromu.embabel.smith.admin.client.AdminPushPayload;
+import org.iromu.embabel.smith.admin.server.discovery.RunBoardCache;
 import org.iromu.embabel.smith.admin.server.discovery.RunDiscoveryService;
 import org.iromu.embabel.smith.admin.server.observe.RunObservationService;
 import org.iromu.embabel.smith.admin.server.registry.RegistryService;
-import org.iromu.embabel.smith.admin.server.registry.RegistryStore;
 import org.iromu.embabel.smith.admin.server.registry.RuntimeInventory;
 import org.iromu.embabel.smith.admin.server.testsupport.StubRuntimeServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import org.springframework.web.client.RestClient;
 
@@ -31,10 +29,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class MetricsServiceTest {
 
-	@TempDir
-	Path dir;
-
 	private RegistryService registry;
+
+	private RunBoardCache boards;
 
 	private RunObservationService observation;
 
@@ -42,11 +39,11 @@ class MetricsServiceTest {
 
 	@BeforeEach
 	void setUp() {
-		this.registry = new RegistryService(new RegistryStore(this.dir));
+		this.registry = new RegistryService();
 		var builder = RestClient.builder();
-		var discovery = new RunDiscoveryService(builder);
-		this.observation = new RunObservationService(this.registry, discovery, builder);
-		this.metrics = new MetricsService(this.registry, discovery, this.observation);
+		this.boards = new RunBoardCache(this.registry, new RunDiscoveryService(builder));
+		this.observation = new RunObservationService(this.registry, this.boards, builder);
+		this.metrics = new MetricsService(this.registry, this.boards, this.observation);
 	}
 
 	private static String runJson(String runId, String status, Instant startedAt) {
@@ -80,14 +77,27 @@ class MetricsServiceTest {
 		}
 
 		@Test
-		void theRingKeepsTheLastHundredTwentySamples() {
+		void theRingKeepsTheLastHourOfSamples() {
 			registry.registerSelf(new AdminPushPayload("rt-2", null, List.of()));
 
-			for (int i = 0; i < 125; i++) {
+			for (int i = 0; i < 725; i++) {
 				metrics.sample();
 			}
 
-			assertThat(metrics.view().samples()).hasSize(120);
+			assertThat(metrics.view().samples()).hasSize(720);
+		}
+
+	}
+
+	@Nested
+	class InMemory {
+
+		// The ruling: nothing is written to disk, so a restarted service rings empty.
+		@Test
+		void aRestartedServiceStartsTheRingEmpty() {
+			MetricsService restarted = new MetricsService(registry, boards, observation);
+
+			assertThat(restarted.view().samples()).isEmpty();
 		}
 
 	}

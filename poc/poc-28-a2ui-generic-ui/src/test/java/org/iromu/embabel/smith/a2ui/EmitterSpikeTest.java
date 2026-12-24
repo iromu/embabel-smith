@@ -60,7 +60,7 @@ class EmitterSpikeTest {
 		void theGraphIsRootConnectedWithUniqueIds() {
 			var emitted = new A2uiEmitter().emit(explainerRecord(), new Presentation("detail", Map.of()), null);
 			var components = emitted.get(1).get("updateComponents").get("components");
-			var ids = components.findValuesAsText("id");
+			var ids = components.findValuesAsString("id");
 			assertThat(ids).doesNotHaveDuplicates();
 			assertThat(ids).contains("root");
 		}

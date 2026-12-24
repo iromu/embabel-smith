@@ -117,7 +117,7 @@ class PackHashAgreementTest {
 				Map.entry("**/skills/**",
 						"skill content the agent loads at run time, never part of a hashed pack surface"),
 				Map.entry("**/references/*.md",
-						"material a pack's references.yml points at; the declaration is hashed, the referenced files are not"),
+						"material a pack's reference declarations point at; the declaration is hashed with its step, the referenced files are not"),
 				Map.entry("README.md", "catalog documentation at the tree root, not pack content"),
 				Map.entry("**/NOTES.md", "maintainer notes, not pack content"),
 				Map.entry("*/process.yml", "process grouping metadata above the packs; itself not a pack"));
@@ -172,7 +172,7 @@ class PackHashAgreementTest {
 			return names;
 		}
 
-		// Mirrors PackContentHasher.formatFiles exactly: the six root names, and only
+		// Mirrors PackContentHasher.formatFiles exactly: the five root names, and only
 		// top-level yaml files below steps/ and types/.
 		private static boolean coveredByAllowlist(Path treeRoot, Path file) {
 			Path packRoot = packRootFor(treeRoot, file);
@@ -180,8 +180,7 @@ class PackHashAgreementTest {
 				return false;
 			}
 			String relative = slash(packRoot.relativize(file));
-			if (List.of("manifest.yml", "goal.yml", "a2ui.yml", "references.yml", "tool-groups.yml", "mcp.json")
-				.contains(relative)) {
+			if (List.of("manifest.yml", "goal.yml", "a2ui.yml", "tool-groups.yml", "mcp.json").contains(relative)) {
 				return true;
 			}
 			int cut = relative.indexOf('/');

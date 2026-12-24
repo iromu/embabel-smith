@@ -40,6 +40,9 @@
         <!-- The skill machinery shared by the builder and the runtime: the GraalJS script
              engine and the static Tier 1 evaluator. -->
         <module>skills</module>
+        <!-- The A2UI render contract the rendering surfaces render through: the emitter, the
+             flow templates and the built-in layout, kept out of the engine. -->
+        <module>a2ui</module>
         <!-- The no-code execution engine and its served surfaces (A2A, A2UI, CLI, TUI). -->
         <module>runtime</module>
         <!-- The read-only administration surface: the client library the runtime hosts

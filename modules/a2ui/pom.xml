@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>modules</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>a2ui</artifactId>
+    <packaging>pom</packaging>
+    <name>A2UI rendering family</name>
+    <description>
+        Aggregator for the A2UI family: the shared presentation contract — the emitter, its
+        flow templates and the built-in layout — that every surface which renders a run
+        depends on, so the engine stays flow-agnostic and no surface carries a second copy.
+    </description>
+
+    <modules>
+        <!-- The render contract itself: the emitter, the layout resolver, the flow templates
+             and the built-in chat layout, with the golden fixtures that pin the wire shape. -->
+        <module>a2ui-render</module>
+    </modules>
+
+</project>

@@ -7,6 +7,8 @@ inputTypeNames:
 outputTypeName: FocusAreas
 toolGroups:
   - web
+llm:
+  temperature: 0.6
 prompt: |
   What are some interesting topics to explore about {{researchSubject.name}}?
   Please provide a list of focus areas, each as a separate line.

@@ -10,6 +10,7 @@ import java.nio.file.CopyOption;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,11 +39,31 @@ public class StepSpecAssembler {
 			if (!Files.isRegularFile(goal)) {
 				throw new IOException("agent spec has no goal.yml: " + packDir);
 			}
-			Files.copy(goal, targetDir.resolve("goal-" + i + ".yml"), COPY);
+			stageGoal(goal, targetDir.resolve("goal-" + i + ".yml"));
 			for (Path step : yamlFiles(packDir.resolve("steps"))) {
 				Path target = targetDir.resolve(i + "-" + step.getFileName().toString());
-				if (pinModel) {
-					writeWithModel(step, target, model);
+				Map<String, Object> staged = readStepMap(step);
+				// A form step stages under the smith step type whose emit builds the
+				// park action onto the hitl layer; nothing else touches it — no model
+				// pin, no tools, no references ride a form step.
+				if (SmithFormStepSpec.STEP_TYPE.equals(staged.get("stepType"))) {
+					staged.put("stepType", SmithFormStepSpec.class.getName());
+					Yaml.mapper().writeValue(target.toFile(), staged);
+					continue;
+				}
+				List<String> subagentNames = subagentNamesOf(staged);
+				boolean referencesNormalized = normalizeReferences(staged);
+				if (pinModel || !subagentNames.isEmpty() || referencesNormalized) {
+					if (pinModel) {
+						applyModel(staged, model);
+					}
+					if (!subagentNames.isEmpty()) {
+						// The subagent names ride the staged step's tools list: upstream
+						// emits only the tools a step names, and subagents is a key the
+						// repository's mapper ignores.
+						offerSubagentTools(staged, subagentNames);
+					}
+					Yaml.mapper().writeValue(target.toFile(), staged);
 				}
 				else {
 					Files.copy(step, target, COPY);
@@ -53,8 +74,24 @@ public class StepSpecAssembler {
 		return targetDir;
 	}
 
-	private void writeWithModel(Path source, Path target, String model) throws IOException {
-		Map<String, Object> step = readStepMap(source);
+	// A goal carrying an export declaration stages under the smith step type whose emit
+	// builds the platform's Export from the declarations; a plain goal copies verbatim.
+	private void stageGoal(Path goal, Path target) throws IOException {
+		Map<String, Object> staged = readStepMap(goal);
+		if (!carriesExportDeclarations(staged)) {
+			Files.copy(goal, target, COPY);
+			return;
+		}
+		staged.put("stepType", SmithGoalSpec.class.getName());
+		Yaml.mapper().writeValue(target.toFile(), staged);
+	}
+
+	private static boolean carriesExportDeclarations(Map<String, Object> goal) {
+		return (goal.get("remote") != null) || (goal.get("exportName") != null)
+				|| (goal.get("startingInputTypeNames") != null);
+	}
+
+	private static void applyModel(Map<String, Object> step, String model) {
 		Object current = step.get("llm");
 		Map<String, Object> llm = new LinkedHashMap<>();
 		if (current instanceof Map<?, ?> currentLlm) {
@@ -62,7 +99,60 @@ public class StepSpecAssembler {
 		}
 		llm.put("model", model);
 		step.put("llm", llm);
-		Yaml.mapper().writeValue(target.toFile(), step);
+	}
+
+	private static List<String> subagentNamesOf(Map<String, Object> step) {
+		List<String> names = new ArrayList<>();
+		if (step.get("subagents") instanceof List<?> declarations) {
+			for (Object declaration : declarations) {
+				if (declaration instanceof Map<?, ?> entry) {
+					Object name = entry.get("name");
+					if ((name != null) && !String.valueOf(name).isBlank()) {
+						names.add(String.valueOf(name));
+					}
+				}
+			}
+		}
+		return names;
+	}
+
+	// Upstream's step model reads references as bare names, so a declaration object is
+	// reduced to the name it asks for: the runtime constructs the reference from the
+	// pack's own model, never from the staged file.
+	private static boolean normalizeReferences(Map<String, Object> step) {
+		if (!(step.get("references") instanceof List<?> entries)) {
+			return false;
+		}
+		if (entries.stream().noneMatch((entry) -> entry instanceof Map)) {
+			return false;
+		}
+		List<Object> names = new ArrayList<>();
+		for (Object entry : entries) {
+			if (entry instanceof Map<?, ?> declaration) {
+				Object name = declaration.get("name");
+				if ((name != null) && !String.valueOf(name).isBlank()) {
+					names.add(String.valueOf(name));
+				}
+			}
+			else if (entry != null) {
+				names.add(entry);
+			}
+		}
+		step.put("references", names);
+		return true;
+	}
+
+	private static void offerSubagentTools(Map<String, Object> step, List<String> names) {
+		List<Object> tools = new ArrayList<>();
+		if (step.get("tools") instanceof List<?> currentTools) {
+			tools.addAll(currentTools);
+		}
+		for (String name : names) {
+			if (!tools.contains(name)) {
+				tools.add(name);
+			}
+		}
+		step.put("tools", tools);
 	}
 
 	@SuppressWarnings("unchecked")

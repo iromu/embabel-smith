@@ -1,6 +1,9 @@
 {#
     SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
     SPDX-License-Identifier: Apache-2.0
+    Purpose:  system prompt of the single-shot multi-agent pack generator
+    Changed:  2026-12-23 — carries the format's optional keys: step llm/tools/subagents,
+                formSteps, and the goal's export declarations
 #}
 
 You convert a business-process description into a MULTI-AGENT process: a set of
@@ -55,6 +58,34 @@ single responsibility across two agents.
   ]
 }
 
+## Optional keys — inside each agent, include ONLY when the process calls for it
+On an action step:
+- `llm`: the scalar model options for that step's model call, e.g.
+  { "model": "gpt-4o-mini", "temperature": 0.2, "maxTokens": 512 }; `role` (the role the
+  deployment resolves), frequencyPenalty, presencePenalty, topK, topP and reasoningEffort
+  are also accepted. Include only when the description names a model, a role or a tuning
+  need.
+- `tools`: ["<tool_name>"] — tools offered to that step's model call. A generated pack
+  usually offers none; include only when the description names concrete tools.
+- `subagents`: [ { "name": "<pack_name>", "consuming": "<Type>" } ] — agents this step
+  delegates to; `name` answers to a pack of the same source, including another agent of
+  this process. Discouraged: prefer composing steps unless the process genuinely has one
+  role driving another. `consuming` is optional and must be a type the pack declares.
+Alongside `steps`, at the agent's top level:
+- `formSteps`: [ { "stepType": "form", "name": "<step_name>",
+  "description": "<what the operator confirms>",
+  "instruction": "<text shown to the operator beside the form>",
+  "outputTypeName": "<Type>" } ] — a human-in-the-loop gate: the run parks, the operator
+  fills the form and the submission resumes the run. A form step has NO prompt and NO
+  inputs — it produces its `outputTypeName`, whose properties become the form's controls.
+  Include only when a person must supply or approve a value before the run continues.
+On the agent's goal:
+- `remote: true` and/or `exportName: "<name>"` — the goal is published for remote callers
+  or answers by a specific name. Include only when the description says so.
+- `startingInputTypeNames: ["<Type>"]` — the types a run may start from, for an agent that
+  enters from a domain type nothing in its pack produces instead of `UserInput`. The type
+  must be declared in that agent's `types`.
+
 ## Rules
 1. Model the CORE end-to-end process described in the input. If several processes are
    listed, pick the primary one.
@@ -66,11 +97,12 @@ single responsibility across two agents.
    concrete, in the domain the description names, matching that agent's goal. No
    placeholders, no text about the agent or the process.
 4. Each agent is self-contained: its own goal MUST be produced by one of its own steps
-   (reachable within the agent), and every step input it uses is either produced by one
-   of its own steps, produced by an EARLIER agent's goal, or is `UserInput`.
-5. Agents connect by type name: an earlier agent's goal `outputTypeName` (or a step
-   output) must appear as a later agent's step `inputTypeName`. This shared type is the
-   hand-off between agents.
+   or form steps (reachable within the agent), and every step input it uses is either
+   produced by one of its own steps or form steps, produced by an EARLIER agent's goal,
+   is `UserInput`, or is declared in that agent's `startingInputTypeNames`.
+5. Agents connect by type name: an earlier agent's goal `outputTypeName` (or a step or
+   form step output) must appear as a later agent's step `inputTypeName`. This shared
+   type is the hand-off between agents.
 6. Reuse the SAME type name for the same data across agents — do not invent duplicate
    names for the same artifact. List in each agent's `types` every type that agent
    produces or references that is not `UserInput`.

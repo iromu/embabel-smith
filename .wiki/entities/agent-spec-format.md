@@ -8,6 +8,7 @@ source_paths:
   - "docs/concepts/presentation-declaration.md"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/AgentSpec.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ActionStepSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ReferenceSpec.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/Presentation.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ResponseWidget.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/PackToolGroups.java"
@@ -23,7 +24,7 @@ source_paths:
   - "agent-specs/auto-ontology/a2ui.yml"
   - "agent-specs/auto-ontology/tool-groups.yml"
   - "agent-specs/auto-ontology/mcp.json"
-updated_at: "2026-12-18"
+updated_at: "2026-12-23"
 ---
 
 # The agent spec format
@@ -46,7 +47,6 @@ around it. See [[exported-goal-as-spec]].
     <name>.yml          ActionStepSpec (one file per action)
   types/
     <name>.yml          DynamicTypeDef (intermediate pure-data types)
-  references.yml        OPTIONAL — non-skill references the pack carries
   tool-groups.yml       OPTIONAL — tool groups the pack declares for the runtime
   mcp.json              OPTIONAL — MCP servers the pack declares for the runtime (the format's one JSON file)
   skills/               OPTIONAL — Agent Skills the pack carries (pure data, no code)
@@ -152,8 +152,9 @@ that resolves nowhere (`DANGLING_TYPE_REF`), a declared reference that names not
 their own. A non-empty `toolGroups` list (e.g. `[shell]`) marks the action as tool-backed rather than
 LLM-only — the role may come from the addon, the boot's properties, or the pack's own
 `tool-groups.yml` above — see [[runtime-adapter]], [[trust-tiers]] and [[coding-tool-addon]]. `references` names what the step asks to be in
-play for its model call — a request for a capability, not a grant of reach and not a tool group. See
-`docs/reference/spec-format.md` §References.
+play for its model call — a request for a capability, not a grant of reach and not a tool group. Each
+entry is a bare name, asking for a skill the pack carries, or an inline declaration carrying `name`,
+`kind`, `path` and the two switches. See `docs/reference/spec-format.md` §References.
 
 Three keys sit between implemented and refused: `llm`, `tools` and `export` are upstream's own
 `PromptedActionSpec` fields. The runtime stages step YAML verbatim, so all three reach the upstream
@@ -181,25 +182,30 @@ the model never sees, and the step would answer every distinct request with the 
 fires only when *none* of the declared inputs is named, so a step ignoring one of several still
 validates. See `docs/reference/spec-format.md` §Validation (the group-1 checks) for the POC 27 failure it exists to catch.
 
-## `references.yml` — optional, and outside the model
+## `references` — the step key that carries the declarations
 
-A pack that carries references other than Agent Skills declares them in `references.yml`. Each entry
-has a `name`, a `kind` — one of `skills`, `directory`, `document`, `brief` — and, for the path-backed
-kinds, a `path`. Two switches sit on the entry: `scripts: true` asks for the reference's script tools
-and is honored only on a `skills` folder; `unfolding: true` asks for a single facade tool in place of
-the tools the reference would list, and is honored only on a kind that lists tools at all (`skills`,
-`directory`). Asking either of a kind that cannot deliver it is a refusal —
-`REFERENCE_SCRIPTS_UNSUPPORTED`, `REFERENCE_UNFOLDING_UNSUPPORTED`. The name and prefix rules, and the
-refusal of a step `references` entry that names nothing the pack carries, are in [[validation-codes]].
+A pack's references other than its own skills are declared inline, in the same `references` key of
+the step that asks for them. Each entry has a `name`, a `kind` — one of `skills`, `directory`,
+`document`, `brief` — and, for the path-backed kinds, a `path`. Two switches sit on the entry:
+`scripts: true` asks for the reference's script tools and is honored only on a `skills` folder;
+`unfolding: true` asks for a single facade tool in place of the tools the reference would list, and
+is honored only on a kind that lists tools at all (`skills`, `directory`). Asking either of a kind
+that cannot deliver it is a refusal — `REFERENCE_SCRIPTS_UNSUPPORTED`, `REFERENCE_UNFOLDING_UNSUPPORTED`.
+A name two steps declare differently is a refusal too (`REFERENCE_CONFLICT`), and the name and prefix
+rules, and the refusal of a step `references` entry that names nothing the pack carries, are in
+[[validation-codes]].
 
-The file has **no representation in the parsed model**: the runtime reads it at run time, so nothing
-ever reaches an `AgentSpec`. The consequence is that a pack carrying it survives a deploy but not a
-save — a studio save or a builder repair rewrites the pack from the model, and `references.yml` goes
-with it, taking the references it declares. The validator states this once per pack as the advisory
-`REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` (`AgentSpecValidator.java:541-549`), and it fires on the
-file being there rather than on a step using it, because the drop happens either way. The pack-level
-content hash does include the file, which is the only drift detector that can see an edit confined to
-it — see [[spec-sources]].
+The declarations are **part of the parsed model** — `ReferenceSpec` is a component of
+`ActionStepSpec` — so the writer emits the key it parses, a studio save or a builder repair carries
+every reference forward, and a name-only entry serializes back as the bare name, byte-identically.
+An earlier shape of the format kept them in a `references.yml` sidecar outside the model, dropped by
+the first rewrite; that file is retired. The declaration rule: every reference the pack does not
+carry automatically — a non-skill kind, or a skills folder outside the pack's own `skills/` — is
+declared; a skill under the pack's own `skills/` needs no declaration, the bare name alone asking
+for it. And a step declaring none is offered nothing from the pack's skills — but not nothing at
+all: the runtime's own skills folder rides every step, a step with no `references:` at all included
+([[pack-references]], [[embabel-smith-runtime]]). The pack-level content hash sees the declarations
+through the step files they ride in — see [[spec-sources]].
 
 ## `tool-groups.yml` and `mcp.json` — optional runtime wiring
 
@@ -249,9 +255,10 @@ another type name).
 
 `AgentSpecValidator` runs the check groups: layout; skill folders; exactly-one exported goal; prompt
 references resolve; type references resolve; declared references resolve and are buildable (a known
-kind, a present path, a name usable as a tool prefix); that each step file carries only keys the
-format has; that the optional `references.yml`, `tool-groups.yml` and `mcp.json` are each flagged as
-files the writer will drop; the `tool-groups.yml` and `mcp.json` declarations themselves — keys the
+kind, a present path, a name usable as a tool prefix, declared one way across the pack); that each
+step file carries only keys the format has; that the optional `tool-groups.yml` and `mcp.json` are
+each flagged as files the writer will drop; the `tool-groups.yml` and `mcp.json` declarations
+themselves — keys the
 format implements, every group named with at least one tool, every server named with a transport the
 runtime connects and that transport's required field; and that a declared input actually reaches its
 step's prompt. It also checks the pack's optional `a2ui.yml` declaration — the flow must be one the

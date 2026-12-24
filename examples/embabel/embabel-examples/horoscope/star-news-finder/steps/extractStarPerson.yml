@@ -1,9 +1,5 @@
-stepType: action
+stepType: form
 name: extractStarPerson
-description: "Extract the person's name and star sign from the user's request"
-inputTypeNames:
-  - UserInput
+description: "Ask the person for their name and star sign"
+instruction: "Please enter your name and star sign"
 outputTypeName: StarPerson
-prompt: |
-  Create a person from this user input, extracting their name and star sign:
-  {{userInput.content}}

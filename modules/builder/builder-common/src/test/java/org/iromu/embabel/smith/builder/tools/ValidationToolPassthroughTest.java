@@ -7,8 +7,6 @@ package org.iromu.embabel.smith.builder.tools;
 
 import java.util.List;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
@@ -19,6 +17,7 @@ import org.iromu.embabel.smith.specformat.validation.AgentSpecValidator;
 import org.iromu.embabel.smith.specformat.validation.AgentsPackValidator;
 import org.iromu.embabel.smith.specformat.validation.ValidationIssue;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,7 +32,7 @@ class ValidationToolPassthroughTest {
 	private final AgentsPackValidator agentsPackValidator = new AgentsPackValidator();
 
 	@Test
-	void aWellFormedPackIsReportedAsCarryingNoFindings() throws JsonProcessingException {
+	void aWellFormedPackIsReportedAsCarryingNoFindings() {
 		assertThat(this.packTool.validatePack(specJson(SampleAgentSpecs.singleStep())).issues()).as("tool findings")
 			.isEmpty();
 	}
@@ -44,7 +43,7 @@ class ValidationToolPassthroughTest {
 	 * agent that reads them sees the service's verdict and not a paraphrase of it.
 	 */
 	@Test
-	void aRejectedPackIsReportedWithTheValidatorFindingsUnaltered() throws JsonProcessingException {
+	void aRejectedPackIsReportedWithTheValidatorFindingsUnaltered() {
 		AgentSpec suspect = packWithDanglingOutputType();
 
 		List<ValidationIssue> throughTool = this.packTool.validatePack(specJson(suspect)).issues();
@@ -58,7 +57,7 @@ class ValidationToolPassthroughTest {
 	}
 
 	@Test
-	void aSoundProcessIsReportedAsCarryingNoFindings() throws JsonProcessingException {
+	void aSoundProcessIsReportedAsCarryingNoFindings() {
 		assertThat(this.agentsPackTool
 			.validateProcess(processJson(AgentsPack.single("solo", SampleAgentSpecs.explainer())))
 			.issues()).as("tool findings").isEmpty();
@@ -72,7 +71,7 @@ class ValidationToolPassthroughTest {
 	 * stands, which is exactly the equivalence the move from a directory argument claims.
 	 */
 	@Test
-	void aProcessTheValidatorRejectsIsReportedWithItsFindingsUnaltered() throws JsonProcessingException {
+	void aProcessTheValidatorRejectsIsReportedWithItsFindingsUnaltered() {
 		AgentSpec first = SampleAgentSpecs.explainer();
 		AgentSpec second = new AgentSpec(new AgentSpecManifest("repeater", "1.0.0"), first.goal(), first.steps(),
 				first.types());
@@ -108,7 +107,7 @@ class ValidationToolPassthroughTest {
 	 * @param spec the spec to hand to the tool
 	 * @return the spec as JSON text
 	 */
-	private static String specJson(AgentSpec spec) throws JsonProcessingException {
+	private static String specJson(AgentSpec spec) {
 		return new ObjectMapper().writeValueAsString(spec);
 	}
 
@@ -119,7 +118,7 @@ class ValidationToolPassthroughTest {
 	 * @param agentsPack the agents-pack to hand to the tool
 	 * @return the process as JSON text
 	 */
-	private static String processJson(AgentsPack agentsPack) throws JsonProcessingException {
+	private static String processJson(AgentsPack agentsPack) {
 		return new ObjectMapper().writeValueAsString(agentsPack);
 	}
 

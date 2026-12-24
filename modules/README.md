@@ -7,9 +7,9 @@ an A2UI surface, two terminal surfaces and an A2A endpoint as the surfaces over 
 
 `modules/` is an aggregator POM (`modules`) with nested aggregators — `spec/` for the agent-spec
 contract (the format and its sources), `skills/` for the skill machinery, `builder/` for the builder
-application, `runtime/` for the engine and its served surfaces, `tools/` for the tool addons, and
-`admin/` for the operator's fleet view — so it builds as one reactor and carries the one rule that
-holds the product apart from the POCs. The
+application, `runtime/` for the engine and its served surfaces, `a2ui/` for the render contract the
+rendering surfaces share, `tools/` for the tool addons, and `admin/` for the operator's fleet view —
+so it builds as one reactor and carries the one rule that holds the product apart from the POCs. The
 agent-spec format is framework-free and lives here: [`spec/spec-format`](spec/spec-format) is the data
 model and validator that both the producer and the consumer depend on.
 
@@ -28,6 +28,7 @@ model and validator that both the producer and the consumer depend on.
 | `runtime-common` | the no-code engine: ingest a source, deploy its step definitions, plan, execute, write a JSONL trace. It is a library, not an application — every served surface runs it in-process | [README](runtime/runtime-common/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) |
 | `runtime-a2a` | the runtime's served surface: it runs the engine in-process and serves the runs it performs over A2A 0.3 at `/a2a` and over the platform's own webmvc endpoints. A long-lived web application whose own launcher sets `embabel-smith.a2a.enabled` | [README](runtime/runtime-a2a/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §Served surface |
 | `runtime-a2ui` | the runtime's browser surface: it runs the engine in-process and renders a run of any installed pack as a generated UI | [README](runtime/runtime-a2ui/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §A2UI surface |
+| `a2ui-render` | the shared A2UI render contract: the emitter that turns a run's trace record and the pack's presentation declaration into A2UI v1.0 wire messages, the layout resolver, the flow templates and the golden fixtures — the surfaces that render depend on it, the engine does not | [README](a2ui/a2ui-render/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §A2UI surface |
 | `runtime-cli` | the runtime's terminal surface: it runs the engine in-process and puts its goals at a person's command line — bare text routes itself to the goal that fits, with `run` and `goals` commands beside it. It has no web layer and binds no port | [README](runtime/runtime-cli/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
 | `runtime-tui` | the runtime's full-screen terminal surface: it runs the engine in-process and shows the same goals in a TUI | [README](runtime/runtime-tui/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
 | `builder-common` | the builder machinery as a library: two candidates, validate, eval and refine, security scan, lifecycle stamp, publish — hosted by the CLI and the studio alike | [README](builder/builder-common/README.md) | [`docs/architecture/builder.md`](../docs/architecture/builder.md) |
@@ -60,6 +61,11 @@ The shared contracts sit below the product: the `spec` family (the format and it
   eventually proved cannot be hidden by `provided` or `optional`. The gate stayed a property rather
   than becoming a classpath accident: `embabel-smith.a2a.enabled` has no `matchIfMissing`, and the
   surface's own launcher is the only configuration that sets it.
+- The A2UI render contract sits below the rendering surfaces: `runtime-a2ui` and
+  `runtime-copilotkit` depend on `a2ui-render`, and the engine bans the family — `runtime-common`
+  carries neither the dependency nor jinjava, so no engine consumer renders. Where the contract and
+  the engine meet is one property string, `embabel-smith.layout`, which the engine carries and the
+  contract's resolver reads.
 - A tool addon depends on **no** product module, so one can be added to or removed from a deployment
   without host code. The `runtime-a2a` module declares the coding addon at `provided` scope: the served boot —
   the one process that serves A2A — gets the `file` role, while the studio, which reaches the runtime

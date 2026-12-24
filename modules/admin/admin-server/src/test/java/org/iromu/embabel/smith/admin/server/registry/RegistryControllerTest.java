@@ -5,11 +5,8 @@
 
 package org.iromu.embabel.smith.admin.server.registry;
 
-import java.nio.file.Path;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -21,14 +18,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class RegistryControllerTest {
 
-	@TempDir
-	Path dir;
-
 	private MockMvc mvc;
 
 	@BeforeEach
 	void setUp() {
-		RegistryService registry = new RegistryService(new RegistryStore(this.dir));
+		RegistryService registry = new RegistryService();
 		this.mvc = MockMvcBuilders.standaloneSetup(new RegistryController(registry)).build();
 	}
 

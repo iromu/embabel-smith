@@ -17,13 +17,13 @@ import java.util.function.Consumer;
 import org.iromu.embabel.smith.admin.client.RunEntry;
 import org.iromu.embabel.smith.admin.client.RunStatus;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.annotation.Profile;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * The demo profile's scripted agent: a run that needs no LLM and plays itself. A seeded
+ * The demo mode's scripted agent: a run that needs no LLM and plays itself. A seeded
  * history gives the listing and the boards something to read, and one run at a time walks
  * a five-step plan at human pace — start, progress ticks, result — so the canvas, the
  * timeline and the gauges all have information flowing to show.
@@ -31,7 +31,7 @@ import org.springframework.stereotype.Component;
  * @author Ivan Rodriguez
  */
 @Component
-@Profile("demo")
+@ConditionalOnProperty(prefix = "embabel-smith.admin", name = "demo.enabled", havingValue = "true")
 public class DemoRunScript {
 
 	public static final String RUNTIME_ID = "demo-agent";

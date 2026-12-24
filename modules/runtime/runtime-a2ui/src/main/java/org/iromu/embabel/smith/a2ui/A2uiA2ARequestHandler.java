@@ -16,7 +16,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.embabel.agent.a2a.server.A2ARequestHandler;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.a2a.spec.Artifact;
 import io.a2a.spec.CancelTaskRequest;
 import io.a2a.spec.CancelTaskResponse;
@@ -45,13 +44,14 @@ import io.a2a.spec.TaskState;
 import io.a2a.spec.TaskStatus;
 import io.a2a.spec.TaskStatusUpdateEvent;
 import io.a2a.spec.TextPart;
+import org.iromu.embabel.smith.a2uirender.A2uiEmitter;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService.RunResult;
-import org.iromu.embabel.smith.runtime.a2ui.A2uiEmitter;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.runtime.streaming.TokenDeltaRegistry;
 import org.iromu.embabel.smith.trace.TraceRecord;
 import org.iromu.embabel.smith.trace.TraceStore;
+import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 

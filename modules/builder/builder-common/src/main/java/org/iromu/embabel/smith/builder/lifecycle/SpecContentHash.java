@@ -10,6 +10,7 @@ import java.util.List;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
+import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 
 /**
  * Deterministic content hash of an agent spec's load-bearing surface: the goal, each
@@ -42,7 +43,7 @@ public final class SpecContentHash {
 			// Ahead of the prompt, and only when there is a declaration to
 			// write: a step with nothing to declare keeps the bytes — and so the
 			// hash — its sidecar already records.
-			List<String> references = step.references();
+			List<ReferenceSpec> references = step.references();
 			if (!references.isEmpty()) {
 				canonical.append("|refs:").append(references);
 			}

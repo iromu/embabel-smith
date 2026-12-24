@@ -10,10 +10,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
+import org.iromu.embabel.smith.specformat.model.FormStepSpec;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Writes a {@link AgentSpec} to disk in the agent spec directory format.
@@ -50,6 +51,9 @@ public class AgentSpecWriter {
 		clearContents(stepsDir); // drop stale step files from a previous write to this
 									// directory
 		for (ActionStepSpec step : pack.steps()) {
+			writeYaml(stepsDir.resolve(step.name() + ".yml"), step);
+		}
+		for (FormStepSpec step : pack.formSteps()) {
 			writeYaml(stepsDir.resolve(step.name() + ".yml"), step);
 		}
 

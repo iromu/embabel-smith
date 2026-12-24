@@ -17,25 +17,17 @@ import org.iromu.embabel.smith.admin.client.AdminPushPayload;
 import org.springframework.stereotype.Service;
 
 /**
- * The registry in memory over the store: entries merge by runtime identity — a
- * self-registration's reported id, or a manual entry's URL when no id is reported — and
- * each entry records every channel it was registered through.
+ * The registry in memory: entries merge by runtime identity — a self-registration's
+ * reported id, or a manual entry's URL when no id is reported — and each entry records
+ * every channel it was registered through. Nothing is written to disk, so a restart
+ * starts empty and the runtimes re-register or are registered by hand.
  *
  * @author Ivan Rodriguez
  */
 @Service
 public class RegistryService {
 
-	private final RegistryStore store;
-
 	private final Map<String, RuntimeEntry> entries = new LinkedHashMap<>();
-
-	public RegistryService(RegistryStore store) {
-		this.store = store;
-		for (RuntimeEntry entry : store.load()) {
-			this.entries.put(entry.identity(), entry);
-		}
-	}
 
 	public synchronized List<RuntimeEntry> list() {
 		return List.copyOf(this.entries.values());
@@ -53,7 +45,6 @@ public class RegistryService {
 				blankToNull(runtimeId), normalized, Set.of(), null, null, null, List.of(), null))
 			.withRegistration(withSource(existing, RegistrationSource.MANUAL));
 		this.entries.put(identity, entry);
-		this.store.save(List.copyOf(this.entries.values()));
 		return entry;
 	}
 
@@ -78,13 +69,11 @@ public class RegistryService {
 			entry = entry.withUrl(selfUrl);
 		}
 		this.entries.put(runtimeId, entry);
-		this.store.save(List.copyOf(this.entries.values()));
 		return entry;
 	}
 
 	public synchronized void remove(String identity) {
 		this.entries.remove(identity);
-		this.store.save(List.copyOf(this.entries.values()));
 	}
 
 	// A failed probe marks the entry unreachable and keeps its last successful inventory.
@@ -94,7 +83,6 @@ public class RegistryService {
 			return;
 		}
 		this.entries.put(identity, existing.withProbe(reachable, Instant.now(), inventory));
-		this.store.save(List.copyOf(this.entries.values()));
 	}
 
 	private static Set<RegistrationSource> withSource(RuntimeEntry existing, RegistrationSource source) {

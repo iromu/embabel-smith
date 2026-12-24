@@ -4,7 +4,7 @@
 
   The overview: the fleet's health tiles and its two charts over the registered runtimes as
   status cards — the dot, how each got here, where it lives and how many runs it carries in
-  flight. A card opens the fleet view with the runtime's full registry entry.
+  flight. A card opens the fleet view with that runtime's registry entry focused.
 -->
 <template>
   <section data-test="overview-view">
@@ -18,7 +18,7 @@
         class="rtcard"
         data-test="rtcard"
         :data-identity="runtime.identity"
-        @click="$emit('open-fleet')"
+        @click="$emit('open-fleet', runtime.identity)"
       >
         <div class="rtcard__head">
           <span class="dot" :class="dotClass(runtime)" data-test="rtcard-dot"></span>
@@ -51,7 +51,7 @@ const props = defineProps<{
   dashboard: DashboardView | null
 }>()
 
-defineEmits<{ 'open-fleet': [] }>()
+defineEmits<{ 'open-fleet': [identity: string] }>()
 
 function activeRuns(runtime: RuntimeEntry): number {
   return (props.dashboard?.agents ?? [])

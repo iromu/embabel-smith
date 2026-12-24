@@ -17,27 +17,31 @@ alone in its folder.
 
 `plans` asks a different question from `valid`. *Valid* is the project's own
 `AgentSpecValidator` verdict — the pack is well-formed and deployable. *Plans* asks whether a run
-could reach the goal from `UserInput` through the pack's own steps. Three packs are valid
-and have no plan, all for the same reason, in the section below called **entry types**.
+could reach the goal through the pack's own steps, from `UserInput`, from a starting type the goal
+declares, or from the type a `form` step parks for — the run path supplies a class-resolvable
+declared starting type from its input — a dynamic declaration stays for the validator, its run
+supply a named residual — so a declared entry counts as a real way in, and an operator supplies a
+form's type at the gate. Two packs are valid and have no plan, both for the same reason, in the section below called
+**entry types**.
 
 | Example | Agent(s) in source | Pack | Steps | Goal → output | plans | What the conversion loses |
 |---|---|---|---|---|---|---|
 | `bank-support/` | `SupportAgent` (Java) | `bank-support` | 1 | `supportCustomer` → `SupportOutput` | **no** | `@Tool` balance lookup; a repository-loaded `Customer`; entry from `SupportInput` |
-| `book-writer/` | `BookWriter` (Java) | `book-writer` | 4 | `publishBook` → `Book` | yes | `WaitFor` form; per-action researcher/writer models; `parallelMap` chapter fan-out; the file write that makes it "published" |
+| `book-writer/` | `BookWriter` (Java) | `book-writer` | 4 | `publishBook` → `Book` | yes | the `cost = 100.0` the `form` step's keys carry no room for; per-action researcher/writer models; `parallelMap` chapter fan-out; the file write that makes it "published" |
 | `company-namer/` | `CompanyNamer` (Java) | `company-namer` | 1 | `companyNamesSuggested` → `CompanyNameIdeas` | yes | the DNS check (deterministic); the report type it produced, so the goal ends at the ideas |
 | `factchecker/` | `FactChecker` (Java + Kotlin DSL) | `fact-checker` | 2 | `factCheckingDone` → `FactChecks` | yes | two-model fan-out + merge; `parallelMap` per assertion; per-call models; the programmatic DSL |
 | `goat-writer/` | `GoatWriter` (Java, `@Bean` builder, no `@Agent`) | `goat-writer` | 3 | `goatDescriptionWritten` → `Goat` | yes | `withMaxIterations(3)` and the platform's 0.9 threshold; `bestSoFar()`, so the run returns the last goat not the best; the bean-as-agent declaration |
-| `handoff/` | `Handoff` + `Subagents` (Java) | `handoff`, `subagents` | 2 + 2 | `chooseAdventure` → `AdventureLog`; `findInterestingFacts` → `InterestingFacts` | yes | **the handoff itself** — `Subagent.ofClass(StarNewsFinder)` and `Subagent.byName("ReviseStoryUntilSatisfied")`; remote export |
-| `horoscope/` | `StarNewsFinder` (Java + Kotlin) | `star-news-finder` | 3 | `starNewsWriteup` → `Writeup` | **no** | the horoscope API call (HTTP); `WaitFor` form; `withLlmByRole("best")`; remote export from a domain type |
+| `handoff/` | `Handoff` + `Subagents` (Java) | `handoff`, `subagents` | 2 + 2 | `chooseAdventure` → `AdventureLog`; `findInterestingFacts` → `InterestingFacts` | yes | the auto model-selection criteria; the remote export is declared (`chooseAdventure` entering from `UserInput`) but this runtime publishes nothing by itself; the subagent key names the corpus pack, not the source's class or agent name |
+| `horoscope/` | `StarNewsFinder` (Java + Kotlin) | `star-news-finder` | 3 | `starNewsWriteup` → `Writeup` | **no** | the horoscope API call (HTTP); the `makeStarry` fallback form, its `cost` and the extraction prompt the `form` step replaces; every model option incl. `role: best` (the `form` step's keys carry no `llm`); remote export from a domain type |
 | `market-intelligence/` | `MarketIntelligenceAgent` (Java + Kotlin) | `market-intelligence` | 6 | `synthesiseReport` → `MarketIntelligenceReport` | yes | `@SecureAgentTool` authority; 1 action split into 4 steps; the code-assembled report; remote export |
 | `news-digest/` | `NewsDigestAgent` (Java + Kotlin) | `news-digest` | 3 | `produceDigest` → `NewsDigest` | yes | `@SecureAgentTool` authority; remote export; the code-assembled digest |
 | `repeat-until/` | `ReviseStoryUntilSatisfied` (Java) | `repeat-until` | 3 | `rewriteUntilSatisfied` → `Story` | yes | `withMaxIterations(7)`, `withScoreThreshold(.8)`, best-so-far selection — the cycle survives, its stopping rule does not |
 | `researcher/` | `Researcher` (Kotlin) | `researcher` | 5 | `acceptReport` → `ResearchReport` | yes | both `@Condition`s, so the run collapses to one pass; the Claude pair; `outputBinding` |
 | `supervisor/` | `Stages` (Java, no `@Agent`) | `stages` | 3 | `prepareMeal` → `Meal` | yes | `SupervisorInvocation` + explicit scope; stage-by-stage control; the Spring beans a `@Command` injected |
 | `user-guide-validator/` | `UserGuideValidatorAgent` (Java) | `user-guide-validator` | 3 | `validateSection` → `ValidationReport` | yes | four Java branches that decide *whether* to call the model; Java-owned validity overrides; remote export from a domain type |
-| `wikipedia/` | `WikiAgent` (Java) | `wikipedia` | 3 | `performResearch` → `ResearchReport` | **no** | the goal's entry type (`ResearchSubject`) and remote tool name; `WaitFor` form; per-step temperature |
+| `wikipedia/` | `WikiAgent` (Java) | `wikipedia` | 3 | `performResearch` → `ResearchReport` | yes | the proposed-topics list the `form` step does not present, so `focusAreas` is orphaned; the remote export is declared (`wikiSearch` entering from `ResearchSubject`) but this runtime publishes nothing by itself (per-step temperature is carried) |
 
-Verified with `./check-specs.sh .` — 15 packs, 0 invalid, 3 with no plan. Each pack's own
+Verified with `./check-specs.sh .` — 15 packs, 0 invalid, 2 with no plan. Each pack's own
 `BLUEPRINT.md` carries the per-line detail; this table is the index, not the evidence.
 
 ## What the spec format cannot express
@@ -47,26 +51,39 @@ one prompt turning input types into one output type; everything below is a capab
 fit that shape, and none of it has a YAML key — an invented key is refused by
 `UNKNOWN_STEP_KEY`, so these are recorded here and in the blueprints, never in a pack.
 
-**Entry types — the reason all three no-plan packs fail.** `GoalSpec.emit` hardcodes
-`startingInputTypes = setOf(UserInput::class.java)`, so a run always starts from `UserInput`. An
-example whose goal is exported to take a *domain* argument — `WikiAgent.java:82`
-(`ResearchSubject`), `UserGuideValidatorAgent.java:246` (`UserGuideQuery`) — has no equivalent
-entry point. The same wall faces any type a service produces rather than a step: a repository
-lookup, a DNS resolver, an HTTP call. The fix is not a prompt. `bank-support` and `horoscope` need
-a producer the format cannot write; `wikipedia` could gain a legitimate `UserInput → ResearchSubject`
-extraction step, which is a real conversion rather than a fabrication, and would plan.
+**Entry types — the reason the two no-plan packs fail.** A goal's entry type used to be a hard
+wall: `GoalSpec.emit` hardcoded `startingInputTypes = setOf(UserInput::class.java)`, so a run
+always started from `UserInput`, and a goal exported to take a *domain* argument had no equivalent
+entry point. The format now carries the declaration — `remote`, `exportName` and
+`startingInputTypeNames` on the goal — and the run path supplies a class-resolvable declared
+starting type from its input, so a declared entry is a real way in. `wikipedia`'s goal declares the
+entry its source exported (`wikiSearch` entering from `ResearchSubject`, `WikiAgent.java:82`) and
+plans from it — `ResearchSubject` is a dynamic declaration, so its run supply is a named residual
+and today it counts through the plan check. A
+domain type a step already produces needs no declaration to plan: `user-guide-validator`'s
+`UserGuideQuery` (`UserGuideValidatorAgent.java:246`) is built from `UserInput` by its
+`extractQuery` step, so it always planned. The wall that remains is a type a *service* produces
+rather than a step or a run — `bank-support`'s `Customer` is repository-loaded, and `horoscope`
+needs an `Horoscope` only an HTTP call produces (`HoroscopeService.kt:47-57`). Neither has a
+producer the format can write and a run has nothing to supply them from, so both are named findings.
 
-**Deterministic actions.** Every spec step is prompt-backed (invariant 3), so an action that calls a
-service instead of a model has no form: `HoroscopeService.kt:47-57` is an HTTP GET to a public
+**Deterministic actions.** Every step a run executes without parking is prompt-backed (invariant 3,
+scoped to action steps — the `form` step excepted, which parks for an operator), so an action that
+calls a service instead of a model has no form: `HoroscopeService.kt:47-57` is an HTTP GET to a public
 horoscope API, `DomainAvailabilityService` resolves DNS, `InMemoryCustomerRepository` loads a
 customer. Folding these into a neighbouring prompt is a *different capability* — the model would
 invent the horoscope or guess the DNS answer — so the packs decline to and say so.
 
 **Composition.** `Subagent.ofClass(StarNewsFinder.class)` (`Handoff.java:50`, `Subagents.java:55`)
 and `Subagent.byName("ReviseStoryUntilSatisfied")` (`Subagents.java:56`) make one agent callable as
-another's tool. A step's `toolGroups` names a *registered role*, not a class, and `tools:` is never
-emitted by the writer, so the handoff disappears silently: the converted packs answer the horoscope
-and limerick prompts with no tool in play, and no error says so.
+another's tool. The step's `subagents` key now carries this: the name resolves to a pack of the
+source (by pack name, then by goal name), and the optional `consuming` type types the call — a
+declared dynamic type presents its properties as the tool's argument schema, a framework or
+classpath type binds directly. The handoff folder's declarations are carried (`star-news-finder`
+consuming `StarPerson` in both packs, `repeat-until` consuming `UserInput` in `subagents`), and the
+deploy builds the tool and registers the target. What the key names is the corpus's pack, not the
+source's class or agent name — `ReviseStoryUntilSatisfied` becomes `repeat-until` — and composition
+against an @Agent class the source does not carry still has no form.
 
 **Planners.** The spec module carries no planner field at all, and `StepSpecAgentScopeBuilder`
 deploys `conditions = emptySet()`. The embabel-smith manifest's `defaultPlanner` is resolved through
@@ -89,9 +106,12 @@ into `pre` would be worse than omitting it — `pre`/`post` hold *names* that no
 so the pack would look gated and be ungated.
 
 **Human-in-the-loop.** `WaitFor.formSubmission` (5 agents across `horoscope`, `wikipedia`,
-`book-writer`, `handoff` ×2) interrupts for a form. There is no HITL step type, so the packs derive
-the same type from the model instead — which changes what a run asks of a person, not just how it
-gets the answer.
+`book-writer`, `handoff` ×2) interrupts for a form. The format now carries the interruption — a
+`form` step parks the run and the operator's submission supplies the output type, one control per
+property — and all five packs carry it. What remains outside the form is everything around it:
+`wikipedia`'s proposed-topics list is presented upstream and a form presents no list, so `focusAreas`
+is orphaned, and `horoscope`'s `makeStarry` fallback — a second interruption with its own `cost` —
+is still a construct no pack carries.
 
 **Export and security.** `@Export(remote = true)` appears on 9 agents; `GoalSpec.emit` hardcodes
 `Export(local = true)`, so a goal published over MCP or A2A becomes local-only, and its tool name is
@@ -106,11 +126,13 @@ deployment registers — the 1.5.x core roles are `web`, `math`, `maps`, `github
 `browser_automation` — and a role cannot stand in for a method on a record. `bank-support` keeps the
 line "You can only look up their balance" verbatim, which now names a tool that is not there.
 
-**Per-step model choice and configuration.** `withLlm(LlmOptions…)`, `withLlmByRole("best")`,
-thinking effort, timeouts, temperature, and `@ConfigurationProperties`-supplied values
-(`FactChecker.java:73-82`, `BookWriter.java:83`) are all per-call. `manifest.defaultModel` is
-pack-wide and the step-level `llm` key is not emitted, so prompt-interpolated settings are written
-as the source's defaults.
+**Per-step model choice and configuration.** The step-level `llm` key is now emitted and carries the
+scalar model options, so temperature rides as `llm: {temperature: …}` — `wikipedia` carries it on two
+steps. `withLlmByRole("best")` rode on `horoscope`'s `extractStarPerson`, which the pack now carries
+as a `form` step whose keys carry no `llm`, so it is carried nowhere. Thinking effort, timeouts, the
+auto model-selection criteria (`withAutoLlm()`) and `@ConfigurationProperties`-supplied values
+(`FactChecker.java:73-82`, `BookWriter.java:83`) have no scalar form, so those stay per-call and
+prompt-interpolated settings are written as the source's defaults.
 
 **Declaration mechanics.** `agent { flow { … } }`, `buildAgent(…)`, `AgentScopeBuilder.fromInstance`
 and the `@Bean`/`@Command` wiring around them are code; a pack replaces them with data. Two

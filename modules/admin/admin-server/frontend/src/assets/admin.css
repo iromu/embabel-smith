@@ -22,6 +22,8 @@
   --p-go: #2fd08a;
   --p-warn: #f5a524;
   --q-black: #05070c;
+  --t-accent-soft: rgba(56, 189, 248, 0.1);
+  --t-accent-line: rgba(56, 189, 248, 0.4);
   --r-md: 10px;
   --e-2: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 24px -6px rgba(0, 0, 0, 0.6);
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
@@ -52,6 +54,8 @@ button {
   height: 100vh;
 }
 
+/* The chrome carries the theme-swap transitions: the palette tokens change under
+   .app--control and these properties interpolate rather than snap. */
 .topbar {
   display: flex;
   align-items: center;
@@ -60,6 +64,7 @@ button {
   padding: 10px 18px;
   background: var(--q-dark);
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  transition: background-color 420ms var(--ease), border-color 420ms var(--ease);
 }
 
 .topbar__brand {
@@ -80,9 +85,10 @@ button {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--q-primary);
-  border: 1px solid rgba(56, 189, 248, 0.4);
+  border: 1px solid var(--t-accent-line);
   border-radius: 5px;
   padding: 1px 6px;
+  transition: color 420ms var(--ease), border-color 420ms var(--ease);
 }
 
 .topbar__stats {
@@ -107,6 +113,23 @@ button {
   color: rgba(232, 237, 246, 0.4);
 }
 
+.topbar__stale {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--p-warn);
+}
+
+.topbar__stale::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--p-warn);
+}
+
 .viewtabs {
   display: flex;
   gap: 6px;
@@ -114,6 +137,7 @@ button {
   flex-wrap: wrap;
   padding: 10px 18px 0;
   background: var(--q-dark);
+  transition: background-color 420ms var(--ease);
 }
 
 .viewtab {
@@ -136,7 +160,7 @@ button {
 .viewtab--on {
   border-color: var(--q-primary);
   color: var(--q-primary);
-  background: rgba(56, 189, 248, 0.1);
+  background: var(--t-accent-soft);
 }
 
 /* The page scrolls; the run detail is the one view that fills the viewport instead, so its
@@ -147,6 +171,7 @@ button {
   overflow-y: auto;
   padding: 16px 20px 32px;
   background: var(--q-dark-page);
+  transition: background-color 420ms var(--ease);
 }
 
 .view--fill {
@@ -229,6 +254,23 @@ button {
   cursor: pointer;
   font-size: 13px;
   padding: 0 2px;
+}
+
+.filterbar__export {
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  color: #e8edf6;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--p-line-2);
+  border-radius: 7px;
+  padding: 5px 10px;
+  transition: all 140ms var(--ease);
+}
+
+.filterbar__export:hover {
+  border-color: var(--q-primary);
+  color: var(--q-primary);
 }
 
 /* ---- the tables ---- */
@@ -424,6 +466,29 @@ button {
   color: var(--q-warning);
 }
 
+.sigkind {
+  display: inline-block;
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.sigkind--failed_step,
+.sigkind--tier_refusal,
+.sigkind--unregistered_tool_group,
+.sigkind--run_error {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--q-negative);
+}
+
+.sigkind--llm_warning {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--q-warning);
+}
+
 .via {
   flex: none;
   border: 1px solid rgba(232, 237, 246, 0.2);
@@ -521,6 +586,17 @@ button {
   background: linear-gradient(180deg, var(--p-surface-2), var(--q-dark));
   padding: 12px 14px;
   min-width: 0;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease);
+}
+
+.regcard:hover {
+  border-color: var(--q-primary);
+}
+
+.regcard--focused {
+  border-color: var(--p-accent);
+  box-shadow: 0 0 0 1px var(--p-accent);
 }
 
 .regcard__head {
@@ -630,6 +706,49 @@ button {
   border-top: 1px solid rgba(255, 255, 255, 0.05);
   font-size: 11px;
   color: rgba(232, 237, 246, 0.45);
+}
+
+/* ---- the runtime drill-in: head, transitions, serves, runs ---- */
+
+.rt-detail {
+  display: flex;
+  flex-direction: column;
+}
+
+.rt-detail__url {
+  margin-bottom: 6px;
+}
+
+.rt-transitions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rt-transition {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.rt-transition__verdict {
+  font-weight: 600;
+  min-width: 38px;
+}
+
+.rt-transition__at {
+  color: rgba(232, 237, 246, 0.45);
+  font-size: 11px;
+}
+
+.rt-detail__inv {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
 
 /* ---- the run detail: back link, run head, sub-tabs, stage ---- */
@@ -1612,4 +1731,811 @@ button {
 
 .metrics__sw--failed {
   background: rgba(239, 68, 68, 0.75);
+}
+
+/* ---- the control room: tiles, Kiali map, goal canvas, alarm queue, strip ---- */
+
+/* While the Control Room tab is lit, the surface wears the POC's GitHub-dark ground: the
+   palette tokens are overridden in scope, so every consumer inside the app recolors, and
+   the chrome's transitions fade the swap in both directions. The values are the POC's own
+   sheet (poc-30's index.html). */
+.app--control {
+  --q-dark-page: #0d1117;
+  --q-dark: #161b22;
+  --q-primary: #58a6ff;
+  --q-positive: #2ea043;
+  --q-warning: #d29922;
+  --q-negative: #da3633;
+  --p-surface-2: #161b22;
+  --p-line: #21262d;
+  --p-line-2: #30363d;
+  --p-line-3: #3d444d;
+  --p-ink-2: #c9d1d9;
+  --p-ink-3: #7d8590;
+  --p-ink-4: #3d444d;
+  --p-go: #2ea043;
+  --p-warn: #d29922;
+  --t-accent-soft: rgba(88, 166, 255, 0.12);
+  --t-accent-line: rgba(88, 166, 255, 0.45);
+}
+
+/* The view mounts with the theme already on; the fade-in matches the chrome's swap so the
+   panel arrives with the ground rather than popping onto it. */
+[data-test='control-room-view'] {
+  animation: cr-enter 420ms var(--ease);
+}
+
+@keyframes cr-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The view fills the scrollport exactly, so the main panel takes the remaining height, the
+   bottom row keeps its content height, and nothing overflows into a page scrollbar; the
+   drag handles sit on every shared boundary. */
+.cr-view {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cr-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+  flex: none;
+}
+
+.cr-mainpanel {
+  flex: 1;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.cr-alarmpanel {
+  position: relative;
+}
+
+.cr-resize {
+  position: absolute;
+  z-index: 3;
+}
+
+.cr-resize--row {
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 8px;
+  cursor: row-resize;
+}
+
+.cr-resize--col {
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+}
+
+.cr-resize--split {
+  right: -4px;
+}
+
+.cr-detail .cr-resize--col {
+  left: -4px;
+}
+
+.cr-resize:hover,
+.cr-resize:active {
+  background: var(--p-line-2);
+}
+
+.cr-tile {
+  background: var(--p-surface-2);
+  border: 1px solid var(--p-line);
+  border-radius: var(--r-md);
+  padding: 10px 14px;
+}
+
+.cr-tile__v {
+  font-size: 24px;
+  color: #e8edf6;
+}
+
+.cr-tile__k {
+  color: var(--p-ink-3);
+  font-size: 10.5px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.cr-panel {
+  background: var(--q-dark);
+  border: 1px solid var(--p-line);
+  border-radius: var(--r-md);
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+
+.cr-panel__h {
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--p-ink-3);
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+
+.cr-panel__note {
+  text-transform: none;
+  letter-spacing: 0;
+  margin-left: 8px;
+  color: var(--p-ink-3);
+  font-weight: 400;
+}
+
+.cr-main {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
+  align-items: start;
+  flex: none;
+}
+
+.cr-main .cr-panel {
+  margin-bottom: 0;
+}
+
+.cr-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+
+.cr-layout--open {
+  grid-template-columns: 1fr 320px;
+}
+
+.cr-topo {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.cr-topo__chips {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cr-topo__chips-k {
+  color: var(--p-ink-3);
+  font-size: 10px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  flex: none;
+}
+
+.cr-chip {
+  background: transparent;
+  border: 1px solid var(--p-line-2);
+  color: var(--p-ink-2);
+  border-radius: 10px;
+  padding: 2px 10px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.cr-chip:hover {
+  border-color: var(--p-ink-3);
+}
+
+.cr-chip--active {
+  border-color: var(--q-primary);
+  color: var(--q-primary);
+}
+
+.cr-topo__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  margin-top: 8px;
+  color: var(--p-ink-3);
+  font-size: 11px;
+}
+
+.cr-lg {
+  display: inline-block;
+  width: 18px;
+  border-top: 2px solid;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.cr-lg--flow {
+  border-color: var(--q-positive);
+}
+
+.cr-lg--failed {
+  border-color: var(--q-warning);
+}
+
+.cr-lg--dead {
+  border-color: var(--q-negative);
+  opacity: 0.5;
+}
+
+.cr-lg--idle {
+  border-color: var(--p-ink-4);
+}
+
+.cr-topo__hint {
+  margin-left: auto;
+}
+
+.cr-topo__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.cr-topo__status {
+  color: var(--p-ink-3);
+  font-size: 11.5px;
+}
+
+.cr-topo__tools {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+.cr-topo__tool {
+  background: transparent;
+  border: 1px solid var(--p-line-2);
+  color: var(--p-ink-2);
+  border-radius: 4px;
+  padding: 1px 9px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.cr-topo__tool:hover {
+  border-color: var(--p-ink-3);
+  color: #e8edf6;
+}
+
+.cr-topo__stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--q-dark);
+  border: 1px solid var(--p-line);
+  border-radius: var(--r-md);
+}
+
+.cr-topo__svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.cr-topo__col {
+  fill: var(--p-ink-3);
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.cr-topo__edge {
+  fill: none;
+  stroke: var(--p-line-3);
+}
+
+.cr-topo__edge--flow {
+  stroke: var(--p-go);
+}
+
+.cr-topo__edge--failed {
+  stroke: var(--p-warn);
+}
+
+.cr-topo__edge--dead {
+  stroke: var(--q-negative);
+  opacity: 0.4;
+}
+
+.cr-topo__edge--dim,
+.cr-topo__hit--dim {
+  opacity: 0.12;
+}
+
+.cr-topo__edge--selected {
+  stroke: var(--q-primary);
+}
+
+.cr-topo__hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 10;
+  cursor: pointer;
+}
+
+.cr-topo__particle {
+  fill: var(--p-go);
+  pointer-events: none;
+}
+
+.cr-topo__label {
+  display: none;
+  fill: var(--p-ink-3);
+  font-size: 9px;
+  pointer-events: none;
+}
+
+.cr-topo__label--shown {
+  display: block;
+}
+
+.cr-topo__node {
+  cursor: pointer;
+}
+
+.cr-topo__node--dim {
+  opacity: 0.12;
+}
+
+.cr-topo__ring {
+  fill: var(--q-dark);
+  stroke-width: 3;
+}
+
+.cr-ring--up,
+.cr-ring--run {
+  stroke: var(--q-positive);
+}
+
+.cr-ring--down {
+  stroke: var(--q-negative);
+}
+
+.cr-ring--failed {
+  stroke: var(--q-warning);
+}
+
+.cr-ring--idle,
+.cr-ring--unknown {
+  stroke: var(--p-ink-4);
+}
+
+.cr-topo__node:hover .cr-topo__ring {
+  stroke: var(--q-primary);
+}
+
+.cr-topo__glyph rect,
+.cr-topo__glyph circle {
+  fill: var(--p-ink-2);
+}
+
+.cr-topo__target {
+  fill: none;
+  stroke: var(--p-ink-2);
+  stroke-width: 2;
+}
+
+.cr-topo__target-core {
+  fill: var(--p-ink-2);
+}
+
+.cr-topo__badge {
+  fill: var(--q-dark-page);
+  stroke: var(--p-line-2);
+}
+
+.cr-topo__badge-t {
+  fill: var(--p-ink-2);
+  font-size: 9px;
+}
+
+.cr-topo__name {
+  fill: #e8edf6;
+  font-size: 11px;
+}
+
+.cr-topo__sub {
+  fill: var(--p-ink-3);
+  font-size: 9px;
+}
+
+/* the drill-down sidebar beside the map */
+
+.cr-detail {
+  background: var(--q-dark);
+  border: 1px solid var(--p-line);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  position: relative;
+  overflow-y: auto;
+}
+
+.cr-detail__head {
+  display: flex;
+  align-items: baseline;
+}
+
+.cr-detail__kind {
+  color: var(--p-ink-3);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  margin-top: 8px;
+}
+
+.cr-detail__close {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--p-ink-3);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+
+.cr-detail__close:hover {
+  color: #e8edf6;
+}
+
+.cr-detail__name {
+  color: #e8edf6;
+  font-size: 13px;
+  margin: 4px 0 2px;
+  word-break: break-all;
+}
+
+.cr-detail__line {
+  color: var(--p-ink-2);
+  font-size: 11.5px;
+  margin-bottom: 4px;
+  word-break: break-all;
+}
+
+.cr-detail__line b {
+  color: #e8edf6;
+  font-weight: 600;
+}
+
+.cr-detail__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--p-line);
+  font-size: 11.5px;
+}
+
+.cr-detail__k {
+  color: var(--p-ink-3);
+}
+
+.cr-detail__v {
+  color: #e8edf6;
+  text-align: right;
+  word-break: break-all;
+}
+
+.cr-sec {
+  color: var(--p-ink-3);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin: 14px 0 6px;
+}
+
+.cr-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cr-chips--scroll {
+  max-height: 110px;
+  overflow-y: auto;
+}
+
+.cr-steprow {
+  display: flex;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--p-line);
+  font-size: 11px;
+}
+
+.cr-steprow:last-child {
+  border-bottom: none;
+}
+
+.cr-steprow__st {
+  flex: none;
+  width: 70px;
+  color: var(--p-ink-3);
+}
+
+.cr-steprow--completed .cr-steprow__st {
+  color: var(--q-positive);
+}
+
+.cr-steprow--running .cr-steprow__st {
+  color: var(--q-warning);
+}
+
+.cr-steprow--failed .cr-steprow__st {
+  color: var(--q-negative);
+}
+
+.cr-steprow__nm {
+  color: #e8edf6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cr-conn {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  margin: 0 -8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11.5px;
+}
+
+.cr-conn:hover {
+  background: var(--p-surface-2);
+}
+
+.cr-conn__n {
+  color: #e8edf6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cr-conn__c {
+  color: var(--p-ink-3);
+  flex: none;
+}
+
+/* the goal's step plans — the POC's canvas grammar in one SVG */
+
+/* Embedded in the main panel, which carries the panel chrome. */
+.cr-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
+.cr-goal__bar {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.cr-goal__title {
+  color: #e8edf6;
+  font-size: 13px;
+}
+
+.cr-goal__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  color: var(--p-ink-3);
+  font-size: 11px;
+}
+
+.cr-goal__hint {
+  margin-left: auto;
+}
+
+.cr-sw {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.cr-sw--completed {
+  background: var(--q-positive);
+}
+
+.cr-sw--running {
+  background: var(--q-warning);
+}
+
+.cr-sw--failed {
+  background: var(--q-negative);
+}
+
+.cr-sw--idle {
+  background: var(--p-ink-4);
+}
+
+.cr-goal__empty,
+.cr-empty {
+  color: var(--p-ink-3);
+  font-size: 12px;
+  padding: 8px 0;
+}
+
+.cr-goal__stage {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.cr-gcanvas__edge {
+  stroke: var(--p-ink-4);
+  stroke-width: 2;
+  marker-end: url(#cr-arrow);
+}
+
+.cr-gcanvas__arrow {
+  fill: var(--p-ink-4);
+}
+
+.cr-gcanvas__step {
+  stroke-width: 1.5;
+}
+
+.cr-gcanvas__step--completed {
+  fill: rgba(16, 185, 129, 0.15);
+  stroke: var(--q-positive);
+}
+
+.cr-gcanvas__step--running {
+  fill: rgba(245, 158, 11, 0.15);
+  stroke: var(--q-warning);
+}
+
+.cr-gcanvas__step--failed {
+  fill: rgba(239, 68, 68, 0.15);
+  stroke: var(--q-negative);
+}
+
+.cr-gcanvas__step--idle {
+  fill: var(--p-surface-2);
+  stroke: var(--p-ink-4);
+}
+
+.cr-gcanvas__stept {
+  fill: #e8edf6;
+  font-size: 11px;
+}
+
+.cr-gcanvas__stepd {
+  fill: var(--p-ink-3);
+  font-size: 9px;
+}
+
+/* the alarm queue and the reachability strip */
+
+.cr-alarms {
+  border: 1px solid var(--p-line);
+  border-radius: var(--r-md);
+  background: var(--q-dark);
+  padding: 4px 14px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.cr-alarm {
+  display: flex;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--p-line);
+  align-items: baseline;
+  font-size: 12px;
+}
+
+.cr-alarm:last-child {
+  border-bottom: none;
+}
+
+.cr-sev {
+  flex: none;
+  font-size: 10px;
+  letter-spacing: 1px;
+  border-radius: 3px;
+  padding: 1px 6px;
+  font-weight: 600;
+}
+
+/* The POC's solid severity chips; the control room only ever renders under the POC theme,
+   so the tokens resolve to the POC's own values here. */
+.cr-sev--FAILURE {
+  background: var(--q-negative);
+  color: #fff;
+}
+
+.cr-sev--LOOP {
+  background: var(--q-warning);
+  color: var(--q-dark-page);
+}
+
+/* The POC's flap bronze carries no token of its own. */
+.cr-sev--FLAP {
+  background: #9e6a03;
+  color: #fff;
+}
+
+.cr-alarm__d {
+  color: #e8edf6;
+}
+
+.cr-alarm__m {
+  color: var(--p-ink-3);
+  font-size: 11px;
+  margin-left: auto;
+  flex: none;
+}
+
+.cr-degraded {
+  color: var(--q-warning);
+  font-size: 11px;
+  margin-top: 6px;
+}
+
+.cr-degraded--inline {
+  margin: 0 0 0 10px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.cr-strip {
+  border: 1px solid var(--p-line);
+  border-radius: var(--r-md);
+  background: var(--q-dark);
+  padding: 4px 14px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.cr-rtrow {
+  display: flex;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--p-line);
+  align-items: baseline;
+  font-size: 12px;
+}
+
+.cr-rtrow:last-child {
+  border-bottom: none;
+}
+
+.cr-rtrow__id {
+  color: #e8edf6;
+}
+
+.cr-rtrow__u {
+  color: var(--p-ink-3);
+  font-size: 11px;
+  margin-left: auto;
 }

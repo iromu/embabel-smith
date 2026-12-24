@@ -5,8 +5,10 @@
 
 package org.iromu.embabel.smith.builder.eval;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import org.iromu.embabel.smith.builder.BuildObserver;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
@@ -110,6 +112,42 @@ class RefinementLoopTest {
 		assertThat(outcome.passed()).isFalse();
 		assertThat(outcome.score()).isEqualTo(0.5);
 		assertThat(outcome.failingTasks()).containsExactly("fail");
+	}
+
+	@Test
+	void theRewriteAnnouncesTheStepBeforeItRewrites() {
+		List<String> timeline = new ArrayList<>();
+		BuildObserver recording = new BuildObserver() {
+			@Override
+			public void stage(String stage, StageState state, long elapsedMillis) {
+			}
+
+			@Override
+			public void event(String kind, String message) {
+				timeline.add("event:" + message);
+			}
+		};
+		PromptRewriter recordingRewriter = (current, feedback) -> {
+			timeline.add("rewrite");
+			return current.replace("FAIL_MARKER", "fixed");
+		};
+		RefinementLoop loop = new RefinementLoop(markerInvoker(), recordingRewriter,
+				List.of(new EvalTask("t", "in", "correct")), 1.0, 3, null, recording);
+
+		loop.refine(packWithPrompt("FAIL_MARKER do the thing"));
+
+		// The studio pulses the step this names while its prompt streams, reading the
+		// wording off
+		// the stream — so the announcement must precede the rewrite it announces.
+		int announced = -1;
+		for (int i = 0; i < timeline.size(); i++) {
+			if (timeline.get(i).contains("rewriting step 'say'")) {
+				announced = i;
+				break;
+			}
+		}
+		assertThat(announced).isNotNegative();
+		assertThat(announced).isLessThan(timeline.indexOf("rewrite"));
 	}
 
 }

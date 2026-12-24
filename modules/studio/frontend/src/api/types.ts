@@ -106,9 +106,31 @@ export interface BuildResponse {
   lift: number | null
   withPassRate: number | null
   withoutPassRate: number | null
+  /** The built agent spec the build produced; null when it produced none. */
+  spec: ComposePack | null
+  /** The built agents-pack the build produced; null when it produced none. */
+  agentsPack: ComposeAgentsPack | null
+  /** Which candidate the build recommends — the pick starts here, but either may be chosen. */
+  recommended: 'spec' | 'agents-pack' | null
   errorCode: string | null
   error: string | null
 }
+
+/** A pipeline stage's motion through the build: entered, finished, or failed. */
+export type BuildStageState = 'started' | 'done' | 'failed'
+
+/**
+ * One event off the build stream: the model's output as it is produced, the build's
+ * progress as it happens — a stage's motion and the observable detail of what it is
+ * doing — then the build's answer (the same BuildResponse the plain build endpoint
+ * returns) or the stream's own failure.
+ */
+export type BuildStreamEvent =
+  | { type: 'delta'; text: string }
+  | { type: 'stage'; stage: string; state: BuildStageState; elapsedMillis: number }
+  | { type: 'event'; kind: string; message: string }
+  | { type: 'done'; response: BuildResponse }
+  | { type: 'error'; message: string }
 
 export interface ComposeRequest {
   source: string

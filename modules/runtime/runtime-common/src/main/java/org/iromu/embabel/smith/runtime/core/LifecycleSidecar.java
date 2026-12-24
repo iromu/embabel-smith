@@ -11,8 +11,9 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import org.iromu.embabel.smith.specformat.io.Yaml;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
 
 // Only `state` is read as a string: a missing or unreadable sidecar means no declared state, never a default.
 public final class LifecycleSidecar {
@@ -37,7 +38,7 @@ public final class LifecycleSidecar {
 			return (document != null && document.get("state") instanceof String state && !state.isBlank())
 					? Optional.of(state) : Optional.empty();
 		}
-		catch (IOException ex) {
+		catch (IOException | JacksonException ex) {
 			// An unreadable sidecar is no state recorded, not a refusal to run.
 			return Optional.empty();
 		}

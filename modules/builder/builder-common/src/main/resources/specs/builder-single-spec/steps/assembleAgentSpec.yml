@@ -42,6 +42,25 @@ prompt: |
       { "name": "<Type>", "description": "<what this data is>" }
     ]
   }
+  Optional keys — include each ONLY when the decisions below call for it. On an action step:
+  `llm` — the scalar model options for the step's model call, e.g. { "model":
+  "gpt-4o-mini", "temperature": 0.2, "maxTokens": 512 }; `role`, frequencyPenalty,
+  presencePenalty, topK, topP and reasoningEffort are also accepted; `tools` —
+  ["<tool_name>"], the tools offered to the step's model call, which a generated pack
+  usually offers none of; `subagents` — [ { "name": "<pack_name>", "consuming":
+  "<Type>" } ], the agents the step delegates to (discouraged: prefer composing steps;
+  `name` answers to a pack of the same source, `consuming` is optional and must be a
+  type the pack declares). Alongside `steps`, a top-level `formSteps` array — [ {
+  "stepType": "form", "name": "<step_name>", "description": "<what the operator
+  confirms>", "instruction": "<text shown to the operator beside the form>",
+  "outputTypeName": "<Type>" } ] — a human-in-the-loop gate: the run parks, the operator
+  fills the form and the submission resumes the run; a form step has no prompt and no
+  inputs, it produces its `outputTypeName` whose properties become the form's controls.
+  Include one only when a person must supply or approve a value before the run continues.
+  On the goal: `remote: true` and/or `exportName: "<name>"` when the goal is published for
+  remote callers or answers by a specific name; `startingInputTypeNames: ["<Type>"]` when
+  the process enters from a domain type nothing in the pack produces instead of `UserInput`
+  — the type must be declared in `types`.
   Use the pack name, goal output type, steps, types and wiring decided below; keep the step order the
   plan gave. Use PascalCase type names and snake_case step and goal names.
   Each step's own prompt is a template that produces its output from its inputs. In it, reference
@@ -49,8 +68,10 @@ prompt: |
   and no spaces. So type `MarketReport` is referenced as `marketReport`, type `UserInput` as
   `userInput`, and type `TechnicalReport` as `technicalReport`. Never write a snake_case variable
   such as `market_report`. Keep each step's prompt in business terms.
-  The first step or steps take `UserInput` as their input. List in `types` every intermediate type —
-  every output type that is not `UserInput` — each with a one-line description.
+  The chain starts from `UserInput` or from a type declared in the goal's
+  `startingInputTypeNames`; a form step's `outputTypeName` chains like any step's output.
+  List in `types` every intermediate type — every output type that is not `UserInput` —
+  each with a one-line description.
   Output ONLY the JSON object: no markdown fences, no commentary before or after.
   Pack name: {{processScope.packName}}
   Process being modelled: {{processScope.primaryProcess}}

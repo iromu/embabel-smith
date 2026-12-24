@@ -10,9 +10,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.tamboui.layout.Constraint;
 import dev.tamboui.style.Color;
 import dev.tamboui.toolkit.Toolkit;
@@ -23,6 +20,9 @@ import dev.tamboui.widgets.chart.GraphType;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.theme.EmbabelSmithTheme;
 import org.iromu.embabel.smith.specformat.model.ResponseWidget;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 // The terminal reading of a pack's response presentation mapping: text reads as a
 // labelled line, code as a text area, graph as a chart inferred from the rows. The
@@ -187,7 +187,7 @@ final class ResponseRenderer {
 		}
 		var first = rows.get(0);
 		var keys = new ArrayList<String>();
-		first.fieldNames().forEachRemaining(keys::add);
+		keys.addAll(first.propertyNames());
 		String xKey = null;
 		var series = new ArrayList<String>();
 		for (var key : keys) {
@@ -246,7 +246,7 @@ final class ResponseRenderer {
 		try {
 			return MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(node);
 		}
-		catch (JsonProcessingException ex) {
+		catch (JacksonException ex) {
 			throw new IllegalStateException("the field value could not be rendered as JSON", ex);
 		}
 	}

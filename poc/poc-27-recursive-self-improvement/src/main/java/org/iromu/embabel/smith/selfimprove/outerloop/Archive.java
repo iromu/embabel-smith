@@ -17,7 +17,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Every variant the run scored, losers included, each still pointing at the variant it
@@ -131,8 +132,8 @@ public final class Archive {
 			try {
 				out.append(JSON.writeValueAsString(record.asMap())).append('\n');
 			}
-			catch (IOException ex) {
-				throw new UncheckedIOException("cannot serialise the archive record for " + record.variantId(), ex);
+			catch (JacksonException ex) {
+				throw new IllegalStateException("cannot serialise the archive record for " + record.variantId(), ex);
 			}
 		}
 		try {

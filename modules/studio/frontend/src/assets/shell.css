@@ -362,6 +362,12 @@
 .node[data-state="running"] { border-color: var(--p-go); box-shadow: 0 0 0 1px rgba(47, 208, 138, 0.5), 0 0 30px -6px rgba(47, 208, 138, 0.5), var(--e-2); }
 .node[data-state="queued"] { border-color: var(--p-line-3); }
 .node[data-state="done"] .node__top { background: var(--p-go); }
+/* The stream's Graph view pulses a node whose draft the model is still writing; it settles once the document closes. */
+.node--writing { animation: node-writing 1.3s ease-in-out infinite; }
+@keyframes node-writing {
+  0%, 100% { border-color: var(--p-line-2); box-shadow: var(--e-2); }
+  50% { border-color: var(--p-accent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--p-accent) 65%, transparent), 0 0 20px -4px color-mix(in srgb, var(--p-accent) 55%, transparent); }
+}
 .node__badge {
   position: absolute; top: -9px; right: 8px; padding: 1px 6px; border-radius: 999px;
   background: var(--p-surface-4); border: 1px solid var(--p-line-2); font-family: var(--mono); font-size: 9.5px;

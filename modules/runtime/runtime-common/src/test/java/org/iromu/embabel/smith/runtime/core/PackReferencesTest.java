@@ -18,6 +18,7 @@ import com.embabel.agent.domain.io.UserInput;
 import com.embabel.agent.skills.script.ProcessSkillScriptExecutionEngine;
 import com.embabel.agent.skills.script.ScriptTool;
 import com.embabel.agent.spec.model.StepSpecContext;
+import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,12 +31,8 @@ class PackReferencesTest {
 
 	@Test
 	void aDirectoryReferenceArrivesWithItsDescriptionItsNotesAndItsPrefixedTools() throws IOException {
-		PackReferences refs = PackReferences.at(pack("""
-				references:
-				  - name: docs
-				    kind: directory
-				    path: docs
-				"""), "survey");
+		PackReferences refs = PackReferences.at(packDir(), "survey",
+				List.of(new ReferenceSpec("docs", "directory", "docs", null, null)), Set.of(), null);
 
 		LlmReference docs = refs.carried().get("docs");
 		assertThat(docs).as("the declared directory reference").isNotNull();
@@ -51,12 +48,8 @@ class PackReferencesTest {
 
 	@Test
 	void theDirectoryReferenceAStepIsGivenIsTheOneCarriedUnderItsName() throws IOException {
-		PackReferences refs = PackReferences.at(pack("""
-				references:
-				  - name: docs
-				    kind: directory
-				    path: docs
-				"""), "survey");
+		List<ReferenceSpec> declarations = List.of(new ReferenceSpec("docs", "directory", "docs", null, null));
+		PackReferences refs = PackReferences.at(packDir(), "survey", declarations, Set.of(), null);
 		StepSpecContext context = new StepSpecContext("embabel-smith-spec-scope",
 				DataDictionary.fromClasses("test", UserInput.class), List.of(), List.of(), List.of());
 
@@ -71,12 +64,8 @@ class PackReferencesTest {
 
 	@Test
 	void aDocumentReferenceBringsTheFileIntoTheNotes() throws IOException {
-		PackReferences refs = PackReferences.at(pack("""
-				references:
-				  - name: domain-guide
-				    kind: document
-				    path: notes/domain.md
-				"""), "survey");
+		PackReferences refs = PackReferences.at(packDir(), "survey",
+				List.of(new ReferenceSpec("domain-guide", "document", "notes/domain.md", null, null)), Set.of(), null);
 
 		LlmReference document = refs.carried().get("domain-guide");
 		assertThat(document).isNotNull();
@@ -88,17 +77,10 @@ class PackReferencesTest {
 
 	@Test
 	void aBriefReferenceHoldsItsTextAndAPathlessOneSaysItSaysNothing() throws IOException {
-		PackReferences withText = PackReferences.at(pack("""
-				references:
-				  - name: house-style
-				    kind: brief
-				    path: briefs/style.md
-				"""), "survey");
-		PackReferences withoutPath = PackReferences.at(pack("""
-				references:
-				  - name: house-style
-				    kind: brief
-				"""), "survey");
+		PackReferences withText = PackReferences.at(packDir(), "survey",
+				List.of(new ReferenceSpec("house-style", "brief", "briefs/style.md", null, null)), Set.of(), null);
+		PackReferences withoutPath = PackReferences.at(packDir(), "survey",
+				List.of(new ReferenceSpec("house-style", "brief", null, null, null)), Set.of(), null);
 
 		assertThat(withText.carried().get("house-style").notes()).contains("Answer in one sentence.");
 		assertThat(withText.notes()).noneMatch((line) -> line.contains("contributes no text"));
@@ -108,12 +90,8 @@ class PackReferencesTest {
 
 	@Test
 	void aSkillsEntryBecomesAContainerWhoseToolsAreItsOwn() throws IOException {
-		PackReferences refs = PackReferences.at(pack("""
-				references:
-				  - name: extra-skills
-				    kind: skills
-				    path: extra
-				"""), "survey");
+		PackReferences refs = PackReferences.at(packDir(), "survey",
+				List.of(new ReferenceSpec("extra-skills", "skills", "extra", null, null)), Set.of(), null);
 
 		assertThat(listed(refs.carried().get("extra-skills"))).contains("extra_skills_activate",
 				"extra_skills_readResource");
@@ -122,23 +100,16 @@ class PackReferencesTest {
 
 	@Test
 	void oneFolderDeclaredTwiceHandsItsScriptsToTheEntryThatAskedAndNotToTheOther() throws IOException {
-		Path packDir = pack("""
-				references:
-				  - name: extra-skills
-				    kind: skills
-				    path: extra
-				  - name: extra-skills-running
-				    kind: skills
-				    path: extra
-				    scripts: true
-				""");
+		Path packDir = packDir();
+		List<ReferenceSpec> declarations = List.of(new ReferenceSpec("extra-skills", "skills", "extra", null, null),
+				new ReferenceSpec("extra-skills-running", "skills", "extra", true, null));
 		Path scripts = Files.createDirectories(packDir.resolve("extra/extra-style/scripts"));
 		Files.writeString(scripts.resolve("map.sh"), "#!/bin/bash\necho mapped\n");
 		scripts.resolve("map.sh").toFile().setExecutable(true);
 
 		// The engine is on for both declarations, so the only thing that separates them
 		// is the switch — which is the pair 6.3 exists to make declarable.
-		PackReferences refs = PackReferences.at(packDir, "survey", Set.of(),
+		PackReferences refs = PackReferences.at(packDir, "survey", declarations, Set.of(),
 				ProcessSkillScriptExecutionEngine.confinedTo(packDir.toString()));
 
 		assertThat(refs.scriptsAskedFor()).as("only the entry that wrote the switch asked")
@@ -153,13 +124,8 @@ class PackReferencesTest {
 
 	@Test
 	void askingForScriptsOnAKindThatHandsOutNoneIsNamedRatherThanIgnored() throws IOException {
-		PackReferences refs = PackReferences.at(pack("""
-				references:
-				  - name: domain-guide
-				    kind: directory
-				    path: notes
-				    scripts: true
-				"""), "survey");
+		PackReferences refs = PackReferences.at(packDir(), "survey",
+				List.of(new ReferenceSpec("domain-guide", "directory", "notes", true, null)), Set.of(), null);
 
 		// The reference is still carried — it is the switch that means nothing here, not
 		// the folder — so the pack author learns that from the run rather than from a
@@ -170,37 +136,17 @@ class PackReferencesTest {
 	}
 
 	@Test
-	void aScriptsValueThatIsNotABooleanIsNamedAndReadAsOff() throws IOException {
-		PackReferences refs = PackReferences.at(pack("""
-				references:
-				  - name: extra-skills
-				    kind: skills
-				    path: extra
-				    scripts: "true"
-				"""), "survey");
-
-		assertThat(refs.scriptsAskedFor()).as("a quoted switch is not a switch").isEmpty();
-		assertThat(refs.notes())
-			.anyMatch((line) -> line.contains("scripts: true") && line.contains("neither true nor false"));
-	}
-
-	@Test
 	void anEntryAskingToBeUnfoldedIsOfferedBehindTheFacadeWithoutAnyoneElseAsking() throws IOException {
-		Path packDir = pack("""
-				references:
-				  - name: docs
-				    kind: directory
-				    path: docs
-				  - name: notes
-				    kind: directory
-				    path: notes
-				    unfolding: true
-				""");
+		Path packDir = packDir();
+		List<ReferenceSpec> declarations = List.of(new ReferenceSpec("docs", "directory", "docs", null, null),
+				new ReferenceSpec("notes", "directory", "notes", null, true));
 
-		// Nothing is passed to at(), so the only thing that could hide a reference is the
-		// entry itself — which is what the field buys: the request travels with the pack
-		// rather than with whoever happens to be deploying it that run.
-		PackReferences refs = PackReferences.at(packDir, "survey");
+		// Nothing is passed to at() asking for a facade, so the only thing that could
+		// hide
+		// a reference is the declaration itself — which is what the switch buys: the
+		// request travels with the pack rather than with whoever happens to be deploying
+		// it that run.
+		PackReferences refs = PackReferences.at(packDir, "survey", declarations, Set.of(), null);
 
 		assertThat(refs.forms()).containsEntry("notes", PackReferences.FACADE);
 		assertThat(refs.forms()).containsEntry("docs", PackReferences.DIRECT);
@@ -211,49 +157,22 @@ class PackReferencesTest {
 
 	@Test
 	void thePackAndTheCallerAnswerOneQuestionAboutWhichReferencesToHide() throws IOException {
-		Path packDir = pack("""
-				references:
-				  - name: docs
-				    kind: directory
-				    path: docs
-				  - name: notes
-				    kind: directory
-				    path: notes
-				    unfolding: true
-				""");
+		Path packDir = packDir();
+		List<ReferenceSpec> declarations = List.of(new ReferenceSpec("docs", "directory", "docs", null, null),
+				new ReferenceSpec("notes", "directory", "notes", null, true));
 
-		// The caller names docs, the file names notes, and neither answer cancels the
-		// other: a request that expires with the run and a request written into the pack
-		// are the same request, so an entry asking is not a veto against the caller.
-		Map<String, String> forms = PackReferences.at(packDir, "survey", Set.of("docs")).forms();
+		// The caller names docs, the declaration names notes, and neither answer cancels
+		// the other: a request that expires with the run and a request written into the
+		// pack are the same request, so an entry asking is not a veto against the caller.
+		Map<String, String> forms = PackReferences.at(packDir, "survey", declarations, Set.of("docs"), null).forms();
 
 		assertThat(forms).containsEntry("docs", PackReferences.FACADE).containsEntry("notes", PackReferences.FACADE);
 	}
 
 	@Test
-	void anUnfoldingValueThatIsNotABooleanIsNamedAndReadAsOff() throws IOException {
-		PackReferences refs = PackReferences.at(pack("""
-				references:
-				  - name: docs
-				    kind: directory
-				    path: docs
-				    unfolding: "true"
-				"""), "survey");
-
-		assertThat(refs.forms()).as("a quoted switch is not a switch").containsEntry("docs", PackReferences.DIRECT);
-		assertThat(refs.notes())
-			.anyMatch((line) -> line.contains("unfolding: true") && line.contains("neither true nor false"));
-	}
-
-	@Test
 	void anEntryAskingToBeUnfoldedThatListsNoToolsIsSaidRatherThanDone() throws IOException {
-		PackReferences refs = PackReferences.at(pack("""
-				references:
-				  - name: house-style
-				    kind: brief
-				    path: briefs/style.md
-				    unfolding: true
-				"""), "survey");
+		PackReferences refs = PackReferences.at(packDir(), "survey",
+				List.of(new ReferenceSpec("house-style", "brief", "briefs/style.md", null, true)), Set.of(), null);
 
 		// The same shape as the caller asking: a facade over a brief would list nothing
 		// at all, so the entry stays listed directly and the author is told why rather
@@ -264,12 +183,8 @@ class PackReferencesTest {
 
 	@Test
 	void aKindWithNoRecipeIsRefusedAndNamedRatherThanBuiltByGuesswork() throws IOException {
-		PackReferences refs = PackReferences.at(pack("""
-				references:
-				  - name: page
-				    kind: com.embabel.agent.api.reference.WebPage
-				    path: https://example.org
-				"""), "survey");
+		PackReferences refs = PackReferences.at(packDir(), "survey", List.of(new ReferenceSpec("page",
+				"com.embabel.agent.api.reference.WebPage", "https://example.org", null, null)), Set.of(), null);
 
 		assertThat(refs.carried()).as("nothing carried by a kind with no arm in the switch").isEmpty();
 		// Named, and with the kinds that do work, so the pack author is not left to
@@ -281,24 +196,12 @@ class PackReferencesTest {
 
 	@Test
 	void aDeclaredPathThatIsNotThereIsRefusedAndNamed() throws IOException {
-		PackReferences missingFolder = PackReferences.at(pack("""
-				references:
-				  - name: docs
-				    kind: directory
-				    path: nowhere
-				"""), "survey");
-		PackReferences fileWhereFolderExpected = PackReferences.at(pack("""
-				references:
-				  - name: docs
-				    kind: directory
-				    path: notes/domain.md
-				"""), "survey");
-		PackReferences folderWhereFileExpected = PackReferences.at(pack("""
-				references:
-				  - name: doc
-				    kind: document
-				    path: docs
-				"""), "survey");
+		PackReferences missingFolder = PackReferences.at(packDir(), "survey",
+				List.of(new ReferenceSpec("docs", "directory", "nowhere", null, null)), Set.of(), null);
+		PackReferences fileWhereFolderExpected = PackReferences.at(packDir(), "survey",
+				List.of(new ReferenceSpec("docs", "directory", "notes/domain.md", null, null)), Set.of(), null);
+		PackReferences folderWhereFileExpected = PackReferences.at(packDir(), "survey",
+				List.of(new ReferenceSpec("doc", "document", "docs", null, null)), Set.of(), null);
 
 		assertThat(missingFolder.carried()).isEmpty();
 		assertThat(missingFolder.notes()).anyMatch((line) -> line.contains("points at 'nowhere'"));
@@ -310,15 +213,10 @@ class PackReferencesTest {
 
 	@Test
 	void twoNamesThatSanitizeToTheSameToolPrefixCarryOnlyTheFirst() throws IOException {
-		PackReferences refs = PackReferences.at(pack("""
-				references:
-				  - name: repo-notes
-				    kind: directory
-				    path: docs
-				  - name: repo.notes
-				    kind: directory
-				    path: notes
-				"""), "survey");
+		PackReferences refs = PackReferences.at(packDir(), "survey",
+				List.of(new ReferenceSpec("repo-notes", "directory", "docs", null, null),
+						new ReferenceSpec("repo.notes", "directory", "notes", null, null)),
+				Set.of(), null);
 
 		assertThat(refs.carried()).containsOnlyKeys("repo-notes");
 		assertThat(refs.notes()).anyMatch(
@@ -330,7 +228,7 @@ class PackReferencesTest {
 
 	@Test
 	void aPackThatDeclaresNothingCarriesExactlyWhatItsSkillFoldersCarry() throws IOException {
-		Path packDir = pack(null);
+		Path packDir = packDir();
 		Files.createDirectories(packDir.resolve("skills/own-skill"));
 		Files.writeString(packDir.resolve("skills/own-skill/SKILL.md"),
 				"---\nname: own-skill\ndescription: A skill for the test\n---\n\nRead these paths.\n");
@@ -343,64 +241,58 @@ class PackReferencesTest {
 		// object: two reads of the same folder build Skills values that are not equal to
 		// each other, because the value carries its loaders.
 		assertThat(refs.references()).extracting(LlmReference::getName).containsExactly("survey-skills");
-		// The unchanged case is silent: no line about a file that was never there.
+		// The unchanged case is silent: a pack carrying only skill folders adds no line
+		// about declarations it never made.
 		assertThat(refs.notes()).containsExactlyElementsOf(skills.notes());
 		assertThat(refs.forms().values()).containsOnly(PackReferences.DIRECT);
 	}
 
 	@Test
 	void theFacadeListsOneToolWhereTheDirectFormListsTheWholeSurface() throws IOException {
-		Path packDir = pack("""
-				references:
-				  - name: docs
-				    kind: directory
-				    path: docs
-				""");
+		Path packDir = packDir();
+		List<ReferenceSpec> declarations = List.of(new ReferenceSpec("docs", "directory", "docs", null, null));
 
-		List<String> direct = listed(PackReferences.at(packDir, "survey").carried().get("docs"));
-		List<String> facade = listed(PackReferences.at(packDir, "survey", Set.of("docs")).carried().get("docs"));
+		List<String> direct = listed(
+				PackReferences.at(packDir, "survey", declarations, Set.of(), null).carried().get("docs"));
+		List<String> facade = listed(
+				PackReferences.at(packDir, "survey", declarations, Set.of("docs"), null).carried().get("docs"));
 
 		assertThat(direct).hasSizeGreaterThan(1);
 		assertThat(facade).containsExactly("docs");
 		// What the facade hides is exactly what the direct form lists, so the two forms
 		// differ in the listing and in nothing else a step could notice.
 		assertThat(facade).doesNotContainAnyElementsOf(direct);
-		LlmReference directRef = PackReferences.at(packDir, "survey").carried().get("docs");
-		LlmReference facadeRef = PackReferences.at(packDir, "survey", Set.of("docs")).carried().get("docs");
+		LlmReference directRef = PackReferences.at(packDir, "survey", declarations, Set.of(), null)
+			.carried()
+			.get("docs");
+		LlmReference facadeRef = PackReferences.at(packDir, "survey", declarations, Set.of("docs"), null)
+			.carried()
+			.get("docs");
 		assertThat(facadeRef.contribution()).isEqualTo(directRef.contribution());
 		assertThat(facadeRef.notes()).isEqualTo(directRef.notes());
 	}
 
 	@Test
 	void theFormEachReferenceWasOfferedInIsStatedAndDefaultsToDirect() throws IOException {
-		Path packDir = pack("""
-				references:
-				  - name: docs
-				    kind: directory
-				    path: docs
-				  - name: notes
-				    kind: directory
-				    path: notes
-				""");
+		Path packDir = packDir();
+		List<ReferenceSpec> declarations = List.of(new ReferenceSpec("docs", "directory", "docs", null, null),
+				new ReferenceSpec("notes", "directory", "notes", null, null));
 
-		assertThat(PackReferences.at(packDir, "survey").forms())
+		assertThat(PackReferences.at(packDir, "survey", declarations, Set.of(), null).forms())
 			.containsExactlyInAnyOrderEntriesOf(Map.of("docs", PackReferences.DIRECT, "notes", PackReferences.DIRECT));
-		Map<String, String> forms = PackReferences.at(packDir, "survey", Set.of("docs")).forms();
+		Map<String, String> forms = PackReferences.at(packDir, "survey", declarations, Set.of("docs"), null).forms();
 		assertThat(forms).containsEntry("docs", PackReferences.FACADE).containsEntry("notes", PackReferences.DIRECT);
-		assertThat(PackReferences.at(packDir, "survey", Set.of("docs")).notes())
+		assertThat(PackReferences.at(packDir, "survey", declarations, Set.of("docs"), null).notes())
 			.anyMatch((line) -> line.contains("docs") && line.contains("unfolding facade"));
 	}
 
 	@Test
 	void unfoldingSomethingThatWouldHideNothingIsSaidRatherThanDone() throws IOException {
-		Path packDir = pack("""
-				references:
-				  - name: house-style
-				    kind: brief
-				    path: briefs/style.md
-				""");
+		Path packDir = packDir();
+		List<ReferenceSpec> declarations = List
+			.of(new ReferenceSpec("house-style", "brief", "briefs/style.md", null, null));
 
-		PackReferences refs = PackReferences.at(packDir, "survey", Set.of("house-style"));
+		PackReferences refs = PackReferences.at(packDir, "survey", declarations, Set.of("house-style"), null);
 
 		// A brief offers no tools, so a facade over it would list nothing at all and the
 		// step would be left unable to reach the reference it was given.
@@ -410,12 +302,8 @@ class PackReferencesTest {
 
 	@Test
 	void unfoldingANameThePackCarriesNothingForIsReported() throws IOException {
-		PackReferences refs = PackReferences.at(pack("""
-				references:
-				  - name: docs
-				    kind: directory
-				    path: docs
-				"""), "survey", Set.of("typo"));
+		PackReferences refs = PackReferences.at(packDir(), "survey",
+				List.of(new ReferenceSpec("docs", "directory", "docs", null, null)), Set.of("typo"), null);
 
 		assertThat(refs.forms()).containsEntry("docs", PackReferences.DIRECT);
 		assertThat(refs.notes()).anyMatch((line) -> line.contains("typo"));
@@ -433,7 +321,7 @@ class PackReferencesTest {
 			.toList();
 	}
 
-	private Path pack(String references) throws IOException {
+	private Path packDir() throws IOException {
 		Path packDir = Files.createTempDirectory(this.tmp, "pack-");
 		Files.createDirectories(packDir.resolve("docs"));
 		Files.writeString(packDir.resolve("docs/readme.md"), "The docs folder.\n");
@@ -446,9 +334,6 @@ class PackReferencesTest {
 				"---\nname: extra-style\ndescription: A skill for the test\n---\n\nAnswer in one sentence.\n");
 		Files.createDirectories(packDir.resolve("steps"));
 		Files.writeString(packDir.resolve("manifest.yml"), "name: survey\nversion: 0.1.0\n");
-		if (references != null) {
-			Files.writeString(packDir.resolve(PackReferences.REFERENCES_FILE), references);
-		}
 		return packDir;
 	}
 

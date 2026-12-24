@@ -13,10 +13,10 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 // Plain HttpClient, so no remote library enters the product.
 public class RemoteActionBridge {
@@ -90,7 +90,7 @@ public class RemoteActionBridge {
 
 	// Built with the mapper, not by splicing text: quotes and newlines in the input
 	// cannot break out of the JSON.
-	private String executeBody(String actionName, String input) throws JsonProcessingException {
+	private String executeBody(String actionName, String input) throws JacksonException {
 		ObjectNode body = this.mapper.createObjectNode();
 		body.put("action_name", actionName);
 		body.putObject("parameters").putObject("userInput").put("content", input);

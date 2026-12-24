@@ -20,8 +20,6 @@ runtime types; the format itself is framework-free. Ingest and run behaviour is 
     <name>.yml          ActionStepSpec (one file per action)
   types/
     <name>.yml          DynamicTypeDef (intermediate pure-data types)
-  references.yml        OPTIONAL — references the pack carries that are not skills,
-                        each entry declaring `name`, `kind` and `path`
   tool-groups.yml       OPTIONAL — tool groups the pack declares for the runtime,
                         mirroring upstream's `embabel.agent.platform.tools` properties
   mcp.json              OPTIONAL — MCP servers the pack declares for the runtime, in the
@@ -52,9 +50,9 @@ parsing by producer and consumer is how the two drift apart.
 | 3 | Every action step is prompt-backed: declared input types, one output type, and a prompt referencing only names those inputs bind. |
 | 4 | Intermediate types are pure data — name, description, named typed own-properties. No compiled JVM class, which is what makes a spec ingestible without a build. |
 | 5 | Every type reference resolves: framework-provided or declared in `types/`. |
-| 6 | Every declared reference resolves to something the pack carries — a skill under its own `skills/` (or the folder sharing it), or an entry its `references.yml` declares. |
+| 6 | Every declared reference resolves to something the pack carries — a skill under its own `skills/` (or the folder sharing it), or a reference one of the pack's steps declares inline. |
 | 7 | The manifest declares runtime defaults: `name` and `version` required, planner and model optional. |
-| 8 | A reference declared in `references.yml` has a kind the runtime can construct, its backing path is present in the pack, its `scripts` and `unfolding` switches appear only on kinds that hand out what they switch, and its name is unique once the platform sanitizes it into a tool prefix — two names collapsing to one prefix is a silent overwrite of one reference's tools, and a name resolving to nothing is a silent skip; neither is discoverable at run time. |
+| 8 | An inline reference declaration has a kind the runtime can construct, its backing path is present in the pack, its `scripts` and `unfolding` switches appear only on kinds that hand out what they switch, and its name is unique once the platform sanitizes it into a tool prefix and declared one way across the pack — two names collapsing to one prefix is a silent overwrite of one reference's tools, one name declared two ways would have the runtime construct one reference and let the other overwrite it in silence, and a name resolving to nothing is a silent skip; none of these is discoverable at run time. |
 | 9 | A step file carries only keys the format implements. The reader does not fail on an unknown key, so an invented key (a per-step approval, a retry count) reads as a control that was configured while doing nothing. |
 | 10 | The optional `tool-groups.yml` carries only keys the format implements, and every group it declares names a role and lists at least one tool — a group that declares nothing registers a role that answers nothing, and an unimplemented key reads as a control that was configured while doing nothing. |
 | 11 | The optional `mcp.json` carries only keys the format implements, and every server it declares has a name, a transport the format connects, and that transport's required field — `command` for `stdio`, `url` for `http` — with keys of the other transport refused: a server the runtime cannot build a transport for is a control configured while doing nothing. |
@@ -85,6 +83,31 @@ description: "A complete explainer has been produced for the user"
 outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
 export: true                # REQUIRED — this is what makes the goal callable
 ```
+
+Optional export declarations:
+
+```yaml
+remote: true                # the goal is published remotely, not locally
+exportName: researchTool    # the name the exported goal answers by
+startingInputTypeNames:     # the types a run may start from
+  - com.embabel.agent.domain.io.UserInput
+  - ResearchSubject
+```
+
+A goal carrying none of the three stages under upstream's goal step type byte-identically; a goal
+carrying one stages under the runtime's smith goal step type, whose emit builds the platform's
+`Export` from the declarations. The goal's input binding stays the output-derived entry whatever
+starting types are declared — the platform turns every input binding into a goal precondition, so
+binding a declared starting type there would make the plan require it at the goal's end. The
+declared types ride the `Export`'s starting input types instead — only those that resolve to a
+class — and the run path supplies each non-`UserInput` type from the run's input, keyed by the
+variable name the platform derives for it. A declared name must resolve like any other type
+reference (check 4); a run supplies any class-resolvable declared starting type, so a domain-typed
+entry the planner cannot produce internally is reachable from the run. A declaration that resolves
+to no class (a dynamic type in the pack's `types/`) stays in the pack's YAML for the validator —
+run supply for those is a named residual, not a refusal. Declaring `remote` publishes nothing by
+itself in this runtime — the runtime emits the declared scope and name; serving a remote goal is a
+host-side leg (an MCP server), not part of the format.
 
 A goal that is not exported is not callable and is invalid as an agent spec goal. `outputTypeName` is the
 type the runtime returns for a run (the "goal output"). A `presentation:` key written here is not a format
@@ -133,8 +156,8 @@ MCP clients configured, a declared group still answers its role, offering nothin
 - `excludes` withholds suffixes from every group the file declares — upstream declares the key
   and never applies it, so honoring it is the runtime's own reading.
 - `AgentSpecValidator` reads the file straight off disk, and `AgentSpecWriter` does not emit it
-  (check 13 — advisory): a studio save or builder repair ships the pack with its declared groups
-  gone, as with `references.yml`.
+  (check 12 — advisory): a studio save or builder repair ships the pack with its declared groups
+  gone.
 
 ## `mcp.json` — `PackMcpServers` (optional)
 
@@ -176,8 +199,8 @@ second client rather than displacing it; a server declared `enabled: false` is l
 - An http server's `url` is the endpoint the client connects to; a URL carrying its own path is
   honoured as written, a bare host taking the streamable-HTTP default `/mcp`.
 - `AgentSpecValidator` reads the file straight off disk, and `AgentSpecWriter` does not emit it
-  (check 15 — advisory): a studio save or builder repair ships the pack with its declared servers
-  gone, as with `references.yml` and `tool-groups.yml`.
+  (check 14 — advisory): a studio save or builder repair ships the pack with its declared servers
+  gone, as with `tool-groups.yml`.
 
 ## `steps/<name>.yml` — `ActionStepSpec`
 
@@ -209,25 +232,85 @@ are the named ones below.
 | `canRerun`, `nullable` | none | |
 | `toolGroups` | none | roles this step names for itself |
 | `references` | names must resolve | `DANGLING_REFERENCE`; see below |
+| `llm` | none | scalar model options for this step's model call; see below |
+| `tools` | none | tool names offered to this step's model call; see below |
+| `subagents` | name required, `consuming` resolves | `SUBAGENT_UNNAMED`, `DANGLING_TYPE_REF`; the agents this step delegates to; see below |
+
+### Model options and tools (`llm`, `tools`)
+
+```yaml
+llm:                        # OPTIONAL — the scalar model options for this step's call
+  model: gpt-4o-mini        # or: role: best — the role the deployment resolves
+  temperature: 0.2
+  maxTokens: 512
+tools:                      # OPTIONAL — tool names this step's model call is offered
+  - search_web
+```
+
+- `llm` carries the scalar options upstream's `LlmOptions` holds as plain YAML values: `model`,
+  `role`, `temperature`, `frequencyPenalty`, `maxTokens`, `presencePenalty`, `topK`, `topP` and
+  `reasoningEffort`. The composite `thinking` object, the `timeout` duration and the
+  auto-selection criteria have no scalar form and are not carried — a pack needing them records
+  the gap in its `BLUEPRINT.md`.
+- A run's pinned model wins over a step-declared one — the pin is the operator's knob — and the
+  run's report names the model each declaring step actually runs with, so the override is never
+  silent.
+- `tools` names tools for the step's model call. The deploy resolves the names against the scope's
+  tool list — which the step's `subagents` declarations populate — and where the validation can see
+  the deploy's vocabulary, a name it offers no tool under is refused (`DANGLING_TOOL`) rather than
+  dropped at emission the way upstream drops it.
+
+### Subagent composition (`subagents`)
+
+A step delegates to another agent by naming it. Each entry is the agent's name and, optionally, the
+input type the call consumes:
+
+```yaml
+subagents:                  # OPTIONAL — agents this step delegates to
+  - name: researchAssistant # a pack of the source, by pack name then by goal name
+    consuming: ResearchSubject
+```
+
+- `name` answers to a pack of the source — by pack name, then by the goal it exports — and that pack
+  deploys as a named agent so the call resolves through the platform. The source agent stays the
+  planning surface: the named agent exists for resolution, not for planning. A name no pack carries
+  leaves a report line rather than a refusal.
+- `consuming` binds the type the call carries. A framework type or a classpath class binds directly;
+  a declared dynamic type has no class, so the runtime builds a delegating tool in its place — the
+  type's properties are presented to the calling model as the tool's argument schema, and a call
+  carries a value of that shape. Absent, the call consumes `UserInput`.
+- The declaration reaches the model call without the author naming a tool: the runtime merges each
+  declared name into the step's `tools` list, because upstream offers a step only the tools its own
+  list names. A pack declaring no subagents stages byte-identically.
+
+**Posture:** a subagent is a nested process — available but discouraged (research 01/03). The form
+lands the mechanism; prefer composing goals and steps unless a handoff genuinely needs one agent to
+drive another.
 
 ### References
 
-`references` is Embabel's own step-spec key. Each entry is the **declared name** of something the pack
-carries — a skill under its own `skills/` (or the folder sharing it), or an entry of its `references.yml`.
+`references` is Embabel's own step-spec key. Each entry is either the **declared name** of something the
+pack carries — a skill under its own `skills/` (or the folder sharing it), or a reference the pack declares
+inline — or the declaration itself, an object carrying `name`, `kind`, `path` and the two switches.
 
 - It is a *request* for that capability, not a grant of reach: it adds no trust claim, and it is **not** a
   tool group — the tier gate still applies to whatever the step may call.
 - A step declaring none is offered nothing from the pack's skills, whatever the pack carries.
+- That "nothing" is not "nothing at all": the runtime's own skills folder is offered to every step of
+  every agent, declared or not, so a step with no `references:` at all still reaches every skill the
+  runtime carries. The rule and its location forms live in [`runtime.md`](../architecture/runtime.md).
 
 ```yaml
 references:             # OPTIONAL — what this step asks to be in play
   - repo-notes
 ```
 
-A carried reference that is not a skill folder is declared in `references.yml` and named by the same key:
+A reference the pack does not carry automatically is declared inline, in the same `references` key — every
+non-skill kind, and a skills folder outside the pack's own `skills/` (or the folder sharing it). The pack's
+own skills need no declaration: a name-form entry alone asks for one, and it is answered by any declaration
+the pack's steps carry:
 
 ```yaml
-# references.yml
 references:
   - name: domain-guide
     kind: directory         # skills | directory | document | brief
@@ -241,8 +324,11 @@ references:
 | `document` | its whole text on every call | refused | refused |
 | `brief` | a document's content held in memory rather than read at call time | refused | refused |
 
-- Only those four kinds are accepted. Each names a platform reference type, so neither a property nor this
-  file can nominate a class.
+- Only those four kinds are accepted. Each names a platform reference type, so neither a property nor the
+  step file can nominate a class.
+- The entry's shape is strict at parse time: a bare name, or an object carrying only `name`, `kind`, `path`,
+  `scripts` and `unfolding` — a key outside those, or a switch written as a string, is a parse failure
+  rather than a declaration read as off.
 - `scripts: true` offers the folder's scripts as callable tools. Absent means `false` — the reading shape:
   `activate`, `listResources`, `readResource`, no script tool. One pack wanting a step that reads a skill and
   a step that runs its script therefore declares the folder twice, once plain and once with the switch, under
@@ -255,8 +341,8 @@ references:
 - A switch on a kind that hands out nothing to switch is refused, and an entry that cannot be constructed is
   left out and stated in the run's notes rather than dropped — so a step naming it reads as an unresolved
   reference, not as a typo in the step.
-- `AgentSpecValidator` reads `references.yml` straight off disk, and `AgentSpecWriter` does not emit it (see
-  check 10).
+- The declaration travels in the step file the writer emits, so it survives a studio save or builder repair;
+  a name-only entry serializes back as the bare name, byte-identically.
 - A deploy constructs all four kinds: `PackReferences` switches over the four literals and each arm calls a
   platform constructor — `skills` becomes a `Skills` container by the route `PackSkills` takes for the pack's
   own `skills/`, `directory` a `LocalDirectory` whose tools are offered under the declared name, `document` a
@@ -273,6 +359,42 @@ action's declared `inputTypeNames`**, where `var` is the decapitalized short nam
 If `var.prop` is used and the input type is a declared dynamic type, `prop` must be one of that type's
 `ownProperties`. Framework I/O types (`UserInput`, `SystemInput`, `BackgroundMessage`, `AssistantMessage`)
 are always available and need not be declared in `types/`.
+
+## `steps/<name>.yml` — `FormStepSpec`
+
+A form step is a human-in-the-loop gate: the run parks at it, a surface renders a form for the
+operator to fill, and the submission resumes the run with the declared output type. It is the
+format's form for an approval gate.
+
+```yaml
+stepType: form
+name: approveSetpoints
+description: "Approve the setpoints"
+instruction: "Approve the setpoints before the change ships"
+outputTypeName: SetpointApproval
+```
+
+Every field of `FormStepSpec` is nullable, so the format constrains the key set rather than the
+presence of values: a key outside the declared set is refused (`UNKNOWN_STEP_KEY`).
+
+| Field | Check | Notes |
+| --- | --- | --- |
+| `stepType` | discriminator | the value is `form`; it selects the record |
+| `name`, `description` | none | `name` is what a message locates the step by (`steps/<name>.yml`) |
+| `instruction` | none | the text shown to the operator beside the form |
+| `outputTypeName` | present and resolves | `FORM_OUTPUT_TYPE_MISSING`, `DANGLING_TYPE_REF`; the type the submission binds |
+
+A form step is **not prompt-backed** — invariant 3 is scoped to action steps. There is no `prompt`,
+no `inputTypeNames` and no model call: the step renders one control per property of the declared
+output type — a text field for a string or number property, a checkbox for a boolean, plus a submit
+button — and binds the operator's submission as a value of that type. An action step's key
+(`prompt`, `inputTypeNames`, `llm`, `tools`, …) written on a form step is refused
+(`UNKNOWN_STEP_KEY`).
+
+The reader and the validator both dispatch `steps/` files by peeking at `stepType`: a `form` file
+deserializes as `FormStepSpec`, an `action` file as `ActionStepSpec`. A pack's `AgentSpec` carries
+the two step lists side by side, so a pack with no form step validates and stages byte-identically
+to one the format knew only action steps.
 
 ## `types/<name>.yml` — `DynamicTypeDef`
 
@@ -303,34 +425,34 @@ build. `type` is a plain scalar: `string`, `integer`, `number`, `boolean`, or an
 | 1 | **Layout** — `manifest.yml`, `goal.yml`, a non-empty `steps/`, a `types/` directory all present. |
 | 2 | **Exported goal** — exactly one goal, and it is `export: true`. |
 | 3 | **Prompt references resolve** — every `{{var}}`/`{{var.prop}}` in a step's prompt is bound by one of that step's declared input types, and `prop` exists when the type is a dynamic type. |
-| 4 | **Type references resolve** — every input/output type name used by the goal or any step is framework-provided or declared in `types/`. |
+| 4 | **Type references resolve** — every input/output type name used by the goal or any step, including the goal's `startingInputTypeNames`, is framework-provided or declared in `types/`. |
 | 5 | **A declared input reaches the prompt** — a prompt renders as a literal template, so an input the prompt never names is only a blackboard binding: never sent to the model, and the step answers every distinct request with the same call. Fires only when *none* of the declared inputs is named, so a step ignoring one of several validates and a step declaring none is out of scope; a step with no prompt is already check 3. |
 | 6 | **Skill folders are skills** — nothing fires when `skills/` is absent; beneath it, a folder with no `SKILL.md` is reported *by name* as a skill the pack does not carry, not skipped. The skill a reference names is the name its `SKILL.md` front matter declares; the folder name answers only when the file declares none. |
-| 7 | **Declared references resolve** — every `references` entry names a skill the pack's own `skills/` or the immediate parent's `skills/` carries, or a reference its `references.yml` declares; one issue per declaring step. Upstream resolves an unmatched name with a silent `map.get`/null skip, so the name is offered to no model and the run answers as though the capability never existed. |
-| 8 | **A declared reference is buildable** — the kind is one of `skills`, `directory`, `document`, `brief`; a path-backed kind has a path, and that path exists in the pack in the shape the kind needs (a `document` a file, the others a directory); and a name is usable as a tool prefix and unique, once sanitized, among the other declared names and the skill names the pack already answers to. A name written on a goal rather than a step is *advisory* (`GoalSpec` has no references field). |
-| 9 | **Step keys are keys the format has** — each step file and `goal.yml` is also read as written, since the runtime stages them verbatim and the reader ignores what it does not know. A key nothing in the format implements is named and refuses the pack. A key upstream implements but `AgentSpecWriter` never emits (`llm`, `tools`, `export`) is *advisory*: it honors at deploy and is lost at the next save. An action-only key in `goal.yml` is *advisory* too, under its own code, for the reason in check 8. |
-| 10 | **A references file survives a deploy, not a rewrite** — *advisory*, and it fires on every pack carrying the file. The writer emits `manifest.yml`, `goal.yml`, the optional `a2ui.yml`, `steps/` and `types/` and has no representation for `references.yml`, so a studio save or builder repair ships the pack with that file and the references it declares gone. The format deliberately gives the writer no passthrough, so the loss is said out loud instead of prevented. |
-| 11 | **A presentation declaration is the system's** — the pack's `a2ui.yml` names a flow the system owns (`PRESENTATION_UNKNOWN_FLOW`), every binding resolves like a prompt variable (`PRESENTATION_DANGLING_BINDING`), and the file carries `flow` and `bindings` only (`PRESENTATION_UNKNOWN_KEY` — an unknown key would be databound away in silence while the declaration still took effect). The file *is* the declaration — one per pack, no count to check — and a `presentation` key written anywhere else is a key the format does not implement, refused as `UNKNOWN_STEP_KEY` under check 9. |
-| 12 | **A tool-group declaration is what the runtime registers** — the optional `tool-groups.yml` carries only the keys the format implements (`TOOL_GROUPS_UNKNOWN_KEY`), every declared group names a role (`TOOL_GROUPS_GROUP_UNNAMED`) and lists at least one tool (`TOOL_GROUPS_NO_TOOLS`), and every value has the shape the runtime registers groups from (`TOOL_GROUPS_MALFORMED`). A group that declares nothing would answer its role with nothing for a step to call, the failure mode checks 8 and 9 exist to prevent. |
-| 13 | **A tool-groups file survives a deploy, not a rewrite** — *advisory*, and it fires on every pack carrying the file, exactly as check 10 does for `references.yml`: the writer has no representation for it, so a studio save or builder repair ships the pack with its declared groups gone. |
-| 14 | **An MCP declaration is what the runtime connects** — the optional `mcp.json` carries only the keys the format implements (`MCP_SERVERS_UNKNOWN_KEY`), every declared server has a name (`MCP_SERVERS_SERVER_UNNAMED`), a transport the format connects (`MCP_SERVERS_UNKNOWN_TYPE`) and that transport's required field — `command` for `stdio` (`MCP_SERVERS_NO_COMMAND`), `url` for `http` (`MCP_SERVERS_NO_URL`) — with keys of the other transport refused and every value shaped as the runtime builds transports from (`MCP_SERVERS_MALFORMED`). A server the runtime cannot build a transport for is a control configured while doing nothing, the failure mode checks 8 and 9 exist to prevent. |
-| 15 | **An MCP file survives a deploy, not a rewrite** — *advisory*, and it fires on every pack carrying the file, exactly as check 13 does for `tool-groups.yml`: the writer has no representation for it, so a studio save or builder repair ships the pack with its declared servers gone. |
+| 7 | **Declared references resolve** — every name-form `references` entry names a skill the pack's own `skills/` or the immediate parent's `skills/` carries, or a reference some step of the pack declares inline; one issue per declaring step. Upstream resolves an unmatched name with a silent `map.get`/null skip, so the name is offered to no model and the run answers as though the capability never existed. |
+| 8 | **A declared reference is buildable** — the kind is one of `skills`, `directory`, `document`, `brief`; a path-backed kind has a path, and that path exists in the pack in the shape the kind needs (a `document` a file, the others a directory); and a name is usable as a tool prefix and unique, once sanitized, among the other declared names and the skill names the pack already answers to. One name declared two ways — two steps carrying different `kind`, `path`, `scripts` or `unfolding` for it — is refused too (`REFERENCE_CONFLICT`): the runtime would construct one reference and let the other overwrite it in silence. A name written on a goal rather than a step is *advisory* (`GoalSpec` has no references field). |
+| 9 | **Step keys are keys the format has** — each step file and `goal.yml` is also read as written, since the runtime stages them verbatim and the reader ignores what it does not know. A key nothing in the format implements is named and refuses the pack. A key upstream implements but `AgentSpecWriter` never emits (`export`) is *advisory*: it honors at deploy and is lost at the next save. An action-only key in `goal.yml` is *advisory* too, under its own code, for the reason in check 8. |
+| 10 | **A presentation declaration is the system's** — the pack's `a2ui.yml` names a flow the system owns (`PRESENTATION_UNKNOWN_FLOW`), every binding resolves like a prompt variable (`PRESENTATION_DANGLING_BINDING`), and the file carries `flow` and `bindings` only (`PRESENTATION_UNKNOWN_KEY` — an unknown key would be databound away in silence while the declaration still took effect). The file *is* the declaration — one per pack, no count to check — and a `presentation` key written anywhere else is a key the format does not implement, refused as `UNKNOWN_STEP_KEY` under check 9. |
+| 11 | **A tool-group declaration is what the runtime registers** — the optional `tool-groups.yml` carries only the keys the format implements (`TOOL_GROUPS_UNKNOWN_KEY`), every declared group names a role (`TOOL_GROUPS_GROUP_UNNAMED`) and lists at least one tool (`TOOL_GROUPS_NO_TOOLS`), and every value has the shape the runtime registers groups from (`TOOL_GROUPS_MALFORMED`). A group that declares nothing would answer its role with nothing for a step to call, the failure mode checks 8 and 9 exist to prevent. |
+| 12 | **A tool-groups file survives a deploy, not a rewrite** — *advisory*, and it fires on every pack carrying the file: the writer has no representation for it, so a studio save or builder repair ships the pack with its declared groups gone. |
+| 13 | **An MCP declaration is what the runtime connects** — the optional `mcp.json` carries only the keys the format implements (`MCP_SERVERS_UNKNOWN_KEY`), every declared server has a name (`MCP_SERVERS_SERVER_UNNAMED`), a transport the format connects (`MCP_SERVERS_UNKNOWN_TYPE`) and that transport's required field — `command` for `stdio` (`MCP_SERVERS_NO_COMMAND`), `url` for `http` (`MCP_SERVERS_NO_URL`) — with keys of the other transport refused and every value shaped as the runtime builds transports from (`MCP_SERVERS_MALFORMED`). A server the runtime cannot build a transport for is a control configured while doing nothing, the failure mode checks 8 and 9 exist to prevent. |
+| 14 | **An MCP file survives a deploy, not a rewrite** — *advisory*, and it fires on every pack carrying the file, exactly as check 12 does for `tool-groups.yml`: the writer has no representation for it, so a studio save or builder repair ships the pack with its declared servers gone. |
+| 15 | **A subagent declaration resolves** — every subagent a step names has a name (`SUBAGENT_UNNAMED`), and its optional `consuming` type is framework-provided or declared in `types/` (`DANGLING_TYPE_REF`). Where the validation can see the agents and tools the deploy answers, a subagent name no deployed agent answers (`DANGLING_SUBAGENT`) and a `tools` name the deploy offers no tool under (`DANGLING_TOOL`) are refused too, where upstream drops both in silence. |
 
-Issue codes — every one is a refusal, making the pack undeployable, except the six marked *advisory*:
+Issue codes — every one is a refusal, making the pack undeployable, except the five marked *advisory*:
 `LAYOUT_MISSING_MANIFEST`, `LAYOUT_MISSING_GOAL`, `LAYOUT_MISSING_STEPS`, `LAYOUT_EMPTY_STEPS`,
-`LAYOUT_MISSING_TYPES`, `SKILL_MISSING_DEFINITION`, `GOAL_MISSING`, `GOAL_NOT_EXPORTED`, `DANGLING_TYPE_REF`,
-`DANGLING_REFERENCE`, `PROMPT_MISSING`, `PROMPT_UNDECLARED_INPUT`, `PROMPT_UNKNOWN_PROPERTY`,
+`LAYOUT_MISSING_TYPES`, `SKILL_MISSING_DEFINITION`, `GOAL_MISSING`, `GOAL_NOT_EXPORTED`, `FORM_OUTPUT_TYPE_MISSING`, `DANGLING_TYPE_REF`,
+`DANGLING_REFERENCE`, `SUBAGENT_UNNAMED`, `DANGLING_SUBAGENT`, `DANGLING_TOOL`, `PROMPT_MISSING`, `PROMPT_UNDECLARED_INPUT`, `PROMPT_UNKNOWN_PROPERTY`,
 `PROMPT_IGNORES_DECLARED_INPUT`, `REFERENCE_UNKNOWN_KIND`, `REFERENCE_MISSING_PATH`,
 `REFERENCE_SCRIPTS_UNSUPPORTED`, `REFERENCE_UNFOLDING_UNSUPPORTED`, `REFERENCE_UNUSABLE_NAME`,
-`REFERENCE_PREFIX_COLLISION`, `REFERENCE_UNNAMED`, `UNKNOWN_STEP_KEY`, `PRESENTATION_UNKNOWN_FLOW`,
+`REFERENCE_PREFIX_COLLISION`, `REFERENCE_UNNAMED`, `REFERENCE_CONFLICT`, `UNKNOWN_STEP_KEY`,
+`PRESENTATION_UNKNOWN_FLOW`,
 `PRESENTATION_UNKNOWN_KEY`, `PRESENTATION_DANGLING_BINDING`, `TOOL_GROUPS_UNKNOWN_KEY`,
 `TOOL_GROUPS_MALFORMED`, `TOOL_GROUPS_GROUP_UNNAMED`, `TOOL_GROUPS_NO_TOOLS`,
 `MCP_SERVERS_UNKNOWN_KEY`, `MCP_SERVERS_MALFORMED`, `MCP_SERVERS_UNKNOWN_TYPE`,
 `MCP_SERVERS_NO_COMMAND`, `MCP_SERVERS_NO_URL`, `MCP_SERVERS_SERVER_UNNAMED`,
 `PARSE_ERROR`. Advisory —
 `REFERENCES_INERT_ON_GOAL`, `KEY_INERT_ON_GOAL`, `KEY_NOT_PRESERVED_ON_REWRITE`,
-`REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE`, `TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE`,
-`MCP_FILE_NOT_PRESERVED_ON_REWRITE`.
+`TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE`, `MCP_FILE_NOT_PRESERVED_ON_REWRITE`.
 
 `isValid()` means *no error finding*, not *no finding*: a pack carrying an advisory code validates and deploys,
 and the advisory is where a declaration that will be ignored — or lost at the next rewrite — is recorded. A
@@ -340,7 +462,24 @@ report that a pack is valid still shows its advisories.
 
 - `DynamicTypeDef` → Embabel `DynamicType` (own-properties → `ValuePropertyDefinition`).
 - `ActionStepSpec` / `GoalStepSpec` → Embabel `PromptedActionSpec` / `GoalSpec`, ingested via
-  `YmlStepSpecRepository` + `StepSpecAgentScopeBuilder.deploy()` (no compilation).
+  `YmlStepSpecRepository` + `StepSpecAgentScopeBuilder.deploy()` (no compilation). A goal carrying an
+  export declaration (`remote`, `exportName` or `startingInputTypeNames`) stages under the runtime's
+  smith goal step type rather than upstream's, so its emitted `Goal`'s `Export` carries the declared
+  scope, name and starting input types; a plain goal stages under upstream's `GoalSpec` byte-identically.
+- `ActionStepSpec.subagents` → one tool per declared name in the scope builder's tools slot:
+  `Subagent.byName(...).consuming(...)` where the consuming type binds a class, a smith-built
+  delegating tool presenting the declared dynamic type's properties as the argument schema where it
+  does not. The declared name's target pack deploys as a named agent for the call to resolve, while
+  the source agent stays the planning surface.
+- `FormStepSpec` → the runtime's smith form step type, `SmithFormStepSpec`, registered through
+  `YmlStepSpecRepository`'s `additionalSubtypes` beside the smith goal step type. Its `emit`
+  resolves the declared output type from the data dictionary and builds a `FormAwaitable` — one
+  control per declared property — and a `FormParkAction` that throws the awaitable through
+  `ActionRunner`'s type-agnostic catch, parking the run at `WAITING`. A submission binds the
+  declared output type as a `_typeName`-tagged carrier and resumes the run; the parked run
+  checkpoints under the platform lifecycle policy through a `BlackboardEntrySerializer` seam, and a
+  host restart restores it resumable (`FormStepIT`). The a2ui surface's inbound leg — render the
+  parked form and post the submission — calls the runtime's `resume` seam.
 - `PackToolGroups` → one `McpToolGroup` per declared role, registered at boot by
   `PackToolGroupsAutoConfiguration` through the platform resolver's `List<ToolGroup>` provider
   channel — the same channel upstream's `ToolGroupsProperties` travels.
@@ -388,14 +527,14 @@ the gap is recorded outside the pack rather than papered over inside it. Convert
 | Construct in annotated code | Why there is no form |
 | --- | --- |
 | A deterministic action — a service call, an HTTP request, a computed value | Every step is prompt-backed. Folding the lookup into a neighbouring prompt substitutes a model's guess for the service's answer, which is a different capability, not a loss. |
-| `Subagent.ofClass(…)` / `Subagent.byName(…)` | Composition lives in the planner and in `OperationContext`, not in a step. `toolGroups` names a registered *role*, and `tools:` is never emitted, so an agent cannot become another's tool. |
+| `Subagent.ofClass(…)` | The `subagents` key names a *pack* of the source — the deploy resolves the name against the source's agents and registers the target pack as the call's tool — so composition against an @Agent-annotated class the source does not carry still has no form. (`Subagent.byName(…)` is now carried by the same key.) |
 | `@Condition`, and conditions a builder computes | `StepSpecAgentScopeBuilder` deploys `conditions = emptySet()`. Writing the name into `pre` is worse than omitting it: `pre` holds names nothing resolves here, so the pack looks gated and is not. |
 | A planner choice | The spec model carries no planner field. `manifest.defaultPlanner` is resolved by `PlannerType.valueOf`, so all four upstream names parse — and `DefaultPlannerFactory` maps `SUPERVISOR` to `AStarGoapPlanner`, so naming one changes nothing. `UTILITY` is declared `needsGoals = false`, while a pack's whole callable surface is its exported goal. |
 | Fan-out and stopping rules — `aggregate`, `parallelMap`, `ConsensusBuilder`, `withMaxIterations`, `withScoreThreshold` | One prompt per step, and no key for an iteration bound or a score threshold. `canRerun` makes a step re-runnable; it neither bounds the loop nor keeps the best attempt. |
-| `@Export(remote = true)`, its tool name, and its starting input types | The emitted `GoalSpec` exports locally from `UserInput`. A goal that took a domain argument has no equivalent entry point. |
+| `@Export(remote = true)`, its tool name, and its starting input types | The goal's `remote`, `exportName` and `startingInputTypeNames` keys carry the declarations and the run path supplies a class-resolvable declared starting type — but declaring `remote` publishes nothing by itself in this runtime; the runtime emits the declared scope and name, and serving a remote goal is a host-side leg (an MCP server), not part of the format. |
 | `@SecureAgentTool("hasAuthority(…)")` | An authorization predicate has nowhere to go, so a converted pack is the unsecured version of the agent. |
 | `@Tool` / `@LlmTool` methods, `withToolObject(…)` | A tool is code. A role cannot stand in for a method — the core roles are `web`, `math`, `maps`, `github`, `browser_automation` — and no key binds an instance to a call. |
-| Per-step `LlmOptions`, and `@ConfigurationProperties` values interpolated into prompts | `manifest.defaultModel` is pack-wide and the step-level `llm` key is inert (check 9), so per-call models, effort, temperature and settings become literals. |
+| `@ConfigurationProperties` values interpolated into prompts | A prompt binds the step's declared input types, and no key brings a configuration value into one, so those values become literals. Per-step model options are no longer a gap — the step's `llm` key carries them. |
 | A second `@AchievesGoal` on one agent class | Check 2 allows one exported goal per pack. |
 | A record property whose type is another record | The generated schema supports flat own-properties, so the nested value flattens to a `string`. |
 
@@ -405,8 +544,11 @@ prompt binding. Nothing in `AgentSpecValidator` asks whether the pack's own step
 `AgentsPackValidator` check, and it runs across an agents-pack's members, not inside a single pack.
 So a pack that dropped a deterministic producer validates, deploys, and then has no path to plan:
 the failure surfaces at plan time, not as a finding. This is the most common reason a converted pack
-does not run, and it always traces to a type that enters from outside the pack — a domain-typed
-exported goal, a repository lookup, or an HTTP call — which is the entry-type row above.
+does not run, and it always traces to a type that enters from outside the pack. A domain-typed entry
+is now carryable — declare it under the goal's `startingInputTypeNames` and the run supplies it,
+if the type resolves to a class (the entry-type row above) — but a deterministic producer the pack
+dropped, a repository lookup or an HTTP call, is still the deterministic-action row above and has
+no form.
 
 `examples/embabel/embabel-examples/check-specs.sh` closes the gap for the converted corpus: it
 runs the validator and adds a forward reachability pass, per pack and per folder. The folder pass
@@ -417,9 +559,19 @@ member plans alone, which is how `agent-specs/skill-first-agent` is designed.
 
 - Layout, goal export, prompt/type resolution, declared-input check — `AgentSpecValidatorTest`,
   `AgentSpecRoundTripTest`, `CheckedInAgentSpecsValidateTest`.
-- `references.yml` kinds, `scripts`/`unfolding` refusals, name and prefix rules — `AgentSpecPackReferenceTest`.
+- Inline-declaration kinds, `scripts`/`unfolding` refusals, name, prefix and conflict rules — `AgentSpecPackReferenceTest`.
 - Skill-folder and skill-name resolution — `AgentSpecSkillReferenceTest`.
 - Unknown step keys and inert keys — `AgentSpecStepKeyTest`.
+- Form-step declarations — the reader and validator dispatch `steps/` files by `stepType`, the writer
+  emits form steps beside action steps, `outputTypeName` is present and resolves
+  (`FORM_OUTPUT_TYPE_MISSING`, `DANGLING_TYPE_REF`), and an action key on a form step is refused
+  (`AgentSpecFormStepTest`, `AgentSpecRoundTripTest`); the runtime park/resume seam — `FormStepIT`.
+- Goal export declarations — the writer keeps `remote`, `exportName` and `startingInputTypeNames` and a
+  declared starting type resolves like any type reference (`AgentSpecRoundTripTest`,
+  `AgentSpecValidatorTest`, `AgentSpecStepKeyTest`); the smith goal step type emits the declared
+  `Export` while the goal's input binding stays output-derived, the assembler rewrites only a goal
+  carrying a declaration, and the run path supplies a class-resolvable declared starting type
+  (`SmithGoalSpecTest`, `StepSpecAssemblerTest`, `RuntimeCoreIT`).
 - The presentation declaration — `AgentSpecPresentationTest`, and the schema page it pins —
   [`presentation-declaration.md`](../concepts/presentation-declaration.md).
 - `tool-groups.yml` declaration checks — `AgentSpecToolGroupsTest`; boot registration of a declared

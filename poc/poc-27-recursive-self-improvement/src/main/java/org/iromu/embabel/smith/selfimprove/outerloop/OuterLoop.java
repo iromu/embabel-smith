@@ -16,12 +16,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.selfimprove.control.HeldForApproval;
 import org.iromu.embabel.smith.selfimprove.innerloop.ModelCallMeter;
 import org.iromu.embabel.smith.selfimprove.innerloop.PolicyGenerator.MutationOperator;
 import org.iromu.embabel.smith.selfimprove.referee.Referee;
 import org.iromu.embabel.smith.selfimprove.referee.RefereeReport;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The outer loop: generations of an improver that improves itself, until the declared
@@ -187,8 +188,8 @@ public final class OuterLoop {
 			try {
 				out.append(JSON.writeValueAsString(record.asMap())).append('\n');
 			}
-			catch (IOException ex) {
-				throw new UncheckedIOException("cannot serialise the record for " + record.variantId(), ex);
+			catch (JacksonException ex) {
+				throw new IllegalStateException("cannot serialise the record for " + record.variantId(), ex);
 			}
 		}
 		Path file = workDir.resolve(RECORD_FILE);

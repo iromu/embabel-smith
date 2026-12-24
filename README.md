@@ -5,8 +5,8 @@
 </p>
 
 **Embabel Smith makes agents into data.** A builder agent turns a sentence — *an agent that explains a
-topic in plain language and posts it as a background message* — into an **agent spec**: a directory of
-YAML files holding Embabel goals and actions. A separate **no-code runtime** loads that directory with
+topic in plain language and posts it as a background message* — into an **agent spec**: a directory of declarative
+files holding Embabel goals and actions. A separate **no-code runtime** loads that directory with
 zero compilation and runs a GOAP plan over its exported goal. Built on Embabel 1.5.5, Java 25, and
 Spring Boot.
 
@@ -139,8 +139,9 @@ Three invariants carry most of the design:
 
 ## A spec is a folder
 
-An agent spec is a directory of YAML and nothing else — [`agent-specs/explainer`](agent-specs/explainer)
-on disk:
+An agent spec is a directory of declarative files — YAML steps, goals and types, plus optional
+`a2ui.yml`, `tool-groups.yml`, `mcp.json` wiring and a `skills/` folder — and
+[`agent-specs/explainer`](agent-specs/explainer) is the minimal pack on disk:
 
 ```text
 agent-specs/explainer/
@@ -189,9 +190,8 @@ feature, so the interesting part is usually what a step declares rather than wha
 - [`arithmetic`](agent-specs/arithmetic) — a single step declaring `toolGroups: [math]` and no references,
   which makes it the cheapest look at the trust tier: `math` is upstream's own group, so the run either
   resolves it or names the tier that refused it.
-- [`reference-heavy`](agent-specs/reference-heavy) — declares one `references:` name that its
-  `references.yml` resolves to a directory rather than a skill folder, so it shows the reference channel
-  with no skill involved.
+- [`reference-heavy`](agent-specs/reference-heavy) — declares one `references:` entry inline as a directory
+  rather than a skill folder, so it shows the reference channel with no skill involved.
 - [`shell-runner`](agent-specs/shell-runner) — declares `toolGroups: [shell]`, a group no deployment
   registers by default, so it is the pack that shows a run saying a role was not there instead of quietly
   offering nothing.
@@ -221,16 +221,16 @@ through `arithmetic`.
 `skills` family (the
 `skill-scripts-js` and `skill-scripts-py` engines and the `skill-evaluator` static gates), generation in `builder`
 (`builder-common` the library, `builder-cli` its CLI surface), execution in `runtime-common` and the
-served surfaces over it, and the studio in
+served surfaces over it, the A2UI render contract in the `a2ui` family, and the studio in
 `studio`. The 30 modules under `poc/` — the 29 numbered POCs and `poc-support` — are frozen
 evidence: they sit behind the `poc` Maven profile, and a build-enforcer rule stops any product
 module from depending on one.
 
 ## Run it
 
-The shipped form is the container images: `docker/docker-compose.yml` brings the studio, the runtime's
-A2A and A2UI surfaces, and their Postgres up together —
-[`docs/guides/build-and-run-containers.md`](docs/guides/build-and-run-containers.md) is the guide.
+The shipped form is the container images: `docker/docker-compose.yml` brings the studio and the
+runtime's A2A and A2UI surfaces up together — Postgres is optional, behind the `storage` profile —
+[`docs/guides/quickstart-runtime.md`](docs/guides/quickstart-runtime.md) §Track B is the guide.
 
 From source, the whole product builds and tests offline, with no model endpoint:
 
@@ -239,18 +239,19 @@ make build && make test      # the whole product, offline, no model endpoint
 ```
 
 Model-backed work is opt-in by tag and driven entirely by the environment — no endpoint is baked into
-any artifact. Point a run at a model and the full loop is one command:
+any artifact. Point a model at the builder and one command turns a description into a published pack:
 
 ```bash
 export OPENAI_CUSTOM_BASE_URL=http://localhost:4000 OPENAI_CUSTOM_API_KEY=sk-... \
        OPENAI_CUSTOM_MODELS=my-model EMBABEL_MODELS_DEFAULT_LLM=my-model
 
-./run-loop.sh "An agent spec that explains a topic in plain language and posts it as a background message" \
-              "Explain how a coffee machine works"
+embabel-smith build "An agent spec that explains a topic in plain language and posts it as a background message" \
+                    --out "folder:$PWD/built-specs"
 ```
 
-That is description → built spec → goal output. The same capabilities are available as
-`embabel-smith build`, `embabel-smith blueprint` and `embabel-smith skill-run`, and in the studio UI. Running a goal over a
+That is description → built spec; [`docs/guides/build-a-pack.md`](docs/guides/build-a-pack.md) is the
+command's full form, how to start the CLI included. `embabel-smith blueprint` and
+`embabel-smith skill-run` sit beside it, and the studio UI carries the same capabilities. Running a goal over a
 spec source is the one thing that is not a command: the runtime has no `run` subcommand, so a run is
 either a `message/send` to its A2A surface or a call into `AgentSpecRunService` from a process that
 embeds it. `make help` lists the entry points.
@@ -260,7 +261,7 @@ embeds it. `make help` lists the entry points.
 - [`docs/index.md`](docs/index.md) — the durable reference: how the system works now, the design
   history behind it, and the measured POC results.
 - [`docs/guides/quickstart.md`](docs/guides/quickstart.md) — the two-command start;
-  [`docs/guides/run-a-pack.md`](docs/guides/run-a-pack.md) and
+  [`docs/guides/quickstart-runtime.md`](docs/guides/quickstart-runtime.md) and
   [`docs/guides/operate-the-studio.md`](docs/guides/operate-the-studio.md) for the everyday paths.
 - [`agent-specs/`](agent-specs/) — the pack catalog, each pack exercising one feature.
 - [`.wiki/index.md`](.wiki/index.md) — the orientation map of cross-linked pages, also published at

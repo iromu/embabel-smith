@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * The served shape of the fleet's telemetry: the sampled event-flow series, the run
- * buckets of the last ten minutes, and the headline tiles the series feeds.
+ * buckets of the last hour, and the headline tiles the series feeds.
  *
  * @author Ivan Rodriguez
  */

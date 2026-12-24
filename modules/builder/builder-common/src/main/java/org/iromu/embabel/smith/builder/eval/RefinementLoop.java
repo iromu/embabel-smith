@@ -7,7 +7,9 @@ package org.iromu.embabel.smith.builder.eval;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
+import org.iromu.embabel.smith.builder.BuildObserver;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.validation.AgentSpecValidator;
@@ -26,6 +28,8 @@ public class RefinementLoop {
 
 	private final String model;
 
+	private final BuildObserver observer;
+
 	private final AgentSpecValidator validator = new AgentSpecValidator();
 
 	public RefinementLoop(InvokerFactory invokerFactory, PromptRewriter rewriter, List<EvalTask> tasks,
@@ -35,12 +39,18 @@ public class RefinementLoop {
 
 	public RefinementLoop(InvokerFactory invokerFactory, PromptRewriter rewriter, List<EvalTask> tasks,
 			double scoreGate, int maxRefine, String model) {
+		this(invokerFactory, rewriter, tasks, scoreGate, maxRefine, model, BuildObserver.NOOP);
+	}
+
+	public RefinementLoop(InvokerFactory invokerFactory, PromptRewriter rewriter, List<EvalTask> tasks,
+			double scoreGate, int maxRefine, String model, BuildObserver observer) {
 		this.invokerFactory = invokerFactory;
 		this.rewriter = rewriter;
 		this.tasks = (tasks != null) ? List.copyOf(tasks) : List.of();
 		this.scoreGate = scoreGate;
 		this.maxRefine = Math.max(0, maxRefine);
 		this.model = model;
+		this.observer = (observer != null) ? observer : BuildObserver.NOOP;
 	}
 
 	public RefinementOutcome refine(AgentSpec initial) {
@@ -49,13 +59,16 @@ public class RefinementLoop {
 		List<String> failures = List.of();
 		int refinements = 0;
 		for (int round = 0; round <= this.maxRefine; round++) {
-			AgentSpecInvoker invoker = this.invokerFactory.invokerFor(current, this.model);
+			AgentSpecInvoker invoker = this.invokerFactory.invokerFor(current, this.model, this.observer);
 			List<String> outputs = new ArrayList<>();
 			for (EvalTask task : this.tasks) {
+				this.observer.event("eval", "eval task '" + task.name() + "'");
 				outputs.add(invoker.invoke(task.input()));
 			}
 			failures = EvalScorer.failingTasks(this.tasks, outputs);
 			score = EvalScorer.score(this.tasks, outputs);
+			this.observer.event("eval", "round " + (round + 1) + ": score " + String.format(Locale.ROOT, "%.3f", score)
+					+ (failures.isEmpty() ? " — gate met" : " — failing: " + String.join(", ", failures)));
 			if (score >= this.scoreGate) {
 				break; // gate met
 			}
@@ -73,6 +86,11 @@ public class RefinementLoop {
 		if (terminal == null) {
 			return pack;
 		}
+		// Ahead of the rewrite on purpose: the studio pulses this step while the new
+		// prompt streams,
+		// and an event fired after the call would name the step once its tokens are
+		// already done.
+		this.observer.event("eval", "rewriting step '" + terminal.name() + "' with the eval feedback");
 		String newPrompt = this.rewriter.rewrite(terminal.prompt(), "Eval failures: " + describeFailures(failures),
 				this.model);
 		ActionStepSpec revised = new ActionStepSpec(terminal.stepType(), terminal.name(), terminal.description(),

@@ -14,7 +14,9 @@ import org.iromu.embabel.smith.specformat.io.AgentSpecWriter;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
+import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
+import org.iromu.embabel.smith.specformat.model.PropertyDef;
 import org.iromu.embabel.smith.specformat.samples.SampleAgentSpecs;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -119,29 +121,63 @@ class AgentSpecStepKeyTest {
 		assertThat(issues.get(0).location()).isEqualTo("goal.yml");
 	}
 
+	// --- keys the format implements ------------------------------------------
+
+	@Test
+	void treatsStepModelOptionsAndToolsAsImplementedKeys(@TempDir Path dir) throws Exception {
+		// llm and tools are components of the model the writer emits, so a pack carrying
+		// them is neither refused nor advised away.
+		write(pack(), dir);
+		appendToStep(dir, "llm:\n  model: pinned\n  temperature: 0.2\n\ntools:\n  - search_web\n");
+
+		ValidationResult result = validator.validate(dir);
+
+		assertThat(result.isValid()).isTrue();
+		assertThat(result.issuesWithCode("KEY_NOT_PRESERVED_ON_REWRITE")).isEmpty();
+		assertThat(result.issuesWithCode("UNKNOWN_STEP_KEY")).isEmpty();
+	}
+
+	@Test
+	void treatsGoalExportDeclarationsAsImplementedKeys(@TempDir Path dir) throws Exception {
+		// remote, exportName and startingInputTypeNames are components of the model the
+		// writer emits, so a goal carrying them is neither refused nor advised away.
+		GoalStepSpec goal = new GoalStepSpec("goal", "workDone", "The work is done",
+				SampleAgentSpecs.BACKGROUND_MESSAGE, true, true, "workDoneTool", List.of("WorkItem"));
+		DynamicTypeDef workItem = new DynamicTypeDef("WorkItem", "the work",
+				List.of(new PropertyDef("topic", "string", "what")), List.of(), true);
+		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "doIt", "Do the thing",
+				List.of(SampleAgentSpecs.USER_INPUT), "WorkItem", "Work on: {{userInput.content}}", null, null, null,
+				null, null, null, null, List.of());
+		AgentSpec pack = new AgentSpec(new AgentSpecManifest("keycheck", "1.0.0"), goal, List.of(step),
+				List.of(workItem));
+		write(pack, dir);
+
+		ValidationResult result = validator.validate(dir);
+
+		assertThat(result.isValid()).isTrue();
+		assertThat(result.issues()).isEmpty();
+	}
+
 	// --- a key that survives staging but not a rewrite -----------------------
 
 	@Test
-	void reportsAStepModelKeyTheWriterNeverEmitsAsNotPreserved(@TempDir Path dir) throws Exception {
-		// Upstream's action-step model carries llm, tools and export; the runtime stages
-		// the step file verbatim, so all three reach it and are honored at deploy. This
-		// repo's writer serializes the model, which has none of them, so a studio save
-		// or a builder repair loses the declaration silently.
-		for (String key : List.of("llm", "tools", "export")) {
-			Path dir2 = Files.createTempDirectory("keys-" + key);
-			write(pack(), dir2);
-			appendToStep(dir2, key + ": [thing]\n");
+	void reportsAKeyTheWriterNeverEmitsAsNotPreserved(@TempDir Path dir) throws Exception {
+		// Upstream's action-step model carries export; the runtime stages the step file
+		// verbatim, so it reaches upstream and is honored at deploy. This repo's writer
+		// serializes the model, which has none of it, so a studio save or a builder
+		// repair loses the declaration silently.
+		write(pack(), dir);
+		appendToStep(dir, "export: [thing]\n");
 
-			ValidationResult result = validator.validate(dir2);
+		ValidationResult result = validator.validate(dir);
 
-			assertThat(result.isValid()).as("'%s' must not refuse the pack", key).isTrue();
-			List<ValidationIssue> issues = result.issuesWithCode("KEY_NOT_PRESERVED_ON_REWRITE");
-			assertThat(issues).as("key %s", key).hasSize(1);
-			assertThat(issues.get(0).message()).contains(key).contains("rewrite");
-			assertThat(issues.get(0).severity()).isEqualTo(ValidationIssue.Severity.ADVISORY);
-			// It is not an unknown key, so the refusal above must stay silent about it.
-			assertThat(result.issuesWithCode("UNKNOWN_STEP_KEY")).isEmpty();
-		}
+		assertThat(result.isValid()).as("'export' must not refuse the pack").isTrue();
+		List<ValidationIssue> issues = result.issuesWithCode("KEY_NOT_PRESERVED_ON_REWRITE");
+		assertThat(issues).hasSize(1);
+		assertThat(issues.get(0).message()).contains("export").contains("rewrite");
+		assertThat(issues.get(0).severity()).isEqualTo(ValidationIssue.Severity.ADVISORY);
+		// It is not an unknown key, so the refusal above must stay silent about it.
+		assertThat(result.issuesWithCode("UNKNOWN_STEP_KEY")).isEmpty();
 	}
 
 	@Test
@@ -150,7 +186,7 @@ class AgentSpecStepKeyTest {
 		// a key the format does not implement, the other names a key a rewrite will
 		// drop.
 		write(pack(), dir);
-		appendToStep(dir, "requires-approval: true\nllm: [pinned]\n");
+		appendToStep(dir, "requires-approval: true\nexport: [pinned]\n");
 
 		ValidationResult result = validator.validate(dir);
 

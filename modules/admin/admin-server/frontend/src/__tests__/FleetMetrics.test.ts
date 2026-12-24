@@ -107,7 +107,7 @@ describe('FleetMetrics', () => {
       props: { metrics: metrics({ samples: [sample()] }) },
     })
 
-    expect(wrapper.find('[data-test="metrics-runs-chart"]').text()).toContain('No runs in the last ten minutes')
+    expect(wrapper.find('[data-test="metrics-runs-chart"]').text()).toContain('No runs in the last hour')
   })
 
   it('drops the tiles when the caller asks for the history alone', () => {

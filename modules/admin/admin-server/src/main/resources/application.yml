@@ -6,10 +6,11 @@ server:
 
 embabel-smith:
   admin:
-    # The registry store's directory; blank falls back to ~/.embabel-smith/admin.
-    dir: ${EMBABEL_SMITH_ADMIN_DIR:}
     # The fleet probe's cadence.
     probe-interval: ${EMBABEL_SMITH_ADMIN_PROBE_INTERVAL:30s}
+    # The scripted demo runtime beside the real fleet; off unless the flag is set.
+    demo:
+      enabled: ${EMBABEL_SMITH_ADMIN_DEMO_ENABLED:false}
 
 spring:
   # Default profile so a plain dev run picks up the gitignored application-local.yaml; a packaged run sets its own

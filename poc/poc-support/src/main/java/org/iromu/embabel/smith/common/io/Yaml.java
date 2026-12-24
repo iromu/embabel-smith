@@ -6,9 +6,9 @@
 package org.iromu.embabel.smith.common.io;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
  * The single {@link ObjectMapper} used to (de)serialize agent spec YAML.
@@ -22,9 +22,10 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
  */
 public final class Yaml {
 
-	private static final ObjectMapper MAPPER = new ObjectMapper(new YAMLFactory())
-		.setSerializationInclusion(JsonInclude.Include.NON_NULL)
-		.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+	private static final ObjectMapper MAPPER = YAMLMapper.builder()
+		.changeDefaultPropertyInclusion((incl) -> incl.withValueInclusion(JsonInclude.Include.NON_NULL))
+		.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+		.build();
 
 	private Yaml() {
 	}

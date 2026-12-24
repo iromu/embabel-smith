@@ -38,6 +38,41 @@ class StepSpecAssemblerTest {
 	}
 
 	@Test
+	void aPlainGoalStagesByteIdentically(@TempDir Path tmp) throws IOException {
+		Path pack = TestPacks.root().resolve("extract");
+
+		Path target = assembler.assemble(List.of(pack), tmp.resolve("steps"));
+
+		assertThat(Files.readAllBytes(target.resolve("goal-0.yml")))
+			.isEqualTo(Files.readAllBytes(pack.resolve("goal.yml")));
+	}
+
+	@Test
+	void aGoalCarryingExportKeysStagesUnderTheSmithStepType(@TempDir Path tmp) throws IOException {
+		Path pack = Files.createDirectories(tmp.resolve("declared"));
+		Files.writeString(pack.resolve("goal.yml"), """
+				stepType: goal
+				name: performResearch
+				description: "The research is done"
+				outputTypeName: TopicBrief
+				export: true
+				remote: true
+				exportName: researchTool
+				startingInputTypeNames:
+				  - UserInput
+				""");
+
+		Path target = assembler.assemble(List.of(pack), tmp.resolve("staged"));
+
+		Map<String, Object> staged = stagedStep(target, "goal-0.yml");
+		assertThat(staged).containsEntry("stepType", SmithGoalSpec.class.getName())
+			.containsEntry("name", "performResearch")
+			.containsEntry("export", true)
+			.containsEntry("remote", true)
+			.containsEntry("exportName", "researchTool");
+	}
+
+	@Test
 	void sameNamedStepFilesFromDifferentPacksDoNotClobberEachOther(@TempDir Path tmp) throws IOException {
 		Path target = assembler.assemble(List.of(TestPacks.root().resolve("dup-a"), TestPacks.root().resolve("dup-b")),
 				tmp.resolve("steps"));
@@ -69,6 +104,49 @@ class StepSpecAssemblerTest {
 		Path target = assembler.assemble(List.of(TestPacks.root().resolve("extract")), tmp.resolve("steps"), "");
 
 		assertThat(stagedStep(target, "0-extractTopic.yml")).doesNotContainKey("llm");
+	}
+
+	@Test
+	void aStepDeclaringSubagentsStagesWithTheNamesInItsToolsList(@TempDir Path tmp) throws IOException {
+		Path pack = Files.createDirectories(tmp.resolve("compose"));
+		Files.writeString(pack.resolve("goal.yml"), """
+				stepType: goal
+				name: composeDone
+				description: "The composing goal is done"
+				outputTypeName: BackgroundMessage
+				export: true
+				""");
+		Files.createDirectories(pack.resolve("steps"));
+		Files.writeString(pack.resolve("steps/composeWork.yml"), """
+				stepType: action
+				name: composeWork
+				description: "Delegates to the target agent"
+				inputTypeNames:
+				  - com.embabel.agent.domain.io.UserInput
+				outputTypeName: BackgroundMessage
+				tools:
+				  - some-tool
+				subagents:
+				  - name: target
+				prompt: |
+				  Delegate. {{userInput.content}}
+				""");
+
+		Path target = assembler.assemble(List.of(pack), tmp.resolve("staged"));
+
+		Map<String, Object> staged = stagedStep(target, "0-composeWork.yml");
+		// The names ride the tools list: upstream emits only the tools a step names.
+		assertThat(((List<?>) staged.get("tools")).stream().map(String::valueOf).toList()).containsExactly("some-tool",
+				"target");
+		// The declaration itself stays for the reader of the staged copy.
+		assertThat(staged).containsKey("subagents");
+	}
+
+	@Test
+	void aStepDeclaringNoSubagentsStagesWithoutAToolsListItDidNotWrite(@TempDir Path tmp) throws IOException {
+		Path target = assembler.assemble(List.of(TestPacks.root().resolve("extract")), tmp.resolve("staged"));
+
+		assertThat(stagedStep(target, "0-extractTopic.yml")).doesNotContainKey("tools");
 	}
 
 	@Test

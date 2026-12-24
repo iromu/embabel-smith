@@ -12,7 +12,7 @@ source_paths:
   - "modules/spec/spec-format/src/test/java/org/iromu/embabel/smith/specformat/validation/AgentSpecToolGroupsTest.java"
   - "modules/spec/spec-format/src/test/java/org/iromu/embabel/smith/specformat/validation/AgentSpecMcpJsonTest.java"
   - "docs/concepts/presentation-declaration.md"
-updated_at: "2026-12-18"
+updated_at: "2026-12-23"
 ---
 
 # Validation issue codes
@@ -24,22 +24,24 @@ the checks mean and [[validate-before-write]] for why the builder depends on it.
 ## What it checks
 
 `validate(Path)` runs the check groups — the sequence is the method body itself
-(`AgentSpecValidator.java:217-241`; the class javadoc is one line, and the checks are what the two
-`validate` overloads hold):
+(`validate(Path)` at `AgentSpecValidator.java:243`, `validate(AgentSpec)` at `:285`; the class
+javadoc is one line, and the checks are what the two `validate` overloads hold):
 
 1. **Layout** — `manifest.yml`, `goal.yml`, a non-empty `steps/`, and a `types/` directory.
 2. **Skill folders** — an optional `skills/`, each entry a folder carrying `SKILL.md`.
 3. **Exported goal** — exactly one goal, and it is `export: true`.
 4. **Prompt references resolve** — every `{{var}}` / `{{var.prop}}` is bound by a declared input type.
 5. **Type references resolve** — every type name used is framework-provided or in `types/`.
-6. **Declared references resolve** — a step's `references` name a carried skill or a
-   `references.yml` entry, and each declaration is buildable: known kind, present path, a name that
-   sanitizes to a usable tool prefix.
+6. **Declared references resolve** — a step's `references` entries name a carried skill or a
+   declaration one of the pack's steps carries inline, and each declaration is buildable: known
+   kind, present path, a name that sanitizes to a usable tool prefix, and one way of being declared
+   across the pack.
 7. **Step keys are keys the format has** — step files are read as written, so a key the format does
    not implement is named rather than silently dropped.
-8. **The optional declaration files outlive a deploy, not a rewrite** — `references.yml`,
-   `tool-groups.yml` and `mcp.json` each fire a preservation advisory: the writer emits
-   `manifest.yml`, `goal.yml`, the optional `a2ui.yml`, `steps/` and `types/` only.
+8. **The optional declaration files outlive a deploy, not a rewrite** — `tool-groups.yml` and
+   `mcp.json` each fire a preservation advisory: the writer emits `manifest.yml`, `goal.yml`, the
+   optional `a2ui.yml`, `steps/` and `types/` only. Reference declarations are not in this group —
+   they ride in the step files, which the writer emits.
 9. **A `tool-groups.yml` declares what the runtime registers** — only keys the format implements,
    every group naming a role and listing at least one tool, every value the shape the runtime
    registers groups from.
@@ -68,38 +70,38 @@ unchanged and the statement is there for a reader asking why something did not h
 | `PROMPT_MISSING` | error | an action has no prompt |
 | `PROMPT_UNDECLARED_INPUT` | error | a prompt reference is bound by no declared input type |
 | `PROMPT_UNKNOWN_PROPERTY` | error | a prompt names a property the dynamic type lacks |
-| `PROMPT_IGNORES_DECLARED_INPUT` | error | declared inputs, none interpolated (`:1186`) |
-| `PARSE_ERROR` | error | the pack, `references.yml`, `tool-groups.yml` or `mcp.json` failed to parse (`:235`, `:436`, `:572`, `:701`) |
-| `SKILL_MISSING_DEFINITION` | error | a `skills/` folder carries no `SKILL.md` (`:357`) |
-| `REFERENCE_UNNAMED` | error | a `references.yml` entry has no name, so no step can ask for it (`:447`) |
-| `REFERENCE_UNKNOWN_KIND` | error | kind outside `skills` \| `directory` \| `document` \| `brief` (`:454`) |
-| `REFERENCE_MISSING_PATH` | error | a path-backed kind declares no path, or points at one the pack lacks (`:462`, `:467`) |
-| `REFERENCE_SCRIPTS_UNSUPPORTED` | error | `scripts: true` on a kind that hands out no script tools (`:473`) |
-| `REFERENCE_UNFOLDING_UNSUPPORTED` | error | `unfolding: true` on a kind that lists no tools to fold (`:478`) |
-| `REFERENCE_UNUSABLE_NAME` | error | the name sanitizes to something that cannot be a tool prefix (`:486`) |
-| `REFERENCE_PREFIX_COLLISION` | error | two references sanitize to one prefix, so tools would overwrite (`:492`) |
-| `DANGLING_REFERENCE` | error | a step's `references` names nothing the pack carries (`:970`) |
-| `UNKNOWN_STEP_KEY` | error | a step key the format does not implement — including a `presentation` key left in `goal.yml` or a step file (`:907`) |
-| `PRESENTATION_UNKNOWN_FLOW` | error | the pack's `a2ui.yml` declares no flow, or one outside the owned set `{detail, list, compare, form, timeline}` (`:1032`, `:1037`) |
-| `PRESENTATION_DANGLING_BINDING` | error | a presentation binding names a type that is neither framework-provided nor declared in `types/` (`:1045`) |
-| `PRESENTATION_UNKNOWN_KEY` | error | a top-level key beyond `flow`, `bindings` and `response` written in `a2ui.yml` (`:943`) |
-| `PRESENTATION_UNKNOWN_WIDGET` | error | a `response` mapping names a widget outside `{text, code, graph}` (`:1078`) |
-| `PRESENTATION_UNKNOWN_CHART_KIND` | error | a `response` entry names a chart `kind` outside `{auto, bar, line, pie}`, or sets `kind` on a non-graph widget (`:1086`) |
-| `PRESENTATION_DANGLING_RESPONSE_FIELD` | error | a `response` key is not a property of the goal's output type when that type is declared in `types/` (`:1095`) |
-| `TOOL_GROUPS_UNKNOWN_KEY` | error | a `tool-groups.yml` key outside the implemented set — `includes`/`excludes`/`version`/`lazyInit` at the root, `description`/`provider`/`tools` in a group (`:582`, `:639`) |
-| `TOOL_GROUPS_MALFORMED` | error | a `tool-groups.yml` value not the shape the runtime registers groups from (`:596`) |
-| `TOOL_GROUPS_GROUP_UNNAMED` | error | a group carries no role, so no step can name it (`:626`) |
-| `TOOL_GROUPS_NO_TOOLS` | error | a group lists no tools — it would answer its role with nothing for a step to call (`:664`) |
-| `MCP_SERVERS_UNKNOWN_KEY` | error | an `mcp.json` key outside the implemented set, root or server entry (`:711`, `:748`) |
-| `MCP_SERVERS_SERVER_UNNAMED` | error | a server carries no name, so no client can name it (`:735`) |
-| `MCP_SERVERS_UNKNOWN_TYPE` | error | a server's `type` is outside the transports the format connects, `stdio` and `http` (`:757`) |
-| `MCP_SERVERS_NO_COMMAND` / `_NO_URL` | error | the transport's required field is missing — `command` for `stdio`, `url` for `http` (`:767`) |
-| `MCP_SERVERS_MALFORMED` | error | a value not the shape the runtime builds transports from, or a key of the other transport declared on a server (`:725`, `:779`) |
-| `KEY_NOT_PRESERVED_ON_REWRITE` | **advisory** | `llm`, `tools`, `export`: honored at deploy, dropped by the writer (`:902`) |
-| `REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` | **advisory** | the pack carries `references.yml`, which a rewrite drops (`:545`) |
-| `TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE` | **advisory** | the pack carries `tool-groups.yml`, which a rewrite drops (`:673`) |
-| `MCP_FILE_NOT_PRESERVED_ON_REWRITE` | **advisory** | the pack carries `mcp.json`, which a rewrite drops (`:822`) |
-| `KEY_INERT_ON_GOAL`, `REFERENCES_INERT_ON_GOAL` | **advisory** | `goal.yml` carries an action-only key (`:894`) |
+| `PROMPT_IGNORES_DECLARED_INPUT` | error | declared inputs, none interpolated (`:1381`) |
+| `PARSE_ERROR` | error | the pack, `tool-groups.yml` or `mcp.json` failed to parse (`:260`, `:637`, `:766`) |
+| `SKILL_MISSING_DEFINITION` | error | a `skills/` folder carries no `SKILL.md` (`:390`) |
+| `REFERENCE_UNNAMED` | error | a declared `references:` entry has no name, so no step can ask for it (`:504`) |
+| `REFERENCE_UNKNOWN_KIND` | error | kind outside `skills` \| `directory` \| `document` \| `brief` (`:515`) |
+| `REFERENCE_MISSING_PATH` | error | a path-backed kind declares no path, or points at one the pack lacks (`:523`, `:528`) |
+| `REFERENCE_SCRIPTS_UNSUPPORTED` | error | `scripts: true` on a kind that hands out no script tools (`:535`) |
+| `REFERENCE_UNFOLDING_UNSUPPORTED` | error | `unfolding: true` on a kind that lists no tools to fold (`:540`) |
+| `REFERENCE_UNUSABLE_NAME` | error | the name sanitizes to something that cannot be a tool prefix (`:548`) |
+| `REFERENCE_PREFIX_COLLISION` | error | two references sanitize to one prefix, so tools would overwrite (`:559`) |
+| `REFERENCE_CONFLICT` | error | one name declared differently by two steps, so the runtime would construct one reference and let the other overwrite it in silence (`:569`) |
+| `DANGLING_REFERENCE` | error | a step's `references` names nothing the pack carries (`:1059`) |
+| `UNKNOWN_STEP_KEY` | error | a step key the format does not implement — including a `presentation` key left in `goal.yml` or a step file (`:990`) |
+| `PRESENTATION_UNKNOWN_FLOW` | error | the pack's `a2ui.yml` declares no flow, or one outside the owned set `{detail, list, compare, form, timeline}` (`:1227`, `:1232`) |
+| `PRESENTATION_DANGLING_BINDING` | error | a presentation binding names a type that is neither framework-provided nor declared in `types/` (`:1240`) |
+| `PRESENTATION_UNKNOWN_KEY` | error | a top-level key beyond `flow`, `bindings` and `response` written in `a2ui.yml` (`:1026`) |
+| `PRESENTATION_UNKNOWN_WIDGET` | error | a `response` mapping names a widget outside `{text, code, graph}` (`:1273`) |
+| `PRESENTATION_UNKNOWN_CHART_KIND` | error | a `response` entry names a chart `kind` outside `{auto, bar, line, pie}`, or sets `kind` on a non-graph widget (`:1281`) |
+| `PRESENTATION_DANGLING_RESPONSE_FIELD` | error | a `response` key is not a property of the goal's output type when that type is declared in `types/` (`:1290`) |
+| `TOOL_GROUPS_UNKNOWN_KEY` | error | a `tool-groups.yml` key outside the implemented set — `includes`/`excludes`/`version`/`lazyInit` at the root, `description`/`provider`/`tools` in a group (`:647`, `:704`) |
+| `TOOL_GROUPS_MALFORMED` | error | a `tool-groups.yml` value not the shape the runtime registers groups from (`:661`) |
+| `TOOL_GROUPS_GROUP_UNNAMED` | error | a group carries no role, so no step can name it (`:691`) |
+| `TOOL_GROUPS_NO_TOOLS` | error | a group lists no tools — it would answer its role with nothing for a step to call (`:729`) |
+| `MCP_SERVERS_UNKNOWN_KEY` | error | an `mcp.json` key outside the implemented set, root or server entry (`:776`, `:813`) |
+| `MCP_SERVERS_SERVER_UNNAMED` | error | a server carries no name, so no client can name it (`:800`) |
+| `MCP_SERVERS_UNKNOWN_TYPE` | error | a server's `type` is outside the transports the format connects, `stdio` and `http` (`:822`) |
+| `MCP_SERVERS_NO_COMMAND` / `_NO_URL` | error | the transport's required field is missing — `command` for `stdio`, `url` for `http` (`:832`) |
+| `MCP_SERVERS_MALFORMED` | error | a value not the shape the runtime builds transports from, or a key of the other transport declared on a server (`:790`, `:844`) |
+| `KEY_NOT_PRESERVED_ON_REWRITE` | **advisory** | `llm`, `tools`, `export`: honored at deploy, dropped by the writer (`:985`) |
+| `TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE` | **advisory** | the pack carries `tool-groups.yml`, which a rewrite drops (`:738`) |
+| `MCP_FILE_NOT_PRESERVED_ON_REWRITE` | **advisory** | the pack carries `mcp.json`, which a rewrite drops (`:887`) |
+| `KEY_INERT_ON_GOAL`, `REFERENCES_INERT_ON_GOAL` | **advisory** | `goal.yml` carries an action-only key (`:977`) |
 
 ## Framework types
 
@@ -116,20 +118,20 @@ the A2UI surface renders — [[a2ui-surface]]; the format's statement is
 code list:
 
 - **The accepted flow set is the set the surface renders.** `PRESENTATION_FLOWS`
-  (`AgentSpecValidator.java:163`) is `{detail, list, compare, form, timeline}` — a pack naming a
+  (`AgentSpecValidator.java:171`) is `{detail, list, compare, form, timeline}` — a pack naming a
   flow the emitter does not render is refused at validation instead of deploying into a run-time
   failure. The set is centrally owned: a pack names one and never defines one.
 - **`a2ui.yml` is read as written for the unknown-key check.** The databind layer drops an unknown
   key in silence while the declaration still takes effect — so the file is read as a plain map and
   its top-level keys compared against `{flow, bindings, response}` (`PRESENTATION_UNKNOWN_KEY`,
-  the set at `:187`). Keys under `bindings` and `response` are checked by their own rules, so the
+  the set at `:195`). Keys under `bindings` and `response` are checked by their own rules, so the
   top-level check never looks inside them. A pack without the file declares nothing and renders
   through the default, so nothing fires for it.
 - **A binding resolves like a prompt variable.** Every binding value must resolve to a
   framework-provided type or a type declared in `types/`
   (`PRESENTATION_DANGLING_BINDING`).
 - **The response mapping resolves like the bindings.** Its widget names come from the owned set
-  `{text, code, graph}` (`:171`) and its chart kinds from `{auto, bar, line, pie}` (`:179`); a
+  `{text, code, graph}` (`:179`) and its chart kinds from `{auto, bar, line, pie}` (`:187`); a
   `kind` on a non-graph widget is refused with the same code as an unknown kind. A response key
   must be a property of the goal's output type when that type is declared in `types/`
   (`PRESENTATION_DANGLING_RESPONSE_FIELD`) — the mapping is checked against the answer it presents,
@@ -169,7 +171,7 @@ check, so a key the format does not implement is named rather than databound awa
 
 Wherever a type is resolved — a step's input/output, a goal's output, a presentation binding — the
 validator accepts the **short name** as well as the fully-qualified one: `resolves()`
-(`AgentSpecValidator.java:1102`, with `shortName()` at `:1194`) matches a declared type by its
+(`AgentSpecValidator.java:1297`, with `shortName()` at `:1389`) matches a declared type by its
 simple name, so a binding or step written `TopicBrief` resolves the pack's declared `TopicBrief`,
 and the two spellings of a framework type — `UserInput` and
 `com.embabel.agent.domain.io.UserInput` — are the same framework type. A pack that names its entry

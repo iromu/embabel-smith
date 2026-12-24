@@ -4,3 +4,7 @@ name: performResearch
 description: "Find information from wikipedia according to the user's request."
 outputTypeName: ResearchReport
 export: true
+remote: true
+exportName: wikiSearch
+startingInputTypeNames:
+  - ResearchSubject

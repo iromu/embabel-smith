@@ -5,6 +5,8 @@
 # Prefer the Maven wrapper if present, fall back to the system Maven. -T 1C runs
 # independent modules concurrently; the 43-module reactor is dependency-chain shaped
 # (runtime-common first, then wide siblings), so wall time is set by the longest module.
+# -DskipTests does not reach failsafe — its 3.x skip parameter binds to -DskipITs, not
+# to the skipTests user property — so every install-based target passes both.
 MVN ?= $(shell test -x ./mvnw && echo ./mvnw || echo mvn) -T 1C
 MODULE ?=
 GOAL ?= compile
@@ -16,7 +18,7 @@ GOAL ?= compile
 # Set POC=1 to include it (`make test POC=1`); a poc/ MODULE implies it.
 POC_FLAG := $(if $(filter poc/%,$(MODULE)),-Ppoc,$(if $(POC),-Ppoc,))
 
-.PHONY: help build test test-live test-module test-frontend coverage mutation bugs dead exports checkstyle checkstyle-module module run-a2a run-tui run-cli native docker-build docker-smoke docker-clean clean install setup layout-check e2e
+.PHONY: help build test test-live test-module test-frontend coverage mutation bugs dead exports checkstyle checkstyle-module module run-a2a run-tui run-cli run-msteams native docker-build docker-smoke docker-clean clean install setup layout-check e2e
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -86,6 +88,7 @@ exports: ## Scan product modules for public types no other source names (report-
 	python3 scripts/unused-exports.py
 
 lint: ## Style checks on the default reactor: SpringChecks + comment hygiene
+	$(MVN) $(POC_FLAG) spring-javaformat:validate
 	$(MVN) $(POC_FLAG) checkstyle:check
 	python3 scripts/lint-comments.py
 
@@ -107,7 +110,7 @@ module: ## Run a goal on one module + upstream deps (MODULE=... GOAL=compile|tes
 # to this checkout's agent-specs; EMBABEL_SMITH_TRUST_TIER is the deployment's answer, not a field
 # of the request.
 run-a2a: ## Serve the A2A surface from the runtime-a2a module (SERVER_PORT=, EMBABEL_SMITH_SOURCE=, EMBABEL_SMITH_TRUST_TIER=)
-	$(MVN) -q install -DskipTests -pl modules/runtime/runtime-a2a -am
+	$(MVN) -q install -DskipTests -DskipITs -pl modules/runtime/runtime-a2a -am
 	EMBABEL_SMITH_SOURCE=$(if $(EMBABEL_SMITH_SOURCE),$(EMBABEL_SMITH_SOURCE),folder:$(CURDIR)/agent-specs) \
 	EMBABEL_SMITH_TRUST_TIER=$(if $(EMBABEL_SMITH_TRUST_TIER),$(EMBABEL_SMITH_TRUST_TIER),standard) \
 	SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18090) $(MVN) -q -pl modules/runtime/runtime-a2a spring-boot:run
@@ -116,12 +119,22 @@ run-a2a: ## Serve the A2A surface from the runtime-a2a module (SERVER_PORT=, EMB
 # FFM terminal provider draws the JEP 472 warning. The flag rides on these command lines, not a
 # global JDK_JAVA_OPTIONS env var, which would add a "Picked up" note to every java and maven call.
 run-tui: ## Run the terminal-UI surface in a real terminal (EMBABEL_SMITH_SOURCE=, EMBABEL_SMITH_TRUST_TIER= pass through)
-	$(MVN) -q install -DskipTests -pl modules/runtime/runtime-tui -am
+	$(MVN) -q install -DskipTests -DskipITs -pl modules/runtime/runtime-tui -am
 	java --enable-native-access=ALL-UNNAMED -jar modules/runtime/runtime-tui/target/runtime-tui-*-exec.jar
 
 run-cli: ## Run the Spring Shell REPL in a real terminal (EMBABEL_SMITH_SOURCE=, EMBABEL_SMITH_TRUST_TIER= pass through)
-	$(MVN) -q install -DskipTests -pl modules/runtime/runtime-cli -am
+	$(MVN) -q install -DskipTests -DskipITs -pl modules/runtime/runtime-cli -am
 	java --enable-native-access=ALL-UNNAMED -jar modules/runtime/runtime-cli/target/runtime-cli-*-exec.jar
+
+# The MS Teams surface is the runtime-msteams module's product shape, so this boots that
+# module. SERVER_PORT defaults to 18031, the port the module's application.yml binds; the
+# Teams-side knobs (EMBABEL_SMITH_MSTEAMS_*) pass through the environment. The source
+# defaults to this checkout's agent-specs.
+run-msteams: ## Serve the MS Teams surface from the runtime-msteams module (SERVER_PORT=, EMBABEL_SMITH_SOURCE=, EMBABEL_SMITH_TRUST_TIER=)
+	$(MVN) -q install -DskipTests -DskipITs -pl modules/runtime/runtime-msteams -am
+	EMBABEL_SMITH_SOURCE=$(if $(EMBABEL_SMITH_SOURCE),$(EMBABEL_SMITH_SOURCE),folder:$(CURDIR)/agent-specs) \
+	EMBABEL_SMITH_TRUST_TIER=$(if $(EMBABEL_SMITH_TRUST_TIER),$(EMBABEL_SMITH_TRUST_TIER),standard) \
+	SERVER_PORT=$(if $(SERVER_PORT),$(SERVER_PORT),18031) $(MVN) -q -pl modules/runtime/runtime-msteams spring-boot:run
 
 # Needs a GraalVM JDK with native-image on PATH — scripts/native.sh selects one with sdkman.
 native: ## Build the builder's native `embabel-smith` binary (GraalVM JDK + native-image required)
@@ -193,7 +206,7 @@ clean: ## Remove build output
 	$(MVN) $(POC_FLAG) clean
 
 install: ## Install all modules to the local repo, skip tests
-	$(MVN) $(POC_FLAG) install -DskipTests
+	$(MVN) $(POC_FLAG) install -DskipTests -DskipITs
 
 setup: ## Developer setup: pre-commit hooks, project skills, OpenSpec CLI
 	./setup.sh

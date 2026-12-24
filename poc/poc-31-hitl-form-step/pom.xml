@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>embabel-smith-poc</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>poc-31-hitl-form-step</artifactId>
+    <name>poc-31-hitl-form-step</name>
+    <description>
+        POC 31: does the HITL wiring bind at all — page 05 scope C's prerequisite question.
+        Proves three legs on upstream primitives alone: a form awaitable over a declared
+        dynamic output type (no Class exists anywhere) parks the run through the platform's
+        type-agnostic ActionRunner catch; a parked run is checkpointed to a persistent
+        snapshot store and a fresh runtime over the same store restores and resumes it; and
+        the a2ui form flow's wire shape round-trips — the awaitable's Form renders the
+        flow's controls, and the submit event's context resolves back to a submission that
+        binds the _typeName-tagged carrier the declared type accepts.
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-starter-openai-custom</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

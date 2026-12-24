@@ -17,7 +17,11 @@ source_paths:
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/registry/RegistryController.java"
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/registry/RegistryService.java"
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/probe/RuntimeProbeService.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/probe/ReachabilityHistory.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/probe/ReachabilityController.java"
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/discovery/RunDiscoveryService.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/discovery/RunBoardCache.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/discovery/RunBoardController.java"
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/observe/RunObservationService.java"
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/observe/RunFlow.java"
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/observe/FailureSignalClassifier.java"
@@ -28,19 +32,22 @@ source_paths:
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/metrics/MetricsController.java"
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/metrics/MetricsService.java"
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/metrics/MetricsView.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/signals/FleetSignalService.java"
+  - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/signals/SignalController.java"
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/demo/DemoRegistration.java"
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/demo/DemoRunScript.java"
   - "modules/admin/admin-server/src/main/java/org/iromu/embabel/smith/admin/server/demo/DemoRuntimeController.java"
-  - "modules/admin/admin-server/src/test/java/org/iromu/embabel/smith/admin/server/demo/DemoProfileIT.java"
+  - "modules/admin/admin-server/src/test/java/org/iromu/embabel/smith/admin/server/demo/DemoFeatureFlagIT.java"
   - "modules/admin/admin-server/frontend/src/App.vue"
   - "modules/admin/admin-server/frontend/src/views/"
+  - "modules/admin/admin-server/frontend/src/export.ts"
   - "modules/admin/admin-server/src/main/resources/application.yml"
   - "modules/admin/admin-server/src/test/resources/application-local.yaml"
   - "modules/runtime/runtime-a2a/src/test/java/org/iromu/embabel/smith/a2a/AdminSurfaceEndToEndIT.java"
   - "modules/runtime/runtime-a2a/pom.xml"
   - "modules/runtime/runtime-a2ui/pom.xml"
   - ".github/workflows/binary.yml"
-updated_at: "2026-12-21"
+updated_at: "2026-12-23"
 ---
 
 # The admin surface
@@ -92,42 +99,64 @@ only serves its listing flows, and a run in progress carries the goal the listin
 a run that ended before observation began gets its flow seeded with the steps its trace recorded.
 Failure signals are classified apart: a failed step, a trust-tier refusal (the tier named, never
 shown as a failed step — [[trust-tiers]]), an unregistered tool group, a run error. An unreachable
-runtime is marked, not dropped, and keeps its last inventory. The registry persists as
-`registry.json` at mode `0600` under `~/.embabel-smith/admin` (`EMBABEL_SMITH_ADMIN_DIR` overrides) —
-a registry of URLs needs no database.
+runtime is marked, not dropped, and keeps its last inventory — and every up/down flip the probe sees
+lands in a per-runtime **reachability history**, the last twenty transitions in memory, served as
+`GET /api/admin/runtimes/{identity}/transitions` (b0b3efd7), so a flapping runtime reads as flapping
+and not only as its current verdict. The registry lives in memory only — the server writes nothing
+to disk — so a restart starts empty and the runtimes re-register by push or by hand (865e4916).
 
-Three packages sit beside registry, probe, discovery and observe:
+Four packages sit beside registry, probe, discovery and observe:
 
 - **`dashboard/`** (064351de) — `GET /api/admin/dashboard`: the agent dashboard. Every runtime's
   listing grouped by the goal each run ran, joined with the goals the runtime's inventory serves, so
   an agent that has never run still reads as served; agents with runs in flight head the list.
 - **`metrics/`** (8adf2d18) — `GET /api/admin/metrics`: every 5 s one sample of the event flow — the
-  summed gauge readings of every in-flight run — lands in a ten-minute ring (120 samples), and the
-  served view buckets the listed runs by the minute they started with their failures. Dashboard and
-  sampler pull every runtime's board **concurrently**, so an unreachable runtime's connect timeout no
-  longer stacks (2df28122).
-- **`demo/`** — the `demo` profile (`--spring.profiles.active=demo`, layered over the default
-  `local`): a scripted demo agent loops a five-step plan at human pace with three seeded terminal
-  runs of history (one failed), registers itself as its own runtime through the real registration
-  path, and serves its own `/demo` surface — platform-info, agent card, listing and stream — so the
-  visualizations have data without a fleet. No LLM is touched (8adf2d18).
+  summed gauge readings of every in-flight run — lands in an **hour-long ring** (720 samples) that
+  lives in memory only — a restart starts it empty (0030e31b introduced the ring, 865e4916 took
+  its `metrics-history.ndjson` store out); the served view buckets the listed runs by the minute
+  they started with their failures over the same hour.
+- **`signals/`** (868baab7) — `GET /api/admin/signals`: every listed run that failed or was refused
+  across the registered runtimes, classified by the failure-signal classifier over the board cache,
+  newest first, capped at the fleet's fifty most recent.
+- **`demo/`** — the demo flag (`embabel-smith.admin.demo.enabled=true`, off by default; the profile
+  gave way to the flag in 88253b84): a scripted demo agent loops a five-step plan at human pace with
+  three seeded terminal runs of history (one failed), registers itself as its own runtime through the
+  real registration path, and serves its own `/demo` surface — platform-info, agent card, listing and
+  stream — so the visualizations have data without a fleet. No LLM is touched (8adf2d18).
+
+Every registered runtime's board is refreshed on a five-second schedule behind a **board cache**
+(09fb44df): dashboard, sampler, observation and the board reads serve cached boards, so a browser
+poll costs the runtimes nothing and a dead runtime's connect timeout stays off the request path;
+`GET /api/admin/runs` merges the fleet's listing server-side and the browser no longer fans out one
+board request per runtime.
 
 ## The tabbed workspace
 
 The frontend (90a745ff) is a topbar carrying the fleet's live reading — runtimes up, active runs,
-events per minute — over a tab bar switching five views across a shared table language, wearing the
-ruled mock's geometry and ink (25826312, 94b76468). **Overview** stacks the sampler's tiles and
+events per minute — over a tab bar switching **six** views across a shared table language, wearing
+the ruled mock's geometry and ink (25826312, 94b76468). **Overview** stacks the sampler's tiles and
 charts over the registered runtimes as status cards counting their runs in flight. **Agents** is one
 sortable fleet-wide table (picking an agent presets the runs table). **Runs** merges every runtime's
-board into one fleet-wide table. **Fleet** draws the runtime→goal topology over the registry, edges
-animating where a run is in flight and unreachable runtimes marked down. **Metrics** draws the
-sampler's history charts alone — the headline tiles were dropped here so the two views stop reading
-as duplicates (caa87036); overview carries the right-now reading. Picking a run drills in under the
-runs tab with a back link home: **Timeline** draws one run's steps as Gantt bars over an adaptive
-time axis — the running step growing to a now cursor — and **Canvas** is the run's observed flow:
-Vue Flow over a dagre rankdir-LR layout, the plan's steps as the studio's node cards, the edge into
-the running step animated, heading the path with a progress ring and an events-per-minute flow gauge
-that glows while the run's stream feeds it. `RunBoard.vue` and `FleetRegistry.vue` are deleted at
+board into one fleet-wide table, and its export button downloads the filtered rows as CSV
+(7320a928). **Signals** (868baab7) lists the fleet's failure signals with the kind, the detail that
+names them and the tier a refusal was blocked by; picking a row opens the run's detail. **Fleet**
+draws the runtime→goal topology over the registry, edges animating where a run is in flight and
+unreachable runtimes marked down. **Metrics** draws the sampler's history charts alone — the headline
+tiles were dropped here so the two views stop reading as duplicates (caa87036); overview carries the
+right-now reading.
+
+The view and the picks ride the hash (f5d9d118), so a refresh keeps its place and a run
+(`#run/<identity>/<runId>`) or a runtime (`#fleet/<identity>`, 59a8c6e9) can be deep-linked; a
+failed poll marks the topbar stale instead of silently keeping the last good view, and a hidden tab
+polls nothing until the return to focus. Picking a run drills in under the runs tab with a back link
+home: **Timeline** draws one run's steps as Gantt bars over an adaptive time axis — the running step
+growing to a now cursor — and **Canvas** is the run's observed flow: Vue Flow over a dagre
+rankdir-LR layout, the plan's steps as the studio's node cards, the edge into the running step
+animated, heading the path with a progress ring and an events-per-minute flow gauge that glows while
+the run's stream feeds it. Picking a registry card drills in under the fleet tab (59a8c6e9): the
+runtime's head with its reach and address, the reachability transitions newest first, the served
+inventory as chips, and its listed runs — from which picking a run opens the run's detail.
+`RunBoard.vue` and `FleetRegistry.vue` are deleted at
 HEAD; `AgentTopology.vue`, `FleetMetrics.vue`, `FlowGauge.vue`, `StepNodeCard.vue`, `StepTimeline.vue`,
 `format.ts` and the `views/` directory carry the workspace.
 

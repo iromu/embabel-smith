@@ -88,18 +88,8 @@
             <artifactId>embabel-agent-skills</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
+            <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.fasterxml.jackson.datatype</groupId>
-            <artifactId>jackson-datatype-jsr310</artifactId>
-        </dependency>
-        <!-- The Jinja engine that renders the shared emitter's wire messages from the flow
-             templates; the emitter gathers the run's data and the templates compose. -->
-        <dependency>
-            <groupId>com.hubspot.jinjava</groupId>
-            <artifactId>jinjava</artifactId>
         </dependency>
         <!-- ChatClientAutoConfiguration's @AutoConfiguration names ToolCallingAutoConfiguration.
              Spring AI marks that jar optional, so it is absent here and the reference dangles: on
@@ -161,5 +151,35 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <executions>
+                    <!-- The engine stays flow-agnostic: the A2UI render contract lives in its
+                         own module, so no engine consumer carries jinjava or the flow templates.
+                         Scoped here because the rendering surfaces' edges to the contract are
+                         legitimate. -->
+                    <execution>
+                        <id>ban-runtime-a2ui-render-dependency</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <bannedDependencies>
+                                    <excludes>
+                                        <exclude>org.iromu.embabel.smith.a2ui:*</exclude>
+                                    </excludes>
+                                </bannedDependencies>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 
 </project>

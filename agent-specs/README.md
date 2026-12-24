@@ -42,9 +42,9 @@ Every goal below is exported, and every pack asks for `defaultPlanner: GOAP`.
 - [`arithmetic`](arithmetic/) — `arithmeticAnswered`. One step declaring `toolGroups: [math]` and no
   references at all: the cheapest look at the trust tier there is, because `math` is upstream's own group
   and the default tier does not name it.
-- [`reference-heavy`](reference-heavy/) — `domainAnswer`. Declares `references: [domain-guide]`, which its
-  `references.yml` resolves as a *directory* over `references/`, so the reference channel appears with no
-  skill folder involved.
+- [`reference-heavy`](reference-heavy/) — `domainAnswer`. Declares `domain-guide` inline in its step's
+  `references:` as a *directory* over `references/`, so the reference channel appears with no skill folder
+  involved.
 - [`shell-runner`](shell-runner/) — `cliDone`. Declares `toolGroups: [shell]`, a role no deployment
   registers by default, so it is the pack that shows a run naming a role that was not there rather than
   quietly offering nothing.
@@ -89,7 +89,7 @@ once and documented twice:
   `shell` in `shell-runner` and `auto-ontology` in the pack of that name — and `shell` in
   `coding-agent/verify` and `skill-first-agent/act` once you name those folders — so a default-tier run
   over this catalog is refused before it plans. `--trust-tier high` is
-  the documented way through, and the two commands that show both sides are in `docs/guides/run-a-pack.md`.
+  the documented way through, and the two commands that show both sides are in `docs/guides/quickstart-runtime.md`.
 - **Planning is source-wide too.** The planner sees every step the source deployed, so a broad source can
   route an unrelated pack's step into a run that was asked for something else. Run one pack when that is the
   run you mean.

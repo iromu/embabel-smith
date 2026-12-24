@@ -5,6 +5,7 @@
 
 package org.iromu.embabel.smith.builder.eval;
 
+import org.iromu.embabel.smith.builder.BuildObserver;
 import org.iromu.embabel.smith.specformat.model.AgentsPack;
 
 @FunctionalInterface
@@ -14,6 +15,10 @@ public interface AgentsPackInvokerFactory {
 
 	default AgentSpecInvoker invokerFor(AgentsPack agentsPack, String model) {
 		return invokerFor(agentsPack);
+	}
+
+	default AgentSpecInvoker invokerFor(AgentsPack agentsPack, String model, BuildObserver observer) {
+		return invokerFor(agentsPack, model);
 	}
 
 }

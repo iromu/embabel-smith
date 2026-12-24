@@ -18,6 +18,7 @@ import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.iromu.embabel.smith.specformat.model.Presentation;
 import org.iromu.embabel.smith.specformat.model.PropertyDef;
+import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 import org.iromu.embabel.smith.specformat.samples.SampleAgentSpecs;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -75,7 +76,7 @@ class AgentSpecWriterGoldenTest {
 		ActionStepSpec gather = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "gather", "Gather the raw incident notes",
 				List.of(SampleAgentSpecs.USER_INPUT), "IncidentNotes",
 				"Collect the incident notes for: {{userInput.content}}", List.of(), List.of("notesGathered"), 0.5, 2.0,
-				true, false, List.of("file"), List.of("release-notes"));
+				true, false, List.of("file"), List.of(ReferenceSpec.of("release-notes")));
 		ActionStepSpec write = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "writeReport",
 				"Write the report from the notes", List.of("IncidentNotes"), "GoldenReport",
 				"Write the report from these notes:\n{{incidentNotes.content}}", null, null, null, null, null, null,

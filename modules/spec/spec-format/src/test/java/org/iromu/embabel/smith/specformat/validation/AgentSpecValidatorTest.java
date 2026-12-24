@@ -193,6 +193,45 @@ class AgentSpecValidatorTest {
 	}
 
 	@Test
+	void acceptsAGoalStartingInputNoStepProduces() {
+		// A declared starting input with no producing step still validates: the run path
+		// supplies a class-resolvable declared type from the run's input, and a dynamic
+		// declaration like this fixture stays in the YAML for the validator (its run
+		// supply
+		// is a named residual) — the reachability refusal this check once carried is
+		// retired.
+		DynamicTypeDef subject = researchSubject();
+		ActionStepSpec step = ActionStepSpec.action("s", "step", List.of(USER_INPUT), BACKGROUND_MESSAGE,
+				"Say: {{userInput.content}}");
+		GoalStepSpec goal = new GoalStepSpec("goal", "performResearch", "A goal", BACKGROUND_MESSAGE, true, null, null,
+				List.of("ResearchSubject"));
+		AgentSpec pack = new AgentSpec(new AgentSpecManifest("p", "1"), goal, List.of(step), List.of(subject));
+
+		assertThat(validator.validate(pack).isValid()).isTrue();
+	}
+
+	@Test
+	void acceptsAGoalStartingInputAStepProduces() {
+		DynamicTypeDef subject = researchSubject();
+		ActionStepSpec extract = ActionStepSpec.action("extractSubject", "step", List.of(USER_INPUT), "ResearchSubject",
+				"Extract from {{userInput.content}}");
+		GoalStepSpec goal = new GoalStepSpec("goal", "performResearch", "A goal", BACKGROUND_MESSAGE, true, null, null,
+				List.of("ResearchSubject"));
+		AgentSpec pack = new AgentSpec(new AgentSpecManifest("p", "1"), goal, List.of(extract), List.of(subject));
+
+		assertThat(validator.validate(pack).isValid()).isTrue();
+	}
+
+	@Test
+	void acceptsAGoalStartingInputTheRunSupplies() {
+		GoalStepSpec goal = new GoalStepSpec("goal", "g", "A goal", BACKGROUND_MESSAGE, true, null, null,
+				List.of(USER_INPUT));
+		AgentSpec pack = new AgentSpec(new AgentSpecManifest("p", "1"), goal, List.of(), List.of());
+
+		assertThat(validator.validate(pack).isValid()).isTrue();
+	}
+
+	@Test
 	void reportsAnUndeclaredPromptReferenceOnceWhenThePromptRepeatsIt() {
 		ActionStepSpec step = ActionStepSpec.action("s", "step", List.of(USER_INPUT), BACKGROUND_MESSAGE,
 				"Hello {{someone.name}} and again {{someone.name}}");
@@ -235,6 +274,11 @@ class AgentSpecValidatorTest {
 				"TopicBrief", "brief", List.of(new PropertyDef("topic", "string", "what"),
 						new PropertyDef("audience", "string", "who"), new PropertyDef("tone", "string", "how")),
 				List.of(), true);
+	}
+
+	private static DynamicTypeDef researchSubject() {
+		return new DynamicTypeDef("ResearchSubject", "the subject",
+				List.of(new PropertyDef("name", "string", "the subject's name")), List.of(), true);
 	}
 
 }

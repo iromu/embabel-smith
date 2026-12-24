@@ -34,6 +34,9 @@
         <!-- The CopilotKit surface: the Vue chat served by the Java runtime that speaks the
              /api/copilotkit endpoint surface, running the engine in-process. -->
         <module>runtime-copilotkit</module>
+        <!-- The MS Teams surface: the runtime engine behind a Teams bot messaging endpoint —
+             Bot Framework activities in, text or Adaptive Card replies out. -->
+        <module>runtime-msteams</module>
     </modules>
 
     <build>

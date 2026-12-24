@@ -15,9 +15,9 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import org.iromu.embabel.smith.specformat.io.Yaml;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -115,12 +115,7 @@ class CheckedInBlockStepIsTerminalTest {
 	 * @return its root node
 	 */
 	private static JsonNode read(Path file) {
-		try {
-			return Yaml.mapper().readTree(file.toFile());
-		}
-		catch (IOException ex) {
-			throw new UncheckedIOException("cannot read " + file, ex);
-		}
+		return Yaml.mapper().readTree(file.toFile());
 	}
 
 	private static Path skillFirstPack() {

@@ -28,11 +28,14 @@ import org.iromu.embabel.smith.specformat.io.Yaml;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
+import org.iromu.embabel.smith.specformat.model.FormStepSpec;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.iromu.embabel.smith.specformat.model.PackMcpServers;
 import org.iromu.embabel.smith.specformat.model.PackToolGroups;
 import org.iromu.embabel.smith.specformat.model.Presentation;
+import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 import org.iromu.embabel.smith.specformat.model.ResponseWidget;
+import org.iromu.embabel.smith.specformat.model.SubagentSpec;
 
 /**
  * Validates an agent pack's spec files before deploy.
@@ -55,9 +58,6 @@ public class AgentSpecValidator {
 	 * The file that makes a folder under {@code skills/} a skill rather than a directory.
 	 */
 	private static final String SKILL_FILE = "SKILL.md";
-
-	/** The file a pack declares its non-skill references in; optional. */
-	private static final String REFERENCES_FILE = "references.yml";
 
 	/**
 	 * The top-level keys {@code tool-groups.yml} may carry — the properties of upstream's
@@ -123,33 +123,41 @@ public class AgentSpecValidator {
 	 */
 	private static final Set<String> DECLARED_ACTION_STEP_KEYS = Set.of("stepType", "name", "description",
 			"inputTypeNames", "outputTypeName", "prompt", "pre", "post", "cost", "value", "canRerun", "nullable",
-			"toolGroups", "references");
+			"toolGroups", "references", "llm", "tools", "subagents");
 
 	/**
-	 * The keys upstream's own action-step model carries, read off the 1.5.4
-	 * {@code PromptedActionSpec} fields: the declared set plus {@code llm} (a per-step
-	 * model pin), {@code tools} (a per-step tool list) and {@code export}. The runtime
-	 * stages step YAML verbatim, so all three reach the upstream reader and are honored
-	 * at deploy — but the writer serializes {@link ActionStepSpec}, so a save drops them.
-	 * That is a different sentence from "not implemented", which is why it is its own
-	 * check.
+	 * The keys upstream's own action-step model carries that the writer never emits:
+	 * {@code export}. The runtime stages step YAML verbatim, so it reaches the upstream
+	 * reader and is honored at deploy — but the writer serializes {@link ActionStepSpec},
+	 * so a save drops it. That is a different sentence from "not implemented", which is
+	 * why it is its own check.
 	 */
 	private static final Set<String> UPSTREAM_ACTION_STEP_KEYS;
 	static {
 		Set<String> keys = new HashSet<>(DECLARED_ACTION_STEP_KEYS);
-		keys.addAll(Set.of("llm", "tools", "export"));
+		keys.add("export");
 		UPSTREAM_ACTION_STEP_KEYS = Set.copyOf(keys);
 	}
 
+	/**
+	 * The keys a form-step file may carry: the components of {@link FormStepSpec}. A form
+	 * step is a smith kind the upstream reader does not know, so its declared set is also
+	 * its upstream set — the writer emits every component and no other key is honored.
+	 */
+	private static final Set<String> DECLARED_FORM_STEP_KEYS = Set.of("stepType", "name", "description", "instruction",
+			"outputTypeName");
+
 	/** The keys a goal file may carry — the components of {@link GoalStepSpec}. */
 	private static final Set<String> DECLARED_GOAL_KEYS = Set.of("stepType", "name", "description", "outputTypeName",
-			"export");
+			"export", "remote", "exportName", "startingInputTypeNames");
 
 	/**
 	 * Upstream's {@code GoalSpec} carries the five fields below and nothing else. The
-	 * pack's presentation declaration is no longer a goal key at all — it lives in the
-	 * pack's {@code a2ui.yml}, a file upstream's reader never opens — so the declared and
-	 * upstream sets of a goal file are the same five keys.
+	 * format's export declarations — {@code remote}, {@code exportName} and
+	 * {@code startingInputTypeNames} — are implemented by the runtime's smith goal step
+	 * type rather than by upstream's reader, so a goal file's declared set is wider than
+	 * its upstream set: the writer keeps the declarations, and only a goal carrying one
+	 * of them stages under the smith step type.
 	 */
 	private static final Set<String> UPSTREAM_GOAL_KEYS = Set.of("stepType", "name", "description", "outputTypeName",
 			"export");
@@ -190,12 +198,30 @@ public class AgentSpecValidator {
 
 	private final Set<String> frameworkTypes;
 
+	/**
+	 * Null where no vocabulary was given, which keeps the dangling-name checks silent.
+	 */
+	private final Set<String> agentNames;
+
 	public AgentSpecValidator() {
-		this(defaultFrameworkTypes());
+		this(defaultFrameworkTypes(), null);
 	}
 
 	public AgentSpecValidator(Set<String> frameworkTypes) {
+		this(frameworkTypes, null);
+	}
+
+	/**
+	 * A validator given the vocabulary of the deploy it checks against.
+	 * @param frameworkTypes the built-in type names that need no declaration
+	 * @param agentNames the agent names the deploy answers — subagent names resolve
+	 * against them, and the tools names a step declares resolve against the tools they
+	 * build; {@code null} keeps the dangling-name checks silent, since a per-pack
+	 * validation cannot see which agents a source deploys
+	 */
+	public AgentSpecValidator(Set<String> frameworkTypes, Set<String> agentNames) {
 		this.frameworkTypes = Set.copyOf(frameworkTypes);
+		this.agentNames = (agentNames != null) ? Set.copyOf(agentNames) : null;
 	}
 
 	/**
@@ -220,7 +246,6 @@ public class AgentSpecValidator {
 		issues.addAll(checkSkillFolders(dir, carriedSkills));
 		Map<String, String> declaredReferences = new LinkedHashMap<>();
 		issues.addAll(checkPackReferences(dir, carriedSkills, declaredReferences));
-		issues.addAll(checkReferencesFilePreserved(dir));
 		issues.addAll(checkPackToolGroups(dir));
 		issues.addAll(checkToolGroupsFilePreserved(dir));
 		issues.addAll(checkPackMcpJson(dir));
@@ -266,6 +291,14 @@ public class AgentSpecValidator {
 			checkTypeReferences(step, declaredTypes, issues);
 			checkPromptReferences(step, pack, issues);
 			checkDeclaredInputsReachPrompt(step, issues);
+			checkSubagentDeclarations(step, declaredTypes, issues);
+			checkDanglingCompositionNames(step, issues);
+		}
+		// Invariant-3 exemption: a form step is not prompt-backed, so the prompt checks
+		// above do not run for it. It declares an instruction and an output type instead,
+		// and the output type is the one check below resolves.
+		for (FormStepSpec step : pack.formSteps()) {
+			checkFormStepTypeReference(step, declaredTypes, issues);
 		}
 		if (pack.goal() != null) {
 			checkGoalTypeReference(pack.goal(), declaredTypes, issues);
@@ -410,93 +443,135 @@ public class AgentSpecValidator {
 		return null;
 	}
 
-	// --- pack-carried references (references.yml) -----------------------------
+	// --- pack-carried references (step declarations) ---------------------------
 
+	/**
+	 * Checks the reference declarations the pack's steps carry inline: kind, backing
+	 * path, switches on kinds that hand them out, and a name unique once sanitized and
+	 * declared one way across the pack.
+	 * @param packDir the pack's directory
+	 * @param carriedSkills the skills the pack carries, keyed by name
+	 * @param declaredNames the references the pack declares, filled with each name
+	 * @return the issues found
+	 */
 	private List<ValidationIssue> checkPackReferences(Path packDir, Map<String, Path> carriedSkills,
 			Map<String, String> declaredNames) {
 		List<ValidationIssue> issues = new ArrayList<>();
-		Path file = packDir.resolve(REFERENCES_FILE);
-		if (!Files.isRegularFile(file)) {
+		List<Path> stepFiles;
+		try (Stream<Path> files = Files.list(packDir.resolve("steps"))) {
+			stepFiles = files.filter(Files::isRegularFile)
+				.filter(this::isYamlFile)
+				.sorted(Comparator.comparing(Path::toString))
+				.toList();
+		}
+		catch (IOException ex) {
 			return issues;
 		}
-		List<Map<String, Object>> entries = new ArrayList<>();
-		try {
-			Map<?, ?> root = Yaml.mapper().readValue(Files.readString(file), Map.class);
-			Object references = (root != null) ? root.get("references") : null;
-			if (!(references instanceof List)) {
-				return issues;
-			}
-			for (Object entry : (List<?>) references) {
-				if (entry instanceof Map) {
-					entries.add(asStringMap((Map<?, ?>) entry));
-				}
-			}
-		}
-		catch (IOException | RuntimeException ex) {
-			issues.add(ValidationIssue.of("PARSE_ERROR",
-					REFERENCES_FILE + " could not be read as a list of references: " + ex.getMessage(),
-					REFERENCES_FILE));
-			return issues;
-		}
-
 		Map<String, String> prefixOwners = new LinkedHashMap<>();
 		carriedSkills.keySet().forEach((skill) -> prefixOwners.put(toolPrefix(skill), "skill '" + skill + "'"));
-		for (Map<String, Object> entry : entries) {
-			String name = stringValue(entry.get("name"));
-			if (name == null || name.isBlank()) {
-				issues.add(ValidationIssue.of("REFERENCE_UNNAMED",
-						"a reference declared in " + REFERENCES_FILE + " carries no name, so no step can ask for it",
-						REFERENCES_FILE));
+		Map<String, String> declarationSignatures = new LinkedHashMap<>();
+		for (Path stepFile : stepFiles) {
+			Map<String, Object> step;
+			try {
+				step = Yaml.mapper().readValue(Files.readString(stepFile), Map.class);
+			}
+			catch (IOException | RuntimeException ex) {
+				// Unparseable, so the parse failure is the finding, not this one.
 				continue;
 			}
-			String kind = stringValue(entry.get("kind"));
-			if (kind == null || !REFERENCE_KINDS.contains(kind)) {
-				issues.add(ValidationIssue.of("REFERENCE_UNKNOWN_KIND",
-						"reference '" + name + "' declares kind '" + kind
-								+ "', which the runtime cannot construct. The kinds it can are " + REFERENCE_KINDS,
-						REFERENCES_FILE));
+			if ((step == null) || !(step.get("references") instanceof List<?> entries)) {
+				continue;
 			}
-			if (kind != null && PATH_BACKED_KINDS.contains(kind)) {
-				String path = stringValue(entry.get("path"));
-				if (path == null || path.isBlank()) {
-					issues.add(ValidationIssue.of("REFERENCE_MISSING_PATH",
-							"reference '" + name + "' of kind '" + kind + "' declares no path to be constructed from",
-							REFERENCES_FILE));
+			String location = "steps/" + stepFile.getFileName();
+			for (Object entry : entries) {
+				if (!(entry instanceof Map<?, ?> fields)) {
+					// A bare name asks for a reference the pack carries; the resolution
+					// check answers it once the pack is parsed.
+					continue;
 				}
-				else if (!backingPathExists(packDir, path, kind)) {
-					issues.add(ValidationIssue.of("REFERENCE_MISSING_PATH", "reference '" + name + "' of kind '" + kind
-							+ "' points at '" + path + "', which the pack does not carry", REFERENCES_FILE));
-				}
+				issues.addAll(checkReferenceDeclaration(asStringMap(fields), location, packDir, prefixOwners,
+						declaredNames, declarationSignatures));
 			}
-			if (Boolean.TRUE.equals(entry.get("scripts")) && !"skills".equals(kind)) {
-				issues.add(ValidationIssue.of(
-						"REFERENCE_SCRIPTS_UNSUPPORTED", "reference '" + name + "' asks for scripts, which kind '"
-								+ kind + "' does not offer; only a skills folder hands out script tools",
-						REFERENCES_FILE));
-			}
-			if (Boolean.TRUE.equals(entry.get("unfolding")) && !TOOL_LISTING_KINDS.contains(kind)) {
-				issues.add(ValidationIssue.of("REFERENCE_UNFOLDING_UNSUPPORTED", "reference '" + name
-						+ "' asks for unfolding, which kind '" + kind
-						+ "' does not offer; a facade lists one tool in place of the tools a reference would list, and "
-						+ "this kind lists none", REFERENCES_FILE));
-			}
-
-			String prefix = toolPrefix(name);
-			if (prefix.isBlank() || prefix.chars().allMatch((c) -> c == '_')) {
-				issues.add(ValidationIssue.of("REFERENCE_UNUSABLE_NAME", "reference name '" + name + "' sanitizes to '"
-						+ prefix + "', which cannot become a tool prefix", REFERENCES_FILE));
-			}
-			String owner = prefixOwners.get(prefix);
-			if (owner != null) {
-				issues
-					.add(ValidationIssue.of("REFERENCE_PREFIX_COLLISION",
-							"reference '" + name + "' and " + owner + " both sanitize to the tool prefix '" + prefix
-									+ "', so one reference's tools would silently overwrite the other's",
-							REFERENCES_FILE));
-			}
-			prefixOwners.put(prefix, "reference '" + name + "'");
-			declaredNames.put(name, (kind != null) ? kind : "");
 		}
+		return issues;
+	}
+
+	private List<ValidationIssue> checkReferenceDeclaration(Map<String, Object> entry, String location, Path packDir,
+			Map<String, String> prefixOwners, Map<String, String> declaredNames, Map<String, String> signatures) {
+		List<ValidationIssue> issues = new ArrayList<>();
+		String name = stringValue(entry.get("name"));
+		if (name == null || name.isBlank()) {
+			issues.add(ValidationIssue.of("REFERENCE_UNNAMED",
+					"a reference declaration carries no name, so no step can ask for it", location));
+			return issues;
+		}
+		String kind = stringValue(entry.get("kind"));
+		if (kind == null) {
+			// An object without a kind is the bare-name form in another shape: the model
+			// normalizes it to a name, and the resolution check answers it.
+			return issues;
+		}
+		if (!REFERENCE_KINDS.contains(kind)) {
+			issues.add(ValidationIssue.of("REFERENCE_UNKNOWN_KIND",
+					"reference '" + name + "' declares kind '" + kind
+							+ "', which the runtime cannot construct. The kinds it can are " + REFERENCE_KINDS,
+					location));
+		}
+		if (PATH_BACKED_KINDS.contains(kind)) {
+			String path = stringValue(entry.get("path"));
+			if (path == null || path.isBlank()) {
+				issues.add(ValidationIssue.of("REFERENCE_MISSING_PATH",
+						"reference '" + name + "' of kind '" + kind + "' declares no path to be constructed from",
+						location));
+			}
+			else if (!backingPathExists(packDir, path, kind)) {
+				issues.add(ValidationIssue.of("REFERENCE_MISSING_PATH", "reference '" + name + "' of kind '" + kind
+						+ "' points at '" + path + "', which the pack does not carry", location));
+			}
+		}
+		if (Boolean.TRUE.equals(entry.get("scripts")) && !"skills".equals(kind)) {
+			issues.add(
+					ValidationIssue.of(
+							"REFERENCE_SCRIPTS_UNSUPPORTED", "reference '" + name + "' asks for scripts, which kind '"
+									+ kind + "' does not offer; only a skills folder hands out script tools",
+							location));
+		}
+		if (Boolean.TRUE.equals(entry.get("unfolding")) && !TOOL_LISTING_KINDS.contains(kind)) {
+			issues.add(ValidationIssue.of("REFERENCE_UNFOLDING_UNSUPPORTED", "reference '" + name
+					+ "' asks for unfolding, which kind '" + kind
+					+ "' does not offer; a facade lists one tool in place of the tools a reference would list, and "
+					+ "this kind lists none", location));
+		}
+
+		String prefix = toolPrefix(name);
+		if (prefix.isBlank() || prefix.chars().allMatch((c) -> c == '_')) {
+			issues.add(ValidationIssue.of("REFERENCE_UNUSABLE_NAME",
+					"reference name '" + name + "' sanitizes to '" + prefix + "', which cannot become a tool prefix",
+					location));
+		}
+		String owner = prefixOwners.get(prefix);
+		// The same name declared by two steps is one reference, not a collision: the
+		// signature check below is what separates that case from two declarations that
+		// differ.
+		if ((owner != null) && !owner.equals("reference '" + name + "'")) {
+			issues.add(
+					ValidationIssue
+						.of("REFERENCE_PREFIX_COLLISION",
+								"reference '" + name + "' and " + owner + " both sanitize to the tool prefix '" + prefix
+										+ "', so one reference's tools would silently overwrite the other's",
+								location));
+		}
+		prefixOwners.put(prefix, "reference '" + name + "'");
+
+		String signature = kind + "|" + entry.get("path") + "|" + entry.get("scripts") + "|" + entry.get("unfolding");
+		String previous = signatures.put(name, signature);
+		if ((previous != null) && !previous.equals(signature)) {
+			issues.add(ValidationIssue.of("REFERENCE_CONFLICT",
+					"reference '" + name + "' is declared differently by two steps of the pack, so the runtime would "
+							+ "construct one reference and let the other overwrite it in silence",
+					location));
+		}
+		declaredNames.put(name, kind);
 		return issues;
 	}
 
@@ -536,16 +611,6 @@ public class AgentSpecValidator {
 	 */
 	static String toolPrefix(String referenceName) {
 		return referenceName.replaceAll("[^a-zA-Z0-9]", "_").toLowerCase(Locale.ROOT);
-	}
-
-	private List<ValidationIssue> checkReferencesFilePreserved(Path packDir) {
-		if (!Files.isRegularFile(packDir.resolve(REFERENCES_FILE))) {
-			return List.of();
-		}
-		return List.of(ValidationIssue.advisory("REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE",
-				REFERENCES_FILE + " has no representation in the model the writer emits, so a rewrite of this pack"
-						+ " (a studio save, a builder repair) drops it and the references it declares with it",
-				REFERENCES_FILE));
 	}
 
 	// --- pack tool groups (tool-groups.yml) -----------------------------------
@@ -846,10 +911,28 @@ public class AgentSpecValidator {
 			return issues;
 		}
 		for (Path stepFile : stepFiles) {
-			issues.addAll(checkFileKeys(stepFile, DECLARED_ACTION_STEP_KEYS, UPSTREAM_ACTION_STEP_KEYS,
-					"steps/" + stepFile.getFileName(), false));
+			String location = "steps/" + stepFile.getFileName();
+			if (isFormStepFile(stepFile)) {
+				issues
+					.addAll(checkFileKeys(stepFile, DECLARED_FORM_STEP_KEYS, DECLARED_FORM_STEP_KEYS, location, false));
+			}
+			else {
+				issues.addAll(
+						checkFileKeys(stepFile, DECLARED_ACTION_STEP_KEYS, UPSTREAM_ACTION_STEP_KEYS, location, false));
+			}
 		}
 		return issues;
+	}
+
+	private boolean isFormStepFile(Path stepFile) {
+		try {
+			Map<String, Object> written = Yaml.mapper().readValue(Files.readString(stepFile), Map.class);
+			return (written != null) && FormStepSpec.STEP_TYPE.equals(written.get("stepType"));
+		}
+		catch (IOException | RuntimeException ex) {
+			// Unparseable, so the key check below reports the parse failure, not this.
+			return false;
+		}
 	}
 
 	/**
@@ -963,18 +1046,97 @@ public class AgentSpecValidator {
 		String declared = declaredReferences.stream().map((n) -> "'" + n + "'").collect(Collectors.joining(", "));
 		String whatItCarries = carried + ((carried.isEmpty() || declared.isEmpty()) ? "" : ", ") + declared;
 		for (ActionStepSpec step : pack.steps()) {
-			for (String reference : step.references()) {
-				if (carriedSkills.containsKey(reference) || declaredReferences.contains(reference)) {
+			for (ReferenceSpec reference : step.references()) {
+				if (reference.isDeclaration()) {
+					// A declaration constructs its own reference; its name is already
+					// among the declared references.
+					continue;
+				}
+				String name = reference.name();
+				if (carriedSkills.containsKey(name) || declaredReferences.contains(name)) {
 					continue;
 				}
 				issues.add(ValidationIssue.of("DANGLING_REFERENCE",
-						"action '" + step.name() + "' declares reference '" + reference + "' which is "
+						"action '" + step.name() + "' declares reference '" + name + "' which is "
 								+ (whatItCarries.isEmpty() ? "not something the pack carries (it carries none)"
 										: "not one of the references it carries (" + whatItCarries + ")"),
 						"steps/" + step.name() + ".yml"));
 			}
 		}
 		return issues;
+	}
+
+	// --- subagent composition --------------------------------------------------
+
+	/**
+	 * Checks each subagent a step declares: it names an agent, and its optional consuming
+	 * type resolves like any other type reference.
+	 * @param step the step to inspect
+	 * @param declared the type names the pack declares in {@code types/}
+	 * @param issues the issues to add to
+	 */
+	private void checkSubagentDeclarations(ActionStepSpec step, Set<String> declared, List<ValidationIssue> issues) {
+		List<SubagentSpec> subagents = step.subagents();
+		if (subagents == null) {
+			return;
+		}
+		String location = "steps/" + step.name() + ".yml";
+		for (SubagentSpec subagent : subagents) {
+			String name = subagent.name();
+			if ((name == null) || name.isBlank()) {
+				issues.add(ValidationIssue.of("SUBAGENT_UNNAMED",
+						"action '" + step.name() + "' declares a subagent with no name, so no agent can answer it",
+						location));
+				continue;
+			}
+			String consuming = subagent.consuming();
+			if ((consuming != null) && !resolves(consuming, declared)) {
+				issues.add(ValidationIssue.of("DANGLING_TYPE_REF", "subagent '" + name + "' consumes type '" + consuming
+						+ "' which is neither framework-provided nor declared in types/", location));
+			}
+		}
+	}
+
+	/**
+	 * Refuses the names nothing answers: a subagent name no deployed agent carries, and a
+	 * tools name the deploy offers no tool under. Upstream drops an unresolved tools name
+	 * in silence at emission, so the check exists the way the dangling-reference check
+	 * does — and it fires only where the vocabulary exists, which is where the caller has
+	 * said which agents the deploy answers.
+	 * @param step the step to inspect
+	 * @param issues the issues to add to
+	 */
+	private void checkDanglingCompositionNames(ActionStepSpec step, List<ValidationIssue> issues) {
+		if (this.agentNames == null) {
+			return;
+		}
+		String location = "steps/" + step.name() + ".yml";
+		List<SubagentSpec> subagents = step.subagents();
+		if (subagents != null) {
+			for (SubagentSpec subagent : subagents) {
+				String name = subagent.name();
+				if ((name != null) && !name.isBlank() && !this.agentNames.contains(name)) {
+					issues.add(ValidationIssue.of("DANGLING_SUBAGENT",
+							"action '" + step.name() + "' names subagent '" + name
+									+ "', which no agent the deploy answers; the agent names it knows are "
+									+ knownNames(),
+							location));
+				}
+			}
+		}
+		if (step.tools() != null) {
+			for (String tool : step.tools()) {
+				if (!this.agentNames.contains(tool)) {
+					issues.add(ValidationIssue.of("DANGLING_TOOL", "action '" + step.name() + "' names tool '" + tool
+							+ "', which the deploy offers no tool under; the names it offers are " + knownNames(),
+							location));
+				}
+			}
+		}
+	}
+
+	private String knownNames() {
+		return this.agentNames.isEmpty() ? "none" : this.agentNames.toString();
 	}
 
 	// --- exported goal --------------------------------------------------------
@@ -1012,6 +1174,39 @@ public class AgentSpecValidator {
 		if (goal.outputTypeName() != null && !resolves(goal.outputTypeName(), declared)) {
 			issues.add(ValidationIssue.of("DANGLING_TYPE_REF", "goal output type '" + goal.outputTypeName()
 					+ "' is neither framework-provided nor declared in types/", "goal.yml"));
+		}
+		if (goal.startingInputTypeNames() != null) {
+			for (String input : goal.startingInputTypeNames()) {
+				if (!resolves(input, declared)) {
+					issues.add(ValidationIssue.of("DANGLING_TYPE_REF", "goal starting input type '" + input
+							+ "' is neither framework-provided nor declared in types/", "goal.yml"));
+				}
+			}
+		}
+	}
+
+	/**
+	 * Checks a form step's output type resolves like any other type reference. The
+	 * prompt-backed invariant (invariant 3) does not apply: a form step is not
+	 * prompt-backed, so no prompt check runs for it. It declares an instruction and the
+	 * output type whose properties become the form's controls.
+	 * @param step the form step to inspect
+	 * @param declared the type names the pack declares in {@code types/}
+	 * @param issues the issues to add to
+	 */
+	private void checkFormStepTypeReference(FormStepSpec step, Set<String> declared, List<ValidationIssue> issues) {
+		String location = "steps/" + step.name() + ".yml";
+		String output = step.outputTypeName();
+		if ((output == null) || output.isBlank()) {
+			issues.add(ValidationIssue.of(
+					"FORM_OUTPUT_TYPE_MISSING", "form step '" + step.name()
+							+ "' declares no output type; a form renders the controls of the" + " type it declares",
+					location));
+			return;
+		}
+		if (!resolves(output, declared)) {
+			issues.add(ValidationIssue.of("DANGLING_TYPE_REF", "form step '" + step.name() + "' output type '" + output
+					+ "' is neither framework-provided nor declared in types/", location));
 		}
 	}
 
