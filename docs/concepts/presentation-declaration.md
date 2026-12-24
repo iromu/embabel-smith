@@ -105,7 +105,7 @@ reads back unchanged; a pack carrying none writes no file.
   key — `AgentSpecValidator`, pinned by `AgentSpecPresentationTest`: the round-trip with and without a
   declaration, the rewrite dropping a removed declaration, the refusals each with its own code.
 - The `response` mapping — `ResponseWidget` (bare string or object), its three format refusals and
-  the emitter's rendering — pinned by `AgentSpecPresentationTest`, the runtime-a2ui emitter suite with
+  the emitter's rendering — pinned by `AgentSpecPresentationTest`, the a2ui-render emitter suite with
   its golden fixture `response-detail.json`, and the headless surface test that renders the
   auto-ontology answer shape as labels, text, a collapsible code block and a chart. The first
   declaring pack is `agent-specs/auto-ontology`.

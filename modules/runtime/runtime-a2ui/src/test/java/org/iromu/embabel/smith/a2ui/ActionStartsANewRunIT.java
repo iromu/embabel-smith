@@ -10,10 +10,10 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -166,7 +166,7 @@ class ActionStartsANewRunIT {
 	}
 
 	private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder send(String id,
-			String input, com.fasterxml.jackson.databind.node.ObjectNode action) throws Exception {
+			String input, tools.jackson.databind.node.ObjectNode action) throws Exception {
 		var message = MAPPER.createObjectNode();
 		message.put("kind", "message");
 		message.put("role", "user");

@@ -17,9 +17,11 @@ import java.util.Set;
 import com.embabel.agent.core.Action;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.DomainType;
+import com.embabel.agent.core.Goal;
 import com.embabel.agent.core.IoBinding;
 import com.embabel.agent.core.ToolGroupRequirement;
 import com.embabel.agent.core.ToolGroupResolution;
+import com.embabel.agent.domain.io.UserInput;
 import com.embabel.plan.common.condition.ConditionDetermination;
 import com.sun.net.httpserver.HttpServer;
 import org.iromu.embabel.smith.runtime.TestPacks;
@@ -121,6 +123,28 @@ class RuntimeCoreIT {
 		assertThat(ingested.goalNames()).containsExactlyInAnyOrder("briefDone", "explainDone");
 		assertThat(ingested.packForGoal("explainDone").name()).isEqualTo("explain");
 		assertThat(ingested.packForGoal("briefDone").name()).isEqualTo("extract");
+	}
+
+	@Test
+	void ingestDeploysAGoalCarryingItsExportDeclaration(@TempDir Path tmp) throws Exception {
+		ResolvedSpecSource resolved = declaredExportPack(tmp);
+
+		IngestedSource ingested = core().ingest(resolved);
+
+		Goal goal = ingested.agent()
+			.getGoals()
+			.stream()
+			.filter((candidate) -> "performResearch".equals(candidate.getName()))
+			.findFirst()
+			.orElseThrow(() -> new IllegalStateException("the declared goal was not deployed; goals: "
+					+ ingested.agent().getGoals().stream().map(Goal::getName).toList()));
+		assertThat(goal.getExport().getName()).isEqualTo("researchTool");
+		assertThat(goal.getExport().getRemote()).isTrue();
+		assertThat(goal.getExport().getLocal()).isTrue();
+		assertThat(goal.getExport().getStartingInputTypes()).contains(UserInput.class);
+		// The input binding stays the output-derived entry: a declared starting type
+		// bound there would become a goal precondition and short-circuit the plan.
+		assertThat(String.valueOf(goal.getInputs())).contains("backgroundMessage");
 	}
 
 	@Test
@@ -303,6 +327,21 @@ class RuntimeCoreIT {
 	}
 
 	@Test
+	void aDomainTypedEntryRunsFromASuppliedValue(@TempDir Path tmp) throws Exception {
+		IngestedSource ingested = core().ingest(domainEntryPack(tmp));
+
+		// The goal declares a domain-typed starting input; the run supplies the declared
+		// type from the run's string. The run reaches the offline model call — it neither
+		// fails to supply the entry nor leaves the plan's input unmet.
+		RunOutcome outcome = core().run(ingested, "performResearch", "{\"topic\":\"the moon\"}", null,
+				TrustTier.STANDARD);
+
+		assertThat(outcome.success()).isFalse();
+		assertThat(outcome.error()).doesNotContain("unmet precondition");
+		assertThat(outcome.error()).doesNotContain("could not be read as the declared starting type");
+	}
+
+	@Test
 	void aStepDeclaringACarriedSkillIsReportedAttachedAtIngest(@TempDir Path tmp) throws Exception {
 		IngestedSource ingested = core().ingest(skillPack(tmp, "notes", "notes", null));
 
@@ -371,7 +410,7 @@ class RuntimeCoreIT {
 
 		assertThat(ingested.goalNames()).as("the pack deployed").contains("answered");
 		// Two kinds, one step, one line: the container the skill folder holds and the
-		// document the pack's references file declares. Every case above declares a
+		// document the step's own declaration carries. Every case above declares a
 		// single name, and a single-name step resolves whichever kind the run happens to
 		// read — a run that kept only skills would pass all of them. This is the case
 		// where the two doors have to be open at once.
@@ -483,6 +522,55 @@ class RuntimeCoreIT {
 			.isInstanceOf(TrustTierBlockedException.class)
 			.hasMessageContaining("Run blocked by trust tier")
 			.hasMessageContaining("shell");
+	}
+
+	@Test
+	void aPinnedModelIsNamedOverAStepThatDeclaresOne(@TempDir Path tmp) throws Exception {
+		IngestedSource ingested = core().ingest(modelDeclaringPack(tmp), "pinned-model");
+
+		// The run-pin wins (the operator's knob), and the report says so per step: which
+		// of the declared and the pinned model the step runs with is never left to be
+		// discovered at run time.
+		assertThat(ingested.report().lines()).anyMatch((line) -> line.contains("withModel")
+				&& line.contains("declared-model") && line.contains("pinned-model"));
+	}
+
+	@Test
+	void aStepThatDeclaresAModelIsSilentWhenTheRunPinsNone(@TempDir Path tmp) throws Exception {
+		IngestedSource ingested = core().ingest(modelDeclaringPack(tmp));
+
+		// With no pin there is no overwrite: the step's declared model stands, and the
+		// report has nothing to say about it.
+		assertThat(ingested.report().lines())
+			.noneMatch((line) -> line.contains("withModel") && line.contains("declared-model"));
+	}
+
+	private ResolvedSpecSource modelDeclaringPack(Path tmp) throws IOException {
+		Path pack = Files.createDirectories(tmp.resolve("models"));
+		Files.writeString(pack.resolve("manifest.yml"), "name: models\nversion: 0.1.0\n");
+		Files.createDirectories(pack.resolve("types"));
+		Files.writeString(pack.resolve("goal.yml"), """
+				stepType: goal
+				name: modelDone
+				description: "Reached from a step that declares a model"
+				outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
+				export: true
+				""");
+		Files.createDirectories(pack.resolve("steps"));
+		Files.writeString(pack.resolve("steps/withModel.yml"), """
+				stepType: action
+				name: withModel
+				description: "Declares its model options"
+				inputTypeNames:
+				  - com.embabel.agent.domain.io.UserInput
+				outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
+				llm:
+				  model: declared-model
+				  temperature: 0.2
+				prompt: |
+				  Use what you were given. {{userInput.content}}
+				""");
+		return SpecSource.parse("folder:" + pack.toAbsolutePath().getParent()).resolve();
 	}
 
 	@SpringBootTest(properties = { "OPENAI_CUSTOM_API_KEY=test", "OPENAI_CUSTOM_MODELS=test-model",
@@ -672,7 +760,16 @@ class RuntimeCoreIT {
 		Files.createDirectories(pack.resolve("steps"));
 		StringBuilder references = new StringBuilder();
 		for (String name : declared) {
-			references.append("  - ").append(name).append('\n');
+			// The document name is the pack's own declaration, carried inline in the
+			// step; the other names are the pack's skills, asked for as bare entries.
+			if ("domain-guide".equals(name)) {
+				references.append("  - name: domain-guide\n")
+					.append("    kind: document\n")
+					.append("    path: docs/domain.md\n");
+			}
+			else {
+				references.append("  - ").append(name).append('\n');
+			}
 		}
 		Files.writeString(pack.resolve("steps/read.yml"), """
 				stepType: action
@@ -698,12 +795,6 @@ class RuntimeCoreIT {
 		writeSkill(Files.createDirectories(pack.resolve("skills/notes")), "notes", "carried by the pack");
 		Files.createDirectories(pack.resolve("docs"));
 		Files.writeString(pack.resolve("docs/domain.md"), "The domain of the ask pack, carried by the pack.\n");
-		Files.writeString(pack.resolve(PackReferences.REFERENCES_FILE), """
-				references:
-				  - name: domain-guide
-				    kind: document
-				    path: docs/domain.md
-				""");
 		return SpecSource.parse("folder:" + tmp.toAbsolutePath()).resolve();
 	}
 
@@ -728,19 +819,88 @@ class RuntimeCoreIT {
 				outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
 				references:
 				  - notes
-				  - notes-dir
-				prompt: |
-				  Name one file. {{userInput.content}}
-				""");
-		writeSkill(Files.createDirectories(pack.resolve("skills/notes")), "notes", "carried by the pack");
-		Files.createDirectories(pack.resolve("docs"));
-		Files.writeString(pack.resolve("docs/one.md"), "One file in the folder.\n");
-		Files.writeString(pack.resolve(PackReferences.REFERENCES_FILE), """
-				references:
 				  - name: notes-dir
 				    kind: directory
 				    path: docs
-				%s""".formatted(asks ? "    unfolding: true\n" : ""));
+				%sprompt: |
+				  Name one file. {{userInput.content}}
+				""".formatted(asks ? "    unfolding: true\n" : ""));
+		writeSkill(Files.createDirectories(pack.resolve("skills/notes")), "notes", "carried by the pack");
+		Files.createDirectories(pack.resolve("docs"));
+		Files.writeString(pack.resolve("docs/one.md"), "One file in the folder.\n");
+		return SpecSource.parse("folder:" + tmp.toAbsolutePath()).resolve();
+	}
+
+	/** A pack whose goal declares its export scope, name and a starting input type. */
+	private ResolvedSpecSource declaredExportPack(Path tmp) throws IOException {
+		Path pack = Files.createDirectories(tmp.resolve("research"));
+		Files.writeString(pack.resolve("manifest.yml"), "name: research\nversion: 0.1.0\n");
+		// A pack is only well-formed with its types directory present, even empty —
+		// validation refuses one without it.
+		Files.createDirectories(pack.resolve("types"));
+		Files.writeString(pack.resolve("goal.yml"), """
+				stepType: goal
+				name: performResearch
+				description: "The research is done"
+				outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
+				export: true
+				remote: true
+				exportName: researchTool
+				startingInputTypeNames:
+				  - com.embabel.agent.domain.io.UserInput
+				""");
+		Files.createDirectories(pack.resolve("steps"));
+		Files.writeString(pack.resolve("steps/research.yml"), """
+				stepType: action
+				name: research
+				description: "Do the research"
+				inputTypeNames:
+				  - com.embabel.agent.domain.io.UserInput
+				outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
+				prompt: |
+				  Research: {{userInput.content}}
+				""");
+		return SpecSource.parse("folder:" + tmp.toAbsolutePath()).resolve();
+	}
+
+	// A goal whose entry is a domain-typed starting input: the step takes the declared
+	// type and produces the goal's output, so the run must supply a value of that type
+	// rather than raw user text. The type is declared in types/ so the validator resolves
+	// it; the run resolves the same name to the JVM class behind it.
+	private ResolvedSpecSource domainEntryPack(Path tmp) throws IOException {
+		Path pack = Files.createDirectories(tmp.resolve("research"));
+		Files.writeString(pack.resolve("manifest.yml"), "name: research\nversion: 0.1.0\n");
+		Files.createDirectories(pack.resolve("types"));
+		Files.writeString(pack.resolve("types/ResearchSubject.yml"), """
+				name: ResearchSubject
+				description: "the subject of the research"
+				ownProperties:
+				  - name: topic
+				    type: string
+				    description: "what to research"
+				parents: []
+				creationPermitted: true
+				""");
+		Files.writeString(pack.resolve("goal.yml"), """
+				stepType: goal
+				name: performResearch
+				description: "The research is done"
+				outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
+				export: true
+				startingInputTypeNames:
+				  - org.iromu.embabel.smith.runtime.core.ResearchSubject
+				""");
+		Files.createDirectories(pack.resolve("steps"));
+		Files.writeString(pack.resolve("steps/research.yml"), """
+				stepType: action
+				name: research
+				description: "Do the research"
+				inputTypeNames:
+				  - org.iromu.embabel.smith.runtime.core.ResearchSubject
+				outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
+				prompt: |
+				  Research: {{researchSubject.topic}}
+				""");
 		return SpecSource.parse("folder:" + tmp.toAbsolutePath()).resolve();
 	}
 

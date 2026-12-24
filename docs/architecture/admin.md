@@ -76,8 +76,11 @@ A long-lived web application like the studio, declaring its own `spring-boot-sta
 | `GET` / `POST` `/api/admin/runtimes` | the registry: manually added runtime URLs |
 | `DELETE` `/api/admin/runtimes/{identity}` | removal — probe failures mark unreachable, they never delete |
 | `POST` `/api/admin/runs` | inbound self-registration: a pushing runtime's registration and run-list snapshots |
+| `GET` `/api/admin/runs` | the fleet's runs: every runtime's board merged into one listing over the board cache |
 | `GET` `/api/admin/runtimes/{identity}/runs` | one runtime's in-flight and recent runs, pulled and pushed merged |
 | `GET` `/api/admin/runtimes/{identity}/runs/{runId}/flow` | one run's observed flow |
+| `GET` `/api/admin/runtimes/{identity}/transitions` | one runtime's reachability transitions: the up/down flips the probe recorded, oldest first |
+| `GET` `/api/admin/signals` | the fleet's failure signals: failed and refused listed runs, newest first |
 | `GET` `/api/admin/dashboard` | the fleet's agents: every runtime's served goals with their live run counts |
 | `GET` `/api/admin/metrics` | the fleet's telemetry: sampled event flow, run buckets and the headline tiles |
 
@@ -101,17 +104,23 @@ for skill names only, and every run, event and metric figure travels the listing
 SSE stream.
 
 - **The registry** merges manual and self-registered entries by runtime identity, falling back to URL,
-  and records how each was registered. It persists as `registry.json` under `~/.embabel-smith/admin/`
-  at mode `0600` — the studio `storage.json` pattern (`EMBABEL_SMITH_ADMIN_DIR` overrides the
-  directory). A registry of URLs needs no database.
+  and records how each was registered. It lives in memory only — the server writes nothing to disk —
+  so a restart starts empty and the runtimes re-register by push or by hand.
 - **Probing** takes each registered runtime through its standard served surface — the agent card
   (`/a2a/.well-known/agent.json`) and `/api/v1/platform-info` — and reports reachability together with
   what the runtime serves: goals, actions, models and tool groups. The cadence defaults to 30 s
   (`EMBABEL_SMITH_ADMIN_PROBE_INTERVAL`). An unreachable runtime is marked, not dropped, and keeps its
-  last successful inventory.
+  last successful inventory. Every up/down flip the probe sees is appended to a per-runtime
+  **reachability history** — the last twenty transitions, in memory — so a flapping runtime reads as
+  flapping and not only as its current verdict.
 - **Discovery** pulls each reachable runtime's listing from `admin-client`. Pulled data is authoritative
   while a runtime is reachable; pushed data shows with an as-of stamp otherwise — one entry shape from
-  one contract.
+  one contract. The pulls run behind a **board cache**: every registered runtime's board is refreshed on
+  a five-second schedule and served to the reads, so a browser poll costs the runtimes nothing and an
+  unreachable runtime's connect timeout stays off the request path — a board the cache has not seen yet
+  (a runtime registered between refreshes) pulls directly until the next refresh covers it. The fleet's
+  merged listing (`GET /api/admin/runs`) is assembled server-side from the same cache; the browser no
+  longer fans out one board request per runtime.
 - **Live observation** subscribes to the platform's existing buffered SSE stream,
   `/events/process/{id}`, for the run being viewed: subscriptions open per viewed run and close on
   completion or disconnect, and because the stream is buffered a late observer still sees the path up
@@ -130,22 +139,29 @@ SSE stream.
   same view: live steps carry the stream's own start and end offsets, and a seeded terminal run's
   steps stack their trace durations into cumulative offsets, since a trace record has no absolute
   start time.
-- **The metrics sampler** keeps a ring of the last 120 samples — ten minutes at the 5 s cadence —
+- **The metrics sampler** keeps a ring of the last 720 samples — an hour at the 5 s cadence —
   by reading the gauges of every in-flight run across the fleet, and buckets the listed runs by
-  the minute they started with their failures. The tiles headline the fleet: events per minute,
+  the minute they started with their failures. The ring lives in memory only — a restart
+  starts it empty. The tiles headline the fleet: events per minute,
   active runs, runtimes up over registered, and the failures of the last hour.
 - **The frontend** is Vue 3 + Quasar built by `frontend-maven-plugin` the way the studio's is: a
   topbar carrying the fleet's live reading (runtimes up, active runs, events per minute), a tab bar
-  switching the workspace between five views, and — when a run is picked — the run's detail as a
-  drill-in under the runs tab with a back link home. **Overview** stacks the sampler's tiles and
+  switching the workspace between six views, and — when a run is picked — the run's detail as a
+  drill-in under the runs tab, or a runtime's detail as a drill-in under the fleet tab, each with a
+  back link home. **Overview** stacks the sampler's tiles and
   charts over the registered runtimes as status cards counting their runs in flight. **Agents** is
   one sortable table across the fleet — the status dot, the goal, the serving runtime, the run
   counts, the last run — filtered by goal and runtime; picking an agent presets the runs table with
   it. **Runs** merges every runtime's board into one fleet-wide table, filtered by goal, runtime and
-  status. **Fleet** draws the topology over the registry: the runtime→goal network — an edge pouring
+  status; the export button downloads the filtered rows as CSV. **Signals** lists the fleet's failure signals — every listed run that failed or was
+  refused across the registered runtimes, newest first — with the kind, the detail that names it,
+  and the tier a refusal was blocked by; picking a row opens the run's detail. **Fleet** draws the
+  topology over the registry: the runtime→goal network — an edge pouring
   into a goal with a run in flight is animated, an unreachable runtime keeps its node marked down,
   picking a goal picks the agent — over one card per runtime carrying how it got here, whether it
-  answers and what it serves as chips. **Metrics** draws the sampler's series on its own: the
+  answers and what it serves as chips; picking a card opens the runtime's drill-in — the head with
+  its reach and address, the reachability transitions newest first, the served inventory, and its
+  listed runs — from which picking a run opens the run's detail. **Metrics** draws the sampler's series on its own: the
   headline tiles, the sampled event flow as an area over the ring, and the run buckets as bars with
   the failures marked on top. The run detail switches between **Timeline**, which draws one run's
   steps as Gantt bars over an adaptive time axis — completed and failed steps solid with their
@@ -153,8 +169,8 @@ SSE stream.
   Vue Flow over a dagre rankdir-LR layout, the plan's steps as the studio's node cards over a dot
   grid that pans with the viewport, the edge into the running step animated, heading the path with a
   progress ring and an events-per-minute flow gauge that glows while the run's stream feeds it.
-- **The demo profile** (`--spring.profiles.active=demo`, layered over the default `local`) boots the server with a scripted demo
-  agent beside the real fleet: a `@Profile("demo")` component set that serves a five-step plan —
+- **The demo flag** (`embabel-smith.admin.demo.enabled=true`, off by default) boots the server with a scripted demo
+  agent beside the real fleet: a `@ConditionalOnProperty` component set that serves a five-step plan —
   load brief, research context, draft outline, render spec, publish — over its own `/demo` surface,
   registers itself with the real registration path as its own runtime, and loops the plan forever
   with three seeded terminal runs of history, one of them failed. No LLM is touched; the flow exists

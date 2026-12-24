@@ -11,7 +11,7 @@ source_paths:
   - "modules/spec/spec-sources/src/test/java/org/iromu/embabel/smith/specsource/FolderSpecSourceTest.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/lifecycle/SpecContentHash.java"
   - "modules/spec/spec-sources/README.md"
-updated_at: "2026-12-18"
+updated_at: "2026-12-23"
 ---
 
 # Spec sources (file: and git:)
@@ -89,24 +89,23 @@ builder's separate write path ([[embabel-smith-builder]]).
 ## Content hash
 
 Each resolved pack carries a **SHA-256 content hash** computed over its format-owned files —
-`manifest.yml`, `goal.yml`, `a2ui.yml`, `references.yml`, `tool-groups.yml`, `mcp.json`, and the YAML
-under `steps/` and `types/` (`PackContentHasher.java:43-44`). Files are fed in sorted
+`manifest.yml`, `goal.yml`, `a2ui.yml`, `tool-groups.yml`, `mcp.json`, and the YAML
+under `steps/` and `types/` (`PackContentHasher.java:43`). Files are fed in sorted
 relative-path order, so the hash is
 order-independent, stable for identical content, and changes when any format-owned file changes.
 Non-format files (READMEs, scratch, `types/.gitkeep`) do not affect it. This is the quantity POC 18's
 drift detection consumes ([[spec-lifecycle]]).
 
-`references.yml` is in that list because the parsed model does not hold it (`PackContentHasher.java:43-44`):
-the other root files — manifest, goal, and the optional `a2ui.yml` — are read by `spec-format` into
-the model, but the reference definitions are not — the runtime reads them at run time and they never
-reach an `AgentSpec`. So **this hash is the only drift detector that can see an edit confined to
-that file**. The same holds for `tool-groups.yml` and `mcp.json` ([[agent-spec-format]]): the runtime
-reads them straight off disk and the parsed model never carries them, so an edit confined to either
-is visible to the hash alone. The builder's semantic
-`SpecContentHash` walks model fields and cannot see what the model never holds; it does carry a
-`|refs:` clause per declaring step (`SpecContentHash.java:45-48`, written only when a step declares
-something, so a step with nothing to declare keeps the bytes its sidecar already records), which
-catches a changed *declaration* but not a retargeted path or a narrowed file list behind it.
+An earlier shape of the format kept the reference declarations in a `references.yml` sidecar the
+model never held, so this hash was the only drift detector that could see an edit confined to it.
+That file is retired (`da69addd`): the declarations ride in the step files, which both detectors
+see — the pack hash through `steps/`, and the builder's semantic `SpecContentHash`, whose `|refs:`
+clause per declaring step (`SpecContentHash.java:46-49`, written only when a step declares
+something, so a step with nothing to declare keeps the bytes its sidecar already records) now
+carries the whole declaration — name, kind, path and switches — because the model holds it, so a
+retargeted path changes the hash too. What the model still never holds is `tool-groups.yml` and
+`mcp.json` ([[agent-spec-format]]): the runtime reads them straight off disk, so an edit confined
+to either is visible to the pack hash alone.
 
 ## Tests
 

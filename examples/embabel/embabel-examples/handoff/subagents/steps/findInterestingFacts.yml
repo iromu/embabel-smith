@@ -4,6 +4,11 @@ description: "Find five facts about the person, gathered through subagents upstr
 inputTypeNames:
   - TargetPerson
 outputTypeName: InterestingFacts
+subagents:
+  - name: star-news-finder
+    consuming: StarPerson
+  - name: repeat-until
+    consuming: UserInput
 prompt: |
   The person has a strong interest in astrology and goats.
   Find 5 facts that will interest them, and return them as a list.

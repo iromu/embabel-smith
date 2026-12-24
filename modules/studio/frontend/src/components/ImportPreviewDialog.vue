@@ -13,7 +13,7 @@
         <q-icon name="upload_file" size="20px" color="primary" />
         <div class="q-ml-sm text-subtitle1 row items-center q-gutter-xs">
           <span>{{ preview?.root.name ?? 'Folder' }}</span>
-          <q-badge v-if="rootAnnotation !== undefined" :color="rootAnnotation === 'agents-pack' ? 'primary' : 'secondary'" :label="rootAnnotation" />
+          <q-badge v-if="rootAnnotation !== undefined" :color="rootAnnotation === 'agents-pack' ? 'primary' : 'secondary'" :label="kindLabel(rootAnnotation)" />
         </div>
         <q-space />
         <q-btn flat dense round icon="close" color="negative" aria-label="Close import preview" @click="cancel" />
@@ -35,7 +35,7 @@
               <q-badge
                 v-if="row.node.annotation !== undefined"
                 :color="row.node.annotation === 'agents-pack' ? 'primary' : 'secondary'"
-                :label="row.node.annotation"
+                :label="kindLabel(row.node.annotation)"
               />
             </button>
             <div v-else class="import-preview__row" :style="{ paddingLeft: `${12 + row.depth * 18}px` }">
@@ -50,7 +50,7 @@
           <div v-if="created.length > 0" class="import-preview__created-list">
             <div v-for="item in created" :key="item.path">
               <div class="import-preview__created-row">
-                <q-badge :color="item.kind === 'agents-pack' ? 'primary' : 'secondary'" :label="item.kind" />
+                <q-badge :color="item.kind === 'agents-pack' ? 'primary' : 'secondary'" :label="kindLabel(item.kind)" />
                 <span class="import-preview__created-name">{{ item.name }}</span>
                 <span v-if="item.kind === 'agent'" class="import-preview__created-meta">{{ metaOf(item.steps, item.hasSkills) }}</span>
               </div>
@@ -125,7 +125,7 @@ const rows = computed<PreviewRow[]>(() => {
 const summary = computed(() => {
   const p = props.preview
   if (p === null) return ''
-  const packs = `${p.agentsPacks} agents-pack${p.agentsPacks === 1 ? '' : 's'}`
+  const packs = `${p.agentsPacks} multi-agent${p.agentsPacks === 1 ? '' : 's'}`
   const agents = `${p.agents} single agent${p.agents === 1 ? '' : 's'}`
   const total = `${p.totalAgents} agent${p.totalAgents === 1 ? '' : 's'} in total`
   const files = `${p.files} file${p.files === 1 ? '' : 's'}`
@@ -133,6 +133,11 @@ const summary = computed(() => {
 })
 
 const created = computed(() => props.preview?.created ?? [])
+
+/** The badges and counts speak the user's words: the wire's 'agents-pack' reads as multi-agent. */
+function kindLabel(kind: 'agents-pack' | 'agent'): string {
+  return kind === 'agents-pack' ? 'multi-agent' : kind
+}
 
 function metaOf(steps: number, hasSkills: boolean): string {
   return `${steps} step${steps === 1 ? '' : 's'} · ${hasSkills ? 'has skills' : 'no skills'}`

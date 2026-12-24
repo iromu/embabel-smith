@@ -6,19 +6,16 @@
 package org.iromu.embabel.smith.admin.server.probe;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.List;
 
 import org.iromu.embabel.smith.admin.client.AdminPushPayload;
 import org.iromu.embabel.smith.admin.server.registry.RegistryService;
-import org.iromu.embabel.smith.admin.server.registry.RegistryStore;
 import org.iromu.embabel.smith.admin.server.registry.RuntimeEntry;
 import org.iromu.embabel.smith.admin.server.registry.RuntimeInventory;
 import org.iromu.embabel.smith.admin.server.testsupport.StubRuntimeServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import org.springframework.web.client.RestClient;
 
@@ -28,17 +25,17 @@ class RuntimeProbeServiceTest {
 
 	private static final String PLATFORM_INFO = "/api/v1/platform-info";
 
-	@TempDir
-	Path dir;
-
 	private RegistryService registry;
+
+	private ReachabilityHistory history;
 
 	private RuntimeProbeService probe;
 
 	@BeforeEach
 	void setUp() {
-		registry = new RegistryService(new RegistryStore(dir));
-		probe = new RuntimeProbeService(registry, RestClient.builder());
+		registry = new RegistryService();
+		history = new ReachabilityHistory();
+		probe = new RuntimeProbeService(registry, history, RestClient.builder());
 	}
 
 	@Nested
@@ -81,6 +78,22 @@ class RuntimeProbeServiceTest {
 			}
 		}
 
+		@Test
+		void aProbeRecordsTheRuntimesTransition() throws IOException {
+			try (StubRuntimeServer runtime = new StubRuntimeServer()) {
+				serveStandardSurface(runtime);
+				registry.registerManual(runtime.baseUrl(), null);
+				String identity = registry.list().getFirst().identity();
+
+				probe.probeEntry(registry.list().getFirst());
+
+				assertThat(history.historyFor(identity)).singleElement().satisfies((transition) -> {
+					assertThat(transition.reachable()).isTrue();
+					assertThat(transition.at()).isNotNull();
+				});
+			}
+		}
+
 		private void serveStandardSurface(StubRuntimeServer runtime) {
 			runtime.serveJson(PLATFORM_INFO, """
 					{"name":"Smith Runtime","agentCount":1,"goalCount":2,"actionCount":1,
@@ -117,6 +130,8 @@ class RuntimeProbeServiceTest {
 				assertThat(entry.probedAt()).isNotNull();
 				assertThat(entry.inventory()).isEqualTo(lastGood);
 			});
+			assertThat(history.historyFor("http://127.0.0.1:1")).singleElement()
+				.satisfies((transition) -> assertThat(transition.reachable()).isFalse());
 		}
 
 		@Test
@@ -126,6 +141,7 @@ class RuntimeProbeServiceTest {
 			probe.probeEntry(registry.list().getFirst());
 
 			assertThat(registry.list().getFirst().reachable()).isNull();
+			assertThat(history.historyFor("rt-1")).isEmpty();
 		}
 
 	}

@@ -2,7 +2,7 @@
   SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
   SPDX-License-Identifier: Apache-2.0
 
-  The fleet's telemetry: the sampled event flow as an area over the last ten minutes, and the
+  The fleet's telemetry: the sampled event flow as an area over the last hour, and the
   run outcomes of those minutes as completed bars with the failures marked on top in red. The
   headline tiles ride above the charts when the caller asks for them — the overview shows them
   as the fleet's "right now"; the metrics view drops them and keeps only the history. The charts
@@ -86,7 +86,7 @@
             <text class="metrics__axis-label" x="26" y="86">-{{ windowMinutes }}m</text>
             <text v-if="windowMinutes > 1" class="metrics__axis-label" x="310" y="86">-{{ midMinutes }}m</text>
             <text class="metrics__axis-label" x="596" y="86">now</text>
-            <text v-if="runBars.length === 0" class="metrics__axis-label" x="30" y="50">No runs in the last ten minutes</text>
+            <text v-if="runBars.length === 0" class="metrics__axis-label" x="30" y="50">No runs in the last hour</text>
           </svg>
           <div class="metrics__legend">
             <span><i class="metrics__sw metrics__sw--completed" /> completed</span>

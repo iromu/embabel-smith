@@ -5,7 +5,8 @@
   The runs view: every run of every registered runtime, merged into one fleet-wide table —
   pulled listings and pushed entries alike, each row tagged with the runtime whose board
   carried it. Filters narrow by goal, runtime and status; an agent picked in the agents view
-  arrives as a preset the row can clear. Picking a run opens its detail.
+  arrives as a preset the row can clear. Picking a run opens its detail; the export button
+  downloads the filtered rows as CSV.
 -->
 <template>
   <section data-test="runs-view">
@@ -39,6 +40,14 @@
           ×
         </button>
       </span>
+      <button
+        class="filterbar__export"
+        data-test="runs-export"
+        title="Download the filtered rows as CSV"
+        @click="exportCsv"
+      >
+        Export CSV
+      </button>
       <span class="filterbar__count" data-test="runs-count">{{ rows.length }} of {{ runs.length }} runs</span>
     </div>
 
@@ -87,6 +96,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
+import { runsToCsv } from '../export'
 import { formatAgo, formatTime } from '../format'
 import type { FleetRun, RunStatus, RuntimeEntry } from '../api/types'
 
@@ -153,5 +163,17 @@ function clearPreset(): void {
   runtimeFilter.value = 'ALL'
   statusFilter.value = 'ALL'
   emit('clear-preset')
+}
+
+// The export carries what the filters show, not the whole fleet: the button downloads the
+// filtered rows as they stand.
+function exportCsv(): void {
+  const blob = new Blob([runsToCsv(rows.value)], { type: 'text/csv' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = 'admin-runs.csv'
+  anchor.click()
+  URL.revokeObjectURL(url)
 }
 </script>

@@ -362,6 +362,18 @@ describe('the header file toolbar', () => {
     expect(loadStoredPack).toHaveBeenCalledWith('alpha')
   })
 
+  it('marks a process.yml folder as the multi-agent it is', async () => {
+    const wrapper = await mountShell()
+    await pickFolder(wrapper, [picked('crew/process.yml'), picked('crew/agents/greeter/manifest.yml')])
+
+    // The dialog speaks the surface vocabulary: the wire's 'agents-pack' reads as multi-agent,
+    // in the badges and the counts alike, and the old term never reaches the screen.
+    const dialog = document.body.querySelector('.import-preview')
+    expect(dialog?.textContent ?? '').toContain('multi-agent')
+    expect(dialog?.textContent ?? '').not.toContain('agents-pack')
+    expect(document.body.querySelector('[data-test="import-preview-summary"]')?.textContent ?? '').toContain('1 multi-agent')
+  })
+
   it('says so plainly when the folder held nothing the store could use', async () => {
     const wrapper = await mountShell()
 

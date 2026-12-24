@@ -25,8 +25,8 @@ import com.fasterxml.jackson.annotation.JsonInclude.Include;
 public record PackMcpServers(Map<String, McpServerDeclaration> mcpServers) {
 
 	/**
-	 * The file a pack declares its MCP servers in; optional, like {@code references.yml}
-	 * and {@code tool-groups.yml}.
+	 * The file a pack declares its MCP servers in; optional, like
+	 * {@code tool-groups.yml}.
 	 */
 	public static final String FILE = "mcp.json";
 

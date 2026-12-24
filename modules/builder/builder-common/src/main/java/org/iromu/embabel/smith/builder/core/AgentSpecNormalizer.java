@@ -64,10 +64,12 @@ public final class AgentSpecNormalizer {
 		}
 		GoalStepSpec goal = pack.goal();
 		if (goal != null && !goal.isExported()) {
-			goal = GoalStepSpec.exportedGoal(goal.name(), goal.description(), goal.outputTypeName());
+			// Forcing export must not drop the goal's export declarations with it.
+			goal = new GoalStepSpec(GoalStepSpec.STEP_TYPE, goal.name(), goal.description(), goal.outputTypeName(),
+					true, goal.remote(), goal.exportName(), goal.startingInputTypeNames());
 		}
 		List<ActionStepSpec> steps = pack.steps().stream().map(AgentSpecNormalizer::canonicalizePromptVars).toList();
-		return new AgentSpec(manifest, goal, pack.presentation(), steps, pack.types());
+		return new AgentSpec(manifest, goal, pack.presentation(), steps, pack.formSteps(), pack.types());
 	}
 
 	private static ActionStepSpec canonicalizePromptVars(ActionStepSpec step) {
@@ -95,7 +97,7 @@ public final class AgentSpecNormalizer {
 		}
 		return new ActionStepSpec(step.stepType(), step.name(), step.description(), step.inputTypeNames(),
 				step.outputTypeName(), prompt, step.pre(), step.post(), step.cost(), step.value(), step.canRerun(),
-				step.nullable(), step.toolGroups(), step.references());
+				step.nullable(), step.toolGroups(), step.references(), step.llm(), step.tools(), step.subagents());
 	}
 
 	/**

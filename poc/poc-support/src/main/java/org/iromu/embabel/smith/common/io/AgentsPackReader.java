@@ -15,10 +15,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.common.model.AgentsPack;
 import org.iromu.embabel.smith.common.model.AgentsPackManifest;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Reads an agents-pack directory into an in-memory {@link AgentsPack}.

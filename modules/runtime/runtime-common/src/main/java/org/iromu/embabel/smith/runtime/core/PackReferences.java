@@ -25,12 +25,9 @@ import com.embabel.agent.api.tool.Tool;
 import com.embabel.agent.skills.Skills;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
 import com.embabel.agent.tools.file.LocalDirectory;
-import org.iromu.embabel.smith.specformat.io.Yaml;
+import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 
 public final class PackReferences {
-
-	/** The file a pack declares its non-skill references in. */
-	public static final String REFERENCES_FILE = "references.yml";
 
 	/** The form in which a reference's tools are listed under their prefixed names. */
 	public static final String DIRECT = "direct";
@@ -70,15 +67,26 @@ public final class PackReferences {
 	}
 
 	public static PackReferences at(Path packDir, String agentName) {
-		return at(packDir, agentName, Set.of());
+		return at(packDir, agentName, List.of(), Set.of(), null);
 	}
 
 	public static PackReferences at(Path packDir, String agentName, Set<String> unfolded) {
-		return at(packDir, agentName, unfolded, null);
+		return at(packDir, agentName, List.of(), unfolded, null);
 	}
 
 	public static PackReferences at(Path packDir, String agentName, Set<String> unfolded,
 			SkillScriptExecutionEngine scriptEngine) {
+		return at(packDir, agentName, List.of(), unfolded, scriptEngine);
+	}
+
+	/**
+	 * The pack's carried references: its skills folder plus the declarations its steps
+	 * carry, each constructed into the platform reference it names.
+	 * @param declarations the reference declarations the pack's steps carry, in the order
+	 * the steps declare them
+	 */
+	public static PackReferences at(Path packDir, String agentName, List<ReferenceSpec> declarations,
+			Set<String> unfolded, SkillScriptExecutionEngine scriptEngine) {
 		List<String> notes = new ArrayList<>();
 		PackSkills skills = PackSkills.at(packDir, agentName, scriptEngine);
 		// Skills' disclosures lead: a refused folder is a fact whatever the file says.
@@ -88,7 +96,7 @@ public final class PackReferences {
 		Set<String> scripted = new LinkedHashSet<>();
 		Set<String> fileUnfolded = new LinkedHashSet<>();
 		carried.keySet().forEach((name) -> owners.put(prefixOf(name), "skill '" + name + "'"));
-		for (Declared declared : read(packDir, notes)) {
+		for (ReferenceSpec declared : declarations) {
 			LlmReference value = construct(declared, packDir, notes, scriptEngine);
 			if (value == null) {
 				continue;
@@ -104,7 +112,7 @@ public final class PackReferences {
 			if (honoursScripts(declared)) {
 				scripted.add(declared.name());
 			}
-			if (declared.unfolding()) {
+			if (Boolean.TRUE.equals(declared.unfolding())) {
 				fileUnfolded.add(declared.name());
 			}
 		}
@@ -183,60 +191,14 @@ public final class PackReferences {
 		return this.notes;
 	}
 
-	private static List<Declared> read(Path packDir, List<String> notes) {
-		Path file = packDir.resolve(REFERENCES_FILE);
-		if (!Files.isRegularFile(file)) {
-			return List.of();
-		}
-		Map<?, ?> root;
-		try {
-			root = Yaml.mapper().readValue(Files.readString(file), Map.class);
-		}
-		catch (IOException | RuntimeException ex) {
-			notes.add(REFERENCES_FILE + " could not be read as a list of references: " + ex.getMessage());
-			return List.of();
-		}
-		Object listed = (root != null) ? root.get("references") : null;
-		if (!(listed instanceof List<?> entries)) {
-			notes.add(REFERENCES_FILE + " carries no references list, so the pack declares nothing to construct");
-			return List.of();
-		}
-		List<Declared> declared = new ArrayList<>();
-		for (Object entry : entries) {
-			if (!(entry instanceof Map<?, ?> fields)) {
-				notes.add(REFERENCES_FILE + " lists a reference that is not a name, kind and path");
-				continue;
-			}
-			String name = text(fields.get("name"));
-			declared.add(new Declared(name, text(fields.get("kind")), text(fields.get("path")),
-					switchOf(fields.get("scripts"), "scripts", name, "scripts are not asked for", notes), switchOf(
-							fields.get("unfolding"), "unfolding", name, "the reference stays listed directly", notes)));
-		}
-		return declared;
+	private static boolean honoursScripts(ReferenceSpec declared) {
+		return Boolean.TRUE.equals(declared.scripts()) && "skills".equals(declared.kind());
 	}
 
-	// A quoted "true" would quietly not get the switch, so a non-boolean value is said
-	// rather than read as false.
-	private static boolean switchOf(Object value, String field, String name, String consequence, List<String> notes) {
-		if (value == null) {
-			return false;
-		}
-		if (value instanceof Boolean switchValue) {
-			return switchValue;
-		}
-		notes.add("reference '" + name + "' declares " + field + ": " + value + ", which is neither true nor false, so "
-				+ consequence);
-		return false;
-	}
-
-	private static boolean honoursScripts(Declared declared) {
-		return declared.scripts() && "skills".equals(declared.kind());
-	}
-
-	private static LlmReference construct(Declared declared, Path packDir, List<String> notes,
+	private static LlmReference construct(ReferenceSpec declared, Path packDir, List<String> notes,
 			SkillScriptExecutionEngine scriptEngine) {
 		if (declared.name() == null || declared.name().isBlank()) {
-			notes.add("a reference in " + REFERENCES_FILE + " carries no name, so no step can ask for it");
+			notes.add("a reference declaration carries no name, so no step can ask for it");
 			return null;
 		}
 		if (declared.kind() == null || !KINDS.contains(declared.kind())) {
@@ -260,7 +222,7 @@ public final class PackReferences {
 				return null;
 			}
 		}
-		if (declared.scripts() && !honoursScripts(declared)) {
+		if (Boolean.TRUE.equals(declared.scripts()) && !honoursScripts(declared)) {
 			notes.add("reference '" + declared.name() + "' asks for scripts, which kind '" + declared.kind()
 					+ "' does not offer; only a skills folder hands out script tools");
 		}
@@ -321,13 +283,6 @@ public final class PackReferences {
 
 	private static String prefixOf(String name) {
 		return name.replaceAll("[^a-zA-Z0-9]", "_").toLowerCase(Locale.ROOT);
-	}
-
-	private static String text(Object value) {
-		return (value instanceof String string) ? string : null;
-	}
-
-	private record Declared(String name, String kind, String path, boolean scripts, boolean unfolding) {
 	}
 
 }

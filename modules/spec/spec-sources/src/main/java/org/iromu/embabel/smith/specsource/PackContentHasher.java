@@ -40,8 +40,7 @@ public final class PackContentHasher {
 
 	private static List<Path> formatFiles(Path packRoot) {
 		List<Path> files = new ArrayList<>();
-		for (String name : List.of("manifest.yml", "goal.yml", "a2ui.yml", "references.yml", "tool-groups.yml",
-				"mcp.json")) {
+		for (String name : List.of("manifest.yml", "goal.yml", "a2ui.yml", "tool-groups.yml", "mcp.json")) {
 			Path file = packRoot.resolve(name);
 			if (Files.isRegularFile(file)) {
 				files.add(file);

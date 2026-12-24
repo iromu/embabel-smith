@@ -8,19 +8,20 @@ source_paths:
   - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiA2ARequestHandler.java"
   - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiAgentCardHandler.java"
   - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiSourceSkills.java"
-  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/a2ui/A2uiEmitter.java"
+  - "modules/a2ui/a2ui-render/src/main/java/org/iromu/embabel/smith/a2uirender/A2uiEmitter.java"
   - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiSurfaceApplication.java"
   - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/A2uiRunConfiguration.java"
-  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/a2ui/LayoutDocuments.java"
+  - "modules/a2ui/a2ui-render/src/main/java/org/iromu/embabel/smith/a2uirender/LayoutDocuments.java"
   - "modules/runtime/runtime-a2ui/src/main/java/org/iromu/embabel/smith/a2ui/RunProgressEvents.java"
   - "modules/runtime/runtime-a2ui/src/main/resources/application.yml"
-  - "modules/runtime/runtime-common/src/main/resources/a2ui/layouts/chat.json"
+  - "modules/a2ui/a2ui-render/src/main/resources/a2ui/layouts/chat.json"
   - "modules/runtime/runtime-a2ui/pom.xml"
+  - "modules/a2ui/a2ui-render/pom.xml"
   - "modules/runtime/runtime-a2ui/frontend/src/a2a-client.js"
   - "modules/runtime/runtime-a2ui/frontend/src/catalog.js"
   - "modules/runtime/runtime-a2ui/frontend/src/layouts/ShellLayout.vue"
   - "modules/runtime/runtime-a2ui/frontend/src/layouts/WritesPane.vue"
-  - "modules/runtime/runtime-common/src/test/resources/golden/response-detail.json"
+  - "modules/a2ui/a2ui-render/src/test/resources/golden/response-detail.json"
   - "modules/runtime/runtime-a2ui/src/test/java/org/iromu/embabel/smith/a2ui/ServesNothingBeyondTheSurfaceIT.java"
   - "modules/runtime/runtime-a2ui/src/test/java/org/iromu/embabel/smith/a2ui/RunStreamCarriesTheReplyIT.java"
   - "modules/runtime/runtime-a2ui/src/test/resources/application-local.yaml"
@@ -31,7 +32,7 @@ source_paths:
   - "agent-specs/auto-ontology/a2ui.yml"
   - "docs/concepts/presentation-declaration.md"
   - "docs/architecture/runtime.md"
-updated_at: "2026-12-20"
+updated_at: "2026-12-23"
 ---
 
 # The A2UI surface
@@ -44,8 +45,9 @@ statement). The page speaks the module's own **A2A leg** — `POST /a2a`, the sa
 A2A surface speaks ([[a2a-endpoint]]) — but it carries the renderer's offer, so the run answers
 with a surface where a plain client gets text. The CopilotKit chat surface is a sibling module
 that runs the same engine its own way ([[copilotkit-surface]]); this module depends on
-`runtime-common` and runs it in-process, so the page and its run request are same-origin and need
-no cross-origin grant and no second service.
+`runtime-common` (the engine) and the `a2ui` family's `a2ui-render` (the rendering contract) and
+runs both in-process, so the page and its run request are same-origin and need no cross-origin
+grant and no second service.
 
 ## How you run it
 
@@ -121,9 +123,11 @@ wiring is one link long: `AgentSpecRunService` carries the declaration on the ru
 handler hands the emitter the trace, the declaration and the **full goal output**, and
 `A2uiEmitter.emit(...)` is a **pure function** of those — no model call, no pack-specific branch.
 The rendering machinery — the emitter, `LayoutDocuments`, the flow templates and the built-in
-`chat` layout — lives in `runtime-common` (package `org.iromu.embabel.smith.runtime.a2ui`), so
-every surface that answers with a presentation draws from one implementation ([[copilotkit-surface]]
-renders the same declaration inside the chat).
+`chat` layout — lives in the `a2ui` family's shared-contract module `modules/a2ui/a2ui-render`
+(package `org.iromu.embabel.smith.a2uirender`), so every surface that answers with a presentation
+draws from one implementation; `runtime-common`'s pom carries an enforcer rule banning the family,
+so the engine itself ships no presentation code ([[copilotkit-surface]] renders the same
+declaration inside the chat).
 
 The response mapping renders **only through the `detail` flow**: each declared field becomes a label
 plus a widget bound to `/fields/<name>`, in declaration order, replacing the flow's output section.
@@ -144,7 +148,7 @@ second path.
 ## The layout is a served document, and the shell is a workbench
 
 The app shell is an **a2ui surface document**, not compiled Vue: `embabel-smith.layout` names a
-built-in (`chat`, at runtime-common's `src/main/resources/a2ui/layouts/chat.json`) or a
+built-in (`chat`, at a2ui-render's `src/main/resources/a2ui/layouts/chat.json`) or a
 `file:`/`classpath:` URI;
 `LayoutDocuments` validates any served document through the emitter's own approved-components gate
 and falls back to the built-in on any failure, so an unloadable document never blanks the page. The
@@ -185,7 +189,7 @@ The surface is the productization of POC 28's renderings: `src/test/resources/po
 frozen POC emitter output, and `ShippedSurfaceMatchesThePocResultTest` requires byte equality
 everywhere except the three additions the product tests pin (step durations, form labels derived from
 the binding name, the submit button's required-check gating). The response rendering is pinned by the
-`golden/response-detail.json` fixture and the emitter suite, which live in `runtime-common` beside
+`golden/response-detail.json` fixture and the emitter suite, which live in `a2ui-render` beside
 the machinery they pin. The module declares the `native` opt-in
 (`imageName` `embabel-smith-runtime-a2ui`) and carries one reflection entry of its own — the
 `Presentation` record — because the image's boot proved the gap: without it the image fails to parse

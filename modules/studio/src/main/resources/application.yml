@@ -46,6 +46,9 @@ embabel:
 embabel-smith:
   source: ${EMBABEL_SMITH_SOURCE:}
   trace-dir: ${EMBABEL_SMITH_TRACE_DIR:}
+  # On, as on the runtime surfaces: the Author pane's build streams its model output live, and
+  # with no sink registered every other model call keeps the platform's blocking path.
+  stream-replies: ${EMBABEL_SMITH_STREAM_REPLIES:true}
   studio:
     improve-source: ${EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE:}
     source-cache-dir: ${EMBABEL_SMITH_STUDIO_SOURCE_CACHE_DIR:}

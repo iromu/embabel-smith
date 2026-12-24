@@ -11,9 +11,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import com.embabel.agent.api.common.Ai;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.common.model.AgentSpec;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 public class SingleShotAgentSpecGenerator implements AgentSpecGenerator {
 
@@ -24,8 +25,9 @@ public class SingleShotAgentSpecGenerator implements AgentSpecGenerator {
 
 	private final String template;
 
-	private final ObjectMapper json = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
-			false);
+	private final ObjectMapper json = JsonMapper.builder()
+		.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+		.build();
 
 	public SingleShotAgentSpecGenerator(Ai ai) {
 		this(new AiSpecPromptCaller(ai), defaultPrompt());

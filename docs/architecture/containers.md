@@ -3,7 +3,7 @@
 Three images — one per image-bearing module, each named after its artifact ID — built from one Maven
 build. The files are in `docker/`, and `docker/README.md` is the run guide.
 Commands and the pipeline's run steps:
-[`build-and-run-containers.md`](../guides/build-and-run-containers.md); ports:
+[`quickstart-runtime.md`](../guides/quickstart-runtime.md) §Track B; ports:
 [`modules.md`](modules.md) §Ports.
 
 ```mermaid

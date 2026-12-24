@@ -5,26 +5,27 @@
 
 package org.iromu.embabel.smith.builder.tools;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.embabel.agent.api.annotation.LlmTool;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.builder.core.AgentSpecNormalizer;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.validation.AgentSpecValidator;
 import org.iromu.embabel.smith.specformat.validation.ValidationIssue;
 import org.iromu.embabel.smith.specformat.validation.ValidationResult;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 // The findings come from the normalized spec the build would ship: validating the model's
 // raw text would hand it homework the build patches by itself.
 public class AgentSpecValidationTool {
 
-	private static final ObjectMapper JSON = new ObjectMapper()
-		.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+	private static final ObjectMapper JSON = JsonMapper.builder()
+		.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+		.build();
 
 	private final AgentSpecValidator validator = new AgentSpecValidator();
 
@@ -37,7 +38,7 @@ public class AgentSpecValidationTool {
 		try {
 			draft = JSON.readValue(AgentSpecNormalizer.extractJson(specJson), AgentSpec.class);
 		}
-		catch (IOException | RuntimeException ex) {
+		catch (RuntimeException ex) {
 			// The finding the directory-taking entry point reports for the same
 			// situation, worded the same way, so a malformed answer reads alike whichever
 			// way it arrived. Nothing of it reaches a normalizer, so nothing is patched.

@@ -5,6 +5,8 @@
 
 package org.iromu.embabel.smith.specformat.model;
 
+import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
@@ -19,10 +21,22 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 public record GoalStepSpec(@JsonProperty("stepType") String stepType, @JsonProperty("name") String name,
 		@JsonProperty("description") String description, @JsonProperty("outputTypeName") String outputTypeName,
-		@JsonProperty("export") Boolean export) {
+		@JsonProperty("export") Boolean export, @JsonProperty("remote") Boolean remote,
+		@JsonProperty("exportName") String exportName,
+		@JsonProperty("startingInputTypeNames") List<String> startingInputTypeNames) {
 
 	/** The step-type discriminator value written to {@code stepType} in the YAML. */
 	public static final String STEP_TYPE = "goal";
+
+	public GoalStepSpec {
+		// Unlike a declared list elsewhere, this stays null when undeclared: the writer
+		// omits it, so a goal without the key round-trips byte-identically.
+		startingInputTypeNames = (startingInputTypeNames != null) ? List.copyOf(startingInputTypeNames) : null;
+	}
+
+	public GoalStepSpec(String stepType, String name, String description, String outputTypeName, Boolean export) {
+		this(stepType, name, description, outputTypeName, export, null, null, null);
+	}
 
 	/**
 	 * Whether the goal is callable, read from the {@code export} component.
@@ -37,6 +51,18 @@ public record GoalStepSpec(@JsonProperty("stepType") String stepType, @JsonPrope
 	@JsonIgnore
 	public boolean isExported() {
 		return Boolean.TRUE.equals(this.export);
+	}
+
+	/**
+	 * Whether the goal carries any of the format's export declarations — scope, name or
+	 * starting inputs. The runtime stages a plain goal under upstream's goal step type
+	 * byte-identically and rewrites only a goal carrying one of these, under the smith
+	 * goal step type whose emit builds the platform's {@code Export}.
+	 * @return true when at least one export declaration is present
+	 */
+	@JsonIgnore
+	public boolean hasExportKeys() {
+		return this.remote != null || this.exportName != null || this.startingInputTypeNames != null;
 	}
 
 	public static GoalStepSpec exportedGoal(String name, String description, String outputTypeName) {

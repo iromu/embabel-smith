@@ -9,8 +9,8 @@ import org.iromu.embabel.smith.admin.server.probe.RuntimeProbeService;
 import org.iromu.embabel.smith.admin.server.registry.RegistryService;
 import org.iromu.embabel.smith.admin.server.registry.RuntimeEntry;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.annotation.Profile;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
  * @author Ivan Rodriguez
  */
 @Component
-@Profile("demo")
+@ConditionalOnProperty(prefix = "embabel-smith.admin", name = "demo.enabled", havingValue = "true")
 public class DemoRegistration {
 
 	private final RegistryService registry;

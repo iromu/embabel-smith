@@ -10,6 +10,7 @@ import java.nio.file.CopyOption;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,8 +41,13 @@ public class StepSpecAssembler {
 			Files.copy(goal, targetDir.resolve("goal-" + i + ".yml"), COPY);
 			for (Path step : yamlFiles(packDir.resolve("steps"))) {
 				Path target = targetDir.resolve(i + "-" + step.getFileName().toString());
-				if (pinModel) {
-					writeWithModel(step, target, model);
+				Map<String, Object> staged = readStepMap(step);
+				boolean referencesNormalized = normalizeReferences(staged);
+				if (pinModel || referencesNormalized) {
+					if (pinModel) {
+						applyModel(staged, model);
+					}
+					Yaml.mapper().writeValue(target.toFile(), staged);
 				}
 				else {
 					Files.copy(step, target, COPY);
@@ -52,8 +58,7 @@ public class StepSpecAssembler {
 		return targetDir;
 	}
 
-	private void writeWithModel(Path source, Path target, String model) throws IOException {
-		Map<String, Object> step = readStepMap(source);
+	private static void applyModel(Map<String, Object> step, String model) {
 		Object current = step.get("llm");
 		Map<String, Object> llm = new LinkedHashMap<>();
 		if (current instanceof Map<?, ?> currentLlm) {
@@ -61,7 +66,32 @@ public class StepSpecAssembler {
 		}
 		llm.put("model", model);
 		step.put("llm", llm);
-		Yaml.mapper().writeValue(target.toFile(), step);
+	}
+
+	// Upstream's step model reads references as bare names, so a declaration object is
+	// reduced to the name it asks for: the eval deploy constructs nothing from the
+	// declarations, and the names must survive the upstream parse.
+	private static boolean normalizeReferences(Map<String, Object> step) {
+		if (!(step.get("references") instanceof List<?> entries)) {
+			return false;
+		}
+		if (entries.stream().noneMatch((entry) -> entry instanceof Map)) {
+			return false;
+		}
+		List<Object> names = new ArrayList<>();
+		for (Object entry : entries) {
+			if (entry instanceof Map<?, ?> declaration) {
+				Object name = declaration.get("name");
+				if ((name != null) && !String.valueOf(name).isBlank()) {
+					names.add(String.valueOf(name));
+				}
+			}
+			else if (entry != null) {
+				names.add(entry);
+			}
+		}
+		step.put("references", names);
+		return true;
 	}
 
 	@SuppressWarnings("unchecked")

@@ -12,7 +12,7 @@ a system property before the builder runs, and `TuiBootsWithoutAWebLayerIT` prov
 context holds no `WebServer`.
 
 ```bash
-./mvnw -q install -DskipTests -pl modules/runtime/runtime-tui -am
+./mvnw -q install -DskipTests -DskipITs -pl modules/runtime/runtime-tui -am
 java --enable-native-access=ALL-UNNAMED -jar modules/runtime/runtime-tui/target/runtime-tui-<version>-exec.jar
 ```
 

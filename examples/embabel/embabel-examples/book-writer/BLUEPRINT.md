@@ -15,17 +15,18 @@ Sources: `examples-java/src/main/java/com/embabel/example/crew/bookwriter/BookWr
 
 ## Agent `book-writer`
 
-**Entry point and goal.** A run is given a `UserInput` and returns `Book`, the exported goal's
-`outputTypeName`. Upstream the goal is the `@AchievesGoal` on `publishBook`
-(`BookWriter.java:181-184`): "Book has been written and published about the requested topic", with
-`export = @Export(remote = true)` (`:183`). The other four actions are ordinary `@Action`s;
-`askForBookRequest` carries `cost = 100.0` (`:119`), which the pack keeps as `cost`.
+**Entry point and goal.** A run parks at the `askForBookRequest` form, where the operator supplies
+the `BookRequest`, and returns `Book`, the exported goal's `outputTypeName`. Upstream the goal is the
+`@AchievesGoal` on `publishBook` (`BookWriter.java:181-184`): "Book has been written and published
+about the requested topic", with `export = @Export(remote = true)` (`:183`). The other four actions
+are ordinary `@Action`s; `askForBookRequest` carries `cost = 100.0` (`:119`), which the pack's `form`
+step — its keys carry no cost — carries nowhere.
 
 **Steps.**
 
 | step | in → out | what the prompt asks for |
 | --- | --- | --- |
-| `askForBookRequest` | `UserInput` → `BookRequest` | Upstream a form: "Please provide the topic, goal, and maximum words per chapter for the book you want to write:" (`:121-123`). The pack prompts for the record from that instruction line plus the user's words. Upstream the method takes no input (`:120`); the pack declares `UserInput` so the chain starts from it, and names it in the prompt. |
+| `askForBookRequest` | — → `BookRequest` | Upstream a form: "Please provide the topic, goal, and maximum words per chapter for the book you want to write:" (`:121-123`). The pack carries it as a `form` step — the run parks and the operator's submission supplies the `BookRequest`, one control per property: topic, goal and words per chapter. Upstream the method takes no input (`:120`). |
 | `researchTopic` | `BookRequest` → `ResearchReport` | Research the topic for high-quality, reliable material that can be used to create a book outline (`:135-138`). Web tools (`:133`). |
 | `createOutline` | `BookRequest`, `ResearchReport` → `BookOutline` | A chaptered outline in sequential order, each chapter with a title and a brief description, with no duplicated chapters or topics (`:153-156`). Web tools (`:151`). |
 | `writeBook` | `BookRequest`, `BookOutline`, `ResearchReport` → `Book` | The chapter-writing instruction of `writeChapter` — a well-structured markdown chapter from the title, goal and outline (`:219-220`), preceded by per-chapter research of that chapter's topic (`:204-211`) — applied to every entry of the outline. Web tools come from `writeChapter`'s research call (`:201`). |
@@ -84,10 +85,6 @@ the `researcher` pack declares it, so the pack's type references resolve without
 
 **Not expressible in the spec format — changes what the run does.**
 
-- `WaitFor.formSubmission(…)` (`:121`) — the human-in-the-loop interruption that produced
-  `BookRequest`. There is no HITL step type, so `askForBookRequest` derives the record from the model
-  instead: the run no longer stops and asks a person to fill in topic, goal and words per chapter, and
-  a vague request is completed by the model rather than by an answer.
 - Nothing gates a step: `StepSpecAgentScopeBuilder` deploys `conditions = emptySet()` and the example
   declares no `@Condition` anyway, so no `pre` or `post` is written — those keys take *names*, and
   nothing resolves them here.

@@ -11,14 +11,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.MissingNode;
 import org.iromu.embabel.smith.skill.evaluator.model.Finding;
 import org.iromu.embabel.smith.skill.evaluator.model.Severity;
 import org.iromu.embabel.smith.skill.evaluator.model.ValidationResult;
 import org.iromu.embabel.smith.skill.evaluator.util.ToolRunner;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.MissingNode;
 
 public final class SkillspectorSecurityScanner implements SecurityScanner {
 
@@ -211,7 +211,7 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 		try {
 			return MAPPER.readTree(stdout);
 		}
-		catch (JsonProcessingException ex) {
+		catch (JacksonException ex) {
 			return null;
 		}
 	}
@@ -245,7 +245,7 @@ public final class SkillspectorSecurityScanner implements SecurityScanner {
 		if (value.isNumber()) {
 			return value.asDouble() == 0.0;
 		}
-		return value.isTextual() ? value.textValue().isEmpty() : value.isContainerNode() && value.isEmpty();
+		return value.isTextual() ? value.textValue().isEmpty() : value.isContainer() && value.isEmpty();
 	}
 
 	private static Integer firstInt(JsonNode node, String first, String second) {

@@ -13,9 +13,10 @@ import com.embabel.agent.spec.compile.AgentCompilationResult;
 import com.embabel.agent.spec.compile.DefaultNaturalLanguageCompiler;
 import com.embabel.agent.spec.model.StepSpecContext;
 import com.embabel.common.ai.model.LlmOptions;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.common.model.AgentSpec;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Approach B — Embabel's {@code embabel-agent-spec} NL compiler. The flat baseline is a
@@ -39,8 +40,9 @@ public class EmbabelGenerator {
 
 	private final CompilationResultToAgentSpec mapper = new CompilationResultToAgentSpec();
 
-	private final ObjectMapper json = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
-			false);
+	private final ObjectMapper json = JsonMapper.builder()
+		.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+		.build();
 
 	public EmbabelGenerator(Ai ai, DataDictionary dataDictionary, LlmCaller decomposer, String decompositionPrompt) {
 		this.ai = ai;

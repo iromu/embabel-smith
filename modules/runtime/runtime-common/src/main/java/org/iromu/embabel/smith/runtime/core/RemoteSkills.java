@@ -15,15 +15,14 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HexFormat;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 // The two locations the runtime fetches rather than reads: a git repository over http(s),
 // and a skills-lock.json naming the commit each skill is pinned to. Both land as a folder
@@ -135,8 +134,7 @@ final class RemoteSkills {
 	static Map<String, LockedSkill> readLock(Path lockFile) throws IOException {
 		JsonNode skills = new ObjectMapper().readTree(Files.readString(lockFile)).path("skills");
 		Map<String, LockedSkill> locked = new LinkedHashMap<>();
-		for (Iterator<String> names = skills.fieldNames(); names.hasNext();) {
-			String name = names.next();
+		for (String name : skills.propertyNames()) {
 			JsonNode entry = skills.path(name);
 			locked.put(name, new LockedSkill(entry.path("source").asText(""), entry.path("commit").asText(""),
 					entry.path("skillPath").asText("")));

@@ -11,14 +11,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import org.iromu.embabel.smith.runtime.a2ui.A2uiEmitter;
+import org.iromu.embabel.smith.a2uirender.A2uiEmitter;
 import org.iromu.embabel.smith.specformat.model.Presentation;
 import org.iromu.embabel.smith.specformat.model.ResponseWidget;
 import org.iromu.embabel.smith.trace.TraceRecord;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

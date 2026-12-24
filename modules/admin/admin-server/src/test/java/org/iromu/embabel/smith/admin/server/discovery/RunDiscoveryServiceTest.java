@@ -6,7 +6,6 @@
 package org.iromu.embabel.smith.admin.server.discovery;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 
@@ -14,11 +13,9 @@ import org.iromu.embabel.smith.admin.client.AdminPushPayload;
 import org.iromu.embabel.smith.admin.client.RunEntry;
 import org.iromu.embabel.smith.admin.client.RunStatus;
 import org.iromu.embabel.smith.admin.server.registry.RegistryService;
-import org.iromu.embabel.smith.admin.server.registry.RegistryStore;
 import org.iromu.embabel.smith.admin.server.testsupport.StubRuntimeServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import org.springframework.web.client.RestClient;
 
@@ -26,16 +23,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class RunDiscoveryServiceTest {
 
-	@TempDir
-	Path dir;
-
 	private RegistryService registry;
 
 	private RunDiscoveryService discovery;
 
 	@BeforeEach
 	void setUp() {
-		registry = new RegistryService(new RegistryStore(dir));
+		registry = new RegistryService();
 		discovery = new RunDiscoveryService(RestClient.builder());
 	}
 

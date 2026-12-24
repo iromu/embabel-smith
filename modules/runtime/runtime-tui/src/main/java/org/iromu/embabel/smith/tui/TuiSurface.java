@@ -181,7 +181,7 @@ record TuiSurface(AgentSpecRunService runService, EmbabelSmithProperties setting
 	// The engine announces posture on System.err; a second console writer would corrupt
 	// the screen.
 	private static PrintStream errLog() throws Exception {
-		var path = Path.of(System.getProperty("user.home"), ".embabel-smith", "logs", "embabel-smith-tui.err.log");
+		var path = Path.of(System.getProperty("user.home"), ".embabel-smith", "logs", "tui.err.log");
 		Files.createDirectories(path.getParent());
 		return new PrintStream(Files.newOutputStream(path, StandardOpenOption.CREATE, StandardOpenOption.APPEND), true);
 	}

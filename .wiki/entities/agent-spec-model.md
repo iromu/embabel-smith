@@ -29,7 +29,7 @@ source_paths:
   - "modules/spec/spec-format/src/test/java/org/iromu/embabel/smith/specformat/io/AgentSpecWriterGoldenTest.java"
   - "modules/spec/spec-format/src/test/resources/golden/full/manifest.yml"
   - "modules/spec/spec-format/src/test/resources/golden/minimal/manifest.yml"
-updated_at: "2026-12-18"
+updated_at: "2026-12-23"
 ---
 
 # The agent-spec data model
@@ -140,16 +140,16 @@ the runtime ([[spec-composer]]), the build-time use in [[two-candidate-build]].
 `:67`). `ValidationResult` follows: an advisory is reported without failing the pack, so a check that
 names a smell rather than a break no longer blocks a build.
 
-Four of its check families exist because a pack now carries files beyond YAML, all over `references.yml`
-and `skills/SKILL.md`: `checkSkillFolders` (`AgentSpecValidator.java:324`) on the skills the pack ships,
-`checkPackReferences` (`:415`) on the `references:` a step names — including that each names a kind the
-runtime can actually construct from a path, which is `skills`, `directory`, `document` or `brief` (`:102`)
-— `checkReferencesFilePreserved` (`:541`) that a rewrite did not drop the file, and `checkStepFileKeys`
-(`:830`) on the step files' own keys. A fifth family validates the optional `a2ui.yml` declaration
-itself — file keys (`:187`), flow (`:163`), widget (`:171`) and chart kind (`:179`). Two more families
-cover the declaration files: `checkPackToolGroups` (`:562`) and `checkPackMcpJson` (`:691`) on their
-contents, each paired with a preservation advisory (`:669`, `:818`). These are the checks a runtime
-that silently served nothing would never surface, which is why they sit on the format side.
+Several of its check families cover the pack's carried surface: `checkSkillFolders`
+(`AgentSpecValidator.java:357`) on the skills the pack ships, `checkPackReferences` (`:457`) with
+`checkReferenceDeclaration` (`:499`) on the inline `references:` declarations the steps carry —
+including that each names a kind the runtime can actually construct from a path, which is `skills`,
+`directory`, `document` or `brief` (`REFERENCE_UNKNOWN_KIND`, `:515`) — and `checkStepFileKeys`
+(`:895`) on the step files' own keys. A family validates the optional `a2ui.yml` declaration
+itself — file keys (`:195`), flow (`:171`), widget (`:179`) and chart kind (`:187`). Two more
+families cover the declaration files: `checkPackToolGroups` (`:627`) and `checkPackMcpJson` (`:756`)
+on their contents, each paired with a preservation advisory (`:734`, `:883`). These are the checks a
+runtime that silently served nothing would never surface, which is why they sit on the format side.
 
 ## Canonical samples (`SampleAgentSpecs`)
 

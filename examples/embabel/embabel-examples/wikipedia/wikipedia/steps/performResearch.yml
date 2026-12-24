@@ -8,6 +8,8 @@ inputTypeNames:
 outputTypeName: ResearchReport
 toolGroups:
   - web
+llm:
+  temperature: 0.8
 prompt: |
   Research the following subject on Wikipedia, with the given focus area, and summarize it
   in 200 words:

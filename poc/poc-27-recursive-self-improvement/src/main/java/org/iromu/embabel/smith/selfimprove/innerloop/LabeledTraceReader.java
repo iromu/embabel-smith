@@ -15,9 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.trace.TraceRecord;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Reads a split of the frozen labelled corpus into {@link TraceCase} records.
@@ -80,7 +81,7 @@ public final class LabeledTraceReader {
 		try {
 			root = LENIENT_JSON.readTree(line);
 		}
-		catch (IOException ex) {
+		catch (JacksonException ex) {
 			throw new IllegalStateException("corrupt corpus line in '" + split + "': " + ex.getMessage(), ex);
 		}
 		String runId = text(root, "runId");

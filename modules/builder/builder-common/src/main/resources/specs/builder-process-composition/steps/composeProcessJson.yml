@@ -44,16 +44,37 @@ prompt: |
       }
     ]
   }
+  Optional keys — inside each agent, include ONLY when the process calls for it. On an
+  action step: `llm` — the scalar model options for the step's model call, e.g. { "model":
+  "gpt-4o-mini", "temperature": 0.2, "maxTokens": 512 }; `role`, frequencyPenalty,
+  presencePenalty, topK, topP and reasoningEffort are also accepted; `tools` —
+  ["<tool_name>"], the tools offered to the step's model call, which a generated pack
+  usually offers none of; `subagents` — [ { "name": "<pack_name>", "consuming":
+  "<Type>" } ], the agents the step delegates to; `name` answers to a pack of the same
+  source, including another agent of this process (discouraged: prefer composing steps
+  unless one role genuinely drives another; `consuming` is optional and must be a type
+  the pack declares). Alongside `steps`, at the agent's top level, a `formSteps` array —
+  [ { "stepType": "form", "name": "<step_name>", "description": "<what the operator
+  confirms>", "instruction": "<text shown to the operator beside the form>",
+  "outputTypeName": "<Type>" } ] — a human-in-the-loop gate: the run parks, the operator
+  fills the form and the submission resumes the run; a form step has no prompt and no
+  inputs, it produces its `outputTypeName` whose properties become the form's controls.
+  Include one only when a person must supply or approve a value before the run continues.
+  On the agent's goal: `remote: true` and/or `exportName: "<name>"` when the goal is
+  published for remote callers or answers by a specific name; `startingInputTypeNames:
+  ["<Type>"]` when that agent enters from a domain type nothing in its pack produces
+  instead of `UserInput` — the type must be declared in that agent's `types`.
   List the agents in the order the process runs. Use PascalCase type names and snake_case step,
   goal and agent names, and give every agent a distinct goal name.
   Each step's own prompt is a template that produces its output from its inputs. In it, reference
   each input EXACTLY by its decapitalized type name: first letter lower-cased, with no underscores
   and no spaces. So type `MarketReport` is referenced as `marketReport` and type `UserInput` as
   `userInput`. Never write a snake_case variable such as `market_report`.
-  Each agent is self-contained: its goal is produced by one of its own steps, and every step input
-  it uses is produced by its own steps, produced by an earlier agent's goal, or is `UserInput`. The
-  hand-offs below are the shared types that connect the agents; use the same type name on both sides
-  of a hand-off. List in each agent's `types` every type that agent produces or references that is
+  Each agent is self-contained: its goal is produced by one of its own steps or form steps, and
+  every step input it uses is produced by its own steps or form steps, produced by an earlier
+  agent's goal, is `UserInput`, or is declared in that agent's `startingInputTypeNames`. The
+  hand-offs below are the shared types that connect the agents; use the same type name on both
+  sides of a hand-off. List in each agent's `types` every type that agent produces or references that is
   not `UserInput`. Keep the decision points and hand-offs between agents explicit as shared types,
   and keep every step in business terms.
   Output ONLY the JSON object: no markdown fences, no commentary before or after.

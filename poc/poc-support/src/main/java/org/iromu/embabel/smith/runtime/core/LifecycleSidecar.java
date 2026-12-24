@@ -11,8 +11,8 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import org.iromu.embabel.smith.common.io.Yaml;
+import tools.jackson.core.type.TypeReference;
 
 // Only `state` is read as a string: a missing or unreadable sidecar means no declared state, never a default.
 public final class LifecycleSidecar {

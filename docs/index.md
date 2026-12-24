@@ -19,16 +19,11 @@ Imperative and task-shaped: prerequisites, the command, what you should see, wha
   in, a validated, scored, security-scanned spec out.
 - [Build a pack](guides/build-a-pack.md) — `embabel-smith build`, its targets and techniques, and how to check
   the output against a real model.
-- [Run a pack](guides/run-a-pack.md) — boot the runtime, run an exported goal, and the two trust-tier
-  paths through the same request.
-- [Operate the studio](guides/operate-the-studio.md) — start it, its routes, dev storage, and what it
-  does with no model configured.
-- [Run the improvement loop](guides/run-the-loop.md) — run a loop, what the gates stop, and what makes a
-  paid run worth paying for.
-- [Build and run the containers](guides/build-and-run-containers.md) — the images, the compose stack,
-  the ports, and what the container leg does not gate.
-- [Re-run a POC](guides/rerun-a-poc.md) — the launcher per POC with its env overrides.
-
+- [Runtime quickstart](guides/quickstart-runtime.md) — boot a runtime over an agent-spec source and
+  run its exported goals — every served surface, with and without Docker.
+- [Operate the studio](guides/operate-the-studio.md) — start it, its routes, dev storage, what it
+  does with no model configured, and the improvement loop over its `/improve` route: what the gates
+  stop and what makes a paid run worth paying for.
 ## `architecture/` — how the system works now
 
 Declarative reference: what a part is, what it does, what must not happen, and the code or test that
@@ -110,8 +105,8 @@ still open.
 
 ## `research/` — how we got here
 
-Inquiry and argument, kept in its original register and deliberately not rewritten. This folder is
-excluded from the wiki's source selection: it is history, not current state.
+Inquiry and argument, kept in its original register and deliberately not rewritten. It is history,
+not current state: where a research page and a reference page disagree, the reference page wins.
 
 - [01 — Embabel Agent Builder: research and design](research/01-embabel-agent-builder-research.md) —
   what Embabel is and already ships: the architecture, the decisive evidence verified against the 1.5.4
@@ -127,15 +122,25 @@ excluded from the wiki's source selection: it is history, not current state.
 - [04 — POC conclusions vs. the theory](research/04-poc-run-results.md) — the POC suite read against
   01–03, one status per claim — `PROVEN`, `UNPROVEN`, `CAVEAT` or `BLOCKED` — with the shared results
   sections that are the authoritative numbers for selection at scale, the runtime bridges, security,
-  skill scripts and recursive self-improvement. The commands that reproduce them are in
-  [guides/rerun-a-poc.md](guides/rerun-a-poc.md).
+  skill scripts and recursive self-improvement. The commands that reproduce them are in its §Re-run.
+- [05 — SCADA panel: the control-room model against the fleet](research/05-scada-panel-exploration.md) — the six-layer industrial model mapped onto the admin surface, the two rulings that gate a control panel, and three scopes left open.
+- [06 — Spec-format gaps: the five handoff constructs and their fix paths](research/06-spec-format-gap-fixes.md) — the handoff blueprint's five not-expressible constructs verified against the pinned jars and the runtime seam, grouped into three fix classes with the actual-vs-proposal diagrams and the five-place landing matrix; §Status records the landed change's four rulings (D1–D4), each with the alternative it rejected.
 
 ## Where knowledge lives
 
 Three layers, deliberately not merged. [`README.md`](../README.md) is the short introduction and
 overview, with no operational detail. These pages are the durable reference, and the run commands live
 here — [guides/quickstart.md](guides/quickstart.md) for the build and test entry points and
-[guides/rerun-a-poc.md](guides/rerun-a-poc.md) for re-running a POC.
-[`.wiki/index.md`](../.wiki/index.md) is the orientation map of cross-linked pages, published to GitHub
-Pages. The curated, human-facing guide is [`assets/guide.html`](assets/guide.html), a single-page product guide. The `poc/poc-N-*/README.md` files are per-claim evidence and are frozen. No planning tree is
-part of that stack: the OpenSpec specs and change folders were folded into these pages and purged.
+[research/04-poc-run-results.md](research/04-poc-run-results.md) §Re-run for re-running a POC.
+The curated, human-facing guide is [`assets/guide.html`](assets/guide.html), the single-page product
+guide that is also the site's landing page. The `poc/poc-N-*/README.md` files are per-claim evidence
+and are frozen. No planning tree is part of that stack: the OpenSpec specs and change folders were
+folded into these pages and purged.
+
+[`docs/site/build-site.mjs`](site/build-site.mjs) builds the user-facing subset of this folder into
+the static site published on GitHub Pages: `guides/`, `architecture/`, `concepts/` and `reference/`
+rendered in the studio's design language, with the product guide promoted to the root landing page.
+The internal registers — `decisions/`, `evidence/`, `research/` and this index — stay
+repository-only; links from published pages to them leave the site for GitHub. The wiki section the
+builder once carried is retired: `.wiki/` stays in the repository as machine-ingestion context (see
+the git-wiki skill) and is no longer published.

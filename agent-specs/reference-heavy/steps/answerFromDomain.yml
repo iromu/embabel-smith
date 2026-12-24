@@ -5,7 +5,9 @@ inputTypeNames:
   - UserInput
 outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
 references:
-  - domain-guide
+  - name: domain-guide
+    kind: directory
+    path: references
 prompt: |
   Answer the user's question about coffee brewing.
   The pack carries a domain guide as reference material named domain-guide. Use its tools to list

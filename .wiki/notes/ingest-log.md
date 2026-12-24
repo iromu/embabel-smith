@@ -3,7 +3,7 @@ title: "Wiki ingest log"
 type: "note"
 status: "active"
 language: "default"
-updated_at: "2026-12-21"
+updated_at: "2026-12-23"
 ---
 
 # Wiki ingest log
@@ -14,6 +14,78 @@ still lands somewhere; shorthand mentions the sweep could not match (`docs/05`, 
 numbering of the day they were written. They record what each ingest pass covered, what it refused to
 believe, and why it did or did not move `last_commit`. They are not current state — for that read
 [[what-is-embabel-smith]] and the pages it links.
+
+<!-- Scoped ingest 2026-12-23 (the `references.yml` retirement; `da69addd` with the docs wave
+`3010f8e9`/`84cab4f5`/`0d1dd3cc`, checkpoint held). The pack's reference declarations moved off the
+sidecar `references.yml` into the step files' own `references:` key: `ReferenceSpec` (name, kind,
+path, scripts, unfolding) is a component of `ActionStepSpec`, the writer emits it, a name-only entry
+round-trips byte-identically, and `REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` is retired with the
+file. Six pages corrected: [[pack-references]] (the declarations-in-the-model shape,
+`REFERENCE_CONFLICT`, current validator and `PackReferences` anchors), [[agent-spec-format]] (layout
+tree without the sidecar, the references section rewritten, validation group reworded),
+[[validation-codes]] (groups 6 and 8, the code table re-anchored to HEAD, the retired advisory row
+removed, `REFERENCE_CONFLICT` added), [[spec-sources]] (the hash allowlist lost the sidecar; the
+`|refs:` clause now carries the whole declaration, so a retargeted path is visible),
+[[progressive-disclosure]] (the dead `references.yml` source path replaced, the declaration
+citation re-pointed), [[agent-spec-model]] (the check-family paragraph re-anchored). Two debts the
+full ingest owes: the subagent and form-step codes (`SUBAGENT_UNNAMED`, `DANGLING_SUBAGENT`,
+`DANGLING_TOOL`) and the test classes `AgentSpecSubagentTest`, `AgentSpecFormStepTest` and
+`AgentSpecTypeDuplicationTest` are not yet on [[validation-codes]]; and the wave-1 `llm`/`tools`
+writer closure left the `KEY_NOT_PRESERVED_ON_REWRITE` row of [[validation-codes]] and the "three
+keys between implemented and refused" paragraph of [[agent-spec-format]] describing the
+pre-`700cc855` shape — both pages agree on the stale claim, so the correction is one pass over the
+pair. `last_commit` held: full ingest still owed. -->
+
+<!-- Scoped ingest 2026-12-23 (the demo flag wave; `88253b84`, checkpoint held). The admin
+server's demo mode left the `demo` profile for a feature flag: the three `@Profile("demo")`
+components (`DemoRunScript`, `DemoRegistration`, `DemoRuntimeController`) gate on
+`embabel-smith.admin.demo.enabled` via `@ConditionalOnProperty` — off by default, the admin-client
+idiom in the same namespace as the probe cadence — and `DemoProfileIT` became `DemoFeatureFlagIT`,
+enabling the flag by property under no active profile. [[admin-surface]]'s demo bullet restated
+around the flag and its source list re-pointed to the renamed IT. `last_commit` held: full ingest
+still owed. -->
+
+<!-- Scoped ingest 2026-12-23 (the admin server's disk-persistence removal; `865e4916`, checkpoint
+held). The operator ruled that admin writes no file state: `RegistryStore` (the `registry.json`
+writer at mode 0600 under `~/.embabel-smith/admin`) and `MetricsHistoryStore` (the
+`metrics-history.ndjson` writer) came out with `AdminServerProperties` and the directory property,
+the registry and the metrics ring live in memory only, and a restart starts empty with the runtimes
+re-registering by push or by hand. [[admin-surface]]'s registry and metrics claims corrected to the
+in-memory shape and its source list pruned of `MetricsHistoryStore.java`; the front door's admin
+paragraph gave up "a metrics ring that survives restarts". The 2026-12-21 entry's "persisted
+hour-long metrics ring" is history — the ring no longer persists. `last_commit` held: the
+checkpoint predates the whole iteration-11 admin wave's landing, full ingest still owed. -->
+
+<!-- Scoped ingest 2026-12-23 (the a2ui-render extraction; `5522b987`, checkpoint held). The A2UI
+rendering machinery left `runtime-common` for a new `a2ui` family — `modules/a2ui/a2ui-render`
+(package `org.iromu.embabel.smith.a2uirender`): `A2uiEmitter`, `LayoutDocuments`, the five Jinja
+flow templates, the built-in `chat` layout and the twelve golden fixtures moved by `git mv`, and
+`runtime-common`'s pom dropped jinjava and gained an enforcer rule banning
+`org.iromu.embabel.smith.a2ui:*`, so no engine consumer carries presentation code;
+runtime-a2ui and runtime-copilotkit depend on the render contract directly. [[a2ui-surface]]'s
+four moved source paths re-pointed (emitter, layout resolver, built-in layout, response golden)
+and its machinery claims corrected — the machinery's home, the layout document's path, the
+goldens' home — and its source list grew the contract module's pom; [[copilotkit-surface]]'s
+directory anchor and two prose claims re-pointed; [[build-tooling]]'s goldens-location sentence
+corrected — the renderings' goldens now sit beside the contract in `a2ui-render`, the trace
+goldens stay in `runtime-common` under `trace/`; the front door's surfaces paragraph gained the
+family. The checkpoint is held: 65 other commits since `ae470157` — the msteams surface, the
+admin control room, the spec-format gap-fix waves, the studio build stream — sit outside this
+scope, so a full ingest is still owed. -->
+
+<!-- Scoped ingest 2026-12-21 (the iteration-11 admin wave; 7 commits `09fb44df`..`7320a928`,
+checkpoint held). The admin surface grew a server-side board cache — every registered runtime's
+board refreshed on a five-second schedule and served to the dashboard, metrics, observation and
+board reads, with `GET /api/admin/runs` merging the fleet's listing server-side — hash-routed
+views with a stale flag and visibility-aware polling, a Signals view over the failure-signal
+classifier, per-runtime reachability transition histories, a runtime drill-in under the fleet tab
+(`#fleet/<identity>`), a persisted hour-long metrics ring (`metrics-history.ndjson`, seeding the
+sampler at boot), and a CSV export of the runs table. [[admin-surface]] was rewritten around them
+— six views, the cache, the transitions, both drill-ins, the export — and its `source_paths` grew
+the cache, the reachability pair, the signals pair, the history store and `export.ts`; the front
+door's admin paragraph took the six views and the wave's nouns. The checkpoint is held: one
+non-admin file (`modules/studio/.../store/StoredSpecInfo.java`) changed since `ae470157` and sits
+outside this scope, so a full ingest is still owed. -->
 
 <!-- Full ingest 2026-12-21 (the README wave; 26 files since `77818ac8`, 6 commits, checkpoint
 advanced to `ae470157`). The wave gave every product family its own README — the five aggregators

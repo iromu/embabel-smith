@@ -5,73 +5,49 @@
 
 package org.iromu.embabel.smith.admin.server.registry;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.attribute.PosixFilePermission;
 import java.time.Instant;
 import java.util.List;
-import java.util.Set;
 
 import org.iromu.embabel.smith.admin.client.AdminPushPayload;
 import org.iromu.embabel.smith.admin.client.RunEntry;
 import org.iromu.embabel.smith.admin.client.RunStatus;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class RegistryServiceTest {
 
-	@TempDir
-	Path dir;
-
 	private RegistryService service() {
-		return new RegistryService(new RegistryStore(this.dir));
+		return new RegistryService();
 	}
 
 	@Nested
-	class Persistence {
+	class InMemory {
 
+		// The ruling: the registry lives in memory only, so a registration never outlives
+		// the service that took it.
 		@Test
-		void aManuallyRegisteredRuntimeSurvivesARestart() {
+		void aRegistrationDoesNotOutliveItsService() {
 			service().registerManual("http://runtime.test:18090/", null);
 
-			List<RuntimeEntry> after = service().list();
-
-			assertThat(after).singleElement().satisfies((entry) -> {
-				assertThat(entry.identity()).isEqualTo("http://runtime.test:18090");
-				assertThat(entry.url()).isEqualTo("http://runtime.test:18090");
-				assertThat(entry.registeredVia()).containsExactly(RegistrationSource.MANUAL);
-			});
+			assertThat(service().list()).isEmpty();
 		}
 
 		@Test
-		void aPushedRunListSurvivesARestart() {
-			service().registerSelf(new AdminPushPayload("rt-1", null, List.of(new RunEntry("run-1", "briefDone",
+		void aPushedRunListLivesOnTheRegisteringService() {
+			RegistryService service = service();
+			service.registerSelf(new AdminPushPayload("rt-1", null, List.of(new RunEntry("run-1", "briefDone",
 					RunStatus.RUNNING, Instant.parse("2026-12-14T00:00:00Z"), null))));
 
-			List<RuntimeEntry> after = service().list();
-
-			assertThat(after).singleElement().satisfies((entry) -> {
+			assertThat(service.list()).singleElement().satisfies((entry) -> {
 				assertThat(entry.pushedRuns()).singleElement().satisfies((run) -> {
 					assertThat(run.runId()).isEqualTo("run-1");
 					assertThat(run.startedAt()).isEqualTo(Instant.parse("2026-12-14T00:00:00Z"));
 				});
 				assertThat(entry.pushedAt()).isNotNull();
 			});
-		}
-
-		@Test
-		void theStoreFileIsOwnerOnly() throws Exception {
-			service().registerManual("http://runtime.test:18090", null);
-
-			Set<PosixFilePermission> perms = Files
-				.getPosixFilePermissions(RegistryServiceTest.this.dir.resolve("registry.json"));
-
-			assertThat(perms).containsExactlyInAnyOrder(PosixFilePermission.OWNER_READ,
-					PosixFilePermission.OWNER_WRITE);
 		}
 
 	}

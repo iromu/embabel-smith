@@ -3,3 +3,7 @@ name: chooseAdventure
 description: "Choose your own adventure"
 outputTypeName: AdventureLog
 export: true
+remote: true
+exportName: chooseAdventure
+startingInputTypeNames:
+  - UserInput

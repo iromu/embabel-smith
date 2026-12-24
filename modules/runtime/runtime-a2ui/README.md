@@ -9,7 +9,7 @@ declaration, and presented by the unmodified official `@a2ui/lit` renderer — n
 written for any pack, and a pack that joins the source renders with no change to the surface.
 
 ```bash
-./mvnw -q install -DskipTests -pl modules/runtime/runtime-a2ui -am
+./mvnw -q install -DskipTests -DskipITs -pl modules/runtime/runtime-a2ui -am
 EMBABEL_SMITH_SOURCE=folder:$PWD/agent-specs \
   ./mvnw -q -pl modules/runtime/runtime-a2ui spring-boot:run
 ```
@@ -70,17 +70,19 @@ carries its own task id.
 
 `A2uiEmitter` is a pure function of the run's trace record, the pack's presentation declaration and
 the goal output — no model call of its own, so rendering costs nothing beyond the run it renders,
-and one run rendered twice presents the same messages. It renders through Jinja flow templates
-(`src/main/resources/a2ui/flows/`): the five flows the surface owns — `detail`, `list`, `compare`,
-`form`, `timeline` — with `detail` as the default for a pack that declares nothing. A flow the
-format owns but the surface does not render is refused, and every component the output names is
-asserted against the approved Basic Catalog set before the messages leave the module.
+and one run rendered twice presents the same messages. It lives in the shared `a2ui-render` module
+(`modules/a2ui/a2ui-render`), with the Jinja flow templates it renders through
+(`src/main/resources/a2ui/flows/` there): the five flows — `detail`, `list`, `compare`, `form`,
+`timeline` — with `detail` as the default for a pack that declares nothing. A flow the format owns
+but the contract does not render is refused, and every component the output names is asserted
+against the approved Basic Catalog set before the messages leave the module.
 
 A run that produced nothing renders as a refusal carrying its reason — a tier or lifecycle block
 states it was blocked and why, a mid-run failure shows which steps ran, which one failed and the
 failure reason, a run that found no goal states that outcome — never as an empty or successful
-result. The renderings are the golden fixtures under `src/test/resources/golden/`, which the
-headless frontend tests (vitest, run by the build's `test` phase) render against.
+result. The renderings are the golden fixtures under
+`modules/a2ui/a2ui-render/src/test/resources/golden/`, which this module's headless frontend tests
+(vitest, run by the build's `test` phase) read across the tree and render against.
 
 The declaration the surface renders and the flows it owns:
 [`docs/concepts/presentation-declaration.md`](../../../docs/concepts/presentation-declaration.md).
@@ -103,7 +105,7 @@ The shell's shape is data; its look is source. The two knobs sit at different de
 what `/api/layout` serves: the built-in chat document, or a document of your own through a `file:`
 or `classpath:` URI. The document is the emitter's own wire shape — a JSON array of a2ui
 operations (`createSurface`, `updateComponents`, `updateDataModel`); the built-in at
-`src/main/resources/a2ui/layouts/chat.json` is the template to copy. Every component it names must
+`modules/a2ui/a2ui-render/src/main/resources/a2ui/layouts/chat.json` is the template to copy. Every component it names must
 be in the approved catalog the emitter asserts against, so a document naming a component outside
 it is refused. A document that will not load or will not validate never blanks the page: the
 surface logs a warning and serves the built-in chat instead — and the first successful read is

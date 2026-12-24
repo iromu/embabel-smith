@@ -22,6 +22,12 @@
 
     <dependencies>
         <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <!-- embabel-agent-remote's RestServer takes a Jackson 2 mapper; Boot's jackson-2-bom
+             manages the version. The one J2 call site in the repo. -->
+        <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>

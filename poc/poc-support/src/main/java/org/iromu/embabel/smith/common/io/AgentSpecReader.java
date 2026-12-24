@@ -13,13 +13,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.common.model.ActionStepSpec;
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.common.model.AgentSpecManifest;
 import org.iromu.embabel.smith.common.model.DynamicTypeDef;
 import org.iromu.embabel.smith.common.model.GoalStepSpec;
 import org.iromu.embabel.smith.common.model.Presentation;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Reads an agent spec directory into an in-memory {@link AgentSpec}.

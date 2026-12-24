@@ -17,6 +17,8 @@ import type {
   BridgesResponse,
   BuildRequest,
   BuildResponse,
+  BuildStageState,
+  BuildStreamEvent,
   CandidateInfo,
   ComposeRequest,
   ComposeResponse,
@@ -106,6 +108,72 @@ function put<T>(path: string, body: unknown): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
+}
+
+/**
+ * POSTs a JSON body and reads the response as a server-sent stream: each `data:` frame's
+ * JSON goes to `onEvent` as it arrives, and the `done` frame's response resolves the
+ * promise. A stream that ends without one is a failure — the build's answer never landed.
+ */
+async function streamBuild(body: BuildRequest, onEvent: (event: BuildStreamEvent) => void): Promise<BuildResponse> {
+  const res = await fetch('/api/build/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok || !res.body) {
+    throw new Error(`POST /api/build/stream failed with status ${res.status}`)
+  }
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let result: BuildResponse | undefined
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) {
+      break
+    }
+    buffer += decoder.decode(value, { stream: true })
+    let boundary = buffer.indexOf('\n\n')
+    while (boundary !== -1) {
+      const frame = buffer.slice(0, boundary)
+      buffer = buffer.slice(boundary + 2)
+      boundary = buffer.indexOf('\n\n')
+      const event = parseFrame(frame)
+      if (event === null) {
+        continue
+      }
+      onEvent(event)
+      if (event.type === 'done') {
+        result = event.response
+      }
+      else if (event.type === 'error') {
+        throw new Error(event.message)
+      }
+    }
+  }
+  if (result === undefined) {
+    throw new Error('the build stream ended without an answer')
+  }
+  return result
+}
+
+/** One SSE frame's `data:` lines joined and parsed; a frame that is not an event is skipped. */
+function parseFrame(frame: string): BuildStreamEvent | null {
+  const data = frame
+    .split('\n')
+    .filter((line) => line.startsWith('data:'))
+    .map((line) => line.slice('data:'.length).trimStart())
+    .join('')
+  if (data === '') {
+    return null
+  }
+  try {
+    return JSON.parse(data) as BuildStreamEvent
+  }
+  catch {
+    return null
+  }
 }
 
 /** Fetches a binary (zip) resource, surfacing a non-2xx (and the backend's error) as a throw. */
@@ -203,6 +271,36 @@ export const run = (req: RunRequest): Promise<RunResponse> =>
 
 export const build = (req: BuildRequest): Promise<BuildResponse> =>
   withModelTimer('Build', () => post<BuildResponse>('/api/build', req))
+
+/** What a build's stream can tell its caller as it happens: each handler is optional. */
+export interface BuildStreamHandlers {
+  /** The model's tokens, as it produces them. */
+  onDelta?: (text: string) => void
+  /** A pipeline stage's motion, with the stage's runtime once it is not started. */
+  onStage?: (stage: string, state: BuildStageState, elapsedMillis: number) => void
+  /** One observable detail — the draft's shape, an eval round, a run's step or tool. */
+  onEvent?: (kind: string, message: string) => void
+}
+
+/**
+ * The build with its progress live: the handlers hear the model's tokens as they are
+ * produced and the build's stage motions and observable details as they happen, and the
+ * promise resolves with the build's answer — the same BuildResponse the plain endpoint
+ * returns — once the stream lands.
+ */
+export const buildStream = (req: BuildRequest, handlers: BuildStreamHandlers): Promise<BuildResponse> =>
+  withModelTimer('Build', () =>
+    streamBuild(req, (event) => {
+      if (event.type === 'delta') {
+        handlers.onDelta?.(event.text)
+      }
+      else if (event.type === 'stage') {
+        handlers.onStage?.(event.stage, event.state, event.elapsedMillis)
+      }
+      else if (event.type === 'event') {
+        handlers.onEvent?.(event.kind, event.message)
+      }
+    }))
 
 export const compose = (req: ComposeRequest): Promise<ComposeResponse> =>
   post<ComposeResponse>('/api/compose', req)

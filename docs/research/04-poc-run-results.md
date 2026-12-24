@@ -9,8 +9,7 @@ Ledger of the Embabel Smith POC suite (POC 1–21 of the 2026-11-02 run, fully r
 hypothesis of [doc 01](01-embabel-agent-builder-research.md), [doc 02](02-skill-research.md) and
 [doc 03](03-embabel-spec-agent-builder-design.md). POC 23 (§7.1), POC 26 (§7.4), POC 27 (§7.5) and the
 `skill-first-agent-example` run (§7.6) contribute later results; POC 22, POC 24 and POC 25 are not
-covered here — their measured results live in their own `poc/poc-N-*/README.md` files. Re-run commands:
-[`../guides/rerun-a-poc.md`](../guides/rerun-a-poc.md). Open gaps:
+covered here — their measured results live in their own `poc/poc-N-*/README.md` files. Re-run commands: §Re-run below. Open gaps:
 [`../evidence/backlog.md`](../evidence/backlog.md). Per-POC verdicts are in each module's README
 "Conclusion".
 
@@ -576,9 +575,20 @@ durable evidence in the module's `evidence/probe-run.log`.
 
 ## Re-run
 
-Reproducing any of these numbers is a task-shaped page of its own:
-[`../guides/rerun-a-poc.md`](../guides/rerun-a-poc.md) — the `mvn -Ppoc` requirement, the endpoint
-variables, the offline, local-model, Docker and web launchers, and the failure modes.
+The POCs sit outside the default reactor, behind the `poc` profile — `-pl poc/...` matches nothing
+without it. Install the siblings once so the module resolves, then run one:
+
+```bash
+mvn install -DskipTests
+BUILDER_PACK_DIR="$PWD/agent-specs/explainer" BUILDER_INPUT="Explain how a coffee machine
+works" mvn -Ppoc -pl poc/poc-1-no-code-runtime spring-boot:run
+```
+
+POC inputs are OS env vars (`BUILDER_*`), not `-D`. The model-touching runs need the endpoint
+variables exported — `OPENAI_CUSTOM_BASE_URL`, `OPENAI_CUSTOM_API_KEY`, `OPENAI_CUSTOM_MODELS`,
+`EMBABEL_MODELS_DEFAULT_LLM`; without them a gated run fails with a clear configuration error, not
+an opaque model error. The whole suite re-runs offline through the Makefile: `make test POC=1`.
+Per-POC verdicts are in each module's README.
 
 ## Where this connects
 

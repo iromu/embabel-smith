@@ -11,10 +11,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
@@ -114,7 +114,7 @@ class PolicyScoringTest {
 		List<String> leaks = new ArrayList<>();
 		rendered.get("cases").forEach((node) -> {
 			List<String> fields = new ArrayList<>();
-			node.fieldNames().forEachRemaining(fields::add);
+			fields.addAll(node.propertyNames());
 			if (!evidence.containsAll(fields)) {
 				leaks.add(node.get("runId").asText() + " carries " + fields);
 			}

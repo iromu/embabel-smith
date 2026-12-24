@@ -23,6 +23,44 @@ function bodyOf(call: Call): Record<string, unknown> {
   return JSON.parse(String(call.init?.body)) as Record<string, unknown>
 }
 
+/** A fetch stub whose response is a server-sent stream of the given frames. */
+function stubStream(frames: string[]) {
+  const calls: Call[] = []
+  const encoder = new TextEncoder()
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const frame of frames) {
+        controller.enqueue(encoder.encode(frame))
+      }
+      controller.close()
+    },
+  })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, init })
+      return { ok: true, status: 200, body } as unknown as Response
+    }),
+  )
+  return { calls }
+}
+
+const BUILT = {
+  status: 'BUILT',
+  stage: 'done',
+  packName: 'new-spec',
+  score: 0.8,
+  issues: [],
+  scan: null,
+  lifecycle: null,
+  published: null,
+  lift: null,
+  withPassRate: null,
+  withoutPassRate: null,
+  errorCode: null,
+  error: null,
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
 })
@@ -94,6 +132,48 @@ describe('api/client — the single fetch site', () => {
     expect(bodyOf(calls[0])).toEqual({ description: 'a spec', outputSource: 'folder:/out' })
     expect(res.status).toBe('BUILT')
     expect(res.packName).toBe('new-spec')
+  })
+
+  it('buildStream dispatches the deltas, the progress frames and the answer', async () => {
+    const { calls } = stubStream([
+      `data:{"type":"stage","stage":"compile","state":"started","elapsedMillis":0}\n\n`,
+      `data:{"type":"delta","text":"Hel"}\n\n`,
+      `data:{"type":"event","kind":"draft","message":"draft 'new-spec'"}\n\n`,
+      `data:{"type":"stage","stage":"compile","state":"done","elapsedMillis":4200}\n\n`,
+      `data:{"type":"delta","text":"lo"}\n\n`,
+      `data:{"type":"done","response":${JSON.stringify(BUILT)}}\n\n`,
+    ])
+    const deltas: string[] = []
+    const stages: Array<[string, string, number]> = []
+    const events: Array<[string, string]> = []
+    const res = await api.buildStream({ description: 'a spec' }, {
+      onDelta: (text) => deltas.push(text),
+      onStage: (stage, state, elapsedMillis) => stages.push([stage, state, elapsedMillis]),
+      onEvent: (kind, message) => events.push([kind, message]),
+    })
+    expect(calls[0].url).toBe('/api/build/stream')
+    expect(calls[0].init?.method).toBe('POST')
+    expect(bodyOf(calls[0])).toEqual({ description: 'a spec' })
+    expect(deltas).toEqual(['Hel', 'lo'])
+    expect(stages).toEqual([
+      ['compile', 'started', 0],
+      ['compile', 'done', 4200],
+    ])
+    expect(events).toEqual([['draft', "draft 'new-spec'"]])
+    expect(res.status).toBe('BUILT')
+    expect(res.packName).toBe('new-spec')
+  })
+
+  it('buildStream throws the stream\'s own error frame', async () => {
+    stubStream([`data:{"type":"error","message":"the stream broke"}\n\n`])
+    await expect(api.buildStream({ description: 'a spec' }, {})).rejects.toThrow('the stream broke')
+  })
+
+  it('buildStream fails when the stream ends without an answer', async () => {
+    stubStream([`data:{"type":"delta","text":"Hel"}\n\n`])
+    await expect(api.buildStream({ description: 'a spec' }, {})).rejects.toThrow(
+      'the build stream ended without an answer',
+    )
   })
 
   it('evaluate POSTs source + spec and parses the eval response', async () => {

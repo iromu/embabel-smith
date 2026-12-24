@@ -28,7 +28,7 @@ public record PackToolGroups(Map<String, ToolGroupDeclaration> includes, List<St
 		Boolean lazyInit) {
 
 	/**
-	 * The file a pack declares its tool groups in; optional, like {@code references.yml}.
+	 * The file a pack declares its tool groups in; optional.
 	 */
 	public static final String FILE = "tool-groups.yml";
 

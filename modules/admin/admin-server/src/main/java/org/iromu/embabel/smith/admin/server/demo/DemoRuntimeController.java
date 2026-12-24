@@ -11,7 +11,7 @@ import java.util.Map;
 
 import org.iromu.embabel.smith.admin.client.RunEntry;
 
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,7 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
- * The demo profile's served surface: the same contracts a real runtime answers — the
+ * The demo mode's served surface: the same contracts a real runtime answers — the
  * platform introspection, the run listing and its recorded steps, and the buffered event
  * stream — under a `/demo` prefix, so the admin server can register the script as one of
  * its own and watch it through the real path.
@@ -29,7 +29,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * @author Ivan Rodriguez
  */
 @RestController
-@Profile("demo")
+@ConditionalOnProperty(prefix = "embabel-smith.admin", name = "demo.enabled", havingValue = "true")
 @RequestMapping("/demo")
 public class DemoRuntimeController {
 

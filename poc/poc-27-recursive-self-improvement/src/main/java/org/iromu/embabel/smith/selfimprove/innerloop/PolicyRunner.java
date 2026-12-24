@@ -5,7 +5,6 @@
 
 package org.iromu.embabel.smith.selfimprove.innerloop;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,8 +12,9 @@ import java.util.List;
 import com.embabel.agent.skills.script.ScriptExecutionResult;
 import com.embabel.agent.skills.script.SkillScript;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Runs a detection policy through POC 26's engine and reads its verdicts back.
@@ -78,7 +78,7 @@ public final class PolicyRunner {
 				}
 				verdicts.add(new PolicyRun.Verdict(runId.asText(), defect.asBoolean(), reasons(node)));
 			}
-			catch (IOException ex) {
+			catch (JacksonException ex) {
 				return PolicyRun.failed(policyName, "policy printed something that is not a verdict: " + line, took);
 			}
 		}

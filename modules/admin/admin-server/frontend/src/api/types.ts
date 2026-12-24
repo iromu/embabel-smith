@@ -45,6 +45,12 @@ export interface RuntimeEntry {
   pushedAt: string | null
 }
 
+/** One reachability verdict the probe recorded: when the runtime was seen up or down. */
+export interface ReachabilityTransition {
+  at: string
+  reachable: boolean
+}
+
 export interface RunBoard {
   runtime: string
   runs: RunEntry[]
@@ -70,6 +76,17 @@ export interface RunSignal {
   kind: SignalKind
   detail: string | null
   tier: string | null
+}
+
+/** One listed run's failure signal on the fleet's surface: the run plus the runtime that carried it. */
+export interface FleetSignal {
+  runtime: string
+  runId: string
+  goal: string | null
+  kind: SignalKind
+  detail: string | null
+  tier: string | null
+  at: string | null
 }
 
 export interface RunFlowView {

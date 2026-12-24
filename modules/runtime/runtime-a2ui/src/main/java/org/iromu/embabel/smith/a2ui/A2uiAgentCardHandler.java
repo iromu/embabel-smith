@@ -18,7 +18,7 @@ import io.a2a.spec.AgentProvider;
 import io.a2a.spec.JSONRPCResponse;
 import io.a2a.spec.NonStreamingJSONRPCRequest;
 import io.a2a.spec.StreamingJSONRPCRequest;
-import org.iromu.embabel.smith.runtime.a2ui.A2uiEmitter;
+import org.iromu.embabel.smith.a2uirender.A2uiEmitter;
 
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 

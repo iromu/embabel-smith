@@ -16,6 +16,8 @@ import org.iromu.embabel.smith.builder.BuildResult;
 import org.iromu.embabel.smith.builder.blueprint.BlueprintLoader;
 import org.iromu.embabel.smith.builder.blueprint.ProcessExtractor;
 import org.iromu.embabel.smith.builder.core.BuildTarget;
+import org.iromu.embabel.smith.builder.core.Candidate;
+import org.iromu.embabel.smith.builder.core.Recommendation;
 import org.iromu.embabel.smith.builder.core.SpecPromptCaller;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleState;
@@ -23,6 +25,10 @@ import org.iromu.embabel.smith.builder.publish.PublishResult;
 import org.iromu.embabel.smith.builder.publish.PublishTarget;
 import org.iromu.embabel.smith.builder.skill.SkillBuildResult;
 import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
+import org.iromu.embabel.smith.specformat.model.AgentSpec;
+import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
+import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.AgentsPackManifest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,11 +44,11 @@ class BuildControllerTest {
 	@TempDir
 	Path docs;
 
-	private final BuildController.BuildFn neverBuilds = (desc, target, options) -> {
+	private final BuildController.BuildFn neverBuilds = (desc, target, options, observer) -> {
 		throw new AssertionError("must not build");
 	};
 
-	private final BuildController.SkillBuildFn neverBuildsSkill = (desc, target, options) -> {
+	private final BuildController.SkillBuildFn neverBuildsSkill = (desc, target, options, observer) -> {
 		throw new AssertionError("must not build a skill");
 	};
 
@@ -87,7 +93,7 @@ class BuildControllerTest {
 	@Test
 	void buildsWithoutPublishingWhenNoOutputSource() {
 		AtomicReference<PublishTarget> seenTarget = new AtomicReference<>();
-		BuildController controller = new BuildController((desc, target, options) -> {
+		BuildController controller = new BuildController((desc, target, options, observer) -> {
 			seenTarget.set(target);
 			return BuildResult.built("summarizer", 1.0, null,
 					new LifecycleMetadata("hash", 1.0, LifecycleState.ACTIVE, "now"), null);
@@ -102,7 +108,7 @@ class BuildControllerTest {
 	void buildsAndReturnsReportWhenConfigured() {
 		AtomicReference<PublishTarget> seenTarget = new AtomicReference<>();
 		AtomicReference<BuildOptions> seenOptions = new AtomicReference<>();
-		BuildController controller = new BuildController((desc, target, options) -> {
+		BuildController controller = new BuildController((desc, target, options, observer) -> {
 			seenTarget.set(target);
 			seenOptions.set(options);
 			return BuildResult.built("summarizer", 1.0, null,
@@ -123,10 +129,56 @@ class BuildControllerTest {
 	}
 
 	@Test
+	void carriesTheBuiltSpecOnTheResponse() {
+		AgentSpec spec = new AgentSpec(new AgentSpecManifest("summarizer", "1.0.0"), null, List.of(), List.of());
+		BuildController controller = new BuildController(
+				(desc, target, options, observer) -> BuildResult.built("summarizer", 1.0, null, null, null)
+					.withBuiltSpec(spec),
+				this.neverBuildsSkill, configured(), new BlueprintLoader(), extractor("unused"));
+		BuildResponse response = controller
+			.build(new BuildRequest("a summarizer", "", null, null, null, null, null, null, null));
+		assertThat(response.spec()).isSameAs(spec);
+		assertThat(response.agentsPack()).isNull();
+	}
+
+	@Test
+	void carriesTheBuiltAgentsPackOnTheResponse() {
+		AgentsPack agentsPack = new AgentsPack(new AgentsPackManifest("intake-process", "1.0.0", List.of()), List.of());
+		BuildController controller = new BuildController(
+				(desc, target, options, observer) -> BuildResult.built("intake-process", 1.0, null, null, null)
+					.withBuiltAgentsPack(agentsPack),
+				this.neverBuildsSkill, configured(), new BlueprintLoader(), extractor("unused"));
+		BuildResponse response = controller
+			.build(new BuildRequest("an intake process", "", null, null, null, null, null, null, null));
+		assertThat(response.agentsPack()).isSameAs(agentsPack);
+		assertThat(response.spec()).isNull();
+	}
+
+	@Test
+	void carriesBothCandidatesAndNamesTheRecommended() {
+		AgentSpec spec = new AgentSpec(new AgentSpecManifest("summarizer", "1.0.0"), null, List.of(), List.of());
+		AgentsPack agentsPack = new AgentsPack(new AgentsPackManifest("intake-process", "1.0.0", List.of()), List.of());
+		Recommendation recommendation = Recommendation.choose(Candidate.singleAgent("summarizer", 0.5),
+				Candidate.multiAgent("intake-process", true, 0.9), null);
+		BuildController controller = new BuildController(
+				(desc, target, options, observer) -> BuildResult
+					.built("intake-process", 0.9, null, null, null, recommendation)
+					.withBuiltSpec(spec)
+					.withBuiltAgentsPack(agentsPack),
+				this.neverBuildsSkill, configured(), new BlueprintLoader(), extractor("unused"));
+		BuildResponse response = controller
+			.build(new BuildRequest("an intake process", "", null, null, null, null, null, null, null));
+		assertThat(response.spec()).isSameAs(spec);
+		assertThat(response.agentsPack()).isSameAs(agentsPack);
+		assertThat(response.recommended()).isEqualTo("agents-pack");
+	}
+
+	@Test
 	void reportsBlockedBuild() {
-		BuildController controller = new BuildController((desc, target, options) -> BuildResult.blocked("eval",
-				"summarizer", List.of("score below gate"), 0.5, null, null), this.neverBuildsSkill, configured(),
-				new BlueprintLoader(), extractor("unused"));
+		BuildController controller = new BuildController(
+				(desc, target, options, observer) -> BuildResult.blocked("eval", "summarizer",
+						List.of("score below gate"), 0.5, null, null),
+				this.neverBuildsSkill, configured(), new BlueprintLoader(), extractor("unused"));
 		BuildResponse response = controller
 			.build(new BuildRequest("a summarizer", "folder:/tmp/out", null, null, null, null, null, null, null));
 		assertThat(response.status()).isEqualTo("BLOCKED");
@@ -138,7 +190,7 @@ class BuildControllerTest {
 	void buildsFromADocsDirectoryWithoutExtracting() throws IOException {
 		Files.writeString(this.docs.resolve("process.md"), "The intake process runs daily.");
 		AtomicReference<String> seenDescription = new AtomicReference<>();
-		BuildController controller = new BuildController((desc, target, options) -> {
+		BuildController controller = new BuildController((desc, target, options, observer) -> {
 			seenDescription.set(desc);
 			return BuildResult.built("from-docs", 1.0, null, null, null);
 		}, this.neverBuildsSkill, configured(), new BlueprintLoader(), extractor("unused"));
@@ -159,7 +211,7 @@ class BuildControllerTest {
 			return "The extracted process.";
 		};
 		AtomicReference<String> seenDescription = new AtomicReference<>();
-		BuildController controller = new BuildController((desc, target, options) -> {
+		BuildController controller = new BuildController((desc, target, options, observer) -> {
 			seenDescription.set(desc);
 			return BuildResult.built("extracted", 1.0, null, null, null);
 		}, this.neverBuildsSkill, configured(), new BlueprintLoader(), extractor(caller));
@@ -176,7 +228,7 @@ class BuildControllerTest {
 	void routesTheSkillTargetToTheSkillBuilderAndCarriesTheLift() {
 		AtomicReference<BuildOptions> seenOptions = new AtomicReference<>();
 		AtomicReference<String> seenDescription = new AtomicReference<>();
-		BuildController controller = new BuildController(this.neverBuilds, (desc, target, options) -> {
+		BuildController controller = new BuildController(this.neverBuilds, (desc, target, options, observer) -> {
 			seenDescription.set(desc);
 			seenOptions.set(options);
 			return new SkillBuildResult(BuildResult.Status.BUILT, "done", "intake-skill", 0.8, 0.6, 0.2, List.of(),
@@ -201,7 +253,7 @@ class BuildControllerTest {
 	@Test
 	void reportsASkillBuildAsBlockedAtItsStage() {
 		BuildController controller = new BuildController(this.neverBuilds,
-				(desc, target, options) -> SkillBuildResult.blocked("inspect", "intake-skill",
+				(desc, target, options, observer) -> SkillBuildResult.blocked("inspect", "intake-skill",
 						List.of("the SKILL.md names a missing script"), null, null),
 				configured(), new BlueprintLoader(), extractor("unused"));
 

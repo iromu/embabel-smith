@@ -10,7 +10,7 @@ a terminal (§Terminal surface below). The format is in
 [`spec-format.md`](../reference/spec-format.md), where specs come from in [`spec-sources.md`](../reference/spec-sources.md), the
 module map and ports in [`modules.md`](modules.md), the trust and lifecycle gates in
 [`trust-and-lifecycle.md`](trust-and-lifecycle.md), and the commands in
-[`../guides/run-a-pack.md`](../guides/run-a-pack.md).
+[`../guides/quickstart-runtime.md`](../guides/quickstart-runtime.md).
 
 ## How a run happens
 
@@ -36,11 +36,16 @@ every pack into one platform, selects the goal, and executes a plan.
   arrived; the note on the exception that ends the run is what names that.
 - **Plan structure is deterministic.** The planner is not a model, so the same pack and goal produce the same
   step sequence every time. Only the action bodies vary, because those are model calls.
-- **Nothing pauses for a human.** The skill-first pack's `escalate` step declares `OpenQuestion` as its
-  output, and a run that reaches it finishes rather than waiting: the question travels out with the run, and
-  the continuation is a *new* run carrying the answer as its input. The module contains no `resume`, no
-  `ProcessStore` and no `checkpoint` — nothing holds a process between invocations — and there is no
-  `--resume`. A blocked-for-decision run is a completed run whose report carries what it could not decide.
+- **One step kind pauses for a human; the rest do not.** The skill-first pack's `escalate` step declares
+  `OpenQuestion` as its output, and a run that reaches it finishes rather than waiting: the question travels
+  out with the run, and the continuation is a *new* run carrying the answer as its input. A
+  blocked-for-decision run is a completed run whose report carries what it could not decide. A `form`
+  step is the format's one interruption: `FormParkAction` throws the park through `ActionRunner`'s
+  type-agnostic catch and the run waits at `WAITING`; a boot that turns process persistence on
+  checkpoints it — the platform's process repository collects smith's `FormAwaitableSerializer`, so
+  a restart restores the parked run resumable — while a submission resumes it through
+  `RuntimeCore.resume`, a Java seam no served surface calls yet (`FormStepIT`; the key and its emit
+  are in [`spec-format.md`](../reference/spec-format.md) §Mapping).
 
 ## Planner selection
 
@@ -131,7 +136,7 @@ finished still states what it stood on. The line carries:
 
 Ingest decisions go to **stderr**, ahead of the result, so the goal's own output stays the only thing on
 stdout. Reported: which step was attached to which container; every skill folder the loader refused (by
-path); every `references.yml` entry it declined to construct (by name, naming the kind it has no recipe for);
+path); every reference declaration it declined to construct (by name, naming the kind it has no recipe for);
 every declared name that resolved to nothing (naming the step and the name); every tool-group role a step
 declares that no tool group on this platform answers (the step, the role, and the roles that do resolve, in
 the addon's `role: reason` shape); and the script state in force.
@@ -149,8 +154,8 @@ the addon's `role: reason` shape); and the script state in force.
 
 ## References and skills
 
-A step's `references:` entry names something its definition carries — a skill of its folders, or an entry its
-`references.yml` declares. Kinds and format: [`spec-format.md`](../reference/spec-format.md).
+A step's `references:` entry names something its definition carries — a skill of its folders, or a reference
+the pack declares inline. Kinds and format: [`spec-format.md`](../reference/spec-format.md).
 
 - `core/PackReferences` reads both kinds for one definition, and `core/RuntimeCore` hands the scope builder a
   `core/ReferenceAwareStepSpecRepository` over the step repository. The scope builder takes tool groups and
@@ -163,27 +168,29 @@ A step's `references:` entry names something its definition carries — a skill 
   folder that answered.
 - **The runtime's own folder rides every step.** `embabel-smith.skills-dir` (default `classpath:skills`) names
   the folder `core/RuntimeSkills` scans at ingest, and the `runtime-skills` container it builds is offered to
-  every step of every agent — declared or not — with the ingest report naming the count and the names. The
-  location is a filesystem path, a `classpath:` location, a `file://` location, a git repository over http(s),
-  or a `skills-lock.json`: a GitHub tree URL is cloned at its ref and its subfolder scanned, any other
-  repository URL is cloned whole, and a lock file has every skill it names fetched at its pinned commit and
-  assembled into one folder (`core/RemoteSkills` does the fetching). A classpath location inside an archive
-  has no file form the loader can read, and that refusal is named rather than left as an empty scan.
+  every step of every agent — declared or not, and a step with no `references:` at all is offered it just the
+  same — with the ingest report naming the count and the names. The location is a filesystem path, a
+  `classpath:` location, a `file://` location, a git repository over http(s), or a `skills-lock.json`: a
+  GitHub tree URL is cloned at its ref and its subfolder scanned, any other repository URL is cloned whole,
+  and a lock file has every skill it names fetched at its pinned commit and assembled into one folder
+  (`core/RemoteSkills` does the fetching). A classpath location inside an archive has no file form the
+  loader can read, and that refusal is named rather than left as an empty scan.
 - **The names are the wire.** Embabel prefixes every callable name with the sanitized reference name, so a
   skill's activation tool reaches the model as `ask_skills_notes_activate_skill`, not `notes_activate_skill`.
   Skill text points at paths inside the folder rather than at tool names for that reason.
 - **Resolution is per definition.** A name carried only by a sibling definition, or by an unrelated folder,
   does not resolve; it is reported as dangling. Ahead of that, the pack validator refuses a step that declares
-  a reference neither a folder its pack can reach nor its `references.yml` carries — naming the step, the
-  declared name and the names actually carried — so the pack is dropped at the source and never reaches a run.
-  The wrapper's dangling line is the backstop for a path that bypasses validation, not the ordinary route.
+  a reference neither a folder its pack can reach nor a declaration any of the pack's steps carries — naming
+  the step, the declared name and the names actually carried — so the pack is dropped at the source and never
+  reaches a run. The wrapper's dangling line is the backstop for a path that bypasses validation, not the
+  ordinary route.
 - **A reference never changes the plan.** It alters what a selected step's model call can reach, not which
   steps the planner selects.
-- **Unfolding is asked for in `references.yml`** (`unfolding: true`), not on the step. The shape is fixed when
-  the references are constructed, before any step runs, and nothing later can set it. The constructor unions
-  the pack's declarations into the set its caller passes rather than weighing them, so a declared ask survives
-  whatever the caller passes; the runtime passes an empty set, so the entry's field is the only ask on this
-  path.
+- **Unfolding is asked for in the reference's declaration** (`unfolding: true`), not on a step's name-form
+  entry. The shape is fixed when the references are constructed, before any step runs, and nothing later can
+  set it. The constructor unions the pack's declarations into the set its caller passes rather than weighing
+  them, so a declared ask survives whatever the caller passes; the runtime passes an empty set, so the
+  declaration's switch is the only ask on this path.
 
 ## Scripts
 
@@ -195,8 +202,8 @@ A step's `references:` entry names something its definition carries — a skill 
 - **Marking, not filtering, decides which step gets the script-bearing surface.** `SkillFilter.WITHOUT_SCRIPTS`
   filters nothing on 1.5.5 — `Skills.tools()` never calls `SkillFilter.accept`, it walks every loaded skill and
   asks each for its script tools, which is also why scripts of a skill nobody activated are in the list. What
-  narrows a step is which container the name it declared resolves to, and the pack says that on its own
-  `references.yml`: an entry marked `scripts: true` is built with the engine and hands its scripts out as calls;
+  narrows a step is which container the name it declared resolves to, and the pack says that in its own step
+  declarations: an entry marked `scripts: true` is built with the engine and hands its scripts out as calls;
   every other entry — including a second entry naming the very same skills folder — is built with no engine, the
   reading shape. A run tells its reading step from its executing step by the name each one declared.
 - **A script the selected engine will not run is named rather than dropped.** The platform's one test is whether
@@ -440,7 +447,9 @@ so they cannot disagree.
   A2UI DataPart on the message and starts a new run, never a resume.
 - Rendering a run adds no model call of its own: the emitter is a pure function of the run's trace record
   and the pack's presentation declaration, so the surface costs nothing beyond the run it renders — and one
-  run rendered twice presents byte-identical messages.
+  run rendered twice presents byte-identical messages. The emitter and the flow templates live in the
+  shared `a2ui-render` contract module, so the engine stays flow-agnostic and every rendering surface
+  renders identically.
 - One surface renders a run of **any** installed pack: no pack contributes interface code of its own, and a
   pack that joins the source renders with no change to the surface. A rendering is built from the approved
   component set alone — the v1.0 basic catalog's eighteen components plus `Code` and `Chart`, which the
@@ -464,13 +473,62 @@ so they cannot disagree.
   function; a stream that errors, times out or ends without a final message falls back to the blocking
   call; and a sink that fails takes no run down with it. The draft is the reply text itself — a goal
   answering through a message type streams a JSON envelope, and the surface lifts the envelope's
-  `content` field, so the typing shows the text rather than the braces. The whole machinery hangs on
-  `embabel-smith.stream-replies` (`EMBABEL_SMITH_STREAM_REPLIES` on this surface, on by default): the
-  beans are an auto-configuration conditional on the property, so a boot that leaves it unset — the
-  studio's included — carries neither the registry nor the second `LlmOperations` and keeps the
-  platform's blocking call for every run.
+  `content` field, so the typing shows the text rather than the braces. The registry carries a second
+  path for callers that have no process: a thread-scoped sink the caller opens on its own thread
+  while it works, and the model calls that thread makes with no process sink of their own publish to
+  it. The studio's build is such a caller — its generation runs as direct `Ai` calls on one thread —
+  and its `/api/build/stream` endpoint opens a scope and forwards the deltas to the browser. The
+  whole machinery hangs on `embabel-smith.stream-replies` (`EMBABEL_SMITH_STREAM_REPLIES`, on by
+  default): the beans are an auto-configuration conditional on the property, so a boot that leaves
+  it unset carries neither the registry nor the second `LlmOperations` and keeps the platform's
+  blocking call for every run; the studio's boot enables the property. Reasoning content does not
+  ride the stream — the platform's streamer forwards the reply text alone.
 
 The declaration the surface renders and the flows it owns: [`presentation-declaration.md`](../concepts/presentation-declaration.md).
+
+## MS Teams surface
+
+The MS Teams surface is `runtime-msteams`, the sibling that puts the same goals in front of a person
+through Microsoft Teams: it depends on this module, runs the engine in-process, and adds a Bot
+Framework messaging endpoint — no new run path and no engine seam. The layer is thin because
+Microsoft's current SDKs ship no Java line: the Teams SDK and the Microsoft 365 Agents SDK carry
+TypeScript, C# and Python, and the Bot Framework Java SDK the surface would otherwise build on has
+been unmaintained since 2022. The module therefore speaks the Bot Framework HTTP contract directly —
+activity routing, the signed-activity-token verification, the Adaptive Card JSON, the connector REST
+send — and carries none of what an SDK would add. The endpoints, the configuration and the two
+delivery loops live in the module's own
+[README](../../modules/runtime/runtime-msteams/README.md); what this page states is the contract.
+
+- **One endpoint, one run per message.** `POST /api/messages` is the whole served surface: a message
+  activity becomes a run of `AgentSpecRunService` — the goal is the engine's to choose, the way every
+  goal-less surface leaves it — and the run's report rides back as the reply: the goal's output on
+  success, the run's error on failure, because those are runs the service already reports, not HTTP
+  errors the channel would retry. A `conversationUpdate` that added the bot earns a greeting; an
+  invoke carrying a message starts a run — the card-action contract — and everything else is
+  acknowledged.
+- **The reply is a card or the text itself.** `embabel-smith.msteams.cards-enabled` (on by default)
+  carries the reply as an Adaptive Card 1.5 attachment, rendered by Teams and by the Agents
+  Playground with their own technology; off, the reply is the text. The module builds the card's
+  JSON and renders nothing itself.
+- **Two delivery modes.** `echo` (default) answers inside the HTTP response — what the Microsoft 365
+  Agents Playground local loop reads; `connector` acknowledges at once and sends through the Bot
+  Framework connector's send-to-conversation API off a virtual thread, with one typing pulse before
+  the run, because a channel that waits on a slow run times out and retries the delivery, and a
+  retry is a second run. Connector delivery needs the bot's App ID and secret — the service token
+  comes from the `botframework.com` tenant — and the boot refuses to start without them.
+- **Auth verifies the Bot Framework's own tokens.** `embabel-smith.msteams.auth-enabled` (off by
+  default for the local loop) verifies every incoming activity's `Authorization` token against the
+  Bot Framework's static OpenID metadata: RS256 against the JWKS document it names, the issuer the
+  metadata states, the audience the bot's Microsoft App ID, the validity period with the
+  five-minute skew, and the token's `serviceUrl` claim against the activity's own. A refusal is a
+  403 and never reaches the engine. The check stands in the controller rather than a filter because
+  the last check needs the parsed activity.
+- **The deployment defaults mirror the other served surfaces** — the spec source
+  (`embabel-smith.source`, default `folder:./agent-specs`) and the tier every run executes under
+  (`embabel-smith.trust-tier`, default **HIGH**) — and its traces land at the shared default, the
+  machine's runs. It binds port `18031` by default, overridable with `SERVER_PORT`.
+- **What the surface is not:** no SSO or token exchange — a sign-in invoke is acknowledged, not
+  answered; no tabs, message extensions or meetings; no native-image profile yet.
 
 ## Terminal surface
 
@@ -602,7 +660,7 @@ value. The model-touching cases are endpoint-gated.
   `runCommand` called three times and the report reading `ours switched on [shell]`, and the same command at
   the default tier refusing and running nothing; `arithmeticAnswered` at the high tier in PT2.8S with no tool
   property set, and the default tier refusing first. Commands and expected output:
-  [`../guides/run-a-pack.md`](../guides/run-a-pack.md).
+  [`../guides/quickstart-runtime.md`](../guides/quickstart-runtime.md) §Walk the two tier paths.
 - **Live-only, one leg each, 2026-11-28:** the four-planner sweep on the staged generic pack — `GOAP` and
   `SUPERVISOR` selected `orient` then `select` and were killed at a 420s cap after 419 s wall, at 101 model calls
   (44 `listResources`, 32 `activate`, 24 `readResource`, 1 `listFiles`) and 77 (42 / 18 / 16 / 1) respectively;
@@ -673,8 +731,11 @@ value. The model-touching cases are endpoint-gated.
   register-and-detach lifecycle — pinned by `RunStreamCarriesTheReplyIT` (offline, against a fake streaming
   endpoint, asserting the A2A stream's progress Messages carry the draft) and `RunProgressEventsTest` in
   `modules/runtime/runtime-a2ui`; the sender's native-output
-  gate, its blocking fallback and the registry's sink semantics by `StreamingPublishingMessageSenderTest`
-  and `TokenDeltaRegistryTest` in `modules/runtime/runtime-common`; the shell's draft bubble — typed
+  gate, its blocking fallback and the registry's sink and thread-scope semantics by
+  `StreamingPublishingMessageSenderTest` and `TokenDeltaRegistryTest` in
+  `modules/runtime/runtime-common`; the studio's build stream — deltas in flight, the refusal as
+  the stream's answer, the boot without the switch — by `BuildStreamControllerTest` in
+  `modules/studio`; the shell's draft bubble — typed
   in flight, gone when the run ends — by `shell-layout.test.js` in the surface's frontend suite.
 - The terminal surface's contracts — the source-wide tier gate in the listing, the retired-pack
   exclusion, the goal-and-input gate, the pending-turn-until-completion presentation, the

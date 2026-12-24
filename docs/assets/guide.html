@@ -291,16 +291,20 @@
     </table>
   </div>
 
-  <p>To watch the full loop &mdash; description &rarr; built spec &rarr; goal output &mdash; point
-  <code>run-loop.sh</code> at the repo root at any OpenAI&#8209;compatible backend:</p>
+  <p>Point the builder at any OpenAI&#8209;compatible backend and one command turns a description
+  into a published pack:</p>
 
 <pre><code><span class="k">export</span> <span class="s">OPENAI_CUSTOM_BASE_URL=http://localhost:4000</span> \
        <span class="s">OPENAI_CUSTOM_API_KEY=sk-...</span> \
        <span class="s">OPENAI_CUSTOM_MODELS=my-model</span> \
        <span class="s">EMBABEL_MODELS_DEFAULT_LLM=my-model</span>
 
-<span class="k">./run-loop.sh</span> <span class="y">"An agent spec that explains a topic in plain language and posts it as a background message"</span> \
-              <span class="y">"Explain how a coffee machine works"</span></code></pre>
+<span class="k">embabel-smith build</span> <span class="y">"An agent spec that explains a topic in plain language and posts it as a background message"</span> \
+                    <span class="k">--out</span> <span class="y">"folder:$PWD/built-specs"</span></code></pre>
+
+  <p>That is description &rarr; built spec. Running a goal over the source is a served surface, not a
+  command &mdash; <a href="#run">boot the runtime and run the exported goal</a>. The full CLI form and
+  its three start routes live in <code>docs/guides/build-a-pack.md</code>.</p>
 </section>
 
 <!-- ============================ BUILD ============================ -->

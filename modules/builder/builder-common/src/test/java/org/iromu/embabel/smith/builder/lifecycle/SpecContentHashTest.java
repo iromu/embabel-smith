@@ -12,6 +12,7 @@ import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
+import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -81,7 +82,7 @@ class SpecContentHashTest {
 	private static ActionStepSpec step(String name, List<String> references) {
 		return new ActionStepSpec(ActionStepSpec.STEP_TYPE, name, "step " + name, List.of("UserInput"),
 				"BackgroundMessage", "perform " + name + " carefully {{userInput.content}}", null, null, null, null,
-				null, null, null, references);
+				null, null, null, references.stream().map(ReferenceSpec::of).toList());
 	}
 
 }

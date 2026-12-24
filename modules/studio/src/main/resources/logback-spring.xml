@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Studio logging mirrors the runtime surfaces (runtime-cli, runtime-tui): the console keeps
+  the IDEA terminal, and the same lines also roll to ~/.embabel-smith/logs/ so a failure the
+  build stream never surfaces — a model reply truncated mid-JSON, an eval run that exhausts
+  its retries — stays readable on disk. Defining this file is also what makes the platform's
+  AgentLoggingEnvironmentPostProcessor skip pinning logging.config to its console-only
+  logback-embabel.xml. The console appender is Spring Boot's own, so the IDEA console reads
+  exactly as it did before; the file appender matches the runtime surfaces' rolling policy.
+-->
+<configuration>
+
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${user.home}/.embabel-smith/logs/studio.log</file>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %5p --- [%t] %-40.40logger{39} : %m%n%ex</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${user.home}/.embabel-smith/logs/studio.log.%d{yyyy-MM-dd}.%i.gz</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>7</maxHistory>
+        </rollingPolicy>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </root>
+
+</configuration>

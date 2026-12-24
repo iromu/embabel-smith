@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>embabel-smith-poc</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>poc-30-scada-control-room</artifactId>
+    <name>poc-30-scada-control-room</name>
+    <description>
+        POC 30: can an observation-only SCADA control room assemble from what admin-server already
+        serves? The claim under test is that one panel — fleet tiles, an alarm queue mixing the
+        served failure signals with loop/dwell and flapping suspicions derived from served run and
+        transition data, and a reachability strip — needs no new server route and no product change,
+        and that the panel reports its own degradation when a feed dies. The aggregation and the
+        detection logic are pure Java over the served JSON; the panel itself is a static page over
+        the POC's own endpoint, so the evidence depends on no product module — only on a running
+        admin-server's HTTP.
+    </description>
+
+    <dependencies>
+        <!-- The panel's host: a servlet web app serving the static page and the one aggregation
+             endpoint. No model provider — the POC reads the fleet, it never runs an agent. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Makes `mvn spring-boot:run` available for the panel; the version comes from
+                 the parent's plugin management. -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

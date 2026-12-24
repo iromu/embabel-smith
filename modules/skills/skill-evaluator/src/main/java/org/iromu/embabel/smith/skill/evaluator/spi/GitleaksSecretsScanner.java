@@ -16,13 +16,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeSet;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.skill.evaluator.model.Finding;
 import org.iromu.embabel.smith.skill.evaluator.model.Severity;
 import org.iromu.embabel.smith.skill.evaluator.model.ValidationResult;
 import org.iromu.embabel.smith.skill.evaluator.util.Constants;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 public final class GitleaksSecretsScanner implements SecretsScanner {
 
@@ -63,7 +65,9 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 	 */
 	static final Map<String, Severity> SEVERITY_KEYWORDS = buildSeverityKeywords();
 
-	private static final ObjectMapper MAPPER = new ObjectMapper().enable(DeserializationFeature.USE_LONG_FOR_INTS);
+	private static final ObjectMapper MAPPER = JsonMapper.builder()
+		.enable(DeserializationFeature.USE_LONG_FOR_INTS)
+		.build();
 
 	/**
 	 * Python 3.7+ {@code re.escape}: only these ASCII characters are backslash-escaped.
@@ -312,7 +316,7 @@ public final class GitleaksSecretsScanner implements SecretsScanner {
 		try {
 			return MAPPER.readTree(output);
 		}
-		catch (IOException ex) {
+		catch (JacksonException ex) {
 			return null;
 		}
 	}

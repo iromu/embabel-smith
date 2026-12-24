@@ -9,14 +9,15 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.builder.core.AgentSpecGenerator;
 import org.iromu.embabel.smith.builder.core.AgentSpecNormalizer;
 import org.iromu.embabel.smith.builder.core.BuilderPackPaths;
 import org.iromu.embabel.smith.builder.core.CompiledDraft;
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 public class PackDrivenAgentSpecGenerator implements AgentSpecGenerator {
 
@@ -30,8 +31,9 @@ public class PackDrivenAgentSpecGenerator implements AgentSpecGenerator {
 
 	private final AgentSpecReader reader = new AgentSpecReader();
 
-	private final ObjectMapper json = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
-			false);
+	private final ObjectMapper json = JsonMapper.builder()
+		.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+		.build();
 
 	public PackDrivenAgentSpecGenerator(InvokerFactory invokers, Path packDir) {
 		this.invokers = invokers;

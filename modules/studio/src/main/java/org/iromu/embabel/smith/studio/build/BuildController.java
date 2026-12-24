@@ -7,6 +7,7 @@ package org.iromu.embabel.smith.studio.build;
 
 import java.util.List;
 
+import org.iromu.embabel.smith.builder.BuildObserver;
 import org.iromu.embabel.smith.builder.BuildOptions;
 import org.iromu.embabel.smith.builder.BuildResult;
 import org.iromu.embabel.smith.builder.blueprint.BlueprintLoader;
@@ -45,6 +46,18 @@ public class BuildController {
 
 	@PostMapping("/api/build")
 	public BuildResponse build(@RequestBody BuildRequest request) {
+		return runBuild(request);
+	}
+
+	// The whole build — guards, input resolution, the model-dependent build — as one
+	// call, so the plain endpoint and the streaming one answer from one source of truth.
+	BuildResponse runBuild(BuildRequest request) {
+		return runBuild(request, BuildObserver.NOOP);
+	}
+
+	// The same build with the observer the streaming endpoint carries: the stages and the
+	// details it hears leave as frames of the stream beside the model's tokens.
+	BuildResponse runBuild(BuildRequest request, BuildObserver observer) {
 		boolean hasDescription = (request.description() != null) && !request.description().isBlank();
 		boolean hasDocs = (request.docsPath() != null) && !request.docsPath().isBlank();
 		if (hasDescription && hasDocs) {
@@ -73,7 +86,8 @@ public class BuildController {
 		try {
 			PublishTarget publishTarget = (request.outputSource() == null || request.outputSource().isBlank()) ? null
 					: PublishTarget.parse(request.outputSource());
-			String description = resolveDescription(request);
+			String description = BuildObserver.observed("prepare", observer,
+					() -> resolveDescription(request, observer));
 			if (description == null || description.isBlank()) {
 				return BuildResponse.blocked("input", null,
 						List.of("The input produced no build description"
@@ -86,8 +100,8 @@ public class BuildController {
 					request.push() != null && request.push(), GenerationTechnique.SINGLE_SHOT, target,
 					BuildOptions.DEFAULT_MIN_LIFT, request.model());
 			return (target == BuildTarget.SKILL)
-					? BuildResponse.of(this.skillBuilder.build(description, publishTarget, options))
-					: BuildResponse.of(this.builder.build(description, publishTarget, options));
+					? BuildResponse.of(this.skillBuilder.build(description, publishTarget, options, observer))
+					: BuildResponse.of(this.builder.build(description, publishTarget, options, observer));
 		}
 		catch (Exception ex) {
 			String message = (ex.getMessage() == null) ? ex.toString() : ex.getMessage();
@@ -100,12 +114,16 @@ public class BuildController {
 	 * {@code extract} is asked for — the process the discovery prompt reconstructs from
 	 * the corpus, as the CLI's {@code --extract} does.
 	 */
-	private String resolveDescription(BuildRequest request) {
+	private String resolveDescription(BuildRequest request, BuildObserver observer) {
 		if (!hasText(request.docsPath())) {
 			return request.description();
 		}
 		String corpus = this.loader.resolve(null, request.docsPath());
-		return Boolean.TRUE.equals(request.extract()) ? this.extractor.extract(corpus, request.model()) : corpus;
+		if (!Boolean.TRUE.equals(request.extract())) {
+			return corpus;
+		}
+		observer.event("prepare", "extracting the process description from the documents");
+		return this.extractor.extract(corpus, request.model());
 	}
 
 	private static boolean hasText(String value) {
@@ -113,12 +131,18 @@ public class BuildController {
 	}
 
 	/**
-	 * The model-dependent build: description + output source + options to a build result.
+	 * The model-dependent build: description + output source + options + observer to a
+	 * build result. The observer carries the build's progress; a caller that wants none
+	 * passes {@link BuildObserver#NOOP}.
 	 */
 	@FunctionalInterface
 	public interface BuildFn {
 
-		BuildResult build(String description, PublishTarget target, BuildOptions options);
+		BuildResult build(String description, PublishTarget target, BuildOptions options, BuildObserver observer);
+
+		default BuildResult build(String description, PublishTarget target, BuildOptions options) {
+			return build(description, target, options, BuildObserver.NOOP);
+		}
 
 	}
 
@@ -129,7 +153,11 @@ public class BuildController {
 	@FunctionalInterface
 	public interface SkillBuildFn {
 
-		SkillBuildResult build(String description, PublishTarget target, BuildOptions options);
+		SkillBuildResult build(String description, PublishTarget target, BuildOptions options, BuildObserver observer);
+
+		default SkillBuildResult build(String description, PublishTarget target, BuildOptions options) {
+			return build(description, target, options, BuildObserver.NOOP);
+		}
 
 	}
 

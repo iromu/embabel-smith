@@ -36,9 +36,8 @@ touch, for skill names only, and every run, event and metric figure travels the 
 and the SSE stream.
 
 - **The registry** merges manual and self-registered entries by runtime identity, falling back to
-  URL, and records how each was registered. It persists as `registry.json` under
-  `~/.embabel-smith/admin/` at mode `0600` — the studio `storage.json` pattern. A registry of URLs
-  needs no database.
+  URL, and records how each was registered. It lives in memory only — the server writes nothing
+  to disk — so a restart starts empty and the runtimes re-register by push or by hand.
 - **Probing** takes each registered runtime through its standard served surface — the agent card
   and `/api/v1/platform-info` — and reports reachability together with what the runtime serves:
   goals, actions, models and tool groups. An unreachable runtime is marked, not dropped, and keeps
@@ -51,7 +50,7 @@ and the SSE stream.
   disconnect, and a late observer still sees the path up to the present. Failure signals are
   classified apart — a failed step, a trust-tier refusal, a step whose declared tool group nothing
   registered, a run error.
-- **The metrics sampler** keeps a ring of the last 120 samples — ten minutes at the 5 s cadence —
+- **The metrics sampler** keeps a ring of the last 720 samples — one hour at the 5 s cadence —
   by reading the gauges of every in-flight run across the fleet, and buckets the listed runs by
   the minute they started with their failures. Dashboard and sampler pull every runtime's board
   **concurrently**, so one dead runtime's connect timeout no longer stalls the whole view.
@@ -64,17 +63,17 @@ and the SSE stream.
 | Variable | Property | Default | Purpose |
 | --- | --- | --- | --- |
 | `SERVER_PORT` | `server.port` | `18091` | the served port |
-| `EMBABEL_SMITH_ADMIN_DIR` | `embabel-smith.admin.dir` | `~/.embabel-smith/admin` | the registry store's directory |
 | `EMBABEL_SMITH_ADMIN_PROBE_INTERVAL` | `embabel-smith.admin.probe-interval` | `30s` | the fleet probe's cadence |
+| `EMBABEL_SMITH_ADMIN_DEMO_ENABLED` | `embabel-smith.admin.demo.enabled` | `false` | the scripted demo runtime beside the fleet |
 
-## The demo profile
+## The demo mode
 
-`--spring.profiles.active=demo`, layered over the default `local`, boots the server with a scripted
-demo agent beside the real fleet: a five-step plan — load brief, research context, draft outline,
-render spec, publish — served over its own `/demo` surface, registered through the real
-registration path as its own runtime, and looped forever with three seeded terminal runs of
-history, one of them failed. No LLM is touched; the flow exists so the visualizations have data to
-show without a fleet.
+`--embabel-smith.admin.demo.enabled=true` (or `EMBABEL_SMITH_ADMIN_DEMO_ENABLED=true`) boots the
+server with a scripted demo agent beside the real fleet: a five-step plan — load brief, research
+context, draft outline, render spec, publish — served over its own `/demo` surface, registered
+through the real registration path as its own runtime, and looped forever with three seeded
+terminal runs of history, one of them failed. No LLM is touched; the flow exists so the
+visualizations have data to show without a fleet. The flag is off by default.
 
 ## Frontend
 
@@ -82,11 +81,14 @@ The SPA lives in `frontend/` (Vue 3 + Quasar + Vite + TypeScript) and is built b
 `frontend-maven-plugin` the way the studio's is: `npm run build` binds to `generate-resources` and
 emits into `src/main/resources/static`, so a Maven build produces the served UI and `package-lock.json`
 is the source of truth — no update step runs on every build. A topbar carries the fleet's live
-reading (runtimes up, active runs, events per minute) over a tab bar switching five views:
+reading (runtimes up, active runs, events per minute) over a tab bar switching seven views:
 **Overview** stacks the sampler's tiles and charts over the registered runtimes as status cards;
 **Agents** is one sortable fleet-wide table; **Runs** merges every runtime's board into one
-fleet-wide table; **Fleet** draws the runtime→goal topology over one card per runtime; **Metrics**
-draws the sampler's history charts alone. Picking a run drills in under the runs tab with a back
+fleet-wide table; **Signals** lists the fleet's failure signals newest first, each drilling into
+its run; **Fleet** draws the runtime→goal topology over one card per runtime; **Metrics** draws
+the sampler's history charts alone; **Control Room** is the SCADA panel — a Kiali-style
+runtime→goal topology map, a derived alarm queue (served failures, loop suspicions, flapping)
+and a per-goal step-plan canvas. Picking a run drills in under the runs tab with a back
 link home: **Timeline** draws one run's steps as Gantt bars over an adaptive time axis, and
 **Canvas** is the run's observed flow — Vue Flow over a dagre rankdir-LR layout.
 

@@ -5,13 +5,10 @@
 
 package org.iromu.embabel.smith.admin.server.registry;
 
-import java.nio.file.Path;
-
 import org.iromu.embabel.smith.admin.client.AdminRunPusher;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -21,16 +18,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class RegistrationControllerTest {
 
-	@TempDir
-	Path dir;
-
 	private RegistryService registry;
 
 	private MockMvc mvc;
 
 	@BeforeEach
 	void setUp() {
-		this.registry = new RegistryService(new RegistryStore(this.dir));
+		this.registry = new RegistryService();
 		this.mvc = MockMvcBuilders.standaloneSetup(new RegistrationController(this.registry)).build();
 	}
 

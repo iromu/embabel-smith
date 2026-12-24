@@ -45,12 +45,14 @@ describe('OverviewView', () => {
     expect(wrapper.find('[data-test="rtcard-dot"]').classes()).toContain('dot--down')
   })
 
-  it('emits open-fleet when a card is picked', async () => {
-    const wrapper = mountView()
+  it('emits open-fleet with the identity of the picked card', async () => {
+    const wrapper = mountView([runtime({ identity: 'rt-2' })])
 
     await wrapper.find('[data-test="rtcard"]').trigger('click')
 
-    expect(wrapper.emitted('open-fleet')).toHaveLength(1)
+    const emitted = wrapper.emitted('open-fleet')
+    expect(emitted).toHaveLength(1)
+    expect(emitted?.[0]?.[0]).toBe('rt-2')
   })
 
   it('says so when no runtime is registered', () => {

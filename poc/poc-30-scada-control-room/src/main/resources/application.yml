@@ -1,0 +1,11 @@
+# The control room reads one admin-server over its served endpoints; the default is that
+# server's own port. The panel runs no agent, so no model provider is configured.
+scada:
+  admin:
+    base-url: ${EMBABEL_SMITH_SCADA_ADMIN_URL:http://localhost:18091}
+server:
+  # A known-free port by default; override with SERVER_PORT.
+  port: ${SERVER_PORT:18030}
+spring:
+  main:
+    banner-mode: off

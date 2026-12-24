@@ -5,6 +5,8 @@
 
 package org.iromu.embabel.smith.admin.server.discovery;
 
+import java.util.List;
+
 import org.iromu.embabel.smith.admin.server.registry.RegistryService;
 import org.iromu.embabel.smith.admin.server.registry.RuntimeEntry;
 
@@ -15,7 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * One registered runtime's run board: the merged listing in the client's entry shape.
+ * The run boards: one registered runtime's board, and the whole fleet's merged into one
+ * listing — both in the client's entry shape, both over the board cache.
  *
  * @author Ivan Rodriguez
  */
@@ -24,11 +27,16 @@ public class RunBoardController {
 
 	private final RegistryService registry;
 
-	private final RunDiscoveryService discovery;
+	private final RunBoardCache boards;
 
-	public RunBoardController(RegistryService registry, RunDiscoveryService discovery) {
+	public RunBoardController(RegistryService registry, RunBoardCache boards) {
 		this.registry = registry;
-		this.discovery = discovery;
+		this.boards = boards;
+	}
+
+	@GetMapping("/api/admin/runs")
+	public List<RunBoard> fleet() {
+		return this.boards.fleetBoards();
 	}
 
 	@GetMapping("/api/admin/runtimes/{identity}/runs")
@@ -37,7 +45,7 @@ public class RunBoardController {
 		if (entry == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
 		}
-		return this.discovery.boardFor(entry);
+		return this.boards.boardFor(entry);
 	}
 
 }

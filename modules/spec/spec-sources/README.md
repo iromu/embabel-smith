@@ -68,9 +68,9 @@ path (its `publish` package — `FolderPublisher` and `GitPublisher`).
 ## Content hashes
 
 Each resolved pack carries a SHA-256 content hash computed over its format-owned files —
-`manifest.yml`, `goal.yml`, `a2ui.yml`, `references.yml`, and the YAML files under `steps/`
-and `types/`. The set is an explicit allowlist: a file outside it stays invisible to drift
-detection. Files are fed in sorted relative-path order, so the hash is order-independent,
+`manifest.yml`, `goal.yml`, `a2ui.yml`, `tool-groups.yml`, `mcp.json`, and the YAML files
+under `steps/` and `types/`. The set is an explicit allowlist: a file outside it stays
+invisible to drift detection. Files are fed in sorted relative-path order, so the hash is order-independent,
 stable for identical content, and changes when any format-owned file changes. Non-format
 files (READMEs, scratch files, `types/.gitkeep`) do not affect it. The builder's lifecycle
 drift detection consumes it: the lifecycle records a model-level hash of the loaded pack

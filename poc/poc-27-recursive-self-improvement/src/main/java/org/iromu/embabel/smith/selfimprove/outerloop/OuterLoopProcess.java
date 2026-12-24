@@ -16,8 +16,6 @@ import java.util.List;
 import java.util.Map;
 
 import com.embabel.agent.core.AgentPlatform;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.builder.eval.AgentSpecInvokerFactory;
 import org.iromu.embabel.smith.builder.eval.InvokerFactory;
 import org.iromu.embabel.smith.selfimprove.SelfImproveApp;
@@ -26,6 +24,9 @@ import org.iromu.embabel.smith.selfimprove.innerloop.ModelCallMeter;
 import org.iromu.embabel.smith.selfimprove.innerloop.PolicyPrompt;
 import org.iromu.embabel.smith.selfimprove.referee.FrozenTaskSet;
 import org.iromu.embabel.smith.selfimprove.referee.Referee;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.boot.Banner;
 import org.springframework.boot.WebApplicationType;
@@ -313,8 +314,8 @@ public final class OuterLoopProcess {
 			try {
 				out.append(JSON.writeValueAsString(line)).append('\n');
 			}
-			catch (IOException ex) {
-				throw new UncheckedIOException("cannot serialise the report for generation " + generation.generation(),
+			catch (JacksonException ex) {
+				throw new IllegalStateException("cannot serialise the report for generation " + generation.generation(),
 						ex);
 			}
 		}
@@ -332,8 +333,8 @@ public final class OuterLoopProcess {
 		try {
 			return JSON.readTree(file.toFile());
 		}
-		catch (IOException ex) {
-			throw new UncheckedIOException("cannot read " + file, ex);
+		catch (JacksonException ex) {
+			throw new IllegalStateException("cannot read " + file, ex);
 		}
 	}
 

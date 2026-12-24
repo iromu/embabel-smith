@@ -8,7 +8,10 @@ package org.iromu.embabel.smith.studio.build;
 import java.util.List;
 
 import org.iromu.embabel.smith.builder.BuildResult;
+import org.iromu.embabel.smith.builder.core.CandidateShape;
 import org.iromu.embabel.smith.builder.skill.SkillBuildResult;
+import org.iromu.embabel.smith.specformat.model.AgentSpec;
+import org.iromu.embabel.smith.specformat.model.AgentsPack;
 import org.iromu.embabel.smith.studio.compose.LifecycleInfo;
 import org.iromu.embabel.smith.studio.compose.PublishInfo;
 import org.iromu.embabel.smith.studio.security.ScanInfo;
@@ -16,17 +19,22 @@ import org.iromu.embabel.smith.studio.security.ScanInfo;
 /**
  * One build's outcome, whichever target ran: {@code score} for an agent-spec build, the
  * lift and the two pass rates for a skill build. The skill's {@code skillName} arrives as
- * {@code packName} — to the caller both are the thing that was built.
+ * {@code packName} — to the caller both are the thing that was built. A built agent-spec
+ * build carries both candidates it produced — {@code spec} and {@code agentsPack}, each
+ * null when the build made only one — and {@code recommended} names which the build
+ * chose, so the caller can offer the pick rather than only the recommendation.
  */
 public record BuildResponse(String status, String stage, String packName, Double score, List<String> issues,
 		ScanInfo scan, LifecycleInfo lifecycle, PublishInfo published, Double lift, Double withPassRate,
-		Double withoutPassRate, String errorCode, String error) {
+		Double withoutPassRate, AgentSpec spec, AgentsPack agentsPack, String recommended, String errorCode,
+		String error) {
 
 	public static BuildResponse of(BuildResult result) {
 		return new BuildResponse(result.status().name(), result.stage(), result.packName(), result.score(),
 				result.issues(), (result.scan() != null) ? ScanInfo.of(result.scan()) : null,
 				(result.lifecycle() != null) ? LifecycleInfo.of(result.lifecycle()) : null,
-				(result.published() != null) ? PublishInfo.of(result.published()) : null, null, null, null, null, null);
+				(result.published() != null) ? PublishInfo.of(result.published()) : null, null, null, null,
+				result.builtSpec(), result.builtAgentsPack(), recommended(result), null, null);
 	}
 
 	public static BuildResponse of(SkillBuildResult result) {
@@ -34,17 +42,24 @@ public record BuildResponse(String status, String stage, String packName, Double
 				(result.scan() != null) ? ScanInfo.of(result.scan()) : null,
 				(result.lifecycle() != null) ? LifecycleInfo.of(result.lifecycle()) : null,
 				(result.published() != null) ? PublishInfo.of(result.published()) : null, result.lift(),
-				result.withPassRate(), result.withoutPassRate(), null, null);
+				result.withPassRate(), result.withoutPassRate(), null, null, null, null, null);
 	}
 
 	public static BuildResponse blocked(String stage, String packName, List<String> issues, String error) {
 		return new BuildResponse("BLOCKED", stage, packName, null, issues, null, null, null, null, null, null, null,
-				error);
+				null, null, null, error);
 	}
 
 	/** The structured "no model endpoint" error. */
 	public static BuildResponse noEndpoint(String message) {
-		return new BuildResponse("BLOCKED", "config", null, null, List.of(), null, null, null, null, null, null,
-				"MODEL_NOT_CONFIGURED", message);
+		return new BuildResponse("BLOCKED", "config", null, null, List.of(), null, null, null, null, null, null, null,
+				null, null, "MODEL_NOT_CONFIGURED", message);
+	}
+
+	private static String recommended(BuildResult result) {
+		if (result.recommendation() == null) {
+			return null;
+		}
+		return (result.recommendation().shape() == CandidateShape.MULTI_AGENT) ? "agents-pack" : "spec";
 	}
 }

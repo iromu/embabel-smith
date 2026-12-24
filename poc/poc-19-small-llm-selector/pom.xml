@@ -43,7 +43,7 @@
         </dependency>
         <!-- JSON for the OpenAI-compatible /v1 request and reply. -->
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
+            <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
         <!-- Renders the module's jinja decision prompts. -->

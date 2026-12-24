@@ -6,7 +6,6 @@
 package org.iromu.embabel.smith.admin.server.observe;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.List;
 import java.time.Instant;
 import java.util.function.Predicate;
@@ -15,14 +14,13 @@ import java.util.function.Supplier;
 import org.iromu.embabel.smith.admin.client.AdminPushPayload;
 import org.iromu.embabel.smith.admin.client.RunEntry;
 import org.iromu.embabel.smith.admin.client.RunStatus;
+import org.iromu.embabel.smith.admin.server.discovery.RunBoardCache;
 import org.iromu.embabel.smith.admin.server.discovery.RunDiscoveryService;
 import org.iromu.embabel.smith.admin.server.registry.RegistryService;
-import org.iromu.embabel.smith.admin.server.registry.RegistryStore;
 import org.iromu.embabel.smith.admin.server.testsupport.StubRuntimeServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import org.springframework.web.client.RestClient;
 
@@ -30,18 +28,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class RunObservationServiceTest {
 
-	@TempDir
-	Path dir;
-
 	private RegistryService registry;
 
 	private RunObservationService observation;
 
 	@BeforeEach
 	void setUp() {
-		registry = new RegistryService(new RegistryStore(dir));
-		observation = new RunObservationService(registry, new RunDiscoveryService(RestClient.builder()),
-				RestClient.builder());
+		registry = new RegistryService();
+		observation = new RunObservationService(registry,
+				new RunBoardCache(registry, new RunDiscoveryService(RestClient.builder())), RestClient.builder());
 	}
 
 	private static String event(String json) {

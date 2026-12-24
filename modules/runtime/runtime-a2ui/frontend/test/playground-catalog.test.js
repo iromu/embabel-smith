@@ -16,10 +16,10 @@ if (typeof CSSStyleSheet !== 'undefined' && !CSSStyleSheet.prototype.replaceSync
   CSSStyleSheet.prototype.replaceSync = function replaceSync() {}
 }
 
-// The emitter's golden fixtures, which runtime-common's own tests assert — read, not copied.
+// The emitter's golden fixtures, which a2ui-render's own tests assert — read, not copied.
 // Vitest transforms import.meta.url through Vite's /@fs/ prefix, so paths resolve from the
 // process's working directory — the frontend dir.
-const GOLDEN_DIR = resolve(process.cwd(), '../../runtime-common/src/test/resources/golden')
+const GOLDEN_DIR = resolve(process.cwd(), '../../../a2ui/a2ui-render/src/test/resources/golden')
 
 function golden(name) {
   return JSON.parse(readFileSync(resolve(GOLDEN_DIR, `${name}.json`), 'utf8'))

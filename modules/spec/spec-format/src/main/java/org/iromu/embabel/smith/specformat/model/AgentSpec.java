@@ -19,17 +19,24 @@ import com.fasterxml.jackson.annotation.JsonInclude.Include;
  */
 
 public record AgentSpec(AgentSpecManifest manifest, GoalStepSpec goal, Presentation presentation,
-		List<ActionStepSpec> steps, List<DynamicTypeDef> types) {
+		List<ActionStepSpec> steps, List<FormStepSpec> formSteps, List<DynamicTypeDef> types) {
 
 	public AgentSpec {
 		steps = (steps != null) ? List.copyOf(steps) : List.of();
+		formSteps = (formSteps != null) ? List.copyOf(formSteps) : List.of();
 		types = (types != null) ? List.copyOf(types) : List.of();
 	}
 
 	/** A pack that declares no presentation, which renders through the default. */
+	public AgentSpec(AgentSpecManifest manifest, GoalStepSpec goal, Presentation presentation,
+			List<ActionStepSpec> steps, List<DynamicTypeDef> types) {
+		this(manifest, goal, presentation, steps, List.of(), types);
+	}
+
+	/** A pack that declares no presentation and no form steps. */
 	public AgentSpec(AgentSpecManifest manifest, GoalStepSpec goal, List<ActionStepSpec> steps,
 			List<DynamicTypeDef> types) {
-		this(manifest, goal, null, steps, types);
+		this(manifest, goal, null, steps, List.of(), types);
 	}
 
 	public String name() {

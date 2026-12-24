@@ -4,19 +4,19 @@ Things that are actually blocking, re-verified against this tree on 2026-12-09.
 Each names the check that shows it, so a reader can re-run it instead of trusting this page. History and
 reasoning live in [`backlog.md`](backlog.md) and in memory, not here.
 
-## 1. The published site lags this branch until the wiki lands on `main`
+## 1. The published site lags this branch until it lands on `main`
 
 Blocks the publish half of `builder-executes-its-own-packs` 5.3 and `poc27-improves-builder-agentspecs`
 9.3. What stands between the site and this branch is a merge, not a setting: `HEAD` here is not an
 ancestor of `origin/main` (re-checked 2026-12-09), so nothing this branch changes is published, and a
 push to `main` deploys it on its own. The deploy path itself works — the Pages pipeline's runs are green
-and the served page already says the improvement engine lives in `builder/improve` — and the
-environment-approval rule once blamed for a failed deploy was in fact the Pages `source.branch` still
-naming a deleted branch, corrected on 2026-11-26; that failure mode is gone, and nothing needs a human
-but the merge.
+— and the environment-approval rule once blamed for a failed deploy was in fact the Pages `source.branch`
+still naming a deleted branch, corrected on 2026-11-26; that failure mode is gone, and nothing needs a
+human but the merge. The site is built from `docs/` alone by `docs/site/build-site.mjs` (ruling
+2026-12-24: the wiki section is retired, `.wiki/` stays as ingestion context only).
 
 Check: `gh run list --workflow wiki-pages.yml -L 3` for the green run and its trigger,
-`curl -s https://iromu.github.io/embabel-smith/features/smith-builder.html | grep -c 'builder/improve'`
+`curl -s https://iromu.github.io/embabel-smith/guides/quickstart-studio.html | grep -c 'Build your first agent'`
 for what the site serves now, and `git merge-base --is-ancestor HEAD origin/main`, which fails while this
 branch is unpublished.
 

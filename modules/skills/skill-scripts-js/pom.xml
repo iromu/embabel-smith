@@ -42,7 +42,7 @@
         <!-- Parses the headers object the guest-side fetch serialises before handing it to
              the host bridge; the only JSON the polyfill touches. -->
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
+            <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
 

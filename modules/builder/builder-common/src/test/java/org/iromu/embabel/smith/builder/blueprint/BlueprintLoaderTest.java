@@ -38,6 +38,15 @@ class BlueprintLoaderTest {
 	}
 
 	@Test
+	void aSingleDocumentFileResolvesToItsBody() throws IOException {
+		write("BLUEPRINT.md", "# handoff\n\nTwo agents that both drive another agent as a tool.");
+
+		String corpus = new BlueprintLoader().resolve(null, this.docs.resolve("BLUEPRINT.md").toString());
+
+		assertThat(corpus).isEqualTo("# handoff\n\nTwo agents that both drive another agent as a tool.");
+	}
+
+	@Test
 	void aCorpusThatWouldCrossTheCapStopsAndNamesWhatItLeftOut() throws IOException {
 		// Sized so the first document fits on its own and the second does not fit with
 		// it: a corpus that never crosses the cap would pass this test for the wrong

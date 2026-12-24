@@ -1,13 +1,6 @@
 ---
-stepType: action
+stepType: form
 name: findFocusArea
-description: "Pick one of the listed topics to focus the research on, chosen by a person upstream"
-inputTypeNames:
-  - ResearchSubject
-  - FocusAreas
+description: "Pick the topic to focus the research on, chosen by a person"
+instruction: "Please enter the topic to focus the research on"
 outputTypeName: FocusArea
-prompt: |
-  Great, there are lots of interesting things to explore about {{researchSubject.name}}.
-  Choices:
-      {{focusAreas.focusAreas}}
-  Please select one of the topics above to focus on.

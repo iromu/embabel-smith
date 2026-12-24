@@ -11,12 +11,11 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 
 import org.iromu.embabel.smith.admin.client.RunEntry;
 import org.iromu.embabel.smith.admin.client.RunStatus;
 import org.iromu.embabel.smith.admin.server.discovery.RunBoard;
-import org.iromu.embabel.smith.admin.server.discovery.RunDiscoveryService;
+import org.iromu.embabel.smith.admin.server.discovery.RunBoardCache;
 import org.iromu.embabel.smith.admin.server.registry.RegistryService;
 import org.iromu.embabel.smith.admin.server.registry.RuntimeEntry;
 
@@ -35,31 +34,28 @@ public class DashboardService {
 
 	private final RegistryService registry;
 
-	private final RunDiscoveryService discovery;
+	private final RunBoardCache boards;
 
-	public DashboardService(RegistryService registry, RunDiscoveryService discovery) {
+	public DashboardService(RegistryService registry, RunBoardCache boards) {
 		this.registry = registry;
-		this.discovery = discovery;
+		this.boards = boards;
 	}
 
 	public DashboardView dashboard() {
 		List<RuntimeEntry> runtimes = this.registry.list();
-		// The boards pull concurrently: an unreachable runtime's pull stacks its connect
-		// timeout, and pulling them one after another would make the whole view wait on
-		// the
-		// slowest dead runtime.
-		List<CompletableFuture<RunBoard>> pulls = runtimes.stream()
-			.map((entry) -> CompletableFuture.supplyAsync(() -> this.discovery.boardFor(entry)))
-			.toList();
-		List<AgentView> agents = new ArrayList<>();
 		int runtimesUp = 0;
-		int activeRuns = 0;
-		for (int i = 0; i < runtimes.size(); i++) {
-			RuntimeEntry entry = runtimes.get(i);
+		for (RuntimeEntry entry : runtimes) {
 			if (Boolean.TRUE.equals(entry.reachable())) {
 				runtimesUp++;
 			}
-			RunBoard board = pulls.get(i).join();
+		}
+		List<AgentView> agents = new ArrayList<>();
+		int activeRuns = 0;
+		for (RunBoard board : this.boards.fleetBoards()) {
+			RuntimeEntry entry = this.registry.find(board.runtime());
+			if (entry == null) {
+				continue;
+			}
 			activeRuns += countRunning(board.runs());
 			agents.addAll(agentsOf(entry, board.runs()));
 		}

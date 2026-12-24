@@ -58,13 +58,13 @@ and write races when the studio runs both sides of the loop in one process.
 
 `PackContentHasher` computes a SHA-256 over the pack's format-owned files in sorted order, so the hash is
 independent of directory listing order and changes only when content changes. The same value is exposed on
-`ResolvedSpec`. The files it counts are `manifest.yml`, `goal.yml`, `a2ui.yml`, `references.yml`,
-`tool-groups.yml`, `mcp.json` and the YAML under `steps/` and `types/`.
+`ResolvedSpec`. The files it counts are `manifest.yml`, `goal.yml`, `a2ui.yml`, `tool-groups.yml`,
+`mcp.json` and the YAML under `steps/` and `types/`.
 
-The reference *definitions* never reach the parsed model — the model carries only which references a step
-declares — so this file-level hash is the only drift detector that sees an edit confined to them, such as a
-retargeted path or a narrowed file list. The same holds for a pack's `tool-groups.yml` and `mcp.json`: the
-runtime reads them straight off disk, and the parsed model never carries them.
+Reference declarations travel in the step files themselves, so an edit confined to one — a retargeted path,
+a flipped switch — moves the hash the way an edit to the step does. A pack's `tool-groups.yml` and `mcp.json`
+are the other story: the runtime reads them straight off disk and the parsed model never carries them, so
+this file-level hash is the only drift detector that sees an edit confined to them.
 
 **This is not the hash the lifecycle's drift detection consumes.** Drift is assessed against the builder's
 `SpecContentHash`, a semantic hash over the parsed model (goal, steps, types). The two quantities differ by

@@ -14,12 +14,11 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.concurrent.CompletableFuture;
 
 import org.iromu.embabel.smith.admin.client.RunEntry;
 import org.iromu.embabel.smith.admin.client.RunStatus;
 import org.iromu.embabel.smith.admin.server.discovery.RunBoard;
-import org.iromu.embabel.smith.admin.server.discovery.RunDiscoveryService;
+import org.iromu.embabel.smith.admin.server.discovery.RunBoardCache;
 import org.iromu.embabel.smith.admin.server.observe.RunObservationService;
 import org.iromu.embabel.smith.admin.server.registry.RegistryService;
 import org.iromu.embabel.smith.admin.server.registry.RuntimeEntry;
@@ -29,45 +28,40 @@ import org.springframework.stereotype.Service;
 
 /**
  * The fleet's telemetry over time: every five seconds one sample of the event flow — the
- * summed gauge readings of every run in flight — lands in a ten-minute ring, and the
- * served view stacks the run buckets of the last ten minutes on top of it.
+ * summed gauge readings of every run in flight — lands in an hour-long in-memory ring,
+ * and the served view stacks the run buckets of the last hour on top of it. Nothing is
+ * written to disk, so a restart reboots the chart empty.
  *
  * @author Ivan Rodriguez
  */
 @Service
 public class MetricsService {
 
-	// Ten minutes at one sample every five seconds.
-	private static final int SAMPLE_CAP = 120;
+	// One hour at one sample every five seconds.
+	private static final int SAMPLE_CAP = 720;
+
+	private static final Duration RETENTION = Duration.ofHours(1);
 
 	private final RegistryService registry;
 
-	private final RunDiscoveryService discovery;
+	private final RunBoardCache boards;
 
 	private final RunObservationService observation;
 
 	private final Deque<MetricsView.MetricSample> samples = new ArrayDeque<>();
 
-	public MetricsService(RegistryService registry, RunDiscoveryService discovery, RunObservationService observation) {
+	public MetricsService(RegistryService registry, RunBoardCache boards, RunObservationService observation) {
 		this.registry = registry;
-		this.discovery = discovery;
+		this.boards = boards;
 		this.observation = observation;
 	}
 
 	@Scheduled(fixedDelay = 5000, initialDelay = 5000)
 	public synchronized void sample() {
-		List<RuntimeEntry> runtimes = this.registry.list();
-		// The boards pull concurrently: an unreachable runtime's pull stacks its connect
-		// timeout, and pulling them one after another would make every sample wait on the
-		// slowest dead runtime.
-		List<CompletableFuture<RunBoard>> pulls = runtimes.stream()
-			.map((entry) -> CompletableFuture.supplyAsync(() -> this.discovery.boardFor(entry)))
-			.toList();
 		int activeRuns = 0;
 		int eventsPerMinute = 0;
-		for (int i = 0; i < runtimes.size(); i++) {
-			RuntimeEntry entry = runtimes.get(i);
-			for (RunEntry run : pulls.get(i).join().runs()) {
+		for (RunBoard board : this.boards.fleetBoards()) {
+			for (RunEntry run : board.runs()) {
 				if (run.status() != RunStatus.RUNNING) {
 					continue;
 				}
@@ -75,11 +69,11 @@ public class MetricsService {
 				// Observing an in-flight run is what keeps its gauge reading alive; the
 				// subscription the observation opens is the same one the canvas would
 				// use.
-				eventsPerMinute += this.observation.observe(entry.identity(), run.runId()).eventsLastMinute();
+				eventsPerMinute += this.observation.observe(board.runtime(), run.runId()).eventsLastMinute();
 			}
 		}
 		this.samples.addLast(new MetricsView.MetricSample(Instant.now(), eventsPerMinute, activeRuns));
-		while (this.samples.size() > SAMPLE_CAP) {
+		if (this.samples.size() > SAMPLE_CAP) {
 			this.samples.removeFirst();
 		}
 	}
@@ -87,20 +81,17 @@ public class MetricsService {
 	public synchronized MetricsView view() {
 		List<RuntimeEntry> runtimes = this.registry.list();
 		Instant now = Instant.now();
-		Instant hourAgo = now.minus(Duration.ofHours(1));
-		Instant windowStart = now.minus(Duration.ofMinutes(10));
+		// The run buckets and the failure tile read the same hour the sample ring keeps.
+		Instant hourAgo = now.minus(RETENTION);
 		int runtimesUp = 0;
-		int failedLastHour = 0;
-		Map<Instant, int[]> byMinute = new TreeMap<>();
-		List<CompletableFuture<RunBoard>> pulls = runtimes.stream()
-			.map((entry) -> CompletableFuture.supplyAsync(() -> this.discovery.boardFor(entry)))
-			.toList();
-		for (int i = 0; i < runtimes.size(); i++) {
-			RuntimeEntry entry = runtimes.get(i);
+		for (RuntimeEntry entry : runtimes) {
 			if (Boolean.TRUE.equals(entry.reachable())) {
 				runtimesUp++;
 			}
-			RunBoard board = pulls.get(i).join();
+		}
+		int failedLastHour = 0;
+		Map<Instant, int[]> byMinute = new TreeMap<>();
+		for (RunBoard board : this.boards.fleetBoards()) {
 			for (RunEntry run : board.runs()) {
 				Instant started = run.startedAt();
 				if ((started == null) || started.isBefore(hourAgo)) {
@@ -109,9 +100,6 @@ public class MetricsService {
 				boolean failed = run.status() == RunStatus.FAILED;
 				if (failed) {
 					failedLastHour++;
-				}
-				if (started.isBefore(windowStart)) {
-					continue;
 				}
 				Instant minute = started.truncatedTo(ChronoUnit.MINUTES);
 				int[] counts = byMinute.computeIfAbsent(minute, (m) -> new int[3]);

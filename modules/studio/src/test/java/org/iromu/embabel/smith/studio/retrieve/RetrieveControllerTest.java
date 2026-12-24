@@ -12,8 +12,6 @@ import java.util.List;
 import org.iromu.embabel.smith.studio.rest.RestTestFixtures;
 import org.iromu.embabel.smith.studio.source.SourceService;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleState;
 import org.iromu.embabel.smith.builder.lifecycle.SpecContentHash;
@@ -22,6 +20,8 @@ import org.iromu.embabel.smith.specformat.io.Yaml;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;

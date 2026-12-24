@@ -8,8 +8,8 @@ package org.iromu.embabel.smith.skillgen;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The extraction step: decomposes a business-process blueprint into the set of Agent

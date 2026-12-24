@@ -105,6 +105,94 @@
         </div>
       </SectionCard>
 
+      <!-- The build's progress: the stage timeline and the observable detail lines as they
+           happen — which stage runs, and which agent, goal, step, skill or tool it executes. -->
+      <SectionCard v-if="buildInFlight || stages.length > 0 || events.length > 0" title="Progress" icon="timeline">
+        <div class="build-progress" data-test="build-progress">
+          <div class="build-progress__track">
+            <div
+              class="build-progress__fill"
+              :class="{ 'build-progress__fill--done': progressPct >= 100 }"
+              :style="{ width: progressPct + '%' }"
+              data-test="build-progress-fill"
+            ></div>
+          </div>
+          <div class="build-progress__meta">
+            <span v-if="currentStage" class="build-progress__stage">{{ stageLabel(currentStage) }}</span>
+            <span class="build-progress__count" data-test="build-progress-count"
+              >{{ doneStages }} of {{ totalStages }} stages</span
+            >
+            <span v-if="buildInFlight" class="build-progress__elapsed" data-test="build-progress-elapsed">{{
+              seconds(elapsedMillis)
+            }}</span>
+          </div>
+        </div>
+        <div class="build-stages" data-test="build-stages">
+          <span v-for="s in stages" :key="s.name" class="build-stage">
+            <i
+              class="material-icons build-stage__i"
+              :class="{ 'build-stage__i--spin': s.state === 'started', 'text-negative': s.state === 'failed' }"
+            >
+              {{ s.state === 'started' ? 'progress_activity' : (s.state === 'done' ? 'check' : 'close') }}
+            </i>
+            {{ stageLabel(s.name) }}
+            <span v-if="s.state !== 'started'" class="build-stage__t">{{ seconds(s.elapsedMillis) }}</span>
+          </span>
+        </div>
+        <div v-if="events.length > 0" ref="eventsEl" class="build-events" data-test="build-events">
+          <div v-for="(e, i) in events" :key="i" class="build-event">
+            <span class="build-event__k" :class="e.kind === 'blocked' ? 'text-negative' : ''">{{ e.kind }}</span>
+            <span class="build-event__m">{{ e.message }}</span>
+          </div>
+        </div>
+      </SectionCard>
+
+      <!-- The build's console: the model's output as it is produced, read three ways — the raw
+           JSON, the flow it is writing as its pieces close, or the graph the canvas would draw
+           for the same draft — so the answer can be read against what produced it. -->
+      <SectionCard v-if="streamText !== '' || buildInFlight" title="Model stream" icon="stream">
+        <template #actions>
+          <div v-if="streamText !== ''" class="seg" role="tablist" aria-label="Model stream view">
+            <button
+              class="seg__b"
+              :data-on="streamView === 'raw' ? '1' : ''"
+              :aria-selected="streamView === 'raw'"
+              aria-label="Show the raw model output"
+              data-test="build-stream-view-raw"
+              @click="streamView = 'raw'"
+            >
+              Raw
+            </button>
+            <button
+              class="seg__b"
+              :data-on="streamView === 'flow' ? '1' : ''"
+              :aria-selected="streamView === 'flow'"
+              aria-label="Show the stream as a flow"
+              data-test="build-stream-view-flow"
+              @click="streamView = 'flow'"
+            >
+              Flow
+            </button>
+            <button
+              class="seg__b"
+              :data-on="streamView === 'graph' ? '1' : ''"
+              :aria-selected="streamView === 'graph'"
+              aria-label="Show the stream as the canvas would draw it"
+              data-test="build-stream-view-graph"
+              @click="streamView = 'graph'"
+            >
+              Graph
+            </button>
+          </div>
+        </template>
+        <div v-if="buildInFlight && streamText === ''" class="text-caption text-grey-6" data-test="build-stream-waiting">
+          The model's output appears here as it is produced.
+        </div>
+        <StreamGraph v-else-if="streamView === 'graph' && drafts.length > 0" :drafts="drafts" :writing="buildInFlight" :rewriting-step="rewritingStep" />
+        <StreamFlow v-else-if="streamView === 'flow' && drafts.length > 0" :drafts="drafts" :writing="buildInFlight" :rewriting-step="rewritingStep" />
+        <pre v-else ref="streamEl" class="build-stream bg-grey-1" data-test="build-stream">{{ streamText }}</pre>
+      </SectionCard>
+
       <SectionCard title="Result" icon="terminal">
         <template #actions>
           <ModelRunTimer />
@@ -142,6 +230,51 @@
           <div v-if="report.published" class="text-positive q-mt-sm">
             published: {{ report.published.location }}{{ report.published.pushed ? ' (pushed)' : '' }}
           </div>
+          <!-- When the build produced both candidates it recommends one, but the pick is the
+               user's: either is selectable, and the nodes and canvas door follow the choice. -->
+          <div v-if="hasBothCandidates" class="q-mt-md" data-test="build-candidates">
+            <div class="text-subtitle2 q-mb-xs">Candidates</div>
+            <q-option-group
+              v-model="chosen"
+              :options="candidateOptions"
+              type="radio"
+              inline
+              dense
+              color="primary"
+              data-test="build-candidate-group"
+            />
+          </div>
+          <!-- The built unit's nodes, read-only: the canvas's own node vocabulary, so what the
+               build stands behind reads like what the canvas draws — and the door to editing it. -->
+          <div v-if="builtUnit" class="q-mt-md" data-test="build-nodes">
+            <div class="row items-center q-mb-xs">
+              <span class="text-subtitle2">Built nodes</span>
+              <q-space />
+              <button
+                class="cbtn cbtn--accent"
+                :disabled="openingCanvas"
+                data-test="build-edit-canvas"
+                @click="editOnCanvas"
+              >
+                <i class="material-icons">edit</i>{{ openingCanvas ? 'Opening…' : 'Edit on canvas' }}
+              </button>
+            </div>
+            <div v-if="canvasError" class="text-negative text-caption q-mt-xs" data-test="build-canvas-error">
+              {{ canvasError }}
+            </div>
+            <div v-for="row in builtNodes" :key="row.id" class="build-node">
+              <span
+                class="build-node__i"
+                :style="{ background: `color-mix(in srgb, ${row.color} 18%, transparent)`, color: row.color }"
+              >
+                <i class="material-icons">{{ row.glyph }}</i>
+              </span>
+              <span class="build-node__m">
+                <b>{{ row.title }}</b>
+                <span v-if="row.note">{{ row.note }}</span>
+              </span>
+            </div>
+          </div>
         </div>
         <EmptyState
           v-else
@@ -156,18 +289,27 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { useRouter } from 'vue-router'
 
 import EmptyState from '../components/EmptyState.vue'
 import ModelRunTimer from '../components/ModelRunTimer.vue'
 import ModelSelect from '../components/ModelSelect.vue'
 import PageHeader from '../components/PageHeader.vue'
 import SectionCard from '../components/SectionCard.vue'
-import { build, uploadDocs } from '../api/client'
+import StreamFlow from '../components/StreamFlow.vue'
+import StreamGraph from '../components/StreamGraph.vue'
+import { extractDrafts } from '../build/streamDraft'
+import { buildStream, saveAgentsPack, savePack, uploadDocs } from '../api/client'
 import { isModelNotConfigured } from '../api/types'
 import type { BuildResponse, BuildTargetKind, RejectedDoc } from '../api/types'
+import { openStoredAgentsPack, openStoredPack } from '../composables/usePackFiles'
+import { state } from '../composables/useWorkspace'
+import type { ComposePack } from '../compose/model'
 import { lifecycleColor } from '../improve/model'
 import { buildDocsUploadForm } from '../workspace/docsUpload'
+import { KIND_COLOR, NODE_GLYPH } from '../workspace/model'
+import type { Kind } from '../workspace/model'
 
 const description = ref('')
 const docsPath = ref('')
@@ -185,8 +327,138 @@ const folderRef = useTemplateRef<HTMLInputElement>('folderRef')
 const report = ref<BuildResponse | null>(null)
 const error = ref<string | null>(null)
 const last = ref<BuildResponse | null>(null)
+const streamText = ref('')
+const buildInFlight = ref(false)
+// Set from the build's "rewriting step" event; the stream views pulse this step while refine rewrites it.
+const rewritingStep = ref<string | null>(null)
+const streamEl = useTemplateRef<HTMLElement>('streamEl')
+/** The stream opens as the graph the canvas would draw; Flow is the chain at a glance, Raw the JSON. */
+const streamView = ref<'raw' | 'flow' | 'graph'>('graph')
+const drafts = computed(() => extractDrafts(streamText.value))
+
+interface StageLine {
+  name: string
+  state: 'started' | 'done' | 'failed'
+  elapsedMillis: number
+}
+interface EventLine {
+  kind: string
+  message: string
+}
+const stages = ref<StageLine[]>([])
+const events = ref<EventLine[]>([])
+const eventsEl = useTemplateRef<HTMLElement>('eventsEl')
+
+// The pipeline's shape per target, so the bar can say how far along the build is and how much of
+// it is left — the stage list alone only ever reads backwards. A stage the backend adds beyond the
+// list still counts, so the bar never claims a finish the build has not reached.
+const AGENT_SPEC_STAGES = [
+  'prepare', 'compile', 'validate', 'write-spec', 'generate-process',
+  'evaluate', 'score', 'security', 'stamp', 'publish',
+]
+const SKILL_STAGES = ['prepare', 'generate', 'evals', 'benchmark', 'security', 'publish']
+const totalStages = computed(() =>
+  Math.max((target.value === 'skill' ? SKILL_STAGES : AGENT_SPEC_STAGES).length, stages.value.length))
+const doneStages = computed(() => stages.value.filter((s) => s.state === 'done').length)
+const currentStage = computed(() => {
+  const running = stages.value.find((s) => s.state === 'started')
+  return running?.name ?? stages.value.at(-1)?.name ?? null
+})
+const progressPct = computed(() => {
+  if (report.value !== null) return 100
+  if (totalStages.value === 0) return 0
+  return Math.min(100, Math.round((doneStages.value / totalStages.value) * 100))
+})
+const elapsedMillis = ref(0)
+let elapsedTimer: ReturnType<typeof setInterval> | undefined
+let buildStartTs = 0
+
+const openingCanvas = ref(false)
+const canvasError = ref<string | null>(null)
+const router = useRouter()
 
 const noEndpoint = computed(() => isModelNotConfigured(last.value))
+
+// The build produces up to two candidates and recommends one; the pane offers both and
+// starts on the recommendation, so the pick is the user's, not the build's alone.
+const chosen = ref<'spec' | 'agents-pack'>('spec')
+const hasBothCandidates = computed(
+  () => report.value !== null && report.value.spec !== null && report.value.agentsPack !== null)
+const candidateOptions = computed(() => {
+  const res = report.value
+  if (res === null) return []
+  const options: { label: string; value: 'spec' | 'agents-pack' }[] = []
+  if (res.spec !== null) {
+    options.push({
+      label: `agent · ${res.spec.manifest.name}${res.recommended === 'spec' ? ' · recommended' : ''}`,
+      value: 'spec',
+    })
+  }
+  if (res.agentsPack !== null) {
+    options.push({
+      label: `multi-agent · ${res.agentsPack.manifest.process}${res.recommended === 'agents-pack' ? ' · recommended' : ''}`,
+      value: 'agents-pack',
+    })
+  }
+  return options
+})
+
+/** The starting pick: the recommendation when it is one of the units that exists, else either unit. */
+function pickDefault(res: BuildResponse): 'spec' | 'agents-pack' {
+  if (res.recommended === 'agents-pack' && res.agentsPack !== null) return 'agents-pack'
+  if (res.recommended === 'spec' && res.spec !== null) return 'spec'
+  return (res.agentsPack !== null) ? 'agents-pack' : 'spec'
+}
+
+/** The built unit as the store's save takes it: the chosen candidate, falling back to either. */
+const builtUnit = computed(() => {
+  const res = report.value
+  if (res === null) return null
+  if (chosen.value === 'spec' && res.spec !== null) return { kind: 'spec' as const, pack: res.spec }
+  if (chosen.value === 'agents-pack' && res.agentsPack !== null) {
+    return { kind: 'agents-pack' as const, pack: res.agentsPack }
+  }
+  if (res.spec !== null) return { kind: 'spec' as const, pack: res.spec }
+  if (res.agentsPack !== null) return { kind: 'agents-pack' as const, pack: res.agentsPack }
+  return null
+})
+
+interface BuiltNodeRow {
+  id: string
+  title: string
+  note: string
+  color: string
+  glyph: string
+}
+
+/** The built unit's nodes in the order the canvas would draw them: the agent, its steps, the goal. */
+const builtNodes = computed<BuiltNodeRow[]>(() => {
+  const unit = builtUnit.value
+  if (unit === null) return []
+  if (unit.kind === 'spec') return specNodeRows(unit.pack)
+  const members = unit.pack.agents ?? []
+  return members.flatMap((member, i) => memberNodeRows(member, i, members.length))
+})
+
+function specNodeRows(pack: ComposePack): BuiltNodeRow[] {
+  return [
+    nodeRow(`agent:${pack.manifest.name}`, pack.manifest.name,
+      `${pack.manifest.version} · ${pack.steps.length} steps`, 'agent'),
+    ...pack.steps.map((s, i) => nodeRow(`step:${i}`, s.name, s.description, 'step')),
+    nodeRow('goal', pack.goal.name, pack.goal.description, 'goal'),
+  ]
+}
+
+function memberNodeRows(member: ComposePack, index: number, total: number): BuiltNodeRow[] {
+  return [
+    nodeRow(`agent:${member.manifest.name}`, member.manifest.name, `member ${index + 1} of ${total}`, 'agent'),
+    ...member.steps.map((s, i) => nodeRow(`step:${index}:${i}`, s.name, s.description, 'step')),
+  ]
+}
+
+function nodeRow(id: string, title: string, note: string, kind: Kind): BuiltNodeRow {
+  return { id, title, note, color: KIND_COLOR[kind], glyph: NODE_GLYPH[kind] }
+}
 
 /** Exactly one input, as the CLI demands: a description or a docs directory, never both. */
 const canBuild = computed(
@@ -242,22 +514,126 @@ async function doBuild() {
   }
   error.value = null
   report.value = null
+  streamText.value = ''
+  stages.value = []
+  events.value = []
+  canvasError.value = null
+  streamView.value = 'graph'
+  rewritingStep.value = null
+  buildInFlight.value = true
+  elapsedMillis.value = 0
+  buildStartTs = Date.now()
+  clearInterval(elapsedTimer)
+  elapsedTimer = setInterval(() => {
+    elapsedMillis.value = Date.now() - buildStartTs
+  }, 100)
   try {
-    const res = await build({
-      description: description.value.trim() || undefined,
-      docsPath: docsPath.value.trim() || undefined,
-      extract: extract.value,
-      target: target.value,
-      model: selectedModel.value,
-    })
+    const res = await buildStream(
+      {
+        description: description.value.trim() || undefined,
+        docsPath: docsPath.value.trim() || undefined,
+        extract: extract.value,
+        target: target.value,
+        model: selectedModel.value,
+      },
+      {
+        onDelta: (delta) => {
+          streamText.value += delta
+          scrollStreamToEnd()
+        },
+        onStage: (name, state, elapsedMillis) => {
+          const line = stages.value.find((s) => s.name === name)
+          if (line) {
+            line.state = state
+            line.elapsedMillis = elapsedMillis
+          }
+          else {
+            stages.value.push({ name, state, elapsedMillis })
+          }
+          // The refine loop emits no stage frames mid-rewrite, so this ends the announced rewrite.
+          rewritingStep.value = null
+        },
+        onEvent: (kind, message) => {
+          events.value.push({ kind, message })
+          scrollEventsToEnd()
+          rewritingStep.value = /rewriting step '([^']+)'/.exec(message)?.[1] ?? null
+        },
+      },
+    )
     last.value = res
     report.value = res
+    chosen.value = pickDefault(res)
     if (res.error) {
       error.value = res.error
     }
   } catch (e) {
     last.value = null
     error.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    buildInFlight.value = false
+    rewritingStep.value = null
+    clearInterval(elapsedTimer)
+    elapsedTimer = undefined
+    elapsedMillis.value = Date.now() - buildStartTs
+  }
+}
+
+/** The console follows the model's output: the view stays at the bottom while tokens land. */
+function scrollStreamToEnd(): void {
+  void nextTick(() => {
+    const el = streamEl.value
+    if (el) {
+      el.scrollTop = el.scrollHeight
+    }
+  })
+}
+
+/** The event log follows the build's details: the view stays at the bottom while they land. */
+function scrollEventsToEnd(): void {
+  void nextTick(() => {
+    const el = eventsEl.value
+    if (el) {
+      el.scrollTop = el.scrollHeight
+    }
+  })
+}
+
+/** The stage's name as the timeline reads it: the wire's hyphens are prose's spaces. */
+function stageLabel(name: string): string {
+  return name.replace(/-/g, ' ')
+}
+
+function seconds(millis: number): string {
+  return `${(millis / 1000).toFixed(1)}s`
+}
+
+/**
+ * The built unit joins the store under its own name, then opens on the canvas — the same door
+ * the welcome screen takes. A save or an open the backend refuses keeps the pane and says why;
+ * only a success leaves.
+ */
+async function editOnCanvas(): Promise<void> {
+  const unit = builtUnit.value
+  if ((unit === null) || openingCanvas.value) return
+  openingCanvas.value = true
+  canvasError.value = null
+  try {
+    const saved = (unit.kind === 'spec') ? await savePack({ pack: unit.pack })
+      : await saveAgentsPack({ pack: unit.pack })
+    if (!saved.ok || (saved.name === null)) {
+      canvasError.value = saved.error ?? 'The database refused the save.'
+      return
+    }
+    const opened = (unit.kind === 'spec') ? await openStoredPack(saved.name)
+      : await openStoredAgentsPack(saved.name)
+    if (opened.tone === 'negative') {
+      canvasError.value = `${opened.message} — ${opened.caption}`
+      return
+    }
+    state.view = 'canvas'
+    void router.push('/')
+  } finally {
+    openingCanvas.value = false
   }
 }
 
@@ -267,5 +643,149 @@ async function doBuild() {
 /* The pickers the browser owns: hidden, clicked by the upload buttons. */
 .build-upload-input {
   display: none;
+}
+
+/* The build's progress: a bar over the pipeline, the stage timeline and detail log beneath. */
+.build-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.build-progress__track {
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--p-ink-4) 18%, transparent);
+  overflow: hidden;
+}
+.build-progress__fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--p-accent);
+  transition: width 0.3s ease;
+}
+.build-progress__fill--done {
+  background: var(--q-positive, #21ba7b);
+}
+.build-progress__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--p-ink-3);
+}
+.build-progress__stage {
+  font-weight: 600;
+  color: var(--p-ink-2);
+}
+.build-progress__count {
+  color: var(--p-ink-4);
+}
+.build-progress__elapsed {
+  color: var(--p-ink-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.build-stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.build-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--p-ink-3);
+}
+.build-stage__i {
+  font-size: 15px;
+}
+.build-stage__i--spin {
+  animation: build-stage-spin 1.1s linear infinite;
+}
+@keyframes build-stage-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.build-stage__t {
+  color: var(--p-ink-4);
+  font-size: 11px;
+}
+
+/* The detail log: one line per observable detail, the kind a fixed-width rail. */
+.build-events {
+  margin-top: 10px;
+  max-height: 220px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.build-event {
+  display: flex;
+  gap: 10px;
+  font-size: 12px;
+}
+.build-event__k {
+  flex: 0 0 58px;
+  text-align: right;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--p-ink-4);
+}
+.build-event__m {
+  color: var(--p-ink-2);
+  word-break: break-word;
+}
+
+/* The build's console: surface, border and radius come from the .bg-grey-1 inset recipe
+   (global.css); the box scrolls and follows the model's output. */
+.build-stream {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+}
+
+/* The built unit's nodes, read-only: a glyph tile per kind over the name and the note, the
+   rail's pack-panel entry shape shrunk to the pane's width. */
+.build-node {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+.build-node__i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.build-node__i .material-icons {
+  font-size: 17px;
+}
+.build-node__m {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.build-node__m b {
+  font-size: 12.5px;
+}
+.build-node__m span {
+  font-size: 11px;
+  color: var(--p-ink-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>

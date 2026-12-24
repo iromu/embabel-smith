@@ -68,8 +68,6 @@ class AdminSurfaceEndToEndIT {
 	private static final Path LIBRARY = A2aTestPacks.library(createTempDir("embabel-smith-admin-e2e-lib-"),
 			A2aTestPacks.EXPLAIN, A2aTestPacks.SHELL);
 
-	private static final Path ADMIN_DIR = createTempDir("embabel-smith-admin-e2e-registry-");
-
 	static final String RUNTIME_ID = "e2e-runtime";
 
 	private static final ObjectMapper JSON = new ObjectMapper();
@@ -100,8 +98,8 @@ class AdminSurfaceEndToEndIT {
 		// and its graceful-shutdown knobs would hold the JVM at exit for the drain phase;
 		// the admin server closes immediately.
 		adminServer = new SpringApplicationBuilder(EmbabelSmithAdminApplication.class).run("--server.port=0",
-				"--embabel-smith.admin.dir=" + ADMIN_DIR, "--embabel-smith.admin.probe-interval=1s",
-				"--spring.main.banner-mode=off", "--server.shutdown=immediate");
+				"--embabel-smith.admin.probe-interval=1s", "--spring.main.banner-mode=off",
+				"--server.shutdown=immediate");
 		adminPort = ((ServletWebServerApplicationContext) adminServer).getWebServer().getPort();
 		registry.add("embabel-smith.trace-dir", TRACE_DIR::toString);
 		registry.add("embabel-smith.source", () -> "folder:" + LIBRARY);

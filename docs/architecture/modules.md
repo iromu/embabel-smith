@@ -13,7 +13,9 @@ The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC t
 
 | Tree | Contents |
 | --- | --- |
-| `modules/` | The shared contracts — the `spec` family (`spec-format`: the agent-spec format, data model, YAML I/O, validation, sample packs; `spec-sources`: the file:/git: sources those specs live in), `trace` (the run-trace record and store), `model-endpoints` (the env-driven endpoint gate), `testsupport` (the shared test fixtures, published as a test-jar) — and the product: the `skills` family (`skill-scripts-js`, `skill-scripts-py`, `skill-evaluator`), `runtime-common`, `runtime-a2a`, `runtime-a2ui`, `runtime-cli`, `runtime-tui`, `builder` (`builder-common`, `builder-cli`), `studio`, the `admin` family (`admin-client`: the run-listing library all four runtime surfaces carry but only the web-served ones load; `admin-server`: the read-only fleet view), the `tools` addon tree (`tools-coding`). |
+| `modules/` | The shared contracts — the `spec` family (`spec-format`: the agent-spec format, data model, YAML I/O, validation, sample packs; `spec-sources`: the file:/git: sources those specs live in), `trace` (the run-trace record and store), `model-endpoints` (the env-driven endpoint gate), `testsupport` (the shared test fixtures, published as a test-jar) — and the product: the `skills` family (`skill-scripts-js`, `skill-scripts-py`, `skill-evaluator`), `runtime-common`, `runtime-a2a`, `runtime-a2ui`, `runtime-cli`, `runtime-tui`, `runtime-msteams`, the `a2ui` family (`a2ui-render`: the A2UI render
+contract — the emitter, its flow templates, the built-in layout and the golden fixtures the
+rendering surfaces depend on, the engine not), `builder` (`builder-common`, `builder-cli`), `studio`, the `admin` family (`admin-client`: the run-listing library all four runtime surfaces carry but only the web-served ones load; `admin-server`: the read-only fleet view), the `tools` addon tree (`tools-coding`). |
 | `poc/` | 29 numbered proof-of-concept modules. Frozen evidence; outside the default reactor — they build with `-Ppoc`, and depend on no product module: `poc-support` carries verbatim copies of what they consume. |
 
 - `spec-sources` is the only piece shared across the builder, runtime and studio trees: the runtime reads it, the builder
@@ -27,7 +29,11 @@ The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC t
   calls — and moved out when the runtime became the engine alone; the studio dropped A2A hosting in the same
   pass, so the `runtime-a2a` module is the dedicated A2A server. What it serves: [`runtime.md`](runtime.md) §A2A surface.
 - The A2UI surface is the other way round: it has a module of its own, `runtime-a2ui`, which
-  depends on the runtime's `runtime-common` module for the engine and runs it in-process. It serves one page and an
+  depends on the runtime's `runtime-common` module for the engine and runs it in-process, and
+  renders every run through the shared `a2ui-render` contract in the `a2ui` family — the emitter,
+  its flow templates and the built-in layout — so the engine stays flow-agnostic and carries no
+  jinjava; the engine keeps carrying the `embabel-smith.layout` property string the contract's
+  resolver reads. It serves one page and an
   A2A leg of its own — `POST /a2a`, JSON-RPC over A2A protocol 0.3, the goals travelling on the agent card's
   skill list — plus the page's chrome, `GET /api/layout` and `GET /api/status`, from a single origin, so the page
   needs no cross-origin grant and no second service, and the runtime stays surfaceless — every
@@ -70,6 +76,23 @@ The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC t
   `~/.embabel-smith/logs/embabel-smith-tui.log`, and the engine's own `System.err` posture announcements
   are redirected to a file beside it for the life of the UI, because Tamboui renders directly in the
   terminal and a second console writer would corrupt the screen.
+- The MS Teams surface is the runtime engine behind a Teams bot: `runtime-msteams` depends on
+  the runtime's `runtime-common` module for the engine and runs it in-process, and serves the runs
+  it performs to Microsoft Teams as Bot Framework activities at a single `POST /api/messages`
+  endpoint — a message activity becomes a run of `AgentSpecRunService` and its report rides back as
+  text or as an Adaptive Card 1.5 attachment, a `conversationUpdate` that added the bot earns a
+  greeting, and an invoke carrying a message starts a run. The layer is thin because Microsoft's
+  current SDKs — the Teams SDK, the Microsoft 365 Agents SDK — ship TypeScript, C# and Python lines
+  only, and the Bot Framework Java SDK has been unmaintained since 2022: the module speaks the Bot
+  Framework HTTP contract directly — activity routing, the signed-activity-token verification
+  (the Bot Framework's static OpenID metadata, RS256 against its JWKS document, the connector
+  contract's claim checks), the Adaptive Card JSON, and the connector REST send.
+  `embabel-smith.msteams.delivery` picks where the reply travels — `echo` answers inside the HTTP
+  response, which is what the Microsoft 365 Agents Playground local loop reads; `connector`
+  acknowledges at once and sends through the connector off a virtual thread, which is what a real
+  Teams channel needs of a run slower than its patience. It binds port `18031` by default, carries
+  auth off by default for the Playground loop, and its own code registers exactly those endpoints.
+  What it serves: [`runtime.md`](runtime.md) §MS Teams surface.
 - The admin family is the fleet's read-only view, and the only product modules whose whole purpose is
   observation: `admin-client` is a library that adds a run listing — `GET /api/admin/runs` — to
   whichever web-serving host enables it, built from an event ledger plus a trace reader because the
@@ -223,7 +246,7 @@ no model.
   entry point; on a bare Maven the whole opt-in is `-Plive verify` — failsafe runs the `*IT`s at `verify`, so
   `-Plive test` alone runs nothing. Do not reach for the two properties by hand — clearing the exclusion alone
   would let live tests join every run, and selecting the group alone selects nothing while the exclusion still
-  applies. Commands: [`../guides/rerun-a-poc.md`](../guides/rerun-a-poc.md).
+  applies. Commands: [`../guides/quickstart.md`](../guides/quickstart.md).
 
 ## Cross-cutting invariants
 
@@ -251,7 +274,9 @@ no model.
 | `~/.embabel-smith/spec-sources/<uri-hash>` | `GitSpecSource` | one subdirectory per source, so two repositories cannot collide; re-resolve is `fetch` + `checkout`; a cache with no `.git` is replaced by a fresh clone — [`spec-sources.md`](../reference/spec-sources.md) |
 | `~/.embabel-smith/traces/runs.jsonl` | `JsonlTraceStore` | default trace file; `--trace-dir` overrides the directory |
 | `~/.embabel-smith/studio/` | `StorageSettingsService` | holds `storage.json` at mode `0600` — [`studio.md`](studio.md) §Storage |
-| `~/.embabel-smith/admin/` | `RegistryStore` | holds the fleet registry's `registry.json` at mode `0600`, the studio pattern; `EMBABEL_SMITH_ADMIN_DIR` overrides — [`admin.md`](admin.md) |
+
+The admin server writes no local state: its registry and telemetry ring live in memory only
+([`admin.md`](admin.md)).
 
 ## Ports
 
@@ -263,6 +288,8 @@ Port 8080 is held by an unrelated local service, so the POCs and the studio take
 | 18081 | POC 19's llama.cpp container |
 | 18090 | the A2A surface — the port `EmbabelSmithA2aEnvironmentPostProcessor` contributes as that surface's default, the port `make run-a2a` passes as `SERVER_PORT` when it boots the `runtime-a2a` module, and the port `docker/docker-compose.yml` publishes for the runtime service |
 | 18029 | the A2UI surface — the port `runtime-a2ui` serves its page and its run endpoint on by default, overridable with `SERVER_PORT` |
+| 18030 | the CopilotKit surface — the port `runtime-copilotkit` serves its chat and run endpoint on by default, overridable with `SERVER_PORT` |
+| 18031 | the MS Teams surface — the port `runtime-msteams` serves its messaging endpoint on by default, overridable with `SERVER_PORT` |
 | 18091 | the admin server — the port `admin-server` binds by default, overridable with `SERVER_PORT` |
 | `SERVER_PORT` | anything else |
 

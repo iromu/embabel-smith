@@ -10,13 +10,14 @@ import java.util.List;
 
 import com.embabel.agent.api.tool.Tool;
 import com.embabel.agent.core.ToolGroup;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.builder.core.AgentSpecNormalizer;
 import org.iromu.embabel.smith.builder.security.AgentSpecSecurityScanner;
 import org.iromu.embabel.smith.builder.security.Finding;
 import org.iromu.embabel.smith.builder.security.ScanReport;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -35,8 +36,9 @@ public class SecurityScanToolGroup {
 	/** The argument's name: the spec the step is about to return. */
 	public static final String SPEC_JSON = "specJson";
 
-	private static final ObjectMapper JSON = new ObjectMapper()
-		.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+	private static final ObjectMapper JSON = JsonMapper.builder()
+		.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+		.build();
 
 	/**
 	 * The group the platform registers under {@link #ROLE}.

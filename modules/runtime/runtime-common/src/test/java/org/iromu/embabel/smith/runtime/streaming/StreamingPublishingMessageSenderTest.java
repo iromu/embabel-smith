@@ -58,6 +58,25 @@ class StreamingPublishingMessageSenderTest {
 	}
 
 	@Test
+	void aThreadScopeHearsTheTokensWhenTheProcessHasNoSink() {
+		var registry = new TokenDeltaRegistry();
+		var heard = new CopyOnWriteArrayList<String>();
+		var reply = new Assistant("Hello world");
+		var sender = new StreamingPublishingMessageSender(new FakeDelegate(null),
+				streamer(Flux.just(new LlmInferenceStreamEvent.Content("Hello"),
+						new LlmInferenceStreamEvent.Content(" world"),
+						new LlmInferenceStreamEvent.Complete(reply, USAGE))),
+				"proc-1", registry, null, heard::add);
+
+		var response = sender.call(List.of(), List.of());
+
+		assertThat(heard).containsExactly("Hello", " world");
+		assertThat(response.getMessage()).isSameAs(reply);
+		// The keyed path stayed silent: the process never registered a sink of its own.
+		assertThat(registry.hasSink("proc-1")).isFalse();
+	}
+
+	@Test
 	void aBrokenStreamFallsBackToTheBlockingCall() {
 		var registry = new TokenDeltaRegistry();
 		var heard = new CopyOnWriteArrayList<String>();
@@ -67,7 +86,7 @@ class StreamingPublishingMessageSenderTest {
 		var sender = new StreamingPublishingMessageSender(delegate,
 				streamer(Flux.concat(Flux.just(new LlmInferenceStreamEvent.Content("partial")),
 						Flux.error(new IllegalStateException("the stream broke")))),
-				"proc-1", registry, null);
+				"proc-1", registry, null, null);
 
 		var response = sender.call(List.of(), List.of());
 
@@ -86,7 +105,8 @@ class StreamingPublishingMessageSenderTest {
 				new LlmMessageResponse(new Assistant("blocking"), "blocking", USAGE, List.of()));
 		// An empty flux completes without a final message — the same dead end as an
 		// error.
-		var sender = new StreamingPublishingMessageSender(delegate, streamer(Flux.empty()), "proc-1", registry, null);
+		var sender = new StreamingPublishingMessageSender(delegate, streamer(Flux.empty()), "proc-1", registry, null,
+				null);
 
 		var response = sender.call(List.of(), List.of());
 
@@ -118,7 +138,7 @@ class StreamingPublishingMessageSenderTest {
 			}
 		};
 		var sender = new StreamingPublishingMessageSender(delegate, streamer, "proc-1", registry,
-				nativeSupport(Boolean.TRUE));
+				nativeSupport(Boolean.TRUE), null);
 		var request = new LlmMessageRequest(List.of(), List.of(), nativeRequest(NativeStructuredOutputMode.ENABLED));
 
 		var response = sender.call(request);
@@ -139,7 +159,7 @@ class StreamingPublishingMessageSenderTest {
 		var sender = new StreamingPublishingMessageSender(new FakeDelegate(null),
 				streamer(Flux.just(new LlmInferenceStreamEvent.Content("{\"content\":"),
 						new LlmInferenceStreamEvent.Complete(reply, USAGE))),
-				"proc-1", registry, nativeSupport(Boolean.FALSE));
+				"proc-1", registry, nativeSupport(Boolean.FALSE), null);
 		var request = new LlmMessageRequest(List.of(), List.of(), nativeRequest(NativeStructuredOutputMode.DEFAULT));
 
 		var response = sender.call(request);
@@ -164,7 +184,7 @@ class StreamingPublishingMessageSenderTest {
 
 	private static StreamingPublishingMessageSender sender(TokenDeltaRegistry registry, String processId,
 			LlmMessageStreamer streamer) {
-		return new StreamingPublishingMessageSender(new FakeDelegate(null), streamer, processId, registry, null);
+		return new StreamingPublishingMessageSender(new FakeDelegate(null), streamer, processId, registry, null, null);
 	}
 
 	private static NativeStructuredOutputRequest nativeRequest(NativeStructuredOutputMode mode) {

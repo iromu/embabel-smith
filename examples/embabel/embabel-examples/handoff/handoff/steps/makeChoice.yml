@@ -1,9 +1,5 @@
-stepType: action
+stepType: form
 name: makeChoice
 description: "Get the user's adventure choice, asked as a form upstream"
-inputTypeNames:
-  - UserInput
+instruction: "Please choose your own adventure"
 outputTypeName: Choice
-prompt: |
-  Please choose your own adventure
-  {{userInput.content}}

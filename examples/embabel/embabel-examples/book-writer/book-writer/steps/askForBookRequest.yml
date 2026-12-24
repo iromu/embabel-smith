@@ -1,12 +1,6 @@
 ---
-stepType: action
+stepType: form
 name: askForBookRequest
 description: "Collect the book request: topic, goal and maximum words per chapter"
-inputTypeNames:
-  - UserInput
+instruction: "Please provide the topic, goal, and maximum words per chapter for the book you want to write"
 outputTypeName: BookRequest
-cost: 100.0
-prompt: |
-  Please provide the topic, goal, and maximum words per chapter for the book you want to write:
-
-  {{userInput.content}}

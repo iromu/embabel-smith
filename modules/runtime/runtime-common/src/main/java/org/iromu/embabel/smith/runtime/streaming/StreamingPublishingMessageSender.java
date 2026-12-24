@@ -7,6 +7,7 @@ package org.iromu.embabel.smith.runtime.streaming;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Consumer;
 
 import com.embabel.agent.api.tool.Tool;
 import com.embabel.agent.spi.loop.LlmMessageRequest;
@@ -18,10 +19,11 @@ import com.embabel.agent.spi.support.nativeoutput.NativeStructuredOutputSupportK
 import com.embabel.chat.Message;
 import com.embabel.common.ai.autoconfig.NativeSupport;
 
-// The sender a process with a registered reply sink gets: the model's tokens reach the sink
-// as the stream produces them, and the run itself still waits for one complete reply — the
-// stream is aggregated back into the response the blocking call would have returned, so
-// nothing above this sender can tell the two paths apart.
+// The sender a process with a registered reply sink — or a calling thread with an open
+// scope — gets: the model's tokens reach the sink as the stream produces them, and the run
+// itself still waits for one complete reply — the stream is aggregated back into the
+// response the blocking call would have returned, so nothing above this sender can tell the
+// two paths apart.
 final class StreamingPublishingMessageSender implements RequestAwareLlmMessageSender {
 
 	// A stream that never completes would hang the run; the blocking call behind the
@@ -36,17 +38,23 @@ final class StreamingPublishingMessageSender implements RequestAwareLlmMessageSe
 
 	private final TokenDeltaRegistry registry;
 
+	// The calling thread's scope sink, captured where the sender was set up: the process
+	// had no sink of its own, so the caller hears the call through its thread's scope.
+	// Null when the process's own sink is the one publishing.
+	private final Consumer<String> scopeSink;
+
 	// The model's native structured-output capability as the service reports it — null
 	// when the service names none, which the platform's own decision reads as "no
 	// native output", exactly as the delegate sender reads it.
 	private final NativeSupport nativeSupport;
 
 	StreamingPublishingMessageSender(RequestAwareLlmMessageSender delegate, LlmMessageStreamer streamer,
-			String processId, TokenDeltaRegistry registry, NativeSupport nativeSupport) {
+			String processId, TokenDeltaRegistry registry, NativeSupport nativeSupport, Consumer<String> scopeSink) {
 		this.delegate = delegate;
 		this.streamer = streamer;
 		this.processId = processId;
 		this.registry = registry;
+		this.scopeSink = scopeSink;
 		this.nativeSupport = nativeSupport;
 	}
 
@@ -100,7 +108,12 @@ final class StreamingPublishingMessageSender implements RequestAwareLlmMessageSe
 	// reply stream over it.
 	private void publishQuietly(String delta) {
 		try {
-			this.registry.publish(this.processId, delta);
+			if (this.scopeSink != null) {
+				this.scopeSink.accept(delta);
+			}
+			else {
+				this.registry.publish(this.processId, delta);
+			}
 		}
 		catch (RuntimeException ignored) {
 			// The run keeps its answer; only the live typing is lost.

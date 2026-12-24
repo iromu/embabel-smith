@@ -5,9 +5,6 @@
 
 package org.iromu.embabel.smith.admin.server;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -38,25 +35,23 @@ class ReadOnlyRouteTableIT {
 
 	/**
 	 * The whole served surface: the registry's list, register and remove, the inbound
-	 * self-registration, the run board, the run flow, the agent dashboard, and the
-	 * fleet's telemetry. The registry routes change the admin's own state — never a
-	 * runtime's.
+	 * self-registration, the fleet's merged run listing, one runtime's run board, the run
+	 * flow, the runtime's reachability transitions, the fleet's failure signals, the
+	 * agent dashboard, and the fleet's telemetry. The registry routes change the admin's
+	 * own state — never a runtime's.
 	 */
 	private static final Set<String> SERVED_ROUTES = Set.of("GET /api/admin/runtimes", "POST /api/admin/runtimes",
-			"DELETE /api/admin/runtimes/{identity}", "POST /api/admin/runs", "GET /api/admin/runtimes/{identity}/runs",
-			"GET /api/admin/runtimes/{identity}/runs/{runId}/flow", "GET /api/admin/dashboard",
+			"DELETE /api/admin/runtimes/{identity}", "POST /api/admin/runs", "GET /api/admin/runs",
+			"GET /api/admin/runtimes/{identity}/runs", "GET /api/admin/runtimes/{identity}/runs/{runId}/flow",
+			"GET /api/admin/runtimes/{identity}/transitions", "GET /api/admin/signals", "GET /api/admin/dashboard",
 			"GET /api/admin/metrics");
 
 	private static final List<String> STATE_CHANGING_WORDS = List.of("kill", "cancel", "stop", "trigger", "start",
 			"execute");
 
-	private static Path registryDir;
-
 	@DynamicPropertySource
 	static void properties(DynamicPropertyRegistry registry) {
-		registryDir = createTempDir("embabel-smith-read-only-routes-");
-		// The operator's real registry stays away from the boot; the probe stays quiet.
-		registry.add("embabel-smith.admin.dir", registryDir::toString);
+		// The probe stays quiet through the route sweep.
 		registry.add("embabel-smith.admin.probe-interval", () -> "1h");
 	}
 
@@ -108,15 +103,6 @@ class ReadOnlyRouteTableIT {
 			}
 		}
 		return routes;
-	}
-
-	private static Path createTempDir(String prefix) {
-		try {
-			return Files.createTempDirectory(prefix);
-		}
-		catch (IOException ex) {
-			throw new IllegalStateException("Cannot create the test directory " + prefix, ex);
-		}
 	}
 
 }

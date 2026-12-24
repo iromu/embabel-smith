@@ -6,22 +6,20 @@
 package org.iromu.embabel.smith.admin.server.dashboard;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 
 import org.iromu.embabel.smith.admin.client.AdminPushPayload;
 import org.iromu.embabel.smith.admin.client.RunEntry;
 import org.iromu.embabel.smith.admin.client.RunStatus;
+import org.iromu.embabel.smith.admin.server.discovery.RunBoardCache;
 import org.iromu.embabel.smith.admin.server.discovery.RunDiscoveryService;
 import org.iromu.embabel.smith.admin.server.registry.RegistryService;
-import org.iromu.embabel.smith.admin.server.registry.RegistryStore;
 import org.iromu.embabel.smith.admin.server.registry.RuntimeInventory;
 import org.iromu.embabel.smith.admin.server.testsupport.StubRuntimeServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import org.springframework.web.client.RestClient;
 
@@ -29,17 +27,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DashboardServiceTest {
 
-	@TempDir
-	Path dir;
-
 	private RegistryService registry;
 
 	private DashboardService dashboard;
 
 	@BeforeEach
 	void setUp() {
-		this.registry = new RegistryService(new RegistryStore(this.dir));
-		this.dashboard = new DashboardService(this.registry, new RunDiscoveryService(RestClient.builder()));
+		this.registry = new RegistryService();
+		this.dashboard = new DashboardService(this.registry,
+				new RunBoardCache(this.registry, new RunDiscoveryService(RestClient.builder())));
 	}
 
 	private static RunEntry run(String runId, String goal, RunStatus status, String startedAt) {

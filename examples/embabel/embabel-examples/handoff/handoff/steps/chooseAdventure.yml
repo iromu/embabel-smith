@@ -4,6 +4,9 @@ description: "Decide what to do from the user's choice, handing off to another a
 inputTypeNames:
   - Choice
 outputTypeName: AdventureLog
+subagents:
+  - name: star-news-finder
+    consuming: StarPerson
 prompt: |
   Based on the user's input, decide what to do. You might do something related to a horoscope or some fact checking.
   What they said: {{choice.choice}}

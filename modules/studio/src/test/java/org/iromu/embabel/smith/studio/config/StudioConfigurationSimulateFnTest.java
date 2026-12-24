@@ -18,6 +18,7 @@ import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
+import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 import org.iromu.embabel.smith.studio.storage.StorageNotConfiguredException;
 import org.iromu.embabel.smith.studio.store.ProcessStore;
 import org.iromu.embabel.smith.studio.store.SimulateController;
@@ -117,7 +118,7 @@ class StudioConfigurationSimulateFnTest {
 	private static AgentSpec packWithSkillReference() {
 		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "researchParticipants",
 				"Research every participant", List.of("Meeting"), "Participants", "Research {{meeting}}", null, null,
-				null, null, null, null, null, List.of("web-search"));
+				null, null, null, null, null, List.of(ReferenceSpec.of("web-search")));
 		return new AgentSpec(new AgentSpecManifest("prepper", "1.0.0"),
 				GoalStepSpec.exportedGoal("prepare", "Prepare the briefing", "Participants"), List.of(step), List.of());
 	}

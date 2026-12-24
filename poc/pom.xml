@@ -52,6 +52,8 @@
         <module>poc-27-recursive-self-improvement</module>
         <module>poc-28-a2ui-generic-ui</module>
         <module>poc-29-graalpy-skill-script-spike</module>
+        <module>poc-30-scada-control-room</module>
+        <module>poc-31-hitl-form-step</module>
     </modules>
 
     <dependencyManagement>

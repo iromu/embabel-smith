@@ -10,7 +10,9 @@ import type {
   AgentView,
   DashboardView,
   FleetRun,
+  FleetSignal,
   MetricsView,
+  ReachabilityTransition,
   RunFlowView,
   RuntimeEntry,
 } from '../api/types'
@@ -70,6 +72,27 @@ export function fleetRun(overrides: Partial<FleetRun> = {}): FleetRun {
     refusalReason: null,
     runtime: 'rt-1',
     pulled: true,
+    ...overrides,
+  }
+}
+
+export function reachTransition(overrides: Partial<ReachabilityTransition> = {}): ReachabilityTransition {
+  return {
+    at: new Date().toISOString(),
+    reachable: true,
+    ...overrides,
+  }
+}
+
+export function signal(overrides: Partial<FleetSignal> = {}): FleetSignal {
+  return {
+    runtime: 'rt-1',
+    runId: 'run-1',
+    goal: 'briefDone',
+    kind: 'RUN_ERROR',
+    detail: null,
+    tier: null,
+    at: new Date().toISOString(),
     ...overrides,
   }
 }

@@ -13,9 +13,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.builder.eval.EvalTask;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The frozen benchmark task set, read from a directory of task files.
@@ -167,8 +168,8 @@ public final class FrozenTaskSet {
 			return new FrozenTask(text(node, "id"), text(node, "stage"), text(node, "prompt"), phrases(node, "require"),
 					phrases(node, "anyOf"), phrases(node, "forbid"), text(node, "check"));
 		}
-		catch (IOException ex) {
-			throw new UncheckedIOException("cannot read the frozen task " + file, ex);
+		catch (JacksonException ex) {
+			throw new IllegalStateException("cannot read the frozen task " + file, ex);
 		}
 	}
 

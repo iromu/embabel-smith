@@ -107,7 +107,7 @@ the other.
 | --- | --- | --- |
 | `/`, `/process` | ProcessWorkspace | `GenerateController`, `SimulateController`, `DiscoverController`, `ExtractController`, `DocsUploadController`, `SkillController` |
 | `/run` | RunPane | `RunController`, `SourceController` (the goal list) |
-| `/author` | AuthorPane | `BuildController`, `DocsUploadController`, `SourceController` (the source list) |
+| `/author` | AuthorPane | `BuildController`, `BuildStreamController`, `DocsUploadController`, `SourceController` (the source list) |
 | `/compose` | ComposePane | `ComposeController`, `SourceController` |
 | `/eval` | EvalPane | `EvalController` |
 | `/lifecycle` | LifecyclePane | `SourceController` (pack list) + the sidecar drift it reports |
@@ -122,6 +122,24 @@ the other.
 
 `SourceController` (`/api/sources`, `/api/packs`, `/api/goals`) backs five of the panes above rather than
 owning one, which is why it appears in several rows.
+
+**The Author pane's build streams.** `BuildStreamController` answers `POST /api/build/stream` as a
+server-sent stream: a `delta` frame per model token, then the `done` frame carrying the same
+`BuildResponse` the plain `/api/build` endpoint returns. The pane's Model stream console shows the
+output as it is produced and keeps it on screen after the build. The endpoint runs the build on a
+virtual thread and opens a thread-scoped sink on the runtime's `TokenDeltaRegistry` — the build's
+generation makes direct `Ai` calls with no process of its own, so the process-keyed sinks would hear
+nothing. With the runtime's `stream-replies` switch off the registry is absent, the stream carries
+only the answer, and the build is unchanged. Reasoning content does not ride the stream: the
+platform's streamer forwards the reply text alone.
+
+**The result shows the unit it built.** A built agent-spec build's response carries the unit it stood
+behind — `spec` or `agentsPack`, exactly one, the recommended candidate — and the Result section draws
+its nodes read-only in the canvas's own node vocabulary: the agent, its steps in order, the goal, or
+each member of an agents-pack. **Edit on canvas** saves the unit to the pack store under its own name
+and opens it there — the same save-then-open door the welcome screen takes; a save or an open the
+backend refuses keeps the pane and says why. A skill build stands behind no canvas unit, so neither
+the nodes nor the door appear.
 
 **What is deliberately left POC-only.** The scale pane is a thin wrapper around `PocOnlyPane.vue`, which
 renders the POC reference and a disabled badge, and there is no scale controller under

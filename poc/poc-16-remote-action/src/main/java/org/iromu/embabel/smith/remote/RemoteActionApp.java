@@ -106,6 +106,8 @@ public class RemoteActionApp implements CommandLineRunner {
 		RestServerRegistration registration = new RestServerRegistration(baseUrl, "digest-sidecar",
 				"Deterministic text-digest sidecar");
 		RestClient restClient = RestClient.builder().build();
+		// embabel-agent-remote's RestServer takes a Jackson 2 mapper: the platform API
+		// boundary is J2-typed, so this one call site stays on the legacy line.
 		ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
 
 		RestServer restServer = new RestServer(registration, restClient, objectMapper);

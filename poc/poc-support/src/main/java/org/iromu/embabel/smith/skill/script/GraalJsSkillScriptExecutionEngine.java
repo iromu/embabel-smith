@@ -32,7 +32,6 @@ import com.embabel.agent.skills.script.ScriptExecutionResult;
 import com.embabel.agent.skills.script.ScriptLanguage;
 import com.embabel.agent.skills.script.SkillScript;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.graalvm.polyglot.Context;
 import org.graalvm.polyglot.EnvironmentAccess;
 import org.graalvm.polyglot.HostAccess;
@@ -40,6 +39,8 @@ import org.graalvm.polyglot.PolyglotException;
 import org.graalvm.polyglot.ResourceLimits;
 import org.graalvm.polyglot.Source;
 import org.graalvm.polyglot.Value;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Runs the guest script inside the host JVM; Embabel's own engines refuse or leave it.
@@ -452,7 +453,7 @@ public final class GraalJsSkillScriptExecutionEngine implements SkillScriptExecu
 			parsed.forEach((key, value) -> headers.put(key, (value != null) ? String.valueOf(value) : ""));
 			return headers;
 		}
-		catch (IOException ex) {
+		catch (JacksonException ex) {
 			throw new IllegalArgumentException("fetch: the headers argument is not a JSON object: " + ex.getMessage(),
 					ex);
 		}

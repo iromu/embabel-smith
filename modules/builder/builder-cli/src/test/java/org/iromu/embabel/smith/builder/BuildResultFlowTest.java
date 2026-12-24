@@ -7,11 +7,29 @@ package org.iromu.embabel.smith.builder;
 
 import java.util.List;
 
+import org.iromu.embabel.smith.specformat.model.AgentSpec;
+import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
+import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.AgentsPackManifest;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class BuildResultFlowTest {
+
+	@Test
+	void aBuiltResultCarriesTheUnitItStoodBehind() {
+		AgentSpec spec = new AgentSpec(new AgentSpecManifest("pack", "1.0.0"), null, List.of(), List.of());
+		AgentsPack agentsPack = new AgentsPack(new AgentsPackManifest("proc", "1.0.0", List.of()), List.of());
+
+		BuildResult single = BuildResult.built("pack", 1.0, null, null, null).withBuiltSpec(spec);
+		BuildResult multi = BuildResult.built("proc", 1.0, null, null, null).withBuiltAgentsPack(agentsPack);
+
+		assertThat(single.builtSpec()).isSameAs(spec);
+		assertThat(single.builtAgentsPack()).isNull();
+		assertThat(multi.builtSpec()).isNull();
+		assertThat(multi.builtAgentsPack()).isSameAs(agentsPack);
+	}
 
 	@Test
 	void aBuiltResultNamesTheFlowThatBuiltIt() {

@@ -19,6 +19,7 @@ import com.embabel.agent.skills.script.ProcessSkillScriptExecutionEngine;
 import com.embabel.agent.skills.script.ScriptTool;
 import com.embabel.agent.skills.support.LoadedSkill;
 import com.embabel.agent.spec.yml.YmlStepSpecRepository;
+import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,7 +33,7 @@ class ScriptSplitAcrossStepsTest {
 	@Test
 	void onePackTwoStepsGiveTheReadingStepNoScriptToolAndTheExecutingStepOne() throws IOException {
 		Path packDir = packWithScript();
-		PackReferences refs = PackReferences.at(packDir, "survey", Set.of(),
+		PackReferences refs = PackReferences.at(packDir, "survey", declarations(), Set.of(),
 				ProcessSkillScriptExecutionEngine.confinedTo(packDir.toString()));
 		ReferenceAwareStepSpecRepository steps = repository(refs);
 
@@ -68,7 +69,8 @@ class ScriptSplitAcrossStepsTest {
 	@Test
 	void withTheEngineSwitchedOffTheTwoStepsAgreeWhichIsWhatMakesTheOtherCaseASplit() throws IOException {
 		Path packDir = packWithScript();
-		PackReferences refs = PackReferences.at(packDir, "survey", Set.of(), NoOpExecutionEngine.INSTANCE);
+		PackReferences refs = PackReferences.at(packDir, "survey", declarations(), Set.of(),
+				NoOpExecutionEngine.INSTANCE);
 		ReferenceAwareStepSpecRepository steps = repository(refs);
 
 		steps.findAll();
@@ -103,19 +105,19 @@ class ScriptSplitAcrossStepsTest {
 		Path scripts = Files.createDirectories(skill.resolve("scripts"));
 		Files.writeString(scripts.resolve("map.sh"), "#!/bin/bash\necho mapped\n");
 		scripts.resolve("map.sh").toFile().setExecutable(true);
-		Files.writeString(packDir.resolve(PackReferences.REFERENCES_FILE), """
-				references:
-				  - name: atlas-read
-				    kind: skills
-				    path: extra
-				  - name: atlas-run
-				    kind: skills
-				    path: extra
-				    scripts: true
-				""");
 		Files.createDirectories(packDir.resolve("steps"));
 		Files.writeString(packDir.resolve("manifest.yml"), "name: survey\nversion: 0.1.0\n");
 		return packDir;
+	}
+
+	/**
+	 * The two declarations the pack's steps name: one folder read as instructions, the
+	 * same folder a second time with the scripts switch on.
+	 * @return the declarations the steps' references answer against
+	 */
+	private static List<ReferenceSpec> declarations() {
+		return List.of(new ReferenceSpec("atlas-read", "skills", "extra", null, null),
+				new ReferenceSpec("atlas-run", "skills", "extra", true, null));
 	}
 
 	/**

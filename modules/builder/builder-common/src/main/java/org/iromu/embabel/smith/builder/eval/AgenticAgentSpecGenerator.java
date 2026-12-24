@@ -12,8 +12,6 @@ import java.util.List;
 
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.ToolGroupDescription;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.builder.core.AgentSpecGenerator;
 import org.iromu.embabel.smith.builder.core.AgentSpecNormalizer;
 import org.iromu.embabel.smith.builder.core.BuilderPackPaths;
@@ -25,6 +23,9 @@ import org.iromu.embabel.smith.builder.tools.AgentSpecValidationTool;
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 public class AgenticAgentSpecGenerator implements AgentSpecGenerator {
 
@@ -47,8 +48,9 @@ public class AgenticAgentSpecGenerator implements AgentSpecGenerator {
 
 	private final AgentSpecReader reader = new AgentSpecReader();
 
-	private final ObjectMapper json = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES,
-			false);
+	private final ObjectMapper json = JsonMapper.builder()
+		.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+		.build();
 
 	private final AgentSpecValidationTool validator = new AgentSpecValidationTool();
 

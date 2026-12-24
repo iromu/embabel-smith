@@ -8,8 +8,8 @@ source_paths:
   - "poc/poc-11-progressive-disclosure/src/main/java/org/iromu/embabel/smith/disclosure/ProgressiveDisclosureRunner.java"
   - "poc/poc-11-progressive-disclosure/src/main/java/org/iromu/embabel/smith/disclosure/ProgressiveApp.java"
   - "agent-specs/reference-heavy/steps/answerFromDomain.yml"
-  - "agent-specs/reference-heavy/references.yml"
-updated_at: "2026-12-04"
+  - "agent-specs/reference-heavy/references/domain.md"
+updated_at: "2026-12-23"
 ---
 
 # Progressive disclosure under load (POC 11)
@@ -40,12 +40,12 @@ grows. Fully **offline** — a measurement POC, not a runtime feature.
 - `eagerToProgressiveRatio()` — how many times larger the eager execution context is.
 
 The sample pack `agent-specs/reference-heavy/` carries `references/domain.md`, and the shipped pack
-**declares** it rather than merely mentioning it: `steps/answerFromDomain.yml:7-8` carries
-`references: [domain-guide]`, and a `references.yml` at the pack root declares that entry as
-`name: domain-guide`, `kind: directory`, `path: references`. The tools that read the guide come from that
+**declares** it rather than merely mentioning it: `steps/answerFromDomain.yml:7-10` carries the
+declaration itself under `references:` — `name: domain-guide`, `kind: directory`,
+`path: references`. The tools that read the guide come from that
 declaration, and the prompt's remaining job is restraint — "Use its tools to list what it holds and read
 only the part you need". Disclosure moved from an instruction in prose to a field on the step; the
-mechanism itself — a step's `references`, a pack's `references.yml` — is [[agent-spec-format]]'s.
+mechanism itself — the step file's `references:` key — is [[agent-spec-format]]'s.
 
 The figures below predate that move and still stand: POC 11's own `ProgressiveApp.java:33` reads
 `references/domain.md` straight off disk to build the eager arm, so the comparison never depended on how

@@ -8,44 +8,60 @@ package org.iromu.embabel.smith.runtime.core;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import com.embabel.agent.api.common.PlannerType;
+import com.embabel.agent.api.common.autonomy.AgentProcessExecution;
+import com.embabel.agent.api.common.autonomy.ProcessExecutionException;
+import com.embabel.agent.api.common.autonomy.ProcessWaitingException;
 import com.embabel.agent.api.event.AgenticEventListener;
+import com.embabel.agent.api.tool.Subagent;
+import com.embabel.agent.api.tool.Tool;
 import com.embabel.agent.core.Agent;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.AgentProcess;
 import com.embabel.agent.core.AgentProcessStatusCode;
 import com.embabel.agent.core.Budget;
 import com.embabel.agent.core.DataDictionary;
+import com.embabel.agent.core.DomainInstanceKt;
 import com.embabel.agent.core.DomainType;
 import com.embabel.agent.core.DynamicType;
 import com.embabel.agent.core.EarlyTerminationPolicy;
 import com.embabel.agent.core.Goal;
+import com.embabel.agent.core.IoBinding;
 import com.embabel.agent.core.JvmType;
 import com.embabel.agent.core.ProcessOptions;
 import com.embabel.agent.core.ToolGroupDescription;
+import com.embabel.agent.core.hitl.FormResponse;
 import com.embabel.agent.domain.io.UserInput;
 import com.embabel.agent.skills.script.SkillScriptExecutionEngine;
 import com.embabel.agent.spec.StepSpecAgentScopeBuilder;
 import com.embabel.agent.spec.model.BackgroundMessage;
 import com.embabel.agent.spec.yml.YmlStepSpecRepository;
+import com.embabel.agent.tools.agent.PromptedTextCommunicator;
 import com.embabel.plan.common.condition.ConditionDetermination;
 import com.embabel.plan.common.condition.ConditionStep;
 import com.embabel.plan.common.condition.ConditionWorldState;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.embabel.ux.form.FormSubmission;
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
+import org.iromu.embabel.smith.specformat.model.LlmSpec;
+import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
+import org.iromu.embabel.smith.specformat.model.SubagentSpec;
 import org.iromu.embabel.smith.specsource.ResolvedSpec;
 import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 public class RuntimeCore {
 
@@ -160,10 +176,20 @@ public class RuntimeCore {
 		String suffix = Long.toHexString(System.nanoTime());
 		Map<String, PackReferences> referencesByStep = referencesOf(packs, deployed);
 		RuntimeSkills runtimeSkills = RuntimeSkills.at(this.skillsDir, this.scriptEngine);
+		List<String> subagentNotes = new ArrayList<>();
+		List<Tool> subagentTools = subagentTools(packs, types, subagentNotes);
+		registerSubagentTargets(packs, deployed, types, referencesByStep, runtimeSkills, subagentTools, subagentNotes,
+				suffix, model);
+		// The smith goal and form step types are registered so the repository's mapper
+		// resolves the step types the assembler writes for an export-carrying goal and a
+		// form step.
 		ReferenceAwareStepSpecRepository steps = new ReferenceAwareStepSpecRepository(
-				new YmlStepSpecRepository(stepsDir.toString(), List.of()), referencesByStep, runtimeSkills.reference());
+				new YmlStepSpecRepository(stepsDir.toString(), List.of(SmithGoalSpec.class, SmithFormStepSpec.class)),
+				referencesByStep, runtimeSkills.reference());
+		// The subagent tools are what the source answers with; emit offers a step only
+		// the tools its own staged list names, which the assembler merged the names into.
 		StepSpecAgentScopeBuilder builder = new StepSpecAgentScopeBuilder("embabel-smith-spec-scope-" + suffix,
-				this.platform, steps, types, List.of(), List.of());
+				this.platform, steps, types, List.of(), subagentTools);
 		Agent agent = builder.deploy()
 			.createAgent("embabel-smith-spec-agent-" + suffix, "spec", "agent specs from " + source.origin().uri());
 		this.platform.deploy(agent);
@@ -171,14 +197,21 @@ public class RuntimeCore {
 		// steps, so a declaration that resolved to nothing is only known once it has.
 		return new IngestedSource(source, packs, excluded, agent,
 				report(source.warnings(), referencesByStep, runtimeSkills, steps.attached(), steps.unresolved(),
-						steps.scriptsOffered(), steps.formsOffered(), unresolvedRoles(packs)));
+						steps.scriptsOffered(), steps.formsOffered(), unresolvedRoles(packs), modelNotes(packs, model),
+						subagentNotes));
 	}
 
 	private Map<String, PackReferences> referencesOf(List<AgentSpec> packs, List<ResolvedSpec> deployed) {
 		Map<String, PackReferences> byStep = new LinkedHashMap<>();
 		for (int i = 0; i < packs.size(); i++) {
 			AgentSpec pack = packs.get(i);
-			PackReferences references = PackReferences.at(deployed.get(i).root(), pack.name(), Set.of(),
+			List<ReferenceSpec> declarations = pack.steps()
+				.stream()
+				.flatMap((step) -> step.references().stream())
+				.filter(ReferenceSpec::isDeclaration)
+				.distinct()
+				.toList();
+			PackReferences references = PackReferences.at(deployed.get(i).root(), pack.name(), declarations, Set.of(),
 					this.scriptEngine);
 			for (ActionStepSpec step : pack.steps()) {
 				byStep.putIfAbsent(step.name(), references);
@@ -187,9 +220,205 @@ public class RuntimeCore {
 		return byStep;
 	}
 
+	// --- subagent composition -------------------------------------------------
+
+	/**
+	 * The tools the source's subagent declarations build: one tool per distinct declared
+	 * name — a {@link Subagent} where the consuming type binds a class, a smith-built
+	 * delegating tool where it is a declared dynamic type.
+	 * @param packs the ingested packs
+	 * @param types the source's data dictionary
+	 * @param notes the report lines the declarations leave
+	 * @return the tools for the scope builder's tools slot
+	 */
+	private List<Tool> subagentTools(List<AgentSpec> packs, DataDictionary types, List<String> notes) {
+		List<Tool> tools = new ArrayList<>();
+		Set<String> built = new HashSet<>();
+		for (AgentSpec pack : packs) {
+			for (ActionStepSpec step : pack.steps()) {
+				if (step.subagents() == null) {
+					continue;
+				}
+				for (SubagentSpec subagent : step.subagents()) {
+					String name = subagent.name();
+					if ((name == null) || name.isBlank() || !built.add(name)) {
+						continue;
+					}
+					DomainType consuming = resolveConsumingType(subagent.consuming(), types);
+					if (consuming == null) {
+						notes.add("step '" + step.name() + "' names subagent '" + name + "' consuming '"
+								+ subagent.consuming()
+								+ "', a type the call has no class to bind; no tool is offered for it");
+						continue;
+					}
+					if (consuming instanceof DynamicType dynamic) {
+						tools.add(subagentDelegate(name, dynamic));
+					}
+					else {
+						tools.add(Subagent.byName(name).consuming(((JvmType) consuming).getClazz()));
+					}
+				}
+			}
+		}
+		return tools;
+	}
+
+	// A consuming type binds when the dictionary or the classpath answers it: a framework
+	// type or a classpath class binds directly; a declared dynamic type has no class, so
+	// the delegating tool carries the call instead.
+	private static DomainType resolveConsumingType(String consuming, DataDictionary types) {
+		if ((consuming == null) || consuming.isBlank()) {
+			return new JvmType(UserInput.class);
+		}
+		for (DomainType candidate : types.getDomainTypes()) {
+			if (candidate.getName().equals(consuming)) {
+				return candidate;
+			}
+		}
+		for (DomainType candidate : types.getDomainTypes()) {
+			if (simpleName(candidate.getName()).equals(consuming)) {
+				return candidate;
+			}
+		}
+		try {
+			return new JvmType(Class.forName(consuming));
+		}
+		catch (ClassNotFoundException ex) {
+			return null;
+		}
+	}
+
+	// The declared dynamic consuming type has no class for Subagent.consuming, so a
+	// smith-built tool carries the call instead: the type's properties are the argument
+	// schema the calling model sees, and the value a call carries rides to the target as
+	// a map tagged with the type's name.
+	private Tool subagentDelegate(String name, DynamicType consuming) {
+		String variable = variableNameFor(consuming.getName());
+		return Tool.create(name, "Delegate to agent '" + name + "'", Tool.InputSchema.of(consuming),
+				(args) -> runSubagentTarget(name, variable, consuming, args));
+	}
+
+	// The target runs as a child of the caller's process — a spawned blackboard, the
+	// run's channel and listeners, the shape Subagent spawns — with the tagged value
+	// bound under the default name and the name the platform derives for the declared
+	// type, so the target's plan reads it by either.
+	private Tool.Result runSubagentTarget(String name, String variable, DynamicType consuming, String args) {
+		AgentProcess parent = AgentProcess.get();
+		if (parent == null) {
+			throw new IllegalStateException(
+					"No parent agent process found. Subagent must be called within an agent context.");
+		}
+		Map<String, Object> value;
+		try {
+			value = MAPPER.readValue(args, new TypeReference<Map<String, Object>>() {
+			});
+			value.put(DomainInstanceKt.TYPE_NAME_KEY, consuming.getName());
+		}
+		catch (JacksonException ex) {
+			return Tool.Result.error("Error parsing subagent input: " + ex.getMessage(), ex);
+		}
+		Agent target = this.platform.agents()
+			.stream()
+			.filter((agent) -> agent.getName().equals(name))
+			.findFirst()
+			.orElseThrow(() -> new IllegalArgumentException("Subagent '" + name + "' not found; available agents: "
+					+ this.platform.agents().stream().map(Agent::getName).toList()));
+		Map<String, Object> bindings = new LinkedHashMap<>();
+		bindings.put(IoBinding.DEFAULT_BINDING, value);
+		bindings.put(variable, value);
+		try {
+			AgentProcess process = this.platform.runAgentFrom(target, childProcessOptions(parent), bindings);
+			AgentProcessExecution execution = AgentProcessExecution.Companion.fromProcessStatus(value, process);
+			return Tool.Result.withArtifact(PromptedTextCommunicator.INSTANCE.communicateResult(execution),
+					execution.getOutput());
+		}
+		catch (ProcessExecutionException failure) {
+			if (failure instanceof ProcessWaitingException waiting) {
+				return Tool.Result.text(PromptedTextCommunicator.INSTANCE.communicateAwaitable(target, waiting));
+			}
+			return Tool.Result.error("Subagent '" + name + "' did not complete: " + failure.getMessage(), failure);
+		}
+	}
+
+	// The child process options mirror what Subagent spawns from its parent.
+	private static ProcessOptions childProcessOptions(AgentProcess parent) {
+		return ProcessOptions.DEFAULT.withBlackboard(parent.getProcessContext().getBlackboard().spawn())
+			.withVerbosity(parent.getProcessOptions().getVerbosity())
+			.withOutputChannel(parent.getProcessContext().getOutputChannel())
+			.withIdentities(parent.getProcessOptions().getIdentities())
+			.withListeners(parent.getProcessOptions().getListeners());
+	}
+
+	// A declared subagent name answers to a pack of the source — by pack name, then by
+	// the goal name it exports — and that pack deploys as a named agent so the call
+	// resolves through the platform. The source agent stays the planning surface: the
+	// named agent exists for resolution, not for planning.
+	private void registerSubagentTargets(List<AgentSpec> packs, List<ResolvedSpec> deployed, DataDictionary types,
+			Map<String, PackReferences> referencesByStep, RuntimeSkills runtimeSkills, List<Tool> subagentTools,
+			List<String> notes, String suffix, String model) {
+		Map<String, ResolvedSpec> byPackName = new LinkedHashMap<>();
+		Map<String, ResolvedSpec> byGoalName = new LinkedHashMap<>();
+		for (int i = 0; i < packs.size(); i++) {
+			AgentSpec pack = packs.get(i);
+			byPackName.putIfAbsent(pack.name(), deployed.get(i));
+			byGoalName.putIfAbsent(pack.goal().name(), deployed.get(i));
+		}
+		Set<String> registered = new HashSet<>();
+		for (AgentSpec pack : packs) {
+			for (ActionStepSpec step : pack.steps()) {
+				if (step.subagents() == null) {
+					continue;
+				}
+				for (SubagentSpec subagent : step.subagents()) {
+					String name = subagent.name();
+					if ((name == null) || name.isBlank() || !registered.add(name)) {
+						continue;
+					}
+					ResolvedSpec target = byPackName.get(name);
+					if (target == null) {
+						target = byGoalName.get(name);
+					}
+					if (target == null) {
+						notes.add("step '" + step.name() + "' names subagent '" + name
+								+ "', which no pack of the source carries; the call resolves only if the platform already answers an agent under that name");
+						continue;
+					}
+					deployNamedTarget(target, name, types, referencesByStep, runtimeSkills, subagentTools, suffix,
+							model);
+				}
+			}
+		}
+	}
+
+	private void deployNamedTarget(ResolvedSpec target, String registeredName, DataDictionary types,
+			Map<String, PackReferences> referencesByStep, RuntimeSkills runtimeSkills, List<Tool> subagentTools,
+			String suffix, String model) {
+		Path stepsDir;
+		try {
+			stepsDir = this.assembler.assemble(List.of(target.root()),
+					Files.createTempDirectory("embabel-smith-subagent-"), model);
+		}
+		catch (IOException ex) {
+			throw new IllegalStateException(
+					"Failed to assemble the subagent target '" + target.name() + "': " + ex.getMessage(), ex);
+		}
+		ReferenceAwareStepSpecRepository steps = new ReferenceAwareStepSpecRepository(
+				new YmlStepSpecRepository(stepsDir.toString(), List.of(SmithGoalSpec.class, SmithFormStepSpec.class)),
+				referencesByStep, runtimeSkills.reference());
+		StepSpecAgentScopeBuilder builder = new StepSpecAgentScopeBuilder(
+				"embabel-smith-subagent-scope-" + registeredName + "-" + suffix, this.platform, steps, types, List.of(),
+				subagentTools);
+		this.platform
+			.deploy(builder.deploy().createAgent(registeredName, "spec", "subagent target '" + target.name() + "'"));
+	}
+
+	private static String simpleName(String typeName) {
+		return typeName.substring(typeName.lastIndexOf('.') + 1);
+	}
+
 	private RunReport report(List<String> dropped, Map<String, PackReferences> referencesByStep,
 			RuntimeSkills runtimeSkills, List<String> attached, List<String> unresolved, List<String> scriptOffer,
-			List<String> formOffer, List<String> unresolvedRoles) {
+			List<String> formOffer, List<String> unresolvedRoles, List<String> modelNotes, List<String> subagentNotes) {
 		List<String> lines = new ArrayList<>(dropped);
 		for (PackReferences references : referencesByStep.values().stream().distinct().toList()) {
 			lines.addAll(references.notes());
@@ -200,7 +429,31 @@ public class RuntimeCore {
 		lines.addAll(formOffer);
 		lines.addAll(unresolved);
 		lines.addAll(unresolvedRoles);
+		lines.addAll(modelNotes);
+		lines.addAll(subagentNotes);
 		return new RunReport(lines);
+	}
+
+	// The run's pin overwrites a step-declared model: the report names the model each
+	// declaring step actually runs with, so the overwrite is never silent.
+	private List<String> modelNotes(List<AgentSpec> packs, String model) {
+		List<String> lines = new ArrayList<>();
+		if ((model == null) || model.isBlank()) {
+			return lines;
+		}
+		for (AgentSpec pack : packs) {
+			for (ActionStepSpec step : pack.steps()) {
+				LlmSpec llm = step.llm();
+				if ((llm != null) && (llm.model() != null)) {
+					String line = "step '" + step.name() + "' declares model '" + llm.model()
+							+ "'; the run is pinned to '" + model + "', so the step runs with '" + model + "'";
+					if (!lines.contains(line)) {
+						lines.add(line);
+					}
+				}
+			}
+		}
+		return lines;
 	}
 
 	// A role nothing answers leaves an empty tool loop a log cannot tell from a model
@@ -266,14 +519,52 @@ public class RuntimeCore {
 			if (policy != null) {
 				options = options.withAdditionalEarlyTerminationPolicy(policy);
 			}
-			AgentProcess process = this.platform.runAgentFrom(goalAgent, options,
-					Map.of("userInput", new UserInput(input)));
+			AgentProcess process = this.platform.runAgentFrom(goalAgent, options, startingData(goal, input));
 			return outcome(process, goal, planner, choice, ingested);
 		}
 		catch (RuntimeException ex) {
 			return new RunOutcome(null, false, null, "Goal '" + goalName + "' run aborted: " + ex.getMessage(),
 					planner.name(), choice);
 		}
+	}
+
+	// Resuming a run parked at a form step: the platform finds the process by id — a
+	// live one, or one a snapshot store restores after a restart — and the submission
+	// binds the declared output type, completing the goal.
+	public RunOutcome resume(String processId, Map<String, Object> submitted) {
+		AgentProcess process = this.platform.getAgentProcess(processId);
+		if (process == null) {
+			throw new IllegalStateException("no agent process with id " + processId + " is known to the platform");
+		}
+		return resume(process, submitted);
+	}
+
+	// The park leg's resumption: the process may have been restored from a snapshot, so
+	// this takes the process itself rather than looking it up by id.
+	RunOutcome resume(AgentProcess process, Map<String, Object> submitted) {
+		if (!(process.lastResult() instanceof FormAwaitable awaitable)) {
+			throw new IllegalStateException("process " + process.getId() + " is not parked at a form step (status: "
+					+ process.getStatus() + ")");
+		}
+		FormSubmission submission = new FormSubmission(awaitable.getPayload().getId(), new LinkedHashMap<>(submitted),
+				UUID.randomUUID().toString(), Instant.now());
+		FormResponse response = new FormResponse(UUID.randomUUID().toString(), awaitable.getId(), submission, false,
+				Instant.now());
+		awaitable.onResponse(response, process);
+		process.run();
+		return resumedOutcome(process);
+	}
+
+	private RunOutcome resumedOutcome(AgentProcess process) {
+		if (process.getStatus() == AgentProcessStatusCode.COMPLETED) {
+			Object last = process.lastResult();
+			if (last != null) {
+				var model = MAPPER.valueToTree(last);
+				return new RunOutcome(process, true, jsonText(model), model, null, null, null);
+			}
+		}
+		return new RunOutcome(process, false, null, null,
+				"The resumed run did not complete (status=" + process.getStatus().name() + ")", null, null);
 	}
 
 	public List<DomainType> combinedTypes(List<AgentSpec> packs) {
@@ -376,6 +667,65 @@ public class RuntimeCore {
 		}
 	}
 
+	// The run's process data: the UserInput entry the string always carries, plus a value
+	// for each starting type the goal declares beyond it when it resolves to a class —
+	// a dynamic declaration has no class to carry (a named residual, research 06). A
+	// declared domain type is built from the same string by deserializing it, keyed by
+	// the variable name the platform derives for the type, so a class-resolvable
+	// domain-typed entry point runs from the run's input rather than from nothing.
+	private static Map<String, Object> startingData(Goal goal, String input) {
+		Map<String, Object> data = new LinkedHashMap<>();
+		data.put("userInput", new UserInput(input));
+		Set<Class<?>> starting = goal.getExport().getStartingInputTypes();
+		if (starting != null) {
+			for (Class<?> type : starting) {
+				if (!UserInput.class.equals(type)) {
+					data.put(variableNameFor(type), deserialize(input, type));
+				}
+			}
+		}
+		return data;
+	}
+
+	private static Object deserialize(String input, Class<?> type) {
+		try {
+			return MAPPER.readValue(input, type);
+		}
+		catch (JacksonException ex) {
+			throw new IllegalStateException("the run input could not be read as the declared starting type '"
+					+ type.getName() + "': " + ex.getMessage(), ex);
+		}
+	}
+
+	// The variable name the platform derives for a type: the simple name in sentence
+	// case, matching SmithGoalSpec's binding name so a declared type lands under the key
+	// a plan reads it by.
+	private static String variableNameFor(Class<?> type) {
+		String simple = type.getSimpleName();
+		if (simple.isEmpty()) {
+			return simple;
+		}
+		if ((simple.length() > 1) && Character.isUpperCase(simple.charAt(0))
+				&& Character.isUpperCase(simple.charAt(1))) {
+			return simple;
+		}
+		return Character.toLowerCase(simple.charAt(0)) + simple.substring(1);
+	}
+
+	// The same derivation over a declared type name, so a dynamic consuming type's
+	// value lands under the variable name the target's emit binds its input by.
+	private static String variableNameFor(String typeName) {
+		String simple = simpleName(typeName);
+		if (simple.isEmpty()) {
+			return simple;
+		}
+		if ((simple.length() > 1) && Character.isUpperCase(simple.charAt(0))
+				&& Character.isUpperCase(simple.charAt(1))) {
+			return simple;
+		}
+		return Character.toLowerCase(simple.charAt(0)) + simple.substring(1);
+	}
+
 	private Goal findGoal(Agent agent, String name) {
 		return agent.getGoals()
 			.stream()
@@ -406,14 +756,29 @@ public class RuntimeCore {
 				return new RunOutcome(process, true, jsonText(model), model, null, planner.name(), choice);
 			}
 		}
+		// A run parked on an awaitable — a form step awaiting the operator's submission —
+		// is not a failure: it is waiting. The outcome says so, and the process carries
+		// the awaitable so a surface can render the form and resume the run.
+		if (process.getStatus() == AgentProcessStatusCode.WAITING) {
+			return new RunOutcome(process, false, null, null, parkedMessage(process, goal), planner.name(), choice);
+		}
 		return new RunOutcome(process, false, null, failureMessage(process, goal, ingested), planner.name(), choice);
+	}
+
+	private static String parkedMessage(AgentProcess process, Goal goal) {
+		String awaited = "an operator response";
+		if (process.lastResult() instanceof FormAwaitable awaitable) {
+			awaited = "the operator's submission on the form '" + awaitable.getPayload().getTitle() + "'";
+		}
+		return "Goal '" + goal.getName() + "' is parked (status=WAITING): the run awaits " + awaited
+				+ "; resume the process with the submitted values to continue.";
 	}
 
 	private static String jsonText(JsonNode model) {
 		try {
 			return MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(model);
 		}
-		catch (JsonProcessingException ex) {
+		catch (JacksonException ex) {
 			throw new IllegalStateException("the goal output could not be rendered as JSON", ex);
 		}
 	}

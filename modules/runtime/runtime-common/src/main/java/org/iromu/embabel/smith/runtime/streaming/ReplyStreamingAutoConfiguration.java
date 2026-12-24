@@ -69,11 +69,14 @@ public class ReplyStreamingAutoConfiguration {
 			TokenDeltaRegistry tokenDeltaRegistry) {
 		// The platform's own bean takes its registry from a Kotlin default when no
 		// observation bean exists; this method must state the same fallback itself.
+		// The asyncer is wrapped so a process-less caller's thread scope reaches the
+		// pool thread the platform runs its LLM call on (see ScopePropagatingAsyncer).
 		return new StreamingChatClientLlmOperations(modelProvider, toolDecorator, validator, validationPromptGenerator,
 				templateRenderer, llmDataBindingProperties, llmOperationsPromptsProperties, applicationContext,
 				autoLlmSelectionCriteriaResolver, objectMapperHolder,
 				observationRegistries.getIfAvailable(() -> ObservationRegistry.NOOP), agentInstrumentation,
-				chatClientBuilderCustomizers, schemaGeneratorCustomizers, asyncer, toolLoopFactory, useLegacyStreaming,
+				chatClientBuilderCustomizers, schemaGeneratorCustomizers,
+				new ScopePropagatingAsyncer(asyncer, tokenDeltaRegistry), toolLoopFactory, useLegacyStreaming,
 				tokenDeltaRegistry);
 	}
 

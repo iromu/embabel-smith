@@ -28,7 +28,7 @@ source_paths:
   - "docs/guides/build-and-run-containers.md"
   - "scripts/lint-comments.py"
   - "modules/studio/frontend/scripts/e2e-journey.mjs"
-updated_at: "2026-12-21"
+updated_at: "2026-12-23"
 ---
 
 # Build and contribution tooling
@@ -166,10 +166,10 @@ the skill evaluator's lower layers never depend on its validator layer
 YAML output byte-for-byte against frozen fixtures ([[agent-spec-model]]). The testing wave of 2026-12-11
 extended that fixture pattern to six modules' worth of field-by-field assertions: tree-compared goldens
 now pin the cli stdout, the tui screens, the builder's written pack tree, the studio REST responses and
-the A2A agent card under their own module's `src/test/resources/golden/`, while the a2ui flow renderings
-and the runtime trace records live in `runtime-common` — the renderings under its `golden/`, the trace
-serialization under its `trace/` — and the a2ui frontend's tests read the emitter's goldens from there
-rather than copying them; the duplicated sidecar stubs unified into one test-jar fixture
+the A2A agent card under their own module's `src/test/resources/golden/`, while the runtime trace
+records live in `runtime-common` under their `trace/` and the a2ui flow renderings' goldens live in
+the `a2ui` family's `a2ui-render` module under its `golden/` — the a2ui frontend's tests read the
+emitter's goldens from there rather than copying them; the duplicated sidecar stubs unified into one test-jar fixture
 (`SidecarStub` in the `testsupport` module); `PackHashAgreementTest` proves the pack
 identity's two hashers agree by equivalence class; and a canonical `OfferingContract` library in the
 same test-jar proves cli and a2ui offer the same goal set at both trust tiers.

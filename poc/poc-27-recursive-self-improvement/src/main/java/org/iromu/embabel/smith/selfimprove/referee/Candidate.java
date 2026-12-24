@@ -13,8 +13,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.common.model.AgentSpec;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * A candidate the referee scores: the pack the gate judges, plus any tasks the candidate
@@ -61,7 +61,7 @@ public record Candidate(String name, AgentSpec spec, Path proposedTaskDir) {
 			var id = LENIENT_JSON.readTree(file.toFile()).get("id");
 			return (id == null || id.isNull()) ? file.getFileName().toString() : id.asText();
 		}
-		catch (IOException | RuntimeException ex) {
+		catch (RuntimeException ex) {
 			return file.getFileName().toString();
 		}
 	}

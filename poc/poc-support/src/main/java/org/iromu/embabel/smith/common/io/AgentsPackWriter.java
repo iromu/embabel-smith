@@ -10,9 +10,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.common.model.AgentSpec;
 import org.iromu.embabel.smith.common.model.AgentsPack;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Writes an {@link AgentsPack} to disk as one directory per pack.

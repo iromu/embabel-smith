@@ -7,15 +7,17 @@ package org.iromu.embabel.smith.builder.skill;
 
 import java.util.List;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.databind.json.JsonMapper;
 
 public record EvalSuite(String skillName, List<Eval> evals) {
 
-	private static final ObjectMapper JSON = new ObjectMapper()
-		.setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
-		.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+	private static final ObjectMapper JSON = JsonMapper.builder()
+		.propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
+		.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+		.build();
 
 	public EvalSuite {
 		evals = (evals != null) ? List.copyOf(evals) : List.of();

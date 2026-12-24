@@ -19,7 +19,6 @@ import java.util.TreeMap;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
@@ -31,6 +30,8 @@ import org.iromu.embabel.smith.studio.storage.StorageSettings.TraceSettings;
 import org.iromu.embabel.smith.studio.store.ProcessStore;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -49,7 +50,9 @@ class PacksKeyMigrationTest {
 	Path root;
 
 	/** Serializes the way the store does, so the seeded rows look like rows it wrote. */
-	private final ObjectMapper json = new ObjectMapper().setSerializationInclusion(JsonInclude.Include.NON_NULL);
+	private final ObjectMapper json = JsonMapper.builder()
+		.changeDefaultPropertyInclusion((incl) -> incl.withValueInclusion(JsonInclude.Include.NON_NULL))
+		.build();
 
 	@Test
 	void aNameKeyedTableIsRebuiltAndItsRowsKept() throws Exception {

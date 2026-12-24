@@ -104,7 +104,7 @@ public final class ReferenceAwareStepSpecRepository implements StepSpecRepositor
 			LlmReference holder = (carried != null) ? carried.carried().get(declared) : null;
 			if (holder == null) {
 				this.unresolved.add("step '" + action.getName() + "' declares reference '" + declared
-						+ "' that neither its definition's skills nor its references file carries");
+						+ "' that the pack carries nowhere: no skill and no step declares it");
 				continue;
 			}
 			if (!attached.contains(holder)) {

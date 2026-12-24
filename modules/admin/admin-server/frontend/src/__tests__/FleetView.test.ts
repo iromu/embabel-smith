@@ -5,8 +5,9 @@
 
 /**
  * The fleet view under jsdom: the topology rides above the registry, one card per runtime
- * carrying how it got here, whether it answers and what it serves as chips, and picking a
- * goal in the topology re-emits the agent for the runs view to pick up.
+ * carrying how it got here, whether it answers and what it serves as chips, picking a goal
+ * in the topology re-emits the agent for the runs view to pick up, and picking a card
+ * re-emits the runtime identity for the drill-in.
  */
 
 import { mount } from '@vue/test-utils'
@@ -64,5 +65,28 @@ describe('FleetView', () => {
     const emitted = wrapper.emitted('inspect')
     expect(emitted).toHaveLength(1)
     expect((emitted?.[0]?.[0] as { goal: string }).goal).toBe('briefDone')
+  })
+
+  it('re-emits the runtime identity from the picked registry card', async () => {
+    const wrapper = mountView([runtime({ identity: 'rt-3' })])
+
+    await wrapper.find('[data-test="regcard"][data-identity="rt-3"]').trigger('click')
+
+    const emitted = wrapper.emitted('open-runtime')
+    expect(emitted).toHaveLength(1)
+    expect(emitted?.[0]).toEqual(['rt-3'])
+  })
+
+  it('marks the registry card of the focused runtime', () => {
+    const wrapper = mount(FleetView, {
+      props: {
+        runtimes: [runtime({ identity: 'rt-1' }), runtime({ identity: 'rt-2' })],
+        dashboard: dashboard([]),
+        focused: 'rt-2',
+      },
+    })
+
+    expect(wrapper.find('[data-test="regcard"][data-identity="rt-2"]').classes()).toContain('regcard--focused')
+    expect(wrapper.find('[data-test="regcard"][data-identity="rt-1"]').classes()).not.toContain('regcard--focused')
   })
 })

@@ -23,16 +23,18 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.MissingNode;
 import org.iromu.embabel.smith.skill.evaluator.model.Finding;
 import org.iromu.embabel.smith.skill.evaluator.model.Severity;
 import org.iromu.embabel.smith.skill.evaluator.model.ValidationResult;
 import org.iromu.embabel.smith.skill.evaluator.util.Constants;
 import org.iromu.embabel.smith.skill.evaluator.util.ScanPaths;
 import org.iromu.embabel.smith.skill.evaluator.util.ToolRunner;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.MissingNode;
 
 public class CodeRiskValidator extends ValidatorBase {
 
@@ -49,7 +51,9 @@ public class CodeRiskValidator extends ValidatorBase {
 
 	private static final int SEMGREP_PARSE_ERROR_PATH_LIMIT = 20;
 
-	private static final ObjectMapper MAPPER = new ObjectMapper().enable(DeserializationFeature.USE_LONG_FOR_INTS);
+	private static final ObjectMapper MAPPER = JsonMapper.builder()
+		.enable(DeserializationFeature.USE_LONG_FOR_INTS)
+		.build();
 
 	private static final Pattern VERSION_PATTERN = Pattern.compile("\\d+\\.\\d+(?:\\.\\d+)?");
 
@@ -691,7 +695,7 @@ public class CodeRiskValidator extends ValidatorBase {
 		try {
 			return MAPPER.readTree(output);
 		}
-		catch (IOException ex) {
+		catch (JacksonException ex) {
 			return null;
 		}
 	}
@@ -737,7 +741,7 @@ public class CodeRiskValidator extends ValidatorBase {
 		if (node.isTextual()) {
 			return !node.textValue().isEmpty();
 		}
-		if (node.isContainerNode()) {
+		if (node.isContainer()) {
 			return node.size() > 0;
 		}
 		return true;

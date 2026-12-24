@@ -34,6 +34,12 @@
             <groupId>org.iromu.embabel.smith.runtime</groupId>
             <artifactId>runtime-common</artifactId>
         </dependency>
+        <!-- The render contract: the emitter and the layout resolver the surface renders a
+             declaring pack's run through; the engine stays flow-agnostic. -->
+        <dependency>
+            <groupId>org.iromu.embabel.smith.a2ui</groupId>
+            <artifactId>a2ui-render</artifactId>
+        </dependency>
         <!-- The spec reading the goal listing applies: the same reader, lifecycle and tier
              checks a run does before it accepts a goal. -->
         <dependency>
@@ -54,7 +60,7 @@
             <artifactId>admin-client</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
+            <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
         <!-- The servlet host this surface serves its page and controller on. Named rather than

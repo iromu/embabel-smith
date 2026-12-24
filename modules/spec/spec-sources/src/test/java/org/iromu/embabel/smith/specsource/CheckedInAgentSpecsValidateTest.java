@@ -34,8 +34,8 @@ class CheckedInAgentSpecsValidateTest {
 	 * The accepted advisories are properties of the writer, not of the pack; every other
 	 * advisory fails here.
 	 */
-	private static final Set<String> ACCEPTED_ADVISORIES = Set.of("REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE",
-			"TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE", "MCP_FILE_NOT_PRESERVED_ON_REWRITE");
+	private static final Set<String> ACCEPTED_ADVISORIES = Set.of("TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE",
+			"MCP_FILE_NOT_PRESERVED_ON_REWRITE");
 
 	private final AgentSpecValidator validator = new AgentSpecValidator();
 
@@ -53,8 +53,8 @@ class CheckedInAgentSpecsValidateTest {
 			}
 		}
 		// The accepted notes are written out rather than dropped, so a reader of the run
-		// log sees that reference-heavy carries a references file the writer would lose,
-		// and why, whether or not anything else in the run happens to fail.
+		// log sees which packs carry files the writer would lose, and why, whether or
+		// not anything else in the run happens to fail.
 		accepted.forEach((note) -> System.out.println("checked-in agent spec note: " + note));
 
 		assertThat(complaints)
@@ -77,24 +77,32 @@ class CheckedInAgentSpecsValidateTest {
 	void anAcceptedAdvisoryDoesNotFailTheScan(@TempDir Path dir) throws IOException {
 		// Which side of the accepted list a pack falls on has to be said rather than
 		// assumed: this is the fixture form of the green the scan reports for
-		// reference-heavy.
+		// auto-ontology.
 		Path pack = minimalPack(dir);
-		Files.writeString(pack.resolve("references.yml"), "references:\n  - name: notes\n    kind: brief\n");
+		Files.writeString(pack.resolve("tool-groups.yml"), """
+				includes:
+				  file:
+				    description: "The file tools"
+				    tools:
+				      - readFile
+				""");
 
 		ValidationResult result = this.validator.validate(pack);
 
 		assertThat(result.advisories()).as(() -> result.issues().toString())
-			.anyMatch((note) -> "REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE".equals(note.code()));
+			.anyMatch((note) -> "TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE".equals(note.code()));
 		assertThat(complaintFor("fixture", result)).as(() -> "an accepted advisory must not fail the scan").isNull();
 	}
 
 	@Test
 	void anAdvisoryTheScanHasNotAcceptedStillFails(@TempDir Path dir) throws IOException {
 		// A key the upstream reader honors and the writer never emits is the cheapest
-		// advisory to arrange.
+		// advisory to arrange. Since wave 1 the step-level llm and tools keys are
+		// emitted,
+		// so export is the one left.
 		Path pack = minimalPack(dir);
 		Path step = pack.resolve("steps/actOnIt.yml");
-		Files.writeString(step, Files.readString(step) + "llm: cheap-model\n");
+		Files.writeString(step, Files.readString(step) + "export: true\n");
 
 		ValidationResult result = this.validator.validate(pack);
 

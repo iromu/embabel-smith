@@ -5,7 +5,7 @@ gate the candidate, and publish it with a lifecycle transition. The engine lives
 `modules/builder/builder-common` (`builder/improve`); the scheduler and wiring live in
 `modules/studio` (`studio/loop`) — building agents is the builder's concern and the studio is a
 frontend, so `studio/improve` does not exist. The evidence consumed is the runtime's trace record.
-Commands: [`../guides/run-the-loop.md`](../guides/run-the-loop.md); measured numbers: `docs/evidence/`.
+Commands: [`../guides/operate-the-studio.md`](../guides/operate-the-studio.md) (the `/improve` route); measured numbers: `docs/evidence/`.
 
 The classes are plain objects with injected collaborators — `TraceWindowReader`, `Detector`, `Refiner` over
 a `PromptRewriter`, `GateChain` over an `InvokerFactory` and the eval tasks, a `Publisher` — with no Spring

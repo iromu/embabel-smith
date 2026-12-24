@@ -97,6 +97,17 @@ class DualCandidateBuildTest {
 	}
 
 	@Test
+	void bothBuiltUnitsRideTheResultSoTheCallerCanPickEither() {
+		BuildResult result = build(PASS, agentsPackGenerator(DualCandidateBuildTest::soundProcess), PASS);
+
+		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
+		assertThat(result.builtSpec()).isNotNull();
+		assertThat(result.builtSpec().name()).isEqualTo("trading-pack");
+		assertThat(result.builtAgentsPack()).isNotNull();
+		assertThat(result.builtAgentsPack().process()).isEqualTo("trading");
+	}
+
+	@Test
 	void bothCandidatesStayOnDiskWhateverTheBuildPublishes() throws Exception {
 		Path scratch = scratch();
 		BuildResult result = service(packGenerator(), agentsPackGenerator(() -> soundProcess()), PASS, PASS, scratch)
@@ -131,6 +142,8 @@ class DualCandidateBuildTest {
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
 		assertThat(result.recommendation().shape()).isEqualTo(CandidateShape.SINGLE_AGENT);
 		assertThat(result.recommendation().reason()).contains("did not validate");
+		assertThat(result.builtSpec()).isNotNull();
+		assertThat(result.builtAgentsPack()).as("an unsound process is no candidate").isNull();
 		assertThat(Path.of(result.published().location()).resolve("manifest.yml")).isRegularFile();
 		// Nothing unsound reaches the store: a stored process is one someone could
 		// ingest.

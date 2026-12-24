@@ -15,11 +15,10 @@ import java.util.TreeMap;
 import java.util.function.Function;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentsPack;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
+import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 import org.iromu.embabel.smith.studio.storage.StorageBinding;
 import org.iromu.embabel.smith.studio.storage.StorageContext;
 import org.iromu.embabel.smith.studio.storage.entity.AgentsPackEntity;
@@ -29,6 +28,9 @@ import org.iromu.embabel.smith.studio.storage.entity.PackFileEntity;
 import org.iromu.embabel.smith.studio.storage.entity.PackFileEntityId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The durable store for generated agent specs and discovery history. A saved pack is one
@@ -45,8 +47,10 @@ public class ProcessStore {
 
 	private final StorageContext storage;
 
-	private final ObjectMapper json = new ObjectMapper().setSerializationInclusion(JsonInclude.Include.NON_NULL)
-		.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+	private final ObjectMapper json = JsonMapper.builder()
+		.changeDefaultPropertyInclusion((incl) -> incl.withValueInclusion(JsonInclude.Include.NON_NULL))
+		.disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+		.build();
 
 	public ProcessStore(StorageContext storage) {
 		this.storage = storage;
@@ -329,6 +333,7 @@ public class ProcessStore {
 		return (int) agents.stream()
 			.flatMap((agent) -> agent.steps().stream())
 			.flatMap((step) -> step.references().stream())
+			.map(ReferenceSpec::name)
 			.distinct()
 			.count();
 	}
