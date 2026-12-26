@@ -12,18 +12,18 @@ source_paths:
   - "modules/README.md"
   - "docs/architecture/modules.md"
   - "poc/poc-support/README.md"
-updated_at: "2026-12-21"
+updated_at: "2026-12-26"
 ---
 
 # Architecture and module map
 
 Embabel Smith is a Maven **multi-module** project (design D1). The parent POM (`pom.xml`)
-centralizes the Embabel version (1.5.5), the `repo.embabel.com` repository, the Spring Boot BOM,
+centralizes the Embabel version (1.5.6), the `repo.embabel.com` repository, the Spring Boot BOM,
 and the test dependencies. There are two trees: the POCs under a `poc/` aggregator
 (`poc/pom.xml`) — each independently buildable and runnable, so a failure isolates to one claim —
-and the product under a `modules/` aggregator (`modules/pom.xml`) — **20 leaf modules**: six nested
-families (`spec/`, `builder/`, `skills/`, `runtime/`, `tools/`, `admin/`) wrapping sixteen of them
-and four standalones (`trace`, `model-endpoints`, `testsupport`, `studio`), extracting
+and the product under a `modules/` aggregator (`modules/pom.xml`) — **21 leaf modules**: seven nested
+families (`spec/`, `builder/`, `skills/`, `runtime/`, `tools/`, `admin/`, `a2ui/`) wrapping seventeen of them
+and three standalones (`trace`, `model-endpoints`, `studio`), extracting
 proven POC logic (see [[product-phase]] for the six changes that built the first six). The durable module map is
 [`docs/architecture/modules.md`](../../docs/architecture/modules.md), which opens with a graphviz module map
 (`docs/assets/diagrams/modules.svg`); `modules/README.md` carries the module table, and each family now
@@ -58,7 +58,10 @@ embabel-smith/            parent POM (pom packaging; default reactor = modules)
 │   │   ├── runtime-a2ui        the A2UI surface: renders a pack's declared presentation — and its response as widgets — into a browser surface (:18029)
 │   │   ├── runtime-cli         the CLI surface: a Spring Shell REPL over the engine
 │   │   ├── runtime-tui         the TUI surface: a Tamboui full-screen terminal UI over the engine
-│   │   └── runtime-copilotkit  the CopilotKit surface: the Vue chat plus the /api/copilotkit endpoint surface in one process, running the engine in-process (:18030)
+│   │   ├── runtime-copilotkit  the CopilotKit surface: the Vue chat plus the /api/copilotkit endpoint surface in one process, running the engine in-process (:18030)
+│   │   └── runtime-msteams     the MS Teams surface: a Bot Framework messaging endpoint answering with Adaptive Cards (:18031)
+│   ├── a2ui/                   nested aggregator: the shared render contract below the rendering surfaces
+│   │   └── a2ui-render         the emitter, layout resolver, flow templates and goldens every rendering surface draws from
 │   ├── admin/                  nested aggregator: the administration surface family ([[admin-surface]])
 │   │   ├── admin-client        the opt-in listing library, servlet-conditional (a2a + a2ui load it)
 │   │   └── admin-server        the read-only fleet window: registers, probes and follows runtimes (:18091)
@@ -92,7 +95,9 @@ embabel-smith/            parent POM (pom packaging; default reactor = modules)
     ├── poc-26-graaljs-skill-scripts   POC 26 — Agent Skill scripts run in-JVM on GraalJS
     ├── poc-27-recursive-self-improvement  POC 27 — can the builder improve its own building process?
     ├── poc-28-a2ui-generic-ui        POC 28 — a generic A2UI renderer presents arbitrary packs; the live leg runs a real agent
-    └── poc-29-graalpy-skill-script-spike  POC 29 — GraalPy as the second script engine: build the engine, JVM-only
+    ├── poc-29-graalpy-skill-script-spike  POC 29 — GraalPy as the second script engine: build the engine, JVM-only
+    ├── poc-30-scada-control-room     POC 30 — an observation-only control room assembles from what admin-server serves
+    └── poc-31-hitl-form-step         POC 31 — a HITL form step parks, survives restart, resumes on submission
 ```
 
 ## The dependency shape

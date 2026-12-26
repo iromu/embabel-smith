@@ -37,7 +37,7 @@ class AgentSpecSubagentTest {
 		assertThat(result.isValid()).isFalse();
 		List<ValidationIssue> issues = result.issuesWithCode("DANGLING_SUBAGENT");
 		assertThat(issues).hasSize(1);
-		assertThat(issues.get(0).message()).contains("ghost").contains("actOnIt");
+		assertThat(issues.get(0).message()).contains("ghost").contains("actOnIt").contains("[star-news-finder]");
 		assertThat(issues.get(0).location()).isEqualTo("steps/actOnIt.yml");
 	}
 

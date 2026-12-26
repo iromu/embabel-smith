@@ -36,8 +36,8 @@
       "sourceType": "github"
     },
     "embabel-agent": {
-      "commit": "ba8f5d7ee65612171108453a67e3fb3762f2a353",
-      "computedHash": "8e996d03440a60d5fae1cb7fa9eec5488823a4b2a222e99d948c2ebd0689051d",
+      "commit": "defb442604c121b8f4660ad804197effdeaf3fd8",
+      "computedHash": "9f796f8a02c2c756857da4a58a8123368c52c83f47a26913744eaac19b8c10a8",
       "skillPath": "skills/embabel-agent/SKILL.md",
       "source": "iromu/awesome-qwen",
       "sourceType": "github"

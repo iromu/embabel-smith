@@ -305,6 +305,23 @@ class AgentSpecPresentationTest {
 	}
 
 	@Test
+	void refusesAResponseFieldWhenTheGoalOutputIsDeclaredOnlyByItsShortName() {
+		// The goal names its output by the fully qualified name while types/ carries the
+		// short name, so the response check must resolve the retry; without it the
+		// unresolved type would let the dangling field pass unreported.
+		var presentation = new Presentation("detail", Map.of(),
+				Map.of("ghost", new ResponseWidget("text", null, null)));
+		var pack = new AgentSpec(new AgentSpecManifest("present", "1.0.0"),
+				new GoalStepSpec("goal", "workDone", "The work is done", "com.example.TopicBrief", true), presentation,
+				List.of(actOnIt()), List.of(topicBrief()));
+
+		ValidationResult result = validator.validate(pack);
+
+		assertThat(result.isValid()).isFalse();
+		assertThat(result.issuesWithCode("PRESENTATION_DANGLING_RESPONSE_FIELD")).hasSize(1);
+	}
+
+	@Test
 	void skipsTheResponseFieldCheckWhenTheGoalOutputIsAFrameworkType() {
 		// The fixture pack's goal outputs BackgroundMessage, a framework type with no
 		// own-property list, so an unmatched response key raises no dangling finding.

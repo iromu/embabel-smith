@@ -3,12 +3,12 @@ title: "Embabel Smith Wiki"
 type: "index"
 status: "active"
 language: "default"
-last_commit: "ae4701575683e8984be65d7af3b00b0cf47b23ac"
-updated_at: "2026-12-23"
+last_commit: "2f5b13f99e2db639da9d5169629000e44169b46c"
+updated_at: "2026-12-26"
 ---
 # Embabel Smith
 
-A **GOAP-based agent builder** on the Embabel platform (v1.5.5, Java 25). One part *builds* a
+A **GOAP-based agent builder** on the Embabel platform (v1.5.6, Java 25). One part *builds* a
 spec; the other part *runs* one. The POCs under `poc/` prove the idea end to end; the product
 modules under `modules/` ([[product-phase]]) turn that proven logic into a working builder and runtime.
 This wiki explains how the pieces fit so a newcomer can orient fast and verify claims in code.
@@ -269,7 +269,7 @@ Three entry points matter:
 
 | Question | Start here |
 | --- | --- |
-| How do I actually do a thing (build a pack, run one, start the studio)? | `docs/guides/` — `quickstart`, `quickstart-studio`, `build-a-pack`, `run-a-pack`, `operate-the-studio`, `build-and-run-containers` |
+| How do I actually do a thing (build a pack, run one, start the studio)? | `docs/guides/` — `quickstart`, `quickstart-studio`, `quickstart-runtime`, `quickstart-copilotkit`, `build-a-pack`, `operate-the-studio` |
 | What did the POCs actually prove? | [[what-the-pocs-prove]] · `docs/research/04-poc-run-results.md` |
 | How is an agent spec laid out? | [[agent-spec-format]] · `docs/reference/spec-format.md` |
 | How does a pack declare the runtime wiring it runs over (tool groups, MCP servers)? | [[agent-spec-format]] · [[coding-tool-addon]] · `agent-specs/auto-ontology/tool-groups.yml` |
@@ -299,6 +299,9 @@ Three entry points matter:
 | How does a person run a goal in a full-screen terminal? | [[tui-surface]] · `modules/runtime/runtime-tui/` |
 | How does a pack's declared response render as widgets? | [[a2ui-surface]] · [[tui-surface]] · `agent-specs/auto-ontology/a2ui.yml` |
 | How do I chat with an agent through CopilotKit? | [[copilotkit-surface]] · `modules/runtime/runtime-copilotkit/` |
+| How do I chat with an agent through MS Teams? | [[msteams-surface]] · `modules/runtime/runtime-msteams/` |
+| What does a SCADA control room look like as an agent surface? | [[scada-control-room]] (POC 30) |
+| How does a human-in-the-loop form step work? | [[hitl-form-step]] (POC 31) · [[embabel-smith-runtime]] |
 | How do I watch a fleet of runtimes? | [[admin-surface]] · `modules/admin/admin-server/` (:18091) |
 | How does the `embabel-smith build` builder work (pipeline + publish)? | [[embabel-smith-builder]] |
 | How does the build choose between a single agent and an agents-pack? | [[two-candidate-build]] · `builder/core/CandidateRecommender.java` |
@@ -345,7 +348,8 @@ Three entry points matter:
 [[embabel-smith-studio-storage]] · [[studio-process-workspace]] · [[studio-compose-editor]] · [[studio-workspace-shell]] ·
 [[generation-approaches]] · [[skill-generation]] · [[skill-scripts-graaljs]] · [[skill-scripts-graalpy]] ·
 [[skill-script-javascript]] · [[two-candidate-build]] · [[skill-output-target]] ·
-[[pack-references]] · [[run-bounds-and-posture]] · [[coding-tool-addon]] · [[containers]]
+[[pack-references]] · [[run-bounds-and-posture]] · [[coding-tool-addon]] · [[containers]] ·
+[[msteams-surface]] · [[scada-control-room]] · [[hitl-form-step]]
 **Risks** — [[validate-before-write]] · [[model-calls-go-through-ai]]
 **Reference** — [[validation-codes]] · [[sample-explainer]] · [[upstream-example-corpus]]
 **Notes** — [[ingest-log]]
@@ -370,6 +374,7 @@ the rest was found clean, and a held checkpoint is why a full ingest is owed.
 
 | Date | Pass | Scope | `last_commit` |
 | --- | --- | --- | --- |
+| 2026-12-26 | Full | 487 files changed since `ae470157` — the iteration-12 wave (21 commits): MS Teams surface (Adaptive Cards, widget-bridge gap, AI-disclosure greeting), POC 30 (SCADA control room) and POC 31 (HITL form step) proved, runtime-common grew form steps (`SmithFormStepSpec`, `FormAwaitable`, `FormParkAction`, `FormAwaitableSerializer`) and goal staging (`SmithGoalSpec`), subagent composition, thread-scope streaming (`ScopePropagatingAsyncer`), model-pinning report (`modelNotes()`), references refactored from `references.yml` to inline `ReferenceSpec` declarations, Jackson 3 migration across runtime-common; studio Author pane build fix (q-select emit-value), build streams tokens + both candidates; skill build answers with the pack it built (SKILL.md + scripts); promised-but-missing scripts become blocking redraft findings; CopilotKit quickstart gains auto-ontology widgets capture + timeout notes; Embabel platform pin 1.5.5 → 1.5.6; Babel-tower art iterations (no wiki coverage owed). Three new pages ([[msteams-surface]], [[scada-control-room]], [[hitl-form-step]]); runtime page rewritten around form/goal/subagent/streaming additions; module count corrected to twenty-one leaf modules (seven families + three standalones); all 1.5.5 references swept to 1.5.6; deleted guides re-pointed in getting-started and build-tooling. Solo execution after six-teammate wave proved dead (~21h zero output). All source_paths resolve at HEAD | advanced to `2f5b13f9` |
 | 2026-12-23 | Scoped | the `references.yml` retirement (`da69addd`, with the docs wave `3010f8e9`/`84cab4f5`/`0d1dd3cc`): reference declarations ride inline in the step files' `references:` key — `ReferenceSpec` in the model, the writer emits them, the preservation advisory retired with the file — so the pages describing the sidecar were corrected to the inline shape: [[pack-references]] (declarations-in-the-model, `REFERENCE_CONFLICT`, current `PackReferences` and validator anchors), [[agent-spec-format]] (layout tree, the references section rewritten, validation group reworded), [[validation-codes]] (groups 6 and 8, the code table re-anchored to HEAD, the retired advisory row removed, `REFERENCE_CONFLICT` added), [[spec-sources]] (the hash allowlist lost the sidecar; the `|refs:` clause now carries the whole declaration, so a retargeted path is visible), [[progressive-disclosure]] (the dead source path replaced, the declaration citation re-pointed), [[agent-spec-model]] (the check-family paragraph re-anchored). `last_commit` held — the checkpoint predates the iteration-11 waves, full ingest still owed | held |
 | 2026-12-23 | Scoped | the demo flag wave (`88253b84`): the admin server's demo mode left the `demo` profile for the `embabel-smith.admin.demo.enabled` flag — the three `@Profile("demo")` components gate on `@ConditionalOnProperty`, off by default, and `DemoProfileIT` became `DemoFeatureFlagIT`. [[admin-surface]]'s demo bullet restated around the flag and its source list re-pointed to the renamed IT. `last_commit` held — full ingest still owed | held |
 | 2026-12-23 | Scoped | the admin server's disk-persistence removal (`865e4916`): the operator ruled admin writes no file state — `RegistryStore` (the `registry.json` writer) and `MetricsHistoryStore` (the `metrics-history.ndjson` writer) came out with the directory property, the registry and the metrics ring live in memory only, a restart starts empty and the runtimes re-register by push. [[admin-surface]]'s registry and metrics claims corrected and its source list pruned of the removed store; the front door's admin paragraph gave up "a metrics ring that survives restarts". `last_commit` held — the checkpoint predates the iteration-11 admin wave's landing commits, full ingest still owed | held |

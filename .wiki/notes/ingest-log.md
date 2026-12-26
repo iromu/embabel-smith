@@ -3,7 +3,7 @@ title: "Wiki ingest log"
 type: "note"
 status: "active"
 language: "default"
-updated_at: "2026-12-23"
+updated_at: "2026-12-26"
 ---
 
 # Wiki ingest log
@@ -14,6 +14,24 @@ still lands somewhere; shorthand mentions the sweep could not match (`docs/05`, 
 numbering of the day they were written. They record what each ingest pass covered, what it refused to
 believe, and why it did or did not move `last_commit`. They are not current state — for that read
 [[what-is-embabel-smith]] and the pages it links.
+
+<!-- Full ingest 2026-12-26 (ae470157 → 2f5b13f9, 21 commits / 487 files). The owed full ingest after
+six named teammates produced zero work over ~21h; user ruled "Do it all myself now". Executed solo
+across six waves. New pages: [[msteams-surface]] (Adaptive Cards, widget-bridge gap, AI-disclosure
+greeting, Playground loop), [[scada-control-room]] (POC 30, verdict proven), [[hitl-form-step]] (POC 31,
+verdict binds). Runtime page rewritten: form steps (`SmithFormStepSpec`, `FormAwaitable`,
+`FormParkAction`, `FormAwaitableSerializer`, `FormStepAutoConfiguration`), goal staging
+(`SmithGoalSpec`), subagent composition (`Subagent.byName` vs smith-built delegating tool),
+thread-scope streaming (`ScopePropagatingAsyncer`, `TokenDeltaRegistry.openThreadScope`), model-pinning
+report (`modelNotes()`), references refactored from `references.yml` to inline `ReferenceSpec`
+declarations, Jackson 3 migration across runtime-common. Module count corrected to twenty-one leaf
+modules (seven families + three standalones) after `runtime-msteams` landed. All Embabel 1.5.5
+references swept to 1.5.6 (platform pin bump at `2f5b13f9`). Deleted guides (`run-a-pack.md`,
+`build-and-run-containers.md`) re-pointed in getting-started and build-tooling. CopilotKit quickstart
+gained auto-ontology widgets capture + timeout notes. Skill build answers with the pack it built
+(SKILL.md + scripts); promised-but-missing scripts become blocking redraft findings. Studio Author pane
+build fix (q-select emit-value). Babel-tower art iterations noted but not covered (root PNGs/HTML, no
+product surface). Source paths verified at HEAD; link lint clean. -->
 
 <!-- Scoped ingest 2026-12-23 (the `references.yml` retirement; `da69addd` with the docs wave
 `3010f8e9`/`84cab4f5`/`0d1dd3cc`, checkpoint held). The pack's reference declarations moved off the

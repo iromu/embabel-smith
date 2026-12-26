@@ -25,7 +25,7 @@ source_paths:
   - "modules/studio/src/main/resources/META-INF/native-image/org.iromu.embabel.smith/studio-traced-hints/reachability-metadata.json"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
-updated_at: "2026-12-17"
+updated_at: "2026-12-25"
 ---
 
 # The native `embabel-smith` binary
@@ -105,7 +105,7 @@ committed** — 26 717 lines, 1 680 reflection entries and 3 568 resource globs 
 under the tracing agent. The suite is what leaks: of the file's 1 680 reflection entries, 157 name a
 `*Test` type, 141 of those carry a method list, and 634 name test methods verbatim
 (`DualCandidateBuildTest.aCycleTheReorderSettlesIsRepairedStoredAndPublished`). The file was fully
-regenerated for the Embabel 1.5.5 classpath (`812ab7d0`): the bump added thinking entries to the
+regenerated for the Embabel 1.5.6 classpath (`812ab7d0`): the bump added thinking entries to the
 Anthropic model catalog, the loader binds `ThinkingConfiguration` through kotlin-reflect's
 default-argument call, and an image built without that registration died on the first context refresh
 with `MissingReflectionRegistrationError` — so the tracer was re-run on the pinned 25.6.5.1 JDK and the
@@ -117,7 +117,10 @@ Both directories are load-bearing — drop the hand-written one and the catalogs
 drop the traced one and the third-party, Jinjava and provider-SDK reflection goes with it. The pair grows
 "by failure rather than by guesswork": a `MissingReflectionRegistrationError` names the entry to add. The
 script also wants a dependency classpath dump at `/tmp/embabel-smith-cp.txt` (`CP_FILE` overrides) that nothing in
-the repo writes — `examples/embabel-smith-cli.sh:53` caches its own dump under a different name.
+the repo writes — `examples/embabel-smith-cli.sh:38` caches its own dump under a different name (its install
+step's stdout goes to `/dev/null`, because the caller captures the function's stdout as the classpath and
+the forked test JVMs' Spring logs riding into it kill the CLI on the first project class it resolves,
+dbeb3751).
 
 Those two are the builder's. Repo-wide there are seven hint directories, because the engine module
 declares the pair the served surface's image inherits under

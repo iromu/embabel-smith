@@ -21,6 +21,8 @@ Imperative and task-shaped: prerequisites, the command, what you should see, wha
   the output against a real model.
 - [Runtime quickstart](guides/quickstart-runtime.md) — boot a runtime over an agent-spec source and
   run its exported goals — every served surface, with and without Docker.
+- [CopilotKit quickstart](guides/quickstart-copilotkit.md) — the chat surface's first run in full:
+  staged source, the served checks that cost nothing, and a goal answered as a typed reply.
 - [Operate the studio](guides/operate-the-studio.md) — start it, its routes, dev storage, what it
   does with no model configured, and the improvement loop over its `/improve` route: what the gates
   stop and what makes a paid run worth paying for.

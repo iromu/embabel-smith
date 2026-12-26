@@ -15,11 +15,11 @@
         natural-language description into deployable, no-code agent specs — declarative YAML
         step definitions — and the no-code runtime loads them with zero compilation and runs a
         GOAP plan to their goal. The modules/ tree is the shipped product; the poc/ tree is
-        frozen evidence behind the poc profile. Built on Embabel 1.5.5 / Java 25.
+        frozen evidence behind the poc profile. Built on Embabel 1.5.6 / Java 25.
     </description>
 
     <properties>
-        <embabel-agent.version>1.5.5</embabel-agent.version>
+        <embabel-agent.version>1.5.6</embabel-agent.version>
         <!-- Experimental modules (spec/eval/remote) live in embabel-agent-experimental, which has
              not cut a 1.5.4 release yet — track them on the 1.5.4-SNAPSHOT line (libs-snapshot). -->
         <embabel-agent-experimental.version>1.5.4-SNAPSHOT</embabel-agent-experimental.version>
@@ -29,7 +29,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
         <spring-boot.version>4.2.0</spring-boot.version>
-        <!-- Spring AI arrives transitively through Embabel 1.5.5; this is the line it brings,
+        <!-- Spring AI arrives transitively through Embabel 1.5.6; this is the line it brings,
              kept here because the builder names one of its artifacts explicitly. -->
         <spring-ai.version>2.0.1</spring-ai.version>
         <picocli.version>4.7.7</picocli.version>

@@ -222,6 +222,22 @@ class SkillGeneratorTest {
 	}
 
 	@Test
+	void anAnswerWithFencedExamplesAndARegexScriptStillProducesTheSkill() {
+		// The two malformations a code-carrying answer shows together: the body's own
+		// fenced example sits inside the document's strings, and the script's regex
+		// carries a backslash the model did not escape. Either one alone blocked the
+		// build at generate; together they were the live failure.
+		String answer = "{\"description\": \"d\", \"body\": \"## Input\\n\\n```json\\n{\\\"example\\\": true}\\n```\\n\","
+				+ " \"scripts\": [{\"path\": \"scripts/totals.js\", \"content\": \"const re = /\\d+/;\"}]}";
+
+		Skill skill = generator(answer).generate("cold-store-goods-receipt", DESCRIPTION);
+
+		assertThat(skill.body()).contains("```json").contains("\"example\": true");
+		assertThat(skill.scripts()).singleElement()
+			.satisfies((script) -> assertThat(script.content()).contains("const re = /\\d+/;"));
+	}
+
+	@Test
 	void aScriptCarryingNoSourceIsNotPublishedAsTheStringNull() {
 		// A model can omit the content member or set it to null, and a JSON null's own
 		// text is the four characters "null" — which would publish as a runnable file

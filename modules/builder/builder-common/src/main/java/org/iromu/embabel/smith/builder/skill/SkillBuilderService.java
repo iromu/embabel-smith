@@ -144,15 +144,14 @@ public class SkillBuilderService {
 		int maxInspect = Math.max(0, options.maxInspect());
 		Skill skill = null;
 		SkillInspector.Inspection inspection = null;
+		List<String> redraftFindings = List.of();
 		int drafts = 0;
 		observer.stage("generate", BuildObserver.StageState.STARTED, 0L);
 		long generateStart = System.nanoTime();
 		for (int round = 0; round <= maxInspect; round++) {
 			drafts++;
 			try {
-				skill = (inspection != null)
-						? this.generator.generate(skillName, description, inspection.blockingFindings())
-						: this.generator.generate(skillName, description);
+				skill = this.generator.generate(skillName, description, redraftFindings);
 			}
 			catch (IllegalStateException ex) {
 				observer.event("blocked", "the model's answer was unusable: " + ex.getMessage());
@@ -171,16 +170,19 @@ public class SkillBuilderService {
 			}
 
 			// 3. Inspection gate, before any eval scenario is drafted: it costs no model
-			// calls. Only the blocking findings go back to the model.
+			// calls. Its blocking findings go back to the model, joined by any script the
+			// body names to run but the draft did not emit — a promise the folder must
+			// keep.
 			inspection = this.inspector.inspect(skill, options.fullInspection());
-			if (inspection.passed()) {
+			redraftFindings = concatFindings(inspection.blockingFindings(),
+					SkillFileReferences.unkeptScriptPromises(skill));
+			if (redraftFindings.isEmpty()) {
 				break;
 			}
 			if (round == maxInspect) {
-				observer.event("blocked",
-						"the inspection still refuses: " + String.join("; ", inspection.blockingFindings()));
+				observer.event("blocked", "the draft still refuses: " + String.join("; ", redraftFindings));
 				observer.stage("generate", BuildObserver.StageState.DONE, BuildObserver.elapsedMillis(generateStart));
-				return SkillBuildResult.blocked("inspect", skillName, inspection.blockingFindings(), null, null,
+				return SkillBuildResult.blocked("inspect", skillName, redraftFindings, null, null,
 						inspectionReport(inspection, drafts, options.fullInspection()));
 			}
 		}
@@ -269,7 +271,7 @@ public class SkillBuilderService {
 		// asked for a build without publishing — the studio's /author page does this.
 		if (target == null) {
 			observer.event("publish", "no output source — the build stops before publishing");
-			return SkillBuildResult.built(skillName, summary, scan, lifecycle, null, inspected);
+			return SkillBuildResult.built(skillName, drafted, summary, scan, lifecycle, null, inspected);
 		}
 		// The publish stage carries a checked exception, so it keeps its own frames
 		// rather than the observed() wrapper, whose work throws none.
@@ -280,7 +282,7 @@ public class SkillBuilderService {
 					options.overwrite(), options.push());
 			observer.event("publish", "published '" + skillName + "' to " + published.location());
 			observer.stage("publish", BuildObserver.StageState.DONE, BuildObserver.elapsedMillis(publishStart));
-			return SkillBuildResult.built(skillName, summary, scan, lifecycle, published, inspected);
+			return SkillBuildResult.built(skillName, drafted, summary, scan, lifecycle, published, inspected);
 		}
 		catch (CollisionException ex) {
 			observer.stage("publish", BuildObserver.StageState.FAILED, BuildObserver.elapsedMillis(publishStart));
@@ -309,6 +311,25 @@ public class SkillBuilderService {
 		return new SkillBuildResult.InspectionReport(SkillInspector.requestedChecks(fullInspection).size(),
 				inspection.qualityScore(), drafts, inspection.advisoryFindings(), inspection.incompleteScans(),
 				inspection.checksNotRun());
+	}
+
+	/**
+	 * The inspection's blocking findings and the script promises the draft left unkept,
+	 * as the one list the redraft loop resolves.
+	 * @param inspectionFindings the inspection gate's blocking findings
+	 * @param scriptPromises the findings for scripts the body names but the folder lacks
+	 * @return the merged findings, either list alone when the other is empty
+	 */
+	private static List<String> concatFindings(List<String> inspectionFindings, List<String> scriptPromises) {
+		if (scriptPromises.isEmpty()) {
+			return inspectionFindings;
+		}
+		if (inspectionFindings.isEmpty()) {
+			return scriptPromises;
+		}
+		var merged = new ArrayList<String>(inspectionFindings);
+		merged.addAll(scriptPromises);
+		return List.copyOf(merged);
 	}
 
 	/**

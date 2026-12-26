@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.embabel.agent.skills.support.DefaultDirectorySkillDefinitionLoader;
 import com.embabel.agent.skills.support.LoadedSkill;
@@ -509,24 +510,68 @@ class SkillBuilderServiceTest {
 			+ "console.log('scored ' + draft.length + ' characters of draft');\n";
 
 	@Test
-	void aBodyNamingAScriptTheSkillDoesNotCarryIsRefusedAndTheRefusalNamesTheFile(@TempDir Path library) {
+	void aBodyNamingAScriptTheSkillDoesNotCarryIsRedraftedForAndBlockedNamingTheFile(@TempDir Path library) {
 		String pointingAtNothing = benignBody()
 				+ "\\n## Scripts\\nRun scripts/check-temperature.js and quote what it printed, verbatim.\\n";
 
 		// The scripts array is empty: the model wrote the instruction and no file — which
 		// is also what a blank-content script reduces to, since the generator drops
-		// those.
+		// those. The unkept promise is a blocking finding of the redraft loop, so the
+		// model is asked to emit the script or stop pointing at it; the scripted model
+		// answers the same draft every round, so the loop blocks at its last round rather
+		// than the build reaching the publish-time reference gate.
 		SkillBuildResult result = build(library, skillJson(pointingAtNothing), true, false,
 				BuildOptions.DEFAULT_MIN_LIFT);
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isFalse();
-		assertThat(result.stage()).isEqualTo("references");
+		assertThat(result.stage()).isEqualTo("inspect");
 		assertThat(result.published()).isNull();
-		// Named, not warned about: the refusal says which file, and what a reader would
-		// have done with it — the whole skill, not just the missing script.
-		assertThat(result.issues())
-			.anyMatch((issue) -> issue.contains("scripts/check-temperature.js") && issue.contains("refuses the whole"));
+		// Named, not warned about: the finding says which script, and how to resolve it.
+		assertThat(result.issues()).anyMatch((issue) -> issue.contains("scripts/check-temperature.js")
+				&& issue.contains("emit it under scripts/ or stop pointing at it"));
 		assertThat(library).isEmptyDirectory();
+	}
+
+	@Test
+	void aRedraftThatEmitsTheScriptTheBodyNamesPublishesThePackWithIt(@TempDir Path library) {
+		// The improvement's whole point: a first draft that promises a script it does not
+		// carry is sent back, and a model that heeds the finding and emits the script
+		// produces the pack with scripts — the artifact the old flow could only refuse.
+		String bodyNaming = benignBody()
+				+ "\\n## Scripts\\nRun scripts/score-draft.js and quote what it printed, verbatim.\\n";
+		var skillCalls = new AtomicInteger();
+		SpecPromptCaller model = (system, user) -> {
+			this.systems.add(system);
+			if (system.startsWith(SKILL_PROMPT)) {
+				return skillCalls.getAndIncrement() == 0 ? skillJson(bodyNaming)
+						: skillJsonWithScript(bodyNaming, CLEAN_SCRIPT);
+			}
+			if (system.startsWith(EVALS_PROMPT)) {
+				return EVALS_JSON;
+			}
+			if (system.startsWith(WITH_MARKER)) {
+				return WITH_ANSWER;
+			}
+			if (system.startsWith(BASE_PROMPT)) {
+				return BASE_ANSWER;
+			}
+			if (system.startsWith(GRADE_PROMPT)) {
+				return judgeAnswer(user.contains("PASS"), countExpectations(user));
+			}
+			throw new IllegalStateException("unexpected system prompt: " + system);
+		};
+		BuildOptions options = new BuildOptions(BuildOptions.DEFAULT_MAX_REFINE, BuildOptions.DEFAULT_SCORE_GATE, false,
+				false, GenerationTechnique.SINGLE_SHOT, BuildTarget.SKILL, BuildOptions.DEFAULT_MIN_LIFT, null,
+				BuildOptions.DEFAULT_MAX_INSPECT, false);
+
+		SkillBuildResult result = new SkillBuilderService(model, SKILL_PROMPT, EVALS_PROMPT, GRADE_PROMPT, WITH_PROMPT,
+				BASE_PROMPT)
+			.build(DESCRIPTION, PublishTarget.parse("folder:" + library), options);
+
+		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
+		Path skillDir = library.resolve(PackName.slug(DESCRIPTION));
+		assertThat(skillDir.resolve("SKILL.md")).isRegularFile();
+		assertThat(skillDir.resolve("scripts/score-draft.js")).isRegularFile();
 	}
 
 	@Test

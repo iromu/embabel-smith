@@ -13,8 +13,10 @@ source_paths:
   - "poc/poc-27-recursive-self-improvement/README.md"
   - "poc/poc-28-a2ui-generic-ui/README.md"
   - "poc/poc-29-graalpy-skill-script-spike/README.md"
+  - "poc/poc-30-scada-control-room/README.md"
+  - "poc/poc-31-hitl-form-step/README.md"
   - "docs/evidence/backlog.md"
-updated_at: "2026-12-21"
+updated_at: "2026-12-25"
 ---
 
 # What the POCs prove (vs. the theory)
@@ -103,6 +105,8 @@ that closed it, now carried as prose by `docs/architecture/self-improvement-loop
 (`builder-spec-improvement`: the builder's own spec with a step prompt rewritten, never a pack assembled for the purpose; deterministic gates stay outside the writable surface) and one on evaluation validity (`improvement-evaluation-validity`: headroom proven before a paid run, the disagreement-excluding human arm, the distinctness guard, the declared ceiling, and the **measured noise floor** this row omits). Those two capability names are lineage from the archived change — nothing under `docs/` keeps the identifiers, only the rules. |
 | [[a2ui-surface]] (28) | **verdict: proven — and the live leg runs a real agent.** The unmodified official renderer (`@a2ui/lit` 0.17.0) presents packs it has never seen, through fixed patterns alone: a deterministic emitter turns a `TraceRecord` plus the pack's presentation declaration into A2UI v1.0 wire messages with no model call and no per-pack interface code, and the follow-up it renders is a real run — a submitted topic executes the `topic-brief` spec through the product's `AgentSpecRunService` against a live endpoint, and that run's real trace renders back into the page | the live leg records durations, not token cost (`TraceRecord` captures no token-level spend); the declaration was hand-written at POC time beside each trace fixture — folding it into the format (the `a2ui.yml` file, the validator group, the writer) was group 2 of the change, gated on this verdict, and has since landed (all five flows now have emitter templates and goldens); three of the design's five patterns were proven sufficient, with `compare` and `timeline` neither proven nor dropped at the time |
 | [[skill-scripts-graalpy]] (29) | GraalPy can back the second in-JVM skill-script engine — verdict **build the engine, JVM-only**: all three pre-registered gates green, and probe 4 scopes the follow-up as EMULATE (catalog scripts run unmodified). Measured on Zulu OpenJDK 25 + GraalPy 25.6.5.1, 6/6 tests green: a hardened bare builder `Context.newBuilder("python")` works (222 ms warm), median per-run cold cost 286 ms against the 5 000 ms watchdog budget, a cold-JVM first context medians 2 397 ms, a statement limit trips ~3.0 s flagged `isResourceExhausted` **and** `isCancelled`, and a watchdog `close(true)` at 800 ms ends a hung run at 803 ms with no GIL deadlock | JVM-only until upstream `oracle/graalpython` #720/#898 land; the `GraalPyResources` entry points fail (missing `org.graalvm.python.vfs/fileslist.txt`), so the engine builds on the bare builder; interpreter-only ≈4× slower than CPython per the GraalPy docs (unmeasured here); restricted `pip`; **hardened, not a security boundary** — untrusted scripts belong in the Docker/Podman engines; the native binary refuses `graalpy` |
+| [[scada-control-room]] (30) | an observation-only control room assembles from what admin-server already serves — verdict **proven**, offline against the served contract and live against a real ten-runtime fleet (undegraded snapshot, 51 alarms including a derived `LOOP_DWELL`, all 72 runtime-goal pairs rendered): tiles, an alarm queue mixing served failures with four derived suspicions, the reachability strip and a Kiali-style topology, every stage degrading on its own | aggregation held outside the product by construction (GET-only, no reactor dependency); the derived suspicions are thresholds, not judgement; no approval or state-changing leg |
+| [[hitl-form-step]] (31) | a form step over a declared dynamic output type parks a run, survives a restart through the platform's own checkpoint, and is resumed by a submission — verdict **binds**, eight tests green on GOAP alone, no `Class` anywhere in the leg; the serialization wall proves the `BlackboardEntrySerializer` seam required even for class-typed forms | the round-trip is proven at the data level, not over HTTP; no admin approval queue; the file store stands in for JDBC; the inbound surface leg is a wire-shape contract, not shipped code |
 
 ## Still open
 
@@ -127,15 +131,18 @@ product: `spec-sources`, the runtime, the `embabel-smith build` builder, and the
 `studio` — all four shipped and archived, with the studio now a full web product
 ([[embabel-smith-studio-web]]) including Postgres storage ([[embabel-smith-studio-storage]]).
 
-**POCs 24–29 are the next wave, and they are open-ended by design.** They sit outside the C1–C18
+**POCs 24–31 are the next wave, and they are open-ended by design.** They sit outside the C1–C18
 claim set and probe what comes after the single-spec product: which generation mechanism actually
 produces a usable multi-agent flow ([[generation-approaches]]), whether the portable unit can be an
 Anthropic `SKILL.md` rather than a YAML spec ([[skill-generation]]), whether a skill can carry
 executable JavaScript that runs inside the agent ([[skill-scripts-graaljs]]), whether the builder
 can improve the process it builds with (POC 27's verdict: *not proven*), whether a generic A2UI
 renderer can present arbitrary packs through the unmodified official renderer (POC 28,
-[[a2ui-surface]]), and whether GraalPy can be the second script engine (POC 29's verdict: *build the
-engine, JVM-only*, [[skill-scripts-graalpy]]). The
+[[a2ui-surface]]), whether GraalPy can be the second script engine (POC 29's verdict: *build the
+engine, JVM-only*, [[skill-scripts-graalpy]]), whether an observation-only control room assembles
+from what admin-server already serves (POC 30's verdict: *proven*, [[scada-control-room]]), and
+whether a HITL form step wires onto upstream primitives at all (POC 31's verdict: *binds*,
+[[hitl-form-step]]). The
 changes that carried POCs 24 and 25 (`builder-process-target`, `builder-skill-target`) were archived
 and consolidated into `docs/`. `builder-owns-improvement-loop` joined them on 2026-11-22: it was
 verified against the code, archived, and its two rules promoted into `docs/` as

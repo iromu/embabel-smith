@@ -80,6 +80,8 @@
             <q-select
               v-model="target"
               :options="targetOptions"
+              emit-value
+              map-options
               label="Target"
               outlined
               style="width: 170px"
@@ -230,6 +232,33 @@
           <div v-if="report.published" class="text-positive q-mt-sm">
             published: {{ report.published.location }}{{ report.published.pushed ? ' (pushed)' : '' }}
           </div>
+          <!-- The built skill pack itself: the SKILL.md and every script beside it, so a
+               skill build shows the artifact it produced — scripts included — and not
+               only its scores. An all-judgement skill reads its empty list here as the
+               answer it is, not as a missing piece. -->
+          <div v-if="report.skill" class="q-mt-md" data-test="build-skill-pack">
+            <div class="row items-center q-mb-xs">
+              <span class="text-subtitle2">Skill pack</span>
+              <span class="q-ml-sm text-caption text-grey-7" data-test="build-skill-pack-count">
+                {{ report.skill.scripts.length }} {{ report.skill.scripts.length === 1 ? 'script' : 'scripts' }}
+              </span>
+            </div>
+            <div class="skill-pack">
+              <div class="skill-pack__list" data-test="build-skill-pack-files">
+                <button
+                  v-for="f in skillPackFiles"
+                  :key="f.path"
+                  class="skill-pack__file"
+                  :class="{ 'skill-pack__file--active': f.path === selectedPackFile }"
+                  :data-test="'skill-pack-file:' + f.path"
+                  @click="selectedPackFile = f.path"
+                >
+                  {{ f.path }}
+                </button>
+              </div>
+              <pre class="skill-pack__code bg-grey-1" data-test="build-skill-pack-file">{{ selectedPackFileContent }}</pre>
+            </div>
+          </div>
           <!-- When the build produced both candidates it recommends one, but the pick is the
                user's: either is selectable, and the nodes and canvas door follow the choice. -->
           <div v-if="hasBothCandidates" class="q-mt-md" data-test="build-candidates">
@@ -302,7 +331,7 @@ import StreamGraph from '../components/StreamGraph.vue'
 import { extractDrafts } from '../build/streamDraft'
 import { buildStream, saveAgentsPack, savePack, uploadDocs } from '../api/client'
 import { isModelNotConfigured } from '../api/types'
-import type { BuildResponse, BuildTargetKind, RejectedDoc } from '../api/types'
+import type { BuildResponse, BuildTargetKind, RejectedDoc, SkillFile } from '../api/types'
 import { openStoredAgentsPack, openStoredPack } from '../composables/usePackFiles'
 import { state } from '../composables/useWorkspace'
 import type { ComposePack } from '../compose/model'
@@ -327,6 +356,16 @@ const folderRef = useTemplateRef<HTMLInputElement>('folderRef')
 const report = ref<BuildResponse | null>(null)
 const error = ref<string | null>(null)
 const last = ref<BuildResponse | null>(null)
+/** The built skill pack's open file; SKILL.md leads the list and opens with it. */
+const selectedPackFile = ref('SKILL.md')
+const skillPackFiles = computed<SkillFile[]>(() => {
+  const skill = report.value?.skill
+  if (!skill) return []
+  return [{ path: 'SKILL.md', content: skill.skillMd }, ...skill.scripts]
+})
+const selectedPackFileContent = computed(
+  () => skillPackFiles.value.find((f) => f.path === selectedPackFile.value)?.content ?? '',
+)
 const streamText = ref('')
 const buildInFlight = ref(false)
 // Set from the build's "rewriting step" event; the stream views pulse this step while refine rewrites it.
@@ -515,6 +554,7 @@ async function doBuild() {
   error.value = null
   report.value = null
   streamText.value = ''
+  selectedPackFile.value = 'SKILL.md'
   stages.value = []
   events.value = []
   canvasError.value = null
@@ -739,6 +779,57 @@ async function editOnCanvas(): Promise<void> {
 .build-event__m {
   color: var(--p-ink-2);
   word-break: break-word;
+}
+
+/* The built skill pack: the file list beside the open file's content, both scrolling in
+   place so a long script does not push the report off the pane. */
+.skill-pack {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.skill-pack__list {
+  width: 200px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  max-height: 320px;
+}
+.skill-pack__file {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-strong, #e2e8f0);
+  font-family: var(--mono);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.skill-pack__file:hover {
+  background: var(--tint-soft);
+}
+.skill-pack__file--active {
+  background: var(--tint-soft);
+  color: var(--tint-text);
+}
+.skill-pack__code {
+  margin: 0;
+  padding: 10px 12px;
+  flex: 1;
+  min-width: 0;
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
 }
 
 /* The build's console: surface, border and radius come from the .bg-grey-1 inset recipe

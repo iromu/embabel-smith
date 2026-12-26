@@ -174,7 +174,8 @@ The chat is at `http://localhost:18030`. The install line is slower than the oth
 `frontend-maven-plugin` downloads Node, runs `npm install` and bundles the Vue chat into the
 process's static resources on the first pass. A run answers through the pack's presentation
 declaration — a declaring pack answers with its widget beside the chat bubbles, a silent one with
-the engine's text reply.
+the engine's text reply. [`quickstart-copilotkit.md`](quickstart-copilotkit.md) is this surface's
+own page, with the chat's full first run.
 
 ### Serve the MS Teams surface
 
@@ -387,9 +388,9 @@ its goal, answering through the skill, and the only trace of the degradation is 
   18030 (CopilotKit chat) and 18031 (MS Teams); 8080 is the studio's and is contested on developer
   machines. Everything else takes `SERVER_PORT`, and the compose services take their
   `EMBABEL_SMITH_*_PORT` knobs.
-- **`Method tasks/list is not supported`** — protocol 0.3 has no such method. The A2A surface
-  serves five operations: `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`, plus the
-  card.
+- **`tasks/list` answers `-32601 Method not found`** — protocol 0.3 has no such method. The A2A
+  surface serves five operations: `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`, plus
+  the card.
 - **`tasks/cancel` did not stop the run** — it never stops one. Runs are synchronous and the trace
   record is written after the run returns.
 - **A step was offered nothing** — a `toolGroups` role the platform cannot resolve validates and
@@ -414,6 +415,7 @@ its goal, answering through the skill, and the only trace of the degradation is 
 | The repository's build and test loop | [`quickstart.md`](quickstart.md) |
 | The first build in the browser UI | [`quickstart-studio.md`](quickstart-studio.md) |
 | Drive the studio and its improvement loop | [`operate-the-studio.md`](operate-the-studio.md) |
+| The CopilotKit chat's own first run | [`quickstart-copilotkit.md`](quickstart-copilotkit.md) |
 | What the spec you run actually contains | [`../reference/spec-format.md`](../reference/spec-format.md) |
 | How ingest, planning and the trace work | [`../architecture/runtime.md`](../architecture/runtime.md) |
 | What a tier grants and what blocks a retired pack | [`../architecture/trust-and-lifecycle.md`](../architecture/trust-and-lifecycle.md) |

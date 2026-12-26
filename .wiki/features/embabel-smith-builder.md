@@ -7,6 +7,8 @@ source_paths:
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/BuildOptions.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/BuildResult.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/BuildObserver.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/eval/BuildRunEvents.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/AgentSpecGenerator.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/AgentSpecGenerators.java"
@@ -90,7 +92,7 @@ source_paths:
   - "modules/builder/builder-common/src/main/resources/prompts/rewrite_action_prompt_system.jinja"
   - "modules/builder/builder-common/src/main/resources/prompts/rewrite_action_prompt_user.jinja"
   - "modules/builder/builder-common/pom.xml"
-updated_at: "2026-12-21"
+updated_at: "2026-12-26"
 ---
 
 # The embabel-smith builder product (`embabel-smith build`)
@@ -307,7 +309,7 @@ the default and `--flow pack`'s semantics are untouched.
   `file shell browser_automation web maps github search osx agent` whose control is
   `contains("validate", "math")` (`:59-60`) — and `math` is the load half of that control, because it is the
   one role upstream registers and this repo never wrote, so an assertion that finds it cannot be reading an
-  empty registry). That is worth the sentence it costs: `embabel-agent-api-1.5.5.jar` carries 62 upstream tool
+  empty registry). That is worth the sentence it costs: `embabel-agent-api-1.5.6.jar` carries 62 upstream tool
   classes, including `com/embabel/agent/tools/file/` and `com/embabel/agent/tools/process/`, and no bean
   publishes them — presence on the classpath is not reach, and the exact-set assertion is what keeps it so.
   `blueprint`, `library`, `validate` and `security` are declared by a shipped step; `traces` and `process`
@@ -557,6 +559,14 @@ validate, write, evaluate, inspect, security scan, lifecycle stamp, publish — 
 asserts against that page, so the two lists cannot drift apart in order. The `inspect` stage there is
 the skill target's gate ([[skill-output-target]]), not a step of this path.
 
+The build reports as it runs through **`BuildObserver`** (e215c376): one seam with `stage(name, state,
+elapsedMillis)` and `event(kind, message)`, a `NOOP` for callers that want nothing, and the build runs
+exactly as before without one. The studio's build stream renders the frames beside the model's tokens
+([[embabel-smith-studio-web]]), and `eval/BuildRunEvents` turns an eval run's own execution into
+observer lines — the step a running spec starts, the tool it calls, the model call it waits on, the goal
+it achieves — so the stream names which agent, goal, step or tool is executing while the draft is being
+evaluated; the run's tokens travel beside the lines on the build's own thread scope.
+
 ## The publish seam
 
 `publish/Publishable` is the content-agnostic unit a publisher takes — `name()`, `baselinePassRate()`,
@@ -666,7 +676,7 @@ the model's homework (`tools/AgentSpecValidationTool.validatePack`,
 `tools/ValidationToolNormalizationTest`).
 
 How they reach a model is the part worth knowing. `@LlmTool` carries no tool-group member and the platform's
-`@ToolGroup` annotation is referenced by no other class in the 1.5.5 jars, so a step's `toolGroups` entry
+`@ToolGroup` annotation is referenced by no other class in the 1.5.6 jars, so a step's `toolGroups` entry
 resolves only against `RegistryToolGroupResolver` — whose registry is the `ToolGroup` beans Spring can see.
 `tools/ValidationToolGroup` is the builder's: a `@Bean ToolGroup` whose role is `validate`, carrying exactly
 the tool `eval/BuilderPackTools.validationTool()` authors — whose schema names that tool's one argument

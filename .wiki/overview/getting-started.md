@@ -17,7 +17,7 @@ source_paths:
   - "docs/guides/quickstart.md"
   - "docs/guides/quickstart-studio.md"
   - "docs/architecture/self-improvement-loop.md"
-updated_at: "2026-12-21"
+updated_at: "2026-12-26"
 ---
 
 # Get started
@@ -27,14 +27,18 @@ pointers to `docs/index.md` and `.wiki/index.md` — and holds no command refere
 page summarizes lives in [`docs/guides/`](../../docs/guides/) — six task-shaped guides:
 [`quickstart.md`](../../docs/guides/quickstart.md) for the build, test and live-opt-in commands,
 [`quickstart-studio.md`](../../docs/guides/quickstart-studio.md) for the studio's first run,
-`build-a-pack.md` and `run-a-pack.md` for the builder and the runtime, `operate-the-studio.md`,
-and `build-and-run-containers.md`. Two guides of the old set were retired with the iteration-10 wave:
+[`quickstart-runtime.md`](../../docs/guides/quickstart-runtime.md) for the runtime engine,
+[`quickstart-copilotkit.md`](../../docs/guides/quickstart-copilotkit.md) for the CopilotKit chat surface,
+[`build-a-pack.md`](../../docs/guides/build-a-pack.md) for the builder, and
+[`operate-the-studio.md`](../../docs/guides/operate-the-studio.md). Two guides of the old set were retired with the iteration-10 wave:
 `run-the-loop.md` and `rerun-a-poc.md` no longer exist — the improvement loop's mechanism is carried by
 [`docs/architecture/self-improvement-loop.md`](../../docs/architecture/self-improvement-loop.md), and
 the per-POC re-run commands are orphaned; the `-Ppoc` reactor rules they needed are in
 [`docs/architecture/modules.md`](../../docs/architecture/modules.md), which also carries the mechanism
 those commands rest on — module map, gating taxonomy, ports — and the verdicts a POC launcher
-reproduces are in `docs/research/04-poc-run-results.md`.
+reproduces are in `docs/research/04-poc-run-results.md`. Two more guides from the earlier set —
+`run-a-pack.md` and `build-and-run-containers.md` — were retired with the iteration-12 wave; their
+substance moved into `quickstart-runtime.md` and the container documentation respectively.
 
 ## The one command that always works
 

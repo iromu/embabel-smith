@@ -40,6 +40,8 @@
             <q-select
               v-model="sourceKind"
               :options="sourceKinds"
+              emit-value
+              map-options
               label="Source"
               outlined
               style="width: 180px"
@@ -50,6 +52,8 @@
             <q-select
               v-model="technique"
               :options="techniqueOptions"
+              emit-value
+              map-options
               label="Generation technique"
               outlined
               style="width: 210px"

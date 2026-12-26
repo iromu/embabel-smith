@@ -8,6 +8,9 @@ source_paths:
   - "docs/concepts/presentation-declaration.md"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/AgentSpec.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ActionStepSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/LlmSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/SubagentSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/FormStepSpec.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ReferenceSpec.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/Presentation.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ResponseWidget.java"
@@ -24,7 +27,7 @@ source_paths:
   - "agent-specs/auto-ontology/a2ui.yml"
   - "agent-specs/auto-ontology/tool-groups.yml"
   - "agent-specs/auto-ontology/mcp.json"
-updated_at: "2026-12-23"
+updated_at: "2026-12-25"
 ---
 
 # The agent spec format
@@ -156,12 +159,28 @@ play for its model call — a request for a capability, not a grant of reach and
 entry is a bare name, asking for a skill the pack carries, or an inline declaration carrying `name`,
 `kind`, `path` and the two switches. See `docs/reference/spec-format.md` §References.
 
-Three keys sit between implemented and refused: `llm`, `tools` and `export` are upstream's own
-`PromptedActionSpec` fields. The runtime stages step YAML verbatim, so all three reach the upstream
-reader and are **honored at deploy**; the writer serializes `ActionStepSpec`, so they are **dropped on
-rewrite**. The validator says precisely that, as the advisory `KEY_NOT_PRESERVED_ON_REWRITE`
-(`AgentSpecValidator.java:902`, the key sets at `:124-160`). It is a report about a pack that deploys,
-not a refusal.
+Three keys sat between implemented and refused — `llm`, `tools` and `export`, upstream's own
+`PromptedActionSpec` fields the runtime stages verbatim but the writer dropped on rewrite. The
+handoff-gap wave moved two of them **into the model**: `llm` is now `LlmSpec` (the scalar subset of
+upstream's options — model, role, temperature, the penalty family, maxTokens, topK/topP,
+reasoningEffort; the composite `thinking` object and the criteria-typed selection have no YAML scalar
+form and are not carried), `tools` a plain name list, and beside them `subagents` (`SubagentSpec`:
+the name the deploy resolves an agent by, plus an optional `consuming` input type). All three are
+`ActionStepSpec` components the writer emits now, so only `export` still fires the advisory
+`KEY_NOT_PRESERVED_ON_REWRITE` (`AgentSpecValidator.java:985`). A subagent or tool name no agent the
+deploy answers is a refusal (`DANGLING_SUBAGENT`, `DANGLING_TOOL`), silent where a single-agent spec
+names neither vocabulary ([[validation-codes]]).
+
+### Form steps — `steps/<name>.yml` with `stepType: form`
+
+A pack may also carry **form steps** in `steps/`: `FormStepSpec` carries `stepType: form`, `name`,
+`description`, `instruction` and `outputTypeName`. A form step is a smith kind the upstream reader
+does not know, so its declared key set is also its upstream set — the writer emits every component and
+no other key is honored (an action key written on a form step is `UNKNOWN_STEP_KEY`). It declares an
+**instruction**, not a prompt, so the prompt-reference checks do not run for it; its output type must
+resolve like any other (`FORM_OUTPUT_TYPE_MISSING` when absent, `DANGLING_TYPE_REF` when nothing
+declares it). `AgentSpec` carries the list as `formSteps` beside `steps`, and the writer emits the
+directory the same way.
 
 ### Prompt references
 

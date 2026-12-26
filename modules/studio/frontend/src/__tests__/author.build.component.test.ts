@@ -113,8 +113,22 @@ function skillReport(): Record<string, unknown> {
     spec: null,
     agentsPack: null,
     recommended: null,
+    skill: null,
     errorCode: null,
     error: null,
+  }
+}
+
+/** A skill build that carried a pack: the SKILL.md and one script beside it. */
+function skillReportWithPack(): Record<string, unknown> {
+  return {
+    ...skillReport(),
+    skill: {
+      name: 'intake-skill',
+      description: 'Receives an intake and checks it.',
+      skillMd: '---\nname: intake-skill\n---\n\n## Workflow\n1. run scripts/check.js and quote what it printed\n',
+      scripts: [{ path: 'scripts/check.js', content: "const n = JSON.parse(stdin);\nprint(n.total);\n" }],
+    },
   }
 }
 
@@ -272,6 +286,42 @@ describe('the Author pane build surface', () => {
     expect(wrapper.find('[data-test="build-result"]').text()).toContain('intake-skill')
     // A skill build stands behind no canvas unit, so no nodes block and no canvas door.
     expect(wrapper.find('[data-test="build-nodes"]').exists()).toBe(false)
+  })
+
+  it('shows the built skill pack — the SKILL.md and every script beside it', async () => {
+    buildStream.mockImplementation(async () => skillReportWithPack())
+    const { wrapper } = await mountPane(AuthorPane)
+    await flushPromises()
+
+    await wrapper.find('[data-test="build-description"]').setValue('an intake that checks')
+    await selectOption(wrapper, 'Target', 'skill')
+    await wrapper.find('[data-test="build-btn"]').trigger('click')
+    await flushPromises()
+
+    // The pack's files are listed with the count, SKILL.md leading and open by default.
+    const pack = wrapper.get('[data-test="build-skill-pack"]')
+    expect(pack.get('[data-test="build-skill-pack-count"]').text()).toBe('1 script')
+    const files = pack.get('[data-test="build-skill-pack-files"]')
+    expect(files.text()).toContain('SKILL.md')
+    expect(files.text()).toContain('scripts/check.js')
+    expect(pack.get('[data-test="build-skill-pack-file"]').text()).toContain('## Workflow')
+    // Picking the script opens its source in place.
+    await wrapper.get('[data-test="skill-pack-file:scripts/check.js"]').trigger('click')
+    await flushPromises()
+    expect(pack.get('[data-test="build-skill-pack-file"]').text()).toContain('JSON.parse(stdin)')
+  })
+
+  it('the target picker emits the kind the backend reads, not the option object', async () => {
+    const { wrapper } = await mountPane(AuthorPane)
+    await flushPromises()
+
+    // A q-select over { label, value } options emits the whole option object unless emit-value
+    // is set, and BuildRequest.target is a String — an object in the body is a deserialization
+    // 400 before the build starts.
+    const select = wrapper
+      .findAllComponents({ name: 'QSelect' })
+      .find((s) => s.props('label') === 'Target')
+    expect(select?.props('emitValue')).toBe(true)
   })
 
   it('types the model output into the stream console while the build runs', async () => {
