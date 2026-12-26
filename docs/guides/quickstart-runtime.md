@@ -388,9 +388,9 @@ its goal, answering through the skill, and the only trace of the degradation is 
   18030 (CopilotKit chat) and 18031 (MS Teams); 8080 is the studio's and is contested on developer
   machines. Everything else takes `SERVER_PORT`, and the compose services take their
   `EMBABEL_SMITH_*_PORT` knobs.
-- **`Method tasks/list is not supported`** — protocol 0.3 has no such method. The A2A surface
-  serves five operations: `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`, plus the
-  card.
+- **`tasks/list` answers `-32601 Method not found`** — protocol 0.3 has no such method. The A2A
+  surface serves five operations: `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`, plus
+  the card.
 - **`tasks/cancel` did not stop the run** — it never stops one. Runs are synchronous and the trace
   record is written after the run returns.
 - **A step was offered nothing** — a `toolGroups` role the platform cannot resolve validates and

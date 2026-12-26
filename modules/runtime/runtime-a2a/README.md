@@ -40,13 +40,13 @@ means `io.github.a2asdk` 1.0.0 leaving Alpha — a non-goal that waits on upstre
 (`docs/evidence/blockers.md` §2).
 
 Five operations, never six: `tasks/list` is not one of them. Protocol 0.3 has no such
-operation, the library's facade rejects it before any handler runs, and the client gets HTTP
-500 reading `Method tasks/list is not supported` — a ruling recorded in
+operation, the library's facade rejects it before any handler runs, and the client gets the
+JSON-RPC method-not-found error (`-32601`) over HTTP 200 — a ruling recorded in
 `docs/architecture/runtime.md` §A2A surface, not a gap: `message/send` returns the task and
 `tasks/get` reads it back by id, and a caller that lost an id can read the trace file.
-`historyLength` is **required** on `tasks/get` (omitting it answers HTTP 500), and a method
-the facade does not route answers HTTP 500 rather than one of the specification's §9.5 error
-codes.
+Since 1.5.6 an omitted `historyLength` on `tasks/get` no longer fails in the facade — it
+reaches the handler, which answers the task's error — and a method the facade does not route
+answers method-not-found over HTTP 200 rather than 500.
 
 ### Platform introspection — a dependency, not this module's code
 

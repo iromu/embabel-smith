@@ -39,47 +39,48 @@ class A2aDeviationRecordIT {
 	}
 
 	/**
-	 * Section 9.5 defines error codes for a method the server cannot execute. This
-	 * endpoint answers 500 instead — for any method the facade does not route, not only
-	 * for {@code tasks/list}.
+	 * The endpoint answers any method the facade does not route with the JSON-RPC
+	 * method-not-found error over HTTP 200 — the library's 500 deviation is gone since
+	 * 1.5.6.
 	 */
 	@Test
-	void aMethodTheFacadeDoesNotRouteAnswersHttp500RatherThanASection9Point5ErrorCode() {
+	void aMethodTheFacadeDoesNotRouteAnswersWithAMethodNotFoundError() {
 		HttpResponse<String> response = new A2aClient(this.port)
 			.rpc("{\"jsonrpc\":\"2.0\",\"id\":1," + "\"method\":\"not/a/method\",\"params\":{}}");
 
-		assertThat(response.statusCode()).isEqualTo(500);
+		assertThat(response.statusCode()).isEqualTo(200);
 		JsonNode error = A2aClient.json(response.body()).path("error");
-		assertThat(error.path("message").asText()).contains("not/a/method is not supported");
-		assertThat(error.path("code").asInt()).as("500, not a section 9.5 code").isEqualTo(500);
+		assertThat(error.path("message").asText()).isEqualTo("Method not found");
+		assertThat(error.path("code").asInt()).isEqualTo(-32601);
 	}
 
 	/**
 	 * The extended card (§3.1.11, §9.4.6) is a non-goal: the card says
-	 * {@code supportsAuthenticatedExtendedCard: false}, and the method behind it is not
-	 * routed.
+	 * {@code supportsAuthenticatedExtendedCard: false}, and the method behind it answers
+	 * with the not-configured error rather than a card.
 	 */
 	@Test
-	void theExtendedAgentCardMethodIsNotServed() {
+	void theExtendedAgentCardMethodAnswersWithANotConfiguredError() {
 		HttpResponse<String> response = new A2aClient(this.port)
 			.rpc("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"agent/getAuthenticatedExtendedCard\",\"params\":{}}");
 
-		assertThat(response.statusCode()).isEqualTo(500);
-		assertThat(response.body()).contains("agent/getAuthenticatedExtendedCard is not supported");
+		assertThat(response.statusCode()).isEqualTo(200);
+		assertThat(response.body()).contains("-32007").contains("Authenticated Extended Card not configured");
 	}
 
 	/**
-	 * Subscribe to task (§3.1.6, {@code tasks/resubscribe}) is a non-goal, and the run
-	 * has nothing to resubscribe to: it is synchronous and its record is written when it
-	 * finishes.
+	 * Subscribe to task (§3.1.6, {@code tasks/resubscribe}) is a non-goal: the run is
+	 * synchronous and its record is written when it finishes, so there is nothing to
+	 * resubscribe to — the facade refuses the method over the wire.
 	 */
 	@Test
-	void taskResubscriptionIsNotServed() {
+	void taskResubscriptionIsRefusedOverTheWire() {
 		HttpResponse<String> response = new A2aClient(this.port)
 			.rpc("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tasks/resubscribe\",\"params\":{\"id\":\"no-run\"}}");
 
-		assertThat(response.statusCode()).isEqualTo(500);
-		assertThat(response.body()).contains("tasks/resubscribe is not supported");
+		assertThat(response.statusCode()).isEqualTo(200);
+		assertThat(response.body()).contains("-32603")
+			.contains("Only message/stream is streamed, not tasks/resubscribe");
 	}
 
 	/**

@@ -370,9 +370,9 @@ studio boot opens nothing. The surface is
 | `EMBABEL_SMITH_SKILLS_DIR` | `embabel-smith.skills-dir` | the skills location scanned at every ingest and offered to every step of every agent, default `classpath:skills`; may name a `file://` path, a git repository over http(s) or a `skills-lock.json`; a product-level key every runtime reads |
 
 **Five operations, never six:** `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`, plus the card
-document. Listing tasks is not among them, and a client that asks gets HTTP 500 with
-`Method tasks/list is not supported` — protocol 0.3 has no such method, so the library's facade rejects it before
-any handler runs. Serving it would mean a route outside the dispatch of the library this surface reuses; it is a
+document. Listing tasks is not among them, and a client that asks is answered with the JSON-RPC
+method-not-found error (`-32601`) over HTTP 200 — protocol 0.3 has no such method, so the library's facade
+rejects it before any handler runs. Serving it would mean a route outside the dispatch of the library this surface reuses; it is a
 decision, recorded as open in [`../evidence/backlog.md`](../evidence/backlog.md). A client does not need it:
 `message/send` returns the task and `tasks/get` reads it back by id, and a caller that lost an id can read the
 trace file directly, which is what both operations are built on.
@@ -403,12 +403,10 @@ trace file directly, which is what both operations are built on.
 | Deviation from the specification | Cause |
 | --- | --- |
 | `tasks/list` is not served: five operations, not six | protocol 0.3 has no such method, so the facade rejects it before any request handler runs; offering it would mean a route outside the library's dispatch |
-| `historyLength` is required on `tasks/get` — omitting it answers HTTP 500 (`Cannot map null into type int`) before this module's code runs | `TaskQueryParams.historyLength` is a primitive `int` and Jackson 3 ships `FAIL_ON_NULL_FOR_PRIMITIVES=true`; the mapper belongs to the library's facade, not to this module |
-| A method the facade does not route answers HTTP 500, not one of the section 9.5 error codes | upstream dispatch throws `UnsupportedOperationException` and the facade maps that to a 500 with a JSON-RPC error body; accepted for v1 |
 | Discovery is at `/{path}/.well-known/agent.json`, not the current specification's `/.well-known/agent-card.json` (§8.2) | the library registers the 0.3 location and the card reports `protocolVersion: 0.3.0`; protocol 1.0 is a non-goal |
 | No push notification configuration (§3.1.7–§3.1.10) | non-goal; the card says so — `capabilities.pushNotifications` is `false`. Runs are synchronous and the caller waits |
 | No `SubscribeToTask` (§3.1.6, `tasks/resubscribe`) | non-goal; there is nothing to resubscribe to — the run is synchronous and its record is written when it finishes, so a stream is over the moment it is opened |
-| No extended agent card (§3.1.11, §9.4.6) | non-goal; there is no authenticated caller to issue it to. The card declares `supportsAuthenticatedExtendedCard: false` and the method answers 500 |
+| No extended agent card (§3.1.11, §9.4.6) | non-goal; there is no authenticated caller to issue it to. The card declares `supportsAuthenticatedExtendedCard: false` and the method answers the not-configured error (`-32007`) over HTTP 200 |
 | No card signing (§8.4) | non-goal, for the same reason as the absence of authentication: a local development surface. The served card carries no `securitySchemes` and no `security` |
 | `tasks/cancel` never stops a run — it returns the task in the state it is in, with a status message saying it was not cancelled | the trace record is written after the run returns, so every task the store knows about is already terminal; a real in-flight cancel needs the run made durable first, which is a different change |
 
@@ -632,14 +630,14 @@ value. The model-touching cases are endpoint-gated.
   `RePlanEventRecordingIT`'s counting listener.
 - Script output cap and its placement — `ScriptOutputCapTest`. Script surface and engine wiring —
   [`skill-scripts.md`](../concepts/skill-scripts.md) §Evidence.
-- A2A deviations, each posted over HTTP and asserted as answered:
-  - `tasks/list` not served — `A2aEndpointOverHttpIT.aMethodTheFacadeDoesNotDispatchIsAFiftyHundredRatherThanAProtocolErrorCode`
-  - `historyLength` required on `tasks/get` — `A2aEndpointOverHttpIT.omittingThePrimitiveBackedHistoryLengthFailsInsideTheFacadeBeforeTheHandlerRuns`
-  - an unrouted method answers 500 rather than a §9.5 error code — `A2aDeviationRecordIT.aMethodTheFacadeDoesNotRouteAnswersHttp500RatherThanASection9Point5ErrorCode`
+- A2A wire records, each posted over HTTP and asserted as answered:
+  - `tasks/list` not served, answered method-not-found over HTTP 200 — `A2aEndpointOverHttpIT.aMethodTheFacadeDoesNotDispatchAnswersWithAMethodNotFoundError`
+  - an omitted `historyLength` reaches the handler and answers with the task's error — `A2aEndpointOverHttpIT.omittingThePrimitiveBackedHistoryLengthReachesTheHandlerAndAnswersWithATaskError`
+  - an unrouted method answers method-not-found over HTTP 200 — `A2aDeviationRecordIT.aMethodTheFacadeDoesNotRouteAnswersWithAMethodNotFoundError`
   - discovery at the 0.3 `/.well-known/agent.json` path — `A2aAgentCardIT.discoveryIsServedAtTheLibrarysWellKnownAgentJsonPathNotTheSpecificationSection8Point2AgentCardJsonPath`
   - no push-notification configuration, and the protocol version and defaults the card carries — `A2aAgentCardIT.theCardDocumentCarriesTheProtocolVersionAndDefaultsTheLibraryIsKnownFor`
-  - no `SubscribeToTask` / `tasks/resubscribe` — `A2aDeviationRecordIT.taskResubscriptionIsNotServed`
-  - no extended agent card — `A2aDeviationRecordIT.theExtendedAgentCardMethodIsNotServed`
+  - no `SubscribeToTask` / `tasks/resubscribe`, refused over the wire — `A2aDeviationRecordIT.taskResubscriptionIsRefusedOverTheWire`
+  - no extended agent card, answered not-configured over HTTP 200 — `A2aDeviationRecordIT.theExtendedAgentCardMethodAnswersWithANotConfiguredError`
   - no card signing, no `securitySchemes`, no `security` — `A2aDeviationRecordIT.theCardDeclaresNoSecuritySchemes`
   - `tasks/cancel` never stops a run — `A2aEndpointOverHttpIT.cancellingAFinishedTaskRefusesOverTheWire`
 - The library's own A2A auto-configuration stays excluded — `A2aSurfaceDisabledByDefaultIT` in

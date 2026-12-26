@@ -128,11 +128,12 @@ class A2aEndpointOverHttpIT {
 	}
 
 	/**
-	 * Jackson 3 ships FAIL_ON_NULL_FOR_PRIMITIVES=true, so an omitted primitive field
-	 * fails inside the facade.
+	 * The facade no longer fails on an omitted primitive-backed field: the request
+	 * reaches the handler and is answered with the task's error, as the well-formed
+	 * request is.
 	 */
 	@Test
-	void omittingThePrimitiveBackedHistoryLengthFailsInsideTheFacadeBeforeTheHandlerRuns() {
+	void omittingThePrimitiveBackedHistoryLengthReachesTheHandlerAndAnswersWithATaskError() {
 		HttpResponse<String> withField = rpc(
 				"{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tasks/get\",\"params\":{\"id\":\"no-such-run\","
 						+ "\"historyLength\":0}}");
@@ -140,8 +141,8 @@ class A2aEndpointOverHttpIT {
 				"{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tasks/get\",\"params\":{\"id\":\"no-such-run\"}}");
 
 		assertThat(withField.statusCode()).as("with the field the request reaches the handler").isEqualTo(200);
-		assertThat(withoutField.statusCode()).as("omitted, it never reaches the handler").isEqualTo(500);
-		assertThat(withoutField.body()).contains("historyLength").contains("Cannot map");
+		assertThat(withoutField.statusCode()).as("omitted, the handler still answers").isEqualTo(200);
+		assertThat(withoutField.body()).contains("-32001").contains("No run recorded with task id no-such-run");
 	}
 
 	@Test
@@ -158,14 +159,14 @@ class A2aEndpointOverHttpIT {
 	}
 
 	@Test
-	void aMethodTheFacadeDoesNotDispatchIsAFiftyHundredRatherThanAProtocolErrorCode() {
-		// Recorded deviation, measured: tasks/list has no 0.3 method for the facade to
-		// route, so a client asking for it gets the library's 500, not a section 9.5
-		// error code.
+	void aMethodTheFacadeDoesNotDispatchAnswersWithAMethodNotFoundError() {
+		// tasks/list has no 0.3 method for the facade to route; 1.5.6 answers the client
+		// with the JSON-RPC method-not-found error over HTTP 200, where the library used
+		// to answer 500.
 		HttpResponse<String> response = rpc("{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tasks/list\",\"params\":{}}");
 
-		assertThat(response.statusCode()).isEqualTo(500);
-		assertThat(response.body()).contains("tasks/list is not supported");
+		assertThat(response.statusCode()).isEqualTo(200);
+		assertThat(response.body()).contains("\"code\":-32601").contains("Method not found");
 	}
 
 	/**

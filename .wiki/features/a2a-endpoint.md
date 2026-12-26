@@ -110,15 +110,15 @@ surface's own, the inherited introspection paths and the process trio — in one
 
 **Five operations, never six:** `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`, plus the
 card. **Listing tasks is not one of them**: protocol 0.3 has no `tasks/list`, so the library's facade
-rejects it before any handler runs and the client gets HTTP 500 reading
-`Method tasks/list is not supported`. That is a ruling, not a gap — the
+rejects it before any handler runs and the client gets the JSON-RPC method-not-found error (`-32601`)
+over HTTP 200. That is a ruling, not a gap — the
 alternative was a route outside the reused library's dispatch, recorded as decided in
 `docs/architecture/runtime.md` §A2A surface's deviation table — and a client does not need it:
 `message/send` returns the task and `tasks/get`
 reads it back by id, and a caller that lost an id can read the trace file directly. Two more 0.3 artefacts
-travel with it: `historyLength` is **required** on `tasks/get` (omitting it answers HTTP 500 with
-`Cannot map null into type int`, inside the facade and before this module's code runs), and a method the
-facade does not route answers HTTP 500 rather than one of the specification's §9.5 error codes.
+travel with it, both differently since 1.5.6: `historyLength` is no longer **required** on `tasks/get`
+(omitting it reaches the handler, which answers the task's error), and a method the facade does not route
+answers method-not-found over HTTP 200 rather than 500.
 
 The **introspection half of the host** is not this module's code: the platform's
 `/api/v1/platform-info` and its `/agents /goals /actions /conditions /models /tool-groups` come from
