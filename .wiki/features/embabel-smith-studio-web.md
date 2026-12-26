@@ -26,6 +26,9 @@ source_paths:
   - "modules/studio/frontend/src/composables/usePackFiles.ts"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageSettingsController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/build/BuildController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/build/BuildStreamController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/build/BuildResponse.java"
+  - "modules/studio/frontend/src/__tests__/author.build.component.test.ts"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/docs/DocsUploadController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/status/StatusController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/config/SpaWebConfig.java"
@@ -54,7 +57,7 @@ source_paths:
   - "modules/studio/frontend/src/composables/useStudioData.ts"
   - "modules/studio/pom.xml"
   - "modules/studio/README.md"
-updated_at: "2026-12-21"
+updated_at: "2026-12-25"
 ---
 
 # The embabel-smith studio web product
@@ -103,6 +106,20 @@ reconstructs the process first, as the CLI's `--extract` does (`:108`). The outp
 a blank one passes a null `PublishTarget` (`:74-75`) and both builder services skip the publish step,
 so a studio build can end built and gated but published nowhere — the Author pane's source select is
 gone, and Build enables with just a description or docs path.
+
+The pane's selects emit the **value**, not the option object (98b85faa): a `q-select` over
+`{ label, value }` options without `emit-value` emits the whole option, so the target picker posted
+`"target": {"label": "Skill + scripts", ...}` where `BuildRequest.target` is a String and the build died
+a deserialization 400 before it started; the same wiring defect sat in the process workspace's
+source-kind and technique selects, and a guard test (`frontend/src/__tests__/author.build.component.test.ts`)
+pins the pickers to emitting the kind the backend reads. The build itself streams (e215c376):
+`build/BuildStreamController` runs the same build on its own thread as an SSE stream — the model's tokens
+as they are produced, riding the boot's reply-streaming switch, one frame per stage motion beside them,
+the answer as the last event, a 30-minute ceiling for slow endpoints — and a built agent-spec answer
+carries **both candidates** (`spec` and `agentsPack`, each null when only one was made) with
+`recommended` naming the pick, so the pane offers the choice rather than only the recommendation. A
+built skill answer carries the pack itself: `BuiltSkill` maps the SKILL.md and every script, and the pane
+lists them with SKILL.md leading ([[skill-output-target]]).
 
 The module owns **no model caller of its own**. Beans built from the builder's seams do all the model
 work: `specPromptCaller(Ai)` for the workspace's Extract step (12 000-token budget, temperature 0.2 —

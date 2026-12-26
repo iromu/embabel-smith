@@ -6,15 +6,17 @@
 package org.iromu.embabel.smith.builder.skill;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.iromu.embabel.smith.builder.BuildResult;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.publish.PublishResult;
 import org.iromu.embabel.smith.builder.security.ScanReport;
 
-public record SkillBuildResult(BuildResult.Status status, String stage, String skillName, Double withPassRate,
-		Double withoutPassRate, Double lift, List<String> issues, List<Benchmark.EvalScore> perEval, ScanReport scan,
-		LifecycleMetadata lifecycle, PublishResult published, InspectionReport inspection) {
+public record SkillBuildResult(BuildResult.Status status, String stage, String skillName, Skill skill,
+		Double withPassRate, Double withoutPassRate, Double lift, List<String> issues,
+		List<Benchmark.EvalScore> perEval, ScanReport scan, LifecycleMetadata lifecycle, PublishResult published,
+		InspectionReport inspection) {
 
 	public SkillBuildResult {
 		issues = (issues != null) ? List.copyOf(issues) : List.of();
@@ -25,9 +27,9 @@ public record SkillBuildResult(BuildResult.Status status, String stage, String s
 		return this.status == BuildResult.Status.BUILT;
 	}
 
-	public static SkillBuildResult built(String skillName, Benchmark.Summary summary, ScanReport scan,
+	public static SkillBuildResult built(String skillName, Skill skill, Benchmark.Summary summary, ScanReport scan,
 			LifecycleMetadata lifecycle, PublishResult published, InspectionReport inspection) {
-		return new SkillBuildResult(BuildResult.Status.BUILT, "done", skillName, summary.withPassRate(),
+		return new SkillBuildResult(BuildResult.Status.BUILT, "done", skillName, skill, summary.withPassRate(),
 				summary.withoutPassRate(), summary.lift(), List.of(), summary.perEval(), scan, lifecycle, published,
 				inspection);
 	}
@@ -39,7 +41,7 @@ public record SkillBuildResult(BuildResult.Status status, String stage, String s
 
 	public static SkillBuildResult blocked(String stage, String skillName, List<String> issues,
 			Benchmark.Summary summary, ScanReport scan, InspectionReport inspection) {
-		return new SkillBuildResult(BuildResult.Status.BLOCKED, stage, skillName,
+		return new SkillBuildResult(BuildResult.Status.BLOCKED, stage, skillName, null,
 				(summary != null) ? summary.withPassRate() : null, (summary != null) ? summary.withoutPassRate() : null,
 				(summary != null) ? summary.lift() : null, issues, (summary != null) ? summary.perEval() : List.of(),
 				scan, null, null, inspection);
@@ -51,6 +53,7 @@ public record SkillBuildResult(BuildResult.Status status, String stage, String s
 		if (isBuilt()) {
 			sb.append("SKILL BUILD OK: ").append(this.skillName).append('\n');
 			appendLift(sb);
+			sb.append("  scripts:     ").append(scriptSummary()).append('\n');
 			if (this.scan != null) {
 				sb.append("  security:    ").append(this.scan.summary()).append('\n');
 			}
@@ -142,6 +145,20 @@ public record SkillBuildResult(BuildResult.Status status, String stage, String s
 				sb.append("    - ").append(advisory).append('\n');
 			}
 		}
+	}
+
+	/**
+	 * The pack's script count and paths, so a build answers plainly whether it carried
+	 * scripts — an empty list is a legitimate answer for an all-judgement skill, and the
+	 * report has to say so rather than leave the absence to be guessed at.
+	 * @return the count with the script paths, or {@code none}
+	 */
+	private String scriptSummary() {
+		List<SkillScript> scripts = (this.skill != null) ? this.skill.scripts() : List.of();
+		if (scripts.isEmpty()) {
+			return "none";
+		}
+		return scripts.size() + " (" + scripts.stream().map(SkillScript::path).collect(Collectors.joining(", ")) + ")";
 	}
 
 	private void appendLift(StringBuilder sb) {

@@ -159,7 +159,7 @@ class AgentSpecMcpJsonTest {
 		assertThat(result.isValid()).isFalse();
 		List<ValidationIssue> issues = result.issuesWithCode("MCP_SERVERS_NO_COMMAND");
 		assertThat(issues).hasSize(1);
-		assertThat(issues.get(0).message()).contains("search-web").contains("command");
+		assertThat(issues.get(0).message()).contains("search-web").contains("command").contains("nothing to run");
 	}
 
 	@Test
@@ -178,7 +178,7 @@ class AgentSpecMcpJsonTest {
 		assertThat(result.isValid()).isFalse();
 		List<ValidationIssue> issues = result.issuesWithCode("MCP_SERVERS_NO_URL");
 		assertThat(issues).hasSize(1);
-		assertThat(issues.get(0).message()).contains("remote-server").contains("url");
+		assertThat(issues.get(0).message()).contains("remote-server").contains("url").contains("nothing to connect to");
 	}
 
 	@Test
@@ -219,6 +219,11 @@ class AgentSpecMcpJsonTest {
 				      "args": "-y",
 				      "env": { "SEARCH_TOKEN": 7 },
 				      "enabled": "true"
+				    },
+				    "remote-server": {
+				      "type": "http",
+				      "url": "https://mcp.example.com/mcp",
+				      "headers": { "Authorization": 7 }
 				    }
 				  }
 				}
@@ -227,9 +232,9 @@ class AgentSpecMcpJsonTest {
 		ValidationResult result = validator.validate(dir);
 
 		assertThat(result.isValid()).isFalse();
-		// args not a list, env value not a string, enabled not a boolean — three
-		// malformations, each named.
-		assertThat(result.issuesWithCode("MCP_SERVERS_MALFORMED")).hasSize(3);
+		// args not a list, env value not a string, enabled not a boolean, headers value
+		// not a string: four malformations, each named.
+		assertThat(result.issuesWithCode("MCP_SERVERS_MALFORMED")).hasSize(4);
 	}
 
 	@Test

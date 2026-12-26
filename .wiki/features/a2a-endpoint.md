@@ -39,7 +39,7 @@ source_paths:
   - "docs/evidence/backlog.md"
   - "docs/evidence/blockers.md"
   - "Makefile"
-updated_at: "2026-12-21"
+updated_at: "2026-12-26"
 ---
 
 # The A2A endpoint (`make run-a2a`)
@@ -77,7 +77,7 @@ step by hand; the controller is unchanged, the whole theme rides the template (8
 pins `data-theme` and `theme-toggle` in the page).
 The protocol surface is
 `GET /a2a/.well-known/agent.json` (the agent card) plus `POST /a2a` (JSON-RPC), over **A2A protocol
-0.3** — the card's own `protocolVersion` is `0.3.0`, which is what `embabel-agent-starter-a2a` 1.5.5
+0.3** — the card's own `protocolVersion` is `0.3.0`, which is what `embabel-agent-starter-a2a` 1.5.6
 implements. Two consequences for a client written against the current 1.0 specification: discovery lives
 at `/a2a/.well-known/agent.json`, not 1.0's `/.well-known/agent-card.json`, so a 1.0 client does not find
 this endpoint by looking where its specification says; and dispatch keys off the 0.3 method names.

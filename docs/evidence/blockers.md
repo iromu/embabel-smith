@@ -1,6 +1,7 @@
 # Blockers
 
-Things that are actually blocking, re-verified against this tree on 2026-12-09.
+Things that are actually blocking, re-verified against this tree on 2026-12-09 and swept against the
+module reorganization on 2026-12-24.
 Each names the check that shows it, so a reader can re-run it instead of trusting this page. History and
 reasoning live in [`backlog.md`](backlog.md) and in memory, not here.
 
@@ -29,7 +30,8 @@ The reused library speaks 0.3: the served card reports `protocolVersion: 0.3.0`,
 rejected. Not work this repo can do.
 
 Check: `grep -rl '<artifactId>embabel-agent-starter-a2a</artifactId>' modules/*/*/pom.xml` returns
-`modules/runtime/runtime-a2a/pom.xml` alone — the module that hosts the surface;
+`modules/runtime/runtime-a2a/pom.xml` and `modules/runtime/runtime-a2ui/pom.xml` — `runtime-a2a` hosts
+the surface, and `runtime-a2ui` has declared the starter too since the 2026-12-20 transport ruling;
 `grep -n 'protocol 1.0 is a non-goal' docs/architecture/runtime.md` finds the non-goal stated
 against the discovery-path deviation, where the deleted starter's table now lives.
 
@@ -51,5 +53,5 @@ single route that can surface one. The four tools are already sanctioned as-is, 
 supply-chain judgement about the *hint text*, which belongs to the human.
 
 Check: `grep -n 'BINARY_FREE_CHECKS = '
-modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/skill/SkillInspector.java` and the
+modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/SkillInspector.java` and the
 `fullInspection` parameter on `SkillInspector.inspect`.

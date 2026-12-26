@@ -15,7 +15,7 @@ source_paths:
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
-updated_at: "2026-12-15"
+updated_at: "2026-12-26"
 ---
 
 # Trust tiers and guardrails (POC 10)
@@ -75,7 +75,7 @@ tool-group strings a pack's steps declare and keeps the ones the granted tier do
 to be absent from the allowlist to be refused, and the permissive tier allows `*`, which means a pack can
 land at the maximally privileged tier while reaching no extra capability whatsoever.
 
-Nothing in Embabel 1.5.5 maps a declared group to a service by itself: `@LlmTool` carries no group member,
+Nothing in Embabel 1.5.6 maps a declared group to a service by itself: `@LlmTool` carries no group member,
 the platform's `@ToolGroup` annotation is referenced by no other class in the shipped jars, and the
 resolver's registry is the `ToolGroup` beans Spring can see. Those beans are repo work, and the tree now has
 seven of them: POC 7's `shell` group, built by reflection in `ShellToolGroupFactory`, and six in the builder —

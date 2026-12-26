@@ -7,6 +7,7 @@ package org.iromu.embabel.smith.builder.skill;
 
 import java.util.List;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 
 import com.embabel.agent.skills.support.InstructionFileReferenceExtractor;
 
@@ -16,6 +17,14 @@ public final class SkillFileReferences {
 
 	/** The files a published skill folder carries whatever the skill itself contains. */
 	private static final List<String> ALWAYS_PUBLISHED = List.of("SKILL.md", "evals.json", "lifecycle.yml");
+
+	/**
+	 * A {@code scripts/<name>} path as the body wrote it, anchored so a bare word ending
+	 * in "scripts" does not match. Read from the whole body, fences included — see
+	 * {@link #unkeptScriptPromises}.
+	 */
+	private static final Pattern SCRIPT_PATH = Pattern.compile("(?:^|[^\\w/])(scripts/[\\w./-]*\\w)",
+			Pattern.MULTILINE);
 
 	private SkillFileReferences() {
 	}
@@ -35,6 +44,32 @@ public final class SkillFileReferences {
 			.map(SkillFileReferences::normalize)
 			.distinct()
 			.sorted()
+			.toList();
+	}
+
+	/**
+	 * The scripts the body tells the agent to run but the draft does not carry, as the
+	 * findings a redraft is asked to resolve. Read from the whole body, fences included:
+	 * unlike {@link #missing}, which defers to the platform extractor and so strips
+	 * fenced code, a script named as a command to run inside a fence is a real promise.
+	 * @param skill the drafted skill
+	 * @return one finding per unkept promise, empty when the folder carries them all
+	 */
+	public static List<String> unkeptScriptPromises(Skill skill) {
+		String body = skill.body();
+		if (body == null || body.isBlank()) {
+			return List.of();
+		}
+		TreeSet<String> carried = new TreeSet<>();
+		skill.scripts().forEach((script) -> carried.add(normalize(script.path())));
+		return SCRIPT_PATH.matcher(body)
+			.results()
+			.map((match) -> normalize(match.group(1)))
+			.filter((path) -> !carried.contains(path))
+			.distinct()
+			.sorted()
+			.map((path) -> "the body tells the agent to run " + path
+					+ ", but the skill carries no such script: emit it under scripts/ or stop pointing at it")
 			.toList();
 	}
 

@@ -44,7 +44,7 @@ source_paths:
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
   - "docs/guides/build-a-pack.md"
-updated_at: "2026-12-18"
+updated_at: "2026-12-25"
 ---
 
 # The skill output target (`--target skill`)
@@ -92,11 +92,24 @@ page names no output source, so a studio skill build can end built and gated but
    responsibility has a step whose answer is computed rather than judged, a `scripts` list (the prompt half
    is under *Published*); the *name* is `PackName.slug(description)`, not model-supplied, so a rebuild hits
    the same collision gate.
-   Model JSON is fence-stripped and retried 3× with linear backoff (`LlmJson`).
+   Model JSON is fence-stripped and retried 3× with linear backoff (`LlmJson`). The strip only removes a
+   fence that **wraps** the document — one inside a string value, the fenced examples a skill body carries,
+   is content (02b14e7b) — and an answer that fails to parse is repaired offline before another model call
+   is spent: the whole document escaped as one JSON string, escape sequences JSON does not define, raw
+   control characters inside strings. A code-carrying answer malforms the same way on every replay, so the
+   retry loop rides out transient blips and the repair handles the escaping; a valid document never reaches
+   it.
 2. **Validate** (`SkillMdValidator`) — `name` 1–64 chars of `[a-z0-9-]`, no leading/trailing/consecutive
    hyphen; `description` non-empty, ≤ 1024 chars. All violations reported together.
 3. **Inspect** (`SkillInspector`) — the skill writing guidelines as a gate, before any eval call is
-   paid for. Details below.
+   paid for. Details below. The redraft findings joined to the inspection's blocking ones carry a second
+   list of their own: `skill/SkillFileReferences.unkeptScriptPromises(skill)` — every `scripts/<name>` path
+   the body tells the agent to run but the draft did not emit, read from the whole body **fences included**
+   (a script named as a command inside a fence is a real promise; the publish-time `missing` check defers to
+   the platform extractor, which strips fences as illustration, so it stays blind to exactly this shape).
+   A promise the folder does not keep is a blocking finding sent back to the model — emit the script under
+   `scripts/` or stop pointing at it — and a draft that still refuses after the last round blocks at
+   `inspect` with both lists joined.
 4. **Draft evals** (`EvalSource`) — the model writes the `evals.json` suite (Anthropic skill-creator
    shape, `EvalSuite`); an empty suite blocks at `eval`, and so does a suite with a scenario carrying
    no expectations — such a scenario scores 0/0 on both arms and cannot move the lift, so it is
@@ -218,6 +231,12 @@ hash exists to catch. Scripts are not only generator output: the builder's own j
 `src/main/resources/skills/skill-card-generator/`, whose three `.js` files were ported off Python precisely so
 the in-JVM engine could be offered them at all (`docs/concepts/skill-scripts.md`,
 [[skill-script-javascript]]).
+
+The build answers with the pack it built (bc69a39f): `SkillBuildResult.report()` prints a `scripts:` line —
+the count with the paths, or `none` for an all-judgement skill, so the absence reads as the answer it is —
+and the studio's `build/BuildResponse.BuiltSkill` carries the SKILL.md and every script beside it, which the
+Author pane lists with SKILL.md leading and each file one click away (`frontend/src/panes/AuthorPane.vue`,
+`data-test="build-skill-pack"`), so a skill build shows its artifact and not only its scores.
 
 What the model is asked to write is on the mutable side of the prompt split, and it now asks for code:
 `prompts/generate_skill.jinja:32-57` tells it to "write a script instead of describing the arithmetic" — one

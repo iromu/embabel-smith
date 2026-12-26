@@ -17,6 +17,9 @@ source_paths:
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/ValidationIssue.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/validation/ValidationResult.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ActionStepSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/LlmSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/SubagentSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/FormStepSpec.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/Presentation.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/ResponseWidget.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/GoalStepSpec.java"
@@ -29,7 +32,7 @@ source_paths:
   - "modules/spec/spec-format/src/test/java/org/iromu/embabel/smith/specformat/io/AgentSpecWriterGoldenTest.java"
   - "modules/spec/spec-format/src/test/resources/golden/full/manifest.yml"
   - "modules/spec/spec-format/src/test/resources/golden/minimal/manifest.yml"
-updated_at: "2026-12-23"
+updated_at: "2026-12-25"
 ---
 
 # The agent-spec data model
@@ -44,12 +47,12 @@ is documented in [[agent-spec-format]].
 
 All are Java `record`s annotated for Jackson YAML (de)serialization:
 
-- **`AgentSpec`** — the aggregate: `manifest` + `goal` + `presentation` + `steps` + `types`.
-  `presentation` is the pack's optional `a2ui.yml` declaration, `null` when the pack declares none;
-  a four-argument convenience constructor keeps call sites that declare nothing compiling. This is
-  the *in-memory* form of the directory; it is not itself serialized to one YAML file. Convenience
-  accessors: `name()`, `version()`, `goalOutputType()` (the exported goal's output type),
-  `step(name)`, `type(name)`.
+- **`AgentSpec`** — the aggregate: `manifest` + `goal` + `presentation` + `steps` + `formSteps` +
+  `types`. `presentation` is the pack's optional `a2ui.yml` declaration, `null` when the pack declares
+  none; `formSteps` is the pack's optional list of form steps (below); a convenience constructor keeps
+  call sites that declare neither compiling. This is the *in-memory* form of the directory; it is not
+  itself serialized to one YAML file. Convenience accessors: `name()`, `version()`,
+  `goalOutputType()` (the exported goal's output type), `step(name)`, `type(name)`.
 - **`Presentation`** — the `a2ui.yml` declaration itself: `flow`, `bindings` and `response`
   (a `ResponseWidget` per declared output field, kept in declaration order); a two-argument
   convenience constructor keeps call sites that declare no response mapping compiling
@@ -59,15 +62,25 @@ All are Java `record`s annotated for Jackson YAML (de)serialization:
 - **`AgentSpecManifest`** — `name`, `version`, optional `defaultPlanner`, `defaultModel`,
   `sampleInput` (a realistic sample `UserInput` text; a studio ghost example, not runtime behaviour).
 - **`GoalStepSpec`** — `stepType` (always `"goal"`), `name`, `description`, `outputTypeName`,
-  `export`. `isExported()` is `true` only when `export` is `Boolean.TRUE`, and it is `@JsonIgnore` — a
-  derived getter, so the YAML carries `export` alone and the getter never appears as a second field in a
+  `export`, plus the smith export declarations `remote`, `exportName` and `startingInputTypeNames`
+  (upstream's own `GoalSpec` carries the first five and nothing else; the three declarations are
+  implemented by the runtime's smith goal step type, so a goal carrying one of them stages under it).
+  `isExported()` is `true` only when `export` is `Boolean.TRUE`, and it is `@JsonIgnore` — a derived
+  getter, so the YAML carries `export` alone and the getter never appears as a second field in a
   written pack.
 - **`ActionStepSpec`** — `stepType` (always `"action"`), `name`, `description`,
   `inputTypeNames`, `outputTypeName`, `prompt`, plus nullable `pre`, `post`, `cost`, `value`,
-  `canRerun`, `nullable`, `toolGroups` and `references` — the fourteenth component, naming the
-  references (the skills the pack carries) whose files this step may open. A thirteen-argument
-  constructor is retained for call sites with nothing to reference, delegating with an empty list, so
-  the added name did not touch every construction site in the repo.
+  `canRerun`, `nullable`, `toolGroups`, `references`, `llm`, `tools` and `subagents`. The last three
+  arrived with the handoff-gap wave: `llm` is an `LlmSpec` (the scalar subset of upstream's options —
+  model, role, temperature, the penalty family, maxTokens, topK/topP, reasoningEffort), `tools` a list
+  of names the deploy must offer under, `subagents` a list of `SubagentSpec` (`name`, optional
+  `consuming`). `tools` and `subagents` stay null when undeclared so the writer omits them and a pack
+  without the keys round-trips byte-identically. A fourteen-argument constructor is retained for call
+  sites predating the references component.
+- **`FormStepSpec`** — `stepType` (always `"form"`), `name`, `description`, `instruction`,
+  `outputTypeName`: a smith kind the upstream reader does not know, so its declared key set is also
+  its upstream set. It declares an instruction, not a prompt, and rides in `steps/` beside the action
+  steps ([[agent-spec-format]] §Form steps).
 - **`DynamicTypeDef`** — `name`, `description`, `ownProperties`, `parents`, `creationPermitted`.
   `isCreationPermitted()` defaults to `true`; `hasProperty(name)` checks `ownProperties`.
 - **`PropertyDef`** — a named, typed own-property: `name`, `type`, `description`.

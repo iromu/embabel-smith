@@ -23,7 +23,9 @@ import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleState;
 import org.iromu.embabel.smith.builder.publish.PublishResult;
 import org.iromu.embabel.smith.builder.publish.PublishTarget;
+import org.iromu.embabel.smith.builder.skill.Skill;
 import org.iromu.embabel.smith.builder.skill.SkillBuildResult;
+import org.iromu.embabel.smith.builder.skill.SkillScript;
 import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
@@ -231,8 +233,11 @@ class BuildControllerTest {
 		BuildController controller = new BuildController(this.neverBuilds, (desc, target, options, observer) -> {
 			seenDescription.set(desc);
 			seenOptions.set(options);
-			return new SkillBuildResult(BuildResult.Status.BUILT, "done", "intake-skill", 0.8, 0.6, 0.2, List.of(),
-					List.of(), null, new LifecycleMetadata("hash", 0.8, LifecycleState.ACTIVE, "now"),
+			return new SkillBuildResult(BuildResult.Status.BUILT, "done", "intake-skill",
+					new Skill("intake-skill", "An intake skill.", "## Workflow\n1. do it\n",
+							List.of(SkillScript.of("scripts/check.js", "print('ok');\n"))),
+					0.8, 0.6, 0.2, List.of(), List.of(), null,
+					new LifecycleMetadata("hash", 0.8, LifecycleState.ACTIVE, "now"),
 					new PublishResult("/tmp/out/intake-skill", false), null);
 		}, configured(), new BlueprintLoader(), extractor("unused"));
 
@@ -245,6 +250,14 @@ class BuildControllerTest {
 		assertThat(response.withPassRate()).isEqualTo(0.8);
 		assertThat(response.withoutPassRate()).isEqualTo(0.6);
 		assertThat(response.score()).isNull();
+		// The built pack itself rides the response: the SKILL.md and its script, so the
+		// surface can show the artifact and not only the scores.
+		assertThat(response.skill()).isNotNull();
+		assertThat(response.skill().name()).isEqualTo("intake-skill");
+		assertThat(response.skill().skillMd()).contains("## Workflow");
+		assertThat(response.skill().scripts()).singleElement()
+			.extracting(BuildResponse.SkillScriptFile::path)
+			.isEqualTo("scripts/check.js");
 		assertThat(seenDescription.get()).isEqualTo("an intake process");
 		assertThat(seenOptions.get().target()).isEqualTo(BuildTarget.SKILL);
 		assertThat(seenOptions.get().model()).isEqualTo("gpt");

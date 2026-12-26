@@ -7,13 +7,13 @@ source_paths:
   - "README.md"
   - "pom.xml"
   - ".github/workflows/offline-verification.yml"
-updated_at: "2026-12-17"
+updated_at: "2026-12-26"
 ---
 
 # What is Embabel Smith?
 
-Embabel Smith is a **multi-module Maven project** on **Embabel 1.5.5** and **Java 25** — POC evidence
-under `poc/`, a working product under `modules/`: twenty leaf modules in six nested families plus four
+Embabel Smith is a **multi-module Maven project** on **Embabel 1.5.6** and **Java 25** — POC evidence
+under `poc/`, a working product under `modules/`: twenty-one leaf modules in seven nested families plus three
 standalones (see [[product-phase]] and [[architecture]]). `README.md` is the overview of it
 — two diagrams, the sample pack, and pointers to `docs/index.md` and this wiki — and holds no command
 reference. It proves one idea end to end:

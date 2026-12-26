@@ -49,7 +49,11 @@ embabel_smith_classpath() {
   # and dependency:build-classpath below resolves siblings from the local repository, not from
   # the reactor. Compiling alone leaves that artifact uninstalled, so the resolution step fails
   # offline with "Cannot access embabel-snapshots ... has not been downloaded from it before".
-  (cd "$EMBABEL_SMITH_ROOT" && ./mvnw -o -q -DskipTests install -pl "$BUILDER_MODULE" -am)
+  # stdout goes to /dev/null because the caller captures this function's stdout as the
+  # classpath: the install's forked test JVMs write their Spring logs there, and a classpath
+  # carrying log lines kills the CLI JVM on the first project class it resolves. mvnw's own
+  # errors stay on stderr, where they surface.
+  (cd "$EMBABEL_SMITH_ROOT" && ./mvnw -o -q -DskipTests install -pl "$BUILDER_MODULE" -am >/dev/null)
   if [ ! -s "$cache" ] || [ "$EMBABEL_SMITH_ROOT/$BUILDER_MODULE/pom.xml" -nt "$cache" ]; then
     (cd "$EMBABEL_SMITH_ROOT" && ./mvnw -o -q dependency:build-classpath -pl "$BUILDER_MODULE" \
       -Dmdep.outputFile="$cache" -Dmdep.includeScope=runtime)

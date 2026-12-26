@@ -11,8 +11,13 @@ source_paths:
   - "modules/spec/spec-format/src/test/java/org/iromu/embabel/smith/specformat/validation/AgentSpecPresentationTest.java"
   - "modules/spec/spec-format/src/test/java/org/iromu/embabel/smith/specformat/validation/AgentSpecToolGroupsTest.java"
   - "modules/spec/spec-format/src/test/java/org/iromu/embabel/smith/specformat/validation/AgentSpecMcpJsonTest.java"
+  - "modules/spec/spec-format/src/test/java/org/iromu/embabel/smith/specformat/validation/AgentSpecSubagentTest.java"
+  - "modules/spec/spec-format/src/test/java/org/iromu/embabel/smith/specformat/validation/AgentSpecFormStepTest.java"
+  - "modules/spec/spec-format/src/test/java/org/iromu/embabel/smith/specformat/validation/AgentSpecTypeDuplicationTest.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/SubagentSpec.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/FormStepSpec.java"
   - "docs/concepts/presentation-declaration.md"
-updated_at: "2026-12-23"
+updated_at: "2026-12-25"
 ---
 
 # Validation issue codes
@@ -82,6 +87,10 @@ unchanged and the statement is there for a reader asking why something did not h
 | `REFERENCE_PREFIX_COLLISION` | error | two references sanitize to one prefix, so tools would overwrite (`:559`) |
 | `REFERENCE_CONFLICT` | error | one name declared differently by two steps, so the runtime would construct one reference and let the other overwrite it in silence (`:569`) |
 | `DANGLING_REFERENCE` | error | a step's `references` names nothing the pack carries (`:1059`) |
+| `SUBAGENT_UNNAMED` | error | an action declares a subagent with no name, so no agent can answer it (`:1087`) |
+| `DANGLING_SUBAGENT` | error | an action names a subagent no agent the deploy answers; the message lists the names it knows (`:1119`) |
+| `DANGLING_TOOL` | error | an action names a tool the deploy offers none under (`:1130`) |
+| `FORM_OUTPUT_TYPE_MISSING` | error | a form step declares no output type; a form renders the controls of the type it declares (`:1200`) |
 | `UNKNOWN_STEP_KEY` | error | a step key the format does not implement — including a `presentation` key left in `goal.yml` or a step file (`:990`) |
 | `PRESENTATION_UNKNOWN_FLOW` | error | the pack's `a2ui.yml` declares no flow, or one outside the owned set `{detail, list, compare, form, timeline}` (`:1227`, `:1232`) |
 | `PRESENTATION_DANGLING_BINDING` | error | a presentation binding names a type that is neither framework-provided nor declared in `types/` (`:1240`) |
@@ -98,10 +107,28 @@ unchanged and the statement is there for a reader asking why something did not h
 | `MCP_SERVERS_UNKNOWN_TYPE` | error | a server's `type` is outside the transports the format connects, `stdio` and `http` (`:822`) |
 | `MCP_SERVERS_NO_COMMAND` / `_NO_URL` | error | the transport's required field is missing — `command` for `stdio`, `url` for `http` (`:832`) |
 | `MCP_SERVERS_MALFORMED` | error | a value not the shape the runtime builds transports from, or a key of the other transport declared on a server (`:790`, `:844`) |
-| `KEY_NOT_PRESERVED_ON_REWRITE` | **advisory** | `llm`, `tools`, `export`: honored at deploy, dropped by the writer (`:985`) |
+| `KEY_NOT_PRESERVED_ON_REWRITE` | **advisory** | `export` on an action step: honored at deploy through verbatim staging, dropped by the writer (`:985`) — `llm`, `tools` and `subagents` are model fields the writer emits now, so they no longer fire it |
 | `TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE` | **advisory** | the pack carries `tool-groups.yml`, which a rewrite drops (`:738`) |
 | `MCP_FILE_NOT_PRESERVED_ON_REWRITE` | **advisory** | the pack carries `mcp.json`, which a rewrite drops (`:887`) |
 | `KEY_INERT_ON_GOAL`, `REFERENCES_INERT_ON_GOAL` | **advisory** | `goal.yml` carries an action-only key (`:977`) |
+
+## Subagents, tools and form steps
+
+The handoff-gap wave added three composition kinds to the format: an action step's `subagents` list
+(`SubagentSpec`: a `name` the deploy resolves the agent by and an optional `consuming` input type),
+its `tools` list (names the deploy must offer under), and the pack-level `formSteps` (`FormStepSpec`:
+`stepType`, `name`, `description`, `instruction`, `outputTypeName` — a smith kind the upstream reader
+does not know, so its declared key set is also its upstream set). The checks: a subagent with no name
+(`SUBAGENT_UNNAMED`); a subagent or tool name no agent the deploy answers (`DANGLING_SUBAGENT`,
+`DANGLING_TOOL` — both silent where no vocabulary was given, since a single-agent spec names neither);
+a form step with no output type (`FORM_OUTPUT_TYPE_MISSING`) or one nothing declares
+(`DANGLING_TYPE_REF`). A form step is exempt from the prompt checks — it declares an instruction, not
+a prompt — and an action key written on a form step is refused as `UNKNOWN_STEP_KEY`. All three are
+model fields the writer emits (`ActionStepSpec` carries `llm`, `tools`, `subagents`; `AgentSpec`
+carries `formSteps`), which is why `KEY_NOT_PRESERVED_ON_REWRITE` now fires on `export` alone.
+`AgentSpecSubagentTest`, `AgentSpecFormStepTest` and `AgentSpecTypeDuplicationTest` pin the groups;
+the last walks the repository's own `agent-specs/types/` trees and requires every type declared twice
+to be declared identically.
 
 ## Framework types
 
@@ -187,5 +214,10 @@ the offending value/file. Fix the pack (data) first; only change the format cont
 genuinely well-formed. A pack that is *valid but carries advisories* is a different question — read
 the advisory text, because it says something about the pack that no error will. Behaviour is pinned
 by `AgentSpecValidatorTest`, plus `AgentSpecPackReferenceTest`, `AgentSpecSkillReferenceTest`,
-`AgentSpecStepKeyTest`, `AgentSpecPresentationTest`, `AgentSpecToolGroupsTest` and
-`AgentSpecMcpJsonTest` for the newer groups.
+`AgentSpecStepKeyTest`, `AgentSpecPresentationTest`, `AgentSpecToolGroupsTest`, `AgentSpecMcpJsonTest`,
+`AgentSpecSubagentTest`, `AgentSpecFormStepTest` and `AgentsPackValidatorTest` for the newer groups.
+The response-field check resolves a goal output declared only by its **short name** through the same
+retry (`refusesAResponseFieldWhenTheGoalOutputIsDeclaredOnlyByItsShortName`), the MCP malformation
+check names four shapes — args, env value, enabled, and a headers value that is not a string — and
+the shared-type count reads the **production** side of a hand-off: a type produced by one agent's step
+and consumed by a sibling counts as shared even when the producer never takes it as an input.

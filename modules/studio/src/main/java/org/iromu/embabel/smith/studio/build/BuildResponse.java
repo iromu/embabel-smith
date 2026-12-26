@@ -26,15 +26,15 @@ import org.iromu.embabel.smith.studio.security.ScanInfo;
  */
 public record BuildResponse(String status, String stage, String packName, Double score, List<String> issues,
 		ScanInfo scan, LifecycleInfo lifecycle, PublishInfo published, Double lift, Double withPassRate,
-		Double withoutPassRate, AgentSpec spec, AgentsPack agentsPack, String recommended, String errorCode,
-		String error) {
+		Double withoutPassRate, AgentSpec spec, AgentsPack agentsPack, String recommended, BuiltSkill skill,
+		String errorCode, String error) {
 
 	public static BuildResponse of(BuildResult result) {
 		return new BuildResponse(result.status().name(), result.stage(), result.packName(), result.score(),
 				result.issues(), (result.scan() != null) ? ScanInfo.of(result.scan()) : null,
 				(result.lifecycle() != null) ? LifecycleInfo.of(result.lifecycle()) : null,
 				(result.published() != null) ? PublishInfo.of(result.published()) : null, null, null, null,
-				result.builtSpec(), result.builtAgentsPack(), recommended(result), null, null);
+				result.builtSpec(), result.builtAgentsPack(), recommended(result), null, null, null);
 	}
 
 	public static BuildResponse of(SkillBuildResult result) {
@@ -42,18 +42,31 @@ public record BuildResponse(String status, String stage, String packName, Double
 				(result.scan() != null) ? ScanInfo.of(result.scan()) : null,
 				(result.lifecycle() != null) ? LifecycleInfo.of(result.lifecycle()) : null,
 				(result.published() != null) ? PublishInfo.of(result.published()) : null, result.lift(),
-				result.withPassRate(), result.withoutPassRate(), null, null, null, null, null);
+				result.withPassRate(), result.withoutPassRate(), null, null, null, skillOf(result), null, null);
 	}
 
 	public static BuildResponse blocked(String stage, String packName, List<String> issues, String error) {
 		return new BuildResponse("BLOCKED", stage, packName, null, issues, null, null, null, null, null, null, null,
-				null, null, null, error);
+				null, null, null, null, error);
 	}
 
 	/** The structured "no model endpoint" error. */
 	public static BuildResponse noEndpoint(String message) {
 		return new BuildResponse("BLOCKED", "config", null, null, List.of(), null, null, null, null, null, null, null,
-				null, null, "MODEL_NOT_CONFIGURED", message);
+				null, null, null, "MODEL_NOT_CONFIGURED", message);
+	}
+
+	private static BuiltSkill skillOf(SkillBuildResult result) {
+		if (result.skill() == null) {
+			return null;
+		}
+		var skill = result.skill();
+		return new BuiltSkill(skill.name(), skill.description(), skill.toSkillMd(),
+				skill.scriptSources()
+					.entrySet()
+					.stream()
+					.map((entry) -> new SkillScriptFile(entry.getKey(), entry.getValue()))
+					.toList());
 	}
 
 	private static String recommended(BuildResult result) {
@@ -61,5 +74,24 @@ public record BuildResponse(String status, String stage, String packName, Double
 			return null;
 		}
 		return (result.recommendation().shape() == CandidateShape.MULTI_AGENT) ? "agents-pack" : "spec";
+	}
+
+	/**
+	 * The built skill pack itself: the SKILL.md and every script beside it, so a skill
+	 * build answers with the artifact it produced and not only its scores. Null on every
+	 * outcome but a built skill build.
+	 */
+	public record BuiltSkill(String name, String description, String skillMd, List<SkillScriptFile> scripts) {
+
+		public BuiltSkill {
+			scripts = (scripts != null) ? List.copyOf(scripts) : List.of();
+		}
+
+	}
+
+	/**
+	 * One file of a built skill pack: its path within the pack folder and its content.
+	 */
+	public record SkillScriptFile(String path, String content) {
 	}
 }

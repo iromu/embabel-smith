@@ -46,12 +46,12 @@ source_paths:
   - "poc/poc-26-graaljs-skill-scripts/src/main/java/org/iromu/embabel/smith/skillscripts/ScriptExecutionResults.java"
   - "poc/poc-26-graaljs-skill-scripts/src/main/resources/skills/invoice-totalling/SKILL.md"
   - "poc/poc-26-graaljs-skill-scripts/pom.xml"
-updated_at: "2026-12-21"
+updated_at: "2026-12-26"
 ---
 
 # Skill scripts in the JVM (GraalJS — POC 26, now a shared module)
 
-An Agent Skill may carry `scripts/*.js`. Embabel 1.5.5 already has the **extension point** —
+An Agent Skill may carry `scripts/*.js`. Embabel 1.5.6 already has the **extension point** —
 `SkillScriptExecutionEngine`, installed with `Skills.withScriptExecutionEngine(engine)` and wired
 into the tool surface by `Skills.tools()` → `LoadedSkill.getScriptTools(engine)`. What it does not
 have is an **in-JVM JavaScript runner**: the default engine logs *"script execution is not yet

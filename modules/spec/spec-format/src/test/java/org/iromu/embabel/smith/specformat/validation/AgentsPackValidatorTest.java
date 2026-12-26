@@ -180,6 +180,21 @@ class AgentsPackValidatorTest {
 	}
 
 	@Test
+	void countsATypeProducedByAStepAndConsumedByASibling() {
+		// Mid is produced by first's step and consumed by second, while first never
+		// takes it as an input: only the production set puts it on first's referenced
+		// set, which is the side the hand-off checks read their own copy of.
+		AgentsPack agentsPack = agentsPack("pipe",
+				agent("first", "first_goal", "GoalOut", step("emit", List.of("UserInput"), "Mid"),
+						step("wrap", List.of("UserInput"), "GoalOut")),
+				agent("second", "second_goal", "Final", step("consume", List.of("Mid"), "Final")));
+
+		AgentsPackValidationResult result = this.validator.validate(agentsPack);
+
+		assertThat(result.sharedTypes()).isEqualTo(1);
+	}
+
+	@Test
 	void toleratesAnAgentWithNoGoalAtAll() {
 		AgentsPack agentsPack = new AgentsPack("ghosts",
 				List.of(new AgentSpec(new AgentSpecManifest("ghost", "1.0.0"), null, List.of(), List.of())));

@@ -33,6 +33,7 @@ import org.iromu.embabel.smith.builder.lifecycle.LifecycleStamper;
 import org.iromu.embabel.smith.builder.publish.PublishResult;
 import org.iromu.embabel.smith.builder.publish.PublishTarget;
 import org.iromu.embabel.smith.builder.skill.Benchmark;
+import org.iromu.embabel.smith.builder.skill.Skill;
 import org.iromu.embabel.smith.builder.skill.SkillBuildResult;
 import org.iromu.embabel.smith.builder.skill.SkillBuilderService;
 import org.iromu.embabel.smith.builder.tools.ToolSurface;
@@ -605,7 +606,8 @@ class BuildCommandTest {
 				@Override
 				public SkillBuildResult build(String description, PublishTarget target, BuildOptions options) {
 					RecordingBuildCommand.this.skillSeen.set(options);
-					return SkillBuildResult.built("sample-skill", new Benchmark.Summary(1.0, 0.0, 1.0, List.of()), null,
+					return SkillBuildResult.built("sample-skill", new Skill("sample-skill", "A skill.", "body"),
+							new Benchmark.Summary(1.0, 0.0, 1.0, List.of()), null,
 							new LifecycleStamper().stamp("0123456789abcdef0123456789abcdef", 1.0),
 							new PublishResult("sample-skill", false), null);
 				}

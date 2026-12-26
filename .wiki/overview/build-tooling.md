@@ -25,10 +25,9 @@ source_paths:
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
   - "docs/guides/quickstart.md"
-  - "docs/guides/build-and-run-containers.md"
   - "scripts/lint-comments.py"
   - "modules/studio/frontend/scripts/e2e-journey.mjs"
-updated_at: "2026-12-23"
+updated_at: "2026-12-26"
 ---
 
 # Build and contribution tooling
@@ -69,7 +68,7 @@ import calls a `maven-compat` class 3.10.3 dropped (`.mvn/wrapper/maven-wrapper.
 
 Six targets run no Maven at all: `docker-build`, `docker-smoke` and `docker-clean` drive
 `docker/Dockerfile`, `docker/docker-compose.yml` and `docker/smoke.sh`
-([`docs/guides/build-and-run-containers.md`](../../docs/guides/build-and-run-containers.md)); `exports`
+(`docs/architecture/containers.md`); `exports`
 is the Python scan above; and two drive the studio's frontend under headless Chrome — `layout-check` through
 `modules/studio/frontend/scripts/layout-contract.mjs`, and `e2e` through the sibling
 `scripts/e2e-journey.mjs`, a fixture-backed click-through journey with no Spring process, no database
@@ -144,8 +143,7 @@ cache scopes. A raw `docker build` appears only in the Makefile's `docker-build`
 (`:214`), so a dispatched run proves images and publishes nothing. The workflow's header says it is
 images-only — the reactor is gated by offline-verification.yml, the builder binary by binary.yml — and
 its smoke makes no model call. Locally the same script backs `make docker-smoke`, so a local pass and a
-CI pass mean one thing; `docs/guides/build-and-run-containers.md` is the task-shaped version, and
-[[containers]] is the page for the images themselves.
+CI pass mean one thing; [[containers]] is the page for the images themselves.
 
 A fourth workflow, `.github/workflows/wiki-pages.yml`, is the one that is not about the code: it deploys
 the `.wiki` corpus to GitHub Pages on a push to `main` touching `.wiki/**`, plus manual dispatch, and its
@@ -337,4 +335,4 @@ Its header comment and its `environment:` block agree on `embabel_smith`. The se
 `docker/docker-compose.yml`, is the service stack the container leg runs — the studio, the runtime and
 the a2ui surface as services, and a `storage` profile that raises postgres — and it is where port
 **18090** gets published for the runtime and **18029** for the a2ui surface
-(`docs/architecture/containers.md`, `docs/guides/build-and-run-containers.md`).
+(`docs/architecture/containers.md`).

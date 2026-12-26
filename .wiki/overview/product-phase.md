@@ -26,7 +26,7 @@ source_paths:
   - "docs/architecture/self-improvement-loop.md"
   - "docs/architecture/model-layer.md"
   - "docs/evidence/backlog.md"
-updated_at: "2026-12-21"
+updated_at: "2026-12-26"
 ---
 
 # The product phase
@@ -34,7 +34,7 @@ updated_at: "2026-12-21"
 The POCs under `poc/` are **frozen evidence** — each proves one load-bearing claim, nothing more.
 On 2026-11-05 the project moved to the **product phase**: a new `modules/` tree that turns the proven POC
 logic into a working product — a CLI builder, a CLI runtime, and a self-improving studio. It began as
-four modules and has since grown to **twenty leaf modules** — six nested families plus four standalones.
+four modules and has since grown to **twenty-one leaf modules** — six nested families plus four standalones.
 The POCs are not deleted; they are the source the product *extracts from*.
 
 ## The extract-don't-depend rule
@@ -58,9 +58,9 @@ The temporary dependency was removed afterwards; the reactor is green again.
 
 ## The module tree
 
-`modules/pom.xml` now aggregates ten top-level entries wrapping **twenty leaf modules**: six nested
-families (`spec/`, `builder/`, `skills/`, `runtime/`, `tools/`, `admin/`) plus four standalones
-(`trace`, `model-endpoints`, `testsupport`, `studio`). The tree grew past the numbered phase — the
+`modules/pom.xml` now aggregates eleven top-level entries wrapping **twenty-one leaf modules**: seven nested
+families (`spec/`, `builder/`, `skills/`, `runtime/`, `tools/`, `admin/`, `a2ui/`) plus three standalones
+(`trace`, `model-endpoints`, `studio`). The tree grew past the numbered phase — the
 original account of "four modules", and the later count of eight, no longer match it. The durable
 module map is [`docs/architecture/modules.md`](../../docs/architecture/modules.md) and the full tree
 is [[architecture]]; `README.md` no longer carries one.

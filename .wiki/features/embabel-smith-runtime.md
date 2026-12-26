@@ -10,6 +10,13 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/LifecycleBlockedException.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/trace/TraceRecorder.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/trace/JsonlTraceStore.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/SmithFormStepSpec.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/SmithGoalSpec.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/FormAwaitable.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/FormParkAction.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/FormAwaitableSerializer.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/FormStepAutoConfiguration.java"
+  - "modules/runtime/runtime-common/src/test/java/org/iromu/embabel/smith/runtime/core/FormStepIT.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/StepSpecAssembler.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackSkills.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeSkills.java"
@@ -52,7 +59,7 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/resources/application.yml"
   - "modules/trace/src/main/java/org/iromu/embabel/smith/trace/TraceRecord.java"
   - "modules/runtime/runtime-common/README.md"
-updated_at: "2026-12-21"
+updated_at: "2026-12-26"
 ---
 
 # The embabel-smith runtime product
@@ -129,7 +136,7 @@ than record a preference.
   so naming a class there is the whole install: **delete those three lines and the boot has no guardrail
   at all**, not a default set.
 - **Tool loop**: `max-iterations: 20` and `tool-not-found.max-retries: 3`. The file's
-  own comment records that `max-iterations` is unread on the platform's 1.5.5 classpath, so the
+  own comment records that `max-iterations` is unread on the platform's 1.5.6 classpath, so the
   retries knob is the live one.
 - **Run budget**: `embabel-smith.runs.budget.cost: 2.0`, `.actions: 50`, `.tokens: 1000000` —
   `Budget.DEFAULT`'s own values, so a host that composes no run service of its own runs under the same
@@ -208,6 +215,36 @@ source URI, ingestion error, ambiguous goal selection): the record carries the s
 intervenes: the record is dropped, but the caught failure is logged at WARN with its stack trace, so a
 missing record still leaves evidence of why.
 
+## Form steps and goal staging
+
+Two new step types extend the spec format: **form** steps that park a run for human input, and **goal**
+steps that carry export declarations. Both are registered as additional subtypes in `YmlStepSpecRepository`
+(`RuntimeCore.java:187/:406`).
+
+A **form step** (`SmithFormStepSpec`, `STEP_TYPE="form"`) stages under the form kind. Its emit resolves
+the output type from the `DataDictionary`, builds a `FormAwaitable` (one control per declared property plus
+a Submit button) and a `FormParkAction` (extends `AbstractAction`, throws `AwaitableResponseException` through
+`ActionRunner`'s type-agnostic catch), parking the run at `WAITING`. The host resumes with
+`RuntimeCore.resume(processId, submitted)`; `resumedOutcome` handles `COMPLETED` vs non-`COMPLETED`.
+`startingData()` builds `UserInput` + declared starting types deserialized from the run input string.
+`parkedMessage()` makes `WAITING` read as waiting, not failure. `FormAwaitableSerializer` (implements
+`BlackboardEntrySerializer`, `MARKER="embabel-smith-form-awaitable"`) enables restart survival by DTO
+serialization; `FormStepAutoConfiguration` offers it `@ConditionalOnMissingBean`. `FormStepIT` proves
+park/resume/checkpoint and host-restart.
+
+A **goal step** (`SmithGoalSpec`, `STEP_TYPE="goal"`) stages goals carrying export declarations
+(remote/exportName/startingInputTypeNames); plain goal copies verbatim (byte-identical to upstream). Entry
+binding stays output-derived. `SmithGoalSpecTest` pins five shapes: export, input binding, byte-identity,
+YAML deserialization.
+
+## Subagent composition
+
+The `subagents→tools` slot maps a pack's declared subagents onto the platform's delegation surface:
+`Subagent.byName` for class-binding types, smith-built delegating tool for dynamic types. The target pack
+deploys as a named agent; the source agent stays the planning surface. `StepSpecAssembler` merges subagent
+tools (:60-64). `SubagentCompositionIT` proves end-to-end routing: named agent deploy, tool offer, dynamic
+consuming type, ghost name.
+
 ## The lifecycle gate
 
 A pack whose `lifecycle.yml` says `retired` is **not ingested at all**: `RuntimeCore.ingest` skips it
@@ -247,7 +284,9 @@ model its own YAML names, which is what the served surface does — the A2A hand
 five-argument overload, so a served run pins no model and each step keeps its own. The studio is the
 caller that pins:
 `run/RunController` passes `request.model()`. The builder keeps its own copy of the assembler
-(`builder/eval/StepSpecAssembler.java`) with the same model argument.
+(`builder/eval/StepSpecAssembler.java`) with the same model argument. `RuntimeCore.modelNotes()` (:439)
+names each step whose declared model is overwritten by the run pin, so a caller sees which steps were
+pinned rather than only that a pin was applied.
 
 ## The remote-action client
 
@@ -326,7 +365,7 @@ serves lands where the binary's environment points, which is the same file the s
 
 ## Budgets that stop a run
 
-A budget that is only reported is decorative, and on the platform's 1.5.5 classpath nothing reads a
+A budget that is only reported is decorative, and on the platform's 1.5.6 classpath nothing reads a
 `Budget` to decide whether a run continues. `core/RunBounds.terminationPolicy` (`core/RunBounds.java:56`)
 is the enforcement half: when the budget in force differs from `Budget.DEFAULT` it returns
 `EarlyTerminationPolicy.firstOf(maxActions, maxTokens, hardBudgetLimit)` (`:64-66`), composed with the
@@ -350,7 +389,9 @@ call; and a failed sink takes no run down with it. The whole machinery is condit
 `embabel-smith.stream-replies` (`ReplyStreamingAutoConfiguration`, `havingValue = "true"`, no
 `matchIfMissing`): the a2ui and copilotkit boots set it on by default, and a boot leaving it unset —
 the studio's included — carries neither bean and keeps the platform's blocking call (b4d3511f,
-daaba017).
+daaba017). `ScopePropagatingAsyncer` carries the caller's thread scope to the pool thread, so
+process-less callers (studio build) hear tokens through `TokenDeltaRegistry.openThreadScope`;
+`StreamingChatClientLlmOperations.createMessageSender` checks `threadScope` when no process sink exists.
 
 ## The trace seam
 
@@ -435,4 +476,18 @@ surface's tests live with the `runtime-a2a` module — `A2aEndpointOverHttpIT`, 
 whole against a golden `agent-card.json`, pinning `additionalInterfaces`, `preferredTransport`,
 `protocolVersion` and skill order), `A2aDeviationRecordIT`,
 `A2aSurfaceDisabledByDefaultIT`, `PlatformEndpointsIT`, `PlatformEndpointsGateIT` and
-`EmbabelSmithA2aLiveIT`; see [[a2a-endpoint]].
+`EmbabelSmithA2aLiveIT`; see [[a2a-endpoint]]. The form-step wave adds `FormStepIT` (park/resume/checkpoint
+and host-restart), `SubagentCompositionIT` (named agent deploy, tool offer, dynamic consuming type, ghost
+name), and `SmithGoalSpecTest` (export, input binding, byte-identity, YAML deserialization).
+
+## References and Jackson 3
+
+`PackReferences` no longer reads `references.yml`; references come from `ReferenceSpec` declarations in
+pack steps. The runtime constructs each declared reference into the platform reference it names (skills,
+directory, document, brief), applies unfolding facades when asked, and reports refusals through
+`notes()`. `PackSkills` loads own/shared skills, detects script engines, and reports `scriptState`,
+ceiling, and environment.
+
+The lifecycle sidecar, remote skills, and trace record JSON migrated from `com.fasterxml` to
+`tools.jackson` (Jackson 3) across runtime-common; the migration is import-level only — no behavioural
+change.

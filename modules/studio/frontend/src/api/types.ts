@@ -112,8 +112,18 @@ export interface BuildResponse {
   agentsPack: ComposeAgentsPack | null
   /** Which candidate the build recommends — the pick starts here, but either may be chosen. */
   recommended: 'spec' | 'agents-pack' | null
+  /** The built skill pack — its SKILL.md and every script beside it; null on every other build. */
+  skill: BuiltSkill | null
   errorCode: string | null
   error: string | null
+}
+
+/** The skill pack a skill build produced: the files the publish step would have written. */
+export interface BuiltSkill {
+  name: string
+  description: string
+  skillMd: string
+  scripts: SkillFile[]
 }
 
 /** A pipeline stage's motion through the build: entered, finished, or failed. */
