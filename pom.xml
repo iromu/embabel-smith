@@ -175,19 +175,7 @@
     </profiles>
 
     <repositories>
-        <!-- Embabel release binaries (also mirrored on Maven Central). -->
-        <repository>
-            <id>embabel-releases</id>
-            <name>Embabel Releases</name>
-            <url>https://repo.embabel.com/artifactory/libs-release</url>
-            <releases>
-                <enabled>true</enabled>
-            </releases>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <!-- Embabel experimental modules (spec/eval/remote) — 1.5.4-SNAPSHOT. -->
+        <!-- Embabel experimental modules (spec/eval/remote) — 1.5.4-SNAPSHOT. Release binaries resolve from Central: libs-release answers 401 to every artifact. -->
         <repository>
             <id>embabel-snapshots</id>
             <name>Embabel Snapshots</name>
@@ -494,6 +482,8 @@
                     <configuration>
                         <groups>${test.groups}</groups>
                         <excludedGroups>${test.excludedGroups}</excludedGroups>
+                        <!-- The a2a IT fork stalls ~30s in graceful shutdown after System.exit(0); the bound trims the wait. -->
+                        <forkedProcessExitTimeoutInSeconds>5</forkedProcessExitTimeoutInSeconds>
                     </configuration>
                 </plugin>
                 <plugin>
@@ -507,6 +497,7 @@
                     <configuration>
                         <groups>${test.groups}</groups>
                         <excludedGroups>${test.excludedGroups}</excludedGroups>
+                        <forkedProcessExitTimeoutInSeconds>5</forkedProcessExitTimeoutInSeconds>
                     </configuration>
                 </plugin>
                 <plugin>
