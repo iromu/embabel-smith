@@ -16,6 +16,10 @@ source_paths:
   - ".github/workflows/offline-verification.yml"
   - ".github/workflows/binary.yml"
   - ".github/workflows/wiki-pages.yml"
+  - ".github/workflows/main.yml"
+  - ".github/workflows/release.yml"
+  - ".github/workflows/tags.yml"
+  - "docs/site/build-site.mjs"
   - ".github/dependabot.yml"
   - "scripts/native.sh"
   - "scripts/unused-exports.py"
@@ -153,10 +157,26 @@ images-only — the reactor is gated by offline-verification.yml, the builder bi
 its smoke makes no model call. Locally the same script backs `make docker-smoke`, so a local pass and a
 CI pass mean one thing; [[containers]] is the page for the images themselves.
 
-A fourth workflow, `.github/workflows/wiki-pages.yml`, is the one that is not about the code: it deploys
-the `.wiki` corpus to GitHub Pages on a push to `main` touching `.wiki/**`, plus manual dispatch, and its
-own comment records the prerequisite — the repo's Pages publishing source must be set to "GitHub
-Actions", not a branch.
+A fourth workflow, `.github/workflows/wiki-pages.yml`, is the one that is not about the code: it
+deploys the docs site to GitHub Pages — one site built from `docs/` by `docs/site/build-site.mjs`
+in the studio design language, the product guide (`docs/site/guide.html`) promoted to the root
+landing page — on a push to `main` whose paths touch `docs/**` or the workflow itself, plus manual
+dispatch. Its own comment records the prerequisite — the repo's Pages publishing source must be set
+to "GitHub Actions", not a branch — and the wiki's retirement from the site: `.wiki/` stays in the
+repo as ingestion context only and is no longer published. The site builder's dependencies install
+with `npm ci` from `docs/site/`, whose `package.json` and lockfile (`@mermaid-js/mermaid-cli` among
+them) live beside the builder, not at the repo root.
+
+Three more workflows carry the release path, added by the 2026-12-30 release wave — and unlike the
+gates above they call the Maven wrapper directly, not the Makefile. `.github/workflows/main.yml`
+("Build Main") runs on a push to `main` or on dispatch, with a `[skip-ci]` escape hatch read from
+the head commit's message: `./mvnw -B -Pcoverage clean verify` under JDK 25, the JaCoCo XMLs
+uploaded as an artifact, and a `publish` job that deploys SNAPSHOTs to Maven Central
+(`deploy -Ppublish`) when the build passes. `.github/workflows/tags.yml` ("Build Tags") does the
+same deploy on a `v*` tag push. `.github/workflows/release.yml` ("Release version") is
+manual-only: it auto-increments the version and publishes under GPG signing. All three ride the
+root pom's `publish` profile (`pom.xml:144`): `maven-gpg-plugin` signing at the `verify` phase plus
+Sonatype's `central-publishing-maven-plugin`, publishing server id `central`.
 
 Off the workflow list, two more pieces of machinery keep the product honest. `.github/dependabot.yml`
 opens weekly maven and npm minor/patch PRs, listing every pom of the default reactor so a version added
@@ -180,8 +200,9 @@ emitter's goldens from there rather than copying them; the duplicated sidecar st
 identity's two hashers agree by equivalence class; and a canonical `OfferingContract` library in the
 same test-jar proves cli and a2ui offer the same goal set at both trust tiers.
 
-**What is newer than the rest of this page.** CI went from three workflows to four —
-`.github/workflows/wiki-pages.yml` is the addition — and the two product workflows went manual-only:
+**What is newer than the rest of this page.** CI went from three workflows to seven —
+`wiki-pages.yml` (now deploying the docs site, not the wiki) plus the release wave's `main.yml`,
+`release.yml` and `tags.yml` — and the two product workflows went manual-only:
 `binary.yml` and `docker.yml` each carry a single `workflow_dispatch` trigger, "manual-only while the
 fixes are debugged" per their own comments. The Makefile gained `docker-build`, `docker-smoke`,
 `docker-demo`, `docker-clean`, `layout-check` and `e2e`, and later `exports`, `run-tui` and `run-cli`;

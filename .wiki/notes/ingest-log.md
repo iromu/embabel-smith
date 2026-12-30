@@ -15,6 +15,31 @@ numbering of the day they were written. They record what each ingest pass covere
 believe, and why it did or did not move `last_commit`. They are not current state — for that read
 [[what-is-embabel-smith]] and the pages it links.
 
+<!-- Full ingest 2026-12-30 (fc620eff → 0150bde1, 2 commits / 66 files). The iteration-13 wave's
+landing tail — the remainder of the checkpoint's held full ingest. The agents.yml wire and its
+AgentSpecEntry provenance form had already been described by the scoped pass above; this pass
+verified those five pages current against HEAD: two-candidate-build and embabel-smith-builder cite
+agents.yml in their publishable layouts, product-phase's November paragraph carries the move, and
+the studio's backend strings (StoreController, AgentSpecUploadController) and compose/model.ts's
+ComposeAgentSpecEntry agree with the wire. The spec-diagram skill got its dedicated prose:
+[[spec-diagram-skill]] added — the multi-agent merge (renderMultiAgent mirroring the studio's
+multiAgentSpecToGraph), SpecDiagramRefresh writing each agent directory's own README, the CLI's
+diagram dispatch on manifest.yml / agents.yml, the README markers, and the skill card beside it;
+every flat specification's README in agent-specs/ carries its graph section (the corpus's ten new
+per-agent READMEs and five skill cards are content instances, noted not given prose — the card
+shape is skill-card-generator's, already covered). [[build-tooling]]'s workflow coverage was
+rewritten: the wiki-pages paragraph had been describing the retired .wiki deploy — the workflow now
+deploys the docs site (docs/ via docs/site/build-site.mjs, the guide promoted to the landing page,
+dependencies installed with npm ci from docs/site/), and the release wave's three workflows are
+covered (main.yml's coverage build + SNAPSHOT publish on main with its [skip-ci] hatch, tags.yml's
+Central deploy on v* tags, manual release.yml's auto-increment) over the pom's publish profile
+(pom.xml:144, GPG signing + Sonatype central-publishing); "three workflows to four" became seven.
+One studio citation re-anchored: embabel-smith-studio-storage's AgentSpecUploadController capture
+call moved a line (:255 → :256); StoreController's :97 and :205 verified unchanged. The owed list
+closed: the CI coverage landed here, and the Pages re-publish cleared itself — the wave's merge to
+main pushed docs/** and wiki-pages.yml ran green on it (2026-12-30, run 52807741271). Lint clean
+over the touched pages; all source_paths resolve at HEAD. `last_commit` advanced to 0150bde1. -->
+
 <!-- Agents.yml ingest 2026-12-30 (34aa62cf). The multi-agent specification's manifest moved from
 process.yml to agents.yml, and its agents list gained a second form: an entry is the member's bare
 specification name, or an object carrying its computedHash, version, createdAt and updatedAt beside
