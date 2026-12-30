@@ -28,7 +28,7 @@ final class TuiRunExecutor implements AutoCloseable {
 		});
 	}
 
-	// The null planner: the surface offers no override; the pack's manifest decides.
+	// The null planner: the surface offers no override; the spec's manifest decides.
 	CompletableFuture<AgentSpecRunService.RunResult> submit(String sourceUri, String goal, String input,
 			TrustTier tier) {
 		return CompletableFuture.supplyAsync(() -> this.runService.run(sourceUri, goal, input, null, tier),

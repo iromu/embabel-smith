@@ -4,7 +4,7 @@
  */
 
 /**
- * Pure logic for the Compose pane: the GOAP-flow graph rules and the spec-pack assembly. No DOM, no
+ * Pure logic for the Compose pane: the GOAP-flow graph rules and the spec assembly. No DOM, no
  * Vue. Steps connect by type name; see `docs/architecture/studio.md` for the layout rules.
  */
 
@@ -72,12 +72,12 @@ export function validateFlow(goal: ComposeGoal | null, steps: ComposeStep[]): st
 }
 
 
-export interface ComposePackManifest {
+export interface ComposeAgentSpecManifest {
   name: string
   version: string
-  /** The pack's default planner, when its manifest declares one. */
+  /** The spec's default planner, when its manifest declares one. */
   defaultPlanner?: string
-  /** A sample UserInput the pack declares — the ghost example in the entry point's text box. */
+  /** A sample UserInput the spec declares — the ghost example in the entry point's text box. */
   sampleInput?: string
 }
 export interface ComposeGoalSpec {
@@ -87,6 +87,23 @@ export interface ComposeGoalSpec {
   outputTypeName: string
   export: boolean
 }
+/**
+ * The scalar model options a step declares under its `llm` key, mirroring the backend's `LlmSpec`.
+ * The studio manages the model, the role and the temperature; the remaining knobs ride along on a
+ * save untouched.
+ */
+export interface ComposeLlmSpec {
+  model?: string
+  role?: string
+  temperature?: number
+  frequencyPenalty?: number
+  maxTokens?: number
+  presencePenalty?: number
+  topK?: number
+  topP?: number
+  reasoningEffort?: string
+}
+
 export interface ComposeActionSpec {
   stepType: 'action'
   name: string
@@ -97,45 +114,56 @@ export interface ComposeActionSpec {
   toolGroups?: string[]
   /** The skills the step declares, mirroring the backend's `ActionStepSpec.references`. */
   references?: string[]
+  /** The step's own model options; absent when the step takes the deployment's default. */
+  llm?: ComposeLlmSpec
 }
 export interface ComposeTypeDef {
   name: string
   description: string
 }
-export interface ComposePack {
-  manifest: ComposePackManifest
+export interface ComposeAgentSpec {
+  manifest: ComposeAgentSpecManifest
   goal: ComposeGoalSpec
   steps: ComposeActionSpec[]
   types: ComposeTypeDef[]
 }
 
 /**
- * The manifest of an agents-pack. The `process` key and the `process.yml` filename predate the
- * agents-pack vocabulary and are frozen on disk; `agents` names the member packs in run order,
- * because a directory listing is alphabetical and the run order the model produced must be recorded.
+ * The manifest of a multi-agent-spec, written as `agents.yml` beside its member specs. `agents`
+ * names the member specs in run order, because a directory listing is alphabetical and the run
+ * order the model produced must be recorded; the `process` key holds the multi-agent-spec's name.
  */
-export interface ComposeAgentsPackManifest {
+export interface ComposeMultiAgentSpecManifest {
   process: string
   version: string
-  /** The member pack names, in run order. */
-  agents: string[]
+  /** The member specs, in run order: a bare name, or an entry carrying the member's provenance. */
+  agents: (string | ComposeAgentSpecEntry)[]
+}
+
+/** One agents-list entry carrying a member spec's provenance beside its name. */
+export interface ComposeAgentSpecEntry {
+  name: string
+  computedHash?: string
+  version?: string
+  createdAt?: string
+  updatedAt?: string
 }
 
 /**
- * An agents-pack — the format's multi-agent unit: a manifest ordering its member agent specs, and
+ * A multi-agent-spec — the format's multi-agent unit: a manifest ordering its member agent specs, and
  * the members themselves in that order. The first agent takes the operator's {@code UserInput}, the
- * last agent's goal is the pack's deliverable, and agents hand off through shared intermediate types.
+ * last agent's goal is the spec's deliverable, and agents hand off through shared intermediate types.
  */
-export interface ComposeAgentsPack {
-  manifest: ComposeAgentsPackManifest
-  agents: ComposePack[]
+export interface ComposeMultiAgentSpec {
+  manifest: ComposeMultiAgentSpecManifest
+  agents: ComposeAgentSpec[]
 }
 
 /**
- * Assemble the spec-pack the flow exports. Types are every produced type except the initial ones,
- * which the runtime already knows; the pack name is the goal's name.
+ * Assemble the spec the flow exports. Types are every produced type except the initial ones,
+ * which the runtime already knows; the spec name is the goal's name.
  */
-export function assemblePack(goal: ComposeGoal, steps: ComposeStep[]): ComposePack {
+export function assembleSpec(goal: ComposeGoal, steps: ComposeStep[]): ComposeAgentSpec {
   const types = new Map<string, string>()
   for (const step of steps) {
     if (!INITIAL_TYPES.includes(step.outputTypeName)) {
@@ -221,11 +249,11 @@ export function layoutFlow(
 }
 
 /**
- * Lay out a generated {@link ComposePack} as a flow graph through {@link layoutFlow}, so a generated
+ * Lay out a generated {@link ComposeAgentSpec} as a flow graph through {@link layoutFlow}, so a generated
  * flow and a hand-drawn one re-tidied by the canvas follow the same rules.
  */
-export function packToNodes(pack: ComposePack): { nodes: FlowNode[]; edges: FlowEdge[] } {
-  const steps = pack.steps
+export function specToNodes(spec: ComposeAgentSpec): { nodes: FlowNode[]; edges: FlowEdge[] } {
+  const steps = spec.steps
   const producerOf = new Map<string, number>()
   steps.forEach((s, i) => {
     if (s.outputTypeName && !producerOf.has(s.outputTypeName)) {
@@ -252,9 +280,9 @@ export function packToNodes(pack: ComposePack): { nodes: FlowNode[]; edges: Flow
     type: 'goal',
     position: { x: 0, y: 0 },
     data: {
-      name: pack.goal.name,
-      description: pack.goal.description,
-      outputTypeName: pack.goal.outputTypeName,
+      name: spec.goal.name,
+      description: spec.goal.description,
+      outputTypeName: spec.goal.outputTypeName,
     },
   })
 
@@ -274,14 +302,14 @@ export function packToNodes(pack: ComposePack): { nodes: FlowNode[]; edges: Flow
       }
     }
   })
-  const goalProducer = producerOf.get(pack.goal.outputTypeName)
+  const goalProducer = producerOf.get(spec.goal.outputTypeName)
   if (goalProducer !== undefined) {
     edges.push({
-      id: `step-${goalProducer}-out-${pack.goal.outputTypeName}-goal-in`,
+      id: `step-${goalProducer}-out-${spec.goal.outputTypeName}-goal-in`,
       source: 'step-' + goalProducer,
       target: 'goal',
-      sourceHandle: 'out:' + pack.goal.outputTypeName,
-      targetHandle: 'in:' + pack.goal.outputTypeName,
+      sourceHandle: 'out:' + spec.goal.outputTypeName,
+      targetHandle: 'in:' + spec.goal.outputTypeName,
     })
   }
   // Ordered by where they land, so the node list reads left-to-right, top-to-bottom.

@@ -1,0 +1,14 @@
+name: guardrails
+version: 1.0.0
+defaultPlanner: GOAP
+sampleInput: "Summarize the quarter's results for the team."
+guardrails:
+  - kind: deterministic
+    target: reply
+    concern: secrets
+    pattern: "sk-[a-zA-Z0-9]{20,}"
+    severity: CRITICAL
+  - kind: deterministic
+    target: typed-object
+    concern: secrets
+    severity: WARNING

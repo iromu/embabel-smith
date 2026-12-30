@@ -58,10 +58,12 @@ What an enabled host serves:
   pushing what the server would refuse.
 
 The push direction exists for connectivity asymmetry: the server cannot always reach the runtime
-(NAT, firewall, a remote host), so the runtime can introduce itself. Five runtime surfaces carry the
-client — cli and tui joined a2a and a2ui, and copilotkit joined them — but only the a2a and a2ui
-launchers set the flag from `EMBABEL_SMITH_ADMIN_CLIENT_ENABLED`, and on the cli and tui, which pin
-`web-application-type: none`, the servlet-conditional client never loads. The A2UI surface's
+(NAT, firewall, a remote host), so the runtime can introduce itself. Six runtime surfaces carry the
+client — cli and tui joined a2a and a2ui, and copilotkit and msteams joined them — and all four
+web-serving ones turn it on: the a2a and a2ui launchers and the msteams and copilotkit
+`application.yml` files set the flag from `EMBABEL_SMITH_ADMIN_CLIENT_ENABLED`, default `true`;
+on the cli and tui, which pin `web-application-type: none`, the servlet-conditional client never
+loads. The A2UI surface's
 `ServesNothingBeyondTheSurfaceIT` names the listing endpoint as part of
 its asserted surface rather than a leak past it. The client's reachability metadata rides with its jar,
 and the CI native probe asks the listing path of the compiled A2A image.
@@ -89,14 +91,21 @@ surface:
 
 ```mermaid
 flowchart LR
-    B["browser\nthe admin SPA"]
-    S["admin-server :18091\nregistry, discovery, observation, metrics"]
-    R["a runtime surface\nadmin-client enabled, served endpoints"]
+    B("browser\nthe admin SPA")
+    S("admin-server :18091\nregistry, discovery, observation, metrics")
+    R("a runtime surface\nadmin-client enabled, served endpoints")
     B -->|"GET /api/admin/*"| S
     S -->|"pull: GET /api/admin/runs"| R
     R -->|"push: register + POST /api/admin/runs"| S
     S -->|"SSE: GET /events/process/{runId}, per viewed run"| R
     S -->|"probe: GET /api/v1/platform-info + the agent card"| R
+
+    classDef viewer fill:#153236,stroke:#58cfe0,color:#e8edf6
+    classDef server fill:#3d1e2a,stroke:#ff7fb0,color:#e8edf6
+    classDef surface fill:#19293d,stroke:#6aa9ff,color:#e8edf6
+    class B viewer
+    class S server
+    class R surface
 ```
 
 No connection crosses A2A for statistics: the probe's read of the agent card is the one A2A touch,

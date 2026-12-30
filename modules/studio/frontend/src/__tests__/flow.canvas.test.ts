@@ -15,7 +15,7 @@ import {
   FOCUS_OUTPUT_COLOR,
   STEP_EDGE_COLORS,
   layoutFlow,
-  type ComposePack,
+  type ComposeAgentSpec,
 } from '../compose/model'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver and Vue Flow both need it to render.
@@ -39,18 +39,18 @@ vi.mock('../api/client', async (importOriginal) => {
     discover: vi.fn(),
     extract: vi.fn(),
     generate: vi.fn(),
-    importPack: vi.fn(),
+    importAgentSpec: vi.fn(),
     listDiscoveries: vi.fn(),
-    listStoredPacks: vi.fn(),
-    loadStoredPack: vi.fn(),
-    savePack: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
+    loadStoredAgentSpec: vi.fn(),
+    saveAgentSpec: vi.fn(),
     simulate: vi.fn(),
   }
 })
 
 const listSources = api.listSources as Mock
 const listModels = api.listModels as Mock
-const listStoredPacks = api.listStoredPacks as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
 const listDiscoveries = api.listDiscoveries as Mock
 const generate = api.generate as Mock
 
@@ -58,7 +58,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
-  listStoredPacks.mockResolvedValue([])
+  listStoredAgentSpecs.mockResolvedValue([])
   listDiscoveries.mockResolvedValue([])
 })
 
@@ -175,7 +175,7 @@ describe('compose canvas edge colors', () => {
 })
 
 // A three-step chain into the goal: each step produces what the next one consumes.
-const PACK: ComposePack = {
+const SPEC: ComposeAgentSpec = {
   manifest: { name: 'pipeline', version: '1.0.0' },
   goal: {
     stepType: 'goal',
@@ -214,7 +214,7 @@ const PACK: ComposePack = {
 }
 
 async function mountGeneratedWorkspace() {
-  generate.mockResolvedValue({ pack: PACK, error: null, errorCode: null })
+  generate.mockResolvedValue({ spec: SPEC, error: null, errorCode: null })
   const wrapper = mountPane(ProcessWorkspace)
   await flushPromises()
   await wrapper.find('[data-test="pw-generate"]').trigger('click')

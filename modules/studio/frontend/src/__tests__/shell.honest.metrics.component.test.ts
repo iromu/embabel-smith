@@ -10,7 +10,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../App.vue'
 import * as api from '../api/client'
 import { state } from '../composables/useWorkspace'
-import type { ComposePack } from '../compose/model'
+import type { ComposeAgentSpec } from '../compose/model'
 import type { Run } from '../workspace/model'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver and Vue Flow both need it to render.
@@ -30,11 +30,11 @@ vi.mock('../api/client', async (importOriginal) => {
     getStatus: vi.fn(),
     listModels: vi.fn(),
     listSources: vi.fn(),
-    listPacks: vi.fn(),
+    listSpecs: vi.fn(),
     listGoals: vi.fn(),
     listSkills: vi.fn(),
-    listStoredPacks: vi.fn(),
-    loadStoredPack: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
+    loadStoredAgentSpec: vi.fn(),
     traces: vi.fn(),
     simulate: vi.fn(),
     run: vi.fn(),
@@ -48,14 +48,14 @@ const getStatus = api.getStatus as Mock
 const listModels = api.listModels as Mock
 const listSources = api.listSources as Mock
 const listSkills = api.listSkills as Mock
-const listStoredPacks = api.listStoredPacks as Mock
-const loadStoredPack = api.loadStoredPack as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
+const loadStoredAgentSpec = api.loadStoredAgentSpec as Mock
 const traces = api.traces as Mock
 const simulate = api.simulate as Mock
 const getCostSettings = api.getCostSettings as Mock
 const saveCostSettings = api.saveCostSettings as Mock
 
-const PACK: ComposePack = {
+const SPEC: ComposeAgentSpec = {
   manifest: { name: 'pipeline', version: '1.0.0' },
   goal: { stepType: 'goal', name: 'pipeline', description: '', outputTypeName: 'Result', export: true },
   steps: [
@@ -114,8 +114,8 @@ beforeEach(() => {
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listSkills.mockResolvedValue([])
-  listStoredPacks.mockResolvedValue([{ name: 'pipeline', goal: 'Ship it', steps: [] }])
-  loadStoredPack.mockResolvedValue({ pack: PACK, error: null })
+  listStoredAgentSpecs.mockResolvedValue([{ name: 'pipeline', goal: 'Ship it', steps: [] }])
+  loadStoredAgentSpec.mockResolvedValue({ spec: SPEC, error: null })
   traces.mockResolvedValue([])
   // Nothing configured: the boot load of the price map succeeds and comes back empty, which is the
   // state the run rows must render as "no money" rather than $0.000.
@@ -139,7 +139,7 @@ describe('figures the shell does not have', () => {
   it('renders a run with no tokens and no cost instead of throwing on the missing cost', async () => {
     const wrapper = await mountShell()
 
-    // Set after mounting: opening the stored pack calls loadRuns, which would replace this row.
+    // Set after mounting: opening the stored spec calls loadRuns, which would replace this row.
     state.runs.splice(0, state.runs.length, unmeasuredRun())
     await flushPromises()
 

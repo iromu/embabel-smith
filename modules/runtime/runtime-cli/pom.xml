@@ -24,7 +24,7 @@
     </description>
 
     <dependencies>
-        <!-- The engine the shell runs in-process: the module loads and deploys packs and runs
+        <!-- The engine the shell runs in-process: the module loads and deploys specs and runs
              them through AgentSpecRunService directly, the way the A2UI surface does. -->
         <dependency>
             <groupId>org.iromu.embabel.smith.runtime</groupId>

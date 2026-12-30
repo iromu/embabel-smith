@@ -134,7 +134,7 @@ default arm is `raw`). The report is written to `results/comparison.md`, each ge
 
 ## Measured results
 
-Live run over `examples/blueprints/` (Aurora, Sentinel, TradingAgents), model `Qwen-instruct`,
+Live run over `examples/blueprints/` (Aurora, Sentinel, TradingAgents), model `instruct`,
 single `raw` arm (the default), **per-skill eval suites generated at run time**. Each blueprint is
 first decomposed into its skill set; every skill is then measured independently (with-skill vs.
 no-skill on its own scenarios). Full per-eval detail is in
@@ -215,7 +215,7 @@ stable, comparable acceptance signal.
 
 **Caveats.**
 
-- **Same model:** `Qwen-instruct` at the same temperature for every run, so the difference is the
+- **Same model:** `instruct` at the same temperature for every run, so the difference is the
   skill's presence, not the model.
 - **LLM-as-judge grading:** the pass/fail per expectation is decided by an LLM judge, not a
   deterministic check — the expectations are written to be verifiable, but the grading is

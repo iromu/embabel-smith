@@ -4,7 +4,7 @@
   "sourceUri" : "folder:/srv/embabel/agent-specs",
   "sourceRef" : "coding",
   "resolvedAt" : "2026-12-04T09:16:58Z",
-  "pack" : "coding",
+  "spec" : "coding",
   "goal" : "change",
   "input" : "Add a --dry-run flag to the compose CLI and keep the tests green.",
   "planner" : "GOAP",
@@ -28,14 +28,14 @@
   "success" : true,
   "error" : null,
   "outputExcerpt" : "ChangeSet: 2 files, check green",
-  "model" : "Qwen-instruct"
+  "model" : "instruct"
 }, {
   "runId" : "r-2026-12-04-0852",
   "timestamp" : "2026-12-04T08:52:19Z",
   "sourceUri" : "folder:/srv/embabel/agent-specs",
   "sourceRef" : "coding",
   "resolvedAt" : "2026-12-04T08:52:11Z",
-  "pack" : "coding",
+  "spec" : "coding",
   "goal" : "change",
   "input" : "Rename ComposePane to BuilderPane across the studio frontend.",
   "planner" : "GOAP",
@@ -54,14 +54,14 @@
   "success" : false,
   "error" : "goal not reached: verify stopped after 2 steps",
   "outputExcerpt" : null,
-  "model" : "Qwen-instruct"
+  "model" : "instruct"
 }, {
   "runId" : "r-2026-12-03-1735",
   "timestamp" : "2026-12-03T17:35:41Z",
   "sourceUri" : "folder:/srv/embabel/agent-specs",
   "sourceRef" : "coding",
   "resolvedAt" : "2026-12-03T17:35:30Z",
-  "pack" : "coding",
+  "spec" : "coding",
   "goal" : "change",
   "input" : "The compose command broke after the last refactor — find the failing path and fix it.",
   "planner" : "Hybrid",
@@ -85,5 +85,5 @@
   "success" : true,
   "error" : null,
   "outputExcerpt" : "ChangeSet: 1 file, check green",
-  "model" : "Qwen-instruct"
+  "model" : "instruct"
 } ]

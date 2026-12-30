@@ -180,6 +180,34 @@ button {
   flex-direction: column;
 }
 
+/* The table views fill the viewport like the run detail does: the section takes the height and
+   its table scrolls inside, so a short table sits under its filter bar instead of leaving the
+   rest of the page empty. A long table still scrolls within its own frame. */
+.view--tables {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.view--tables > section {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.view--tables .table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* The table fills its frame so a short listing sits on the frame's own ground rather than
+   floating above an empty band; a long table simply grows past the frame and scrolls. */
+.view--tables .table {
+  height: 100%;
+}
+
 .view__hint {
   margin: 48px auto;
   color: rgba(232, 237, 246, 0.45);
@@ -222,7 +250,8 @@ button {
 
 .filterbar__input:focus,
 .filterbar__select:focus {
-  outline: none;
+  outline: 2px solid var(--q-primary);
+  outline-offset: 1px;
   border-color: var(--q-primary);
 }
 
@@ -297,9 +326,13 @@ button {
   color: var(--p-ink-4);
   padding: 8px 12px;
   border-bottom: 1px solid var(--p-line-2);
-  cursor: pointer;
+  cursor: default;
   user-select: none;
   white-space: nowrap;
+}
+
+.table__th--sortable {
+  cursor: pointer;
 }
 
 .table__th:hover {
@@ -325,7 +358,8 @@ button {
   cursor: pointer;
 }
 
-.table__row:hover td {
+.table__row:hover td,
+.table__row:focus-within td {
   background: rgba(255, 255, 255, 0.03);
 }
 
@@ -336,6 +370,21 @@ button {
 .table__strong {
   font-weight: 600;
   color: #e8edf6;
+}
+
+.table__action {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.table__action:hover {
+  color: var(--q-primary);
 }
 
 .table__empty {
@@ -606,9 +655,17 @@ button {
   flex-wrap: wrap;
 }
 
-.regcard__name {
+.regcard__open {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   font-weight: 650;
   font-size: 13.5px;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
 }
 
 .regcard__reach {
@@ -2291,14 +2348,21 @@ button {
 }
 
 .cr-conn {
+  appearance: none;
   display: flex;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
   padding: 5px 8px;
   margin: 0 -8px;
   border-radius: 4px;
   cursor: pointer;
+  font-family: inherit;
   font-size: 11.5px;
+  text-align: left;
 }
 
 .cr-conn:hover {
@@ -2538,4 +2602,193 @@ button {
   color: var(--p-ink-3);
   font-size: 11px;
   margin-left: auto;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+.table__th:focus-visible {
+  outline: 2px solid var(--q-primary);
+  outline-offset: 2px;
+}
+
+.cr-topo__node:focus-visible,
+.cr-topo__hit:focus-visible,
+.topology__ag-group:focus-visible {
+  filter: drop-shadow(0 0 4px var(--q-primary));
+}
+
+@media (max-width: 800px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 10px 12px;
+  }
+
+  .topbar__brand {
+    flex: 1 1 auto;
+  }
+
+  .topbar__stats {
+    order: 3;
+    flex: 1 1 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .topbar__stat {
+    white-space: nowrap;
+  }
+
+  .topbar__spacer {
+    display: none;
+  }
+
+  .topbar__asof,
+  .topbar__stale {
+    margin-left: auto;
+  }
+
+  .viewtabs {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    padding: 8px 12px 0;
+  }
+
+  .viewtab {
+    flex: none;
+    padding: 6px 10px;
+  }
+
+  .view {
+    padding: 12px 12px 24px;
+  }
+
+  .metrics__tiles,
+  .cr-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filterbar__input {
+    width: 100%;
+  }
+
+  .filterbar__select {
+    flex: 1 1 140px;
+  }
+
+  .filterbar__count {
+    margin-left: 0;
+    flex: 1 1 100%;
+  }
+
+  .table {
+    min-width: 640px;
+  }
+
+  .rtgrid,
+  .reggrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cr-view {
+    height: auto;
+    min-height: 0;
+  }
+
+  .cr-mainpanel,
+  .cr-main > .cr-panel {
+    min-width: 0;
+  }
+
+  .cr-mainpanel {
+    flex: none;
+    min-height: 420px;
+  }
+
+  .cr-main,
+  .cr-layout--open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The map fits the stage instead of forcing a wide scroll: the whole runtime-by-goal graph
+     stays legible on a phone, and the zoom tools in the bar are how a reader inspects detail. */
+  .cr-topo__stage {
+    min-height: 320px;
+    overflow: hidden;
+  }
+
+  .cr-topo__svg {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+  }
+
+  .cr-topo__hint,
+  .cr-goal__hint {
+    margin-left: 0;
+    flex: 1 1 100%;
+  }
+
+  .cr-alarm,
+  .cr-rtrow {
+    flex-wrap: wrap;
+  }
+
+  .cr-alarm__d {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .cr-alarm__m,
+  .cr-rtrow__u {
+    margin-left: 0;
+    flex: 1 1 100%;
+  }
+
+  .cr-panel__note {
+    display: block;
+    margin: 4px 0 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar__stats {
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .metrics__tiles,
+  .cr-tiles {
+    gap: 8px;
+  }
+
+  .metrics__tile,
+  .cr-tile {
+    padding: 9px 10px;
+  }
+
+  .metrics__chart {
+    padding: 8px;
+  }
+
+  .viewtab {
+    font-size: 12px;
+  }
+
+  .filterbar__export {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot--run,
+  .runhead__live::before,
+  .topology__edge--flow,
+  .topology__dot--run,
+  .cr-topo__particle,
+  [data-test='control-room-view'] {
+    animation: none;
+  }
 }

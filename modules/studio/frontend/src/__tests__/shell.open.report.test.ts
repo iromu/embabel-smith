@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * The shell's voice for what opening a pack found. The boot opens nothing — the studio starts on
- * the welcome screen — so the open these tests drive is the one the welcome screen's pack row asks for: its
+ * The shell's voice for what opening a spec found. The boot opens nothing — the studio starts on
+ * the welcome screen — so the open these tests drive is the one the welcome screen's spec row asks for: its
  * validation findings surface as a warning, a clean open says so and steps aside for the canvas,
  * and a failed open says so and keeps the user on the screen that asked.
  */
@@ -16,9 +16,9 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import App from '../App.vue'
 import * as api from '../api/client'
-import { loadedPack } from '../workspace/graph'
+import { loadedSpec } from '../workspace/graph'
 import { state } from '../composables/useWorkspace'
-import type { ComposePack } from '../compose/model'
+import type { ComposeAgentSpec } from '../compose/model'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver and Vue Flow both need it to render.
 vi.stubGlobal(
@@ -38,11 +38,11 @@ vi.mock('../api/client', async (importOriginal) => {
     getStatus: vi.fn(),
     listModels: vi.fn(),
     listSources: vi.fn(),
-    listPacks: vi.fn(),
+    listSpecs: vi.fn(),
     listGoals: vi.fn(),
     listSkills: vi.fn(),
     listStoredSpecs: vi.fn(),
-    loadStoredPack: vi.fn(),
+    loadStoredAgentSpec: vi.fn(),
     traces: vi.fn(),
     simulate: vi.fn(),
     run: vi.fn(),
@@ -55,10 +55,10 @@ const listModels = api.listModels as Mock
 const listSources = api.listSources as Mock
 const listSkills = api.listSkills as Mock
 const listStoredSpecs = api.listStoredSpecs as Mock
-const loadStoredPack = api.loadStoredPack as Mock
+const loadStoredAgentSpec = api.loadStoredAgentSpec as Mock
 const traces = api.traces as Mock
 
-const PACK: ComposePack = {
+const SPEC: ComposeAgentSpec = {
   manifest: { name: 'pipeline', version: '1.0.0' },
   goal: { stepType: 'goal', name: 'pipeline', description: '', outputTypeName: 'Result', export: true },
   steps: [
@@ -80,7 +80,7 @@ const STORED = [
 
 const mounted: Array<ReturnType<typeof mount>> = []
 
-/** The shell as the app runs it: booted on the welcome screen with the store holding one pack. */
+/** The shell as the app runs it: booted on the welcome screen with the store holding one spec. */
 async function mountShell() {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -100,10 +100,10 @@ function said(): string {
 }
 
 /** The stored spec's row, reached through the welcome screen's door: the wall of specs lives behind it. */
-async function packRow(wrapper: ReturnType<typeof mount>): Promise<HTMLButtonElement> {
+async function specRow(wrapper: ReturnType<typeof mount>): Promise<HTMLButtonElement> {
   await wrapper.find('[data-test="welcome-open"]').trigger('click')
   await flushPromises()
-  const row = document.querySelector<HTMLButtonElement>('[data-test="welcome-spec"][data-pack="pipeline"]')
+  const row = document.querySelector<HTMLButtonElement>('[data-test="welcome-spec"][data-spec="pipeline"]')
   if (!row) throw new Error('the stored-spec dialog does not list the stored spec')
   return row
 }
@@ -115,12 +115,12 @@ beforeEach(() => {
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listSkills.mockResolvedValue([])
   listStoredSpecs.mockResolvedValue(STORED)
-  loadStoredPack.mockResolvedValue({ pack: PACK, error: null, warnings: [] })
+  loadStoredAgentSpec.mockResolvedValue({ spec: SPEC, error: null, warnings: [] })
   traces.mockResolvedValue([])
-  loadedPack.value = null
+  loadedSpec.value = null
   state.queue = []
   state.running = false
-  state.pack = 'coding-agent'
+  state.spec = 'coding-agent'
   state.dirty = false
   // The workspace state is module-level and outlives one mount, and one test's open leaves the
   // screen — every test starts from the welcome screen.
@@ -136,15 +136,15 @@ afterEach(() => {
   })
 })
 
-describe('the welcome screen reports what opening a pack found', () => {
-  it('surfaces the validation findings of the opened pack as a warning', async () => {
-    loadStoredPack.mockResolvedValue({
-      pack: PACK,
+describe('the welcome screen reports what opening a spec found', () => {
+  it('surfaces the validation findings of the opened spec as a warning', async () => {
+    loadStoredAgentSpec.mockResolvedValue({
+      spec: SPEC,
       error: null,
       warnings: ['Ghost type is not declared'],
     })
     const wrapper = await mountShell()
-    const row = await packRow(wrapper)
+    const row = await specRow(wrapper)
     row.click()
     await flushPromises()
 
@@ -153,9 +153,9 @@ describe('the welcome screen reports what opening a pack found', () => {
     expect(state.view).toBe('canvas')
   })
 
-  it('says the clean pack opened and steps aside for the canvas', async () => {
+  it('says the clean spec opened and steps aside for the canvas', async () => {
     const wrapper = await mountShell()
-    const row = await packRow(wrapper)
+    const row = await specRow(wrapper)
     row.click()
     await flushPromises()
 
@@ -164,9 +164,9 @@ describe('the welcome screen reports what opening a pack found', () => {
   })
 
   it('says a failed open aloud and keeps the user on the welcome screen', async () => {
-    loadStoredPack.mockResolvedValue({ pack: null, error: 'No saved pack.' })
+    loadStoredAgentSpec.mockResolvedValue({ spec: null, error: 'No saved spec.' })
     const wrapper = await mountShell()
-    const row = await packRow(wrapper)
+    const row = await specRow(wrapper)
     row.click()
     await flushPromises()
 

@@ -1,0 +1,557 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" id="sbx" viewBox="0 0 1560 700" role="img" aria-labelledby="sbs-title sbs-desc">
+  <title id="sbs-title">Embabel Smith studio: an agent build streams its graph live</title>
+  <desc id="sbs-desc">The studio Model stream card in its Graph view during the generate stage of an agent-spec build. As the model writes, the graph assembles piece by piece: the agent card lands and pulses while its manifest is written, then each step node (ExplainTopic, PostMessage) is drawn as its fields land, the entry UserInput node appears when the first step names its input, the type nodes PlainExplanation and BackgroundMessage and the goal TopicExplained appear as their producing pieces close, dashed PLAN edges fan from the agent to every step while solid TYPE edges chain the types, the one piece being written pulses an accent glow until it settles, the writing marker retires when the document closes, and the stage tick advances from generate-process to evaluate.</desc>
+
+  <!-- Synthetised from the studio frontend rendering vocabulary (tokens.css, shell.css,
+       FlowNodeCard.vue, StreamGraph.vue, streamDraft.ts), not a raster capture. One 34s master
+       timeline; every beat below is a percentage of it. -->
+
+  <style>
+    #sbx text { font-family: Inter, ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif; }
+    #sbx .mono { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace; }
+    #sbx .ti { font-size: 12.5px; font-weight: 600; fill: #e8edf6; letter-spacing: -0.1px; }
+    #sbx .ki { font-size: 9.5px; font-weight: 600; letter-spacing: 0.7px; opacity: 0.75; }
+    #sbx .de { font-size: 11.5px; fill: #6f7f97; }
+    #sbx .ml { font-size: 10.5px; fill: #4d5a70; }
+    #sbx .mv { font-size: 11px; font-weight: 500; fill: #e8edf6; }
+    #sbx .pl { font-size: 10.5px; fill: #4d5a70; }
+    #sbx .po { font-size: 10.5px; fill: #6f7f97; }
+    #sbx .ct { font-size: 10px; fill: #6f7f97; }
+    #sbx .ctw { font-size: 10px; fill: #f5a524; }
+    #sbx .lead { stroke: #2a3352; stroke-width: 1; stroke-dasharray: 1 2.5; }
+    /* TYPE edges are solid amber, PLAN edges dashed purple, like the canvas port ramp. */
+    #sbx .te { fill: none; stroke: #ffb066; stroke-width: 2; stroke-linecap: round; opacity: 0.9; }
+    #sbx .pe { fill: none; stroke: #b493ff; stroke-width: 2; stroke-linecap: round; opacity: 0.9; stroke-dasharray: 6 6; }
+
+    /* node appearance: a node lands when its piece closes or its fields start landing */
+    #sbx .sb-ap-a  { animation: sb-ap-a  34s infinite; }
+    #sbx .sb-ap-et { animation: sb-ap-et 34s infinite; }
+    #sbx .sb-ap-en { animation: sb-ap-en 34s infinite; }
+    #sbx .sb-ap-pe { animation: sb-ap-pe 34s infinite; }
+    #sbx .sb-ap-pm { animation: sb-ap-pm 34s infinite; }
+    #sbx .sb-ap-bm { animation: sb-ap-bm 34s infinite; }
+    #sbx .sb-ap-go { animation: sb-ap-go 34s infinite; }
+    @keyframes sb-ap-a  { 0%, 3.5%  { opacity: 0; animation-timing-function: cubic-bezier(0.2,0.7,0.3,1); } 5.3%, 100% { opacity: 1; } }
+    @keyframes sb-ap-et { 0%, 17.6% { opacity: 0; animation-timing-function: cubic-bezier(0.2,0.7,0.3,1); } 19.1%, 100% { opacity: 1; } }
+    @keyframes sb-ap-en { 0%, 23.5% { opacity: 0; animation-timing-function: cubic-bezier(0.2,0.7,0.3,1); } 25%, 100%   { opacity: 1; } }
+    @keyframes sb-ap-pe { 0%, 34.1% { opacity: 0; animation-timing-function: cubic-bezier(0.2,0.7,0.3,1); } 35.6%, 100% { opacity: 1; } }
+    @keyframes sb-ap-pm { 0%, 39.7% { opacity: 0; animation-timing-function: cubic-bezier(0.2,0.7,0.3,1); } 41.2%, 100% { opacity: 1; } }
+    @keyframes sb-ap-bm { 0%, 55.9% { opacity: 0; animation-timing-function: cubic-bezier(0.2,0.7,0.3,1); } 57.4%, 100% { opacity: 1; } }
+    @keyframes sb-ap-go { 0%, 61.8% { opacity: 0; animation-timing-function: cubic-bezier(0.2,0.7,0.3,1); } 63.3%, 100% { opacity: 1; } }
+
+    /* the writing pulse: the one piece the model is writing, border and glow, resting once closed */
+    #sbx .sb-pl-a  { animation: sb-pl-a  34s infinite; }
+    #sbx .sb-pl-et { animation: sb-pl-et 34s infinite; }
+    #sbx .sb-pl-pm { animation: sb-pl-pm 34s infinite; }
+    #sbx .sb-pl-go { animation: sb-pl-go 34s infinite; }
+    #sbx .sb-gl-a  { animation: sb-gl-a  34s infinite; }
+    #sbx .sb-gl-et { animation: sb-gl-et 34s infinite; }
+    #sbx .sb-gl-pm { animation: sb-gl-pm 34s infinite; }
+    #sbx .sb-gl-go { animation: sb-gl-go 34s infinite; }
+    @keyframes sb-pl-a {
+      0%, 5.9%   { stroke: #3a4362; animation-timing-function: ease-in-out; }
+      7.8%       { stroke: #38bdf8; animation-timing-function: ease-in-out; }
+      9.7%       { stroke: #3a4362; animation-timing-function: ease-in-out; }
+      11.6%      { stroke: #38bdf8; animation-timing-function: ease-in-out; }
+      13.5%, 100% { stroke: #3a4362; }
+    }
+    @keyframes sb-gl-a {
+      0%, 5.9%   { opacity: 0; animation-timing-function: ease-in-out; }
+      7.8%       { opacity: 0.6; animation-timing-function: ease-in-out; }
+      9.7%       { opacity: 0; animation-timing-function: ease-in-out; }
+      11.6%      { opacity: 0.6; animation-timing-function: ease-in-out; }
+      13.5%, 100% { opacity: 0; }
+    }
+    @keyframes sb-pl-et {
+      0%, 19.1% { stroke: #3a4362; animation-timing-function: ease-in-out; }
+      21%       { stroke: #38bdf8; animation-timing-function: ease-in-out; }
+      22.9%     { stroke: #3a4362; animation-timing-function: ease-in-out; }
+      24.8%     { stroke: #38bdf8; animation-timing-function: ease-in-out; }
+      26.7%     { stroke: #3a4362; animation-timing-function: ease-in-out; }
+      28.6%     { stroke: #38bdf8; animation-timing-function: ease-in-out; }
+      30.5%, 100% { stroke: #3a4362; }
+    }
+    @keyframes sb-gl-et {
+      0%, 19.1% { opacity: 0; animation-timing-function: ease-in-out; }
+      21%       { opacity: 0.6; animation-timing-function: ease-in-out; }
+      22.9%     { opacity: 0; animation-timing-function: ease-in-out; }
+      24.8%     { opacity: 0.6; animation-timing-function: ease-in-out; }
+      26.7%     { opacity: 0; animation-timing-function: ease-in-out; }
+      28.6%     { opacity: 0.6; animation-timing-function: ease-in-out; }
+      30.5%, 100% { opacity: 0; }
+    }
+    @keyframes sb-pl-pm {
+      0%, 41.2% { stroke: #3a4362; animation-timing-function: ease-in-out; }
+      43.1%     { stroke: #38bdf8; animation-timing-function: ease-in-out; }
+      45%       { stroke: #3a4362; animation-timing-function: ease-in-out; }
+      46.9%     { stroke: #38bdf8; animation-timing-function: ease-in-out; }
+      48.8%     { stroke: #3a4362; animation-timing-function: ease-in-out; }
+      50.7%     { stroke: #38bdf8; animation-timing-function: ease-in-out; }
+      52.6%, 100% { stroke: #3a4362; }
+    }
+    @keyframes sb-gl-pm {
+      0%, 41.2% { opacity: 0; animation-timing-function: ease-in-out; }
+      43.1%     { opacity: 0.6; animation-timing-function: ease-in-out; }
+      45%       { opacity: 0; animation-timing-function: ease-in-out; }
+      46.9%     { opacity: 0.6; animation-timing-function: ease-in-out; }
+      48.8%     { opacity: 0; animation-timing-function: ease-in-out; }
+      50.7%     { opacity: 0.6; animation-timing-function: ease-in-out; }
+      52.6%, 100% { opacity: 0; }
+    }
+    @keyframes sb-pl-go {
+      0%, 63.2% { stroke: #3a4362; animation-timing-function: ease-in-out; }
+      65.1%     { stroke: #38bdf8; animation-timing-function: ease-in-out; }
+      67%       { stroke: #3a4362; animation-timing-function: ease-in-out; }
+      68.9%     { stroke: #38bdf8; animation-timing-function: ease-in-out; }
+      70.8%     { stroke: #3a4362; animation-timing-function: ease-in-out; }
+      72.7%     { stroke: #38bdf8; animation-timing-function: ease-in-out; }
+      74.6%, 100% { stroke: #3a4362; }
+    }
+    @keyframes sb-gl-go {
+      0%, 63.2% { opacity: 0; animation-timing-function: ease-in-out; }
+      65.1%     { opacity: 0.6; animation-timing-function: ease-in-out; }
+      67%       { opacity: 0; animation-timing-function: ease-in-out; }
+      68.9%     { opacity: 0.6; animation-timing-function: ease-in-out; }
+      70.8%     { opacity: 0; animation-timing-function: ease-in-out; }
+      72.7%     { opacity: 0.6; animation-timing-function: ease-in-out; }
+      74.6%, 100% { opacity: 0; }
+    }
+
+    /* the description of the piece in flight wipes in as its tokens land, caret riding the edge */
+    #sbx .sb-wc-et { transform-box: fill-box; transform-origin: left center; animation: sb-wc-et 34s infinite; }
+    #sbx .sb-wc-pm { transform-box: fill-box; transform-origin: left center; animation: sb-wc-pm 34s infinite; }
+    #sbx .sb-wc-go { transform-box: fill-box; transform-origin: left center; animation: sb-wc-go 34s infinite; }
+    @keyframes sb-wc-et { 0%, 20.3% { transform: scaleX(0); } 30%, 100% { transform: scaleX(1); } }
+    @keyframes sb-wc-pm { 0%, 42.4% { transform: scaleX(0); } 52.1%, 100% { transform: scaleX(1); } }
+    @keyframes sb-wc-go { 0%, 64.1% { transform: scaleX(0); } 73.8%, 100% { transform: scaleX(1); } }
+    #sbx .sb-ca-et { animation: sb-ca-et 34s infinite; }
+    #sbx .sb-ca-pm { animation: sb-ca-pm 34s infinite; }
+    #sbx .sb-ca-go { animation: sb-ca-go 34s infinite; }
+    @keyframes sb-ca-et {
+      0%, 20.3% { transform: translateX(0); opacity: 0; }
+      20.9%     { opacity: 1; }
+      30%       { transform: translateX(172px); opacity: 1; }
+      32.1%, 100% { transform: translateX(172px); opacity: 0; }
+    }
+    @keyframes sb-ca-pm {
+      0%, 42.4% { transform: translateX(0); opacity: 0; }
+      43%       { opacity: 1; }
+      52.1%     { transform: translateX(172px); opacity: 1; }
+      54.2%, 100% { transform: translateX(172px); opacity: 0; }
+    }
+    @keyframes sb-ca-go {
+      0%, 64.1% { transform: translateX(0); opacity: 0; }
+      64.7%     { opacity: 1; }
+      73.8%     { transform: translateX(172px); opacity: 1; }
+      75.9%, 100% { transform: translateX(172px); opacity: 0; }
+    }
+
+    /* fields that land late in a piece writing window: meta rows and the chip */
+    #sbx .sb-bo-a  { animation: sb-bo-a  34s infinite; }
+    #sbx .sb-bo-et { animation: sb-bo-et 34s infinite; }
+    #sbx .sb-bo-pm { animation: sb-bo-pm 34s infinite; }
+    #sbx .sb-bo-go { animation: sb-bo-go 34s infinite; }
+    @keyframes sb-bo-a  { 0%, 6.5%  { opacity: 0; animation-timing-function: cubic-bezier(0.2,0.7,0.3,1); } 9.1%, 100%  { opacity: 1; } }
+    @keyframes sb-bo-et { 0%, 26.5% { opacity: 0; animation-timing-function: cubic-bezier(0.2,0.7,0.3,1); } 29.1%, 100% { opacity: 1; } }
+    @keyframes sb-bo-pm { 0%, 49.7% { opacity: 0; animation-timing-function: cubic-bezier(0.2,0.7,0.3,1); } 52.4%, 100% { opacity: 1; } }
+    @keyframes sb-bo-go { 0%, 71.5% { opacity: 0; animation-timing-function: cubic-bezier(0.2,0.7,0.3,1); } 74.1%, 100% { opacity: 1; } }
+
+    /* edges land with the pieces they connect */
+    #sbx .sb-eg1  { animation: sb-eg1  34s infinite; }
+    #sbx .sb-eg2  { animation: sb-eg2  34s infinite; }
+    #sbx .sb-eg3  { animation: sb-eg3  34s infinite; }
+    #sbx .sb-eg4  { animation: sb-eg4  34s infinite; }
+    #sbx .sb-eg5  { animation: sb-eg5  34s infinite; }
+    #sbx .sb-egp1 { animation: sb-egp1 34s infinite; }
+    #sbx .sb-egp2 { animation: sb-egp2 34s infinite; }
+    @keyframes sb-eg1  { 0%, 25.9% { opacity: 0; } 28.2%, 100% { opacity: 1; } }
+    @keyframes sb-eg2  { 0%, 35.6% { opacity: 0; } 37%, 100%   { opacity: 1; } }
+    @keyframes sb-eg3  { 0%, 40.9% { opacity: 0; } 42.9%, 100% { opacity: 1; } }
+    @keyframes sb-eg4  { 0%, 57.2% { opacity: 0; } 58.7%, 100% { opacity: 1; } }
+    @keyframes sb-eg5  { 0%, 62.4% { opacity: 0; } 64.5%, 100% { opacity: 1; } }
+    @keyframes sb-egp1 { 0%, 17.6% { opacity: 0; } 18.8%, 100% { opacity: 1; } }
+    @keyframes sb-egp2 { 0%, 39.7% { opacity: 0; } 40.9%, 100% { opacity: 1; } }
+
+    /* draft head: label flips agent -> named spec once the manifest closes; writing marker retires */
+    #sbx .sb-hl-a { animation: sb-hl-a 34s infinite; }
+    #sbx .sb-hl-n { animation: sb-hl-n 34s infinite; }
+    #sbx .sb-wm   { animation: sb-wm 34s infinite; }
+    @keyframes sb-hl-a { 0%, 14.7% { opacity: 1; } 16.2%, 100% { opacity: 0; } }
+    @keyframes sb-hl-n { 0%, 14.7% { opacity: 0; } 16.2%, 100% { opacity: 1; } }
+    @keyframes sb-wm   { 0%, 75.9% { opacity: 1; } 77.9%, 100% { opacity: 0; } }
+
+    /* stage chain: generate-process settles, evaluate takes the running tick */
+    #sbx .sb-t5  { animation: sb-t5  34s infinite; }
+    #sbx .sb-t6  { animation: sb-t6  34s infinite; }
+    #sbx .sb-t5g { animation: sb-t5g 34s infinite; }
+    #sbx .sb-t6g { animation: sb-t6g 34s infinite; }
+    #sbx .sb-lg-g { animation: sb-lg-g 34s infinite; }
+    #sbx .sb-lg-e { animation: sb-lg-e 34s infinite; }
+    @keyframes sb-t5  { 0%, 77.9% { fill: #38bdf8; fill-opacity: 1; } 79.4%, 100% { fill: #2fd08a; fill-opacity: 0.45; } }
+    @keyframes sb-t6  { 0%, 77.9% { fill: #2a3352; fill-opacity: 1; } 79.4%, 100% { fill: #38bdf8; fill-opacity: 1; } }
+    @keyframes sb-t5g { 0%, 77.9% { opacity: 1; } 79.4%, 100% { opacity: 0; } }
+    @keyframes sb-t6g { 0%, 77.9% { opacity: 0; } 79.4%, 100% { opacity: 1; } }
+    @keyframes sb-lg-g { 0%, 77.9% { opacity: 1; } 79.4%, 100% { opacity: 0; } }
+    @keyframes sb-lg-e { 0%, 77.9% { opacity: 0; } 79.4%, 100% { opacity: 1; } }
+
+    /* fitView re-framing: a hair zoomed on the young graph, easing out as it grows (origin-safe) */
+    #sbx .sb-df { animation: sb-df 34s infinite; }
+    @keyframes sb-df {
+      0%, 3.5% { transform: scale(1.015); }
+      75.9%    { transform: scale(0.985); animation-timing-function: cubic-bezier(0.2,0.7,0.3,1); }
+      82%, 100% { transform: scale(1); }
+    }
+
+    /* the loop breathes: stream content fades out, chrome stays, it starts again */
+    #sbx .sb-sf { animation: sb-sf 34s infinite; }
+    @keyframes sb-sf { 0%, 95.6% { opacity: 1; } 98.5%, 100% { opacity: 0; } }
+
+    /* reduced motion keeps the final composed state but stops every moving part */
+    @media (prefers-reduced-motion: reduce) {
+      #sbx .sb-ap-a  { opacity: 1; }
+      #sbx .sb-ap-et { opacity: 1; }
+      #sbx .sb-ap-en { opacity: 1; }
+      #sbx .sb-ap-pe { opacity: 1; }
+      #sbx .sb-ap-pm { opacity: 1; }
+      #sbx .sb-ap-bm { opacity: 1; }
+      #sbx .sb-ap-go { opacity: 1; }
+      #sbx .sb-gl-a, #sbx .sb-gl-et, #sbx .sb-gl-pm, #sbx .sb-gl-go { opacity: 0; }
+      #sbx .sb-pl-a, #sbx .sb-pl-et, #sbx .sb-pl-pm, #sbx .sb-pl-go { stroke: #3a4362; }
+      #sbx .sb-wc-et, #sbx .sb-wc-pm, #sbx .sb-wc-go { transform: scaleX(1); }
+      #sbx .sb-ca-et, #sbx .sb-ca-pm, #sbx .sb-ca-go { opacity: 0; }
+      #sbx .sb-bo-a, #sbx .sb-bo-et, #sbx .sb-bo-pm, #sbx .sb-bo-go { opacity: 1; }
+      #sbx .sb-eg1, #sbx .sb-eg2, #sbx .sb-eg3, #sbx .sb-eg4, #sbx .sb-eg5,
+      #sbx .sb-egp1, #sbx .sb-egp2 { opacity: 1; }
+      #sbx .sb-hl-a { opacity: 0; }
+      #sbx .sb-hl-n { opacity: 1; }
+      #sbx .sb-wm   { opacity: 0; }
+      #sbx .sb-t5  { fill: #2fd08a; fill-opacity: 0.45; }
+      #sbx .sb-t6  { fill: #38bdf8; fill-opacity: 1; }
+      #sbx .sb-t5g, #sbx .sb-t6g { opacity: 0; }
+      #sbx .sb-lg-g { opacity: 0; }
+      #sbx .sb-lg-e { opacity: 1; }
+      #sbx .sb-df { transform: scale(1); }
+      #sbx .sb-sf { opacity: 1; }
+      #sbx .sb-spin { transform: none; }
+    }
+  </style>
+
+  <defs>
+    <linearGradient id="sb-cardgrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a2140"/>
+      <stop offset="1" stop-color="#141a35"/>
+    </linearGradient>
+    <radialGradient id="sb-wash" cx="50%" cy="-10%" r="80%">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.10"/>
+      <stop offset="60%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="sb-blur" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+    <marker id="sb-arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 Z" fill="#ffb066"/>
+    </marker>
+    <marker id="sb-arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 Z" fill="#b493ff"/>
+    </marker>
+    <!-- card clips so the 2px kind bar follows each card's rounded top -->
+    <clipPath id="sb-clip-step"><rect x="0" y="0" width="190" height="175" rx="10"/></clipPath>
+    <clipPath id="sb-clip-type"><rect x="0" y="0" width="190" height="110" rx="10"/></clipPath>
+    <clipPath id="sb-clip-agent"><rect x="0" y="0" width="190" height="105" rx="10"/></clipPath>
+    <clipPath id="sb-clip-entry"><rect x="0" y="0" width="190" height="125" rx="10"/></clipPath>
+    <clipPath id="sb-clip-goal"><rect x="0" y="0" width="190" height="155" rx="10"/></clipPath>
+    <!-- canvas clip: the stream canvas never paints past its rounded frame -->
+    <clipPath id="sb-canvas-clip"><rect x="56" y="160" width="1448" height="496" rx="12"/></clipPath>
+    <!-- description wipe windows (one per written piece, each its own timing) -->
+    <clipPath id="sb-wclip-et"><rect class="sb-wc-et" x="10" y="37" width="172" height="38"/></clipPath>
+    <clipPath id="sb-wclip-pm"><rect class="sb-wc-pm" x="10" y="37" width="172" height="38"/></clipPath>
+    <clipPath id="sb-wclip-go"><rect class="sb-wc-go" x="10" y="37" width="172" height="38"/></clipPath>
+  </defs>
+
+  <defs>
+    <pattern id="sb-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="1" fill="#1c2444"/>
+    </pattern>
+  </defs>
+
+  <rect width="1560" height="700" fill="#0a0e21"/>
+  <rect width="1560" height="700" fill="url(#sb-wash)"/>
+
+  <!-- stage chain: prepare..write-spec done, generate-process running, evaluate next -->
+  <rect class="sb-t5g" x="364" y="30" width="136" height="26" rx="13" fill="none" stroke="#38bdf8" stroke-width="2.5" filter="url(#sb-blur)"/>
+  <rect class="sb-t6g" x="500" y="30" width="78" height="26" rx="13" fill="none" stroke="#38bdf8" stroke-width="2.5" filter="url(#sb-blur)"/>
+  <text x="56" y="26" class="mono" font-size="10" letter-spacing="1.2" fill="#4d5a70">AGENT-SPEC BUILD</text>
+  <rect x="56" y="34" width="62" height="18" rx="9" fill="#2fd08a" fill-opacity="0.16" stroke="#2fd08a" stroke-opacity="0.4"/>
+  <text x="87" y="47.5" text-anchor="middle" font-size="10.5" font-weight="500" fill="#5adfa4">prepare</text>
+  <rect x="126" y="34" width="66" height="18" rx="9" fill="#2fd08a" fill-opacity="0.16" stroke="#2fd08a" stroke-opacity="0.4"/>
+  <text x="159" y="47.5" text-anchor="middle" font-size="10.5" font-weight="500" fill="#5adfa4">compile</text>
+  <rect x="200" y="34" width="70" height="18" rx="9" fill="#2fd08a" fill-opacity="0.16" stroke="#2fd08a" stroke-opacity="0.4"/>
+  <text x="235" y="47.5" text-anchor="middle" font-size="10.5" font-weight="500" fill="#5adfa4">validate</text>
+  <rect x="278" y="34" width="82" height="18" rx="9" fill="#2fd08a" fill-opacity="0.16" stroke="#2fd08a" stroke-opacity="0.4"/>
+  <text x="319" y="47.5" text-anchor="middle" font-size="10.5" font-weight="500" fill="#5adfa4">write-spec</text>
+  <rect class="sb-t5" x="368" y="34" width="128" height="18" rx="9" fill="#38bdf8"/>
+  <text x="432" y="47.5" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0a0e21">generate-process</text>
+  <rect class="sb-t6" x="504" y="34" width="70" height="18" rx="9" fill="#2a3352"/>
+  <text x="539" y="47.5" text-anchor="middle" font-size="10.5" font-weight="600" fill="#e8edf6">evaluate</text>
+  <rect x="582" y="34" width="52" height="18" rx="9" fill="#2a3352"/>
+  <text x="608" y="47.5" text-anchor="middle" font-size="10.5" font-weight="500" fill="#8fa0bd">score</text>
+  <rect x="642" y="34" width="72" height="18" rx="9" fill="#2a3352"/>
+  <text x="678" y="47.5" text-anchor="middle" font-size="10.5" font-weight="500" fill="#8fa0bd">security</text>
+  <rect x="722" y="34" width="52" height="18" rx="9" fill="#2a3352"/>
+  <text x="748" y="47.5" text-anchor="middle" font-size="10.5" font-weight="500" fill="#8fa0bd">stamp</text>
+  <rect x="782" y="34" width="62" height="18" rx="9" fill="#2a3352"/>
+  <text x="813" y="47.5" text-anchor="middle" font-size="10.5" font-weight="500" fill="#8fa0bd">publish</text>
+  <text x="1504" y="47.5" text-anchor="end" class="mono sb-lg-g" font-size="10" fill="#6f7f97">generate-process</text>
+  <text x="1504" y="47.5" text-anchor="end" class="mono sb-lg-e" font-size="10" fill="#6f7f97">evaluate</text>
+
+  <!-- Model stream section card -->
+  <rect x="32" y="64" width="1496" height="616" rx="14" fill="#141a35" stroke="#242e52"/>
+  <path d="M56,82 h16 M56,87.5 h11 M56,93 h14" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+  <text x="82" y="91" font-size="13" font-weight="600" fill="#e8edf6">Model stream</text>
+  <rect x="1318" y="74" width="186" height="26" rx="8" fill="#0f1430" stroke="#242e52"/>
+  <rect x="1440" y="77" width="58" height="20" rx="6" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.5"/>
+  <text x="1350" y="91" text-anchor="middle" font-size="10.5" font-weight="600" fill="#6f7f97">Raw</text>
+  <text x="1408" y="91" text-anchor="middle" font-size="10.5" font-weight="600" fill="#6f7f97">Flow</text>
+  <text x="1469" y="91" text-anchor="middle" font-size="10.5" font-weight="600" fill="#38bdf8">Graph</text>
+  <line x1="33" y1="108" x2="1527" y2="108" stroke="#242e52"/>
+
+  <!-- draft head: label flips once the manifest closes; writing marker retires at the end -->
+  <g class="sb-sf">
+    <g transform="translate(56,118)">
+      <rect x="0.5" y="3.5" width="11" height="8" rx="2" fill="none" stroke="#8fa0bd" stroke-width="1.3"/>
+      <path d="M6 3.5 V1.5" stroke="#8fa0bd" stroke-width="1.3" stroke-linecap="round"/>
+      <circle cx="3.5" cy="7.5" r="0.9" fill="#8fa0bd"/>
+      <circle cx="8.5" cy="7.5" r="0.9" fill="#8fa0bd"/>
+    </g>
+    <text x="78" y="129" class="sb-hl-a" font-size="11" font-weight="600" letter-spacing="0.6" fill="#8fa0bd">AGENT</text>
+    <text x="78" y="129" class="sb-hl-n" font-size="11" font-weight="600" letter-spacing="0.6" fill="#8fa0bd">TOPIC-EXPLAINER</text>
+    <g class="sb-wm">
+      <g transform="translate(262,125)">
+        <circle r="5.5" fill="none" stroke="#6f7f97" stroke-width="1.5" stroke-dasharray="26 9" class="sb-spin"/>
+      </g>
+      <text x="274" y="129" font-size="11" fill="#6f7f97">writing...</text>
+    </g>
+  </g>
+
+  <!-- stream canvas -->
+  <rect x="56" y="160" width="1448" height="496" rx="12" fill="#0d1226" stroke="#1e2747"/>
+  <rect x="56" y="160" width="1448" height="496" rx="12" fill="url(#sb-dots)"/>
+
+  <g clip-path="url(#sb-canvas-clip)">
+    <g transform="translate(780,392)">
+      <g class="sb-df">
+        <g transform="translate(-780,-392)">
+          <g class="sb-sf">
+            <!-- edges: PLAN dashed purple agent->steps, TYPE solid amber chaining the types -->
+            <g class="sb-egp1"><path class="pe" d="M260,288 C295,288 295,460 320,460" marker-end="url(#sb-arr-p)"/></g>
+            <g class="sb-egp2"><path class="pe" d="M260,288 C535,288 535,460 810,460" marker-end="url(#sb-arr-p)"/></g>
+            <g class="sb-eg1"><path class="te" d="M260,564 C295,564 295,478 320,478" marker-end="url(#sb-arr-a)"/></g>
+            <g class="sb-eg2"><path class="te" d="M510,478 C540,478 540,457 560,457" marker-end="url(#sb-arr-a)"/></g>
+            <g class="sb-eg3"><path class="te" d="M750,472 C785,472 785,478 810,478" marker-end="url(#sb-arr-a)"/></g>
+            <g class="sb-eg4"><path class="te" d="M1000,478 C1030,478 1030,457 1060,457" marker-end="url(#sb-arr-a)"/></g>
+            <g class="sb-eg5"><path class="te" d="M1250,472 C1275,472 1275,484 1300,484" marker-end="url(#sb-arr-a)"/></g>
+            <!-- agent card: lands first, pulses while the manifest is written -->
+            <g transform="translate(70,200)">
+              <g class="sb-ap-a">
+                <rect class="sb-gl-a" x="-5" y="-5" width="200" height="115" rx="14" fill="none" stroke="#38bdf8" stroke-width="3" filter="url(#sb-blur)"/>
+                <rect class="sb-pl-a" width="190" height="105" rx="10" fill="url(#sb-cardgrad)" stroke="#3a4362" stroke-width="1.5"/>
+                <g clip-path="url(#sb-clip-agent)"><rect width="190" height="3" fill="#b493ff"/></g>
+                <rect x="10" y="10" width="26" height="26" rx="7" fill="#b493ff" fill-opacity="0.14"/>
+                <g transform="translate(23,23)" stroke="#b493ff" stroke-width="1.3" stroke-linecap="round" fill="none">
+                  <rect x="-5" y="-3" width="10" height="7.5" rx="2"/>
+                  <path d="M0,-3 V-5.5"/>
+                  <circle cx="0" cy="-6.3" r="0.9" fill="#b493ff" stroke="none"/>
+                  <circle cx="-2.4" cy="0.7" r="0.9" fill="#b493ff" stroke="none"/>
+                  <circle cx="2.4" cy="0.7" r="0.9" fill="#b493ff" stroke="none"/>
+                </g>
+                <text x="44" y="21" class="ti">TopicExplainer</text>
+                <text x="44" y="32" class="ki" fill="#b493ff">AGENT</text>
+                <text x="10" y="50" class="de">Explains a topic, then posts.</text>
+                <text x="10" y="67" class="ml">version</text>
+                <line x1="44" y1="63.5" x2="141" y2="63.5" class="lead"/>
+                <text x="180" y="67" text-anchor="end" class="mv">0.1.0</text>
+                <g class="sb-bo-a">
+                  <text x="10" y="83" class="ml">steps</text>
+                  <line x1="38" y1="79.5" x2="167" y2="79.5" class="lead"/>
+                  <text x="180" y="83" text-anchor="end" class="mv">2</text>
+                </g>
+                <circle cx="190" cy="88" r="3.5" fill="#141a35" stroke="#b493ff" stroke-width="1.5"/>
+                <text x="181" y="91" text-anchor="end" class="pl">plan</text>
+              </g>
+            </g>
+
+            <!-- entry card: UserInput appears when the first step names its input -->
+            <g transform="translate(70,470)">
+              <g class="sb-ap-en">
+                <rect width="190" height="125" rx="10" fill="url(#sb-cardgrad)" stroke="#3a4362" stroke-width="1.5"/>
+                <g clip-path="url(#sb-clip-entry)"><rect width="190" height="3" fill="#58cfe0"/></g>
+                <rect x="10" y="10" width="26" height="26" rx="7" fill="#58cfe0" fill-opacity="0.14"/>
+                <g transform="translate(23,23)" stroke="#58cfe0" stroke-width="1.3" stroke-linecap="round" fill="none">
+                  <path d="M-4.5,-5.5 H-6.5 V5.5 H-4.5"/>
+                  <path d="M4.5,-5.5 H6.5 V5.5 H4.5"/>
+                  <path d="M-2.5,0 H2.5 M1,-1.8 L2.8,0 L1,1.8"/>
+                </g>
+                <text x="44" y="21" class="ti">UserInput</text>
+                <text x="44" y="32" class="ki" fill="#58cfe0">ENTRY</text>
+                <text x="10" y="50" class="de">The user's opening message</text>
+                <rect x="10" y="58" width="170" height="26" rx="6" fill="#0f1430" stroke="#242e52"/>
+                <text x="18" y="75" class="mono" font-size="10" fill="#8fa0bd">request: message</text>
+                <circle cx="190" cy="94" r="3.5" fill="#141a35" stroke="#ffb066" stroke-width="1.5"/>
+                <text x="181" y="97" text-anchor="end" class="po">UserInput</text>
+                <rect x="10" y="102" width="56" height="16" rx="5" fill="#1a2140" stroke="#242e52"/>
+                <text x="38" y="113.5" text-anchor="middle" class="ct">entry</text>
+              </g>
+            </g>
+            <!-- step card ExplainTopic: fields land, description wipes in behind a caret -->
+            <g transform="translate(320,340)">
+              <g class="sb-ap-et">
+                <rect class="sb-gl-et" x="-5" y="-5" width="200" height="185" rx="14" fill="none" stroke="#38bdf8" stroke-width="3" filter="url(#sb-blur)"/>
+                <rect class="sb-pl-et" width="190" height="175" rx="10" fill="url(#sb-cardgrad)" stroke="#3a4362" stroke-width="1.5"/>
+                <g clip-path="url(#sb-clip-step)"><rect width="190" height="3" fill="#6aa9ff"/></g>
+                <rect x="10" y="10" width="26" height="26" rx="7" fill="#6aa9ff" fill-opacity="0.14"/>
+                <path transform="translate(23,23)" d="M1.5,-6 L-3,1 H-0.5 L-1.5,6 L3,-1 H0.5 Z" fill="#6aa9ff"/>
+                <text x="44" y="21" class="ti">ExplainTopic</text>
+                <text x="44" y="32" class="ki" fill="#6aa9ff">STEP</text>
+                <g clip-path="url(#sb-wclip-et)">
+                  <text x="10" y="50" class="de">Explains the user's topic</text>
+                  <text x="10" y="65" class="de">in plain language.</text>
+                </g>
+                <rect class="sb-ca-et" x="10" y="40" width="2" height="28" fill="#38bdf8"/>
+                <text x="10" y="91" class="ml">inputs</text>
+                <line x1="42" y1="87.5" x2="115" y2="87.5" class="lead"/>
+                <text x="180" y="91" text-anchor="end" class="mv">UserInput</text>
+                <g class="sb-bo-et">
+                  <text x="10" y="109" class="ml">output</text>
+                  <line x1="44" y1="105.5" x2="68" y2="105.5" class="lead"/>
+                  <text x="180" y="109" text-anchor="end" class="mv">PlainExplanation</text>
+                </g>
+                <circle cx="0" cy="120" r="3.5" fill="#141a35" stroke="#b493ff" stroke-width="1.5"/>
+                <text x="9" y="123" class="pl">plan</text>
+                <circle cx="0" cy="138" r="3.5" fill="#141a35" stroke="#ffb066" stroke-width="1.5"/>
+                <text x="9" y="141" class="po">UserInput</text>
+                <circle cx="190" cy="138" r="3.5" fill="#141a35" stroke="#ffb066" stroke-width="1.5"/>
+                <rect x="10" y="152" width="52" height="16" rx="5" fill="#1a2140" stroke="#242e52"/>
+                <text x="36" y="163.5" text-anchor="middle" class="ct">step</text>
+              </g>
+            </g>
+
+            <!-- type card PlainExplanation: lands when the step that produces it closes -->
+            <g transform="translate(560,375)">
+              <g class="sb-ap-pe">
+                <rect width="190" height="110" rx="10" fill="url(#sb-cardgrad)" stroke="#3a4362" stroke-width="1.5"/>
+                <g clip-path="url(#sb-clip-type)"><rect width="190" height="3" fill="#ffb066"/></g>
+                <rect x="10" y="10" width="26" height="26" rx="7" fill="#ffb066" fill-opacity="0.14"/>
+                <g transform="translate(23,23)" stroke="#ffb066" stroke-width="1.3" fill="none">
+                  <rect x="-5.5" y="-4" width="8" height="8" rx="1"/>
+                  <rect x="-2.5" y="-1" width="8" height="8" rx="1"/>
+                </g>
+                <text x="44" y="21" class="ti">PlainExplanation</text>
+                <text x="44" y="32" class="ki" fill="#ffb066">TYPE</text>
+                <text x="10" y="56" class="ml">produced by</text>
+                <line x1="66" y1="52.5" x2="95" y2="52.5" class="lead"/>
+                <text x="180" y="56" text-anchor="end" class="mv">ExplainTopic</text>
+                <text x="10" y="74" class="ml">read by</text>
+                <line x1="47" y1="70.5" x2="100" y2="70.5" class="lead"/>
+                <text x="180" y="74" text-anchor="end" class="mv">PostMessage</text>
+                <circle cx="0" cy="82" r="3.5" fill="#141a35" stroke="#ffb066" stroke-width="1.5"/>
+                <text x="9" y="85" class="po">PlainExplanation</text>
+                <circle cx="190" cy="97" r="3.5" fill="#141a35" stroke="#ffb066" stroke-width="1.5"/>
+                <text x="181" y="100" text-anchor="end" class="po">PlainExplanation</text>
+              </g>
+            </g>
+            <!-- step card PostMessage: the second piece written, same wipe treatment -->
+            <g transform="translate(810,340)">
+              <g class="sb-ap-pm">
+                <rect class="sb-gl-pm" x="-5" y="-5" width="200" height="185" rx="14" fill="none" stroke="#38bdf8" stroke-width="3" filter="url(#sb-blur)"/>
+                <rect class="sb-pl-pm" width="190" height="175" rx="10" fill="url(#sb-cardgrad)" stroke="#3a4362" stroke-width="1.5"/>
+                <g clip-path="url(#sb-clip-step)"><rect width="190" height="3" fill="#6aa9ff"/></g>
+                <rect x="10" y="10" width="26" height="26" rx="7" fill="#6aa9ff" fill-opacity="0.14"/>
+                <path transform="translate(23,23)" d="M1.5,-6 L-3,1 H-0.5 L-1.5,6 L3,-1 H0.5 Z" fill="#6aa9ff"/>
+                <text x="44" y="21" class="ti">PostMessage</text>
+                <text x="44" y="32" class="ki" fill="#6aa9ff">STEP</text>
+                <g clip-path="url(#sb-wclip-pm)">
+                  <text x="10" y="50" class="de">Posts the explanation to the</text>
+                  <text x="10" y="65" class="de">user as a background message.</text>
+                </g>
+                <rect class="sb-ca-pm" x="10" y="40" width="2" height="28" fill="#38bdf8"/>
+                <text x="10" y="91" class="ml">inputs</text>
+                <line x1="42" y1="87.5" x2="68" y2="87.5" class="lead"/>
+                <text x="180" y="91" text-anchor="end" class="mv">PlainExplanation</text>
+                <g class="sb-bo-pm">
+                  <text x="10" y="109" class="ml">output</text>
+                  <line x1="44" y1="105.5" x2="62" y2="105.5" class="lead"/>
+                  <text x="180" y="109" text-anchor="end" class="mv">BackgroundMessage</text>
+                </g>
+                <circle cx="0" cy="120" r="3.5" fill="#141a35" stroke="#b493ff" stroke-width="1.5"/>
+                <text x="9" y="123" class="pl">plan</text>
+                <circle cx="0" cy="138" r="3.5" fill="#141a35" stroke="#ffb066" stroke-width="1.5"/>
+                <text x="9" y="141" class="po">PlainExplanation</text>
+                <circle cx="190" cy="138" r="3.5" fill="#141a35" stroke="#ffb066" stroke-width="1.5"/>
+                <rect x="10" y="152" width="52" height="16" rx="5" fill="#1a2140" stroke="#242e52"/>
+                <text x="36" y="163.5" text-anchor="middle" class="ct">step</text>
+              </g>
+            </g>
+
+            <!-- type card BackgroundMessage: produced by PostMessage, read by the goal -->
+            <g transform="translate(1060,375)">
+              <g class="sb-ap-bm">
+                <rect width="190" height="110" rx="10" fill="url(#sb-cardgrad)" stroke="#3a4362" stroke-width="1.5"/>
+                <g clip-path="url(#sb-clip-type)"><rect width="190" height="3" fill="#ffb066"/></g>
+                <rect x="10" y="10" width="26" height="26" rx="7" fill="#ffb066" fill-opacity="0.14"/>
+                <g transform="translate(23,23)" stroke="#ffb066" stroke-width="1.3" fill="none">
+                  <rect x="-5.5" y="-4" width="8" height="8" rx="1"/>
+                  <rect x="-2.5" y="-1" width="8" height="8" rx="1"/>
+                </g>
+                <text x="44" y="21" class="ti">BackgroundMessage</text>
+                <text x="44" y="32" class="ki" fill="#ffb066">TYPE</text>
+                <text x="10" y="56" class="ml">produced by</text>
+                <line x1="66" y1="52.5" x2="100" y2="52.5" class="lead"/>
+                <text x="180" y="56" text-anchor="end" class="mv">PostMessage</text>
+                <text x="10" y="74" class="ml">read by</text>
+                <line x1="47" y1="70.5" x2="82" y2="70.5" class="lead"/>
+                <text x="180" y="74" text-anchor="end" class="mv">TopicExplained</text>
+                <circle cx="0" cy="82" r="3.5" fill="#141a35" stroke="#ffb066" stroke-width="1.5"/>
+                <text x="9" y="85" class="po">BackgroundMessage</text>
+                <circle cx="190" cy="97" r="3.5" fill="#141a35" stroke="#ffb066" stroke-width="1.5"/>
+                <text x="181" y="100" text-anchor="end" class="po">BackgroundMessage</text>
+              </g>
+            </g>
+
+            <!-- goal card TopicExplained: the last piece written, then the doc closes -->
+            <g transform="translate(1300,360)">
+              <g class="sb-ap-go">
+                <rect class="sb-gl-go" x="-5" y="-5" width="200" height="165" rx="14" fill="none" stroke="#38bdf8" stroke-width="3" filter="url(#sb-blur)"/>
+                <rect class="sb-pl-go" width="190" height="155" rx="10" fill="url(#sb-cardgrad)" stroke="#3a4362" stroke-width="1.5"/>
+                <g clip-path="url(#sb-clip-goal)"><rect width="190" height="3" fill="#ff7fb0"/></g>
+                <rect x="10" y="10" width="26" height="26" rx="7" fill="#ff7fb0" fill-opacity="0.14"/>
+                <g transform="translate(23,23)" fill="#ff7fb0">
+                  <rect x="-4.5" y="-6" width="1.4" height="12" rx="0.7"/>
+                  <path d="M-3.1,-5.2 L5,-2.8 L-3.1,-0.4 Z"/>
+                </g>
+                <text x="44" y="21" class="ti">TopicExplained</text>
+                <text x="44" y="32" class="ki" fill="#ff7fb0">GOAL</text>
+                <g clip-path="url(#sb-wclip-go)">
+                  <text x="10" y="50" class="de">Explained and delivered as a</text>
+                  <text x="10" y="65" class="de">background message.</text>
+                </g>
+                <rect class="sb-ca-go" x="10" y="40" width="2" height="28" fill="#38bdf8"/>
+                <text x="10" y="91" class="ml">output type</text>
+                <text x="180" y="91" text-anchor="end" class="mv">BackgroundMessage</text>
+                <g class="sb-bo-go">
+                  <text x="10" y="109" class="ml">export</text>
+                  <line x1="44" y1="105.5" x2="148" y2="105.5" class="lead"/>
+                  <text x="180" y="109" text-anchor="end" class="mv">true</text>
+                </g>
+                <circle cx="0" cy="124" r="3.5" fill="#141a35" stroke="#ffb066" stroke-width="1.5"/>
+                <text x="9" y="127" class="po">BackgroundMessage</text>
+                <rect x="10" y="134" width="52" height="16" rx="5" fill="#1a2140" stroke="#242e52"/>
+                <text x="36" y="145.5" text-anchor="middle" class="ct">goal</text>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

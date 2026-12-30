@@ -25,8 +25,8 @@ source_paths:
   - "modules/runtime/runtime-a2a/src/main/java/org/iromu/embabel/smith/a2a/SpecSourceSkills.java"
   - "modules/runtime/runtime-common/pom.xml"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java"
-  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackSkills.java"
-  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackReferences.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/AgentSpecSkills.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/AgentSpecReferences.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RecordingScriptExecutionEngine.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptCallLog.java"
   - "docs/concepts/skill-scripts.md"
@@ -128,7 +128,7 @@ explicit decision, not a side effect of a dependency landing on the classpath.
 
 **A served run has its own switch, and since the module move it names this engine too.** The runtime
 selects a script engine with `embabel-smith.tools.scripts.engine`
-(`core/PackSkills.SCRIPT_ENGINE_PROPERTY`), read by `core/ScriptEngineConfig` inside one `@Bean` method
+(`core/AgentSpecSkills.SCRIPT_ENGINE_PROPERTY`), read by `core/ScriptEngineConfig` inside one `@Bean` method
 rather than through `@ConditionalOnProperty` — a native image would freeze a condition at whatever the
 build saw, which would end the switch. Unset is `none`; the other four values are `process`, `docker`
 and `podman` — the three engines `embabel-agent-skills` ships — plus **`graaljs`, which installs this
@@ -169,11 +169,11 @@ offering no script tool at all.
 directory as `publish` wrote it, loads it through Embabel's own `Skills.withLocalSkills(root)`, and
 attaches the engine only when one was
 handed in (`skill/PublishedSkillHost.java:74`); `cli/SkillRunCommand --skill-dir` is the route that hands the
-resulting tools to a model call. The runtime's two attach it over **a pack's own skill folders** —
-`core/PackSkills` (`PackSkills.java:149`, over a definition's `skills/` and its parent's shared `skills/`)
-and `core/PackReferences` (`PackReferences.java:280`, for a `skills`-kind declaration pointing outside
-those two folders) — and only when the boot selected an engine. With one selected, `PackSkills` also
-builds a scriptless twin of every container under the platform's no-op engine (`PackSkills.java:174-176`),
+resulting tools to a model call. The runtime's two attach it over **a specification's own skill folders** —
+`core/AgentSpecSkills` (`AgentSpecSkills.java:149`, over a definition's `skills/` and its parent's shared `skills/`)
+and `core/AgentSpecReferences` (`AgentSpecReferences.java:280`, for a `skills`-kind declaration pointing outside
+those two folders) — and only when the boot selected an engine. With one selected, `AgentSpecSkills` also
+builds a scriptless twin of every container under the platform's no-op engine (`AgentSpecSkills.java:174-176`),
 the only way this version of `Skills` offers a skill without offering its scripts while keeping the
 reference name — and so the wire prefix — unchanged. Neither runtime route reads a folder `publish`
 wrote. `a2a/SpecSourceSkills` (now in `modules/runtime/runtime-a2a`) still publishes
@@ -266,7 +266,7 @@ executing, `listResources` returning `No scripts found` for the skill, and no sc
 offered list; that is an absence of evidence in logs that were never built to answer the question, the same
 question the POC's tool-loop demo answered only for a fixture skill ([[model-endpoint]]). The scripted skill
 folders in the repository at HEAD are the POC 26 fixture, `skill-evaluator`'s Python fixtures,
-and the hand-ported `skill-card-generator` pack under the builder's own resources (below) — none of them
+and the hand-ported `skill-card-generator` specification under the builder's own resources (below) — none of them
 generator output. So the mechanism is proven and the generator's habit is not.
 
 ## What covers it in the product
@@ -282,7 +282,7 @@ installs no `fetch`; an allowed host is carried out and its answer comes back; a
 refused and the script hears it; a name that merely ends like a domain is refused; the dot-boundary rule;
 only http/https is carried). The runtime's leg is `core/ScriptEngineConfigTest` (the boot states of
 `embabel-smith.tools.scripts.engine`, `graaljs` among them, and a value that names none of the five refused) plus
-`PackSkillsScriptToolTest` on the pack-side assembly. Plus
+`AgentSpecSkillsScriptToolTest` on the specification-side assembly. Plus
 `publish/PublishedSkillScriptToolSurfaceTest`, which hands a folder `SkillPublishable` actually wrote to
 Embabel's own loader and finds the script tool present with an engine and absent without one — the
 containment half, and the only test that would notice a publisher writing scripts one directory over. Each

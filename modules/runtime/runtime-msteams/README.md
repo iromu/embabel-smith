@@ -75,7 +75,7 @@ of the *Teams renderer*, not of the A2UI Chart widget.
 
 ## The response-mapping card
 
-The module carries its own emitter, `AdaptiveCardEmitter`: a pack whose spec declares a
+The module carries its own emitter, `AdaptiveCardEmitter`: a spec whose spec declares a
 `response` mapping answers a message with the rich card that mapping draws, and every
 other run answers with the text card. Each declared field becomes a bold label and a
 widget, read off the goal's structured output:
@@ -86,7 +86,7 @@ widget, read off the goal's structured output:
 | `code` | a `TextBlock` with `fontType: Monospace` |
 | `graph` | a `FactSet` — the first textual column labels each row and the numeric ones carry its values, the chart's fallback; with nothing numeric the widget degrades to its text form |
 
-A run that failed, a pack that declares no mapping, or output that is not an object all
+A run that failed, a spec that declares no mapping, or output that is not an object all
 leave the text card standing. A chart becomes a `FactSet` in Teams unless a custom
 adaptive-card element is registered in the tenant.
 

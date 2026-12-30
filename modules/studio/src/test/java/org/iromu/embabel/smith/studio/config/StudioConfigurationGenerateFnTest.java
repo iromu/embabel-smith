@@ -37,7 +37,7 @@ class StudioConfigurationGenerateFnTest {
 		GenerateResponse response = fn.generate("a business process", "single-shot", null);
 
 		assertThat(used.get()).isEqualTo("single-shot");
-		assertThat(response.pack().name()).isEqualTo("from-single-shot");
+		assertThat(response.spec().name()).isEqualTo("from-single-shot");
 		assertThat(response.error()).isNull();
 	}
 
@@ -49,7 +49,7 @@ class StudioConfigurationGenerateFnTest {
 		GenerateResponse response = fn.generate("a business process", "embabel", null);
 
 		assertThat(used.get()).isEqualTo("embabel");
-		assertThat(response.pack().name()).isEqualTo("from-embabel");
+		assertThat(response.spec().name()).isEqualTo("from-embabel");
 	}
 
 	@Test
@@ -86,7 +86,7 @@ class StudioConfigurationGenerateFnTest {
 		GenerateResponse response = fn.generate("a business process", "single-shot", null);
 
 		assertThat(response.error()).contains("Generation failed").contains("endpoint unreachable");
-		assertThat(response.pack()).isNull();
+		assertThat(response.spec()).isNull();
 	}
 
 	private static Map<GenerationTechnique, AgentSpecGenerator> generators(AtomicReference<String> used) {
@@ -113,12 +113,12 @@ class StudioConfigurationGenerateFnTest {
 			public CompiledDraft generate(String description, String model) {
 				used.set(technique);
 				seenModel.set(model);
-				AgentSpec pack = new AgentSpec(new AgentSpecManifest(name, "1.0.0"),
+				AgentSpec spec = new AgentSpec(new AgentSpecManifest(name, "1.0.0"),
 						GoalStepSpec.exportedGoal(name, "The goal", "BackgroundMessage"),
 						List.of(ActionStepSpec.action("say", "Say it", List.of("UserInput"), "BackgroundMessage",
 								"Repeat: {{userInput.content}}")),
 						List.of());
-				return new CompiledDraft(name, pack, List.of());
+				return new CompiledDraft(name, spec, List.of());
 			}
 		};
 	}

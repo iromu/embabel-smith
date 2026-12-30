@@ -35,6 +35,26 @@ required by Apache-2.0 section 4:
   src/test/resources/fixtures/calculator/scripts/calc.py
       Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 
+This product is built on the Embabel agent platform
+(https://github.com/embabel/embabel), Copyright (c) 2024-2026 Embabel Pty Ltd.,
+licensed under the Apache License, Version 2.0.
+
+The agent specifications under examples/embabel/ are derived from Embabel's
+example agents, same copyright and license: embabel-examples/ from
+embabel/embabel-agent-examples
+(https://github.com/embabel/embabel-agent-examples) under the contract in
+examples/embabel/embabel-examples/AUTHORING.md, and decker/ and prepper/
+from embabel/decker (https://github.com/embabel/decker) and
+embabel/prepper (https://github.com/embabel/prepper). A coding agent
+read each upstream codebase and wrote the BLUEPRINT.md documents under
+these directories, and the agent specifications were generated from those
+blueprints.
+
+The shipped native images are compiled with GraalVM Community Edition
+(https://github.com/oracle/graal), released under version 2 of the GNU
+General Public License with the Classpath Exception, which permits
+distributing the compiled result under terms of your choice.
+
 All other files in that module, and all other files in this repository, are
 Copyright (c) 2026 Ivan Rodriguez. The module's own NOTICE
 (modules/skills/skill-evaluator/NOTICE) carries the same statement.

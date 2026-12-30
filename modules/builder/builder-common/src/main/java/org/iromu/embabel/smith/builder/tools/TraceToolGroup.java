@@ -23,7 +23,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class TraceToolGroup {
 
-	/** The tool-group role a pack step declares to read its run history. */
+	/** The tool-group role a spec step declares to read its run history. */
 	public static final String ROLE = "traces";
 
 	/** The tool name for the recent window. */
@@ -125,7 +125,7 @@ public class TraceToolGroup {
 		if (!failures.isEmpty()) {
 			failures.forEach((record) -> lines.add("  " + describe(record)));
 		}
-		lines.add("(content drift and below-baseline re-eval are the build's own checks, run against the pack's "
+		lines.add("(content drift and below-baseline re-eval are the build's own checks, run against the spec's "
 				+ "lifecycle sidecar)");
 		return String.join("\n", lines);
 	}
@@ -137,8 +137,8 @@ public class TraceToolGroup {
 			+ "The builder records no traces of its own; the store is the driver's to supply.";
 
 	private static String describe(TraceRecord record) {
-		String pack = (record.pack() != null) ? record.pack().name() : "(no pack)";
-		return (record.success() ? "succeeded" : "FAILED") + " " + record.goal() + " of " + pack
+		String spec = (record.spec() != null) ? record.spec().name() : "(no spec)";
+		return (record.success() ? "succeeded" : "FAILED") + " " + record.goal() + " of " + spec
 				+ ((record.error() == null || record.error().isBlank()) ? "" : " — " + record.error());
 	}
 

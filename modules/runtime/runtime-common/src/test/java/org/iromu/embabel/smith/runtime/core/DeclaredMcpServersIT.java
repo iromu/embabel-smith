@@ -11,7 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import io.modelcontextprotocol.client.McpSyncClient;
-import org.iromu.embabel.smith.runtime.TestPacks;
+import org.iromu.embabel.smith.runtime.TestSpecs;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -24,20 +24,20 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Pins what a plain boot connects: a pack's mcp.json servers ride the same transport
+// Pins what a plain boot connects: a spec's mcp.json servers ride the same transport
 // channel the starter's own auto-configurations feed, and the client pipeline builds
 // clients from them. The fixture server cannot answer an initialize, so the boot leaves
 // initialization off: what the journey pins is the wiring, not liveness.
 @SpringBootTest(properties = { "OPENAI_CUSTOM_BASE_URL=http://127.0.0.1:9/v1", "OPENAI_CUSTOM_API_KEY=test",
 		"OPENAI_CUSTOM_MODELS=test-model", "embabel.models.default-llm=test-model",
 		"spring.ai.mcp.client.initialized=false" })
-@DisplayName("with a pack declaring MCP servers")
+@DisplayName("with a spec declaring MCP servers")
 class DeclaredMcpServersIT {
 
 	@DynamicPropertySource
 	static void declaringSource(DynamicPropertyRegistry registry) throws IOException {
 		Path library = Files.createTempDirectory("declared-mcp");
-		TestPacks.library(library, "mcp-declaring");
+		TestSpecs.library(library, "mcp-declaring");
 		registry.add("embabel-smith.source", () -> "folder:" + library);
 	}
 

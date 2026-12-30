@@ -16,7 +16,7 @@ function trace(partial: Partial<TraceInfo>): TraceInfo {
     sourceUri: null,
     sourceRef: null,
     resolvedAt: null,
-    pack: 'alpha',
+    spec: 'alpha',
     goal: 'g',
     input: null,
     planner: null,

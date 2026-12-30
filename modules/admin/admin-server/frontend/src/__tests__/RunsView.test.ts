@@ -93,6 +93,18 @@ describe('RunsView', () => {
     expect((emitted?.[0]?.[0] as { runId: string }).runId).toBe('run-1')
   })
 
+  it('labels filters and provides a button action for each run', async () => {
+    const wrapper = mountView()
+
+    expect(wrapper.find('[data-test="runs-search"]').attributes('aria-label')).toBe('Filter runs by goal')
+    expect(wrapper.find('[data-test="runs-runtime"]').attributes('aria-label')).toBe('Filter runs by runtime')
+    expect(wrapper.find('[data-test="runs-status"]').attributes('aria-label')).toBe('Filter runs by status')
+    const action = wrapper.find('[data-test="run-open"]')
+    expect(action.element.tagName).toBe('BUTTON')
+    await action.trigger('click')
+    expect(wrapper.emitted('open')).toHaveLength(1)
+  })
+
   it('carries the export button — the rows go to the browser as a CSV download', () => {
     const wrapper = mountView()
 

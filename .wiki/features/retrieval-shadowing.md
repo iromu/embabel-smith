@@ -37,7 +37,7 @@ Fully **offline** — no endpoint needed.
   computes the shadowing factor; `retrieve(query, k)` ranks specs by similarity to their
   `name + description` and returns the top-k.
 - **`SpecEntry`** — the lightweight index entry: `id`, `name`, `description`, `inputTypes`,
-  `outputType`. Only this metadata is held hot; the full pack is read on demand once a spec is
+  `outputType`. Only this metadata is held hot; the full specification is read on demand once a spec is
   selected (progressive disclosure — see [[progressive-disclosure]]).
 - **`LexicalSimilarity`** — a deterministic, dependency-free scorer: cosine similarity over
   term-frequency vectors. It stands in for the embedding-based index doc 03 sketches; swapping it

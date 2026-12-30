@@ -48,12 +48,12 @@ prompt: |
   action step: `llm` — the scalar model options for the step's model call, e.g. { "model":
   "gpt-4o-mini", "temperature": 0.2, "maxTokens": 512 }; `role`, frequencyPenalty,
   presencePenalty, topK, topP and reasoningEffort are also accepted; `tools` —
-  ["<tool_name>"], the tools offered to the step's model call, which a generated pack
-  usually offers none of; `subagents` — [ { "name": "<pack_name>", "consuming":
-  "<Type>" } ], the agents the step delegates to; `name` answers to a pack of the same
+  ["<tool_name>"], the tools offered to the step's model call, which a generated spec
+  usually offers none of; `subagents` — [ { "name": "<spec_name>", "consuming":
+  "<Type>" } ], the agents the step delegates to; `name` answers to a spec of the same
   source, including another agent of this process (discouraged: prefer composing steps
   unless one role genuinely drives another; `consuming` is optional and must be a type
-  the pack declares). Alongside `steps`, at the agent's top level, a `formSteps` array —
+  the spec declares). Alongside `steps`, at the agent's top level, a `formSteps` array —
   [ { "stepType": "form", "name": "<step_name>", "description": "<what the operator
   confirms>", "instruction": "<text shown to the operator beside the form>",
   "outputTypeName": "<Type>" } ] — a human-in-the-loop gate: the run parks, the operator
@@ -62,7 +62,7 @@ prompt: |
   Include one only when a person must supply or approve a value before the run continues.
   On the agent's goal: `remote: true` and/or `exportName: "<name>"` when the goal is
   published for remote callers or answers by a specific name; `startingInputTypeNames:
-  ["<Type>"]` when that agent enters from a domain type nothing in its pack produces
+  ["<Type>"]` when that agent enters from a domain type nothing in its spec produces
   instead of `UserInput` — the type must be declared in that agent's `types`.
   List the agents in the order the process runs. Use PascalCase type names and snake_case step,
   goal and agent names, and give every agent a distinct goal name.

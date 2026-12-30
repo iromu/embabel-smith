@@ -18,13 +18,13 @@ public final class LifecycleTransitions {
 	}
 
 	/**
-	 * The state a published (gated) candidate moves the pack to: a first proven
+	 * The state a published (gated) candidate moves the spec to: a first proven
 	 * improvement promotes {@code incubating} to {@code active}; a recovered
-	 * {@code degraded} pack also returns to {@code active}; an already-{@code active}
-	 * pack stays {@code active}. (A {@code retired} pack is only ever republished by an
+	 * {@code degraded} spec also returns to {@code active}; an already-{@code active}
+	 * spec stays {@code active}. (A {@code retired} spec is only ever republished by an
 	 * explicit human rebuild, which revives it.)
-	 * @param current the pack's current lifecycle state
-	 * @return the state a published candidate moves the pack to.
+	 * @param current the spec's current lifecycle state
+	 * @return the state a published candidate moves the spec to.
 	 */
 	public static LifecycleState onPublished(LifecycleState current) {
 		return switch (current) {
@@ -33,11 +33,11 @@ public final class LifecycleTransitions {
 	}
 
 	/**
-	 * The state a live re-evaluation below baseline moves the pack to: an {@code active}
-	 * pack degrades; a {@code degraded} pack that fails its next re-evaluation is
+	 * The state a live re-evaluation below baseline moves the spec to: an {@code active}
+	 * spec degrades; a {@code degraded} spec that fails its next re-evaluation is
 	 * retired.
-	 * @param current the pack's current lifecycle state
-	 * @return the state a below-baseline re-evaluation moves the pack to.
+	 * @param current the spec's current lifecycle state
+	 * @return the state a below-baseline re-evaluation moves the spec to.
 	 */
 	public static LifecycleState onRegression(LifecycleState current) {
 		return switch (current) {
@@ -50,9 +50,9 @@ public final class LifecycleTransitions {
 	/**
 	 * The sidecar for a published candidate: the new content hash, the new baseline (the
 	 * candidate's re-eval score), and the state it transitions to.
-	 * @param candidate the published candidate pack
+	 * @param candidate the published candidate spec
 	 * @param newBaseline the candidate's re-eval score, the new baseline
-	 * @param state the state the pack transitions to
+	 * @param state the state the spec transitions to
 	 * @return the sidecar for the published candidate.
 	 */
 	public static LifecycleMetadata sidecarFor(AgentSpec candidate, double newBaseline, LifecycleState state) {
@@ -61,9 +61,9 @@ public final class LifecycleTransitions {
 
 	/**
 	 * The sidecar after a regression: the same content hash and baseline, but the state
-	 * moved per {@link #onRegression} (the baseline is unchanged — the pack's content did
+	 * moved per {@link #onRegression} (the baseline is unchanged — the spec's content did
 	 * not change, only its measured score).
-	 * @param sidecar the pack's current lifecycle sidecar
+	 * @param sidecar the spec's current lifecycle sidecar
 	 * @return the sidecar after a regression.
 	 */
 	public static LifecycleMetadata regressed(LifecycleMetadata sidecar) {

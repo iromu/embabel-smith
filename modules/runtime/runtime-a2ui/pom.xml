@@ -15,10 +15,10 @@
     <name>No-code execution engine a2ui</name>
     <description>
         The A2UI surface over the runtime engine: it runs runtime-common in-process and
-        serves one browser surface that renders a run of any installed pack, composed by a
-        deterministic emitter from the run's trace record and the pack's presentation
+        serves one browser surface that renders a run of any installed spec, composed by a
+        deterministic emitter from the run's trace record and the spec's presentation
         declaration. The emitter is a pure function whose Java dependencies are the trace
-        record and the pack format; the module adds the servlet host, the page and the
+        record and the spec format; the module adds the servlet host, the page and the
         controller that map a person's action to a new run. The runtime stays surfaceless —
         every browser-facing endpoint lives here.
     </description>
@@ -54,7 +54,7 @@
             <groupId>org.iromu.embabel.smith.a2ui</groupId>
             <artifactId>a2ui-render</artifactId>
         </dependency>
-        <!-- The engine the surface runs in-process: the module loads and deploys packs and runs
+        <!-- The engine the surface runs in-process: the module loads and deploys specs and runs
              them through AgentSpecRunService directly, so the page needs no cross-origin grant
              and no second service. -->
         <dependency>

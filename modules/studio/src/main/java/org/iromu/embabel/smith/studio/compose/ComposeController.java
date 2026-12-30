@@ -30,14 +30,14 @@ public class ComposeController {
 		if (validationError != null) {
 			return ComposeResponse.failed(validationError);
 		}
-		AgentSpec pack = request.pack();
+		AgentSpec spec = request.spec();
 		try {
 			PublishTarget target = PublishTarget.parse(request.source());
-			LifecycleMetadata lifecycle = this.stamper.stamp(pack, 0.0);
+			LifecycleMetadata lifecycle = this.stamper.stamp(spec, 0.0);
 			try (Publisher publisher = publisherFor(target)) {
-				PublishResult published = publisher.publish(pack, lifecycle,
+				PublishResult published = publisher.publish(spec, lifecycle,
 						request.overwrite() != null && request.overwrite(), request.push() != null && request.push());
-				return ComposeResponse.published(pack.name(), pack.goal().name(), PublishInfo.of(published),
+				return ComposeResponse.published(spec.name(), spec.goal().name(), PublishInfo.of(published),
 						LifecycleInfo.of(lifecycle));
 			}
 		}
@@ -52,20 +52,20 @@ public class ComposeController {
 
 	private static String validate(ComposeRequest request) {
 		if (request.source() == null || request.source().isBlank()) {
-			return "No source provided; pick where to publish the pack.";
+			return "No source provided; pick where to publish the spec.";
 		}
-		AgentSpec pack = request.pack();
-		if (pack == null) {
-			return "No pack provided; author a goal and at least one step.";
+		AgentSpec spec = request.spec();
+		if (spec == null) {
+			return "No spec provided; author a goal and at least one step.";
 		}
-		if (pack.goal() == null || !pack.goal().isExported()) {
+		if (spec.goal() == null || !spec.goal().isExported()) {
 			return "The flow needs an exported goal (the type the run returns).";
 		}
-		if (pack.steps().isEmpty()) {
+		if (spec.steps().isEmpty()) {
 			return "The flow needs at least one action step.";
 		}
-		String goalOutput = pack.goal().outputTypeName();
-		boolean goalProduced = pack.steps()
+		String goalOutput = spec.goal().outputTypeName();
+		boolean goalProduced = spec.steps()
 			.stream()
 			.anyMatch((s) -> goalOutput != null && goalOutput.equals(s.outputTypeName()));
 		if (!goalProduced) {

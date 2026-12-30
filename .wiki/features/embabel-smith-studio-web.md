@@ -23,7 +23,7 @@ source_paths:
   - "modules/studio/frontend/src/components/SkillFileEditor.vue"
   - "modules/studio/frontend/src/components/FlowInspector.vue"
   - "modules/studio/frontend/src/components/FileToolbar.vue"
-  - "modules/studio/frontend/src/composables/usePackFiles.ts"
+  - "modules/studio/frontend/src/composables/useSpecFiles.ts"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageSettingsController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/build/BuildController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/build/BuildStreamController.java"
@@ -63,7 +63,7 @@ updated_at: "2026-12-25"
 # The embabel-smith studio web product
 
 Change 06 turns the studio's self-improvement loop ([[embabel-smith-studio]]) into a web app: a Spring Boot
-application that hosts the production cores — run a goal ([[embabel-smith-runtime]]), build a pack
+application that hosts the production cores — run a goal ([[embabel-smith-runtime]]), build a specification
 ([[embabel-smith-builder]]), and operate the loop — behind a JSON REST surface, with a Vue 3 + Quasar front
 end. It is the production counterpart of POC 22's unified builder UI, re-pointed at the production
 cores instead of POC launchers. The module depends on `modules/runtime/runtime-common` for the engine, but
@@ -81,7 +81,7 @@ introspection routes (`/api/v1/*`) are not answered here either — they arrived
 Each REST controller is a thin `@RestController` that delegates to a production core
 (`AgentSpecRunService`, `BuilderService`, `ImprovementLoop`). Model-backed collaborators are injected
 as narrow functional seams (`GenerateFn`, `SimulateFn`, …) so the controllers are offline-testable
-without a live model. Beyond the run / build / sources / packs / traces / candidates / loop endpoints,
+without a live model. Beyond the run / build / sources / specifications / traces / candidates / loop endpoints,
 the authoring surface added `/api/discover`, `/api/generate`, `/api/simulate`, `/api/extract`,
 `/api/compose`, `/api/store/*`, `/api/docs/upload`, `/api/goals`, `/api/status` and `/api/skills`, and
 the Improve surface added `/api/improve/text` — see [[studio-process-workspace]] and
@@ -94,8 +94,8 @@ published skills shown in the workspace's publish panel by delegating to the bui
 failing. It **lists** skills; nothing in the studio loads one into a flow, and this is separate from
 the skill *build target* below, which the Author pane's target switch now chooses.
 
-`StudioConfiguration` wires the `BuilderService` with the agents-pack generator
-(`SingleShotAgentsPackGenerator`) too, so a studio build
+`StudioConfiguration` wires the `BuilderService` with the multi-agent specification generator
+(`SingleShotMultiAgentSpecGenerator`) too, so a studio build
 runs the full [[two-candidate-build]]. `BuildController` no longer pins the target: it reads `target`
 from the request, an empty one defaulting to `AGENT_SPEC` (`BuildController.java:67-68`), an unknown
 one refused (`:70-71`), and `skill` routed to the skill builder through its own seam (`:88-89`,
@@ -116,9 +116,9 @@ pins the pickers to emitting the kind the backend reads. The build itself stream
 `build/BuildStreamController` runs the same build on its own thread as an SSE stream — the model's tokens
 as they are produced, riding the boot's reply-streaming switch, one frame per stage motion beside them,
 the answer as the last event, a 30-minute ceiling for slow endpoints — and a built agent-spec answer
-carries **both candidates** (`spec` and `agentsPack`, each null when only one was made) with
+carries **both candidates** (`spec` and `multiAgentSpec`, each null when only one was made) with
 `recommended` naming the pick, so the pane offers the choice rather than only the recommendation. A
-built skill answer carries the pack itself: `BuiltSkill` maps the SKILL.md and every script, and the pane
+built skill answer carries the specification itself: `BuiltSkill` maps the SKILL.md and every script, and the pane
 lists them with SKILL.md leading ([[skill-output-target]]).
 
 The module owns **no model caller of its own**. Beans built from the builder's seams do all the model
@@ -157,14 +157,14 @@ where it lands. The Improve button meets the reader in the canvas inspector besi
 Both were POC-only capabilities that are now wired, and neither pane holds any of its own logic —
 which is the point of listing them next to the cores.
 
-**Retrieve** (`/retrieve`, `POST /api/retrieve`). `retrieve/RetrieveController` lists a source's packs,
+**Retrieve** (`/retrieve`, `POST /api/retrieve`). `retrieve/RetrieveController` lists a source's specifications,
 reads each into a lightweight index entry (`retrieval/SpecEntries.of`), ranks them against the task
-query, and only then returns the top-k. Before that it curates the ranking with each pack's recorded
+query, and only then returns the top-k. Before that it curates the ranking with each specification's recorded
 lifecycle state, applying the two rules POC 18 measured (`builder/retrieval/RetrievalCuration.java`):
-a `retired` pack is **dropped** (only retirement removes a pack from the library), and a `degraded`
-pack's score is **halved** — after which the list is re-ordered, because a halved score can sink below
-a pack that had ranked under it. A pack with no `lifecycle.yml` sidecar reports `UNKNOWN` and is
-surfaced with its score unchanged; a pack that cannot be read contributes no entry rather than failing
+a `retired` specification is **dropped** (only retirement removes a specification from the library), and a `degraded`
+specification's score is **halved** — after which the list is re-ordered, because a halved score can sink below
+a specification that had ranked under it. A specification with no `lifecycle.yml` sidecar reports `UNKNOWN` and is
+surfaced with its score unchanged; a specification that cannot be read contributes no entry rather than failing
 the query, so an empty source is an empty result and not a fault. See [[spec-lifecycle]] for where
 that state comes from and [[retrieval-shadowing]] for the POC this was copied from.
 
@@ -211,13 +211,13 @@ construction**, in exactly one way: `main.ts` boots Quasar with `config.dark = t
 compiled dark colors. Toggling the `body--dark` class by hand does not do it — that leaves the flag false and the components light on a dark page; `index.html`'s body class only prevents a flash before mount.
 The palette still comes from `quasar-variables.sass`, injected ahead of Quasar's own.
 
-**The frame is a fixed workspace shell, not a sidebar app.** `App.vue` is the shell: a header (pack / agent
+**The frame is a fixed workspace shell, not a sidebar app.** `App.vue` is the shell: a header (specification / agent
 crumbs, the Canvas ↔ Simplified switch, a file cluster, run-queue count, shortcuts) mounting
 `components/FileToolbar.vue` at `App.vue:81`, a status bar, an icon rail — three panel toggles (loaded
-pack, run history, trust & skills) above a strong separator, and an app-navigation foot carrying Build
+specification, run history, trust & skills) above a strong separator, and an app-navigation foot carrying Build
 and the studio's **Settings** (model layer, storage, price per step; `App.vue`) — and the canvas, which
 **boots empty** (`d30de68e`): the hand-written demo coding agent left the UI code entirely, so the
-agent picker, the pack panel's type list and the plan rows all derive from the loaded pack
+agent picker, the specification panel's type list and the plan rows all derive from the loaded specification
 ([[studio-workspace-shell]], [[studio-compose-editor]]). It replaced a `q-layout` app whose global
 settings lived in `components/GlobalSettings.vue` inside a nav drawer; that file no longer exists,
 and its arrangement became header and status-bar controls — the storage half of it now lives in that
@@ -240,8 +240,8 @@ pane), of which **twelve are backed** and one is a stub:
 - **Traces** — per-spec trace history (most-recent-first), step drill-down, failure reason.
 - **Auto-improve** — loop status, pending candidates with their evidence, approve/reject,
   auto-publish toggle, lifecycle badges.
-- **Retrieve** — before you search it lists the source's packs **unranked** (`panes/RetrievePane.vue`
-  keeps `searched`/`rows` with `score: null`), over `GET /api/packs?source=` (`api/client.ts:195`); a task
+- **Retrieve** — before you search it lists the source's specifications **unranked** (`panes/RetrievePane.vue`
+  keeps `searched`/`rows` with `score: null`), over `GET /api/specs?source=` (`api/client.ts:195`); a task
   query then ranks them by lexical score with lifecycle curation, offline, through `POST /api/retrieve`
   (`retrieve/RetrieveController.java`).
 - **Remote** — lists the sidecars this installation configured, whether each answers, and the output
@@ -251,15 +251,15 @@ pane), of which **twelve are backed** and one is a stub:
   disabled reference stub because the production core has no such feature.
 
 **The store lists one kind-list, and every selector sorts it.** `GET /api/store/specs` returns the
-saved agent specs and the agents-packs side by side, each entry carrying the goal name, step count,
+saved agent specs and the multi-agent specifications side by side, each entry carrying the goal name, step count,
 agent count and skill count derived from the stored content (`store/StoredSpecInfo.java`); the welcome
 dialog and the header's open menu read that one list (`composables/useStudioData.ts` — `storedSpecs`).
 Every studio selector lists alphabetically at the loader or computed that feeds it — stored specs,
-agents-packs, skills, sources, specs, bridges, actions, canvas agents, domain types, the model
+multi-agent specifications, skills, sources, specs, bridges, actions, canvas agents, domain types, the model
 catalog — while pipeline steps, run history and fixed vocabularies keep their own order (`fb6fa872`).
-The header's pack picker lists the spec kind alone: an agents-pack is navigated by the agent picker
-once loaded, not switched between like packs (`a84b6727`); the open menu marks the kinds with the
-store's icon language — `hub` for an agents-pack, `inventory_2` for a spec, `check_circle` on the
+The header's specification picker lists the spec kind alone: a multi-agent specification is navigated by the agent picker
+once loaded, not switched between like specifications (`a84b6727`); the open menu marks the kinds with the
+store's icon language — `hub` for a multi-agent specification, `inventory_2` for a spec, `check_circle` on the
 loaded one (`de0082e1`).
 
 Two small endpoints feed the chrome rather than a pane: `GET /api/status`

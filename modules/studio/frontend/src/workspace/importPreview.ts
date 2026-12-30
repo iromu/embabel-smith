@@ -13,11 +13,11 @@ export type PreviewNode =
       name: string
       path: string
       children: PreviewNode[]
-      annotation?: 'agents-pack' | 'agent'
+      annotation?: 'multi-agent-spec' | 'agent'
     }
   | { kind: 'file'; name: string; path: string }
 
-/** One agent of an agents-pack, as the created panel lists it. */
+/** One agent of a multi-agent-spec, as the created panel lists it. */
 export interface PreviewMember {
   name: string
   steps: number
@@ -26,11 +26,11 @@ export interface PreviewMember {
 
 /** What the import will store: each annotated directory is exactly one stored record. */
 export type PreviewCreated =
-  | { kind: 'agents-pack'; path: string; name: string; members: PreviewMember[] }
+  | { kind: 'multi-agent-spec'; path: string; name: string; members: PreviewMember[] }
   | { kind: 'agent'; path: string; name: string; steps: number; hasSkills: boolean }
 
 export interface ImportPreview {
-  agentsPacks: number
+  multiAgentSpecs: number
   agents: number
   files: number
   created: PreviewCreated[]
@@ -44,7 +44,7 @@ interface MutableDir {
   path: string
   dirs: Map<string, MutableDir>
   files: Map<string, Extract<PreviewNode, { kind: 'file' }>>
-  annotation?: 'agents-pack' | 'agent'
+  annotation?: 'multi-agent-spec' | 'agent'
 }
 
 /** Paths are relative to the picked folder's root, which is the empty string. */
@@ -71,25 +71,25 @@ function insert(root: MutableDir, relPath: string): void {
   dir.files.set(name, { kind: 'file', name, path: dir.path === '' ? name : `${dir.path}/${name}` })
 }
 
-function underAnyPack(path: string, packs: Set<string>): boolean {
-  for (const pack of packs) {
-    // An empty pack path is the picked folder's own root: every directory in it is then a member.
-    if (path === pack || pack === '' || path.startsWith(`${pack}/`)) return true
+function underAnySpec(path: string, specs: Set<string>): boolean {
+  for (const spec of specs) {
+    // An empty spec path is the picked folder's own root: every directory in it is then a member.
+    if (path === spec || spec === '' || path.startsWith(`${spec}/`)) return true
   }
   return false
 }
 
-function annotate(dir: MutableDir, packs: Set<string>): void {
-  // process.yml wins over manifest.yml in the same folder: the endpoint imports that folder as an
-  // agents-pack, and its manifest.yml is a member, never a standalone agent. Ancestors are visited
-  // before descendants, so every pack that could contain `dir` is already in `packs` here.
-  if (dir.files.has('process.yml')) {
-    dir.annotation = 'agents-pack'
-    packs.add(dir.path)
-  } else if (dir.files.has('manifest.yml') && !underAnyPack(dir.path, packs)) {
+function annotate(dir: MutableDir, specs: Set<string>): void {
+  // agents.yml wins over manifest.yml in the same folder: the endpoint imports that folder as an
+  // multi-agent-spec, and its manifest.yml is a member, never a standalone agent. Ancestors are visited
+  // before descendants, so every spec that could contain `dir` is already in `specs` here.
+  if (dir.files.has('agents.yml')) {
+    dir.annotation = 'multi-agent-spec'
+    specs.add(dir.path)
+  } else if (dir.files.has('manifest.yml') && !underAnySpec(dir.path, specs)) {
     dir.annotation = 'agent'
   }
-  for (const child of dir.dirs.values()) annotate(child, packs)
+  for (const child of dir.dirs.values()) annotate(child, specs)
 }
 
 function compareNodes(a: PreviewNode, b: PreviewNode): number {
@@ -107,25 +107,25 @@ function finalize(dir: MutableDir): PreviewNode {
   return node
 }
 
-function tally(node: PreviewNode): { agentsPacks: number; agents: number; files: number } {
-  if (node.kind === 'file') return { agentsPacks: 0, agents: 0, files: 1 }
-  let agentsPacks = node.annotation === 'agents-pack' ? 1 : 0
+function tally(node: PreviewNode): { multiAgentSpecs: number; agents: number; files: number } {
+  if (node.kind === 'file') return { multiAgentSpecs: 0, agents: 0, files: 1 }
+  let multiAgentSpecs = node.annotation === 'multi-agent-spec' ? 1 : 0
   let agents = node.annotation === 'agent' ? 1 : 0
   let files = 0
   for (const child of node.children) {
     const t = tally(child)
-    agentsPacks += t.agentsPacks
+    multiAgentSpecs += t.multiAgentSpecs
     agents += t.agents
     files += t.files
   }
-  return { agentsPacks, agents, files }
+  return { multiAgentSpecs, agents, files }
 }
 
 function childPath(dirPath: string, name: string): string {
   return dirPath === '' ? name : `${dirPath}/${name}`
 }
 
-// The backend's AgentsPackReader counts a pack's agents as its immediate subdirectories holding a
+// The backend's MultiAgentSpecReader counts a spec's agents as its immediate subdirectories holding a
 // manifest.yml — depth one, no deeper — so the preview lists the same members.
 function memberDirs(dir: Extract<PreviewNode, { kind: 'dir' }>): Extract<PreviewNode, { kind: 'dir' }>[] {
   return dir.children.filter(
@@ -187,15 +187,15 @@ async function createdFor(
   dir: Extract<PreviewNode, { kind: 'dir' }>,
   byPath: Map<string, File>,
 ): Promise<PreviewCreated> {
-  if (dir.annotation === 'agents-pack') {
-    const declared = await declaredValue(byPath, childPath(dir.path, 'process.yml'), 'process')
+  if (dir.annotation === 'multi-agent-spec') {
+    const declared = await declaredValue(byPath, childPath(dir.path, 'agents.yml'), 'process')
     const members = await Promise.all(
       memberDirs(dir).map(async (member) => {
         const name = await declaredValue(byPath, childPath(member.path, 'manifest.yml'), 'name')
         return { name: name ?? member.name, steps: stepCount(member), hasSkills: hasSkills(member) }
       }),
     )
-    return { kind: 'agents-pack', path: dir.path, name: declared ?? dir.name, members }
+    return { kind: 'multi-agent-spec', path: dir.path, name: declared ?? dir.name, members }
   }
   const name = await declaredValue(byPath, childPath(dir.path, 'manifest.yml'), 'name')
   return { kind: 'agent', path: dir.path, name: name ?? dir.name, steps: stepCount(dir), hasSkills: hasSkills(dir) }
@@ -230,7 +230,7 @@ export async function buildImportPreview(files: File[]): Promise<ImportPreview> 
   return {
     ...tally(tree),
     created,
-    totalAgents: created.reduce((sum, item) => sum + (item.kind === 'agents-pack' ? item.members.length : 1), 0),
+    totalAgents: created.reduce((sum, item) => sum + (item.kind === 'multi-agent-spec' ? item.members.length : 1), 0),
     root: tree,
   }
 }

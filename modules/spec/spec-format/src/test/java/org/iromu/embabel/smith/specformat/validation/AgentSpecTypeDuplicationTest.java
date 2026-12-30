@@ -23,13 +23,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AgentSpecTypeDuplicationTest {
 
 	@Test
-	@DisplayName("a type a pack declares twice declares it identically")
-	void duplicatedPackTypesAreIdentical() throws IOException {
-		Map<String, List<Path>> declaredTypes = typeFilesByPackAndName();
+	@DisplayName("a type a spec declares twice declares it identically")
+	void duplicatedSpecTypesAreIdentical() throws IOException {
+		Map<String, List<Path>> declaredTypes = typeFilesBySpecAndName();
 
 		// The premise, said out loud: a walk that landed anywhere other than the
-		// repository's pack tree would group nothing at all, and an empty map satisfies
-		// the loop below as happily as a pack that has no duplication.
+		// repository's spec tree would group nothing at all, and an empty map satisfies
+		// the loop below as happily as a spec that has no duplication.
 		assertThat(declaredTypes.values().stream().mapToInt(List::size).sum())
 			.as("type files found under the repository's agent-specs directory")
 			.isPositive();
@@ -57,40 +57,40 @@ class AgentSpecTypeDuplicationTest {
 
 	/**
 	 * Every {@code .yml} file sitting in a {@code types} directory under the repository's
-	 * {@code agent-specs/}, keyed by the pack it sits under together with its own file
-	 * name. A key holding more than one path is therefore a type that pack declares in
+	 * {@code agent-specs/}, keyed by the spec it sits under together with its own file
+	 * name. A key holding more than one path is therefore a type that spec declares in
 	 * more than one of its definitions, which is the case this test exists for.
 	 * @return the type files found, in path order within each key
-	 * @throws IOException if the pack tree cannot be walked
+	 * @throws IOException if the spec tree cannot be walked
 	 */
-	private static Map<String, List<Path>> typeFilesByPackAndName() throws IOException {
+	private static Map<String, List<Path>> typeFilesBySpecAndName() throws IOException {
 		Path root = agentSpecsRoot();
-		Map<String, List<Path>> byPackAndName = new TreeMap<>();
+		Map<String, List<Path>> bySpecAndName = new TreeMap<>();
 		try (Stream<Path> walk = Files.walk(root)) {
 			walk.filter(Files::isRegularFile)
 				.filter((file) -> file.getFileName().toString().endsWith(".yml"))
 				.filter((file) -> "types".equals(file.getParent().getFileName().toString()))
 				.sorted(Comparator.comparing(Path::toString))
-				.forEach((file) -> byPackAndName.computeIfAbsent(packAndName(root, file), (key) -> new ArrayList<>())
+				.forEach((file) -> bySpecAndName.computeIfAbsent(specAndName(root, file), (key) -> new ArrayList<>())
 					.add(file));
 		}
-		return byPackAndName;
+		return bySpecAndName;
 	}
 
 	/**
-	 * The grouping key: a pack is the first directory under {@code agent-specs/}, whether
+	 * The grouping key: a spec is the first directory under {@code agent-specs/}, whether
 	 * that directory is itself a definition or a folder of definitions.
 	 */
-	private static String packAndName(Path root, Path file) {
+	private static String specAndName(Path root, Path file) {
 		return root.relativize(file).getName(0) + "/" + file.getFileName();
 	}
 
 	/**
 	 * Locates {@code agent-specs/} by walking up from the working directory, which is the
 	 * module directory under Maven, so a fixed relative path would break as soon as the
-	 * build is run from elsewhere. No pack name is used to find it, so a pack added later
+	 * build is run from elsewhere. No spec name is used to find it, so a spec added later
 	 * is covered the day it lands.
-	 * @return the directory holding the repository's checked-in packs
+	 * @return the directory holding the repository's checked-in specs
 	 */
 	private static Path agentSpecsRoot() {
 		for (Path dir = Path.of("").toAbsolutePath(); dir != null; dir = dir.getParent()) {

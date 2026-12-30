@@ -31,7 +31,7 @@ const error = ref(null)
 const running = ref(false)
 const draftInput = ref(null)
 
-// The thread: what the person sent, and what the run answered — a surface when the pack
+// The thread: what the person sent, and what the run answered — a surface when the spec
 // declared one, text when it did not. Everything else the protocol carries stays out.
 const thread = ref([])
 

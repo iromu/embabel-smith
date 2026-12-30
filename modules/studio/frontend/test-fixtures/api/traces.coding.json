@@ -5,12 +5,12 @@
     "sourceUri": "folder:/srv/embabel/agent-specs",
     "sourceRef": "coding",
     "resolvedAt": "2026-12-04T09:16:58Z",
-    "pack": "coding",
+    "spec": "coding",
     "goal": "change",
     "input": "Add a --dry-run flag to the compose CLI and keep the tests green.",
     "planner": "GOAP",
     "trustTier": "standard",
-    "model": "Qwen-instruct",
+    "model": "instruct",
     "steps": [
       {
         "name": "locate",
@@ -41,12 +41,12 @@
     "sourceUri": "folder:/srv/embabel/agent-specs",
     "sourceRef": "coding",
     "resolvedAt": "2026-12-04T08:52:11Z",
-    "pack": "coding",
+    "spec": "coding",
     "goal": "change",
     "input": "Rename ComposePane to BuilderPane across the studio frontend.",
     "planner": "GOAP",
     "trustTier": "standard",
-    "model": "Qwen-instruct",
+    "model": "instruct",
     "steps": [
       {
         "name": "locate",
@@ -71,12 +71,12 @@
     "sourceUri": "folder:/srv/embabel/agent-specs",
     "sourceRef": "coding",
     "resolvedAt": "2026-12-03T17:35:30Z",
-    "pack": "coding",
+    "spec": "coding",
     "goal": "change",
     "input": "The compose command broke after the last refactor — find the failing path and fix it.",
     "planner": "Hybrid",
     "trustTier": "restricted",
-    "model": "Qwen-instruct",
+    "model": "instruct",
     "steps": [
       {
         "name": "locate",

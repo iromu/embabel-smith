@@ -199,11 +199,13 @@ async function doTrigger() {
 }
 
 async function doAutoPublish(value: boolean) {
+  const previous = autoPublish.value
   autoPublish.value = value
   try {
     const res = await setAutoPublish({ autoPublish: value })
     autoPublish.value = res.autoPublish
   } catch (e) {
+    autoPublish.value = previous
     error.value = e instanceof Error ? e.message : String(e)
   }
 }

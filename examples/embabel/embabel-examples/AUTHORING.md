@@ -7,7 +7,7 @@ Every folder under this directory is derived from one example in
 ```
 <example>/
   BLUEPRINT.md        what the example's agent(s) do, written to seed generation
-  <agent>/            one agent spec pack per distinct agent
+  <agent>/            one agent spec per distinct agent
     manifest.yml
     goal.yml
     steps/<name>.yml  one file per action or form step
@@ -19,14 +19,14 @@ model it maps onto is `embabel-agent-spec`
 (`PromptedActionSpec`, `GoalSpec`, `StepSpecAgentScopeBuilder`). Rules below are the ones that bind
 when converting real agent code; the format doc binds on everything else.
 
-## One pack per distinct agent
+## One spec per distinct agent
 
 Java and Kotlin sources of the same example are **one** agent, not two — the second language is a
-presentation of the same declaration. Name the pack once and say in `BLUEPRINT.md` which sources it
+presentation of the same declaration. Name the spec once and say in `BLUEPRINT.md` which sources it
 came from. Two agents go in one folder only when they **collaborate** (one invokes or feeds the
 other); independent agents in the same package get their own folders.
 
-A pack exports **exactly one goal** (format invariant 2). When an agent class declares several
+A spec exports **exactly one goal** (format invariant 2). When an agent class declares several
 `@AchievesGoal` methods, pick the one the example's own README or shell command treats as the entry
 point, and list the rest in `BLUEPRINT.md` under **Goals not carried** with the reason.
 
@@ -116,13 +116,13 @@ construct, each naming the source line and why the format cannot hold it:
 - **Deterministic actions** — an action that calls a service or computes rather than prompts. Every
   step a run executes without parking is prompt-backed (invariant 3, scoped to action steps — the
   `form` step excepted), so a `NewsFeedService.fetch()` with no prompt has no form. Say what the
-  pack does instead (usually: fold the lookup into the consuming step's prompt).
+  spec does instead (usually: fold the lookup into the consuming step's prompt).
 - **`Subagent.ofClass` against a class outside the source** — composition by name is now carried:
-  the step's `subagents:` key names the agent (a pack of the source, by pack name then goal name)
+  the step's `subagents:` key names the agent (a spec of the source, by spec name then goal name)
   and its optional `consuming:` type, and the deploy builds the tool and registers the target. What
   still has no form is composition against an @Agent-annotated class the source does not carry — the
-  key names a pack, not a class — so record that case under not expressible.
-- **`WaitFor.formSubmission`** — a human-in-the-loop interruption, now carried: the pack converts the
+  key names a spec, not a class — so record that case under not expressible.
+- **`WaitFor.formSubmission`** — a human-in-the-loop interruption, now carried: the spec converts the
   interrupted action into a `form` step (see **Step files**), and the run parks for the operator's
   submission. Record what the form does not carry — a presented choice list, a sibling fallback
   interruption, the action's `cost` — under not expressible.
@@ -132,7 +132,7 @@ construct, each naming the source line and why the format cannot hold it:
 - **`@Export(remote = true)`** — the goal's `remote`, `exportName` and `startingInputTypeNames` keys
   now carry the declaration, and a class-resolvable declared starting type is supplied by the run.
   But declaring
-  `remote` publishes nothing by itself in this runtime — the pack emits the declared scope and name;
+  `remote` publishes nothing by itself in this runtime — the spec emits the declared scope and name;
   actually serving a remote goal is a host-side leg, not part of the format. Record the declaration
   the source carries and note that serving it is out of scope.
 - **`@Tool` / `@LlmTool` methods** — a tool is code. `toolGroups` can name a role the deployment
@@ -158,5 +158,5 @@ Name the source files it came from. No commentary about the conversion process, 
 - The goal is `export: true` with a resolvable `outputTypeName`.
 - The chain connects: each step's output is a successor's input or the goal's, reachable from
   `UserInput`, a declared starting type, or a `form` step's output.
-- Report, per example: agents found, packs written, and the not-expressible list — the tracking
+- Report, per example: agents found, specs written, and the not-expressible list — the tracking
   table is built from that, not from the folders.

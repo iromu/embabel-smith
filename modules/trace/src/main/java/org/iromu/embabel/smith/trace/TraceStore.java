@@ -6,6 +6,7 @@
 package org.iromu.embabel.smith.trace;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The pluggable trace store SPI: append one {@link TraceRecord} per run, read them in
@@ -26,6 +27,17 @@ public interface TraceStore {
 	 * @return the records in completion order plus the read warnings
 	 */
 	ReadResult read();
+
+	/**
+	 * The record for the run id, or empty when no record carries it. The default reads
+	 * every record; a store that can look a record up by id — without deserializing the
+	 * ones that cannot match — should override, because status polls hit this per call.
+	 * @param runId the run id to find
+	 * @return the record for the run id, or empty
+	 */
+	default Optional<TraceRecord> findRun(String runId) {
+		return read().records().stream().filter((record) -> runId.equals(record.runId())).findFirst();
+	}
 
 	/**
 	 * The records read from the store plus the corrupt-line warnings (empty for non-file

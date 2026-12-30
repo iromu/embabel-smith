@@ -12,26 +12,26 @@ import java.util.function.Function;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleState;
 
 // No sidecar and INCUBATING are surfaced at full score: de-ranking either would hide every
-// pack the loop has not yet validated.
+// spec the loop has not yet validated.
 public final class RetrievalCuration {
 
-	/** A degraded pack's score is halved, the factor the POC ran. */
+	/** A degraded spec's score is halved, the factor the POC ran. */
 	private static final double DEGRADED_FACTOR = 0.5;
 
 	/**
-	 * Whether a pack in this state is surfaced by retrieval. Only a retired pack is out
+	 * Whether a spec in this state is surfaced by retrieval. Only a retired spec is out
 	 * of the library; a null (sidecar-less) state is surfaced.
-	 * @param state the pack's recorded lifecycle state, or {@code null} for no sidecar.
-	 * @return whether the pack is surfaced by retrieval.
+	 * @param state the spec's recorded lifecycle state, or {@code null} for no sidecar.
+	 * @return whether the spec is surfaced by retrieval.
 	 */
 	public boolean surfaced(LifecycleState state) {
 		return state != LifecycleState.RETIRED;
 	}
 
 	/**
-	 * The factor a pack's score is multiplied by. Degraded packs sink; everything else,
+	 * The factor a spec's score is multiplied by. Degraded specs sink; everything else,
 	 * including a null state, keeps its score.
-	 * @param state the pack's recorded lifecycle state, or {@code null} for no sidecar.
+	 * @param state the spec's recorded lifecycle state, or {@code null} for no sidecar.
 	 * @return the de-rank factor for the state.
 	 */
 	public double deRankFactor(LifecycleState state) {
@@ -39,10 +39,10 @@ public final class RetrievalCuration {
 	}
 
 	/**
-	 * The score a pack is reported with: the scorer's own score, de-ranked per
+	 * The score a spec is reported with: the scorer's own score, de-ranked per
 	 * {@link #deRankFactor} and rounded to the four decimals the response carries.
-	 * @param score the score the scorer gave the pack.
-	 * @param state the pack's recorded lifecycle state, or {@code null} for no sidecar.
+	 * @param score the score the scorer gave the spec.
+	 * @param state the spec's recorded lifecycle state, or {@code null} for no sidecar.
 	 * @return the curated score to report.
 	 */
 	public double curatedScore(double score, LifecycleState state) {
@@ -50,12 +50,12 @@ public final class RetrievalCuration {
 	}
 
 	/**
-	 * Apply both rules to a ranked list: drop the retired packs, de-rank the degraded
-	 * ones, re-order by the curated score (a halved score can fall below a pack that
+	 * Apply both rules to a ranked list: drop the retired specs, de-rank the degraded
+	 * ones, re-order by the curated score (a halved score can fall below a spec that
 	 * ranked under it), and take the top {@code k}. The state is handed in per entry
 	 * rather than read here, so the builder stays out of the caller's storage.
 	 * @param ranked the ranked entries, as {@link SpecRanker} produced them.
-	 * @param stateOf the pack's recorded lifecycle state, or {@code null} for no sidecar.
+	 * @param stateOf the spec's recorded lifecycle state, or {@code null} for no sidecar.
 	 * @param k the number of top hits to return.
 	 * @return the curated top-k, in descending curated-score order.
 	 */

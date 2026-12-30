@@ -31,8 +31,8 @@ vi.mock('../api/client', async (importOriginal) => {
     listModels: vi.fn(),
     listSources: vi.fn(),
     listSkills: vi.fn(),
-    listStoredPacks: vi.fn(),
-    loadStoredPack: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
+    loadStoredAgentSpec: vi.fn(),
     getCostSettings: vi.fn(),
     getStorageSettings: vi.fn(),
     saveStorageSettings: vi.fn(),
@@ -43,8 +43,8 @@ const getStatus = api.getStatus as Mock
 const listModels = api.listModels as Mock
 const listSources = api.listSources as Mock
 const listSkills = api.listSkills as Mock
-const listStoredPacks = api.listStoredPacks as Mock
-const loadStoredPack = api.loadStoredPack as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
+const loadStoredAgentSpec = api.loadStoredAgentSpec as Mock
 const getCostSettings = api.getCostSettings as Mock
 const getStorageSettings = api.getStorageSettings as Mock
 const saveStorageSettings = api.saveStorageSettings as Mock
@@ -88,11 +88,11 @@ beforeEach(() => {
   listModels.mockResolvedValue({ models: ['gpt-4.1', 'gpt-4o'], defaultModel: 'gpt-4o' })
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listSkills.mockResolvedValue([])
-  listStoredPacks.mockResolvedValue([])
-  loadStoredPack.mockResolvedValue({ pack: null, error: 'none' })
+  listStoredAgentSpecs.mockResolvedValue([])
+  loadStoredAgentSpec.mockResolvedValue({ spec: null, error: 'none' })
   getCostSettings.mockResolvedValue({ prices: {} })
   getStorageSettings.mockResolvedValue({
-    packDb: { url: null, user: null, password: null },
+    specDb: { url: null, user: null, password: null },
     trace: { type: 'jsonl', url: null, user: null, password: null },
   })
   saveStorageSettings.mockResolvedValue({ ok: true, settings: null, error: null })

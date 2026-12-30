@@ -36,7 +36,7 @@ class ValidationToolNormalizationTest {
 		assertThat(codes(rawFindings(draft))).as("control: the raw draft does fail on the goal")
 			.contains("GOAL_NOT_EXPORTED");
 
-		ValidationReport report = this.tool.validatePack(draft);
+		ValidationReport report = this.tool.validateSpec(draft);
 
 		assertThat(report.issues()).as("nothing the model has to edit").isEmpty();
 		assertThat(report.isValid()).as("the spec the build would end up with is sound").isTrue();
@@ -56,7 +56,7 @@ class ValidationToolNormalizationTest {
 		assertThat(codes(rawFindings(draft))).as("control: the raw draft fails on the variable")
 			.contains("PROMPT_UNDECLARED_INPUT", "PROMPT_IGNORES_DECLARED_INPUT");
 
-		ValidationReport report = this.tool.validatePack(draft);
+		ValidationReport report = this.tool.validateSpec(draft);
 
 		assertThat(report.issues()).as("nothing the model has to edit").isEmpty();
 		assertThat(codes(report.patchedByBuild()))
@@ -73,7 +73,7 @@ class ValidationToolNormalizationTest {
 	void aDanglingTypeRefStaysTheModelsHomeworkBesideAGoalTheBuildExports() {
 		String draft = spec(false, "Repeat: {{userInput.content}}", "NoSuchType");
 
-		ValidationReport report = this.tool.validatePack(draft);
+		ValidationReport report = this.tool.validateSpec(draft);
 
 		assertThat(report.isValid()).as("the build would still reject this draft").isFalse();
 		assertThat(codes(report.issues())).as("the type finding is the model's to fix")
@@ -93,7 +93,7 @@ class ValidationToolNormalizationTest {
 	void aVariableNoDeclaredInputBindsStaysTheModelsHomework() {
 		String draft = spec(true, "Repeat: {{bogus.content}}", "com.embabel.chat.AssistantMessage");
 
-		ValidationReport report = this.tool.validatePack(draft);
+		ValidationReport report = this.tool.validateSpec(draft);
 
 		assertThat(codes(report.issues())).as("an unbound variable is neither patched nor excused by the build")
 			.contains("PROMPT_UNDECLARED_INPUT", "PROMPT_IGNORES_DECLARED_INPUT");
@@ -107,7 +107,7 @@ class ValidationToolNormalizationTest {
 	 */
 	@Test
 	void anAnswerThatIsNotASpecIsStillJustAParseError() {
-		ValidationReport report = this.tool.validatePack("\"specs/builder-single-spec\"");
+		ValidationReport report = this.tool.validateSpec("\"specs/builder-single-spec\"");
 
 		assertThat(codes(report.issues())).containsExactly("PARSE_ERROR");
 		assertThat(report.patchedByBuild()).isEmpty();

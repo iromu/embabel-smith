@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Endpoint-gated integration test (task 5.2): drive the three production surfaces — run a
- * goal (change-03 runtime), build a pack (change-04 builder), and trigger one loop
+ * goal (change-03 runtime), build a spec (change-04 builder), and trigger one loop
  * iteration (change-05 loop) that yields a held candidate from a seeded failing trace —
  * through the REST controllers with the real, model-backed cores wired. Skipped when the
  * model endpoint is not configured.
@@ -81,19 +81,19 @@ class RestIntegrationIT {
 
 	@Test
 	void runBuildAndLoopOverTheRestSurface() throws Exception {
-		// A live pack in the source, plus a seeded failing trace to drive the loop's
+		// A live spec in the source, plus a seeded failing trace to drive the loop's
 		// detection.
-		new AgentSpecWriter().write(livePack(), SOURCE.resolve("summarize"));
+		new AgentSpecWriter().write(liveSpec(), SOURCE.resolve("summarize"));
 		new JsonlTraceStore(TRACE_DIR.resolve("runs.jsonl")).append(TestFixtures.failedTrace("seed-1", "summarize",
 				"Describe your use case.", TestFixtures.step("summarize", "failed", "produced no summary")));
 
 		// 1. Run a goal through the runtime core.
 		RunResponse run = runController
-			.run(new RunRequest("folder:" + SOURCE, "summarize", "Describe your use case.", null, null, null));
+			.run(new RunRequest("folder:" + SOURCE, "summarize", "Describe your use case.", null, "HIGH", null, null));
 		assertThat(run.success()).isTrue();
 		assertThat(run.output()).isNotBlank();
 
-		// 2. Build a pack through the builder core.
+		// 2. Build a spec through the builder core.
 		BuildResponse build = buildController.build(new BuildRequest("Summarize a piece of text concisely",
 				"folder:" + SOURCE, null, null, null, null, null, null, null));
 		assertThat(build.errorCode()).isNull();
@@ -113,7 +113,7 @@ class RestIntegrationIT {
 	 * A realistic single-step summarizer, deployable by the runtime (canonical FQN
 	 * types).
 	 */
-	private static AgentSpec livePack() {
+	private static AgentSpec liveSpec() {
 		return new AgentSpec(new AgentSpecManifest("summarize", "1.0.0"),
 				GoalStepSpec.exportedGoal("summarize", "Summarize an input", BACKGROUND_MESSAGE),
 				List.of(ActionStepSpec.action("summarize", "Summarize the input", List.of(USER_INPUT),

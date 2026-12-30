@@ -29,8 +29,8 @@ import org.iromu.embabel.smith.builder.skill.SkillScript;
 import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
-import org.iromu.embabel.smith.specformat.model.AgentsPack;
-import org.iromu.embabel.smith.specformat.model.AgentsPackManifest;
+import org.iromu.embabel.smith.specformat.model.MultiAgentSpec;
+import org.iromu.embabel.smith.specformat.model.MultiAgentSpecManifest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -120,7 +120,7 @@ class BuildControllerTest {
 		BuildResponse response = controller
 			.build(new BuildRequest("a summarizer", "folder:/tmp/out", 5, true, false, null, null, null, null));
 		assertThat(response.status()).isEqualTo("BUILT");
-		assertThat(response.packName()).isEqualTo("summarizer");
+		assertThat(response.specName()).isEqualTo("summarizer");
 		assertThat(response.score()).isEqualTo(1.0);
 		assertThat(response.published().location()).isEqualTo("/tmp/out/summarizer");
 		assertThat(response.lift()).isNull();
@@ -140,39 +140,41 @@ class BuildControllerTest {
 		BuildResponse response = controller
 			.build(new BuildRequest("a summarizer", "", null, null, null, null, null, null, null));
 		assertThat(response.spec()).isSameAs(spec);
-		assertThat(response.agentsPack()).isNull();
+		assertThat(response.multiAgentSpec()).isNull();
 	}
 
 	@Test
-	void carriesTheBuiltAgentsPackOnTheResponse() {
-		AgentsPack agentsPack = new AgentsPack(new AgentsPackManifest("intake-process", "1.0.0", List.of()), List.of());
+	void carriesTheBuiltMultiAgentSpecOnTheResponse() {
+		MultiAgentSpec multiAgentSpec = new MultiAgentSpec(
+				new MultiAgentSpecManifest("intake-process", "1.0.0", List.of()), List.of());
 		BuildController controller = new BuildController(
 				(desc, target, options, observer) -> BuildResult.built("intake-process", 1.0, null, null, null)
-					.withBuiltAgentsPack(agentsPack),
+					.withBuiltMultiAgentSpec(multiAgentSpec),
 				this.neverBuildsSkill, configured(), new BlueprintLoader(), extractor("unused"));
 		BuildResponse response = controller
 			.build(new BuildRequest("an intake process", "", null, null, null, null, null, null, null));
-		assertThat(response.agentsPack()).isSameAs(agentsPack);
+		assertThat(response.multiAgentSpec()).isSameAs(multiAgentSpec);
 		assertThat(response.spec()).isNull();
 	}
 
 	@Test
 	void carriesBothCandidatesAndNamesTheRecommended() {
 		AgentSpec spec = new AgentSpec(new AgentSpecManifest("summarizer", "1.0.0"), null, List.of(), List.of());
-		AgentsPack agentsPack = new AgentsPack(new AgentsPackManifest("intake-process", "1.0.0", List.of()), List.of());
+		MultiAgentSpec multiAgentSpec = new MultiAgentSpec(
+				new MultiAgentSpecManifest("intake-process", "1.0.0", List.of()), List.of());
 		Recommendation recommendation = Recommendation.choose(Candidate.singleAgent("summarizer", 0.5),
 				Candidate.multiAgent("intake-process", true, 0.9), null);
 		BuildController controller = new BuildController(
 				(desc, target, options, observer) -> BuildResult
 					.built("intake-process", 0.9, null, null, null, recommendation)
 					.withBuiltSpec(spec)
-					.withBuiltAgentsPack(agentsPack),
+					.withBuiltMultiAgentSpec(multiAgentSpec),
 				this.neverBuildsSkill, configured(), new BlueprintLoader(), extractor("unused"));
 		BuildResponse response = controller
 			.build(new BuildRequest("an intake process", "", null, null, null, null, null, null, null));
 		assertThat(response.spec()).isSameAs(spec);
-		assertThat(response.agentsPack()).isSameAs(agentsPack);
-		assertThat(response.recommended()).isEqualTo("agents-pack");
+		assertThat(response.multiAgentSpec()).isSameAs(multiAgentSpec);
+		assertThat(response.recommended()).isEqualTo("multi-agent-spec");
 	}
 
 	@Test
@@ -245,12 +247,12 @@ class BuildControllerTest {
 				new BuildRequest("an intake process", "folder:/tmp/out", null, null, null, "gpt", null, null, "skill"));
 
 		assertThat(response.status()).isEqualTo("BUILT");
-		assertThat(response.packName()).isEqualTo("intake-skill");
+		assertThat(response.specName()).isEqualTo("intake-skill");
 		assertThat(response.lift()).isEqualTo(0.2);
 		assertThat(response.withPassRate()).isEqualTo(0.8);
 		assertThat(response.withoutPassRate()).isEqualTo(0.6);
 		assertThat(response.score()).isNull();
-		// The built pack itself rides the response: the SKILL.md and its script, so the
+		// The built spec itself rides the response: the SKILL.md and its script, so the
 		// surface can show the artifact and not only the scores.
 		assertThat(response.skill()).isNotNull();
 		assertThat(response.skill().name()).isEqualTo("intake-skill");
@@ -275,7 +277,7 @@ class BuildControllerTest {
 
 		assertThat(response.status()).isEqualTo("BLOCKED");
 		assertThat(response.stage()).isEqualTo("inspect");
-		assertThat(response.packName()).isEqualTo("intake-skill");
+		assertThat(response.specName()).isEqualTo("intake-skill");
 		assertThat(response.issues()).contains("the SKILL.md names a missing script");
 	}
 

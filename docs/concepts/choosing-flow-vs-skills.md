@@ -8,17 +8,17 @@ is where the default stops paying.
 
 | Axis | Skills an agent reads | Authored flow |
 | --- | --- | --- |
-| Where the behaviour lives | a skill folder — `SKILL.md`, its `scripts/`, its `references/` | a pack's `steps/`, or an agents-pack's `process.yml` and its member specs |
-| What chooses the next step | the planner, over every step the deployed source offered | the order the file records: `process.yml`'s `agents`, or a step chain typed by its named types |
+| Where the behaviour lives | a skill folder — `SKILL.md`, its `scripts/`, its `references/` | a spec's `steps/`, or a multi-agent specification's `agents.yml` and its member specs |
+| What chooses the next step | the planner, over every step the deployed source offered | the order the file records: `agents.yml`'s `agents`, or a step chain typed by its named types |
 | Cost of one more capability | a folder added to a source, no rebuild | a spec authored, validated and published |
 | What limits a tool | the trust tier, which is a set of tool-group role names | the same tier, plus the roles each step names for itself |
 
-## The flow alternative is an agents-pack
+## The flow alternative is a multi-agent specification
 
-The second column is not a different framework. The multi-agent artifact on this tree is an **agents-pack** —
-`process.yml` beside N unchanged agent specs (format: [`spec-format.md`](../reference/spec-format.md) §Process specs) — and
+The second column is not a different framework. The multi-agent artifact on this tree is a **multi-agent specification** —
+`agents.yml` beside N unchanged agent specs (format: [`spec-format.md`](../reference/spec-format.md) §Process specs) — and
 the builder generates one for every `agent-spec` build and takes it only when it validates *and* strictly
-out-scores the single-agent pack ([`builder.md`](../architecture/builder.md) §Agents-pack output). Graduating to a flow is a
+out-scores the single-agent spec ([`builder.md`](../architecture/builder.md) §Multi-agent specification output). Graduating to a flow is a
 scoring outcome here, not a rewrite in another language or an orchestration library.
 
 ## Where the skill route holds
@@ -30,7 +30,7 @@ shipped ones (leg dated in [`runtime.md`](../architecture/runtime.md) §Evidence
 
 That generalises without an edit because a step's `references:` entry attaches the *container* that answers the
 declared name, and that container sees every skill beside it. Adding a skill is an addition to the source rather
-than a change to the pack, and nothing is compiled either way, so a running source can hold a capability it did
+than a change to the spec, and nothing is compiled either way, so a running source can hold a capability it did
 not have a minute ago.
 
 ## Where it stops
@@ -41,12 +41,12 @@ not have a minute ago.
   (`agent-specs/skill-first-agent/NOTES.md`). Where the sequence itself is the requirement, a file that records it
   says more than a prompt that hopes for it.
 - **Authority is source-wide.** `--trust-tier` gates on tool-group role names, so it cannot restrict one step's
-  reach, and one pack declaring a forbidden role aborts a run whose goal never touches it
+  reach, and one spec declaring a forbidden role aborts a run whose goal never touches it
   ([`trust-and-lifecycle.md`](../architecture/trust-and-lifecycle.md) §Trust tiers). An authored flow buys nothing here: the tier is the same mechanism on
   both routes, and the boundary that matters is which roles a deployment registers.
-- **Planning sees the whole source**, so a broad source can route an unrelated pack's step into a run asked for
-  something else. Run one pack when that is the run you mean.
-- **Convergence belongs to the prompt.** The same pack and the same staging can terminate on one leg and hit the
+- **Planning sees the whole source**, so a broad source can route an unrelated spec's step into a run asked for
+  something else. Run one spec when that is the run you mean.
+- **Convergence belongs to the prompt.** The same spec and the same staging can terminate on one leg and hit the
   cap inside `select`'s tool loop on another. The attribution rule in
   [`runtime.md`](../architecture/runtime.md) §Evidence keeps that reading off the channel's
   account: the channel reached an unseen skill, the prompt failed to converge on that endpoint.
@@ -69,10 +69,10 @@ Both are statements about the format; every claim above is about this tree and i
 
 ## Evidence
 
-- Skill-first pack carrying a task through a skill it was not written for, step files byte-identical — live leg in
-  [`runtime.md`](../architecture/runtime.md) §Evidence; pack at `agent-specs/skill-first-agent/`.
-- Non-convergence on one leg: the same pack and staging terminated in 149 s on one leg and hit a 420 s cap inside
+- Skill-first spec carrying a task through a skill it was not written for, step files byte-identical — live leg in
+  [`runtime.md`](../architecture/runtime.md) §Evidence; spec at `agent-specs/skill-first-agent/`.
+- Non-convergence on one leg: the same spec and staging terminated in 149 s on one leg and hit a 420 s cap inside
   `select`'s tool loop on another — live-only, same section.
 - Flow-side determinism: two of the four planner legs in [`runtime.md`](../architecture/runtime.md) §Evidence form no plan at
   all offline and end `STUCK` in seconds — live-only.
-- Agents-pack taken only on a strict out-score — [`builder.md`](../architecture/builder.md) §Agents-pack output.
+- Multi-agent specification taken only on a strict out-score — [`builder.md`](../architecture/builder.md) §Multi-agent specification output.

@@ -24,7 +24,7 @@
 
     <dependencies>
         <!-- The engine this surface runs in-process: the module ingests agent specs, runs the
-             multi-pack plans through the trust gate and drives AgentSpecRunService directly, so
+             multi-spec plans through the trust gate and drives AgentSpecRunService directly, so
              it needs no second service. The runtime brings spec-sources, the skill engine
              and the model starters with it. -->
         <dependency>

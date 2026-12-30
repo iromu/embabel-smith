@@ -7,5 +7,5 @@ package org.iromu.embabel.smith.studio.compose;
 
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 
-public record ComposeRequest(String source, AgentSpec pack, Boolean overwrite, Boolean push) {
+public record ComposeRequest(String source, AgentSpec spec, Boolean overwrite, Boolean push) {
 }

@@ -17,9 +17,9 @@ import java.util.zip.ZipOutputStream;
 
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
 import org.iromu.embabel.smith.specformat.io.AgentSpecWriter;
-import org.iromu.embabel.smith.specformat.io.AgentsPackReader;
+import org.iromu.embabel.smith.specformat.io.MultiAgentSpecReader;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
-import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.MultiAgentSpec;
 import org.iromu.embabel.smith.studio.generate.FlowValidator;
 import org.iromu.embabel.smith.studio.skill.SaveSkillFileRequest;
 import org.iromu.embabel.smith.studio.skill.SaveSkillFileResponse;
@@ -49,23 +49,23 @@ public class StoreController {
 
 	private final AgentSpecReader reader = new AgentSpecReader();
 
-	private final AgentsPackReader agentsPackReader = new AgentsPackReader();
+	private final MultiAgentSpecReader multiAgentSpecReader = new MultiAgentSpecReader();
 
 	public StoreController(ProcessStore store) {
 		this.store = store;
 	}
 
-	@GetMapping("/api/store/packs")
-	public List<StoredPackInfo> listPacks() {
-		return this.store.listPacks()
+	@GetMapping("/api/store/agent-specs")
+	public List<StoredAgentSpecInfo> listAgentSpecs() {
+		return this.store.listAgentSpecs()
 			.stream()
-			.map((p) -> new StoredPackInfo(p.name(), p.goal(), p.steps(), p.savedAt()))
+			.map((p) -> new StoredAgentSpecInfo(p.name(), p.goal(), p.steps(), p.savedAt()))
 			.toList();
 	}
 
 	/**
-	 * The saved specs — agent specs and agents-packs in one list — each carrying the goal
-	 * name, step count, agent count and skill count the selectors show.
+	 * The saved specs — agent specs and multi-agent-specs in one list — each carrying the
+	 * goal name, step count, agent count and skill count the selectors show.
 	 * @return the listing entries.
 	 */
 	@GetMapping("/api/store/specs")
@@ -73,53 +73,53 @@ public class StoreController {
 		return this.store.listSpecs();
 	}
 
-	@GetMapping("/api/store/packs/{name}")
-	public StoredPackResponse loadPack(@PathVariable("name") String name) {
-		AgentSpec pack;
+	@GetMapping("/api/store/agent-specs/{name}")
+	public StoredAgentSpecResponse loadAgentSpec(@PathVariable("name") String name) {
+		AgentSpec spec;
 		try {
-			pack = this.store.loadPack(name);
+			spec = this.store.loadAgentSpec(name);
 		}
 		catch (RuntimeException ex) {
-			return StoredPackResponse.failed(messageOf(ex));
+			return StoredAgentSpecResponse.failed(messageOf(ex));
 		}
-		if (pack == null) {
-			return StoredPackResponse.failed("No saved pack named '" + name + "'.");
+		if (spec == null) {
+			return StoredAgentSpecResponse.failed("No saved spec named '" + name + "'.");
 		}
-		return StoredPackResponse.of(pack, PackValidation.issuesOf(pack));
+		return StoredAgentSpecResponse.of(spec, SpecValidation.issuesOf(spec));
 	}
 
-	@PostMapping("/api/store/packs")
-	public SavePackResponse savePack(@RequestBody SavePackRequest request) {
-		AgentSpec pack = request.pack();
-		if (pack == null || pack.name() == null || pack.name().isBlank()) {
-			return SavePackResponse.failed("No pack to save.");
+	@PostMapping("/api/store/agent-specs")
+	public SaveAgentSpecResponse saveAgentSpec(@RequestBody SaveAgentSpecRequest request) {
+		AgentSpec spec = request.spec();
+		if (spec == null || spec.name() == null || spec.name().isBlank()) {
+			return SaveAgentSpecResponse.failed("No spec to save.");
 		}
-		String goalProblem = FlowValidator.goalOutputIssue(pack);
+		String goalProblem = FlowValidator.goalOutputIssue(spec);
 		if (goalProblem != null) {
-			return SavePackResponse.failed(goalProblem);
+			return SaveAgentSpecResponse.failed(goalProblem);
 		}
 		try {
-			return SavePackResponse.of(this.store.savePack(pack).name());
+			return SaveAgentSpecResponse.of(this.store.saveAgentSpec(spec).name());
 		}
 		catch (RuntimeException ex) {
-			return SavePackResponse.failed((ex.getMessage() == null) ? ex.toString() : ex.getMessage());
+			return SaveAgentSpecResponse.failed((ex.getMessage() == null) ? ex.toString() : ex.getMessage());
 		}
 	}
 
-	@GetMapping("/api/store/packs/{name}/download")
-	public ResponseEntity<byte[]> downloadPack(@PathVariable("name") String name) {
-		AgentSpec pack;
+	@GetMapping("/api/store/agent-specs/{name}/download")
+	public ResponseEntity<byte[]> downloadAgentSpec(@PathVariable("name") String name) {
+		AgentSpec spec;
 		try {
-			pack = this.store.loadPack(name);
+			spec = this.store.loadAgentSpec(name);
 		}
 		catch (RuntimeException ex) {
 			return errorResponse(ex);
 		}
-		if (pack == null) {
+		if (spec == null) {
 			return ResponseEntity.notFound().build();
 		}
 		try {
-			byte[] zip = zipPack(pack);
+			byte[] zip = zipSpec(spec);
 			ContentDisposition disposition = ContentDisposition.attachment().filename(name + ".zip").build();
 			return ResponseEntity.ok()
 				.header("Content-Disposition", disposition.toString())
@@ -127,102 +127,102 @@ public class StoreController {
 				.body(zip);
 		}
 		catch (IOException ex) {
-			throw new UncheckedIOException("Failed to export pack '" + name + "': " + ex.getMessage(), ex);
+			throw new UncheckedIOException("Failed to export spec '" + name + "': " + ex.getMessage(), ex);
 		}
 	}
 
-	@PostMapping("/api/store/packs/import")
-	public ImportPackResponse importPack(@RequestBody ImportPackRequest request) {
+	@PostMapping("/api/store/agent-specs/import")
+	public ImportAgentSpecResponse importSpec(@RequestBody ImportAgentSpecRequest request) {
 		String path = request.path();
 		if (path == null || path.isBlank()) {
-			return ImportPackResponse.failed("No path given.");
+			return ImportAgentSpecResponse.failed("No path given.");
 		}
 		Path dir = Path.of(expandHome(path.trim()));
-		if (Files.isRegularFile(dir.resolve("process.yml"))) {
-			return importAgentsPack(dir);
+		if (Files.isRegularFile(dir.resolve("agents.yml"))) {
+			return importMultiAgentSpec(dir);
 		}
 		if (!Files.isRegularFile(dir.resolve("manifest.yml"))) {
-			return ImportPackResponse.failed("Not a valid agent-spec directory (no manifest.yml): " + path);
+			return ImportAgentSpecResponse.failed("Not a valid agent-spec directory (no manifest.yml): " + path);
 		}
-		AgentSpec pack;
+		AgentSpec spec;
 		try {
-			pack = this.reader.read(dir);
+			spec = this.reader.read(dir);
 		}
 		catch (IOException ex) {
-			return ImportPackResponse.failed("Failed to read agent-spec directory: " + ex.getMessage());
+			return ImportAgentSpecResponse.failed("Failed to read agent-spec directory: " + ex.getMessage());
 		}
-		if (pack.name() == null || pack.name().isBlank()) {
-			return ImportPackResponse.failed("The agent-spec directory has no pack name.");
+		if (spec.name() == null || spec.name().isBlank()) {
+			return ImportAgentSpecResponse.failed("The agent-spec directory has no spec name.");
 		}
-		String goalProblem = FlowValidator.goalOutputIssue(pack);
+		String goalProblem = FlowValidator.goalOutputIssue(spec);
 		if (goalProblem != null) {
-			return ImportPackResponse.failed(goalProblem);
+			return ImportAgentSpecResponse.failed(goalProblem);
 		}
-		List<String> issues = PackValidation.issuesOf(pack);
+		List<String> issues = SpecValidation.issuesOf(spec);
 		if (!issues.isEmpty()) {
-			return ImportPackResponse.failed("The agent spec is not valid: " + String.join("; ", issues));
+			return ImportAgentSpecResponse.failed("The agent spec is not valid: " + String.join("; ", issues));
 		}
 		String name;
 		try {
-			name = this.store.savePack(pack).name();
+			name = this.store.saveAgentSpec(spec).name();
 		}
 		catch (RuntimeException ex) {
-			return ImportPackResponse.failed((ex.getMessage() == null) ? ex.toString() : ex.getMessage());
+			return ImportAgentSpecResponse.failed((ex.getMessage() == null) ? ex.toString() : ex.getMessage());
 		}
 		captureSkillFiles(dir, name);
-		return ImportPackResponse.of(name);
+		return ImportAgentSpecResponse.of(name);
 	}
 
-	private ImportPackResponse importAgentsPack(Path dir) {
-		AgentsPack pack;
+	private ImportAgentSpecResponse importMultiAgentSpec(Path dir) {
+		MultiAgentSpec spec;
 		try {
-			pack = this.agentsPackReader.read(dir);
+			spec = this.multiAgentSpecReader.read(dir);
 		}
 		catch (IOException ex) {
-			return ImportPackResponse.failed("Failed to read agents-pack directory: " + ex.getMessage());
+			return ImportAgentSpecResponse.failed("Failed to read multi-agent-spec directory: " + ex.getMessage());
 		}
-		if (pack.process() == null || pack.process().isBlank()) {
-			return ImportPackResponse.failed("The agents-pack directory has no name (process.yml).");
+		if (spec.process() == null || spec.process().isBlank()) {
+			return ImportAgentSpecResponse.failed("The multi-agent-spec directory has no name (agents.yml).");
 		}
-		List<String> issues = PackValidation.issuesOf(pack);
+		List<String> issues = SpecValidation.issuesOf(spec);
 		if (!issues.isEmpty()) {
-			return ImportPackResponse.failed("The agents-pack is not valid: " + String.join("; ", issues));
+			return ImportAgentSpecResponse.failed("The multi-agent-spec is not valid: " + String.join("; ", issues));
 		}
 		String name;
 		try {
-			name = this.store.saveAgentsPack(pack).name();
+			name = this.store.saveMultiAgentSpec(spec).name();
 		}
 		catch (RuntimeException ex) {
-			return ImportPackResponse.failed(messageOf(ex));
+			return ImportAgentSpecResponse.failed(messageOf(ex));
 		}
-		return ImportPackResponse.of(name);
+		return ImportAgentSpecResponse.of(name);
 	}
 
-	// Best-effort on purpose: a capture failure must not fail an import the pack already
+	// Best-effort on purpose: a capture failure must not fail an import the spec already
 	// earned.
 	private void captureSkillFiles(Path dir, String name) {
 		try {
-			this.store.savePackFiles(name, PackSkillFiles.capture(dir));
+			this.store.saveAgentSpecFiles(name, AgentSpecSkillFiles.capture(dir));
 		}
 		catch (IOException | RuntimeException ex) {
-			log.warn("Skill files for pack {} could not be captured", name, ex);
+			log.warn("Skill files for spec {} could not be captured", name, ex);
 		}
 	}
 
-	@GetMapping("/api/store/packs/{name}/skill-files")
+	@GetMapping("/api/store/agent-specs/{name}/skill-files")
 	public SkillFilesResponse skillFiles(@PathVariable("name") String name) {
-		AgentSpec pack;
+		AgentSpec spec;
 		try {
-			pack = this.store.loadPack(name);
+			spec = this.store.loadAgentSpec(name);
 		}
 		catch (RuntimeException ex) {
 			return SkillFilesResponse.failed(messageOf(ex));
 		}
-		if (pack == null) {
-			return SkillFilesResponse.failed("No saved pack named '" + name + "'.");
+		if (spec == null) {
+			return SkillFilesResponse.failed("No saved spec named '" + name + "'.");
 		}
 		try {
-			List<SkillFileDto> files = this.store.loadPackFiles(name)
+			List<SkillFileDto> files = this.store.loadAgentSpecFiles(name)
 				.entrySet()
 				.stream()
 				.map((entry) -> new SkillFileDto(entry.getKey(), entry.getValue()))
@@ -234,7 +234,7 @@ public class StoreController {
 		}
 	}
 
-	@PutMapping("/api/store/packs/{name}/skill-files")
+	@PutMapping("/api/store/agent-specs/{name}/skill-files")
 	public SaveSkillFileResponse saveSkillFile(@PathVariable("name") String name,
 			@RequestBody SaveSkillFileRequest request) {
 		String path = safeSkillPath(request.path());
@@ -243,7 +243,7 @@ public class StoreController {
 					"Refusing to save '" + request.path() + "': a skill file must be a relative path under skills/.");
 		}
 		try {
-			this.store.savePackFile(name, path, request.content());
+			this.store.saveAgentSpecFile(name, path, request.content());
 			return SaveSkillFileResponse.of();
 		}
 		catch (RuntimeException ex) {
@@ -283,10 +283,10 @@ public class StoreController {
 		return ResponseEntity.status(status).body(null);
 	}
 
-	private byte[] zipPack(AgentSpec pack) throws IOException {
+	private byte[] zipSpec(AgentSpec spec) throws IOException {
 		Path tmp = Files.createTempDirectory("embabel-smith-export-");
 		try {
-			this.writer.write(pack, tmp);
+			this.writer.write(spec, tmp);
 			ByteArrayOutputStream out = new ByteArrayOutputStream();
 			try (ZipOutputStream zip = new ZipOutputStream(out)) {
 				try (var files = Files.walk(tmp)) {

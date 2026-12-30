@@ -44,19 +44,19 @@ class EmbabelAgentSpecGeneratorTest {
 		AgentCompilationResult result = new AgentCompilationResult(List.of(extract), goal, List.of(topicBrief),
 				List.of());
 
-		AgentSpec pack = new EmbabelAgentSpecGenerator((name, description, dd) -> result, this.dictionary)
+		AgentSpec spec = new EmbabelAgentSpecGenerator((name, description, dd) -> result, this.dictionary)
 			.generate("a business process")
-			.pack();
+			.spec();
 
-		assertThat(pack.goal().isExported()).isTrue();
-		assertThat(pack.goalOutputType()).isEqualTo("BackgroundMessage");
-		assertThat(pack.steps()).hasSize(1);
-		ActionStepSpec step = pack.steps().get(0);
+		assertThat(spec.goal().isExported()).isTrue();
+		assertThat(spec.goalOutputType()).isEqualTo("BackgroundMessage");
+		assertThat(spec.steps()).hasSize(1);
+		ActionStepSpec step = spec.steps().get(0);
 		assertThat(step.stepType()).isEqualTo("action");
 		assertThat(step.name()).isEqualTo("extractTopic");
 		assertThat(step.inputTypeNames()).containsExactly("UserInput");
 		assertThat(step.outputTypeName()).isEqualTo("TopicBrief");
-		assertThat(pack.types()).hasSize(1);
+		assertThat(spec.types()).hasSize(1);
 	}
 
 	@Test
@@ -73,8 +73,8 @@ class EmbabelAgentSpecGeneratorTest {
 
 		assertThat(seenName.get()).isEqualTo("order-intake-process");
 		assertThat(draft.agentName()).isEqualTo("order-intake-process");
-		assertThat(draft.pack().name()).isEqualTo("order-intake-process");
-		assertThat(draft.pack().goal().isExported()).isTrue();
+		assertThat(draft.spec().name()).isEqualTo("order-intake-process");
+		assertThat(draft.spec().goal().isExported()).isTrue();
 	}
 
 	@Test
@@ -88,7 +88,7 @@ class EmbabelAgentSpecGeneratorTest {
 
 		assertThat(draft.hasIssues()).isTrue();
 		assertThat(draft.issues()).anyMatch(issue -> issue.contains("ambiguous"));
-		assertThat(draft.pack()).isNotNull();
+		assertThat(draft.spec()).isNotNull();
 	}
 
 }

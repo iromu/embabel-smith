@@ -1,5 +1,5 @@
 /*
- * Wikipedia lookup for the prepper pack — the search-and-summary pair the
+ * Wikipedia lookup for the prepper spec — the search-and-summary pair the
  * upstream agent's Wikipedia MCP tool offered. The Wikipedia API is public, so
  * the script needs no credential. Prints the search hits and the top hit's
  * summary as JSON on stdout; an unreachable API or a malformed answer goes to

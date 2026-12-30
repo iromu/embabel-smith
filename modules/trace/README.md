@@ -16,7 +16,7 @@ one shape instead of agreeing on three.
 Two types and nothing else:
 
 - `TraceRecord` — one record per run: `runId`, `timestamp`, `source` (a `SourceRef`: uri,
-  ref, resolvedAt), `pack` (a `PackRef`: name, contentHash), `goal`, `input`, `planner`,
+  ref, resolvedAt), `spec` (a `SpecRef`: name, contentHash), `goal`, `input`, `planner`,
   `trustTier`, `steps` (one `StepRecord` per executed action: name, status, durationMs,
   outputExcerpt), `success`, `error`, `outputExcerpt`.
 - `TraceStore` — `append(TraceRecord)` in completion order, and `read()` returning a

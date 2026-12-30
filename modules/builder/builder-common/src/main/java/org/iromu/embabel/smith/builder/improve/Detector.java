@@ -19,7 +19,7 @@ public final class Detector {
 	public static final String TIER_BLOCK_PREFIX = "Run blocked by trust tier";
 
 	/**
-	 * The prefix the runtime records for a lifecycle block: the goal's pack was retired
+	 * The prefix the runtime records for a lifecycle block: the goal's spec was retired
 	 * out of the library.
 	 */
 	public static final String LIFECYCLE_BLOCK_PREFIX = "Run blocked by lifecycle state";
@@ -51,8 +51,8 @@ public final class Detector {
 	}
 
 	// The failed runs in the window that are not policy blocks. A trust-tier block (the
-	// granted tier does not allow the pack's tool groups) and a lifecycle block (the
-	// goal's pack was retired) are both policy outcomes that refining prompts cannot fix,
+	// granted tier does not allow the spec's tool groups) and a lifecycle block (the
+	// goal's spec was retired) are both policy outcomes that refining prompts cannot fix,
 	// so neither is refinement evidence.
 	public static List<TraceRecord> failedNonPolicyBlock(List<TraceRecord> window) {
 		List<TraceRecord> out = new ArrayList<>();
@@ -73,13 +73,13 @@ public final class Detector {
 		return !record.success() && record.error() != null && record.error().startsWith(TIER_BLOCK_PREFIX);
 	}
 
-	// A failed run caused by the lifecycle gate — the goal's pack was retired out of the
+	// A failed run caused by the lifecycle gate — the goal's spec was retired out of the
 	// library (a policy block, not a spec defect).
 	public static boolean isLifecycleBlock(TraceRecord record) {
 		return !record.success() && record.error() != null && record.error().startsWith(LIFECYCLE_BLOCK_PREFIX);
 	}
 
-	// Content drift: the current pack's content hash differs from the sidecar's recorded
+	// Content drift: the current spec's content hash differs from the sidecar's recorded
 	// hash.
 	public static boolean hasDrift(AgentSpec current, LifecycleMetadata sidecar) {
 		return !SpecContentHash.of(current).equals(sidecar.contentHash());
@@ -90,7 +90,7 @@ public final class Detector {
 		return reevalScore < baseline;
 	}
 
-	/** The "live re-eval < baseline" hook: returns the pack's current pass-rate. */
+	/** The "live re-eval < baseline" hook: returns the spec's current pass-rate. */
 	@FunctionalInterface
 	public interface ReevalHook {
 

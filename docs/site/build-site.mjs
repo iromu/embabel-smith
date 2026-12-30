@@ -10,6 +10,7 @@
  */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, rmSync, existsSync, copyFileSync } from 'node:fs';
 import { join, relative, basename, dirname, resolve } from 'node:path';
+import { execSync } from 'node:child_process';
 import { marked } from 'marked';
 import matter from 'gray-matter';
 import { markedHighlight } from 'marked-highlight';
@@ -52,6 +53,67 @@ marked.use(markedHighlight({
 const escapeHtml = s => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+// Render a mermaid fenced block to an SVG file and return its absolute path.
+// The SVG lands beside the page so the widget's relative src works. The
+// builder's dependencies live in docs/site's own node_modules, beside its manifest.
+const MMDC = join(SITE, 'node_modules', '.bin', 'mmdc');
+
+// The diagram palette is the site sheet's own token set (docs/site/style.css):
+// dark surfaces with the kind hues as strokes, light ink — so a drawing reads
+// as part of the page instead of a pasted-on white slab. The default look's
+// drop shadow and gradient stroke are overridden to flat tokens; the neo look
+// bakes in a grey shadow that smears on the dark ground.
+const MERMAID_THEME_CONFIG = JSON.stringify({
+  theme: 'base',
+  themeVariables: {
+    background: '#0c1126',
+    primaryColor: '#141a35',
+    primaryBorderColor: '#6aa9ff',
+    primaryTextColor: '#e8edf6',
+    secondaryColor: '#1a2140',
+    tertiaryColor: '#141a35',
+    lineColor: '#6f7f97',
+    textColor: '#a6b2c6',
+    fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif',
+    fontSize: '14px',
+    edgeLabelBackground: '#141a35',
+    clusterBkg: '#141a35',
+    clusterBorder: '#273259',
+    titleColor: '#e8edf6',
+  },
+});
+
+// Flattens the rendered SVG onto the sheet's tokens: kills the neo look's
+// gradient stroke and grey drop shadow, lifts edge labels off the ground.
+function flattenSvg(svg) {
+  return svg
+    .replace(/url\(#my-svg-gradient\)/g, '#6aa9ff')
+    .replace(/drop-shadow\([^)]*\)/g, 'none')
+    .replace(/\.edgeLabel\{[^}]*\}/g, '.edgeLabel{background-color:#141a35}')
+    .replace(/\.edgeLabel rect\{[^}]*\}/g, '.edgeLabel rect{opacity:1;fill:#141a35}')
+    .replace(/\.labelBkg\{[^}]*\}/g, '.labelBkg{background-color:#141a35}')
+    .replace(/stroke:#000\b/g, 'stroke:#6f7f97')
+    .replace(/fill:#000\b/g, 'fill:#a6b2c6');
+}
+
+function renderMermaid(code, outDir, slug) {
+  const tmpMmd = join(outDir, `_mermaid_${slug}.mmd`);
+  const tmpSvg = join(outDir, `_mermaid_${slug}.svg`);
+  const tmpCfg = join(outDir, `_mermaid_${slug}.json`);
+  mkdirSync(dirname(tmpMmd), { recursive: true });
+  writeFileSync(tmpMmd, code);
+  writeFileSync(tmpCfg, MERMAID_THEME_CONFIG);
+  const chrome = process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/google-chrome';
+  execSync(`${MMDC} -i ${tmpMmd} -o ${tmpSvg} -b transparent -c ${tmpCfg}`, {
+    stdio: 'pipe',
+    env: { ...process.env, PUPPETEER_EXECUTABLE_PATH: chrome },
+  });
+  writeFileSync(tmpSvg, flattenSvg(readFileSync(tmpSvg, 'utf8')));
+  rmSync(tmpMmd);
+  rmSync(tmpCfg);
+  return tmpSvg;
+}
 
 function slugify(s) {
   return String(s).toLowerCase().trim()
@@ -168,6 +230,29 @@ marked.use({
       const label = token.tokens ? this.parser.parseInline(token.tokens) : escapeHtml(String(token.text ?? ''));
       const title = token.title ? ` title="${escapeHtml(token.title)}"` : '';
       return `<a href="${resolveLinkHref(token.href || '')}"${title}>${label}</a>`;
+    },
+    image(token) {
+      // Mermaid-rendered diagram SVGs become zoom-and-pan widgets on a dark
+      // stage; the widget lives in site.js, its chrome in style.css. The raw
+      // token href is checked before resolveLinkHref: these SVGs are written
+      // into the output dir at build time, so they never exist under docs/ and
+      // resolveLinkHref would turn them into GitHub blob URLs.
+      const raw = String(token.href || '');
+      if (!/^https?:/i.test(raw) && /_mermaid_[^/?#]+\.svg$/i.test(raw)) {
+        const alt = escapeHtml(String(token.text ?? ''));
+        const src = escapeHtml(raw);
+        return `<figure class="diagram" data-diagram>
+  <div class="diagram__stage" tabindex="0" aria-label="${alt}"><img src="${src}" alt="${alt}" draggable="false"></div>
+  <div class="diagram__bar">
+    <button type="button" data-zoom="out" aria-label="Zoom out">&minus;</button>
+    <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+    <button type="button" data-zoom="reset">Reset</button>
+    <span class="diagram__hint">Click to maximize &middot; Ctrl/&#8984;+scroll zooms &middot; drag pans</span>
+  </div>
+</figure>
+`;
+      }
+      return false;
     },
   },
 });
@@ -329,7 +414,25 @@ for (const p of pages) {
   currentPageDir = dirname(p.outRelPath);
   toc = [];
   usedHeadingIds = new Set();
-  const bodyHtml = marked.parse(p.content);
+
+  // Render mermaid fenced blocks to SVG files beside the page, then replace
+  // the block with an image link the widget renderer picks up.
+  let content = p.content;
+  const mermaidRe = /```mermaid\n([\s\S]*?)```/g;
+  let m;
+  let idx = 0;
+  while ((m = mermaidRe.exec(content)) !== null) {
+    const svgPath = renderMermaid(m[1], join(OUT, dirname(p.outRelPath)), `${p.slug}_${idx}`);
+    const relSvg = relative(join(OUT, dirname(p.outRelPath)), svgPath);
+    content = content.replace(m[0], `![diagram](${relSvg})`);
+    idx++;
+    mermaidRe.lastIndex = 0; // restart after replacement
+  }
+
+  // A diagram image sits in a markdown paragraph; the widget is flow content,
+  // so the paragraph wrapper the parser emits around it is unwrapped.
+  const bodyHtml = marked.parse(content)
+    .replace(/<p>(<figure class="diagram"[\s\S]*?<\/figure>)\s*<\/p>/g, '$1');
   const root = '../'.repeat(p.outRelPath.split('/').length - 1);
   const sidebar = buildSidebar(pages, p.outRelPath, root);
   const tocHtml = buildTocHtml(toc);
@@ -349,8 +452,9 @@ for (const p of pages) {
 }
 
 // Static assets: the site sheet, the script, the search index, the two
-// highlight themes, and every non-md file under docs/ (media, diagrams, the
-// guide) mirrored at its source-relative path.
+// highlight themes, and every non-md file under docs/ (media, diagrams)
+// mirrored at its source-relative path. The guide is site source, not an
+// asset: it is read from docs/site and promoted below, never copied raw.
 copyNonMarkdown(DOCS, DOCS, OUT);
 writeFileSync(join(OUT, 'style.css'), readFileSync(join(SITE, 'style.css'), 'utf8'));
 writeFileSync(join(OUT, 'site.js'), readFileSync(join(SITE, 'site.js'), 'utf8'));
@@ -387,7 +491,7 @@ const heroNavCss = `
     transition:all var(--dur) var(--ease)}
   .sitonav__links a:hover{color:var(--p-accent); background:var(--p-surface-2);
     border-color:var(--p-line-2); text-decoration:none}`;
-const guideHtml = readFileSync(join(DOCS, 'assets', 'guide.html'), 'utf8')
+const guideHtml = readFileSync(join(SITE, 'guide.html'), 'utf8')
   .replace('<body>', '<body>' + heroNavHtml)
   .replace('</style>', heroNavCss + '\n</style>')
   .replaceAll(`href="${GH_BLOB}guides/quickstart.md"`, 'href="guides/quickstart.html"')

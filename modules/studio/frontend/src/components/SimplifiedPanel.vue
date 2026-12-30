@@ -14,11 +14,11 @@
         <div class="gen__left">
           <div class="gen__h">
             <h2>Run</h2>
-            <span>{{ planner }} · {{ state.pack || '—' }}/{{ state.agent || '—' }}</span>
+            <span>{{ planner }} · {{ state.spec || '—' }}/{{ state.agent || '—' }}</span>
           </div>
 
           <div v-if="agents.length > 1" class="blk">
-            <span class="eyebrow">Agent <em>{{ state.pack }}/{{ state.agent }}</em></span>
+            <span class="eyebrow">Agent <em>{{ state.spec }}/{{ state.agent }}</em></span>
             <div class="seg" role="group" aria-label="Agent">
               <button
                 v-for="a in agents"
@@ -52,15 +52,35 @@
           <div class="blk">
             <span class="eyebrow">Model + trust</span>
             <q-select
-              :model-value="state.modelRole"
+              :model-value="state.modelRole || null"
               :options="MODEL_ROLES"
               label="model role"
               dense
               filled
               dark
               options-dense
+              use-input
+              fill-input
+              new-value-mode="add"
+              clearable
               input-aria-label="Model role"
-              @update:model-value="write('modelRole', String($event))"
+              @update:model-value="write('modelRole', String($event ?? ''))"
+            />
+            <q-select
+              :model-value="state.model || null"
+              :options="catalogModels"
+              label="model"
+              dense
+              filled
+              dark
+              options-dense
+              use-input
+              fill-input
+              new-value-mode="add"
+              clearable
+              input-aria-label="Model"
+              style="margin-top: 8px"
+              @update:model-value="write('model', String($event ?? ''))"
             />
             <q-select
               :model-value="planner"
@@ -231,7 +251,7 @@
                   <span>{{ state.runs.length }} this session</span>
                 </div>
                 <div v-if="!state.runs.length" class="note">
-                  No run yet. Run {{ state.agent }} against the {{ state.pack }} pack — a request that names a failing check, or one containing "break", lands a fail verdict here.
+                  No run yet. Run {{ state.agent }} against the {{ state.spec }} spec — a request that names a failing check, or one containing "break", lands a fail verdict here.
                 </div>
                 <div v-else class="runs">
                   <div
@@ -277,9 +297,13 @@ import { MODEL_ROLES, PLANNER_TYPES, TRUST_TIERS } from '../workspace/model'
 import { hhmm, metric, moneyText, runMeta } from '../workspace/format'
 import { activeRun, findNode, nodes, plannerValue, setBind, setPlanner, state } from '../composables/useWorkspace'
 import { platformModel, prices } from '../composables/useStudioData'
+import { useModelCatalog } from '../composables/useModelCatalog'
 import type { Artifact, BindKey, Run, TranscriptLine } from '../workspace/model'
 
 defineEmits<{ run: [source: string] }>()
+
+/** The platform's model catalog — the model selector's vocabulary, sorted at the data source. */
+const { models: catalogModels } = useModelCatalog()
 
 /** The agents the loaded graph holds — the segment's buttons, and empty at boot. */
 const agents = computed(() =>
@@ -308,10 +332,10 @@ const run = computed(() => activeRun())
 const lines = computed<TranscriptLine[]>(() => run.value?.transcript ?? [])
 const arts = computed<Artifact[]>(() => run.value?.artifacts ?? [])
 
-const agentDesc = computed(() => findNode(`agent:${state.agent}`)?.data.desc ?? 'No agent node in the loaded pack.')
+const agentDesc = computed(() => findNode(`agent:${state.agent}`)?.data.desc ?? 'No agent node in the loaded spec.')
 
-/** The planner select mirrors the selected agent's declared planner, so it reads the pack, not the
- * workspace default, and an edit here is the edit a save carries into the pack. */
+/** The planner select mirrors the selected agent's declared planner, so it reads the spec, not the
+ * workspace default, and an edit here is the edit a save carries into the spec. */
 const planner = computed(() => plannerValue())
 
 const tier = computed(() => TRUST_TIERS.find((t) => t.id === state.trustTier) ?? TRUST_TIERS[0])

@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-import org.iromu.embabel.smith.builder.core.BuilderPackPaths;
+import org.iromu.embabel.smith.builder.core.BuilderAgentSpecPaths;
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
@@ -26,14 +26,14 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * No pack step prompt carries a scorer prompt's text, measured by longest shared word run
+ * No spec step prompt carries a scorer prompt's text, measured by longest shared word run
  * rather than by filename (docs/architecture/builder.md, decision D10).
  *
  * @author Ivan Rodriguez
  */
 class ScorerPromptBoundaryTest {
 
-	private static final List<String> PACK_NAMES = List.of("builder-single-spec", "builder-process-composition",
+	private static final List<String> SPEC_NAMES = List.of("builder-single-spec", "builder-process-composition",
 			"builder-skill-from-process", "builder-spec-one-shot", "builder-agentic-blueprint", "builder-harness");
 
 	/**
@@ -44,7 +44,7 @@ class ScorerPromptBoundaryTest {
 
 	/**
 	 * The other half of the builder's eight prompts: the generation surface an
-	 * improvement loop rewrites, which discusses the same subject matter as the packs by
+	 * improvement loop rewrites, which discusses the same subject matter as the specs by
 	 * design.
 	 */
 	private static final List<String> GENERATION_PROMPTS = List.of("process_to_flow", "process_to_flow_multi",
@@ -60,15 +60,15 @@ class ScorerPromptBoundaryTest {
 	private static final int ANCHOR_WORDS = 5;
 
 	/**
-	 * Longest shared run at or above which pack text counts as carrying a scorer prompt.
+	 * Longest shared run at or above which spec text counts as carrying a scorer prompt.
 	 * See the javadoc: it sits between the 0.037 the three scorer prompts reach against
-	 * the packs and the 1.0 a planted copy reaches, with the builder's own generation
-	 * prompts — the text most legitimately related to the packs — topping out at 0.209.
+	 * the specs and the 1.0 a planted copy reaches, with the builder's own generation
+	 * prompts — the text most legitimately related to the specs — topping out at 0.209.
 	 */
 	private static final double MATCH_THRESHOLD = 0.6;
 
 	/**
-	 * The eighteen action steps the six packs hold today. A scan below this is not the
+	 * The eighteen action steps the six specs hold today. A scan below this is not the
 	 * scan this guard was written against, so it must not be allowed to pass quietly.
 	 */
 	private static final int MIN_STEPS_SCANNED = 18;
@@ -109,18 +109,18 @@ class ScorerPromptBoundaryTest {
 	}
 
 	/**
-	 * Every prompt-bearing step of every pack, keyed {@code <pack>/<step>}. Goals carry
+	 * Every prompt-bearing step of every spec, keyed {@code <spec>/<step>}. Goals carry
 	 * no prompt ({@code GoalSpec} has no prompt field), so these eighteen strings are the
-	 * whole prompt surface of the packs.
+	 * whole prompt surface of the specs.
 	 */
-	private static Map<String, String> packStepPrompts() throws IOException {
+	private static Map<String, String> specStepPrompts() throws IOException {
 		Map<String, String> prompts = new LinkedHashMap<>();
-		for (String packName : PACK_NAMES) {
-			Path dir = BuilderPackPaths.directory(packName);
-			assertThat(dir.resolve("manifest.yml")).as("pack %s is on disk at %s", packName, dir).isRegularFile();
-			AgentSpec pack = new AgentSpecReader().read(dir);
-			for (ActionStepSpec step : pack.steps()) {
-				prompts.put(packName + "/" + step.name(), step.prompt() == null ? "" : step.prompt());
+		for (String specName : SPEC_NAMES) {
+			Path dir = BuilderAgentSpecPaths.directory(specName);
+			assertThat(dir.resolve("manifest.yml")).as("spec %s is on disk at %s", specName, dir).isRegularFile();
+			AgentSpec spec = new AgentSpecReader().read(dir);
+			for (ActionStepSpec step : spec.steps()) {
+				prompts.put(specName + "/" + step.name(), step.prompt() == null ? "" : step.prompt());
 			}
 		}
 		return prompts;
@@ -182,13 +182,13 @@ class ScorerPromptBoundaryTest {
 	}
 
 	/**
-	 * The guard: no scorer prompt's text is present in the builder packs' step prompts.
+	 * The guard: no scorer prompt's text is present in the builder specs' step prompts.
 	 * The message names the number of steps and characters actually scanned, so a pass
 	 * here is a statement about a scan that ran, not one that found nothing to read.
 	 */
 	@Test
-	void noBuilderPackStepPromptCarriesTheTextOfAScorerPrompt() throws IOException {
-		Map<String, String> steps = packStepPrompts();
+	void noBuilderSpecStepPromptCarriesTheTextOfAScorerPrompt() throws IOException {
+		Map<String, String> steps = specStepPrompts();
 		String haystack = haystackOf(steps);
 
 		for (String scorer : SCORER_PROMPTS) {
@@ -216,19 +216,19 @@ class ScorerPromptBoundaryTest {
 
 	/**
 	 * The conforming direction, second half: the text the guard scans is the whole prompt
-	 * surface of all six packs and it is real. Every pack contributes steps, every step
-	 * prompt is non-blank, and the totals clear the floor the packs hold today — so a
-	 * renamed directory, a pack dropped from {@link #PACK_NAMES}, an unread
+	 * surface of all six specs and it is real. Every spec contributes steps, every step
+	 * prompt is non-blank, and the totals clear the floor the specs hold today — so a
+	 * renamed directory, a spec dropped from {@link #SPEC_NAMES}, an unread
 	 * {@code steps/} or a step whose prompt went missing fails here rather than making
 	 * the guard quietly green.
 	 */
 	@Test
-	void theScanCoversEveryPromptOfEveryBuilderPack() throws IOException {
-		Map<String, String> steps = packStepPrompts();
+	void theScanCoversEveryPromptOfEveryBuilderSpec() throws IOException {
+		Map<String, String> steps = specStepPrompts();
 
-		for (String packName : PACK_NAMES) {
-			assertThat(steps.keySet().stream().filter(key -> key.startsWith(packName + "/")).count())
-				.as("%s contributes steps to the scan", packName)
+		for (String specName : SPEC_NAMES) {
+			assertThat(steps.keySet().stream().filter(key -> key.startsWith(specName + "/")).count())
+				.as("%s contributes steps to the scan", specName)
 				.isPositive();
 		}
 		assertThat(steps.values()).as("every scanned step prompt is non-blank")
@@ -241,7 +241,7 @@ class ScorerPromptBoundaryTest {
 
 	/**
 	 * The positive control, through the same code path as the guard: text planted in the
-	 * pack haystack registers as a match by the measure the guard uses. A verbatim plant
+	 * spec haystack registers as a match by the measure the guard uses. A verbatim plant
 	 * is what every working measure catches, so the informative half of this test is the
 	 * renamed plant: the guard must still fire on the copy with a term replaced through
 	 * it, which is the evasion a filename-based guard would miss. Without either, a
@@ -249,8 +249,8 @@ class ScorerPromptBoundaryTest {
 	 * — would satisfy the guard forever.
 	 */
 	@Test
-	void theMeasureDetectsACopyOfEachScorerPromptPlantedInThePackText() throws IOException {
-		String haystack = haystackOf(packStepPrompts());
+	void theMeasureDetectsACopyOfEachScorerPromptPlantedInTheSpecText() throws IOException {
+		String haystack = haystackOf(specStepPrompts());
 		int middle = haystack.length() / 2;
 
 		for (String scorer : SCORER_PROMPTS) {
@@ -258,7 +258,7 @@ class ScorerPromptBoundaryTest {
 			String planted = haystack.substring(0, middle) + "\n" + text + "\n" + haystack.substring(middle);
 
 			assertThat(longestRunFraction(text, planted))
-				.as("a copy of %s buried in the pack text should read as a match at %s", scorer, MATCH_THRESHOLD)
+				.as("a copy of %s buried in the spec text should read as a match at %s", scorer, MATCH_THRESHOLD)
 				.isGreaterThanOrEqualTo(MATCH_THRESHOLD);
 		}
 
@@ -279,15 +279,15 @@ class ScorerPromptBoundaryTest {
 	}
 
 	/**
-	 * The calibration control: builder text that is legitimately related to the packs —
-	 * the five generation prompts, which share the packs' subject matter and much of
+	 * The calibration control: builder text that is legitimately related to the specs —
+	 * the five generation prompts, which share the specs' subject matter and much of
 	 * their schema vocabulary — must not read as a copy. Without it the threshold is
 	 * calibrated only against a planted copy, and the next scorer added to
 	 * {@link #SCORER_PROMPTS} would fail a build for honest topical overlap.
 	 */
 	@Test
 	void legitimatelyRelatedBuilderTextDoesNotReadAsACopy() throws IOException {
-		String haystack = haystackOf(packStepPrompts());
+		String haystack = haystackOf(specStepPrompts());
 
 		for (String prompt : GENERATION_PROMPTS) {
 			assertThat(longestRunFraction(generationText(prompt), haystack))

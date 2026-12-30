@@ -19,7 +19,7 @@ import org.iromu.embabel.smith.builder.core.AiSpecPromptCaller;
 import org.iromu.embabel.smith.builder.core.BuildTarget;
 import org.iromu.embabel.smith.builder.core.BuilderAgent;
 import org.iromu.embabel.smith.builder.core.GenerationTechnique;
-import org.iromu.embabel.smith.builder.core.SingleShotAgentsPackGenerator;
+import org.iromu.embabel.smith.builder.core.SingleShotMultiAgentSpecGenerator;
 import org.iromu.embabel.smith.builder.eval.AgentSpecInvokerFactory;
 import org.iromu.embabel.smith.builder.eval.AiPromptRewriter;
 import org.iromu.embabel.smith.builder.eval.EvalTask;
@@ -67,19 +67,19 @@ class LiveExampleBuildIT {
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
 		Path published = Path.of(result.published().location());
-		AgentSpec pack = new AgentSpecReader().read(published);
+		AgentSpec spec = new AgentSpecReader().read(published);
 
-		assertThat(pack.goal().outputTypeName()).as(() -> result.report()).endsWith(DELIVERABLE);
-		assertThat(pack.steps()).as(() -> result.report()).hasSizeGreaterThanOrEqualTo(2);
-		pack.steps().forEach((step) -> assertThat(step.outputTypeName()).as(() -> result.report()).isNotBlank());
+		assertThat(spec.goal().outputTypeName()).as(() -> result.report()).endsWith(DELIVERABLE);
+		assertThat(spec.steps()).as(() -> result.report()).hasSizeGreaterThanOrEqualTo(2);
+		spec.steps().forEach((step) -> assertThat(step.outputTypeName()).as(() -> result.report()).isNotBlank());
 
 		assertThat(published.resolve("manifest.yml")).as(() -> result.report()).isRegularFile();
 		assertThat(published.resolve("goal.yml")).as(() -> result.report()).isRegularFile();
 		assertThat(published.resolve("lifecycle.yml")).as(() -> result.report()).isRegularFile();
-		// Asserted on the read-back pack rather than on a directory listing: the writer
-		// drops a .gitkeep into an empty types/, so a listing passes on a pack that
+		// Asserted on the read-back spec rather than on a directory listing: the writer
+		// drops a .gitkeep into an empty types/, so a listing passes on a spec that
 		// declares nothing. The steps are already asserted above.
-		assertThat(pack.types()).as("the pack declares types under types/").isNotEmpty();
+		assertThat(spec.types()).as("the spec declares types under types/").isNotEmpty();
 	}
 
 	@Test
@@ -122,7 +122,7 @@ class LiveExampleBuildIT {
 		// The wiring the CLI builds with, so the live run exercises the dual-candidate
 		// pipeline rather than a configuration no product path uses.
 		AgentSpecInvokerFactory invokers = new AgentSpecInvokerFactory(this.platform);
-		return new BuilderService(agent, invokers, invokers, new SingleShotAgentsPackGenerator(this.ai),
+		return new BuilderService(agent, invokers, invokers, new SingleShotMultiAgentSpecGenerator(this.ai),
 				new AiPromptRewriter(this.ai),
 				List.of(new EvalTask("runs-and-produces-output", "Describe your use case.", "")));
 	}

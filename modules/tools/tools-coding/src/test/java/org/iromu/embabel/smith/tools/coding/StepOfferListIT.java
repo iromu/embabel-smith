@@ -114,7 +114,7 @@ class StepOfferListIT {
 
 	/**
 	 * A step, as far as the assembly is concerned: no tools of its own, one requirement
-	 * per declared role — the shape a pack's {@code toolGroups} entries reach.
+	 * per declared role — the shape a spec's {@code toolGroups} entries reach.
 	 * @param roles the declared roles
 	 * @return the consumer to resolve
 	 */

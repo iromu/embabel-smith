@@ -51,6 +51,8 @@ import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.runtime.streaming.TokenDeltaRegistry;
 import org.iromu.embabel.smith.trace.TraceRecord;
 import org.iromu.embabel.smith.trace.TraceStore;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -103,6 +105,8 @@ public class A2uiA2ARequestHandler implements A2ARequestHandler {
 	private static final String DRAFT_SURFACE_ID = "smith-draft";
 
 	private static final ObjectMapper MAPPER = new ObjectMapper();
+
+	private static final Logger log = LoggerFactory.getLogger(A2uiA2ARequestHandler.class);
 
 	private final A2uiEmitter emitter = new A2uiEmitter();
 
@@ -167,7 +171,7 @@ public class A2uiA2ARequestHandler implements A2ARequestHandler {
 			// event the renderer types from.
 			var draftStarted = new AtomicBoolean();
 			var progress = new RunProgressEvents(this.tokenDeltas,
-					(lines, draft) -> sendProgress(emitter, stream.getId(), lines, draft, draftStarted));
+					(lines, draft) -> sendProgress(emitter, stream.getId(), lines, draft, draftStarted, offersA2ui));
 			try {
 				RunResult result = this.runService.run(this.sourceUri, goal, input, planner, this.tier, null, progress);
 				TraceRecord trace = result.trace();
@@ -185,11 +189,12 @@ public class A2uiA2ARequestHandler implements A2ARequestHandler {
 			}
 			catch (Exception ex) {
 				// The client ends its stream on the error; a stream the client has
-				// already
-				// abandoned ends however it can.
+				// already abandoned ends however it can. The wire carries the stable
+				// message; the failure's detail rides the log, not the client.
+				log.error("the a2ui run failed", ex);
 				try {
 					emitter.send(new SendStreamingMessageResponse(stream.getId(),
-							new JSONRPCError(500, "Internal server error: " + ex.getMessage(), null)));
+							new JSONRPCError(500, "Internal server error", null)));
 					emitter.complete();
 				}
 				catch (Exception sendFailure) {
@@ -218,7 +223,7 @@ public class A2uiA2ARequestHandler implements A2ARequestHandler {
 
 	private JSONRPCResponse<?> tasksGet(GetTaskRequest request) {
 		TaskQueryParams params = request.getParams();
-		Optional<TraceRecord> record = findRun(params.id());
+		Optional<TraceRecord> record = this.traceStore.findRun(params.id());
 		if (record.isEmpty()) {
 			return new GetTaskResponse(request.getId(), taskNotFound(params.id()));
 		}
@@ -228,7 +233,7 @@ public class A2uiA2ARequestHandler implements A2ARequestHandler {
 
 	private JSONRPCResponse<?> tasksCancel(CancelTaskRequest request) {
 		TaskIdParams params = request.getParams();
-		Optional<TraceRecord> record = findRun(params.id());
+		Optional<TraceRecord> record = this.traceStore.findRun(params.id());
 		if (record.isEmpty()) {
 			return new CancelTaskResponse(request.getId(), taskNotFound(params.id()));
 		}
@@ -363,12 +368,12 @@ public class A2uiA2ARequestHandler implements A2ARequestHandler {
 	// draft
 	// surface, created on the first tick that carries text.
 	private void sendProgress(SseEmitter emitter, Object requestId, List<String> lines, String draft,
-			AtomicBoolean draftStarted) {
+			AtomicBoolean draftStarted, boolean offersA2ui) {
 		var parts = new ArrayList<Part<?>>();
 		if (!lines.isEmpty()) {
 			parts.add(new TextPart(String.join("\n", lines)));
 		}
-		if (!draft.isBlank()) {
+		if (offersA2ui && !draft.isBlank()) {
 			var messages = new ArrayList<Map<String, Object>>();
 			if (draftStarted.compareAndSet(false, true)) {
 				messages.add(Map.of("version", PROTOCOL_VERSION, "createSurface",
@@ -389,10 +394,6 @@ public class A2uiA2ARequestHandler implements A2ARequestHandler {
 		catch (IOException | IllegalStateException ex) {
 			throw new IllegalStateException("the progress event could not be sent", ex);
 		}
-	}
-
-	private Optional<TraceRecord> findRun(String taskId) {
-		return this.traceStore.read().records().stream().filter((record) -> taskId.equals(record.runId())).findFirst();
 	}
 
 	private Message agentMessage(String taskId, String text) {

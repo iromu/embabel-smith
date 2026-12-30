@@ -5,7 +5,7 @@
 
 // Each interface mirrors a rest/dto record field-for-field, so a backend rename fails vue-tsc, not runtime.
 
-import type { ComposeAgentsPack, ComposePack } from '../compose/model'
+import type { ComposeMultiAgentSpec, ComposeAgentSpec } from '../compose/model'
 
 export interface StatusInfo {
   configured: boolean
@@ -23,7 +23,7 @@ export interface SourceInfo {
   uri: string
   kind: 'folder' | 'git'
 }
-export interface PackInfo {
+export interface SpecInfo {
   name: string
   contentHash: string
   lifecycleState: string | null
@@ -65,6 +65,8 @@ export interface RunRequest {
   trustTier?: string
   /** Absent means the backend's own default model. */
   model?: string
+  /** Absent means no role pin; a pinned model outranks a pinned role. */
+  role?: string
 }
 export interface RunResponse {
   success: boolean
@@ -74,7 +76,7 @@ export interface RunResponse {
   runId: string | null
 }
 
-/** The build target: an executable pack, or a skill with its scripts. */
+/** The build target: an executable spec, or a skill with its scripts. */
 export type BuildTargetKind = 'agent-spec' | 'skill'
 
 export interface BuildRequest {
@@ -95,7 +97,7 @@ export interface BuildRequest {
 export interface BuildResponse {
   status: 'BUILT' | 'BLOCKED'
   stage: string
-  packName: string | null
+  specName: string | null
   /** An agent-spec build's eval score; null on a skill build, which carries the lift instead. */
   score: number | null
   issues: string[]
@@ -107,18 +109,18 @@ export interface BuildResponse {
   withPassRate: number | null
   withoutPassRate: number | null
   /** The built agent spec the build produced; null when it produced none. */
-  spec: ComposePack | null
-  /** The built agents-pack the build produced; null when it produced none. */
-  agentsPack: ComposeAgentsPack | null
+  spec: ComposeAgentSpec | null
+  /** The built multi-agent-spec the build produced; null when it produced none. */
+  multiAgentSpec: ComposeMultiAgentSpec | null
   /** Which candidate the build recommends — the pick starts here, but either may be chosen. */
-  recommended: 'spec' | 'agents-pack' | null
-  /** The built skill pack — its SKILL.md and every script beside it; null on every other build. */
+  recommended: 'spec' | 'multi-agent-spec' | null
+  /** The built skill — its SKILL.md and every script beside it; null on every other build. */
   skill: BuiltSkill | null
   errorCode: string | null
   error: string | null
 }
 
-/** The skill pack a skill build produced: the files the publish step would have written. */
+/** The skill a skill build produced: the files the publish step would have written. */
 export interface BuiltSkill {
   name: string
   description: string
@@ -144,13 +146,13 @@ export type BuildStreamEvent =
 
 export interface ComposeRequest {
   source: string
-  pack: ComposePack
+  spec: ComposeAgentSpec
   overwrite?: boolean
   push?: boolean
 }
 export interface ComposeResponse {
   ok: boolean
-  packName: string | null
+  specName: string | null
   goal: string | null
   published: PublishInfo | null
   lifecycle: LifecycleInfo | null
@@ -168,7 +170,7 @@ export interface GenerateRequest {
   model?: string
 }
 export interface GenerateResponse {
-  pack: ComposePack | null
+  spec: ComposeAgentSpec | null
   issues: string[] | null
   error: string | null
   errorCode: string | null
@@ -181,7 +183,7 @@ export interface SimulateStep {
   outputExcerpt: string | null
 }
 export interface SimulateRequest {
-  pack: ComposePack
+  spec: ComposeAgentSpec
   input?: string
   model?: string
 }
@@ -215,69 +217,69 @@ export interface ExtractResponse {
   errorCode: string | null
 }
 
-export interface StoredPackInfo {
+export interface StoredAgentSpecInfo {
   name: string
   goal: string | null
   steps: number
   savedAt: string | null
 }
 /**
- * A saved spec's listing entry: agent specs and agents-packs in one list, each carrying the
+ * A saved spec's listing entry: agent specs and multi-agent-specs in one list, each carrying the
  * goal name, step count, agent count and skill count the selectors show.
  */
 export interface StoredSpecInfo {
   name: string
-  kind: 'spec' | 'agents-pack'
+  kind: 'spec' | 'multi-agent-spec'
   goal: string | null
   steps: number
   agents: number
   skills: number
   savedAt: string | null
 }
-export interface StoredPackResponse {
-  pack: ComposePack | null
+export interface StoredAgentSpecResponse {
+  spec: ComposeAgentSpec | null
   error: string | null
-  /** The pack's validation findings — empty when the spec validates clean. */
+  /** The spec's validation findings — empty when the spec validates clean. */
   warnings: string[]
 }
 
-/** A saved agents-pack's listing entry: its name, how many member agents it holds, and when it was saved. */
-export interface StoredAgentsPackInfo {
+/** A saved multi-agent-spec's listing entry: its name, how many member agents it holds, and when it was saved. */
+export interface StoredMultiAgentSpecInfo {
   name: string
   agentCount: number
   savedAt: string | null
 }
-/** The load-a-saved-agents-pack response: the reloaded agents-pack, or a structured error. */
-export interface StoredAgentsPackResponse {
-  pack: ComposeAgentsPack | null
+/** The load-a-saved-multi-agent-spec response: the reloaded multi-agent-spec, or a structured error. */
+export interface StoredMultiAgentSpecResponse {
+  spec: ComposeMultiAgentSpec | null
   error: string | null
-  /** The pack's validation findings — empty when the spec validates clean. */
+  /** The spec's validation findings — empty when the spec validates clean. */
   warnings: string[]
 }
-export interface SavePackRequest {
-  pack: ComposePack
+export interface SaveAgentSpecRequest {
+  spec: ComposeAgentSpec
 }
-export interface SavePackResponse {
+export interface SaveAgentSpecResponse {
   ok: boolean
   name: string | null
   error: string | null
 }
-export interface SaveAgentsPackRequest {
-  pack: ComposeAgentsPack
+export interface SaveMultiAgentSpecRequest {
+  spec: ComposeMultiAgentSpec
 }
-export interface SaveAgentsPackResponse {
+export interface SaveMultiAgentSpecResponse {
   ok: boolean
   name: string | null
   error: string | null
 }
 
-/** One file a saved pack carries in its `skills/` folders, keyed by its path within the pack. */
+/** One file a saved spec carries in its `skills/` folders, keyed by its path within the spec. */
 export interface SkillFile {
   path: string
   content: string
 }
 /**
- * The skill-files response: every file the pack carries, or a structured error. An empty `files`
+ * The skill-files response: every file the spec carries, or a structured error. An empty `files`
  * list is a state the editor shows — "no files stored, re-import to capture" — not a failure.
  */
 export interface SkillFilesResponse {
@@ -297,14 +299,14 @@ export interface DiscoveryRecord {
   docCount: number
 }
 
-/** A skill on disk that the studio lists alongside the stored packs. */
+/** A skill on disk that the studio lists alongside the stored specs. */
 export interface SkillInfo {
   name: string
   description: string | null
   scripts: number
 }
 
-/** The pack database endpoint as persisted in the storage settings. */
+/** The spec database endpoint as persisted in the storage settings. */
 export interface StorageDbSettings {
   url: string | null
   user: string | null
@@ -318,7 +320,7 @@ export interface StorageTraceSettings {
   password: string | null
 }
 export interface StorageSettings {
-  packDb: StorageDbSettings
+  specDb: StorageDbSettings
   trace: StorageTraceSettings
 }
 /** The Storage pane's save form (mirrors the backend PUT body). */
@@ -378,22 +380,22 @@ export interface CostSettingsSaveResponse {
   error: string | null
 }
 
-export interface ImportPackRequest {
+export interface ImportAgentSpecRequest {
   path: string
 }
-export interface ImportPackResponse {
+export interface ImportAgentSpecResponse {
   ok: boolean
   name: string | null
   error: string | null
 }
 
-// ---- Pack upload (multipart, from the browser's own folder picker) ---------
-/** One pack a folder upload brought in, and where it landed on the server. */
-export interface ImportedPack {
+// ---- Spec upload (multipart, from the browser's own folder picker) ---------
+/** One spec a folder upload brought in, and where it landed on the server. */
+export interface ImportedSpec {
   name: string
   path: string
-  /** True when the import is a multi-agent agents-pack rather than a single agent. */
-  agentsPack?: boolean
+  /** True when the import is a multi-agent specification rather than a single agent. */
+  multiAgentSpec?: boolean
 }
 /** One file an upload could not use, and the backend's reason for it. */
 export interface FailedImport {
@@ -405,9 +407,9 @@ export interface FailedImport {
  * entries, and a partial success stays a partial success: the files that landed are listed, the rest
  * arrive in `failed` each with its own reason.
  */
-export interface UploadPackResponse {
+export interface UploadSpecsResponse {
   ok: boolean
-  imported: ImportedPack[]
+  imported: ImportedSpec[]
   failed: FailedImport[]
   error: string | null
 }
@@ -448,7 +450,7 @@ export interface TraceInfo {
   sourceUri: string | null
   sourceRef: string | null
   resolvedAt: string | null
-  pack: string | null
+  spec: string | null
   goal: string | null
   input: string | null
   planner: string | null
@@ -569,10 +571,10 @@ export interface RetrieveRequest {
 export interface RetrieveResult {
   name: string
   description: string
-  /** The curated score — below the scorer's own when the pack is degraded. */
+  /** The curated score — below the scorer's own when the spec is degraded. */
   score: number
   outputType: string | null
-  /** The pack's recorded lifecycle state, or "UNKNOWN" when it has no lifecycle sidecar. */
+  /** The spec's recorded lifecycle state, or "UNKNOWN" when it has no lifecycle sidecar. */
   lifecycleState: string
 }
 export interface RetrieveResponse {

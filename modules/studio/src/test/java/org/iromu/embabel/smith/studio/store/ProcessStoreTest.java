@@ -19,9 +19,10 @@ import java.util.UUID;
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
+import org.iromu.embabel.smith.specformat.model.AgentSpecEntry;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
-import org.iromu.embabel.smith.specformat.model.AgentsPack;
-import org.iromu.embabel.smith.specformat.model.AgentsPackManifest;
+import org.iromu.embabel.smith.specformat.model.MultiAgentSpec;
+import org.iromu.embabel.smith.specformat.model.MultiAgentSpecManifest;
 import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
@@ -36,9 +37,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Offline tests for the database-backed store (change: smith-studio-postgres-storage): a
- * save → list → load round-trip, multiple packs, and the discovery history, against an
+ * save → list → load round-trip, multiple specs, and the discovery history, against an
  * in-memory H2 binding. The versioning tests are change: publish-keeps-versions — the
- * store keys packs by {@code (name, version)}, so a republish keeps the version it
+ * store keys specs by {@code (name, version)}, so a republish keeps the version it
  * replaces.
  */
 class ProcessStoreTest {
@@ -68,11 +69,11 @@ class ProcessStoreTest {
 		return new ProcessStore(context);
 	}
 
-	private AgentSpec pack(String name, String goal) {
-		return pack(name, goal, "1.0.0");
+	private AgentSpec spec(String name, String goal) {
+		return spec(name, goal, "1.0.0");
 	}
 
-	private AgentSpec pack(String name, String goal, String version) {
+	private AgentSpec spec(String name, String goal, String version) {
 		ActionStepSpec step = ActionStepSpec.action(name + "_step", "a step", List.of("UserInput"), name + "_Out",
 				"Produce {{userInput}} into the result.");
 		GoalStepSpec goalSpec = GoalStepSpec.exportedGoal(goal, "the goal", name + "_Out");
@@ -80,7 +81,7 @@ class ProcessStoreTest {
 		return new AgentSpec(new AgentSpecManifest(name, version), goalSpec, List.of(step), List.of(type));
 	}
 
-	private AgentSpec packWithPlanner(String name, String goal, String planner) {
+	private AgentSpec specWithPlanner(String name, String goal, String planner) {
 		ActionStepSpec step = ActionStepSpec.action(name + "_step", "a step", List.of("UserInput"), name + "_Out",
 				"Produce {{userInput}} into the result.");
 		GoalStepSpec goalSpec = GoalStepSpec.exportedGoal(goal, "the goal", name + "_Out");
@@ -90,16 +91,16 @@ class ProcessStoreTest {
 	}
 
 	@Test
-	void saveListLoadRoundTripsAPack() {
+	void saveListLoadRoundTripsASpec() {
 		ProcessStore store = boundStore();
-		AgentSpec original = pack("alpha", "alpha_goal");
+		AgentSpec original = spec("alpha", "alpha_goal");
 
-		ProcessStore.PackRecord record = store.savePack(original);
+		ProcessStore.AgentSpecRecord record = store.saveAgentSpec(original);
 		assertThat(record.name()).isEqualTo("alpha");
 		assertThat(record.goal()).isEqualTo("alpha_goal");
 		assertThat(record.steps()).isEqualTo(1);
 
-		AgentSpec loaded = store.loadPack("alpha");
+		AgentSpec loaded = store.loadAgentSpec("alpha");
 		assertThat(loaded).isNotNull();
 		assertThat(loaded.name()).isEqualTo("alpha");
 		assertThat(loaded.version()).isEqualTo("1.0.0");
@@ -112,34 +113,45 @@ class ProcessStoreTest {
 	@Test
 	void aDeclaredPlannerSurvivesTheSaveLoadRoundTrip() {
 		ProcessStore store = boundStore();
-		store.savePack(packWithPlanner("alpha", "alpha_goal", "GOAP"));
+		store.saveAgentSpec(specWithPlanner("alpha", "alpha_goal", "GOAP"));
 
-		AgentSpec loaded = store.loadPack("alpha");
+		AgentSpec loaded = store.loadAgentSpec("alpha");
 		assertThat(loaded.manifest().defaultPlanner()).isEqualTo("GOAP");
 	}
 
 	@Test
-	void listReflectsMultiplePacks() {
+	void listReflectsMultipleSpecs() {
 		ProcessStore store = boundStore();
-		store.savePack(pack("alpha", "alpha_goal"));
-		store.savePack(pack("beta", "beta_goal"));
+		store.saveAgentSpec(spec("alpha", "alpha_goal"));
+		store.saveAgentSpec(spec("beta", "beta_goal"));
 
-		List<ProcessStore.PackRecord> records = store.listPacks();
+		List<ProcessStore.AgentSpecRecord> records = store.listAgentSpecs();
 		assertThat(records).hasSize(2);
-		assertThat(records).extracting(ProcessStore.PackRecord::name).contains("alpha", "beta");
+		assertThat(records).extracting(ProcessStore.AgentSpecRecord::name).contains("alpha", "beta");
 	}
 
 	@Test
-	void loadPackReturnsNullForAnUnknownName() {
+	void loadAgentSpecReturnsNullForAnUnknownName() {
 		ProcessStore store = boundStore();
-		assertThat(store.loadPack("nope")).isNull();
+		assertThat(store.loadAgentSpec("nope")).isNull();
+	}
+
+	@Test
+	void loadAgentSpecResolvesTheRawNameTheSavePathSanitized() {
+		ProcessStore store = boundStore();
+		store.saveAgentSpec(spec("loan intake", "loan_goal"));
+
+		// The save path stores the sanitized name; the load path resolves the raw name
+		// the same way, so the endpoints over one resource agree on name semantics.
+		assertThat(store.loadAgentSpec("loan intake")).isNotNull();
+		assertThat(store.loadAgentSpec("loan_intake")).isNotNull();
 	}
 
 	@Test
 	void twoVersionsOfOneNameAreStoredAsTwoRows() throws Exception {
 		ProcessStore store = boundStore();
-		store.savePack(pack("alpha", "alpha_goal", "1.0.0"));
-		store.savePack(pack("alpha", "alpha_v2_goal", "1.1.0"));
+		store.saveAgentSpec(spec("alpha", "alpha_goal", "1.0.0"));
+		store.saveAgentSpec(spec("alpha", "alpha_v2_goal", "1.1.0"));
 
 		// Two rows, both readable. Keyed by name alone — the mapping before this change —
 		// the second save is an update of the one row, so this is 1 row and the 1.0.0
@@ -147,27 +159,27 @@ class ProcessStoreTest {
 		assertThat(versionsOf("alpha")).containsExactlyInAnyOrder("1.0.0", "1.1.0");
 
 		// A bare name resolves to the highest version.
-		AgentSpec loaded = store.loadPack("alpha");
+		AgentSpec loaded = store.loadAgentSpec("alpha");
 		assertThat(loaded.version()).isEqualTo("1.1.0");
 		assertThat(loaded.goal().name()).isEqualTo("alpha_v2_goal");
 
 		// The listing shows the name once, not once per version.
-		assertThat(store.listPacks()).extracting(ProcessStore.PackRecord::name).containsExactly("alpha");
+		assertThat(store.listAgentSpecs()).extracting(ProcessStore.AgentSpecRecord::name).containsExactly("alpha");
 	}
 
 	@Test
 	void republishOfTheSameVersionUpdatesThatRow() throws Exception {
 		ProcessStore store = boundStore();
-		store.savePack(pack("alpha", "alpha_goal", "1.0.0"));
-		store.savePack(pack("alpha", "alpha_improved_goal", "1.0.0"));
+		store.saveAgentSpec(spec("alpha", "alpha_goal", "1.0.0"));
+		store.saveAgentSpec(spec("alpha", "alpha_improved_goal", "1.0.0"));
 
 		assertThat(versionsOf("alpha")).containsExactly("1.0.0");
-		assertThat(store.loadPack("alpha").goal().name()).isEqualTo("alpha_improved_goal");
+		assertThat(store.loadAgentSpec("alpha").goal().name()).isEqualTo("alpha_improved_goal");
 
 		// A new version of the same name adds a row instead of replacing anything.
-		store.savePack(pack("alpha", "alpha_next_goal", "1.1.0"));
+		store.saveAgentSpec(spec("alpha", "alpha_next_goal", "1.1.0"));
 		assertThat(versionsOf("alpha")).containsExactlyInAnyOrder("1.0.0", "1.1.0");
-		assertThat(store.loadPack("alpha").goal().name()).isEqualTo("alpha_next_goal");
+		assertThat(store.loadAgentSpec("alpha").goal().name()).isEqualTo("alpha_next_goal");
 	}
 
 	@Test
@@ -177,20 +189,21 @@ class ProcessStoreTest {
 		// that simply keeps the most recently saved row, and lexicographic order would
 		// rank the
 		// 1.9.0 above the 1.10.0.
-		store.savePack(pack("alpha", "alpha_release_goal", "1.10.0"));
-		store.savePack(pack("alpha", "alpha_older_goal", "1.9.0"));
+		store.saveAgentSpec(spec("alpha", "alpha_release_goal", "1.10.0"));
+		store.saveAgentSpec(spec("alpha", "alpha_older_goal", "1.9.0"));
 
-		assertThat(store.loadPack("alpha").version()).isEqualTo("1.10.0");
-		assertThat(store.listPacks()).extracting(ProcessStore.PackRecord::goal).containsExactly("alpha_release_goal");
+		assertThat(store.loadAgentSpec("alpha").version()).isEqualTo("1.10.0");
+		assertThat(store.listAgentSpecs()).extracting(ProcessStore.AgentSpecRecord::goal)
+			.containsExactly("alpha_release_goal");
 	}
 
 	@Test
-	void packDeclaringNoVersionIsStoredAtTheDefault() throws Exception {
+	void specDeclaringNoVersionIsStoredAtTheDefault() throws Exception {
 		ProcessStore store = boundStore();
-		store.savePack(pack("gamma", "gamma_goal", null));
+		store.saveAgentSpec(spec("gamma", "gamma_goal", null));
 
 		assertThat(versionsOf("gamma")).containsExactly("1.0.0");
-		assertThat(store.loadPack("gamma")).isNotNull();
+		assertThat(store.loadAgentSpec("gamma")).isNotNull();
 	}
 
 	@Test
@@ -208,31 +221,31 @@ class ProcessStoreTest {
 	}
 
 	@Test
-	void emptyStoreListsNoPacksAndNoDiscoveries() {
+	void emptyStoreListsNoSpecsAndNoDiscoveries() {
 		ProcessStore store = boundStore();
-		assertThat(store.listPacks()).isEmpty();
-		assertThat(store.listAgentsPacks()).isEmpty();
+		assertThat(store.listAgentSpecs()).isEmpty();
+		assertThat(store.listMultiAgentSpecs()).isEmpty();
 		assertThat(store.listSpecs()).isEmpty();
 		assertThat(store.discoveries()).isEmpty();
 	}
 
-	private AgentsPack agentsPack(String process, String version, AgentSpec... agents) {
-		List<String> memberNames = new ArrayList<>();
+	private MultiAgentSpec multiAgentSpec(String process, String version, AgentSpec... agents) {
+		List<AgentSpecEntry> memberNames = new ArrayList<>();
 		for (AgentSpec agent : agents) {
-			memberNames.add(agent.name());
+			memberNames.add(AgentSpecEntry.of(agent.name()));
 		}
-		return new AgentsPack(new AgentsPackManifest(process, version, memberNames), List.of(agents));
+		return new MultiAgentSpec(new MultiAgentSpecManifest(process, version, memberNames), List.of(agents));
 	}
 
 	@Test
-	void saveAgentsPackRoundTripsWithAgentOrder() {
+	void saveMultiAgentSpecRoundTripsWithAgentOrder() {
 		ProcessStore store = boundStore();
-		AgentsPack original = agentsPack("loan-intake", "1.0.0", pack("alpha", "alpha_goal"), pack("beta", "beta_goal"),
-				pack("gamma", "gamma_goal"));
+		MultiAgentSpec original = multiAgentSpec("loan-intake", "1.0.0", spec("alpha", "alpha_goal"),
+				spec("beta", "beta_goal"), spec("gamma", "gamma_goal"));
 
-		store.saveAgentsPack(original);
+		store.saveMultiAgentSpec(original);
 
-		AgentsPack loaded = store.loadAgentsPack("loan-intake");
+		MultiAgentSpec loaded = store.loadMultiAgentSpec("loan-intake");
 		assertThat(loaded).isNotNull();
 		assertThat(loaded.process()).isEqualTo("loan-intake");
 		assertThat(loaded.version()).isEqualTo("1.0.0");
@@ -244,22 +257,22 @@ class ProcessStoreTest {
 	@Test
 	void aMemberAgentsDeclaredPlannerSurvivesTheRoundTrip() {
 		ProcessStore store = boundStore();
-		store.saveAgentsPack(agentsPack("loan-intake", "1.0.0", packWithPlanner("alpha", "alpha_goal", "UTILITY"),
-				pack("beta", "beta_goal")));
+		store.saveMultiAgentSpec(multiAgentSpec("loan-intake", "1.0.0",
+				specWithPlanner("alpha", "alpha_goal", "UTILITY"), spec("beta", "beta_goal")));
 
-		AgentsPack loaded = store.loadAgentsPack("loan-intake");
+		MultiAgentSpec loaded = store.loadMultiAgentSpec("loan-intake");
 		assertThat(loaded.agents().get(0).manifest().defaultPlanner()).isEqualTo("UTILITY");
 		// The member that declared no planner stays without one.
 		assertThat(loaded.agents().get(1).manifest().defaultPlanner()).isNull();
 	}
 
 	@Test
-	void listAgentsPacksReportsTheAgentCount() {
+	void listMultiAgentSpecsReportsTheAgentCount() {
 		ProcessStore store = boundStore();
-		store
-			.saveAgentsPack(agentsPack("loan-intake", "1.0.0", pack("alpha", "alpha_goal"), pack("beta", "beta_goal")));
+		store.saveMultiAgentSpec(
+				multiAgentSpec("loan-intake", "1.0.0", spec("alpha", "alpha_goal"), spec("beta", "beta_goal")));
 
-		List<ProcessStore.AgentsPackRecord> records = store.listAgentsPacks();
+		List<ProcessStore.MultiAgentSpecRecord> records = store.listMultiAgentSpecs();
 		assertThat(records).hasSize(1);
 		assertThat(records.get(0).name()).isEqualTo("loan-intake");
 		assertThat(records.get(0).agentCount()).isEqualTo(2);
@@ -269,9 +282,9 @@ class ProcessStoreTest {
 	@Test
 	void listSpecsShowsBothKindsWithGoalStepsAgentsAndSkills() {
 		ProcessStore store = boundStore();
-		store.savePack(packWithSkills("alpha", "alpha_goal", "repo-map"));
-		store
-			.saveAgentsPack(agentsPack("loan-intake", "1.0.0", pack("beta", "beta_goal"), pack("gamma", "gamma_goal")));
+		store.saveAgentSpec(specWithSkills("alpha", "alpha_goal", "repo-map"));
+		store.saveMultiAgentSpec(
+				multiAgentSpec("loan-intake", "1.0.0", spec("beta", "beta_goal"), spec("gamma", "gamma_goal")));
 
 		List<StoredSpecInfo> specs = store.listSpecs();
 		assertThat(specs).extracting(StoredSpecInfo::name).containsExactlyInAnyOrder("alpha", "loan-intake");
@@ -284,10 +297,10 @@ class ProcessStoreTest {
 		assertThat(alpha.skills()).isEqualTo(1);
 
 		StoredSpecInfo intake = specNamed(specs, "loan-intake");
-		assertThat(intake.kind()).isEqualTo("agents-pack");
+		assertThat(intake.kind()).isEqualTo("multi-agent-spec");
 		assertThat(intake.agents()).isEqualTo(2);
 		assertThat(intake.steps()).isEqualTo(2);
-		// An agents-pack aims where its last agent aims.
+		// A multi-agent specification aims where its last agent aims.
 		assertThat(intake.goal()).isEqualTo("gamma_goal");
 		assertThat(intake.skills()).isZero();
 	}
@@ -295,13 +308,13 @@ class ProcessStoreTest {
 	@Test
 	void listSpecsCountsEachSkillOnce() {
 		ProcessStore store = boundStore();
-		store.savePack(packWithSkills("alpha", "alpha_goal", "repo-map", "repo-map", "patch-notes"));
+		store.saveAgentSpec(specWithSkills("alpha", "alpha_goal", "repo-map", "repo-map", "patch-notes"));
 
 		assertThat(specNamed(store.listSpecs(), "alpha").skills()).isEqualTo(2);
 	}
 
 	/** An agent spec whose steps reference the given skills, one step per skill name. */
-	private AgentSpec packWithSkills(String name, String goal, String... skills) {
+	private AgentSpec specWithSkills(String name, String goal, String... skills) {
 		List<ActionStepSpec> steps = new ArrayList<>();
 		for (String skill : skills) {
 			steps.add(new ActionStepSpec(ActionStepSpec.STEP_TYPE, name + "_step_" + skill, "a step",
@@ -318,55 +331,65 @@ class ProcessStoreTest {
 	}
 
 	@Test
-	void highestVersionOfAnAgentsPackNameWins() {
+	void highestVersionOfAnMultiAgentSpecNameWins() {
 		ProcessStore store = boundStore();
 		// The higher version is saved first, so this also fails for an implementation
 		// that keeps the most recently saved row, and lexicographic order would rank
 		// the 1.9.0 above the 1.10.0.
-		store.saveAgentsPack(agentsPack("loan-intake", "1.10.0", pack("alpha", "alpha_goal")));
-		store.saveAgentsPack(agentsPack("loan-intake", "1.9.0", pack("beta", "beta_goal")));
+		store.saveMultiAgentSpec(multiAgentSpec("loan-intake", "1.10.0", spec("alpha", "alpha_goal")));
+		store.saveMultiAgentSpec(multiAgentSpec("loan-intake", "1.9.0", spec("beta", "beta_goal")));
 
-		AgentsPack loaded = store.loadAgentsPack("loan-intake");
+		MultiAgentSpec loaded = store.loadMultiAgentSpec("loan-intake");
 		assertThat(loaded.version()).isEqualTo("1.10.0");
 		assertThat(loaded.agents()).extracting(AgentSpec::name).containsExactly("alpha");
-		assertThat(store.listAgentsPacks()).extracting(ProcessStore.AgentsPackRecord::agentCount).containsExactly(1);
+		assertThat(store.listMultiAgentSpecs()).extracting(ProcessStore.MultiAgentSpecRecord::agentCount)
+			.containsExactly(1);
 	}
 
 	@Test
-	void loadAgentsPackReturnsNullForAnUnknownName() {
+	void loadMultiAgentSpecReturnsNullForAnUnknownName() {
 		ProcessStore store = boundStore();
-		assertThat(store.loadAgentsPack("nope")).isNull();
+		assertThat(store.loadMultiAgentSpec("nope")).isNull();
 	}
 
 	@Test
-	void agentsPackDeclaringNoVersionIsStoredAtTheDefault() {
+	void multiAgentSpecDeclaringNoVersionIsStoredAtTheDefault() {
 		ProcessStore store = boundStore();
-		store.saveAgentsPack(agentsPack("gamma", "", pack("alpha", "alpha_goal")));
+		store.saveMultiAgentSpec(multiAgentSpec("gamma", "", spec("alpha", "alpha_goal")));
 
-		assertThat(store.loadAgentsPack("gamma")).isNotNull();
+		assertThat(store.loadMultiAgentSpec("gamma")).isNotNull();
 	}
 
 	@Test
-	void agentsPackNameIsSanitized() {
+	void multiAgentSpecNameIsSanitized() {
 		ProcessStore store = boundStore();
-		store.saveAgentsPack(agentsPack("loan intake!", "1.0.0", pack("alpha", "alpha_goal")));
+		store.saveMultiAgentSpec(multiAgentSpec("loan intake!", "1.0.0", spec("alpha", "alpha_goal")));
 
-		assertThat(store.loadAgentsPack("loan_intake_")).isNotNull();
-		assertThat(store.listAgentsPacks()).extracting(ProcessStore.AgentsPackRecord::name)
+		assertThat(store.loadMultiAgentSpec("loan_intake_")).isNotNull();
+		assertThat(store.listMultiAgentSpecs()).extracting(ProcessStore.MultiAgentSpecRecord::name)
 			.containsExactly("loan_intake_");
 	}
 
 	@Test
-	void savePackFilesStoresAndLoadsThemPathOrdered() {
+	void loadMultiAgentSpecResolvesTheRawNameTheSavePathSanitized() {
+		ProcessStore store = boundStore();
+		store.saveMultiAgentSpec(multiAgentSpec("loan intake!", "1.0.0", spec("alpha", "alpha_goal")));
+
+		assertThat(store.loadMultiAgentSpec("loan intake!")).isNotNull();
+		assertThat(store.loadMultiAgentSpec("loan_intake_")).isNotNull();
+	}
+
+	@Test
+	void saveAgentSpecFilesStoresAndLoadsThemPathOrdered() {
 		ProcessStore store = boundStore();
 		Map<String, String> files = new LinkedHashMap<>();
 		files.put("skills/b/SKILL.md", "# B");
 		files.put("skills/a/SKILL.md", "# A");
 		files.put("skills/a/scripts/run.js", "export default 1");
 
-		store.savePackFiles("alpha", files);
+		store.saveAgentSpecFiles("alpha", files);
 
-		Map<String, String> loaded = store.loadPackFiles("alpha");
+		Map<String, String> loaded = store.loadAgentSpecFiles("alpha");
 		assertThat(loaded).containsOnlyKeys("skills/b/SKILL.md", "skills/a/SKILL.md", "skills/a/scripts/run.js");
 		// A path-ordered listing is stable regardless of insertion order.
 		assertThat(List.copyOf(loaded.keySet())).containsExactly("skills/a/SKILL.md", "skills/a/scripts/run.js",
@@ -375,46 +398,61 @@ class ProcessStoreTest {
 	}
 
 	@Test
-	void savePackFilesReplacesThePreviousSet() {
+	void saveAgentSpecFilesReplacesThePreviousSet() {
 		ProcessStore store = boundStore();
-		store.savePackFiles("alpha", Map.of("skills/old/SKILL.md", "# Old"));
+		store.saveAgentSpecFiles("alpha", Map.of("skills/old/SKILL.md", "# Old"));
 
 		// A re-import is the source of truth: the new set replaces the old, and an empty
 		// capture clears what was there rather than merging into it.
-		store.savePackFiles("alpha", Map.of("skills/new/SKILL.md", "# New"));
-		assertThat(store.loadPackFiles("alpha")).containsOnlyKeys("skills/new/SKILL.md");
+		store.saveAgentSpecFiles("alpha", Map.of("skills/new/SKILL.md", "# New"));
+		assertThat(store.loadAgentSpecFiles("alpha")).containsOnlyKeys("skills/new/SKILL.md");
 
-		store.savePackFiles("alpha", Map.of());
-		assertThat(store.loadPackFiles("alpha")).isEmpty();
+		store.saveAgentSpecFiles("alpha", Map.of());
+		assertThat(store.loadAgentSpecFiles("alpha")).isEmpty();
 	}
 
 	@Test
-	void savePackFileUpsertsASingleFileWithoutTouchingTheRest() {
+	void aReImportWithOverlappingPathsReplacesTheStoredContent() {
 		ProcessStore store = boundStore();
-		store.savePackFiles("alpha",
+		store.saveAgentSpecFiles("alpha",
+				Map.of("skills/repo-map/SKILL.md", "# First", "skills/repo-map/scripts/lookup.js", "v1"));
+
+		// A re-import recaptures the same paths — overlapping keys are the normal case,
+		// not an edge.
+		store.saveAgentSpecFiles("alpha", Map.of("skills/repo-map/SKILL.md", "# Second"));
+
+		Map<String, String> loaded = store.loadAgentSpecFiles("alpha");
+		assertThat(loaded).containsOnlyKeys("skills/repo-map/SKILL.md");
+		assertThat(loaded.get("skills/repo-map/SKILL.md")).isEqualTo("# Second");
+	}
+
+	@Test
+	void saveAgentSpecFileUpsertsASingleFileWithoutTouchingTheRest() {
+		ProcessStore store = boundStore();
+		store.saveAgentSpecFiles("alpha",
 				Map.of("skills/repo-map/SKILL.md", "# First", "skills/repo-map/scripts/lookup.js", "keep me"));
 
-		store.savePackFile("alpha", "skills/repo-map/SKILL.md", "# Edited");
-		assertThat(store.loadPackFiles("alpha").get("skills/repo-map/SKILL.md")).isEqualTo("# Edited");
-		assertThat(store.loadPackFiles("alpha").get("skills/repo-map/scripts/lookup.js")).isEqualTo("keep me");
+		store.saveAgentSpecFile("alpha", "skills/repo-map/SKILL.md", "# Edited");
+		assertThat(store.loadAgentSpecFiles("alpha").get("skills/repo-map/SKILL.md")).isEqualTo("# Edited");
+		assertThat(store.loadAgentSpecFiles("alpha").get("skills/repo-map/scripts/lookup.js")).isEqualTo("keep me");
 
 		// A path that was not stored before is added, not rejected.
-		store.savePackFile("alpha", "skills/repo-map/NOTES.md", "# Notes");
-		assertThat(store.loadPackFiles("alpha")).containsKey("skills/repo-map/NOTES.md");
+		store.saveAgentSpecFile("alpha", "skills/repo-map/NOTES.md", "# Notes");
+		assertThat(store.loadAgentSpecFiles("alpha")).containsKey("skills/repo-map/NOTES.md");
 	}
 
 	@Test
-	void loadPackFilesIsEmptyForAPackWithNone() {
+	void loadAgentSpecFilesIsEmptyForASpecWithNone() {
 		ProcessStore store = boundStore();
-		assertThat(store.loadPackFiles("no-such-pack")).isEmpty();
+		assertThat(store.loadAgentSpecFiles("no-such-spec")).isEmpty();
 	}
 
-	/** The versions stored for one pack name, read straight off the table. */
+	/** The versions stored for one spec name, read straight off the table. */
 	private List<String> versionsOf(String name) throws Exception {
 		List<String> versions = new ArrayList<>();
 		try (Connection connection = DriverManager.getConnection(url, "sa", "");
 				Statement statement = connection.createStatement();
-				ResultSet rows = statement.executeQuery("SELECT version FROM packs WHERE name = '" + name + "'")) {
+				ResultSet rows = statement.executeQuery("SELECT version FROM specs WHERE name = '" + name + "'")) {
 			while (rows.next()) {
 				versions.add(rows.getString(1));
 			}

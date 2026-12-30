@@ -30,7 +30,7 @@ public final class SkillScriptHost {
 	/**
 	 * The skill as a callable capability.
 	 * @param skill the skill under evaluation
-	 * @return the pack to attach to a model call, offering this skill's scripts as tools
+	 * @return the spec to attach to a model call, offering this skill's scripts as tools
 	 * @throws IOException if the scratch folder could not be written
 	 */
 	public Skills skillsFor(Skill skill) throws IOException {

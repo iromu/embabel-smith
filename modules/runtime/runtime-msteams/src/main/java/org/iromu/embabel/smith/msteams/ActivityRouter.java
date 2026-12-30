@@ -5,6 +5,7 @@
 
 package org.iromu.embabel.smith.msteams;
 
+import java.net.URI;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -100,7 +101,7 @@ public class ActivityRouter {
 
 	// The run's own report as the surface states it: the goal's output on success, the
 	// run's error on failure — a refusal the engine already reports is a reply the
-	// channel can carry, not an HTTP failure the channel would retry. A pack that
+	// channel can carry, not an HTTP failure the channel would retry. A spec that
 	// declared a response mapping answers with the rich card its mapping draws.
 	private ObjectNode runReply(TeamsActivity activity, String text) {
 		try {
@@ -219,7 +220,8 @@ public class ActivityRouter {
 	// this thin layer does not carry.
 	private void sendTyping(TeamsActivity activity) {
 		var client = this.connector.getIfAvailable();
-		if ((client == null) || (activity.serviceUrl() == null) || (activity.conversation() == null)) {
+		if ((client == null) || (activity.serviceUrl() == null) || (activity.conversation() == null)
+				|| !isBotFrameworkUrl(activity.serviceUrl())) {
 			return;
 		}
 		var typing = MAPPER.createObjectNode();
@@ -237,8 +239,27 @@ public class ActivityRouter {
 			log.warn("the reply was not sent: the activity names no serviceUrl or conversation");
 			return;
 		}
+		if (!isBotFrameworkUrl(activity.serviceUrl())) {
+			log.warn("the reply was not sent: the activity's serviceUrl is not a Bot Framework URL");
+			return;
+		}
 		client.sendToConversation(activity.serviceUrl(), activity.conversation().id(), UUID.randomUUID().toString(),
 				reply);
+	}
+
+	// The connector sends with the bot's tenant token, so the destination is pinned to
+	// the channel's own domain: a posted activity's serviceUrl is attacker-chosen text,
+	// and the validator only compares it against the token's claim when the claim exists.
+	private static boolean isBotFrameworkUrl(String serviceUrl) {
+		try {
+			var uri = URI.create(serviceUrl);
+			var host = (uri.getHost() != null) ? uri.getHost().toLowerCase(Locale.ROOT) : null;
+			return "https".equals(uri.getScheme()) && (host != null)
+					&& (host.equals("botframework.com") || host.endsWith(".botframework.com"));
+		}
+		catch (IllegalArgumentException ex) {
+			return false;
+		}
 	}
 
 }

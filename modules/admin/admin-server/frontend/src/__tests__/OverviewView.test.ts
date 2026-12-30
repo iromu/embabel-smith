@@ -4,8 +4,8 @@
  */
 
 /**
- * The overview under jsdom: the fleet's health tiles and charts ride above the registered
- * runtimes as status cards, each card counting the runs its agents carry in flight, and a
+ * The overview under jsdom: registered runtimes appear as status cards before the fleet's
+ * health tiles and charts, each card counting the runs its agents carry in flight, and a
  * picked card opens the fleet view.
  */
 
@@ -22,11 +22,14 @@ function mountView(runtimes = [runtime()], agents = [agent()]) {
 }
 
 describe('OverviewView', () => {
-  it('shows the fleet metrics above the runtime status cards', () => {
+  it('shows the runtime status cards above the fleet metrics', () => {
     const wrapper = mountView()
 
     expect(wrapper.find('[data-test="metrics-tiles"]').exists()).toBe(true)
     expect(wrapper.findAll('[data-test="rtcard"]')).toHaveLength(1)
+    const runtimeCards = wrapper.find('[data-test="runtime-cards"]').element
+    const metrics = wrapper.find('[data-test="fleet-metrics"]').element
+    expect(runtimeCards.compareDocumentPosition(metrics) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('counts the runs in flight per runtime card', () => {

@@ -14,9 +14,15 @@
         class="filterbar__input"
         data-test="agents-search"
         type="search"
+        aria-label="Filter agents by goal"
         placeholder="Filter by goal…"
       >
-      <select v-model="runtimeFilter" class="filterbar__select" data-test="agents-runtime">
+      <select
+        v-model="runtimeFilter"
+        class="filterbar__select"
+        data-test="agents-runtime"
+        aria-label="Filter agents by runtime"
+      >
         <option value="ALL">All runtimes</option>
         <option v-for="runtime in runtimes" :key="runtime.identity" :value="runtime.identity">
           {{ runtime.runtimeId ?? runtime.identity }}
@@ -32,11 +38,15 @@
             <th
               v-for="column in COLUMNS"
               :key="column.key"
-              class="table__th"
+              class="table__th table__th--sortable"
               :class="{ 'table__th--sorted': sortKey === column.key }"
               data-test="agents-th"
               :data-key="column.key"
+              :aria-sort="sortKey === column.key ? (sortAsc ? 'ascending' : 'descending') : 'none'"
+              tabindex="0"
               @click="toggleSort(column.key)"
+              @keydown.enter.prevent="toggleSort(column.key)"
+              @keydown.space.prevent="toggleSort(column.key)"
             >
               {{ column.label }}
               <span v-if="sortKey === column.key" class="table__arrow">{{ sortAsc ? '▲' : '▼' }}</span>
@@ -55,7 +65,14 @@
             <td>
               <span class="cell">
                 <span class="dot" :class="dotClass(agent)" data-test="agent-dot"></span>
-                <span class="table__strong">{{ agent.goal }}</span>
+                <button
+                  type="button"
+                  class="table__action table__strong"
+                  data-test="agent-open"
+                  @click.stop="$emit('inspect', agent)"
+                >
+                  {{ agent.goal }}
+                </button>
               </span>
             </td>
             <td><span class="rt-badge" :title="agent.runtime">{{ agent.runtime }}</span></td>

@@ -27,7 +27,7 @@ source_paths:
   - "docs/guides/quickstart.md"
   - "scripts/lint-comments.py"
   - "modules/studio/frontend/scripts/e2e-journey.mjs"
-updated_at: "2026-12-26"
+updated_at: "2026-12-30"
 ---
 
 # Build and contribution tooling
@@ -73,7 +73,7 @@ is the Python scan above; and two drive the studio's frontend under headless Chr
 `modules/studio/frontend/scripts/layout-contract.mjs`, and `e2e` through the sibling
 `scripts/e2e-journey.mjs`, a fixture-backed click-through journey with no Spring process, no database
 and no model endpoint. The journey boots the way the studio does — the splash curtain hands off to
-the welcome screen, and the canvas is opened through the stored-pack door; the open is proved by the
+the welcome screen, and the canvas is opened through the stored-spec door; the open is proved by the
 rail appearing and the dialog settling, not by a node count the default graph would fake. Chrome is
 not provisioned in CI, so both are make targets rather than workflows. Neither leaves a port open afterwards: `layout-check` starts the Vite dev server only when
 nothing is listening on `BASE` and stops only the one it started (`Makefile:166-184`), while the
@@ -104,20 +104,28 @@ the reliable paths.
 
 ## CI calls the Makefile, not Maven
 
-`.github/workflows/offline-verification.yml` fires on a push to any branch, on every pull request, and
-on manual dispatch. Its first step is a pin check rather than a build: it extracts `<java.version>` from
+`.github/workflows/offline-verification.yml` fires on a **push only** and on manual dispatch — the
+`pull_request` trigger was removed because a same-repo branch's push already runs the check for its
+pull request, and a `pull_request` trigger on top would run the whole suite twice per push. Its first
+step is a pin check rather than a build: it extracts `<java.version>` from
 `pom.xml` and fails unless it equals the workflow's `JAVA_VERSION` (`25`, matching `pom.xml:26`), so a
 Java bump that forgot the workflow fails visibly instead of building against a different JDK. Then
-`actions/setup-java` (temurin, with the Maven cache) and four steps — `make build`, `make test`, `make test-frontend`,
-`make lint`. Nothing else: the workflow deliberately calls the Makefile so a red run reproduces with
-the command a developer runs.
+`actions/setup-java` (temurin, no cache of its own), two `actions/cache@v4` steps — all of `~/.m2`,
+keyed on the pom hashes with a prefix fallback that restores the newest cache and downloads only the
+delta (a pom-hash key alone misses on every dependency bump and re-downloads the whole reactor's
+dependencies, which is what drew Maven Central's 429s; the wrapper distribution is a per-run download
+too), and both frontends' node + `node_modules` keyed on their lockfiles, turning frontend-maven-plugin's
+per-run download into a version check — and three steps: `make test`, `make test-frontend`,
+`make lint`. There is no separate compile step: `verify` compiles the reactor as it tests it, and a
+second full compile before the tests only doubles the wall time. The workflow deliberately calls the
+Makefile so a red run reproduces with the command a developer runs.
 
 The workflow's scope is stated in the file itself, not in a comment a reader has to go find: a two-line
 header (`offline-verification.yml:3-4`) says the run is model-free because the root POM excludes the live
 group by default (`test.excludedGroups`) rather than through an environment variable, and that the `poc`
-profile is not built here — `poc/` is frozen evidence, not a gate. The `on:` block below it is bare
-(`:5-8`): push to any branch (the `branches: [main]` filter is gone), every pull request, and manual
-dispatch, no path filter. So what a green run does **not** cover is
+profile is not built here — `poc/` is frozen evidence, not a gate. The `on:` block is bare: push to
+any branch (the `branches: [main]` filter is gone) and manual dispatch, no path filter, and no
+`pull_request` trigger — a push covers the PR it feeds. So what a green run does **not** cover is
 checkable from the file: the **default reactor only** (`poc/` sits behind the `poc` profile and is not
 built); **no model endpoint and no secrets** — on a runner the env file `make test` sources does not exist,
 so nothing is exported, and the live group stays excluded through the root POM's `test.excludedGroups`
@@ -163,12 +171,12 @@ the skill evaluator's lower layers never depend on its validator layer
 (`SkillEvaluatorArchitectureTest`) — beside `AgentSpecWriterGoldenTest`, which pins the spec writer's
 YAML output byte-for-byte against frozen fixtures ([[agent-spec-model]]). The testing wave of 2026-12-11
 extended that fixture pattern to six modules' worth of field-by-field assertions: tree-compared goldens
-now pin the cli stdout, the tui screens, the builder's written pack tree, the studio REST responses and
+now pin the cli stdout, the tui screens, the builder's written specification tree, the studio REST responses and
 the A2A agent card under their own module's `src/test/resources/golden/`, while the runtime trace
 records live in `runtime-common` under their `trace/` and the a2ui flow renderings' goldens live in
 the `a2ui` family's `a2ui-render` module under its `golden/` — the a2ui frontend's tests read the
 emitter's goldens from there rather than copying them; the duplicated sidecar stubs unified into one test-jar fixture
-(`SidecarStub` in the `testsupport` module); `PackHashAgreementTest` proves the pack
+(`SidecarStub` in the `testsupport` module); `SpecHashAgreementTest` proves the specification
 identity's two hashers agree by equivalence class; and a canonical `OfferingContract` library in the
 same test-jar proves cli and a2ui offer the same goal set at both trust tiers.
 
@@ -240,7 +248,7 @@ reasoning because two of the four were misread once (`examples/parity-agentic.sh
   something, never that it declined a validator.
 - `called` only became trustworthy at commit `19df658`. The pattern was `calling tool [A-Za-z]+\(`,
   which cannot match a snake_case name, and every tool a build actually reaches is snake_case
-  (`read_doc`, `list_docs`, `list_packs`, `rank_packs`, `assemble_corpus`, `scan_spec`). It printed 0
+  (`read_doc`, `list_docs`, `list_specs`, `rank_specs`, `assemble_corpus`, `scan_spec`). It printed 0
   against logs holding hundreds of calls, so a zero in that column in any earlier run said nothing
   about whether the step used its tools.
 
@@ -251,8 +259,8 @@ the *same* arm does, in place and at different moments: `build.log` truncates an
 while `report.md` and `exit.txt` are written only when the build ends. Two files in one folder can
 therefore come from two different builds. The repo tracks none of it: `examples/out/` is gitignored
 (`.gitignore:39`) and `git ls-tree -r --name-only HEAD -- examples/out` returns **0** — nothing, not even
-the published YAML a build leaves there. (It used to return 27 files, all of them the TradingAgents pack's
-published YAML; commit `3de6d4f` moved that pack to
+the published YAML a build leaves there. (It used to return 27 files, all of them the TradingAgents specification's
+published YAML; commit `3de6d4f` moved that specification to
 `examples/blueprints/TradingAgents/single_instrument_analysis/`, where it is tracked.) The tracked half of
 the example is `examples/blueprints/` — 54 files — and the split is deliberate: a blueprint is an input,
 generated output is not. So a number quoted in a document came from somebody's local tree, not from the

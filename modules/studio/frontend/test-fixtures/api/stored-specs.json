@@ -10,7 +10,7 @@
   },
   {
     "name": "loan-intake",
-    "kind": "agents-pack",
+    "kind": "multi-agent-spec",
     "goal": "decision",
     "steps": 5,
     "agents": 3,

@@ -47,18 +47,18 @@ class StorageContextTest {
 
 		ctx.bind(settings(urlOne));
 		StorageBinding first = ctx.main();
-		store.savePack(pack("alpha"));
-		assertThat(store.listPacks()).extracting(ProcessStore.PackRecord::name).containsExactly("alpha");
+		store.saveAgentSpec(spec("alpha"));
+		assertThat(store.listAgentSpecs()).extracting(ProcessStore.AgentSpecRecord::name).containsExactly("alpha");
 
 		ctx.bind(settings(urlTwo));
 
-		// The new binding serves: it starts empty and accepts new packs.
-		assertThat(store.listPacks()).isEmpty();
-		store.savePack(pack("beta"));
-		assertThat(store.listPacks()).extracting(ProcessStore.PackRecord::name).containsExactly("beta");
+		// The new binding serves: it starts empty and accepts new specs.
+		assertThat(store.listAgentSpecs()).isEmpty();
+		store.saveAgentSpec(spec("beta"));
+		assertThat(store.listAgentSpecs()).extracting(ProcessStore.AgentSpecRecord::name).containsExactly("beta");
 
 		// The old database is untouched: alpha is still stored there.
-		assertThat(packCount(urlOne)).isEqualTo(1);
+		assertThat(specCount(urlOne)).isEqualTo(1);
 
 		// The old connection pool is closed.
 		assertThat(first.isPoolClosed()).isTrue();
@@ -72,13 +72,13 @@ class StorageContextTest {
 		ProcessStore store = new ProcessStore(ctx);
 
 		// Lists are empty when unbound.
-		assertThat(store.listPacks()).isEmpty();
+		assertThat(store.listAgentSpecs()).isEmpty();
 		assertThat(store.discoveries()).isEmpty();
 
 		// Mutations and loads report the clear error.
-		assertThatThrownBy(() -> store.savePack(pack("alpha"))).isInstanceOf(StorageNotConfiguredException.class)
+		assertThatThrownBy(() -> store.saveAgentSpec(spec("alpha"))).isInstanceOf(StorageNotConfiguredException.class)
 			.hasMessageContaining("Storage not configured");
-		assertThatThrownBy(() -> store.loadPack("alpha")).isInstanceOf(StorageNotConfiguredException.class);
+		assertThatThrownBy(() -> store.loadAgentSpec("alpha")).isInstanceOf(StorageNotConfiguredException.class);
 		assertThatThrownBy(() -> store.recordDiscovery("folder", "/docs", 1))
 			.isInstanceOf(StorageNotConfiguredException.class);
 
@@ -92,7 +92,7 @@ class StorageContextTest {
 
 		String urlOne = memUrl("keep");
 		ctx.bind(settings(urlOne));
-		store.savePack(pack("alpha"));
+		store.saveAgentSpec(spec("alpha"));
 		StorageBinding first = ctx.main();
 
 		// Rebinding to an unreachable endpoint fails and the previous binding stays in
@@ -100,7 +100,7 @@ class StorageContextTest {
 		assertThatThrownBy(() -> ctx.bind(settings("jdbc:postgresql://127.0.0.1:1/none")))
 			.hasMessageContaining("Cannot connect");
 		assertThat(ctx.main()).isSameAs(first);
-		assertThat(store.listPacks()).extracting(ProcessStore.PackRecord::name).containsExactly("alpha");
+		assertThat(store.listAgentSpecs()).extracting(ProcessStore.AgentSpecRecord::name).containsExactly("alpha");
 		assertThat(first.isPoolClosed()).isFalse();
 
 		ctx.shutdown();
@@ -117,8 +117,8 @@ class StorageContextTest {
 		ProcessStore store = new ProcessStore(ctx);
 		assertThat(ctx.mode()).isEqualTo(StorageMode.FALLBACK_H2);
 		assertThat(ctx.fallbackReason()).contains("Cannot connect");
-		store.savePack(pack("alpha"));
-		assertThat(store.listPacks()).extracting(ProcessStore.PackRecord::name).containsExactly("alpha");
+		store.saveAgentSpec(spec("alpha"));
+		assertThat(store.listAgentSpecs()).extracting(ProcessStore.AgentSpecRecord::name).containsExactly("alpha");
 
 		ctx.shutdown();
 	}
@@ -129,14 +129,14 @@ class StorageContextTest {
 		settingsService.save(settings("jdbc:postgresql://127.0.0.1:1/none"));
 		StorageContext first = newContext(settingsService);
 		first.startup();
-		new ProcessStore(first).savePack(pack("alpha"));
+		new ProcessStore(first).saveAgentSpec(spec("alpha"));
 		first.shutdown();
 
 		StorageContext second = newContext(settingsService);
 		second.startup();
 
 		assertThat(second.mode()).isEqualTo(StorageMode.FALLBACK_H2);
-		assertThat(new ProcessStore(second).listPacks()).extracting(ProcessStore.PackRecord::name)
+		assertThat(new ProcessStore(second).listAgentSpecs()).extracting(ProcessStore.AgentSpecRecord::name)
 			.containsExactly("alpha");
 
 		second.shutdown();
@@ -165,22 +165,22 @@ class StorageContextTest {
 		StorageContext ctx = newContext(settingsService);
 		ctx.startup();
 		ProcessStore store = new ProcessStore(ctx);
-		store.savePack(pack("alpha"));
-		store.savePackFiles("alpha", Map.of("skills/a/SKILL.md", "the file"));
+		store.saveAgentSpec(spec("alpha"));
+		store.saveAgentSpecFiles("alpha", Map.of("skills/a/SKILL.md", "the file"));
 		store.recordDiscovery("folder", "/docs", 3);
 
 		String target = memUrl("target");
 		StorageMigration.MigrationCounts counts = ctx.migrateTo(settings(target));
 
-		assertThat(counts.packs()).isEqualTo(1);
-		assertThat(counts.packFiles()).isEqualTo(1);
+		assertThat(counts.specs()).isEqualTo(1);
+		assertThat(counts.specFiles()).isEqualTo(1);
 		assertThat(counts.discoveries()).isEqualTo(1);
 		assertThat(ctx.mode()).isEqualTo(StorageMode.EXTERNAL);
 		assertThat(ctx.activeUrl()).isEqualTo(target);
-		assertThat(store.listPacks()).extracting(ProcessStore.PackRecord::name).containsExactly("alpha");
-		assertThat(store.loadPackFiles("alpha")).containsEntry("skills/a/SKILL.md", "the file");
+		assertThat(store.listAgentSpecs()).extracting(ProcessStore.AgentSpecRecord::name).containsExactly("alpha");
+		assertThat(store.loadAgentSpecFiles("alpha")).containsEntry("skills/a/SKILL.md", "the file");
 		// The fallback file keeps its copy: the snapshot outlives the migration.
-		assertThat(packCount(fallbackUrl())).isEqualTo(1);
+		assertThat(specCount(fallbackUrl())).isEqualTo(1);
 
 		ctx.shutdown();
 	}
@@ -216,16 +216,16 @@ class StorageContextTest {
 		return "jdbc:h2:" + root.resolve("fallback");
 	}
 
-	private static int packCount(String url) throws Exception {
+	private static int specCount(String url) throws Exception {
 		try (Connection c = DriverManager.getConnection(url, "sa", "");
 				Statement st = c.createStatement();
-				ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM packs")) {
+				ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM specs")) {
 			rs.next();
 			return rs.getInt(1);
 		}
 	}
 
-	private static AgentSpec pack(String name) {
+	private static AgentSpec spec(String name) {
 		ActionStepSpec step = ActionStepSpec.action(name + "_step", "a step", List.of("UserInput"), name + "_Out",
 				"Produce {{userInput}} into the result.");
 		GoalStepSpec goalSpec = GoalStepSpec.exportedGoal(name + "_goal", "the goal", name + "_Out");

@@ -34,7 +34,7 @@ class PlatformPublishesCoreToolGroupsIT {
 			.map(com.embabel.agent.core.ToolGroupDescription::getRole)
 			.toList();
 
-		assertThat(roles).as("groups a builder pack could point at").contains(CoreToolGroups.WEB);
+		assertThat(roles).as("groups a builder spec could point at").contains(CoreToolGroups.WEB);
 	}
 
 }

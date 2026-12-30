@@ -26,7 +26,9 @@ Which provider a run uses is decided once, by `ModelEndpointConfig.detect`, in a
   `OPENAI_BASE_URL` / `ANTHROPIC_BASE_URL`. The full env-and-property table is
   [`modules/studio/README.md`](../../modules/studio/README.md).
 - `EMBABEL_MODELS_DEFAULT_LLM` names the model whichever way the provider was chosen. It is the configured
-  default the role resolves to; nothing in `modules/` picks a model by list position instead.
+  default the role resolves to; nothing in `modules/` picks a model by list position instead. The role
+  vocabulary itself, what each name stands for and where the names are consumed, is
+  [`llm-role-ontology.md`](../reference/llm-role-ontology.md).
 - `configError()` lists only the variables that provider still lacks.
 
 ## The gate and the bridge

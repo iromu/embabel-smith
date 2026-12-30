@@ -2,9 +2,9 @@
   SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
   SPDX-License-Identifier: Apache-2.0
 
-  The file actions as the header's icon cluster: bring agents in from this computer, open a pack from
+  The file actions as the header's icon cluster: bring agents in from this computer, open a spec from
   the database, save the one on screen back to it, export it as a zip. The actions live in
-  `composables/usePackFiles`; this component only decides what a result sounds like and which button
+  `composables/useSpecFiles`; this component only decides what a result sounds like and which button
   is allowed to be pressed.
 
   Save and Export are disabled against an empty workspace, and the reason has to reach the user
@@ -13,42 +13,42 @@
   button lets the pointer through to (see `.filetools__slot` in `assets/shell.css`).
 -->
 <template>
-  <div class="filetools" role="group" aria-label="Pack files">
+  <div class="filetools" role="group" aria-label="Spec files">
     <q-btn flat dense round icon="file_upload" class="hbtn" aria-label="Import agents from this computer" :loading="busy === 'import'" @click="pickFolder">
       <q-tooltip>Import agents from a folder on this computer</q-tooltip>
     </q-btn>
 
-    <q-btn flat dense round icon="folder_open" class="hbtn" aria-label="Open a pack from the database" :loading="busy === 'open'">
-      <q-tooltip>Open a stored pack</q-tooltip>
+    <q-btn flat dense round icon="folder_open" class="hbtn" aria-label="Open a spec from the database" :loading="busy === 'open'">
+      <q-tooltip>Open a stored spec</q-tooltip>
       <q-menu anchor="bottom end" self="top end" :offset="[0, 6]" style="min-width: 250px" @before-show="refresh">
         <q-list dense style="padding: 4px 0">
           <div class="eyebrow" style="padding: 6px 12px 4px">Stored specs</div>
-          <q-item v-for="p in storedSpecs" :key="p.name" v-close-popup clickable :active="p.name === state.pack" @click="act(openSpec(p))">
+          <q-item v-for="p in storedSpecs" :key="p.name" v-close-popup clickable :active="p.name === state.spec" @click="act(openSpec(p))">
             <q-item-section avatar>
-              <q-icon :name="p.name === state.pack ? 'check_circle' : p.kind === 'agents-pack' ? 'hub' : 'inventory_2'" size="18px" />
+              <q-icon :name="p.name === state.spec ? 'check_circle' : p.kind === 'multi-agent-spec' ? 'hub' : 'inventory_2'" size="18px" />
             </q-item-section>
             <q-item-section>
               <q-item-label>{{ p.name }}</q-item-label>
               <q-item-label caption>{{ statsOf(p) }}</q-item-label>
             </q-item-section>
           </q-item>
-          <div v-if="!storedSpecs.length" class="note" style="padding: 6px 12px">{{ liveError ?? 'The database holds no packs yet.' }}</div>
+          <div v-if="!storedSpecs.length" class="note" style="padding: 6px 12px">{{ liveError ?? 'The database holds no specs yet.' }}</div>
         </q-list>
       </q-menu>
     </q-btn>
 
-    <span class="filetools__slot" :data-off="packSaveable ? '0' : '1'">
-      <q-btn flat dense round icon="save" class="hbtn" aria-label="Save the loaded pack to the database" :disable="!packSaveable" :loading="busy === 'save'" @click="act(saveLoadedPack())">
-        <q-tooltip v-if="packSaveable">Save {{ state.pack }} to the database</q-tooltip>
+    <span class="filetools__slot" :data-off="specSaveable ? '0' : '1'">
+      <q-btn flat dense round icon="save" class="hbtn" aria-label="Save the loaded spec to the database" :disable="!specSaveable" :loading="busy === 'save'" @click="act(saveLoadedSpec())">
+        <q-tooltip v-if="specSaveable">Save {{ state.spec }} to the database</q-tooltip>
       </q-btn>
-      <q-tooltip v-if="!packSaveable">{{ nothingLoaded }}</q-tooltip>
+      <q-tooltip v-if="!specSaveable">{{ nothingLoaded }}</q-tooltip>
     </span>
 
-    <span class="filetools__slot" :data-off="packLoaded ? '0' : '1'">
-      <q-btn flat dense round icon="download" class="hbtn" aria-label="Export the loaded pack as a zip" :disable="!packLoaded" :loading="busy === 'export'" @click="act(exportLoadedPack())">
-        <q-tooltip v-if="packLoaded">Download {{ state.pack }} as a zip</q-tooltip>
+    <span class="filetools__slot" :data-off="specLoaded ? '0' : '1'">
+      <q-btn flat dense round icon="download" class="hbtn" aria-label="Export the loaded spec as a zip" :disable="!specLoaded" :loading="busy === 'export'" @click="act(exportLoadedSpec())">
+        <q-tooltip v-if="specLoaded">Download {{ state.spec }} as a zip</q-tooltip>
       </q-btn>
-      <q-tooltip v-if="!packLoaded">{{ nothingLoaded }}</q-tooltip>
+      <q-tooltip v-if="!specLoaded">{{ nothingLoaded }}</q-tooltip>
     </span>
   </div>
 
@@ -68,22 +68,22 @@ import type { StoredSpecInfo } from '../api/types'
 import { loadStoredSpecs, liveError, storedSpecs } from '../composables/useStudioData'
 import {
   busy,
-  exportLoadedPack,
+  exportLoadedSpec,
   importFromFolder,
-  openStoredAgentsPack,
-  openStoredPack,
-  packLoaded,
-  packSaveable,
-  saveLoadedPack,
+  openStoredMultiAgentSpec,
+  openStoredAgentSpec,
+  specLoaded,
+  specSaveable,
+  saveLoadedSpec,
   type Report,
-} from '../composables/usePackFiles'
+} from '../composables/useSpecFiles'
 import { state } from '../composables/useWorkspace'
 import { buildImportPreview, type ImportPreview } from '../workspace/importPreview'
 import ImportPreviewDialog from './ImportPreviewDialog.vue'
 
 const $q = useQuasar()
 const folderRef = useTemplateRef<HTMLInputElement>('folder')
-const nothingLoaded = 'Nothing loaded — open a pack from the database first.'
+const nothingLoaded = 'Nothing loaded — open a spec from the database first.'
 
 const previewOpen = ref(false)
 // shallowRef: the picked list is replaced whole, and onPicked compares it by identity after the
@@ -134,9 +134,9 @@ function refresh(): void {
   void loadStoredSpecs()
 }
 
-/** Which open path a stored spec takes: agents-packs load as a multi-agent canvas, specs as one. */
+/** Which open path a stored spec takes: multi-agent-specs load as a multi-agent canvas, specs as one. */
 function openSpec(p: StoredSpecInfo): Promise<Report> {
-  return p.kind === 'agents-pack' ? openStoredAgentsPack(p.name) : openStoredPack(p.name)
+  return p.kind === 'multi-agent-spec' ? openStoredMultiAgentSpec(p.name) : openStoredAgentSpec(p.name)
 }
 
 /** The row's one caption: what the spec aims at, and how big it is. */

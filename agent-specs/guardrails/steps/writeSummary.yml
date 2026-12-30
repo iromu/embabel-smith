@@ -1,0 +1,15 @@
+stepType: action
+name: writeSummary
+description: "Write the summary the spec's guardrails check"
+inputTypeNames:
+  - UserInput
+outputTypeName: GuardedSummary
+prompt: |
+  Write a short summary of the request below.
+  Request: {{userInput.content}}
+guardrails:
+  - kind: model-based
+    target: reply
+    concern: policy
+    prompt: "Check if the summary violates company policy."
+    severity: WARNING

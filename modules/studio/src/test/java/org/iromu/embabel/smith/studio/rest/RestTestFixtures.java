@@ -19,8 +19,8 @@ import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 
 /**
  * Shared fixtures for the REST controller tests: builds valid agent specs and writes them
- * as subdirectories of a temp folder source, so the offline panes (packs, security,
- * trust) can be exercised against real, on-disk packs.
+ * as subdirectories of a temp folder source, so the offline panes (specs, security,
+ * trust) can be exercised against real, on-disk specs.
  */
 public final class RestTestFixtures {
 
@@ -28,18 +28,18 @@ public final class RestTestFixtures {
 	}
 
 	/**
-	 * A valid pack: an exported goal and one plain action step per name (no tool groups).
+	 * A valid spec: an exported goal and one plain action step per name (no tool groups).
 	 */
-	public static AgentSpec pack(String name, String... stepNames) {
+	public static AgentSpec spec(String name, String... stepNames) {
 		return new AgentSpec(new AgentSpecManifest(name, "1.0.0"),
 				GoalStepSpec.exportedGoal(name, "goal " + name, "BackgroundMessage"), steps(name, stepNames),
 				List.of());
 	}
 
 	/**
-	 * A valid pack whose single step declares the given tool group (for the Trust pane).
+	 * A valid spec whose single step declares the given tool group (for the Trust pane).
 	 */
-	public static AgentSpec packWithToolGroup(String name, String stepName, String toolGroup) {
+	public static AgentSpec specWithToolGroup(String name, String stepName, String toolGroup) {
 		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, stepName, "step " + stepName,
 				List.of("UserInput"), "BackgroundMessage", "perform " + stepName + " carefully {{userInput.content}}",
 				null, null, null, null, null, null, List.of(toolGroup));
@@ -56,10 +56,10 @@ public final class RestTestFixtures {
 		return out;
 	}
 
-	/** Writes the pack as a subdirectory named after the pack under the source root. */
-	public static void writePack(Path sourceRoot, AgentSpec pack) {
+	/** Writes the spec as a subdirectory named after the spec under the source root. */
+	public static void writeSpec(Path sourceRoot, AgentSpec spec) {
 		try {
-			new AgentSpecWriter().write(pack, sourceRoot.resolve(pack.name()));
+			new AgentSpecWriter().write(spec, sourceRoot.resolve(spec.name()));
 		}
 		catch (IOException e) {
 			throw new UncheckedIOException(e);

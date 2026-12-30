@@ -15,7 +15,7 @@ updated_at: "2026-12-26"
 Embabel Smith is a **multi-module Maven project** on **Embabel 1.5.6** and **Java 25** — POC evidence
 under `poc/`, a working product under `modules/`: twenty-one leaf modules in seven nested families plus three
 standalones (see [[product-phase]] and [[architecture]]). `README.md` is the overview of it
-— two diagrams, the sample pack, and pointers to `docs/index.md` and this wiki — and holds no command
+— two diagrams, the sample specification, and pointers to `docs/index.md` and this wiki — and holds no command
 reference. It proves one idea end to end:
 
 > A *builder agent* turns a natural-language description into an **agent spec** (a directory of
@@ -63,7 +63,7 @@ are in `docs/research/04-poc-run-results.md` §Re-run:
 
 **GOAP-based extensions (POC 6–20):**
 
-- **POC 6** — specs compose: GOAP chains an action from two independent packs through a shared
+- **POC 6** — specs compose: GOAP chains an action from two independent specifications through a shared
   intermediate type. See [[spec-composition]].
 - **POC 7** — a spec invokes a real CLI via an injected `shell` tool group. See
   [[runtime-adapter]].
@@ -99,7 +99,7 @@ are in `docs/research/04-poc-run-results.md` §Re-run:
 self-improvement and the product's own surfaces: install-time skill security (21), the unified builder
 UI (22), remote embedding selection at 1000-spec scale (23), single-shot vs the Embabel NL compiler
 (24), blueprint → Agent Skills (25), GraalJS skill scripts (26), whether the builder can improve its
-own building process (27 — verdict: *not proven*), a generic A2UI renderer presenting arbitrary packs
+own building process (27 — verdict: *not proven*), a generic A2UI renderer presenting arbitrary specifications
 through the unmodified official renderer (28), and GraalPy as the second script engine (29 — verdict:
 *build the engine, JVM-only*). [[what-the-pocs-prove]] carries all of them.
 

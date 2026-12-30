@@ -21,7 +21,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// The declared pack run against the live model, over the A2A leg: the dispatched action's
+// The declared spec run against the live model, over the A2A leg: the dispatched action's
 // context is the run's input, the run completes, and the surface's data model carries the
 // goal, the input, the brief the model wrote, and the step that wrote it.
 // Pinned so no machine-local profile file can redirect the run off the catalog it executes
@@ -44,7 +44,7 @@ class LiveTopicBriefSurfaceRunIT {
 	private int port;
 
 	@Test
-	void theActionRunsTheDeclaredPackAgainstTheLiveModel() throws Exception {
+	void theActionRunsTheDeclaredSpecAgainstTheLiveModel() throws Exception {
 		var message = MAPPER.createObjectNode();
 		message.put("kind", "message");
 		message.put("role", "user");

@@ -17,7 +17,7 @@ import com.embabel.agent.skills.support.SkillLoadException;
 import org.iromu.embabel.smith.builder.BuildOptions;
 import org.iromu.embabel.smith.builder.core.BuildTarget;
 import org.iromu.embabel.smith.builder.core.GenerationTechnique;
-import org.iromu.embabel.smith.builder.core.PackName;
+import org.iromu.embabel.smith.builder.core.AgentSpecName;
 import org.iromu.embabel.smith.builder.core.SpecPromptCaller;
 import org.iromu.embabel.smith.builder.publish.PublishTarget;
 import org.iromu.embabel.smith.builder.security.Finding;
@@ -145,7 +145,7 @@ class SkillBuilderServiceTest {
 		assertThat(result.withoutPassRate()).isZero();
 		assertThat(result.lift()).isEqualTo(1.0);
 
-		Path skillDir = library.resolve(PackName.slug(DESCRIPTION));
+		Path skillDir = library.resolve(AgentSpecName.slug(DESCRIPTION));
 		assertThat(result.published().location()).isEqualTo(skillDir.toString());
 		assertThat(skillDir.resolve("SKILL.md")).isRegularFile();
 		assertThat(skillDir.resolve("evals.json")).isRegularFile();
@@ -157,11 +157,11 @@ class SkillBuilderServiceTest {
 		SkillBuildResult result = build(library, skillJson(benignBody()), true, false, BuildOptions.DEFAULT_MIN_LIFT);
 
 		String report = result.report();
-		assertThat(report).contains("SKILL BUILD OK").contains(PackName.slug(DESCRIPTION));
+		assertThat(report).contains("SKILL BUILD OK").contains(AgentSpecName.slug(DESCRIPTION));
 		assertThat(report).contains("skill lift:  +1.000").contains("with 1.000").contains("baseline 0.000");
 		assertThat(report).contains("security:    SAFE");
 		assertThat(report).contains("lifecycle:   INCUBATING").contains("baseline 1.000");
-		assertThat(report).contains("published:   " + library.resolve(PackName.slug(DESCRIPTION)));
+		assertThat(report).contains("published:   " + library.resolve(AgentSpecName.slug(DESCRIPTION)));
 		// The inspection section is on the built report too: the score it gave, the
 		// drafts it took, and — always, not only when something came back incomplete —
 		// the checks a default build did not run. A reader must not infer that the
@@ -477,7 +477,7 @@ class SkillBuilderServiceTest {
 				BuildOptions.DEFAULT_MIN_LIFT);
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
-		Path skillDir = library.resolve(PackName.slug(DESCRIPTION));
+		Path skillDir = library.resolve(AgentSpecName.slug(DESCRIPTION));
 		assertThat(skillDir.resolve("SKILL.md")).isRegularFile();
 		assertThat(skillDir.resolve("evals.json")).isRegularFile();
 		assertThat(skillDir.resolve("lifecycle.yml")).isRegularFile();
@@ -533,10 +533,10 @@ class SkillBuilderServiceTest {
 	}
 
 	@Test
-	void aRedraftThatEmitsTheScriptTheBodyNamesPublishesThePackWithIt(@TempDir Path library) {
+	void aRedraftThatEmitsTheScriptTheBodyNamesPublishesTheSkillWithIt(@TempDir Path library) {
 		// The improvement's whole point: a first draft that promises a script it does not
 		// carry is sent back, and a model that heeds the finding and emits the script
-		// produces the pack with scripts — the artifact the old flow could only refuse.
+		// produces the skill with scripts — the artifact the old flow could only refuse.
 		String bodyNaming = benignBody()
 				+ "\\n## Scripts\\nRun scripts/score-draft.js and quote what it printed, verbatim.\\n";
 		var skillCalls = new AtomicInteger();
@@ -569,7 +569,7 @@ class SkillBuilderServiceTest {
 			.build(DESCRIPTION, PublishTarget.parse("folder:" + library), options);
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
-		Path skillDir = library.resolve(PackName.slug(DESCRIPTION));
+		Path skillDir = library.resolve(AgentSpecName.slug(DESCRIPTION));
 		assertThat(skillDir.resolve("SKILL.md")).isRegularFile();
 		assertThat(skillDir.resolve("scripts/score-draft.js")).isRegularFile();
 	}
@@ -598,7 +598,7 @@ class SkillBuilderServiceTest {
 		SkillBuildResult result = build(library, skillJson(benignBody()), true, false, BuildOptions.DEFAULT_MIN_LIFT);
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
-		Path skillDir = library.resolve(PackName.slug(DESCRIPTION));
+		Path skillDir = library.resolve(AgentSpecName.slug(DESCRIPTION));
 		assertThat(skillDir.resolve("SKILL.md")).isRegularFile();
 		assertThat(skillDir.resolve("scripts")).doesNotExist();
 	}
@@ -649,7 +649,7 @@ class SkillBuilderServiceTest {
 		// scripted skill the section exists to produce, and the guard must stay out of
 		// its way.
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
-		Path skillDir = library.resolve(PackName.slug(DESCRIPTION));
+		Path skillDir = library.resolve(AgentSpecName.slug(DESCRIPTION));
 		assertThat(skillDir.resolve("SKILL.md")).isRegularFile();
 		assertThat(skillDir.resolve("scripts/score-draft.js")).isRegularFile();
 	}

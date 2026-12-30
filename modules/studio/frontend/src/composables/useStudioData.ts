@@ -12,24 +12,24 @@ import { computed, ref } from 'vue'
 
 import { getCostSettings, getStatus, listModels, listSkills, listSources, listStoredSpecs, run, saveCostSettings, simulate, traces } from '../api/client'
 import type { CostSettingsSaveResponse, RunResponse, SimulateResponse, StoredSpecInfo, TraceInfo } from '../api/types'
-import type { ComposePack } from '../compose/model'
+import type { ComposeAgentSpec } from '../compose/model'
 import { state } from './useWorkspace'
 import type { QueueItem, Run, TranscriptLine } from '../workspace/model'
 
 /** Set by any loader that failed, so the UI shows an empty state instead of a stale fixture. */
 export const liveError = ref<string | null>(null)
 
-/** Stored specs from /api/store/specs — agent specs and agents-packs in one list, alphabetical. */
+/** Stored specs from /api/store/specs — agent specs and multi-agent-specs in one list, alphabetical. */
 export const storedSpecs = ref<StoredSpecInfo[]>([])
 
 /**
- * The pack names the header's picker offers: the spec kind of the stored list, so both lists always
- * agree. Agents-packs are not among them — a multi-agent pack is navigated by the agent picker once
- * loaded, not switched between like the working packs.
+ * The spec names the header's picker offers: the spec kind of the stored list, so both lists always
+ * agree. Multi-agent specifications are not among them — a multi-agent spec is navigated by the agent picker once
+ * loaded, not switched between like the working specs.
  */
-export const packNames = computed(() => storedSpecs.value.filter((s) => s.kind === 'spec').map((s) => s.name))
+export const specNames = computed(() => storedSpecs.value.filter((s) => s.kind === 'spec').map((s) => s.name))
 
-/** The goals the workspace offers: the one goal the opened pack exports. */
+/** The goals the workspace offers: the one goal the opened spec exports. */
 export const goals = ref<string[]>([])
 
 /** Skills from /api/skills — the published set the skill nodes and the inspector's chip pool read. */
@@ -94,8 +94,11 @@ function originEndpoint(): string {
 }
 
 /**
- * Global status plus the model catalog: the endpoint the header prints and the default model role.
- * A failure leaves the workspace's existing defaults in place, with the reason in {@link liveError}.
+ * Global status plus the model catalog: the endpoint the header prints and the platform's
+ * default model, which the footer and the price map read. The run's two pins stay empty —
+ * the catalog default is what a run takes when nothing is pinned, not a preselection.
+ * A failure leaves the workspace's existing defaults in place, with the reason in
+ * {@link liveError}.
  */
 export async function loadStatus(): Promise<void> {
   try {
@@ -107,8 +110,6 @@ export async function loadStatus(): Promise<void> {
       return
     }
     state.endpoint = originEndpoint()
-    // Absent a catalog default, the workspace's own default stands.
-    if (models.defaultModel) state.modelRole = models.defaultModel
   } catch (e) {
     fail('status', e)
   }
@@ -138,7 +139,7 @@ function runFromTrace(t: TraceInfo): Run {
   return {
     id: t.runId,
     at: new Date(t.timestamp),
-    agent: t.pack ?? t.goal ?? 'unknown',
+    agent: t.spec ?? t.goal ?? 'unknown',
     request: t.input ?? '',
     verdict: t.success ? 'pass' : 'fail',
     ms: t.steps.reduce((sum, s) => sum + s.durationMs, 0),
@@ -167,6 +168,7 @@ export async function runGoal(args: {
   planner?: string
   trustTier?: string
   model?: string
+  role?: string
 }, entry?: QueueItem): Promise<Run> {
   const item: QueueItem = entry ?? { id: 'q' + Date.now().toString(36), agent: args.goal, request: args.input, source: args.source }
   if (!entry) state.queue.push(item)
@@ -214,7 +216,7 @@ function applyStoredSpecs(specs: StoredSpecInfo[]): void {
 }
 
 /**
- * The pack catalog: the stored specs drive the pack pickers, and `/api/sources` is read for the
+ * The spec catalog: the stored specs drive the spec pickers, and `/api/sources` is read for the
  * `folder:`/`git:` source `/api/run` needs.
  */
 export async function loadCatalog(): Promise<void> {
@@ -242,11 +244,11 @@ export function goalOf(name: string): string | null {
 }
 
 /**
- * Run the pack on screen through `/api/simulate` — the endpoint that takes a pack rather than a
+ * Run the spec on screen through `/api/simulate` — the endpoint that takes a spec rather than a
  * source URI. `entry` is the queue item the shell queued, which the response closes.
  */
-export async function simulatePack(pack: ComposePack, input: string, entry?: QueueItem): Promise<Run> {
-  const item: QueueItem = entry ?? { id: 'q' + Date.now().toString(36), agent: pack.goal.name, request: input, source: `store:${pack.manifest.name}` }
+export async function simulateSpec(spec: ComposeAgentSpec, input: string, entry?: QueueItem): Promise<Run> {
+  const item: QueueItem = entry ?? { id: 'q' + Date.now().toString(36), agent: spec.goal.name, request: input, source: `store:${spec.manifest.name}` }
   if (!entry) state.queue.push(item)
   const close = () => {
     const at = state.queue.indexOf(item)
@@ -255,7 +257,7 @@ export async function simulatePack(pack: ComposePack, input: string, entry?: Que
   const started = Date.now()
   let res: SimulateResponse
   try {
-    res = await simulate({ pack, input })
+    res = await simulate({ spec, input })
   } catch (e) {
     fail('simulate', e)
     close()
@@ -272,14 +274,14 @@ export async function simulatePack(pack: ComposePack, input: string, entry?: Que
   const run_: Run = {
     id: 's' + Date.now().toString(36),
     at: new Date(),
-    agent: `${pack.manifest.name}/${pack.goal.name}`,
+    agent: `${spec.manifest.name}/${spec.goal.name}`,
     request: input,
     verdict: res.success ? 'pass' : 'fail',
     ms: Date.now() - started,
     steps: res.steps.map((s) => s.name),
     // `/api/simulate` takes no model, so the platform default priced it.
     cost: costOf(res.steps.length, null),
-    artifacts: res.output ? [{ name: 'output', typeName: pack.goal.outputTypeName, summary: 'run output', lines: res.output.split('\n').slice(0, 40) }] : [],
+    artifacts: res.output ? [{ name: 'output', typeName: spec.goal.outputTypeName, summary: 'run output', lines: res.output.split('\n').slice(0, 40) }] : [],
     transcript,
   }
   state.runs.unshift(run_)

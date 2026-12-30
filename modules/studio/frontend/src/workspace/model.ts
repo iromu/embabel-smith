@@ -5,7 +5,7 @@
 
 export type Kind = 'agent' | 'step' | 'skill' | 'type' | 'goal' | 'entry'
 export type PortKind = 'TYPE' | 'SKILL' | 'PLAN' | 'GOAL'
-export type BindKey = 'request' | 'modelRole' | 'trustTier' | 'maxSteps' | 'budget' | 'planner' | 'prompt' | 'temperature'
+export type BindKey = 'request' | 'modelRole' | 'model' | 'trustTier' | 'maxSteps' | 'budget' | 'planner' | 'prompt'
 export type NodeState = 'idle' | 'planned' | 'running' | 'done'
 
 export interface Port {
@@ -17,7 +17,7 @@ export interface Port {
 export interface Field {
   key: string
   label: string
-  kind: 'mono' | 'area' | 'select' | 'chips' | 'toggle'
+  kind: 'mono' | 'area' | 'select' | 'chips' | 'toggle' | 'slider'
   bind?: BindKey
   value?: string | boolean
   options?: string[]
@@ -25,7 +25,11 @@ export interface Field {
   resolvesTo?: 'skills' | 'toolGroups'
   /** The field is editable on the card itself, not only in the inspector — the entry node's text box. */
   inline?: boolean
-  /** The ghost shown in an empty box — the entry node's sample input, when the pack declares one. */
+  /** The selector takes free text beyond its options — the model role pin does; the planner enum does not. */
+  freeText?: boolean
+  /** The options come from the platform's model catalog at render time rather than a fixed list — the model field. */
+  optionsFrom?: 'models'
+  /** The ghost shown in an empty box — the entry node's sample input, when the spec declares one. */
   placeholder?: string
   /** An LLM may revise this field's text; the inspector offers an Improve button beside it. */
   improvable?: boolean
@@ -113,9 +117,9 @@ export const KIND_COLOR: Record<Kind, string> = {
 }
 
 /**
- * The built-in Embabel types a pack need not declare — the same set the backend's
+ * The built-in Embabel types a spec need not declare — the same set the backend's
  * `AgentSpecValidator.defaultFrameworkTypes` accepts, short name and FQN alike. A step naming one
- * instead of a pack type is an entry point the runtime supplies, not data the pack produces.
+ * instead of a spec type is an entry point the runtime supplies, not data the spec produces.
  */
 export const FRAMEWORK_TYPES = new Set([
   'UserInput',
@@ -132,7 +136,7 @@ export function isFrameworkType(name: string): boolean {
   return FRAMEWORK_TYPES.has(name)
 }
 
-/** The name without its package — what a card shows when the pack names a type by its FQN. */
+/** The name without its package — what a card shows when the spec names a type by its FQN. */
 export function shortTypeName(name: string): string {
   const dot = name.lastIndexOf('.')
   return dot === -1 ? name : name.slice(dot + 1)
@@ -170,7 +174,7 @@ export const LEGEND: Array<[string, PortKind]> = [
   ['Goal', 'GOAL'],
 ]
 
-/** The mark each kind is drawn with, shared by the node card, the inspector and the pack panel. */
+/** The mark each kind is drawn with, shared by the node card, the inspector and the spec panel. */
 export const NODE_GLYPH: Record<Kind, string> = {
   agent: 'smart_toy',
   step: 'bolt',
@@ -185,7 +189,13 @@ export function kindColor(value: unknown): string {
   return typeof value === 'string' && value in KIND_COLOR ? KIND_COLOR[value as Kind] : 'var(--p-ink-3)'
 }
 
-export const MODEL_ROLES = ['default-llm', 'fast-llm', 'reasoning-llm']
+/**
+ * The chat roles the committed ontology pins a run to — the `embabel.models.llms` keys every
+ * application.yml scaffolds, in the order the ontology lists them. A fixed vocabulary, so the
+ * alphabetical-sorting selector ruling does not reach it; the selectors still take free text for
+ * a role this list does not name.
+ */
+export const MODEL_ROLES = ['fast', 'reasoning', 'critic', 'planner', 'router', 'ranker', 'extractor', 'guard']
 export const TOOL_GROUPS = ['file', 'math', 'shell', 'web']
 /** The planners the platform's PlannerType enum accepts, in the order the backend validates them. */
 export const PLANNER_TYPES = ['GOAP', 'UTILITY', 'HYBRID', 'SUPERVISOR']

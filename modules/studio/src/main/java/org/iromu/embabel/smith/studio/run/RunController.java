@@ -8,6 +8,7 @@ package org.iromu.embabel.smith.studio.run;
 import org.iromu.embabel.smith.modelendpoints.ModelEndpointConfig;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
+import org.iromu.embabel.smith.studio.trust.TrustTiers;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -34,10 +35,16 @@ public class RunController {
 		if (configError != null) {
 			return RunResponse.noEndpoint(configError);
 		}
-		TrustTier tier = parseTier(request.trustTier());
+		TrustTier tier;
+		try {
+			tier = TrustTiers.parseStrict(request.trustTier());
+		}
+		catch (IllegalArgumentException ex) {
+			return RunResponse.error(ex.getMessage());
+		}
 		try {
 			AgentSpecRunService.RunResult result = this.runner.run(request.source(), request.goal(), request.input(),
-					request.planner(), tier, request.model());
+					request.planner(), tier, request.model(), request.role());
 			String runId = (result.trace() == null) ? null : result.trace().runId();
 			return (result.success()) ? RunResponse.ok(result.output(), runId)
 					: RunResponse.failed(result.error(), runId);
@@ -47,31 +54,19 @@ public class RunController {
 		}
 	}
 
-	private static TrustTier parseTier(String tier) {
-		if (tier == null || tier.isBlank()) {
-			return TrustTier.HIGH;
-		}
-		try {
-			return TrustTier.valueOf(tier.trim().toUpperCase());
-		}
-		catch (IllegalArgumentException ex) {
-			return TrustTier.HIGH;
-		}
-	}
-
 	private static String message(Exception ex) {
 		return (ex.getMessage() == null) ? ex.toString() : ex.getMessage();
 	}
 
 	/**
-	 * The model-dependent run: source + goal + input + planner + tier + model to a run
-	 * result.
+	 * The model-dependent run: source + goal + input + planner + tier + model + role to a
+	 * run result.
 	 */
 	@FunctionalInterface
 	public interface RunFn {
 
 		AgentSpecRunService.RunResult run(String source, String goal, String input, String planner, TrustTier tier,
-				String model);
+				String model, String role);
 
 	}
 

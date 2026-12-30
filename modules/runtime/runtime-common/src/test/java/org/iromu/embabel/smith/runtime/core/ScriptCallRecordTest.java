@@ -89,7 +89,7 @@ class ScriptCallRecordTest {
 
 		assertThat(none).as("the default boot hands out the platform's own engine, unwrapped")
 			.isSameAs(NoOpExecutionEngine.INSTANCE);
-		PackSkills carried = PackSkills.at(scriptedPack(), "exec", none);
+		AgentSpecSkills carried = AgentSpecSkills.at(scriptedSpec(), "exec", none);
 
 		assertThat(names((Skills) carried.carried().values().iterator().next()))
 			.as("so there is no script call for a log to hold")
@@ -98,12 +98,12 @@ class ScriptCallRecordTest {
 		assertThat(carried.notes())
 			.as("while the run still says scripts are not executing, naming the switch that decided it")
 			.anyMatch((line) -> line.contains("skill scripts") && line.contains("not executed")
-					&& line.contains(PackSkills.SCRIPT_ENGINE_PROPERTY));
+					&& line.contains(AgentSpecSkills.SCRIPT_ENGINE_PROPERTY));
 	}
 
 	@Test
 	void theStateLineNamesTheSkillsWhoseScriptsAreOnTheList() throws IOException {
-		PackSkills carried = PackSkills.at(scriptedPack(), "exec", recording(new ScriptCallLog()));
+		AgentSpecSkills carried = AgentSpecSkills.at(scriptedSpec(), "exec", recording(new ScriptCallLog()));
 
 		assertThat(carried.notes())
 			.as("the statement that scripts are in play names which skills put them there, so a later call line"
@@ -118,21 +118,21 @@ class ScriptCallRecordTest {
 	}
 
 	/**
-	 * Read the staged pack the way a run reads it.
+	 * Read the staged spec the way a run reads it.
 	 * @param engine the engine its steps' scripts run in
 	 * @return the skills reference its steps would be given
 	 */
 	private Skills skillsOf(SkillScriptExecutionEngine engine) {
-		PackSkills carried = PackSkills.at(scriptedPack(), "exec", engine);
+		AgentSpecSkills carried = AgentSpecSkills.at(scriptedSpec(), "exec", engine);
 		return (Skills) carried.carried().values().iterator().next();
 	}
 
 	/**
 	 * One definition whose {@code skills/} holds one skill with one script that answers.
-	 * @return the pack directory, with no shared folder above it
+	 * @return the spec directory, with no shared folder above it
 	 */
-	private Path scriptedPack() {
-		Path skill = this.tmp.resolve("pack").resolve("skills").resolve("counter");
+	private Path scriptedSpec() {
+		Path skill = this.tmp.resolve("spec").resolve("skills").resolve("counter");
 		Path scripts = skill.resolve("scripts");
 		try {
 			Files.createDirectories(scripts);
@@ -145,7 +145,7 @@ class ScriptCallRecordTest {
 		catch (IOException ex) {
 			throw new IllegalStateException(ex);
 		}
-		return this.tmp.resolve("pack");
+		return this.tmp.resolve("spec");
 	}
 
 	private static Tool tool(Skills skills, String name) {

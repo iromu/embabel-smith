@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -73,29 +74,29 @@ public class TraceRecorder {
 			resolvedAt = resolvedCommit(resolved.origin());
 		}
 
-		TraceRecord.PackRef pack = null;
+		TraceRecord.SpecRef spec = null;
 		if (ingested != null) {
 			try {
-				AgentSpec goalPack = ingested.packForGoal(goal);
-				ResolvedSpec resolvedPack = ingested.source()
-					.packs()
+				AgentSpec goalSpec = ingested.specForGoal(goal);
+				ResolvedSpec resolvedSpec = ingested.source()
+					.specs()
 					.stream()
-					.filter((candidate) -> candidate.name().equals(goalPack.name()))
+					.filter((candidate) -> candidate.name().equals(goalSpec.name()))
 					.findFirst()
 					.orElse(null);
-				if (resolvedPack != null) {
-					pack = new TraceRecord.PackRef(resolvedPack.name(), resolvedPack.contentHash());
+				if (resolvedSpec != null) {
+					spec = new TraceRecord.SpecRef(resolvedSpec.name(), resolvedSpec.contentHash());
 				}
 			}
 			catch (RuntimeException ignored) {
-				// goal not exported by any pack — the trace records the run without a
-				// pack
+				// goal not exported by any spec — the trace records the run without a
+				// spec
 			}
 		}
 
 		return new TraceRecord(UUID.randomUUID().toString(), Instant.now(),
-				new TraceRecord.SourceRef(uri, ref, resolvedAt), pack, goal, input, outcome.plannerName(),
-				tier.name().toLowerCase(), steps(ingested, outcome), outcome.success(), outcome.error(),
+				new TraceRecord.SourceRef(uri, ref, resolvedAt), spec, goal, input, outcome.plannerName(),
+				tier.name().toLowerCase(Locale.ROOT), steps(ingested, outcome), outcome.success(), outcome.error(),
 				outputExcerpt(outcome));
 	}
 
@@ -106,8 +107,8 @@ public class TraceRecorder {
 		}
 		Map<String, String> stepOutputTypes = new LinkedHashMap<>();
 		if (ingested != null) {
-			for (AgentSpec pack : ingested.packs()) {
-				for (ActionStepSpec step : pack.steps()) {
+			for (AgentSpec spec : ingested.specs()) {
+				for (ActionStepSpec step : spec.steps()) {
 					stepOutputTypes.putIfAbsent(step.name(), step.outputTypeName());
 				}
 			}

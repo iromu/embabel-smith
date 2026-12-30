@@ -48,7 +48,7 @@ PID 1 — with its own published host port, a healthcheck on `GET /api/v1/platfo
 grace so an accepted run finishes instead of being SIGKILLed. The a2ui service boots and serves its page
 offline — its healthcheck answers 200 with no endpoint and no key and names whether the spec source reads
 — and defaults its trust tier to HIGH because the gate is source-wide: the mounted source holds
-shell-runner, and every run in a source is checked against its packs before any model call.
+shell-runner, and every run in a source is checked against its specifications before any model call.
 
 ## What the smoke script proves
 

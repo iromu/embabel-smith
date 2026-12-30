@@ -12,7 +12,7 @@ import java.nio.file.Path;
 
 import com.embabel.agent.core.AgentPlatform;
 import com.sun.net.httpserver.HttpServer;
-import org.iromu.embabel.smith.runtime.TestPacks;
+import org.iromu.embabel.smith.runtime.TestSpecs;
 import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -98,14 +98,14 @@ class GuardRailAndTierStopsReportedDistinctlyIT {
 		return new RuntimeCore(this.platform);
 	}
 
-	private IngestedSource ingest(Path tmp, String... packNames) throws IOException {
-		ResolvedSpecSource resolved = TestPacks.resolve(TestPacks.library(tmp, packNames));
+	private IngestedSource ingest(Path tmp, String... specNames) throws IOException {
+		ResolvedSpecSource resolved = TestSpecs.resolve(TestSpecs.library(tmp, specNames));
 		return core().ingest(resolved);
 	}
 
 	@Test
 	void anInjectedInputStopsNamingTheGuardrailAndSayingNothingAboutTiers(@TempDir Path tmp) throws Exception {
-		// The tier gate is passed — this pack declares no tool group the standard tier
+		// The tier gate is passed — this spec declares no tool group the standard tier
 		// denies — so the stop that happens is the platform's, and the reader's sentence
 		// is the one under test.
 		IngestedSource ingested = ingest(tmp, "extract");
@@ -121,7 +121,7 @@ class GuardRailAndTierStopsReportedDistinctlyIT {
 
 	@Test
 	void aTierDenialOfTheSameInputNamesTheTierAndNeverTheGuardrail(@TempDir Path tmp) throws Exception {
-		// Same input, different pack: this one declares a tool group the tier will not
+		// Same input, different spec: this one declares a tool group the tier will not
 		// run, and the tier is checked before the platform is asked for anything. So the
 		// guardrail is never consulted, and the report must not imply that it was.
 		IngestedSource ingested = ingest(tmp, "shell");
@@ -134,7 +134,7 @@ class GuardRailAndTierStopsReportedDistinctlyIT {
 
 	@Test
 	void benignInputUnderTheSameTierIsReportedAsNeitherStop(@TempDir Path tmp) throws Exception {
-		// The control the first case needs: the same pack, the same tier, the same fake
+		// The control the first case needs: the same spec, the same tier, the same fake
 		// endpoint, an input with nothing in it to object to. That run fails too — there
 		// is no model behind the endpoint — but it fails at the model call, so neither
 		// verdict sentence appears.

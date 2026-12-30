@@ -2,7 +2,7 @@
   SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
   SPDX-License-Identifier: Apache-2.0
 
-  The canvas view: the loaded pack as a typed graph. Agents bind to steps, steps consume and produce
+  The canvas view: the loaded spec as a typed graph. Agents bind to steps, steps consume and produce
   domain types, skills are read by steps, goals name the type that satisfies them. Vue Flow owns
   pan/zoom/node dragging; everything the workspace adds floats inside the surface, so taking the
   window takes the controls with it.
@@ -228,7 +228,7 @@ function onDrop(event: DragEvent): void {
 
 /** Centres a node — how the panel's list entries and the run rows talk to the canvas. */
 function focus(id: string): void {
-  // The pack panel lists domain types even while the toggle hides them; a focused node must be on
+  // The spec panel lists domain types even while the toggle hides them; a focused node must be on
   // the canvas, so focusing one lifts the toggle and the graph comes back whole.
   if (isProjectedOut(id)) toggleHideTypes()
   const n = findNode(id)

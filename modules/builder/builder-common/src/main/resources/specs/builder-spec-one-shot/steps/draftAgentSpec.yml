@@ -20,7 +20,7 @@ prompt: |
   { "json": "<the spec document, as a string>" }
   Inside that string, the spec document is one JSON object. Match these field names exactly.
   {
-    "manifest": { "name": "<snake_case_pack_name>", "version": "1.0.0" },
+    "manifest": { "name": "<snake_case_spec_name>", "version": "1.0.0" },
     "goal": {
       "stepType": "goal",
       "name": "<goal_name>",
@@ -47,11 +47,11 @@ prompt: |
   `llm` — the scalar model options for the step's model call, e.g. { "model":
   "gpt-4o-mini", "temperature": 0.2, "maxTokens": 512 }; `role`, frequencyPenalty,
   presencePenalty, topK, topP and reasoningEffort are also accepted; `tools` —
-  ["<tool_name>"], the tools offered to the step's model call, which a generated pack
-  usually offers none of; `subagents` — [ { "name": "<pack_name>", "consuming":
+  ["<tool_name>"], the tools offered to the step's model call, which a generated spec
+  usually offers none of; `subagents` — [ { "name": "<spec_name>", "consuming":
   "<Type>" } ], the agents the step delegates to (discouraged: prefer composing steps;
-  `name` answers to a pack of the same source, `consuming` is optional and must be a
-  type the pack declares). Alongside `steps`, a top-level `formSteps` array — [ {
+  `name` answers to a spec of the same source, `consuming` is optional and must be a
+  type the spec declares). Alongside `steps`, a top-level `formSteps` array — [ {
   "stepType": "form", "name": "<step_name>", "description": "<what the operator
   confirms>", "instruction": "<text shown to the operator beside the form>",
   "outputTypeName": "<Type>" } ] — a human-in-the-loop gate: the run parks, the operator
@@ -61,7 +61,7 @@ prompt: |
   On the goal: `remote: true` and/or `exportName: "<name>"` when the description says the
   goal is published for remote callers or answers by a specific name;
   `startingInputTypeNames: ["<Type>"]` when the process enters from a domain type nothing
-  in the pack produces instead of `UserInput` — the type must be declared in `types`.
+  in the spec produces instead of `UserInput` — the type must be declared in `types`.
   1. Model the CORE end-to-end process (the main workflow) described in the input. If several
      processes are listed, pick the primary one and model only that one.
   2. The goal's `outputTypeName` is the type of the final deliverable the process produces.

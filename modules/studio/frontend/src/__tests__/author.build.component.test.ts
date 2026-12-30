@@ -11,8 +11,8 @@ import type { Component } from 'vue'
 import AuthorPane from '../panes/AuthorPane.vue'
 import * as api from '../api/client'
 import type { BuildStreamHandlers } from '../api/client'
-import { openStoredAgentsPack, openStoredPack } from '../composables/usePackFiles'
-import type { ComposeAgentsPack, ComposePack } from '../compose/model'
+import { openStoredMultiAgentSpec, openStoredAgentSpec } from '../composables/useSpecFiles'
+import type { ComposeMultiAgentSpec, ComposeAgentSpec } from '../compose/model'
 import { state } from '../composables/useWorkspace'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver needs it to render.
@@ -32,26 +32,26 @@ vi.mock('../api/client', async (importOriginal) => {
     listModels: vi.fn(),
     buildStream: vi.fn(),
     uploadDocs: vi.fn(),
-    savePack: vi.fn(),
-    saveAgentsPack: vi.fn(),
+    saveAgentSpec: vi.fn(),
+    saveMultiAgentSpec: vi.fn(),
   }
 })
 
 // The open-the-canvas door is mocked whole: the pane's claim is the save-then-open sequence and
 // the navigation, not the store's own load path.
-vi.mock('../composables/usePackFiles', () => ({
-  openStoredPack: vi.fn(),
-  openStoredAgentsPack: vi.fn(),
+vi.mock('../composables/useSpecFiles', () => ({
+  openStoredAgentSpec: vi.fn(),
+  openStoredMultiAgentSpec: vi.fn(),
 }))
 
 const listModels = api.listModels as Mock
 const buildStream = api.buildStream as Mock
 const uploadDocs = api.uploadDocs as Mock
-const savePack = api.savePack as Mock
-const saveAgentsPack = api.saveAgentsPack as Mock
+const saveAgentSpec = api.saveAgentSpec as Mock
+const saveMultiAgentSpec = api.saveMultiAgentSpec as Mock
 
-const openPack = openStoredPack as Mock
-const openAgentsPack = openStoredAgentsPack as Mock
+const openSpec = openStoredAgentSpec as Mock
+const openMultiAgentSpec = openStoredMultiAgentSpec as Mock
 
 async function mountPane(component: Component) {
   const router = createRouter({
@@ -101,7 +101,7 @@ function skillReport(): Record<string, unknown> {
   return {
     status: 'BUILT',
     stage: 'publish',
-    packName: 'intake-skill',
+    specName: 'intake-skill',
     score: null,
     issues: [],
     scan: null,
@@ -111,7 +111,7 @@ function skillReport(): Record<string, unknown> {
     withPassRate: 0.8,
     withoutPassRate: 0.6,
     spec: null,
-    agentsPack: null,
+    multiAgentSpec: null,
     recommended: null,
     skill: null,
     errorCode: null,
@@ -119,8 +119,8 @@ function skillReport(): Record<string, unknown> {
   }
 }
 
-/** A skill build that carried a pack: the SKILL.md and one script beside it. */
-function skillReportWithPack(): Record<string, unknown> {
+/** A skill build that carried a spec: the SKILL.md and one script beside it. */
+function skillReportWithFiles(): Record<string, unknown> {
   return {
     ...skillReport(),
     skill: {
@@ -132,7 +132,7 @@ function skillReportWithPack(): Record<string, unknown> {
   }
 }
 
-const BUILT_SPEC: ComposePack = {
+const BUILT_SPEC: ComposeAgentSpec = {
   manifest: { name: 'summarizer', version: '1.0.0' },
   goal: {
     stepType: 'goal',
@@ -162,7 +162,7 @@ const BUILT_SPEC: ComposePack = {
   types: [],
 }
 
-const BUILT_AGENTS_PACK: ComposeAgentsPack = {
+const BUILT_MULTI_AGENT_SPEC: ComposeMultiAgentSpec = {
   manifest: { process: 'intake-process', version: '1.0.0', agents: ['intake', 'review'] },
   agents: [
     {
@@ -199,16 +199,16 @@ const BUILT_AGENTS_PACK: ComposeAgentsPack = {
 }
 
 function specReport(): Record<string, unknown> {
-  return { ...skillReport(), packName: 'summarizer', score: 1.0, lift: null, withPassRate: null, withoutPassRate: null, spec: BUILT_SPEC, recommended: 'spec' }
+  return { ...skillReport(), specName: 'summarizer', score: 1.0, lift: null, withPassRate: null, withoutPassRate: null, spec: BUILT_SPEC, recommended: 'spec' }
 }
 
-function agentsPackReport(): Record<string, unknown> {
-  return { ...skillReport(), packName: 'intake-process', score: 1.0, lift: null, withPassRate: null, withoutPassRate: null, spec: null, agentsPack: BUILT_AGENTS_PACK, recommended: 'agents-pack' }
+function multiAgentSpecReport(): Record<string, unknown> {
+  return { ...skillReport(), specName: 'intake-process', score: 1.0, lift: null, withPassRate: null, withoutPassRate: null, spec: null, multiAgentSpec: BUILT_MULTI_AGENT_SPEC, recommended: 'multi-agent-spec' }
 }
 
-/** The dual build's report: both candidates produced, the agents-pack the one recommended. */
+/** The dual build's report: both candidates produced, the multi-agent-spec the one recommended. */
 function dualReport(): Record<string, unknown> {
-  return { ...skillReport(), packName: 'intake-process', score: 1.0, lift: null, withPassRate: null, withoutPassRate: null, spec: BUILT_SPEC, agentsPack: BUILT_AGENTS_PACK, recommended: 'agents-pack' }
+  return { ...skillReport(), specName: 'intake-process', score: 1.0, lift: null, withPassRate: null, withoutPassRate: null, spec: BUILT_SPEC, multiAgentSpec: BUILT_MULTI_AGENT_SPEC, recommended: 'multi-agent-spec' }
 }
 
 /** A button's disabled state, read off the native attribute a disabled QBtn renders. */
@@ -219,10 +219,10 @@ beforeEach(() => {
   vi.clearAllMocks()
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
   uploadDocs.mockResolvedValue({ ok: true, path: UPLOADED, docs: [], rejected: [], error: null })
-  savePack.mockResolvedValue({ ok: true, name: 'summarizer', error: null })
-  saveAgentsPack.mockResolvedValue({ ok: true, name: 'intake-process', error: null })
-  openPack.mockResolvedValue({ tone: 'positive', message: 'Opened from the database', caption: 'summarizer' })
-  openAgentsPack.mockResolvedValue({ tone: 'positive', message: 'Opened agents-pack from the database', caption: 'intake-process' })
+  saveAgentSpec.mockResolvedValue({ ok: true, name: 'summarizer', error: null })
+  saveMultiAgentSpec.mockResolvedValue({ ok: true, name: 'intake-process', error: null })
+  openSpec.mockResolvedValue({ tone: 'positive', message: 'Opened from the database', caption: 'summarizer' })
+  openMultiAgentSpec.mockResolvedValue({ tone: 'positive', message: 'Opened multi-agent-spec from the database', caption: 'intake-process' })
   state.view = 'welcome'
 })
 
@@ -275,6 +275,7 @@ describe('the Author pane build surface', () => {
         target: 'skill',
       }),
       expect.any(Object),
+      expect.any(Object),
     )
     // The model's output lands in the stream console as it arrives.
     expect(wrapper.find('[data-test="build-stream"]').text()).toBe('{"goal": "intake"}')
@@ -288,8 +289,8 @@ describe('the Author pane build surface', () => {
     expect(wrapper.find('[data-test="build-nodes"]').exists()).toBe(false)
   })
 
-  it('shows the built skill pack — the SKILL.md and every script beside it', async () => {
-    buildStream.mockImplementation(async () => skillReportWithPack())
+  it('shows the built skill — the SKILL.md and every script beside it', async () => {
+    buildStream.mockImplementation(async () => skillReportWithFiles())
     const { wrapper } = await mountPane(AuthorPane)
     await flushPromises()
 
@@ -298,17 +299,17 @@ describe('the Author pane build surface', () => {
     await wrapper.find('[data-test="build-btn"]').trigger('click')
     await flushPromises()
 
-    // The pack's files are listed with the count, SKILL.md leading and open by default.
-    const pack = wrapper.get('[data-test="build-skill-pack"]')
-    expect(pack.get('[data-test="build-skill-pack-count"]').text()).toBe('1 script')
-    const files = pack.get('[data-test="build-skill-pack-files"]')
+    // The spec's files are listed with the count, SKILL.md leading and open by default.
+    const spec = wrapper.get('[data-test="build-skill-spec"]')
+    expect(spec.get('[data-test="build-skill-spec-count"]').text()).toBe('1 script')
+    const files = spec.get('[data-test="build-skill-spec-files"]')
     expect(files.text()).toContain('SKILL.md')
     expect(files.text()).toContain('scripts/check.js')
-    expect(pack.get('[data-test="build-skill-pack-file"]').text()).toContain('## Workflow')
+    expect(spec.get('[data-test="build-skill-spec-file"]').text()).toContain('## Workflow')
     // Picking the script opens its source in place.
-    await wrapper.get('[data-test="skill-pack-file:scripts/check.js"]').trigger('click')
+    await wrapper.get('[data-test="skill-spec-file:scripts/check.js"]').trigger('click')
     await flushPromises()
-    expect(pack.get('[data-test="build-skill-pack-file"]').text()).toContain('JSON.parse(stdin)')
+    expect(spec.get('[data-test="build-skill-spec-file"]').text()).toContain('JSON.parse(stdin)')
   })
 
   it('the target picker emits the kind the backend reads, not the option object', async () => {
@@ -454,6 +455,27 @@ describe('the Author pane build surface', () => {
     expect(wrapper.find('[data-test="build-stream-waiting"]').exists()).toBe(false)
   })
 
+  it('unmounting mid-build aborts the in-flight stream so nothing outlives the pane', async () => {
+    // The mock rejects on abort the way the real streamBuild does: the pane's contract is
+    // that navigating away mid-build aborts, and the build's own cleanup then runs.
+    let captured: AbortSignal | undefined
+    buildStream.mockImplementation((_req: unknown, _handlers: BuildStreamHandlers, signal?: AbortSignal) =>
+      new Promise((_resolve, reject) => {
+        captured = signal
+        signal?.addEventListener('abort', () => reject(signal.reason))
+      }))
+    const { wrapper } = await mountPane(AuthorPane)
+    await flushPromises()
+
+    await wrapper.find('[data-test="build-description"]').setValue('a spec that never answers')
+    await wrapper.find('[data-test="build-btn"]').trigger('click')
+    await flushPromises()
+
+    wrapper.unmount()
+
+    expect(captured?.aborted).toBe(true)
+  })
+
   it('names what the upload set aside instead of failing silently', async () => {
     uploadDocs.mockResolvedValue({
       ok: true,
@@ -504,7 +526,7 @@ describe('the Author pane build surface', () => {
     expect(candidates.text()).toContain('agent · summarizer')
     expect(candidates.text()).toContain('multi-agent · intake-process · recommended')
 
-    // The pane starts on the recommended candidate: the agents-pack's nodes.
+    // The pane starts on the recommended candidate: the multi-agent-spec's nodes.
     const nodes = wrapper.get('[data-test="build-nodes"]')
     expect(nodes.text()).toContain('intake')
     expect(nodes.text()).toContain('member 1 of 2')
@@ -519,8 +541,8 @@ describe('the Author pane build surface', () => {
 
     await wrapper.find('[data-test="build-edit-canvas"]').trigger('click')
     await flushPromises()
-    expect(savePack).toHaveBeenCalledWith({ pack: BUILT_SPEC })
-    expect(openPack).toHaveBeenCalledWith('summarizer')
+    expect(saveAgentSpec).toHaveBeenCalledWith({ spec: BUILT_SPEC })
+    expect(openSpec).toHaveBeenCalledWith('summarizer')
   })
 
   it('saves the built spec and opens it on the canvas', async () => {
@@ -534,14 +556,14 @@ describe('the Author pane build surface', () => {
     await wrapper.find('[data-test="build-edit-canvas"]').trigger('click')
     await flushPromises()
 
-    expect(savePack).toHaveBeenCalledWith({ pack: BUILT_SPEC })
-    expect(openPack).toHaveBeenCalledWith('summarizer')
+    expect(saveAgentSpec).toHaveBeenCalledWith({ spec: BUILT_SPEC })
+    expect(openSpec).toHaveBeenCalledWith('summarizer')
     expect(router.currentRoute.value.path).toBe('/')
     expect(state.view).toBe('canvas')
   })
 
-  it('opens the built agents-pack through the agents-pack door', async () => {
-    buildStream.mockImplementation(async () => agentsPackReport())
+  it('opens the built multi-agent-spec through the multi-agent-spec door', async () => {
+    buildStream.mockImplementation(async () => multiAgentSpecReport())
     const { wrapper, router } = await mountPane(AuthorPane)
     await flushPromises()
 
@@ -558,14 +580,14 @@ describe('the Author pane build surface', () => {
     await wrapper.find('[data-test="build-edit-canvas"]').trigger('click')
     await flushPromises()
 
-    expect(saveAgentsPack).toHaveBeenCalledWith({ pack: BUILT_AGENTS_PACK })
-    expect(openAgentsPack).toHaveBeenCalledWith('intake-process')
+    expect(saveMultiAgentSpec).toHaveBeenCalledWith({ spec: BUILT_MULTI_AGENT_SPEC })
+    expect(openMultiAgentSpec).toHaveBeenCalledWith('intake-process')
     expect(router.currentRoute.value.path).toBe('/')
   })
 
   it('stays on the pane when the store refuses the save', async () => {
     buildStream.mockImplementation(async () => specReport())
-    savePack.mockResolvedValue({ ok: false, name: null, error: 'the goal outputs nothing the runtime returns' })
+    saveAgentSpec.mockResolvedValue({ ok: false, name: null, error: 'the goal outputs nothing the runtime returns' })
     const { wrapper, router } = await mountPane(AuthorPane)
     await flushPromises()
 
@@ -575,7 +597,7 @@ describe('the Author pane build surface', () => {
     await wrapper.find('[data-test="build-edit-canvas"]').trigger('click')
     await flushPromises()
 
-    expect(openPack).not.toHaveBeenCalled()
+    expect(openSpec).not.toHaveBeenCalled()
     expect(router.currentRoute.value.path).toBe('/author')
     expect(wrapper.find('[data-test="build-canvas-error"]').text()).toContain('the goal outputs nothing')
   })

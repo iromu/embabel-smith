@@ -25,11 +25,11 @@ class AgentSpecToolGroupsTest {
 
 	@Test
 	void acceptsADeclaredToolGroup(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		toolGroupsYml(dir, """
 				includes:
 				  search-tools:
-				    description: "Web search for the pack's steps"
+				    description: "Web search for the spec's steps"
 				    provider: "brave"
 				    tools:
 				      - search_web
@@ -48,7 +48,7 @@ class AgentSpecToolGroupsTest {
 
 	@Test
 	void acceptsAToolGroupsFileCarryingNothing(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		toolGroupsYml(dir, "includes: {}\n");
 
 		assertThat(apartFromRewriteNote(validator.validate(dir))).isEmpty();
@@ -59,7 +59,7 @@ class AgentSpecToolGroupsTest {
 
 	@Test
 	void refusesAnUnknownTopLevelKey(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		toolGroupsYml(dir, """
 				includes:
 				  search-tools:
@@ -79,7 +79,7 @@ class AgentSpecToolGroupsTest {
 
 	@Test
 	void refusesAnUnknownDeclarationKey(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		toolGroupsYml(dir, """
 				includes:
 				  search-tools:
@@ -101,7 +101,7 @@ class AgentSpecToolGroupsTest {
 
 	@Test
 	void refusesAGroupWithNoRole(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		toolGroupsYml(dir, """
 				includes:
 				  "":
@@ -117,7 +117,7 @@ class AgentSpecToolGroupsTest {
 
 	@Test
 	void refusesAGroupThatDeclaresNoTools(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		toolGroupsYml(dir, """
 				includes:
 				  search-tools:
@@ -134,7 +134,7 @@ class AgentSpecToolGroupsTest {
 
 	@Test
 	void refusesAGroupWhoseToolListIsEmpty(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		toolGroupsYml(dir, """
 				includes:
 				  search-tools:
@@ -148,7 +148,7 @@ class AgentSpecToolGroupsTest {
 
 	@Test
 	void refusesAMalformedFile(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		toolGroupsYml(dir, "includes: search-tools\n");
 
 		ValidationResult result = validator.validate(dir);
@@ -161,7 +161,7 @@ class AgentSpecToolGroupsTest {
 
 	@Test
 	void refusesMalformedValues(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		toolGroupsYml(dir, """
 				includes:
 				  search-tools:
@@ -181,7 +181,7 @@ class AgentSpecToolGroupsTest {
 
 	@Test
 	void reportsThatAnUnreadableFileCannotBeRead(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		Files.writeString(dir.resolve("tool-groups.yml"), "includes: [\n  broken\n");
 
 		ValidationResult result = validator.validate(dir);
@@ -196,7 +196,7 @@ class AgentSpecToolGroupsTest {
 
 	@Test
 	void reportsThatAToolGroupsFileWillNotSurviveARewrite(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		toolGroupsYml(dir, """
 				includes:
 				  search-tools:
@@ -207,20 +207,20 @@ class AgentSpecToolGroupsTest {
 		ValidationResult result = validator.validate(dir);
 
 		assertThat(result.issuesWithCode("TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE")).hasSize(1);
-		// The advisory is not a refusal: the pack validates and deploys with the note.
+		// The advisory is not a refusal: the spec validates and deploys with the note.
 		assertThat(result.isValid()).isTrue();
 	}
 
 	@Test
-	void saysNothingAboutAToolGroupsFileThePackDoesNotCarry(@TempDir Path dir) throws Exception {
-		writePack(dir);
+	void saysNothingAboutAToolGroupsFileTheSpecDoesNotCarry(@TempDir Path dir) throws Exception {
+		writeSpec(dir);
 
 		assertThat(validator.validate(dir).issuesWithCode("TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE")).isEmpty();
 	}
 
 	// --- fixtures ------------------------------------------------------------
 
-	private static void writePack(Path dir) throws IOException {
+	private static void writeSpec(Path dir) throws IOException {
 		new AgentSpecWriter().write(SampleAgentSpecs.singleStep(), dir);
 	}
 
@@ -229,7 +229,7 @@ class AgentSpecToolGroupsTest {
 	}
 
 	/**
-	 * The findings apart from the rewrite note, which any pack carrying the file earns
+	 * The findings apart from the rewrite note, which any spec carrying the file earns
 	 * whatever else it gets right.
 	 * @param result the validation outcome
 	 * @return the issues left once the rewrite note is set aside

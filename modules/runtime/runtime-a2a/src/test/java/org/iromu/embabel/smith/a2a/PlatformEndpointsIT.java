@@ -187,12 +187,12 @@ class PlatformEndpointsIT {
 
 		@Test
 		void aRunAgainstTheConfiguredSourceMakesItsGoalsVisibleToPlatformInfo() throws IOException {
-			Path library = A2aTestPacks.library(createTempDir("embabel-smith-platform-source-"), "extract", "explain");
+			Path library = A2aTestSpecs.library(createTempDir("embabel-smith-platform-source-"), "extract", "explain");
 
 			assertThat(goalNames()).as("nothing has deployed yet")
 				.noneMatch((goal) -> goal.equals("briefDone") || goal.equals("explainDone"));
 
-			// A goal the source does not export: the ingest deploys every pack it read,
+			// A goal the source does not export: the ingest deploys every spec it read,
 			// then goal selection fails, so the deploy happens and no model is called.
 			AgentSpecRunService.RunResult result = PlatformEndpointsIT.this.runService.run("folder:" + library,
 					"noSuchGoal", "input", null, TrustTier.STANDARD);

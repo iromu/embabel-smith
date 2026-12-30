@@ -71,6 +71,13 @@ class CopilotKitControllerTest {
 		assertThat(snapshot.get("draft").asText()).isEqualTo("Hello");
 	}
 
+	@Test
+	void theRunErrorCarriesAStableMessageAndNotTheFailureDetail() {
+		var event = CopilotKitController.runError(new IllegalStateException("secret /path/internal detail"));
+
+		assertThat(event.get("message").asText()).isEqualTo("the run failed");
+	}
+
 	private static ObjectProvider<TokenDeltaRegistry> noTokenDeltas() {
 		// A boot without the streaming switch: the mock has no registry to give.
 		return mock();

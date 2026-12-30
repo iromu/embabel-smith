@@ -1,7 +1,30 @@
 # Inert placeholders: the platform hard-fails with zero models, and the anthropic starter refuses to boot without a key.
 embabel:
   models:
+    # Must name a registered model or a role resolving to one, or the platform will not boot;
+    # the placeholder is inert by design.
     default-llm: ${EMBABEL_MODELS_DEFAULT_LLM:embabel-smith-tui-no-endpoint}
+    # The work-tier ontology: each role follows the default LLM unless its own variable names a
+    # model — critic and planner ride reasoning; router, ranker, extractor and guard ride fast —
+    # so stubbed and one-model deployments wire no roles. If default-llm names a role, map the
+    # roles explicitly: one chained back to it would self-reference and fail to boot.
+    llms:
+      fast: ${EMBABEL_MODELS_LLM_FAST:${embabel.models.default-llm:embabel-smith-tui-no-endpoint}}
+      reasoning: ${EMBABEL_MODELS_LLM_REASONING:${embabel.models.default-llm:embabel-smith-tui-no-endpoint}}
+      critic: ${EMBABEL_MODELS_LLM_CRITIC:${EMBABEL_MODELS_LLM_REASONING:${embabel.models.default-llm:embabel-smith-tui-no-endpoint}}}
+      planner: ${EMBABEL_MODELS_LLM_PLANNER:${EMBABEL_MODELS_LLM_REASONING:${embabel.models.default-llm:embabel-smith-tui-no-endpoint}}}
+      router: ${EMBABEL_MODELS_LLM_ROUTER:${EMBABEL_MODELS_LLM_FAST:${embabel.models.default-llm:embabel-smith-tui-no-endpoint}}}
+      ranker: ${EMBABEL_MODELS_LLM_RANKER:${EMBABEL_MODELS_LLM_FAST:${embabel.models.default-llm:embabel-smith-tui-no-endpoint}}}
+      extractor: ${EMBABEL_MODELS_LLM_EXTRACTOR:${embabel.models.default-llm:embabel-smith-tui-no-endpoint}}
+      guard: ${EMBABEL_MODELS_LLM_GUARD:${embabel.models.default-llm:embabel-smith-tui-no-endpoint}}
+    # Closed-set selection and category routing are prompted decisions on the same default LLM;
+    # roles are scoped to one family, so each binding must name the family's terminal.
+    decision:
+      roles:
+        selector: ${EMBABEL_MODELS_DECISION_SELECTOR:${embabel.models.default-llm:embabel-smith-tui-no-endpoint}}
+    classification:
+      roles:
+        triage: ${EMBABEL_MODELS_CLASSIFICATION_TRIAGE:${embabel.models.default-llm:embabel-smith-tui-no-endpoint}}
   agent:
     platform:
       models:
@@ -15,7 +38,7 @@ embabel:
           api-key: ${ANTHROPIC_API_KEY:sk-embabel-smith-no-endpoint}
 embabel-smith:
   source: ${EMBABEL_SMITH_SOURCE:folder:./agent-specs}
-  # HIGH: the tier gate is source-wide, so sibling packs' tool groups block the whole folder under STANDARD.
+  # HIGH: the tier gate is source-wide, so sibling specs' tool groups block the whole folder under STANDARD.
   trust-tier: ${EMBABEL_SMITH_TRUST_TIER:HIGH}
   # The folder scanned for the skills every step of every agent may use; the default is the
   # skills folder on this boot's classpath.

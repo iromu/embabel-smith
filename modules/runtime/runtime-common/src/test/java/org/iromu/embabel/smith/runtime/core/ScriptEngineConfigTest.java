@@ -100,7 +100,7 @@ class ScriptEngineConfigTest {
 					.underlying(context.getBean(SkillScriptExecutionEngine.class));
 				assertThat(installed).isInstanceOf(GraalJsSkillScriptExecutionEngine.class);
 				assertThat(installed.supportedLanguages())
-					.as("the language the engine claims is what turns a pack's JavaScript into an offered tool")
+					.as("the language the engine claims is what turns a spec's JavaScript into an offered tool")
 					.containsExactly(ScriptLanguage.JAVASCRIPT);
 			});
 	}
@@ -114,7 +114,7 @@ class ScriptEngineConfigTest {
 					.underlying(context.getBean(SkillScriptExecutionEngine.class));
 				assertThat(installed).isInstanceOf(GraalPySkillScriptExecutionEngine.class);
 				assertThat(installed.supportedLanguages())
-					.as("the language the engine claims is what turns a pack's Python into an offered tool")
+					.as("the language the engine claims is what turns a spec's Python into an offered tool")
 					.containsExactly(ScriptLanguage.PYTHON);
 			});
 	}
@@ -127,7 +127,7 @@ class ScriptEngineConfigTest {
 			.run((context) -> startup.set(context.getStartupFailure()));
 
 		assertThat(startup.get()).as("the boot failed rather than installing something else").isNotNull();
-		assertThat(messageOf(startup.get())).contains(PackSkills.SCRIPT_ENGINE_PROPERTY, ScriptEngineConfig.DOCKER,
+		assertThat(messageOf(startup.get())).contains(AgentSpecSkills.SCRIPT_ENGINE_PROPERTY, ScriptEngineConfig.DOCKER,
 				"falling back");
 	}
 
@@ -159,7 +159,7 @@ class ScriptEngineConfigTest {
 
 		assertThat(startup.get()).as("a typo is not the same as never having asked").isNotNull();
 		String message = messageOf(startup.get());
-		assertThat(message).contains(PackSkills.SCRIPT_ENGINE_PROPERTY, "proccess");
+		assertThat(message).contains(AgentSpecSkills.SCRIPT_ENGINE_PROPERTY, "proccess");
 		assertThat(ScriptEngineConfig.CHOICES).as("and it names what the choices actually are")
 			.allMatch((choice) -> message.contains(choice));
 	}
@@ -198,7 +198,7 @@ class ScriptEngineConfigTest {
 		}
 		assertThat(found)
 			.as("every key this module reads is one of these, and each of these binds (see the cases above)")
-			.containsExactlyInAnyOrder(PackSkills.SCRIPT_ENGINE_PROPERTY, ScriptEngineConfig.RUN_ROOT_PROPERTY,
+			.containsExactlyInAnyOrder(AgentSpecSkills.SCRIPT_ENGINE_PROPERTY, ScriptEngineConfig.RUN_ROOT_PROPERTY,
 					ScriptEngineConfig.OUTPUT_CAP_PROPERTY, ScriptEngineConfig.FETCH_DOMAINS_PROPERTY);
 		assertThat(found)
 			.as("nothing here is shaped like an addon group switch, whose boot report would otherwise own it")
@@ -211,7 +211,7 @@ class ScriptEngineConfigTest {
 	 * @return the runner, still needing a container probe
 	 */
 	private ApplicationContextRunner choosing(String value) {
-		return this.runner.withPropertyValues(PackSkills.SCRIPT_ENGINE_PROPERTY + "=" + value);
+		return this.runner.withPropertyValues(AgentSpecSkills.SCRIPT_ENGINE_PROPERTY + "=" + value);
 	}
 
 	private static ScriptEngineConfig.ContainerAvailability containers(boolean docker, boolean podman) {
@@ -248,7 +248,7 @@ class ScriptEngineConfigTest {
 			fail("nothing refused " + engine + "; a choice the host cannot run installed an engine anyway");
 		}
 		catch (IllegalStateException ex) {
-			assertThat(ex.getMessage()).contains(PackSkills.SCRIPT_ENGINE_PROPERTY, engine);
+			assertThat(ex.getMessage()).contains(AgentSpecSkills.SCRIPT_ENGINE_PROPERTY, engine);
 		}
 	}
 

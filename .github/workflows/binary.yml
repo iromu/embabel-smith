@@ -122,10 +122,10 @@ jobs:
             echo "- Binary: \`$EMBABEL_SMITH_BIN\` ($size)"
             echo "- Platform: $platform"
           } >> "$GITHUB_STEP_SUMMARY"
-          # A pack flow needs specs/ beside the binary -- its resources are not listable; the smoke can't see it.
-          packDir="$(dirname "$EMBABEL_SMITH_BIN")/specs"
-          test -d "$packDir" || { echo "no specs/ beside the binary (target/specs missing)"; exit 1; }
-          echo "- Pack folder: \`$packDir\` ($(find "$packDir" -type f | wc -l) files)" >> "$GITHUB_STEP_SUMMARY"
+          # A spec flow needs specs/ beside the binary -- its resources are not listable; the smoke can't see it.
+          specDir="$(dirname "$EMBABEL_SMITH_BIN")/specs"
+          test -d "$specDir" || { echo "no specs/ beside the binary (target/specs missing)"; exit 1; }
+          echo "- Spec folder: \`$specDir\` ($(find "$specDir" -type f | wc -l) files)" >> "$GITHUB_STEP_SUMMARY"
           rc=0
           out=$("$EMBABEL_SMITH_BIN" 2>&1) || rc=$?
           printf '%s\n' "$out" | tail -12
@@ -231,7 +231,7 @@ jobs:
           path: |
             modules/builder/builder-cli/target/embabel-smith
             modules/builder/builder-cli/target/specs
-          description: Keep `specs/` beside `embabel-smith` when unpacking -- a pack flow reads that folder, not the binary.
+          description: Keep `specs/` beside `embabel-smith` when unpacking -- a spec flow reads that folder, not the binary.
           compression-level: 0
           retention-days: 7
           if-no-files-found: error

@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.embabel.agent.api.common.PlannerType;
 import com.embabel.agent.api.common.autonomy.AgentProcessExecution;
@@ -24,6 +25,7 @@ import com.embabel.agent.api.common.autonomy.ProcessWaitingException;
 import com.embabel.agent.api.event.AgenticEventListener;
 import com.embabel.agent.api.tool.Subagent;
 import com.embabel.agent.api.tool.Tool;
+import com.embabel.agent.api.validation.guardrails.GuardRailViolationException;
 import com.embabel.agent.core.Agent;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.AgentProcess;
@@ -50,14 +52,23 @@ import com.embabel.plan.common.condition.ConditionDetermination;
 import com.embabel.plan.common.condition.ConditionStep;
 import com.embabel.plan.common.condition.ConditionWorldState;
 import com.embabel.ux.form.FormSubmission;
+import org.iromu.embabel.smith.runtime.guardrails.GuardRailFactory;
+import org.iromu.embabel.smith.runtime.guardrails.ReplyGuardrailChecker;
+import org.iromu.embabel.smith.runtime.guardrails.SideEffectGuardrailEngine;
+import org.iromu.embabel.smith.runtime.guardrails.SkillKnowledgeAlignmentChecker;
+import org.iromu.embabel.smith.runtime.guardrails.SkillPrescriptions;
+import org.iromu.embabel.smith.runtime.guardrails.TypedObjectGuardrailChecker;
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
+import org.iromu.embabel.smith.specformat.model.GuardrailSpec;
 import org.iromu.embabel.smith.specformat.model.LlmSpec;
 import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 import org.iromu.embabel.smith.specformat.model.SubagentSpec;
 import org.iromu.embabel.smith.specsource.ResolvedSpec;
 import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.JsonNode;
@@ -67,7 +78,20 @@ public class RuntimeCore {
 
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
+	private static final Logger log = LoggerFactory.getLogger(RuntimeCore.class);
+
 	private final AgentPlatform platform;
+
+	private final ReplyGuardrailChecker replyGuardrails = new ReplyGuardrailChecker();
+
+	private final TypedObjectGuardrailChecker typedObjectGuardrails = new TypedObjectGuardrailChecker();
+
+	private final SkillKnowledgeAlignmentChecker skillAlignment = new SkillKnowledgeAlignmentChecker();
+
+	// Ingested sources by the deployed agent's name: a resumed process — possibly
+	// restored after a restart — carries its agent, and the spec whose guardrails the
+	// resumed output must satisfy is the one that agent came from.
+	private final Map<String, IngestedSource> ingestedByAgent = new ConcurrentHashMap<>();
 
 	private final AgentSpecReader reader = new AgentSpecReader();
 
@@ -122,50 +146,57 @@ public class RuntimeCore {
 		return ingest(source, null);
 	}
 
-	// The model is pinned onto staged step specs; an ingest never rewrites the source it
-	// was given.
+	// The model and the role are pinned onto staged step specs; an ingest never rewrites
+	// the source it was given.
 	public IngestedSource ingest(ResolvedSpecSource source, String model) {
-		List<AgentSpec> packs = new ArrayList<>();
-		List<IngestedSource.ExcludedPack> excluded = new ArrayList<>();
+		return ingest(source, model, null);
+	}
+
+	public IngestedSource ingest(ResolvedSpecSource source, String model, String role) {
+		List<AgentSpec> specs = new ArrayList<>();
+		List<IngestedSource.ExcludedSpec> excluded = new ArrayList<>();
 		List<ResolvedSpec> deployed = new ArrayList<>();
-		for (ResolvedSpec resolved : source.packs()) {
-			AgentSpec pack;
+		for (ResolvedSpec resolved : source.specs()) {
+			AgentSpec spec;
 			try {
-				pack = this.reader.read(resolved.root());
+				spec = this.reader.read(resolved.root());
 			}
 			catch (IOException ex) {
 				throw new IllegalStateException("Failed to read agent spec '" + resolved.name() + "' from source '"
 						+ source.origin().uri() + "': " + ex.getMessage(), ex);
 			}
-			// A pack the lifecycle state machine retired is out of the library, so it is
+			// A spec the lifecycle state machine retired is out of the library, so it is
 			// not deployed at all: left in the platform its actions stay plannable from
-			// a live pack's goal. No sidecar is no state recorded, which stays runnable.
+			// a live spec's goal. No sidecar is no state recorded, which stays runnable.
 			if (LifecycleSidecar.retired(resolved.root())) {
-				excluded.add(new IngestedSource.ExcludedPack(pack.name(), pack.goal().name(), producedTypeNames(pack),
+				excluded.add(new IngestedSource.ExcludedSpec(spec.name(), spec.goal().name(), producedTypeNames(spec),
 						LifecycleSidecar.declaredState(resolved.root()).orElse(null)));
 			}
 			else {
-				packs.add(pack);
+				specs.add(spec);
 				deployed.add(resolved);
 			}
 		}
-		if (packs.isEmpty()) {
-			// A pack the validator turned away is left out of the result with a warning
+		if (specs.isEmpty()) {
+			// A spec the validator turned away is left out of the result with a warning
 			// naming it and the reason, and on this path nothing later gets to print it:
 			// the run ends here. So the refusal rides on the message that ends it, which
 			// is the only place a reader of a four-second exit 1 will look.
 			throw new IllegalStateException("spec source '" + source.origin().uri() + "' contains no agent specs"
 					+ retiredNote(excluded) + refusedNote(source.warnings()));
 		}
-		checkGoalNameCollisions(packs);
+		checkGoalNameCollisions(specs);
 
 		DataDictionary types = this.platform
-			.plus(DataDictionary.fromDomainTypes("embabel-smith-spec-types", combinedTypes(packs)));
+			.plus(DataDictionary.fromDomainTypes("embabel-smith-spec-types", combinedTypes(specs)));
 
 		Path stepsDir;
 		try {
-			stepsDir = this.assembler.assemble(deployed.stream().map(ResolvedSpec::root).toList(),
-					Files.createTempDirectory("embabel-smith-steps-"), model);
+			Path staged = Files.createTempDirectory("embabel-smith-steps-");
+			// The step repository reads these files lazily for the deployed agent's life,
+			// long after ingest returns: StagedDirs owns the directory until the exit.
+			StagedDirs.track(staged);
+			stepsDir = this.assembler.assemble(deployed.stream().map(ResolvedSpec::root).toList(), staged, model, role);
 		}
 		catch (IOException ex) {
 			throw new IllegalStateException(
@@ -174,12 +205,12 @@ public class RuntimeCore {
 		}
 
 		String suffix = Long.toHexString(System.nanoTime());
-		Map<String, PackReferences> referencesByStep = referencesOf(packs, deployed);
-		RuntimeSkills runtimeSkills = RuntimeSkills.at(this.skillsDir, this.scriptEngine);
+		Map<String, AgentSpecReferences> referencesByStep = referencesOf(specs, deployed);
+		RuntimeSkills runtimeSkills = RuntimeSkills.at(this.skillsDir, runtimeSkillsEngine(this.scriptEngine, specs));
 		List<String> subagentNotes = new ArrayList<>();
-		List<Tool> subagentTools = subagentTools(packs, types, subagentNotes);
-		registerSubagentTargets(packs, deployed, types, referencesByStep, runtimeSkills, subagentTools, subagentNotes,
-				suffix, model);
+		List<Tool> subagentTools = subagentTools(specs, types, subagentNotes);
+		registerSubagentTargets(specs, deployed, types, referencesByStep, runtimeSkills, subagentTools, subagentNotes,
+				suffix, model, role);
 		// The smith goal and form step types are registered so the repository's mapper
 		// resolves the step types the assembler writes for an export-carrying goal and a
 		// form step.
@@ -195,29 +226,86 @@ public class RuntimeCore {
 		this.platform.deploy(agent);
 		// Read after the deploy: the scope builder is what asks the repository for its
 		// steps, so a declaration that resolved to nothing is only known once it has.
-		return new IngestedSource(source, packs, excluded, agent,
+		// The alignment checker's prescription source: the skill documents this ingest
+		// saw, held in memory so a post-run edit cannot move what the check reads.
+		IngestedSource ingested = new IngestedSource(source, specs, excluded, agent,
 				report(source.warnings(), referencesByStep, runtimeSkills, steps.attached(), steps.unresolved(),
-						steps.scriptsOffered(), steps.formsOffered(), unresolvedRoles(packs), modelNotes(packs, model),
-						subagentNotes));
+						steps.scriptsOffered(), steps.formsOffered(), unresolvedRoles(specs),
+						modelNotes(specs, model, role), subagentNotes),
+				SkillPrescriptions.snapshot(deployed, runtimeSkills.folder()));
+		this.ingestedByAgent.put(agent.getName(), ingested);
+		return ingested;
 	}
 
-	private Map<String, PackReferences> referencesOf(List<AgentSpec> packs, List<ResolvedSpec> deployed) {
-		Map<String, PackReferences> byStep = new LinkedHashMap<>();
-		for (int i = 0; i < packs.size(); i++) {
-			AgentSpec pack = packs.get(i);
-			List<ReferenceSpec> declarations = pack.steps()
+	private Map<String, AgentSpecReferences> referencesOf(List<AgentSpec> specs, List<ResolvedSpec> deployed) {
+		Map<String, AgentSpecReferences> byStep = new LinkedHashMap<>();
+		for (int i = 0; i < specs.size(); i++) {
+			AgentSpec spec = specs.get(i);
+			List<ReferenceSpec> declarations = spec.steps()
 				.stream()
 				.flatMap((step) -> step.references().stream())
 				.filter(ReferenceSpec::isDeclaration)
 				.distinct()
 				.toList();
-			PackReferences references = PackReferences.at(deployed.get(i).root(), pack.name(), declarations, Set.of(),
-					this.scriptEngine);
-			for (ActionStepSpec step : pack.steps()) {
+			AgentSpecReferences references = AgentSpecReferences.at(deployed.get(i).root(), spec.name(), declarations,
+					Set.of(), sideEffectGuarded(this.scriptEngine, spec));
+			for (ActionStepSpec step : spec.steps()) {
 				byStep.putIfAbsent(step.name(), references);
 			}
 		}
 		return byStep;
+	}
+
+	// The platform builds the toolCallInspectors internally per step, so a spec's
+	// side-effect guardrails are enforced here, by wrapping the engine the spec's skills
+	// will run in. A spec that declares none is handed the engine unchanged.
+	private SkillScriptExecutionEngine sideEffectGuarded(SkillScriptExecutionEngine engine, AgentSpec spec) {
+		List<GuardrailSpec> sideEffect = new ArrayList<>();
+		addSideEffectDeterministic(sideEffect, spec.guardrails());
+		for (ActionStepSpec step : spec.steps()) {
+			addSideEffectDeterministic(sideEffect, step.guardrails());
+		}
+		return sideEffectGuarded(engine, sideEffect);
+	}
+
+	// The runtime's own skills folder rides every step of every agent, so its scripts run
+	// under the union of the source's side-effect rails rather than none. Package-private
+	// so a test can pin the engine runtime-wide skills are handed.
+	static SkillScriptExecutionEngine runtimeSkillsEngine(SkillScriptExecutionEngine engine, List<AgentSpec> specs) {
+		List<GuardrailSpec> sideEffect = new ArrayList<>();
+		for (AgentSpec spec : specs) {
+			addSideEffectDeterministic(sideEffect, spec.guardrails());
+			for (ActionStepSpec step : spec.steps()) {
+				addSideEffectDeterministic(sideEffect, step.guardrails());
+			}
+		}
+		return sideEffectGuarded(engine, sideEffect);
+	}
+
+	private static SkillScriptExecutionEngine sideEffectGuarded(SkillScriptExecutionEngine engine,
+			List<GuardrailSpec> sideEffect) {
+		if ((engine == null) || sideEffect.isEmpty()) {
+			return engine;
+		}
+		return new SideEffectGuardrailEngine(engine, GuardRailFactory.buildSeamRails(sideEffect));
+	}
+
+	private static void addSideEffectDeterministic(List<GuardrailSpec> into, List<GuardrailSpec> declared) {
+		if (declared == null) {
+			return;
+		}
+		for (GuardrailSpec spec : declared) {
+			if (!spec.targetsSideEffect()) {
+				continue;
+			}
+			if (spec.isDeterministic()) {
+				into.add(spec);
+			}
+			else if (spec.isModelBased()) {
+				log.warn("Skipping model-based guardrail '{}' at the side-effect seam — enforcement is pending",
+						spec.concern());
+			}
+		}
 	}
 
 	// --- subagent composition -------------------------------------------------
@@ -226,16 +314,16 @@ public class RuntimeCore {
 	 * The tools the source's subagent declarations build: one tool per distinct declared
 	 * name — a {@link Subagent} where the consuming type binds a class, a smith-built
 	 * delegating tool where it is a declared dynamic type.
-	 * @param packs the ingested packs
+	 * @param specs the ingested specs
 	 * @param types the source's data dictionary
 	 * @param notes the report lines the declarations leave
 	 * @return the tools for the scope builder's tools slot
 	 */
-	private List<Tool> subagentTools(List<AgentSpec> packs, DataDictionary types, List<String> notes) {
+	private List<Tool> subagentTools(List<AgentSpec> specs, DataDictionary types, List<String> notes) {
 		List<Tool> tools = new ArrayList<>();
 		Set<String> built = new HashSet<>();
-		for (AgentSpec pack : packs) {
-			for (ActionStepSpec step : pack.steps()) {
+		for (AgentSpec spec : specs) {
+			for (ActionStepSpec step : spec.steps()) {
 				if (step.subagents() == null) {
 					continue;
 				}
@@ -349,23 +437,23 @@ public class RuntimeCore {
 			.withListeners(parent.getProcessOptions().getListeners());
 	}
 
-	// A declared subagent name answers to a pack of the source — by pack name, then by
-	// the goal name it exports — and that pack deploys as a named agent so the call
+	// A declared subagent name answers to a spec of the source — by spec name, then by
+	// the goal name it exports — and that spec deploys as a named agent so the call
 	// resolves through the platform. The source agent stays the planning surface: the
 	// named agent exists for resolution, not for planning.
-	private void registerSubagentTargets(List<AgentSpec> packs, List<ResolvedSpec> deployed, DataDictionary types,
-			Map<String, PackReferences> referencesByStep, RuntimeSkills runtimeSkills, List<Tool> subagentTools,
-			List<String> notes, String suffix, String model) {
-		Map<String, ResolvedSpec> byPackName = new LinkedHashMap<>();
+	private void registerSubagentTargets(List<AgentSpec> specs, List<ResolvedSpec> deployed, DataDictionary types,
+			Map<String, AgentSpecReferences> referencesByStep, RuntimeSkills runtimeSkills, List<Tool> subagentTools,
+			List<String> notes, String suffix, String model, String role) {
+		Map<String, ResolvedSpec> bySpecName = new LinkedHashMap<>();
 		Map<String, ResolvedSpec> byGoalName = new LinkedHashMap<>();
-		for (int i = 0; i < packs.size(); i++) {
-			AgentSpec pack = packs.get(i);
-			byPackName.putIfAbsent(pack.name(), deployed.get(i));
-			byGoalName.putIfAbsent(pack.goal().name(), deployed.get(i));
+		for (int i = 0; i < specs.size(); i++) {
+			AgentSpec spec = specs.get(i);
+			bySpecName.putIfAbsent(spec.name(), deployed.get(i));
+			byGoalName.putIfAbsent(spec.goal().name(), deployed.get(i));
 		}
 		Set<String> registered = new HashSet<>();
-		for (AgentSpec pack : packs) {
-			for (ActionStepSpec step : pack.steps()) {
+		for (AgentSpec spec : specs) {
+			for (ActionStepSpec step : spec.steps()) {
 				if (step.subagents() == null) {
 					continue;
 				}
@@ -374,29 +462,32 @@ public class RuntimeCore {
 					if ((name == null) || name.isBlank() || !registered.add(name)) {
 						continue;
 					}
-					ResolvedSpec target = byPackName.get(name);
+					ResolvedSpec target = bySpecName.get(name);
 					if (target == null) {
 						target = byGoalName.get(name);
 					}
 					if (target == null) {
 						notes.add("step '" + step.name() + "' names subagent '" + name
-								+ "', which no pack of the source carries; the call resolves only if the platform already answers an agent under that name");
+								+ "', which no spec of the source carries; the call resolves only if the platform already answers an agent under that name");
 						continue;
 					}
 					deployNamedTarget(target, name, types, referencesByStep, runtimeSkills, subagentTools, suffix,
-							model);
+							model, role);
 				}
 			}
 		}
 	}
 
 	private void deployNamedTarget(ResolvedSpec target, String registeredName, DataDictionary types,
-			Map<String, PackReferences> referencesByStep, RuntimeSkills runtimeSkills, List<Tool> subagentTools,
-			String suffix, String model) {
+			Map<String, AgentSpecReferences> referencesByStep, RuntimeSkills runtimeSkills, List<Tool> subagentTools,
+			String suffix, String model, String role) {
 		Path stepsDir;
 		try {
-			stepsDir = this.assembler.assemble(List.of(target.root()),
-					Files.createTempDirectory("embabel-smith-subagent-"), model);
+			Path staged = Files.createTempDirectory("embabel-smith-subagent-");
+			// The subagent's step repository reads these files lazily for its life:
+			// StagedDirs owns the directory until the exit.
+			StagedDirs.track(staged);
+			stepsDir = this.assembler.assemble(List.of(target.root()), staged, model, role);
 		}
 		catch (IOException ex) {
 			throw new IllegalStateException(
@@ -416,11 +507,11 @@ public class RuntimeCore {
 		return typeName.substring(typeName.lastIndexOf('.') + 1);
 	}
 
-	private RunReport report(List<String> dropped, Map<String, PackReferences> referencesByStep,
+	private RunReport report(List<String> dropped, Map<String, AgentSpecReferences> referencesByStep,
 			RuntimeSkills runtimeSkills, List<String> attached, List<String> unresolved, List<String> scriptOffer,
 			List<String> formOffer, List<String> unresolvedRoles, List<String> modelNotes, List<String> subagentNotes) {
 		List<String> lines = new ArrayList<>(dropped);
-		for (PackReferences references : referencesByStep.values().stream().distinct().toList()) {
+		for (AgentSpecReferences references : referencesByStep.values().stream().distinct().toList()) {
 			lines.addAll(references.notes());
 		}
 		lines.addAll(runtimeSkills.notes());
@@ -435,21 +526,46 @@ public class RuntimeCore {
 	}
 
 	// The run's pin overwrites a step-declared model: the report names the model each
-	// declaring step actually runs with, so the overwrite is never silent.
-	private List<String> modelNotes(List<AgentSpec> packs, String model) {
+	// declaring step actually runs with, so the overwrite is never silent. A pinned role
+	// is the weaker pin — a declared model outranks it — so the report also says when
+	// the role pin does not land.
+	private List<String> modelNotes(List<AgentSpec> specs, String model, String role) {
 		List<String> lines = new ArrayList<>();
-		if ((model == null) || model.isBlank()) {
+		boolean hasModel = (model != null) && !model.isBlank();
+		boolean hasRole = (role != null) && !role.isBlank();
+		if (!hasModel && !hasRole) {
 			return lines;
 		}
-		for (AgentSpec pack : packs) {
-			for (ActionStepSpec step : pack.steps()) {
+		if (hasModel && hasRole) {
+			lines.add("the run is pinned to model '" + model + "' and role '" + role
+					+ "'; a pinned model outranks a pinned role, so the role changes no step");
+		}
+		for (AgentSpec spec : specs) {
+			for (ActionStepSpec step : spec.steps()) {
 				LlmSpec llm = step.llm();
-				if ((llm != null) && (llm.model() != null)) {
-					String line = "step '" + step.name() + "' declares model '" + llm.model()
-							+ "'; the run is pinned to '" + model + "', so the step runs with '" + model + "'";
-					if (!lines.contains(line)) {
-						lines.add(line);
-					}
+				if (llm == null) {
+					continue;
+				}
+				String line;
+				if (hasModel && (llm.model() != null)) {
+					line = "step '" + step.name() + "' declares model '" + llm.model() + "'; the run is pinned to '"
+							+ model + "', so the step runs with '" + model + "'";
+				}
+				else if (hasRole && !hasModel && (llm.model() != null)) {
+					line = "step '" + step.name() + "' declares model '" + llm.model()
+							+ "'; the run is pinned to role '" + role
+							+ "', but a declared model outranks a pinned role, so the step runs with '" + llm.model()
+							+ "'";
+				}
+				else if (hasRole && !hasModel && (llm.role() != null)) {
+					line = "step '" + step.name() + "' declares role '" + llm.role() + "'; the run is pinned to role '"
+							+ role + "', so the step runs with role '" + role + "'";
+				}
+				else {
+					continue;
+				}
+				if (!lines.contains(line)) {
+					lines.add(line);
 				}
 			}
 		}
@@ -458,15 +574,15 @@ public class RuntimeCore {
 
 	// A role nothing answers leaves an empty tool loop a log cannot tell from a model
 	// choosing not to use a tool.
-	private List<String> unresolvedRoles(List<AgentSpec> packs) {
+	private List<String> unresolvedRoles(List<AgentSpec> specs) {
 		List<String> available = this.platform.getToolGroupResolver()
 			.availableToolGroups()
 			.stream()
 			.map(ToolGroupDescription::getRole)
 			.toList();
 		List<String> lines = new ArrayList<>();
-		for (AgentSpec pack : packs) {
-			for (ActionStepSpec step : pack.steps()) {
+		for (AgentSpec spec : specs) {
+			for (ActionStepSpec step : spec.steps()) {
 				List<String> unanswered = step.toolGroups()
 					.stream()
 					.filter((role) -> !available.contains(role))
@@ -496,9 +612,9 @@ public class RuntimeCore {
 	public RunOutcome run(IngestedSource ingested, String goalName, String input, String plannerOverride,
 			TrustTier tier, AgenticEventListener listener) {
 		checkLifecycle(ingested, goalName);
-		AgentSpec goalPack = ingested.packForGoal(goalName);
-		checkTier(ingested.packs(), tier);
-		PlannerResolver.Decision choice = this.plannerResolver.decide(plannerOverride, goalPack);
+		AgentSpec goalSpec = ingested.specForGoal(goalName);
+		checkTier(ingested.specs(), tier);
+		PlannerResolver.Decision choice = this.plannerResolver.decide(plannerOverride, goalSpec);
 		PlannerType planner = choice.planner();
 
 		Goal goal = findGoal(ingested.agent(), goalName);
@@ -520,7 +636,28 @@ public class RuntimeCore {
 				options = options.withAdditionalEarlyTerminationPolicy(policy);
 			}
 			AgentProcess process = this.platform.runAgentFrom(goalAgent, options, startingData(goal, input));
-			return outcome(process, goal, planner, choice, ingested);
+			RunOutcome result = outcome(process, goal, planner, choice, ingested);
+			// The spec's reply guardrails never reach the platform's assistant-message
+			// enforcement, so they are checked here against the delivered output.
+			this.replyGuardrails.check(goalSpec, result.output(), process.getBlackboard());
+			// Typed-object guardrails inspect the converted objects off the blackboard,
+			// the post-conversion seam reachable by a Java host on 1.5.6. Only a
+			// delivered
+			// run has something converted to inspect: a parked run's blackboard holds
+			// intermediates, and a failed run must keep its own failure message, so the
+			// check is gated on delivery.
+			if (result.success()) {
+				this.typedObjectGuardrails.check(goalSpec, process.getBlackboard());
+				// The alignment check reads the run's typed evidence off the blackboard
+				// and
+				// checks the delivered output against the prescription the ingest
+				// snapshotted.
+				this.skillAlignment.check(goalSpec, result.output(), process.getBlackboard(), ingested.prescriptions());
+			}
+			return result;
+		}
+		catch (GuardRailViolationException ex) {
+			return new RunOutcome(null, false, null, ex.getMessage(), planner.name(), choice);
 		}
 		catch (RuntimeException ex) {
 			return new RunOutcome(null, false, null, "Goal '" + goalName + "' run aborted: " + ex.getMessage(),
@@ -546,6 +683,7 @@ public class RuntimeCore {
 			throw new IllegalStateException("process " + process.getId() + " is not parked at a form step (status: "
 					+ process.getStatus() + ")");
 		}
+		checkResumeLifecycle(process);
 		FormSubmission submission = new FormSubmission(awaitable.getPayload().getId(), new LinkedHashMap<>(submitted),
 				UUID.randomUUID().toString(), Instant.now());
 		FormResponse response = new FormResponse(UUID.randomUUID().toString(), awaitable.getId(), submission, false,
@@ -560,20 +698,96 @@ public class RuntimeCore {
 			Object last = process.lastResult();
 			if (last != null) {
 				var model = MAPPER.valueToTree(last);
-				return new RunOutcome(process, true, jsonText(model), model, null, null, null);
+				String delivered = jsonText(model);
+				AgentSpec spec = guardrailSpecFor(process);
+				if (spec == null) {
+					// Fail closed: a delivered output with no resolvable guardrail spec
+					// is not delivered unchecked — the run fails instead.
+					return new RunOutcome(process, false, null, null, "Resumed process " + process.getId()
+							+ " has no ingested spec to check its delivered output against; the output is not delivered unchecked",
+							null, null);
+				}
+				try {
+					checkDeliveredOutput(spec, process, delivered);
+				}
+				catch (GuardRailViolationException ex) {
+					return new RunOutcome(null, false, null, ex.getMessage(), null, null);
+				}
+				return new RunOutcome(process, true, delivered, model, null, null, null);
 			}
 		}
 		return new RunOutcome(process, false, null, null,
 				"The resumed run did not complete (status=" + process.getStatus().name() + ")", null, null);
 	}
 
-	public List<DomainType> combinedTypes(List<AgentSpec> packs) {
+	// A resumed run delivers like any other run, so its output is checked the way run()
+	// checks it: the reply rails against the delivered text and the blackboard, the
+	// typed-object rails against the blackboard's converted objects, the alignment check
+	// against the prescription the run's ingest snapshotted.
+	private void checkDeliveredOutput(AgentSpec spec, AgentProcess process, String delivered) {
+		this.replyGuardrails.check(spec, delivered, process.getBlackboard());
+		this.typedObjectGuardrails.check(spec, process.getBlackboard());
+		this.skillAlignment.check(spec, delivered, process.getBlackboard(), prescriptionsFor(process));
+	}
+
+	// The prescription snapshot the resumed run's ingest took: a process no known ingest
+	// carries has none, and the alignment check then has no verdict to reach.
+	private SkillPrescriptions prescriptionsFor(AgentProcess process) {
+		IngestedSource ingested = this.ingestedByAgent.get(process.getAgent().getName());
+		return (ingested != null) ? ingested.prescriptions() : SkillPrescriptions.empty();
+	}
+
+	// The spec the resumed process ran: the ingested source its agent came from, resolved
+	// by the goal the process ran. A process no known ingest carries — a core that did
+	// not ingest this source — has no spec to check against.
+	private AgentSpec guardrailSpecFor(AgentProcess process) {
+		IngestedSource ingested = this.ingestedByAgent.get(process.getAgent().getName());
+		if ((ingested == null) || (process.getGoal() == null)) {
+			return null;
+		}
+		String goalName = process.getGoal().getName();
+		return ingested.specs()
+			.stream()
+			.filter((spec) -> (spec.goal() != null) && goalName.equals(spec.goal().name()))
+			.findFirst()
+			.orElse(null);
+	}
+
+	// Retirement is decided at ingest time, so a run parked before its spec was retired
+	// carries the pre-retirement source. Resume re-reads the spec's current sidecar, so
+	// retiring a spec revokes the runs parked against it the way a fresh run of the
+	// retired goal is blocked.
+	private void checkResumeLifecycle(AgentProcess process) {
+		if (process.getAgent() == null) {
+			return;
+		}
+		AgentSpec spec = guardrailSpecFor(process);
+		if (spec == null) {
+			return;
+		}
+		IngestedSource ingested = this.ingestedByAgent.get(process.getAgent().getName());
+		if ((ingested == null) || (ingested.source() == null)) {
+			return;
+		}
+		Path root = ingested.source()
+			.specs()
+			.stream()
+			.filter((resolved) -> spec.name().equals(resolved.name()))
+			.map(ResolvedSpec::root)
+			.findFirst()
+			.orElse(null);
+		if ((root != null) && LifecycleSidecar.retired(root)) {
+			throw new LifecycleBlockedException(spec.name(), process.getGoal().getName());
+		}
+	}
+
+	public List<DomainType> combinedTypes(List<AgentSpec> specs) {
 		List<DomainType> types = new ArrayList<>();
 		types.add(new JvmType(UserInput.class));
 		types.add(new JvmType(BackgroundMessage.class));
 		Set<String> seen = new HashSet<>();
-		for (AgentSpec pack : packs) {
-			for (DynamicType type : this.typeMapper.toDynamicTypes(pack)) {
+		for (AgentSpec spec : specs) {
+			for (DynamicType type : this.typeMapper.toDynamicTypes(spec)) {
 				if (seen.add(type.getName())) {
 					types.add(type);
 				}
@@ -582,45 +796,45 @@ public class RuntimeCore {
 		return types;
 	}
 
-	// A retired pack's goal must read as the policy block it is, not as a goal nobody
+	// A retired spec's goal must read as the policy block it is, not as a goal nobody
 	// exported.
 	private void checkLifecycle(IngestedSource ingested, String goalName) {
 		if (!ingested.goalNames().contains(goalName)) {
-			ingested.excludedPackForGoal(goalName).ifPresent((excluded) -> {
+			ingested.excludedSpecForGoal(goalName).ifPresent((excluded) -> {
 				throw new LifecycleBlockedException(excluded.name(), goalName);
 			});
 		}
 	}
 
-	private void checkGoalNameCollisions(List<AgentSpec> packs) {
-		Map<String, List<String>> goalToPacks = new LinkedHashMap<>();
-		for (AgentSpec pack : packs) {
-			goalToPacks.computeIfAbsent(pack.goal().name(), (key) -> new ArrayList<>()).add(pack.name());
+	private void checkGoalNameCollisions(List<AgentSpec> specs) {
+		Map<String, List<String>> goalToSpecs = new LinkedHashMap<>();
+		for (AgentSpec spec : specs) {
+			goalToSpecs.computeIfAbsent(spec.goal().name(), (key) -> new ArrayList<>()).add(spec.name());
 		}
-		for (Map.Entry<String, List<String>> entry : goalToPacks.entrySet()) {
+		for (Map.Entry<String, List<String>> entry : goalToSpecs.entrySet()) {
 			if (entry.getValue().size() > 1) {
 				throw new IllegalStateException(
-						"duplicate goal name '" + entry.getKey() + "' is exported by multiple packs: "
+						"duplicate goal name '" + entry.getKey() + "' is exported by multiple specs: "
 								+ entry.getValue() + "; a source cannot ingest them unambiguously");
 			}
 		}
 	}
 
-	private static String retiredNote(List<IngestedSource.ExcludedPack> excluded) {
+	private static String retiredNote(List<IngestedSource.ExcludedSpec> excluded) {
 		return excluded.isEmpty() ? ""
-				: " (excluded as retired: " + excluded.stream().map(IngestedSource.ExcludedPack::name).toList() + ")";
+				: " (excluded as retired: " + excluded.stream().map(IngestedSource.ExcludedSpec::name).toList() + ")";
 	}
 
-	// A type produced only by a retired pack is named so the failure does not read as a
+	// A type produced only by a retired spec is named so the failure does not read as a
 	// wrong input.
 	private static String retiredProducerNote(IngestedSource ingested, List<String> unmet) {
 		List<String> named = new ArrayList<>();
 		for (String condition : unmet) {
 			String typeName = typeNameOf(condition);
-			for (IngestedSource.ExcludedPack excluded : ingested.excluded()) {
+			for (IngestedSource.ExcludedSpec excluded : ingested.excluded()) {
 				if (excluded.producedTypeNames().contains(typeName) && nobodyDeployedProduces(ingested, typeName)) {
 					String state = (excluded.state() != null) ? excluded.state() : "retired";
-					named.add("'" + typeName + "' is produced only by pack '" + excluded.name() + "', excluded as "
+					named.add("'" + typeName + "' is produced only by spec '" + excluded.name() + "', excluded as "
 							+ state + " — the capability existed and the lifecycle policy took it out of the"
 							+ " library, so it is not missing from the input");
 				}
@@ -629,7 +843,7 @@ public class RuntimeCore {
 		return named.isEmpty() ? "" : " " + String.join("; ", named) + ".";
 	}
 
-	// A condition key is binding:Type, so only the type half compares against what a pack
+	// A condition key is binding:Type, so only the type half compares against what a spec
 	// produces.
 	private static String typeNameOf(String condition) {
 		int separator = condition.lastIndexOf(':');
@@ -637,14 +851,14 @@ public class RuntimeCore {
 	}
 
 	private static boolean nobodyDeployedProduces(IngestedSource ingested, String typeName) {
-		return ingested.packs().stream().noneMatch((pack) -> producedTypeNames(pack).contains(typeName));
+		return ingested.specs().stream().noneMatch((spec) -> producedTypeNames(spec).contains(typeName));
 	}
 
 	// Steps' outputs only — the goal's own output type is an unmet precondition, not a
 	// product.
-	private static List<String> producedTypeNames(AgentSpec pack) {
+	private static List<String> producedTypeNames(AgentSpec spec) {
 		List<String> produced = new ArrayList<>();
-		for (ActionStepSpec step : pack.steps()) {
+		for (ActionStepSpec step : spec.steps()) {
 			if (notBlank(step.outputTypeName()) && !produced.contains(step.outputTypeName())) {
 				produced.add(step.outputTypeName());
 			}
@@ -660,8 +874,8 @@ public class RuntimeCore {
 		return warnings.isEmpty() ? "" : " (refused by the source: " + String.join("; ", warnings) + ")";
 	}
 
-	private void checkTier(List<AgentSpec> packs, TrustTier tier) {
-		List<TrustTierPolicy.Violation> violations = this.tierPolicy.violations(packs, tier);
+	private void checkTier(List<AgentSpec> specs, TrustTier tier) {
+		List<TrustTierPolicy.Violation> violations = this.tierPolicy.violations(specs, tier);
 		if (!violations.isEmpty()) {
 			throw new TrustTierBlockedException(tier, violations);
 		}

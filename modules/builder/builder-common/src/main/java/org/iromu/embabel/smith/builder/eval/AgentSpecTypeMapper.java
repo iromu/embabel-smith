@@ -24,13 +24,13 @@ import org.iromu.embabel.smith.specformat.model.PropertyDef;
 public class AgentSpecTypeMapper {
 
 	/**
-	 * The pack's intermediate types, as Embabel {@link DynamicType}s.
-	 * @param pack the agent spec whose intermediate types are mapped
-	 * @return the pack's intermediate types as Embabel dynamic types
+	 * The spec's intermediate types, as Embabel {@link DynamicType}s.
+	 * @param spec the agent spec whose intermediate types are mapped
+	 * @return the spec's intermediate types as Embabel dynamic types
 	 */
-	public List<DynamicType> toDynamicTypes(AgentSpec pack) {
+	public List<DynamicType> toDynamicTypes(AgentSpec spec) {
 		List<DynamicType> types = new ArrayList<>();
-		for (DynamicTypeDef def : pack.types()) {
+		for (DynamicTypeDef def : spec.types()) {
 			types.add(toDynamicType(def));
 		}
 		return types;
@@ -44,19 +44,19 @@ public class AgentSpecTypeMapper {
 		return new DynamicType(def.name(), def.description(), properties, List.of(), def.isCreationPermitted());
 	}
 
-	public List<DomainType> allRuntimeTypes(AgentSpec pack) {
-		return allRuntimeTypes(List.of(pack));
+	public List<DomainType> allRuntimeTypes(AgentSpec spec) {
+		return allRuntimeTypes(List.of(spec));
 	}
 
 	// Deduplicated by name: a type two agents hand off through is declared by both, and
 	// the dictionary holds it once.
-	public List<DomainType> allRuntimeTypes(List<AgentSpec> packs) {
+	public List<DomainType> allRuntimeTypes(List<AgentSpec> specs) {
 		List<DomainType> types = new ArrayList<>();
 		types.add(new JvmType(UserInput.class));
 		types.add(new JvmType(BackgroundMessage.class));
 		Set<String> seen = new HashSet<>();
-		for (AgentSpec pack : packs) {
-			for (DynamicType type : toDynamicTypes(pack)) {
+		for (AgentSpec spec : specs) {
+			for (DynamicType type : toDynamicTypes(spec)) {
 				if (seen.add(type.getName())) {
 					types.add(type);
 				}

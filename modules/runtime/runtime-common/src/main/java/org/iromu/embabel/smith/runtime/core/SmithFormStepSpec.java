@@ -16,7 +16,7 @@ import com.embabel.agent.spec.model.ActionSpec;
 import com.embabel.agent.spec.model.StepSpecContext;
 
 /**
- * The form step type a pack's {@code stepType: form} stages under. Its emit builds the
+ * The form step type a spec's {@code stepType: form} stages under. Its emit builds the
  * park action onto the upstream hitl layer: a {@link FormAwaitable} rendering one control
  * per declared property of the step's output type, thrown by a {@link FormParkAction}
  * through ActionRunner's type-agnostic catch. The output type is resolved from the run's

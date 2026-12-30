@@ -59,8 +59,9 @@ server would refuse an id-less registration with a 400 anyway.
 
 ## Hosts
 
-Five runtime surfaces carry the dependency. The `runtime-a2a` and `runtime-a2ui` launchers set the
-flag from `EMBABEL_SMITH_ADMIN_CLIENT_ENABLED`, default `true`; the `cli` and `tui` surfaces pin
+Six runtime surfaces carry the dependency. The `runtime-a2a` and `runtime-a2ui` launchers and the
+`runtime-msteams` and `runtime-copilotkit` `application.yml` files set the flag from
+`EMBABEL_SMITH_ADMIN_CLIENT_ENABLED`, default `true`; the `cli` and `tui` surfaces pin
 `spring.main.web-application-type` to `none`, so the servlet-conditional client never loads there.
 The A2UI surface's `ServesNothingBeyondTheSurfaceIT` names the listing endpoint as part of its
 asserted surface rather than a leak past it.

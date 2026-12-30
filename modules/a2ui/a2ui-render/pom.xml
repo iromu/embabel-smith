@@ -16,7 +16,7 @@
     <name>A2UI render contract</name>
     <description>
         The shared A2UI presentation contract: A2uiEmitter turns a run's trace record and the
-        pack's presentation declaration into A2UI v1.0 wire messages through the Jinja flow
+        spec's presentation declaration into A2UI v1.0 wire messages through the Jinja flow
         templates, and LayoutDocuments resolves the surface's layout document against the
         emitter's approved catalog. A pure library — no auto-configuration and no launcher;
         the surfaces that render depend on it, and the engine stays flow-agnostic.

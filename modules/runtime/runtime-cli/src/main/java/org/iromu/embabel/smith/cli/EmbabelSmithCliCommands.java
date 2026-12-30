@@ -38,7 +38,7 @@ public record EmbabelSmithCliCommands(AgentSpecRunService runService, EmbabelSmi
 					description = "Goal to run; defaults to the source's single exported goal") String goal,
 			@Option(longName = "input", description = "Input bound to the goal's UserInput") String input,
 			@Option(longName = "planner",
-					description = "Planner override; defaults to the pack's manifest or the platform's") String planner,
+					description = "Planner override; defaults to the agent specification's manifest or the platform's") String planner,
 			@Option(longName = "trustTier",
 					description = "Trust tier: STANDARD or HIGH; defaults to the configured tier") String trustTier) {
 		var result = this.runService.run(orConfigured(source, this.settings.sourceOr("")), goal, input, planner,
@@ -58,20 +58,20 @@ public record EmbabelSmithCliCommands(AgentSpecRunService runService, EmbabelSmi
 		return goals.isEmpty() ? "No goals exported by " + effectiveSource : String.join("\n", goals);
 	}
 
-	// The goal names the source exports, filtered by the same per-pack checks a run
-	// applies — the lifecycle exclusion RuntimeCore.ingest makes before a pack is ever
-	// read, and the tier predicate over the pack's declared tool groups. The source is
+	// The goal names the source exports, filtered by the same per-spec checks a run
+	// applies — the lifecycle exclusion RuntimeCore.ingest makes before a spec is ever
+	// read, and the tier predicate over the spec's declared tool groups. The source is
 	// read per call, not cached: a shell session outlives the moment a source arrives.
 	private List<String> readGoals(String sourceUri, TrustTier tier) {
 		AgentSpecReader reader = new AgentSpecReader();
 		List<String> goals = new ArrayList<>();
 		try {
 			ResolvedSpecSource source = SpecSource.parse(sourceUri).resolve();
-			for (ResolvedSpec pack : source.packs()) {
-				if (LifecycleSidecar.retired(pack.root())) {
+			for (ResolvedSpec resolvedSpec : source.specs()) {
+				if (LifecycleSidecar.retired(resolvedSpec.root())) {
 					continue;
 				}
-				AgentSpec spec = reader.read(pack.root());
+				AgentSpec spec = reader.read(resolvedSpec.root());
 				if (TIER_POLICY.declaredToolGroups(spec).stream().allMatch(tier::allows)) {
 					goals.add(spec.goal().name());
 				}

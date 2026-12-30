@@ -18,7 +18,7 @@ import tools.jackson.databind.type.CollectionType;
 /**
  * A {@link TraceStore} backed by the storage database (change:
  * smith-studio-postgres-storage). The binding is resolved through a supplier so the
- * backend can be rebound at runtime — the same database as the packs, or a separate one —
+ * backend can be rebound at runtime — the same database as the specs, or a separate one —
  * while the record shape is unchanged.
  *
  * @author Ivan Rodriguez
@@ -57,8 +57,8 @@ public class JpaTraceStore implements TraceStore {
 		e.setSourceUri((r.source() == null) ? null : r.source().uri());
 		e.setSourceRef((r.source() == null) ? null : r.source().ref());
 		e.setResolvedAt((r.source() == null) ? null : r.source().resolvedAt());
-		e.setPackName((r.pack() == null) ? null : r.pack().name());
-		e.setPackContentHash((r.pack() == null) ? null : r.pack().contentHash());
+		e.setSpecName((r.spec() == null) ? null : r.spec().name());
+		e.setSpecContentHash((r.spec() == null) ? null : r.spec().contentHash());
 		e.setGoal(r.goal());
 		e.setInput(r.input());
 		e.setPlanner(r.planner());
@@ -73,9 +73,9 @@ public class JpaTraceStore implements TraceStore {
 	private TraceRecord toRecord(TraceEntity e) {
 		TraceRecord.SourceRef source = (e.getSourceUri() == null) ? null
 				: new TraceRecord.SourceRef(e.getSourceUri(), e.getSourceRef(), e.getResolvedAt());
-		TraceRecord.PackRef pack = (e.getPackName() == null) ? null
-				: new TraceRecord.PackRef(e.getPackName(), e.getPackContentHash());
-		return new TraceRecord(e.getRunId(), e.getTs(), source, pack, e.getGoal(), e.getInput(), e.getPlanner(),
+		TraceRecord.SpecRef spec = (e.getSpecName() == null) ? null
+				: new TraceRecord.SpecRef(e.getSpecName(), e.getSpecContentHash());
+		return new TraceRecord(e.getRunId(), e.getTs(), source, spec, e.getGoal(), e.getInput(), e.getPlanner(),
 				e.getTrustTier(), parseSteps(e.getStepsJson()), e.isSuccess(), e.getError(), e.getOutputExcerpt());
 	}
 

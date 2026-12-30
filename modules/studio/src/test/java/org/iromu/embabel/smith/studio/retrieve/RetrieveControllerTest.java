@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Offline MockMvc tests for the Retrieve endpoint, against real on-disk packs (the
+ * Offline MockMvc tests for the Retrieve endpoint, against real on-disk specs (the
  * {@link RestTestFixtures} pattern) with lifecycle sidecars written next to them. The
  * JSON is asserted through Jackson rather than the json-path matchers so the assertions
  * name the DTO field that broke. No test here carries a live-endpoint gate: retrieval
@@ -46,8 +46,8 @@ class RetrieveControllerTest {
 
 	@Test
 	void namesTheScorerAndRanksTheBestMatchFirst(@TempDir Path tmp) throws Exception {
-		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("invoicing", "reconcile"));
-		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("weather", "forecast"));
+		RestTestFixtures.writeSpec(tmp, RestTestFixtures.spec("invoicing", "reconcile"));
+		RestTestFixtures.writeSpec(tmp, RestTestFixtures.spec("weather", "forecast"));
 
 		JsonNode body = retrieve(tmp, "reconcile", null);
 
@@ -57,27 +57,27 @@ class RetrieveControllerTest {
 	}
 
 	@Test
-	void omitsARetiredPackFromTheResults(@TempDir Path tmp) throws Exception {
-		AgentSpec retired = RestTestFixtures.pack("alpha", "summarise");
-		RestTestFixtures.writePack(tmp, retired);
+	void omitsARetiredSpecFromTheResults(@TempDir Path tmp) throws Exception {
+		AgentSpec retired = RestTestFixtures.spec("alpha", "summarise");
+		RestTestFixtures.writeSpec(tmp, retired);
 		writeSidecar(tmp.resolve("alpha"), SpecContentHash.of(retired), LifecycleState.RETIRED);
-		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("bravo", "summarise"));
+		RestTestFixtures.writeSpec(tmp, RestTestFixtures.spec("bravo", "summarise"));
 
 		JsonNode body = retrieve(tmp, "summarise", null);
 
-		// Both packs match the query; only the retired one is gone.
+		// Both specs match the query; only the retired one is gone.
 		assertThat(body.path("results")).hasSize(1);
 		assertThat(body.path("results").get(0).path("name").asText()).isEqualTo("bravo");
 	}
 
 	@Test
-	void aDegradedPackScoresHalfItsIdenticalPackAndCarriesTheState(@TempDir Path tmp) throws Exception {
-		// Two packs with the same step and the same token count: the only difference is
+	void aDegradedSpecScoresHalfItsIdenticalSpecAndCarriesTheState(@TempDir Path tmp) throws Exception {
+		// Two specs with the same step and the same token count: the only difference is
 		// the sidecar, so any score gap is the curation rule and nothing else.
-		AgentSpec healthy = RestTestFixtures.pack("alpha", "summarise");
-		RestTestFixtures.writePack(tmp, healthy);
-		AgentSpec degraded = RestTestFixtures.pack("bravo", "summarise");
-		RestTestFixtures.writePack(tmp, degraded);
+		AgentSpec healthy = RestTestFixtures.spec("alpha", "summarise");
+		RestTestFixtures.writeSpec(tmp, healthy);
+		AgentSpec degraded = RestTestFixtures.spec("bravo", "summarise");
+		RestTestFixtures.writeSpec(tmp, degraded);
 		writeSidecar(tmp.resolve("bravo"), SpecContentHash.of(degraded), LifecycleState.DEGRADED);
 
 		JsonNode results = retrieve(tmp, "summarise", null).path("results");
@@ -95,8 +95,8 @@ class RetrieveControllerTest {
 	}
 
 	@Test
-	void aPackWithNoSidecarIsSurfacedAtFullScoreAndReportsUnknown(@TempDir Path tmp) throws Exception {
-		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("invoicing", "reconcile"));
+	void aSpecWithNoSidecarIsSurfacedAtFullScoreAndReportsUnknown(@TempDir Path tmp) throws Exception {
+		RestTestFixtures.writeSpec(tmp, RestTestFixtures.spec("invoicing", "reconcile"));
 
 		JsonNode hit = retrieve(tmp, "reconcile", null).path("results").get(0);
 
@@ -106,7 +106,7 @@ class RetrieveControllerTest {
 
 	@Test
 	void aBlankQueryReturnsNoResultsButStillNamesTheScorer(@TempDir Path tmp) throws Exception {
-		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("invoicing", "reconcile"));
+		RestTestFixtures.writeSpec(tmp, RestTestFixtures.spec("invoicing", "reconcile"));
 
 		JsonNode body = retrieve(tmp, "", null);
 
@@ -116,7 +116,7 @@ class RetrieveControllerTest {
 	}
 
 	@Test
-	void aSourceWithNoPacksReturnsNoResultsRatherThanAnError(@TempDir Path tmp) throws Exception {
+	void aSourceWithNoSpecsReturnsNoResultsRatherThanAnError(@TempDir Path tmp) throws Exception {
 		JsonNode body = retrieve(tmp, "anything", null);
 
 		assertThat(body.path("error").isNull()).isTrue();
@@ -155,9 +155,9 @@ class RetrieveControllerTest {
 		return MAPPER.readTree(performed.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
 	}
 
-	private static void writeSidecar(Path packDir, String hash, LifecycleState state) throws Exception {
+	private static void writeSidecar(Path specDir, String hash, LifecycleState state) throws Exception {
 		LifecycleMetadata metadata = new LifecycleMetadata(hash, 1.0, state, "2026-01-01T00:00:00Z");
-		Files.writeString(packDir.resolve("lifecycle.yml"), Yaml.mapper().writeValueAsString(metadata));
+		Files.writeString(specDir.resolve("lifecycle.yml"), Yaml.mapper().writeValueAsString(metadata));
 	}
 
 }

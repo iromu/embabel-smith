@@ -9,12 +9,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
 import org.iromu.embabel.smith.specformat.model.FormStepSpec;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
+import org.iromu.embabel.smith.specformat.model.GuardrailSpec;
 import org.iromu.embabel.smith.specformat.model.LlmSpec;
 import org.iromu.embabel.smith.specformat.model.ReferenceSpec;
 import org.iromu.embabel.smith.specformat.model.SubagentSpec;
@@ -32,12 +36,12 @@ class AgentSpecRoundTripTest {
 
 	@Test
 	void writesThenReadsBackLosslessly(@TempDir Path dir) throws Exception {
-		AgentSpec pack = SampleAgentSpecs.explainer();
+		AgentSpec spec = SampleAgentSpecs.explainer();
 
-		Path written = new AgentSpecWriter().write(pack, dir);
+		Path written = new AgentSpecWriter().write(spec, dir);
 		AgentSpec readBack = new AgentSpecReader().read(written);
 
-		assertThat(readBack).isEqualTo(pack);
+		assertThat(readBack).isEqualTo(spec);
 		assertThat(readBack.name()).isEqualTo("explainer");
 		assertThat(readBack.goalOutputType()).isEqualTo(SampleAgentSpecs.BACKGROUND_MESSAGE);
 		assertThat(readBack.steps()).hasSize(2);
@@ -56,13 +60,13 @@ class AgentSpecRoundTripTest {
 	}
 
 	@Test
-	void roundTripsAPackWithNoIntermediateTypes(@TempDir Path dir) throws Exception {
-		AgentSpec pack = SampleAgentSpecs.singleStep();
+	void roundTripsASpecWithNoIntermediateTypes(@TempDir Path dir) throws Exception {
+		AgentSpec spec = SampleAgentSpecs.singleStep();
 
-		new AgentSpecWriter().write(pack, dir);
+		new AgentSpecWriter().write(spec, dir);
 		AgentSpec readBack = new AgentSpecReader().read(dir);
 
-		assertThat(readBack).isEqualTo(pack);
+		assertThat(readBack).isEqualTo(spec);
 		assertThat(readBack.types()).isEmpty();
 		// the empty types/ dir is still present (with a .gitkeep placeholder)
 		assertThat(Files.isDirectory(dir.resolve("types"))).isTrue();
@@ -72,12 +76,12 @@ class AgentSpecRoundTripTest {
 	void rewritesIdempotentlyClearingStaleFiles(@TempDir Path dir) throws Exception {
 		AgentSpecWriter writer = new AgentSpecWriter();
 
-		// First write a pack that has two steps and an intermediate type.
+		// First write a spec that has two steps and an intermediate type.
 		writer.write(SampleAgentSpecs.explainer(), dir);
 		assertThat(Files.isRegularFile(dir.resolve("types/TopicBrief.yml"))).isTrue();
 		assertThat(Files.isRegularFile(dir.resolve("steps/extractTopic.yml"))).isTrue();
 
-		// Re-write the SAME directory with a pack that has one step and no types.
+		// Re-write the SAME directory with a spec that has one step and no types.
 		writer.write(SampleAgentSpecs.singleStep(), dir);
 
 		AgentSpec readBack = new AgentSpecReader().read(dir);
@@ -91,13 +95,28 @@ class AgentSpecRoundTripTest {
 	}
 
 	@Test
-	void roundTripsAStepThatDeclaresReferences(@TempDir Path dir) throws Exception {
-		AgentSpec pack = packDeclaringReferences("repo-notes", "shell-helpers");
+	void refusesAStepNameThatWouldEscapeTheStepsDirectory(@TempDir Path dir) {
+		GoalStepSpec goal = new GoalStepSpec("goal", "notesTaken", "Notes have been taken",
+				SampleAgentSpecs.BACKGROUND_MESSAGE, true);
+		ActionStepSpec escaping = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "../evil", "Escape",
+				List.of(SampleAgentSpecs.USER_INPUT), SampleAgentSpecs.BACKGROUND_MESSAGE,
+				"Take notes on: {{userInput.content}}", null, null, null, null, null, null, null, null);
+		AgentSpec spec = new AgentSpec(new AgentSpecManifest("notes", "1.0.0"), goal, List.of(escaping), List.of());
 
-		new AgentSpecWriter().write(pack, dir);
+		assertThatThrownBy(() -> new AgentSpecWriter().write(spec, dir)).isInstanceOf(IllegalArgumentException.class)
+			.hasMessageContaining("../evil");
+
+		assertThat(Files.exists(dir.resolve("evil.yml"))).isFalse();
+	}
+
+	@Test
+	void roundTripsAStepThatDeclaresReferences(@TempDir Path dir) throws Exception {
+		AgentSpec spec = specDeclaringReferences("repo-notes", "shell-helpers");
+
+		new AgentSpecWriter().write(spec, dir);
 		AgentSpec readBack = new AgentSpecReader().read(dir);
 
-		assertThat(readBack).isEqualTo(pack);
+		assertThat(readBack).isEqualTo(spec);
 		assertThat(readBack.step("noteItDown").references()).containsExactly(ReferenceSpec.of("repo-notes"),
 				ReferenceSpec.of("shell-helpers"));
 
@@ -117,12 +136,12 @@ class AgentSpecRoundTripTest {
 	@Test
 	void roundTripsAStepThatDeclaresAReferenceInline(@TempDir Path dir) throws Exception {
 		ReferenceSpec declaration = new ReferenceSpec("domain-guide", "directory", "references", null, null);
-		AgentSpec pack = packDeclaringReferences(List.of(declaration));
+		AgentSpec spec = specDeclaringReferences(List.of(declaration));
 
-		new AgentSpecWriter().write(pack, dir);
+		new AgentSpecWriter().write(spec, dir);
 		AgentSpec readBack = new AgentSpecReader().read(dir);
 
-		assertThat(readBack).isEqualTo(pack);
+		assertThat(readBack).isEqualTo(spec);
 		assertThat(readBack.step("noteItDown").references()).containsExactly(declaration);
 
 		String stepFile = Files.readString(dir.resolve("steps/noteItDown.yml"));
@@ -138,9 +157,9 @@ class AgentSpecRoundTripTest {
 
 	@Test
 	void aSwitchWrittenAsAStringIsRefusedAtParseTimeRatherThanReadAsOff(@TempDir Path dir) throws Exception {
-		AgentSpec pack = packDeclaringReferences(
+		AgentSpec spec = specDeclaringReferences(
 				List.of(new ReferenceSpec("domain-guide", "directory", "references", null, null)));
-		new AgentSpecWriter().write(pack, dir);
+		new AgentSpecWriter().write(spec, dir);
 
 		Path step = dir.resolve("steps/noteItDown.yml");
 		Files.writeString(step,
@@ -158,12 +177,12 @@ class AgentSpecRoundTripTest {
 
 	@Test
 	void roundTripsAStepThatDeclaresModelOptionsAndTools(@TempDir Path dir) throws Exception {
-		AgentSpec pack = packDeclaringModelOptions();
+		AgentSpec spec = specDeclaringModelOptions();
 
-		new AgentSpecWriter().write(pack, dir);
+		new AgentSpecWriter().write(spec, dir);
 		AgentSpec readBack = new AgentSpecReader().read(dir);
 
-		assertThat(readBack).isEqualTo(pack);
+		assertThat(readBack).isEqualTo(spec);
 		assertThat(readBack.step("noteItDown").llm().model()).isEqualTo("gpt-4o-mini");
 		assertThat(readBack.step("noteItDown").tools()).containsExactly("search_web", "fetch_page");
 
@@ -179,7 +198,7 @@ class AgentSpecRoundTripTest {
 			.contains("tools:")
 			.contains("search_web")
 			.contains("fetch_page");
-		assertThat(new AgentSpecReader().read(rewritten).step("noteItDown")).isEqualTo(pack.step("noteItDown"));
+		assertThat(new AgentSpecReader().read(rewritten).step("noteItDown")).isEqualTo(spec.step("noteItDown"));
 	}
 
 	@Test
@@ -192,12 +211,12 @@ class AgentSpecRoundTripTest {
 
 	@Test
 	void roundTripsAStepThatDeclaresSubagents(@TempDir Path dir) throws Exception {
-		AgentSpec pack = packDeclaringSubagents();
+		AgentSpec spec = specDeclaringSubagents();
 
-		new AgentSpecWriter().write(pack, dir);
+		new AgentSpecWriter().write(spec, dir);
 		AgentSpec readBack = new AgentSpecReader().read(dir);
 
-		assertThat(readBack).isEqualTo(pack);
+		assertThat(readBack).isEqualTo(spec);
 		assertThat(readBack.step("noteItDown").subagents()).containsExactly(
 				new SubagentSpec("star-news-finder", "StarPerson"), new SubagentSpec("revise-story", null));
 
@@ -212,7 +231,7 @@ class AgentSpecRoundTripTest {
 			.contains("StarPerson")
 			.contains("revise-story");
 		assertThat(new AgentSpecReader().read(rewritten).step("noteItDown").subagents())
-			.isEqualTo(pack.step("noteItDown").subagents());
+			.isEqualTo(spec.step("noteItDown").subagents());
 	}
 
 	@Test
@@ -224,12 +243,12 @@ class AgentSpecRoundTripTest {
 
 	@Test
 	void roundTripsAFormStep(@TempDir Path dir) throws Exception {
-		AgentSpec pack = packDeclaringFormStep();
+		AgentSpec spec = specDeclaringFormStep();
 
-		new AgentSpecWriter().write(pack, dir);
+		new AgentSpecWriter().write(spec, dir);
 		AgentSpec readBack = new AgentSpecReader().read(dir);
 
-		assertThat(readBack).isEqualTo(pack);
+		assertThat(readBack).isEqualTo(spec);
 		assertThat(readBack.steps()).isEmpty();
 		assertThat(readBack.formSteps()).hasSize(1);
 		FormStepSpec form = readBack.formSteps().get(0);
@@ -252,12 +271,12 @@ class AgentSpecRoundTripTest {
 
 	@Test
 	void roundTripsAGoalThatDeclaresExportKeys(@TempDir Path dir) throws Exception {
-		AgentSpec pack = packDeclaringExportKeys();
+		AgentSpec spec = specDeclaringExportKeys();
 
-		new AgentSpecWriter().write(pack, dir);
+		new AgentSpecWriter().write(spec, dir);
 		AgentSpec readBack = new AgentSpecReader().read(dir);
 
-		assertThat(readBack).isEqualTo(pack);
+		assertThat(readBack).isEqualTo(spec);
 		GoalStepSpec goal = readBack.goal();
 		assertThat(goal.remote()).isTrue();
 		assertThat(goal.exportName()).isEqualTo("researchTool");
@@ -289,21 +308,133 @@ class AgentSpecRoundTripTest {
 	@Test
 	void roundTripsASampleInputOnTheManifest(@TempDir Path dir) throws Exception {
 		AgentSpec base = SampleAgentSpecs.singleStep();
-		AgentSpec pack = new AgentSpec(new AgentSpecManifest(base.manifest().name(), base.manifest().version(), null,
+		AgentSpec spec = new AgentSpec(new AgentSpecManifest(base.manifest().name(), base.manifest().version(), null,
 				null, "Explain how CRISPR works to a curious ten-year-old"), base.goal(), base.steps(), base.types());
 
-		new AgentSpecWriter().write(pack, dir);
+		new AgentSpecWriter().write(spec, dir);
 
 		String manifestFile = Files.readString(dir.resolve("manifest.yml"));
 		assertThat(manifestFile).contains("sampleInput:");
-		assertThat(new AgentSpecReader().read(dir)).isEqualTo(pack);
+		assertThat(new AgentSpecReader().read(dir)).isEqualTo(spec);
 	}
 
 	@Test
-	void omitsTheSampleInputWhenThePackDeclaresNone(@TempDir Path dir) throws Exception {
+	void omitsTheSampleInputWhenTheSpecDeclaresNone(@TempDir Path dir) throws Exception {
 		new AgentSpecWriter().write(SampleAgentSpecs.explainer(), dir);
 
 		assertThat(Files.readString(dir.resolve("manifest.yml"))).doesNotContain("sampleInput");
+	}
+
+	@Test
+	void roundTripsAgentLevelGuardrailsOnTheManifest(@TempDir Path dir) throws Exception {
+		List<GuardrailSpec> rails = List.of(
+				new GuardrailSpec("deterministic", "reply", "secrets", "sk-abc123", null, null, "CRITICAL"),
+				new GuardrailSpec("model-based", "reply", "policy", null, "Check if the reply violates company policy.",
+						null, "WARNING"));
+		GoalStepSpec goal = new GoalStepSpec("goal", "notesTaken", "Notes have been taken",
+				SampleAgentSpecs.BACKGROUND_MESSAGE, true);
+		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "noteItDown", "Take notes down",
+				List.of(SampleAgentSpecs.USER_INPUT), SampleAgentSpecs.BACKGROUND_MESSAGE,
+				"Take notes on: {{userInput.content}}", null, null, null, null, null, null, null, null);
+		AgentSpec spec = new AgentSpec(new AgentSpecManifest("notes", "1.0.0", null, null, null, rails), goal, null,
+				List.of(step), List.of(), List.of(), rails);
+
+		new AgentSpecWriter().write(spec, dir);
+
+		String manifestFile = Files.readString(dir.resolve("manifest.yml"));
+		assertThat(manifestFile).contains("guardrails:");
+		AgentSpec readBack = new AgentSpecReader().read(dir);
+		assertThat(readBack.guardrails()).isEqualTo(rails);
+		assertThat(readBack).isEqualTo(spec);
+
+		// Rewrite from what was READ and compare the manifest bytes: the rails must be
+		// on disk after the re-write, not only in the model.
+		Path rewritten = dir.resolve("rewritten");
+		new AgentSpecWriter().write(readBack, rewritten);
+		assertThat(Files.readString(rewritten.resolve("manifest.yml"))).isEqualTo(manifestFile);
+		assertThat(new AgentSpecReader().read(rewritten).guardrails()).isEqualTo(rails);
+	}
+
+	@Test
+	void roundTripsGuardrailsDeclaredOnlyOnTheManifest(@TempDir Path dir) throws Exception {
+		List<GuardrailSpec> rails = List
+			.of(new GuardrailSpec("deterministic", "reply", "secrets", "sk-abc123", null, null, "CRITICAL"));
+		GoalStepSpec goal = new GoalStepSpec("goal", "notesTaken", "Notes have been taken",
+				SampleAgentSpecs.BACKGROUND_MESSAGE, true);
+		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "noteItDown", "Take notes down",
+				List.of(SampleAgentSpecs.USER_INPUT), SampleAgentSpecs.BACKGROUND_MESSAGE,
+				"Take notes on: {{userInput.content}}", null, null, null, null, null, null, null, null);
+		// The convenience constructor carries no guardrail list of its own: the spec
+		// must still answer the manifest's declarations, or the write drops them.
+		AgentSpec spec = new AgentSpec(new AgentSpecManifest("notes", "1.0.0", null, null, null, rails), goal, null,
+				List.of(step), List.of());
+
+		new AgentSpecWriter().write(spec, dir);
+
+		String manifestFile = Files.readString(dir.resolve("manifest.yml"));
+		assertThat(manifestFile).contains("guardrails:").contains("sk-abc123");
+		AgentSpec readBack = new AgentSpecReader().read(dir);
+		assertThat(readBack.guardrails()).isEqualTo(rails);
+		assertThat(readBack).isEqualTo(spec);
+	}
+
+	@Test
+	void serializedGuardrailEntriesCarryOnlyTheDeclaredKeys(@TempDir Path dir) throws Exception {
+		List<GuardrailSpec> rails = List.of(new GuardrailSpec("model-based", "typed-object", "hallucination",
+				"sk-abc123", "Is the claim grounded in the sources?", "amount > 0", "INFO"));
+		GoalStepSpec goal = new GoalStepSpec("goal", "notesTaken", "Notes have been taken",
+				SampleAgentSpecs.BACKGROUND_MESSAGE, true);
+		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "noteItDown", "Take notes down",
+				List.of(SampleAgentSpecs.USER_INPUT), SampleAgentSpecs.BACKGROUND_MESSAGE,
+				"Take notes on: {{userInput.content}}", null, null, null, null, null, null, null, null);
+		AgentSpec spec = new AgentSpec(new AgentSpecManifest("notes", "1.0.0", null, null, null, rails), goal, null,
+				List.of(step), List.of());
+
+		new AgentSpecWriter().write(spec, dir);
+
+		Map<String, Object> manifest = Yaml.mapper()
+			.readValue(Files.readString(dir.resolve("manifest.yml")), Map.class);
+		List<?> entries = (List<?>) manifest.get("guardrails");
+		assertThat(entries).hasSize(1);
+		Set<String> keys = new TreeSet<>();
+		((Map<?, ?>) entries.get(0)).keySet().forEach((key) -> keys.add(String.valueOf(key)));
+		assertThat(keys).containsExactly("concern", "expression", "kind", "pattern", "prompt", "severity", "target");
+	}
+
+	@Test
+	void roundTripsStepLevelGuardrailsOnTheStepFile(@TempDir Path dir) throws Exception {
+		List<GuardrailSpec> rails = List
+			.of(new GuardrailSpec("deterministic", "side-effect", "permissions", null, null, "rm -rf /", "ERROR"));
+		GoalStepSpec goal = new GoalStepSpec("goal", "notesTaken", "Notes have been taken",
+				SampleAgentSpecs.BACKGROUND_MESSAGE, true);
+		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "noteItDown", "Take notes down",
+				List.of(SampleAgentSpecs.USER_INPUT), SampleAgentSpecs.BACKGROUND_MESSAGE,
+				"Take notes on: {{userInput.content}}", null, null, null, null, null, null, null, null, null, null,
+				null, rails);
+		AgentSpec spec = new AgentSpec(new AgentSpecManifest("notes", "1.0.0"), goal, null, List.of(step), List.of(),
+				List.of(), null);
+
+		new AgentSpecWriter().write(spec, dir);
+		AgentSpec readBack = new AgentSpecReader().read(dir);
+
+		assertThat(readBack).isEqualTo(spec);
+		assertThat(readBack.step("noteItDown").guardrails()).containsExactlyElementsOf(rails);
+
+		// Rewrite from what was READ and compare the step file bytes: the rails must be
+		// on disk after the re-write, not only in the model.
+		Path rewritten = dir.resolve("rewritten");
+		new AgentSpecWriter().write(readBack, rewritten);
+		assertThat(Files.readString(rewritten.resolve("steps/noteItDown.yml")))
+			.isEqualTo(Files.readString(dir.resolve("steps/noteItDown.yml")));
+		assertThat(new AgentSpecReader().read(rewritten).step("noteItDown").guardrails())
+			.containsExactlyElementsOf(rails);
+	}
+
+	@Test
+	void omitsGuardrailsWhenTheSpecDeclaresNone(@TempDir Path dir) throws Exception {
+		new AgentSpecWriter().write(SampleAgentSpecs.explainer(), dir);
+
+		assertThat(Files.readString(dir.resolve("manifest.yml"))).doesNotContain("guardrails");
 	}
 
 	@Test
@@ -330,11 +461,11 @@ class AgentSpecRoundTripTest {
 		assertThat(Files.isRegularFile(dir.resolve("steps/leftover/note.txt"))).isTrue();
 	}
 
-	private static AgentSpec packDeclaringReferences(String... references) {
-		return packDeclaringReferences(Arrays.stream(references).map(ReferenceSpec::of).toList());
+	private static AgentSpec specDeclaringReferences(String... references) {
+		return specDeclaringReferences(Arrays.stream(references).map(ReferenceSpec::of).toList());
 	}
 
-	private static AgentSpec packDeclaringReferences(List<ReferenceSpec> references) {
+	private static AgentSpec specDeclaringReferences(List<ReferenceSpec> references) {
 		GoalStepSpec goal = new GoalStepSpec("goal", "notesTaken", "Notes have been taken",
 				SampleAgentSpecs.BACKGROUND_MESSAGE, true);
 		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "noteItDown", "Take notes down",
@@ -343,36 +474,40 @@ class AgentSpecRoundTripTest {
 		return new AgentSpec(new AgentSpecManifest("notes", "1.0.0"), goal, List.of(step), List.of());
 	}
 
-	private static AgentSpec packDeclaringModelOptions() {
+	private static AgentSpec specDeclaringModelOptions() {
 		GoalStepSpec goal = new GoalStepSpec("goal", "notesTaken", "Notes have been taken",
 				SampleAgentSpecs.BACKGROUND_MESSAGE, true);
 		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "noteItDown", "Take notes down",
 				List.of(SampleAgentSpecs.USER_INPUT), SampleAgentSpecs.BACKGROUND_MESSAGE,
 				"Take notes on: {{userInput.content}}", null, null, null, null, null, null, null, List.of(),
 				new LlmSpec("gpt-4o-mini", "best", 0.2, null, 512, null, null, null, "low"),
-				List.of("search_web", "fetch_page"), null);
-		return new AgentSpec(new AgentSpecManifest("notes", "1.0.0"), goal, List.of(step), List.of());
+				List.of("search_web", "fetch_page"), null, null);
+		return new AgentSpec(new AgentSpecManifest("notes", "1.0.0"), goal, null, List.of(step), List.of(), List.of(),
+				null);
 	}
 
-	private static AgentSpec packDeclaringSubagents() {
+	private static AgentSpec specDeclaringSubagents() {
 		GoalStepSpec goal = new GoalStepSpec("goal", "notesTaken", "Notes have been taken",
 				SampleAgentSpecs.BACKGROUND_MESSAGE, true);
 		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "noteItDown", "Take notes down",
 				List.of(SampleAgentSpecs.USER_INPUT), SampleAgentSpecs.BACKGROUND_MESSAGE,
 				"Take notes on: {{userInput.content}}", null, null, null, null, null, null, null, null, null, null,
-				List.of(new SubagentSpec("star-news-finder", "StarPerson"), new SubagentSpec("revise-story", null)));
-		return new AgentSpec(new AgentSpecManifest("notes", "1.0.0"), goal, List.of(step), List.of());
+				List.of(new SubagentSpec("star-news-finder", "StarPerson"), new SubagentSpec("revise-story", null)),
+				null);
+		return new AgentSpec(new AgentSpecManifest("notes", "1.0.0"), goal, null, List.of(step), List.of(), List.of(),
+				null);
 	}
 
-	private static AgentSpec packDeclaringFormStep() {
+	private static AgentSpec specDeclaringFormStep() {
 		GoalStepSpec goal = new GoalStepSpec("goal", "setpointsApproved", "The setpoints are approved",
 				SampleAgentSpecs.BACKGROUND_MESSAGE, true);
 		FormStepSpec form = FormStepSpec.form("approveSetpoints", "Approve the setpoints", "Approve the setpoints",
 				"SetpointApproval");
-		return new AgentSpec(new AgentSpecManifest("notes", "1.0.0"), goal, null, List.of(), List.of(form), List.of());
+		return new AgentSpec(new AgentSpecManifest("notes", "1.0.0"), goal, null, List.of(), List.of(form), List.of(),
+				null);
 	}
 
-	private static AgentSpec packDeclaringExportKeys() {
+	private static AgentSpec specDeclaringExportKeys() {
 		GoalStepSpec goal = new GoalStepSpec("goal", "performResearch", "Research has been performed", "ResearchReport",
 				true, true, "researchTool", List.of("ResearchSubject"));
 		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "extractSubject", "Extract the subject",

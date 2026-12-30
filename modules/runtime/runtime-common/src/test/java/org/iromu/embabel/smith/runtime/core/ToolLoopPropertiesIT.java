@@ -12,7 +12,7 @@ import java.util.List;
 import com.embabel.agent.api.tool.config.ToolLoopConfiguration;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.Budget;
-import org.iromu.embabel.smith.runtime.TestPacks;
+import org.iromu.embabel.smith.runtime.TestSpecs;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -70,7 +70,7 @@ class ToolLoopPropertiesIT {
 	}
 
 	private IngestedSource ingest() throws IOException {
-		return new RuntimeCore(this.platform).ingest(TestPacks.resolve(TestPacks.library(this.tmp, "unreachable")));
+		return new RuntimeCore(this.platform).ingest(TestSpecs.resolve(TestSpecs.library(this.tmp, "unreachable")));
 	}
 
 }

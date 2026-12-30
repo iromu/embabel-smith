@@ -152,13 +152,13 @@
       "allDeclaredFields": true
     },
     {
-      "type": "org.iromu.embabel.smith.specformat.model.AgentsPack",
+      "type": "org.iromu.embabel.smith.specformat.model.MultiAgentSpec",
       "allDeclaredConstructors": true,
       "allDeclaredMethods": true,
       "allDeclaredFields": true
     },
     {
-      "type": "org.iromu.embabel.smith.specformat.model.AgentsPackManifest",
+      "type": "org.iromu.embabel.smith.specformat.model.MultiAgentSpecManifest",
       "allDeclaredConstructors": true,
       "allDeclaredMethods": true,
       "allDeclaredFields": true

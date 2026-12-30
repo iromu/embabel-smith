@@ -96,7 +96,7 @@
       "input" : "input",
       "steps" : [ ],
       "output" : "",
-      "error" : "Run blocked by lifecycle state: goal 'explainDone' is exported only by the retired pack 'explain', which was not deployed. Retirement takes a pack out of the library; the documented revival is an explicit rebuild that republishes it."
+      "error" : "Run blocked by lifecycle state: goal 'explainDone' is exported only by the retired agent specification 'explain', which was not deployed. Retirement takes an agent specification out of the library; the documented revival is an explicit rebuild that republishes it."
     }
   }
 } ]

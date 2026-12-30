@@ -20,15 +20,15 @@ class AgentSpecTypeMapperTest {
 
 	private final AgentSpecTypeMapper mapper = new AgentSpecTypeMapper();
 
-	private static AgentSpec packWithTypes() {
+	private static AgentSpec specWithTypes() {
 		DynamicTypeDef topicBrief = new DynamicTypeDef("TopicBrief", "The extracted topic",
 				List.of(new PropertyDef("topic", "string", "What to explain")), List.of(), true);
 		return new AgentSpec(null, null, List.of(), List.of(topicBrief));
 	}
 
 	@Test
-	void mapsPackTypesToDynamicTypes() {
-		DynamicType type = mapper.toDynamicTypes(packWithTypes()).get(0);
+	void mapsSpecTypesToDynamicTypes() {
+		DynamicType type = mapper.toDynamicTypes(specWithTypes()).get(0);
 
 		assertThat(type.getName()).isEqualTo("TopicBrief");
 		assertThat(type.getDescription()).isEqualTo("The extracted topic");
@@ -37,8 +37,8 @@ class AgentSpecTypeMapperTest {
 	}
 
 	@Test
-	void allRuntimeTypesCombineBuiltinsAndPackTypes() {
-		List<DomainType> types = mapper.allRuntimeTypes(packWithTypes());
+	void allRuntimeTypesCombineBuiltinsAndSpecTypes() {
+		List<DomainType> types = mapper.allRuntimeTypes(specWithTypes());
 
 		assertThat(types).extracting(DomainType::getName)
 			.containsExactlyInAnyOrder("com.embabel.agent.domain.io.UserInput",

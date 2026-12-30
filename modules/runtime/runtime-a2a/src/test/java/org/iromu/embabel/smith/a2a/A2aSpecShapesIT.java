@@ -184,7 +184,7 @@ class A2aSpecShapesIT {
 	private static TraceRecord record(String runId, boolean success, String error, String outputExcerpt) {
 		return new TraceRecord(runId, Instant.parse("2026-11-19T10:00:00Z"),
 				new TraceRecord.SourceRef("folder:/tmp/a2a-library", null, null),
-				new TraceRecord.PackRef("explain", "sha256:abc"), "explainDone", "summarize it", "GOAP", "standard",
+				new TraceRecord.SpecRef("explain", "sha256:abc"), "explainDone", "summarize it", "GOAP", "standard",
 				List.of(), success, error, outputExcerpt);
 	}
 

@@ -21,7 +21,7 @@ import tools.jackson.databind.annotation.JsonSerialize;
 
 /**
  * One entry of a step's {@code references} declaration: a bare name asks for a reference
- * the pack already carries, while an object declares the reference itself — the name the
+ * the spec already carries, while an object declares the reference itself — the name the
  * steps ask for, the {@code kind} the runtime constructs it from, the {@code path} the
  * kind is built from, and the {@code scripts} and {@code unfolding} switches.
  *
@@ -46,7 +46,7 @@ public record ReferenceSpec(String name, String kind, String path, Boolean scrip
 
 	/**
 	 * Whether this entry declares a reference for the runtime to construct rather than
-	 * merely asks for one the pack carries.
+	 * merely asks for one the spec carries.
 	 * @return true when a kind is declared
 	 */
 	public boolean isDeclaration() {
@@ -113,20 +113,25 @@ public record ReferenceSpec(String name, String kind, String path, Boolean scrip
 	}
 
 	/**
-	 * Writes the entry in the form it was read: a name-only declaration as the bare name,
-	 * and a declared reference as an object carrying only the keys it declares.
+	 * Writes the entry in the form it was read: an entry carrying nothing but its name as
+	 * the bare name, and anything carrying more as an object with only the keys it
+	 * declares. The object form does not require a kind, so an entry read with a path,
+	 * scripts or unfolding but no kind keeps those fields through a round trip.
 	 */
 	public static final class Serializer extends ValueSerializer<ReferenceSpec> {
 
 		@Override
 		public void serialize(ReferenceSpec value, JsonGenerator gen, SerializationContext context) {
-			if (!value.isDeclaration()) {
+			if ((value.kind() == null) && (value.path() == null) && (value.scripts() == null)
+					&& (value.unfolding() == null)) {
 				gen.writeString(value.name());
 				return;
 			}
 			gen.writeStartObject();
 			gen.writeStringProperty("name", value.name());
-			gen.writeStringProperty("kind", value.kind());
+			if (value.kind() != null) {
+				gen.writeStringProperty("kind", value.kind());
+			}
 			if (value.path() != null) {
 				gen.writeStringProperty("path", value.path());
 			}

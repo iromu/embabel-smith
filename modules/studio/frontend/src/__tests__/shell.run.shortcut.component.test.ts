@@ -10,9 +10,9 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import App from '../App.vue'
 import * as api from '../api/client'
-import { openStoredPack } from '../composables/usePackFiles'
+import { openStoredAgentSpec } from '../composables/useSpecFiles'
 import { state } from '../composables/useWorkspace'
-import type { ComposePack } from '../compose/model'
+import type { ComposeAgentSpec } from '../compose/model'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver and Vue Flow both need it to render.
 vi.stubGlobal(
@@ -32,11 +32,11 @@ vi.mock('../api/client', async (importOriginal) => {
     getStatus: vi.fn(),
     listModels: vi.fn(),
     listSources: vi.fn(),
-    listPacks: vi.fn(),
+    listSpecs: vi.fn(),
     listGoals: vi.fn(),
     listSkills: vi.fn(),
-    listStoredPacks: vi.fn(),
-    loadStoredPack: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
+    loadStoredAgentSpec: vi.fn(),
     traces: vi.fn(),
     simulate: vi.fn(),
     run: vi.fn(),
@@ -48,13 +48,13 @@ const getStatus = api.getStatus as Mock
 const listModels = api.listModels as Mock
 const listSources = api.listSources as Mock
 const listSkills = api.listSkills as Mock
-const listStoredPacks = api.listStoredPacks as Mock
-const loadStoredPack = api.loadStoredPack as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
+const loadStoredAgentSpec = api.loadStoredAgentSpec as Mock
 const traces = api.traces as Mock
 const simulate = api.simulate as Mock
 const run = api.run as Mock
 
-const PACK: ComposePack = {
+const SPEC: ComposeAgentSpec = {
   manifest: { name: 'pipeline', version: '1.0.0' },
   goal: { stepType: 'goal', name: 'pipeline', description: '', outputTypeName: 'Result', export: true },
   steps: [
@@ -70,7 +70,7 @@ const PACK: ComposePack = {
   types: [],
 }
 
-/** The shell as the app runs it: one store pack loaded, so a run goes to /api/simulate. */
+/** The shell as the app runs it: one store spec loaded, so a run goes to /api/simulate. */
 async function mountShell() {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -83,10 +83,10 @@ async function mountShell() {
   // answer them too. afterEach is what makes "the shell is gone" mean gone.
   mounted.push(wrapper)
   await flushPromises()
-  // The shell boots onto the start screen and opens nothing by itself, so the pack these runs go
+  // The shell boots onto the start screen and opens nothing by itself, so the spec these runs go
   // through is opened the way the UI opens it.
   state.view = 'canvas'
-  await openStoredPack('pipeline')
+  await openStoredAgentSpec('pipeline')
   await flushPromises()
   return wrapper
 }
@@ -114,8 +114,8 @@ beforeEach(() => {
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listSkills.mockResolvedValue([])
-  listStoredPacks.mockResolvedValue([{ name: 'pipeline', goal: 'Ship it', steps: [] }])
-  loadStoredPack.mockResolvedValue({ pack: PACK, error: null })
+  listStoredAgentSpecs.mockResolvedValue([{ name: 'pipeline', goal: 'Ship it', steps: [] }])
+  loadStoredAgentSpec.mockResolvedValue({ spec: SPEC, error: null })
   traces.mockResolvedValue([])
   simulate.mockResolvedValue({ success: true, output: 'done', error: null, errorCode: null, steps: [] })
   run.mockResolvedValue({ success: true, output: 'done', error: null, errorCode: null, steps: [] })

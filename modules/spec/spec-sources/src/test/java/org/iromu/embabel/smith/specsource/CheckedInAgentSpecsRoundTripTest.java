@@ -20,11 +20,11 @@ class CheckedInAgentSpecsRoundTripTest {
 
 	@Test
 	void everyCheckedInDefinitionSurvivesAWriteReadRoundTrip(@TempDir Path tmp) throws Exception {
-		for (Path pack : checkedInDefinitions()) {
-			AgentSpec original = new AgentSpecReader().read(pack);
+		for (Path spec : checkedInDefinitions()) {
+			AgentSpec original = new AgentSpecReader().read(spec);
 			AgentSpec readBack = new AgentSpecReader()
-				.read(new AgentSpecWriter().write(original, tmp.resolve(specName(pack))));
-			assertThat(readBack).as(specName(pack)).isEqualTo(original);
+				.read(new AgentSpecWriter().write(original, tmp.resolve(specName(spec))));
+			assertThat(readBack).as(specName(spec)).isEqualTo(original);
 		}
 	}
 
@@ -66,8 +66,8 @@ class CheckedInAgentSpecsRoundTripTest {
 		throw new IllegalStateException("Could not locate the repository's agent-specs directory");
 	}
 
-	private static String specName(Path pack) {
-		return agentSpecsRoot().relativize(pack).toString().replace('\\', '/');
+	private static String specName(Path spec) {
+		return agentSpecsRoot().relativize(spec).toString().replace('\\', '/');
 	}
 
 }

@@ -13,7 +13,7 @@ import java.util.List;
 
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.spi.support.RegistryToolGroupResolver;
-import org.iromu.embabel.smith.builder.core.BuilderPackPaths;
+import org.iromu.embabel.smith.builder.core.BuilderAgentSpecPaths;
 import org.iromu.embabel.smith.builder.core.CompiledDraft;
 import org.iromu.embabel.smith.builder.tools.ToolGroups;
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
@@ -28,13 +28,13 @@ import static org.mockito.Mockito.when;
 
 class HarnessAgentSpecGeneratorTest {
 
-	private static final Path PACK_DIR = BuilderPackPaths.directory("builder-harness");
+	private static final Path SPEC_DIR = BuilderAgentSpecPaths.directory("builder-harness");
 
 	/** The goal {@code builder-harness/goal.yml} exports. */
 	private static final String GOAL = "agentSpecAuthoredFromDocumentRoots";
 
-	/** The groups the shipped pack's three steps declare between them. */
-	private static final List<String> PACK_ROLES = List.of("blueprint", "library", "validate", "security");
+	/** The groups the shipped spec's three steps declare between them. */
+	private static final List<String> SPEC_ROLES = List.of("blueprint", "library", "validate", "security");
 
 	/**
 	 * A draft the checks pass: goal reachable, every type produced, one prompt variable
@@ -42,7 +42,7 @@ class HarnessAgentSpecGeneratorTest {
 	 */
 	private static final String CLEAN_SPEC = """
 			{
-			  "manifest": { "name": "drafted-pack", "version": "1.0.0" },
+			  "manifest": { "name": "drafted-spec", "version": "1.0.0" },
 			  "goal": {
 			    "stepType": "goal", "name": "answered", "outputTypeName": "Answer",
 			    "description": "The answer was produced", "export": true
@@ -62,8 +62,8 @@ class HarnessAgentSpecGeneratorTest {
 
 	/**
 	 * The failure the forcing loop exists for: the goal names a type the draft never
-	 * declares, which is what the pack flow shipped sixteen times on one blueprint input
-	 * while its step declined the {@code validatePack} call it was offered.
+	 * declares, which is what the spec flow shipped sixteen times on one blueprint input
+	 * while its step declined the {@code validateSpec} call it was offered.
 	 */
 	private static final String DANGLING_TYPE_SPEC = CLEAN_SPEC.replace(
 			"\"name\": \"answered\", \"outputTypeName\": \"Answer\"",
@@ -84,7 +84,7 @@ class HarnessAgentSpecGeneratorTest {
 	/** Deploys nothing and answers with the texts in order, repeating the last one. */
 	private static final class ScriptedInvokers implements InvokerFactory {
 
-		private final List<String> packs = new ArrayList<>();
+		private final List<String> specs = new ArrayList<>();
 
 		private final List<String> inputs = new ArrayList<>();
 
@@ -95,13 +95,13 @@ class HarnessAgentSpecGeneratorTest {
 		}
 
 		@Override
-		public AgentSpecInvoker invokerFor(AgentSpec pack) {
-			return invokerFor(pack, null);
+		public AgentSpecInvoker invokerFor(AgentSpec spec) {
+			return invokerFor(spec, null);
 		}
 
 		@Override
-		public AgentSpecInvoker invokerFor(AgentSpec pack, String model) {
-			this.packs.add(pack.name());
+		public AgentSpecInvoker invokerFor(AgentSpec spec, String model) {
+			this.specs.add(spec.name());
 			return (input) -> {
 				String answer = this.answers.get(Math.min(this.inputs.size(), this.answers.size() - 1));
 				this.inputs.add(input);
@@ -112,12 +112,12 @@ class HarnessAgentSpecGeneratorTest {
 	}
 
 	@Test
-	void thePackItDrivesIsTheHarnessPackOnDisk() throws IOException {
-		AgentSpec pack = new AgentSpecReader().read(PACK_DIR);
+	void theSpecItDrivesIsTheHarnessSpecOnDisk() throws IOException {
+		AgentSpec spec = new AgentSpecReader().read(SPEC_DIR);
 
-		assertThat(pack.name()).isEqualTo("builder-harness");
-		assertThat(pack.goal().name()).isEqualTo(GOAL);
-		assertThat(pack.steps().stream().map(ActionStepSpec::name).toList())
+		assertThat(spec.name()).isEqualTo("builder-harness");
+		assertThat(spec.goal().name()).isEqualTo(GOAL);
+		assertThat(spec.steps().stream().map(ActionStepSpec::name).toList())
 			.as("survey, then decide what to read next, then draft — the run order is the planner's, not the reader's")
 			.containsExactlyInAnyOrder("surveyDocumentRoots", "planWhatToReadNext", "draftAgentSpecFromRoots");
 	}
@@ -126,12 +126,12 @@ class HarnessAgentSpecGeneratorTest {
 	void aCleanDraftEndsTheFlowAfterOneCall() {
 		ScriptedInvokers invokers = new ScriptedInvokers(CLEAN_SPEC);
 
-		CompiledDraft draft = new HarnessAgentSpecGenerator(invokers, platformOffering(PACK_ROLES))
+		CompiledDraft draft = new HarnessAgentSpecGenerator(invokers, platformOffering(SPEC_ROLES))
 			.generate("Ship orders end to end");
 
-		assertThat(invokers.packs).as("the pack it deployed").containsExactly("builder-harness");
+		assertThat(invokers.specs).as("the spec it deployed").containsExactly("builder-harness");
 		assertThat(invokers.inputs).as("no re-invocation was needed").containsExactly("Ship orders end to end");
-		assertThat(draft.pack().name()).isEqualTo("drafted-pack");
+		assertThat(draft.spec().name()).isEqualTo("drafted-spec");
 		assertThat(draft.issues()).isEmpty();
 	}
 
@@ -139,10 +139,10 @@ class HarnessAgentSpecGeneratorTest {
 	void aDeclinedValidatorCallDoesNotSkipTheCheck() {
 		ScriptedInvokers invokers = new ScriptedInvokers(DANGLING_TYPE_SPEC, CLEAN_SPEC);
 
-		CompiledDraft draft = new HarnessAgentSpecGenerator(invokers, platformOffering(PACK_ROLES))
+		CompiledDraft draft = new HarnessAgentSpecGenerator(invokers, platformOffering(SPEC_ROLES))
 			.generate("Ship orders end to end");
 
-		assertThat(invokers.inputs).as("the pack asked twice, and never a Java generator").hasSize(2);
+		assertThat(invokers.inputs).as("the spec asked twice, and never a Java generator").hasSize(2);
 		assertThat(invokers.inputs.get(1)).startsWith("Ship orders end to end")
 			.contains("checked by the build, in Java")
 			.contains("NeverDeclared");
@@ -153,7 +153,7 @@ class HarnessAgentSpecGeneratorTest {
 	void theSecondUnfixedFailureIsRecordedRatherThanPublished() {
 		ScriptedInvokers invokers = new ScriptedInvokers(DANGLING_TYPE_SPEC);
 
-		CompiledDraft draft = new HarnessAgentSpecGenerator(invokers, platformOffering(PACK_ROLES))
+		CompiledDraft draft = new HarnessAgentSpecGenerator(invokers, platformOffering(SPEC_ROLES))
 			.generate("Ship orders end to end");
 
 		assertThat(invokers.inputs).as("one call plus the allowed re-invocations, and no more")
@@ -174,7 +174,7 @@ class HarnessAgentSpecGeneratorTest {
 			.hasMessageContaining("builder-harness")
 			.hasMessageContaining("blueprint");
 
-		assertThat(invokers.packs).as("nothing was deployed").isEmpty();
+		assertThat(invokers.specs).as("nothing was deployed").isEmpty();
 		assertThat(invokers.inputs).as("and nothing was spent").isEmpty();
 	}
 
@@ -183,7 +183,7 @@ class HarnessAgentSpecGeneratorTest {
 		ScriptedInvokers invokers = new ScriptedInvokers((String) null);
 
 		assertThatThrownBy(
-				() -> new HarnessAgentSpecGenerator(invokers, platformOffering(PACK_ROLES)).generate("a description"))
+				() -> new HarnessAgentSpecGenerator(invokers, platformOffering(SPEC_ROLES)).generate("a description"))
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("harness flow")
 			.hasMessageContaining(GOAL);

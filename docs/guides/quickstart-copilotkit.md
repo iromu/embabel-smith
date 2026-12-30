@@ -13,7 +13,7 @@ surfaces) and the module's own
 
 A success has two stages, and this page reaches both:
 
-1. **Served** — the source ingests and the chat offers the pack's goals. No model call, no endpoint
+1. **Served** — the source ingests and the chat offers the spec's goals. No model call, no endpoint
    needed.
 2. **Run** — a request you type completes and answers as a chat reply. The first model call lands here.
 
@@ -43,11 +43,11 @@ One warning this surface shares with every sibling: it is a local development su
 authentication, no TLS. Anyone who can reach the port can start a real run and pay for its model
 calls.
 
-## 1. Stage a single pack as the source
+## 1. Stage a single spec as the source
 
 `folder:` resolves the **children** of the directory it names, so point it at a directory that
-*contains* packs, never at one pack. The first loop stages the checkout's `explainer` pack alone —
-one pack means no tier decision at all:
+*contains* specs, never at one spec. The first loop stages the checkout's `explainer` spec alone —
+one spec means no tier decision at all:
 
 ```bash
 rm -rf /tmp/smith-src && mkdir -p /tmp/smith-src && cp -r agent-specs/explainer /tmp/smith-src/
@@ -94,7 +94,7 @@ Started CopilotKitSurfaceApplication in 4 seconds
 
 `SERVER_PORT=` moves the port; 18030 is the default and is documented free. This surface's trust
 tier defaults to `HIGH`, unlike the A2A surface's `standard` — the gate is source-wide, so a staged
-single pack makes the tier moot either way. The terminal waits in the foreground; every check below
+single spec makes the tier moot either way. The terminal waits in the foreground; every check below
 runs from a second one.
 
 ## 4. Check the source serves
@@ -107,7 +107,7 @@ curl -s http://127.0.0.1:18030/api/goals
 ["explainerComplete"]
 ```
 
-One goal per pack the source exports that the deployment would accept — retired packs excluded, the
+One goal per spec the source exports that the deployment would accept — retired specs excluded, the
 tier gate applied. Both answers come with no model endpoint configured; a served source costs
 nothing to check. The chat's own doors answer too:
 
@@ -119,10 +119,10 @@ curl -s http://127.0.0.1:18030/api/greeting       # one random sentence from the
 ## 5. Send a request from the chat
 
 Open `http://localhost:18030`. The welcome screen greets with one configured sentence and offers
-one suggestion pill per goal — the pack's own `sampleInput` when it declares one, else the goal
+one suggestion pill per goal — the spec's own `sampleInput` when it declares one, else the goal
 name dressed for display:
 
-<img src="../assets/quickstart-copilotkit-welcome.png" width="100%" alt="The CopilotKit chat's welcome screen: a greeting heading over the message composer, the AI-disclosure line beneath it, and one suggestion pill below offering the staged pack's sample request." />
+<img src="../assets/quickstart-copilotkit-welcome.png" width="100%" alt="The CopilotKit chat's welcome screen: a greeting heading over the message composer, the AI-disclosure line beneath it, and one suggestion pill below offering the staged spec's sample request." />
 
 Click a pill or type a request of your own:
 
@@ -134,18 +134,18 @@ Explain how a coffee machine works
 
 The run answers in movements: the chat shows the run's progress while the plan unfolds, the reply
 types itself as the model produces it (the stream-replies switch, on by default), and the completed
-answer replaces the draft when it lands. Expect one to three minutes for a two-step pack:
+answer replaces the draft when it lands. Expect one to three minutes for a two-step spec:
 
 <img src="../assets/quickstart-copilotkit-answered.png" width="100%" alt="The chat after the run: the user's request bubble at the top, the completed explainer answer beneath it as an assistant message with a copy button, and the composer ready for the next request." />
 
-The explainer declares no presentation, so its answer is text. A pack that declares one —
+The explainer declares no presentation, so its answer is text. A spec that declares one —
 `topic-brief` does — answers with its widget beside the chat bubbles instead;
 [`../concepts/presentation-declaration.md`](../concepts/presentation-declaration.md) is the
 declaration's contract.
 
-The catalog's `auto-ontology` pack is the richest declaration of them all — it maps each field of
+The catalog's `auto-ontology` spec is the richest declaration of them all — it maps each field of
 its answer onto a widget, so the SQL arrives as a collapsible code block and the returned rows as a
-chart rather than prose. Run it against a configured Auto Ontology deployment (the pack's own MCP
+chart rather than prose. Run it against a configured Auto Ontology deployment (the spec's own MCP
 server wired once — see *If … then …* below), ask a question the data can answer, and expand the
 code block:
 
@@ -165,15 +165,15 @@ default, so under `spring-boot:run` it lands under the module, not the repositor
   — the endpoint returned an empty completion mid-run; the run aborts with the error as its reply
   and the stream still ends `RUN_FINISHED`, so the chat renders the abort text as the answer.
   Retry the message; if it persists, point `EMBABEL_MODELS_DEFAULT_LLM` at another model the
-  endpoint lists. Measured against Qwen-instruct through LiteLLM: three of five attempts aborted
+  endpoint lists. Measured against instruct through LiteLLM: three of five attempts aborted
   this way while two completed.
 - **The log shows `Multiple tools with the same name` and the run aborts or answers in prose**:
-  the same MCP server is wired twice, once in the host's configuration and once in the pack's own
-  `mcp.json`, so two clients connect and every tool name matches twice, and the pack's tool group
-  fails to load. The catalog's `auto-ontology` pack surfaces this when the host already carries its
-  server. Keep exactly one side: `enabled: false` on the pack's `mcp.json` entry, or remove the
+  the same MCP server is wired twice, once in the host's configuration and once in the spec's own
+  `mcp.json`, so two clients connect and every tool name matches twice, and the spec's tool group
+  fails to load. The catalog's `auto-ontology` spec surfaces this when the host already carries its
+  server. Keep exactly one side: `enabled: false` on the spec's `mcp.json` entry, or remove the
   host's wiring.
-- **A run of a data pack like `auto-ontology` aborts or answers in prose after minutes** — its
+- **A run of a data spec like `auto-ontology` aborts or answers in prose after minutes** — its
   `ask_question` tool runs a full text-to-SQL agent that can take a minute or more, and it is wrapped
   by two shorter defaults: the MCP client's per-request timeout (20 seconds) and the platform's LLM
   interaction timeout (60 seconds, `embabel.agent.platform.llm-operations.prompts.default-timeout`).
@@ -184,8 +184,8 @@ default, so under `spring-boot:run` it lands under the module, not the repositor
 - **The page loads but offers no goals** — `EMBABEL_SMITH_SOURCE` did not reach the boot, which
   resolved its default `folder:./agent-specs` against the module's own directory. Re-boot with the
   variable set (§3).
-- **`spec source '…' contains no agent specs`** — `folder:` named a pack rather than a directory of
-  packs (§1).
+- **`spec source '…' contains no agent specs`** — `folder:` named a spec rather than a directory of
+  specs (§1).
 - **A run is slow and ends failed with a connection error** — no endpoint is configured. There is
   no configuration check to fail; the platform's retries are what makes it slow.
 - **A port is already taken** — `SERVER_PORT=` moves the surface; 18030 is its default.
@@ -194,7 +194,7 @@ default, so under `spring-boot:run` it lands under the module, not the repositor
 
 | Task | Page |
 | --- | --- |
-| Turn a sentence into the pack you just ran | [`build-a-pack.md`](build-a-pack.md) |
+| Turn a sentence into the spec you just ran | [`build-a-spec.md`](build-a-spec.md) |
 | Every other served surface, and the Docker tracks | [`quickstart-runtime.md`](quickstart-runtime.md) |
 | How ingest, planning and the trace work | [`../architecture/runtime.md`](../architecture/runtime.md) |
 | The surface's endpoint and configuration detail | [`../../modules/runtime/runtime-copilotkit/README.md`](../../modules/runtime/runtime-copilotkit/README.md) |

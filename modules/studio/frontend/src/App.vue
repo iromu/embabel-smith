@@ -2,7 +2,7 @@
   SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
   SPDX-License-Identifier: Apache-2.0
 
-  The workspace shell: chrome that says what is loaded (pack, agent, version) and states global
+  The workspace shell: chrome that says what is loaded (spec, agent, version) and states global
   state once, an icon rail with a sliding panel, and the two views. Nothing here scrolls the
   document — the views own their own scrolling regions.
 -->
@@ -17,16 +17,16 @@
 
       <span class="crumb__sep">/</span>
       <q-btn flat dense no-caps class="crumb__here" style="text-transform: none">
-        {{ state.pack || '—' }}
+        {{ state.spec || '—' }}
         <i class="material-icons" style="font-size: 15px; color: var(--p-ink-4)">expand_more</i>
         <q-menu anchor="bottom left" self="top left" :offset="[0, 6]" style="min-width: 230px">
           <div style="padding: 6px 0">
-            <div class="eyebrow" style="padding: 6px 12px 4px">Loaded packs</div>
-            <q-item v-for="p in packNames" :key="p" v-close-popup clickable :active="p === state.pack" @click="selectPack(p)">
-              <q-item-section avatar><q-icon :name="p === state.pack ? 'check_circle' : 'inventory_2'" size="18px" /></q-item-section>
+            <div class="eyebrow" style="padding: 6px 12px 4px">Loaded specs</div>
+            <q-item v-for="p in specNames" :key="p" v-close-popup clickable :active="p === state.spec" @click="selectSpec(p)">
+              <q-item-section avatar><q-icon :name="p === state.spec ? 'check_circle' : 'inventory_2'" size="18px" /></q-item-section>
               <q-item-section>
                 <q-item-label>{{ p }}</q-item-label>
-                <q-item-label caption>{{ p === state.pack ? (goals.length ? `${goals.length} goals` : 'loaded') : 'not inspected' }}</q-item-label>
+                <q-item-label caption>{{ p === state.spec ? (goals.length ? `${goals.length} goals` : 'loaded') : 'not inspected' }}</q-item-label>
               </q-item-section>
             </q-item>
             <div v-if="liveError" class="note" style="padding: 6px 12px">{{ liveError }}</div>
@@ -115,7 +115,7 @@
       <!-- The boot curtain: checks the model and the database, then hands off to the welcome screen. -->
       <splash-screen v-if="state.view === 'splash'" />
 
-      <!-- The welcome screen: directions and doors, not a canvas holding a pack nobody asked for. -->
+      <!-- The welcome screen: directions and doors, not a canvas holding a spec nobody asked for. -->
       <welcome-screen v-if="state.view === 'welcome'" @opened="report" />
 
       <flow-canvas ref="canvas" v-show="state.view === 'canvas'" @run="start" />
@@ -128,8 +128,8 @@
           </div>
 
           <div class="panel__b">
-            <template v-if="state.rail === 'pack'">
-              <q-input v-model="search" dense filled dark placeholder="Filter this pack" aria-label="Filter this pack">
+            <template v-if="state.rail === 'spec'">
+              <q-input v-model="search" dense filled dark placeholder="Filter this spec" aria-label="Filter this spec">
                 <template #prepend><q-icon name="search" size="17px" /></template>
               </q-input>
               <div v-for="g in groups" :key="g.title" class="grp">
@@ -153,7 +153,7 @@
                   <i class="material-icons entry__go">near_me</i>
                 </div>
               </div>
-              <div v-if="!groups.length" class="note" style="margin-top: 8px">Nothing in this pack matches “{{ search }}”.</div>
+              <div v-if="!groups.length" class="note" style="margin-top: 8px">Nothing in this spec matches “{{ search }}”.</div>
             </template>
 
             <template v-else-if="state.rail === 'runs'">
@@ -181,7 +181,33 @@
             <template v-else-if="state.rail === 'settings'">
               <div class="grp">
                 <div class="grp__h">Model layer</div>
-                <q-select v-model="state.modelRole" :options="MODEL_ROLES" label="role in use" dense filled dark emit-value map-options />
+                <q-select
+                  :model-value="state.modelRole || null"
+                  :options="MODEL_ROLES"
+                  label="role in use"
+                  dense
+                  filled
+                  dark
+                  use-input
+                  fill-input
+                  new-value-mode="add"
+                  clearable
+                  @update:model-value="state.modelRole = String($event ?? '')"
+                />
+                <q-select
+                  :model-value="state.model || null"
+                  :options="catalogModels"
+                  label="model"
+                  dense
+                  filled
+                  dark
+                  use-input
+                  fill-input
+                  new-value-mode="add"
+                  clearable
+                  style="margin-top: 8px"
+                  @update:model-value="state.model = String($event ?? '')"
+                />
                 <div class="kv" style="margin-top: 8px"><span>endpoint</span><b>{{ state.endpoint }}</b></div>
                 <q-select :model-value="planner" :options="PLANNER_TYPES" label="planner" dense filled dark emit-value map-options style="margin-top: 8px" @update:model-value="setPlanner(String($event))" />
                 <div class="kv"><span>cost budget</span><b>{{ state.budget.toFixed(2) }}</b></div>
@@ -194,7 +220,7 @@
                   dense
                   filled
                   dark
-                  label="Pack database endpoint"
+                  label="Spec database endpoint"
                   placeholder="jdbc:postgresql://localhost:5433/embabel_smith"
                   data-test="storage-url"
                 />
@@ -361,7 +387,7 @@
     </div>
 
     <footer class="shell__foot">
-      <span class="fmono"><span class="ledot" :class="state.running ? 'ledot--run' : 'ledot--go'"></span>{{ state.modelRole }} · {{ state.endpoint }}</span>
+      <span class="fmono"><span class="ledot" :class="state.running ? 'ledot--run' : 'ledot--go'"></span>{{ state.model || state.modelRole || platformModel || '—' }} · {{ state.endpoint }}</span>
       <span class="fmono">{{ state.running ? state.progress.pct + '% · ' + state.progress.node : 'idle' }}</span>
       <span class="fmono">queue {{ state.queue.length }}</span>
       <span class="fright">
@@ -387,10 +413,10 @@ import ShortcutsMenu from './components/ShortcutsMenu.vue'
 import SplashScreen from './components/SplashScreen.vue'
 import WelcomeScreen from './components/WelcomeScreen.vue'
 import SimplifiedPanel from './components/SimplifiedPanel.vue'
-import { goals, liveError, loadCatalog, loadPrices, loadSkills, loadStatus, packNames, platformModel, prices, runGoal, savePrices, simulatePack, skills, sourceUri } from './composables/useStudioData'
+import { goals, liveError, loadCatalog, loadPrices, loadSkills, loadStatus, specNames, platformModel, prices, runGoal, savePrices, simulateSpec, skills, sourceUri } from './composables/useStudioData'
 import { useModelCatalog } from './composables/useModelCatalog'
-import { openStoredPack, type Report } from './composables/usePackFiles'
-import { installedGraph, loadedPack } from './workspace/graph'
+import { openStoredAgentSpec, type Report } from './composables/useSpecFiles'
+import { installedGraph, loadedSpec } from './workspace/graph'
 import { isTypingTarget } from './workspace/keys'
 import { moneyText, runMeta } from './workspace/format'
 import { KIND_COLOR, MODEL_ROLES, NODE_GLYPH, PLANNER_TYPES, TRUST_TIERS } from './workspace/model'
@@ -403,12 +429,12 @@ import {
 } from './composables/useWorkspace'
 import type { EmbabelSmithNode, Kind, QueueItem, Run } from './workspace/model'
 
-const RAIL: Array<['pack' | 'runs' | 'model', string, string]> = [
-  ['pack', 'account_tree', 'This pack'],
+const RAIL: Array<['spec' | 'runs' | 'model', string, string]> = [
+  ['spec', 'account_tree', 'This spec'],
   ['runs', 'history', 'Run history'],
   ['model', 'memory', 'Trust and skills'],
 ]
-const PANEL_TITLE = { pack: 'Loaded pack', runs: 'Run history', model: 'Trust & skills', settings: 'Settings' } as const
+const PANEL_TITLE = { spec: 'Loaded spec', runs: 'Run history', model: 'Trust & skills', settings: 'Settings' } as const
 
 const $q = useQuasar()
 const route = useRoute()
@@ -418,7 +444,7 @@ const queueOpen = ref(false)
 const canvasRef = useTemplateRef<{ focus: (id: string) => void }>('canvas')
 
 /** The settings rail's planner mirrors the selected agent's declared planner — the same field the
- * canvas inspector and the run panel edit — so a pack carries a single planner choice. */
+ * canvas inspector and the run panel edit — so a spec carries a single planner choice. */
 const planner = computed(() => plannerValue())
 
 // ---- Settings rail: what a step costs, per model ---------------------------
@@ -473,10 +499,10 @@ async function savePriceRows(): Promise<void> {
   }
 }
 
-// ---- Settings rail: storage (pack database + trace backend) ----------------
+// ---- Settings rail: storage (spec database + trace backend) ----------------
 const TRACE_BACKENDS = [
   { label: 'JSONL file (default)', value: 'jsonl' },
-  { label: 'Postgres — same as packs', value: 'postgres-same' },
+  { label: 'Postgres — same as specs', value: 'postgres-same' },
   { label: 'Postgres — separate database', value: 'postgres-separate' },
 ]
 
@@ -493,8 +519,8 @@ const storageError = ref<string | null>(null)
 async function loadStorage(): Promise<void> {
   try {
     const s = await getStorageSettings()
-    dbUrl.value = s.packDb.url ?? ''
-    dbUser.value = s.packDb.user ?? ''
+    dbUrl.value = s.specDb.url ?? ''
+    dbUser.value = s.specDb.user ?? ''
     // The password is never echoed back: a blank box means "unchanged", so a save without
     // retyping it keeps the stored one instead of wiping it.
     dbPassword.value = ''
@@ -595,7 +621,7 @@ interface Entry {
   note: string
 }
 
-/** The installed graph's nodes once a pack is loaded, else the canvas's — the panel's source. */
+/** The installed graph's nodes once a spec is loaded, else the canvas's — the panel's source. */
 const graphNodes = computed(() => installedGraph.value?.nodes ?? nodes.value)
 
 const canvasAgents = computed(() =>
@@ -605,7 +631,7 @@ const canvasAgents = computed(() =>
     .sort((a, b) => a.title.localeCompare(b.title)),
 )
 
-/** A type's note: the step that produces it when the graph names one, else the pack's own description. */
+/** A type's note: the step that produces it when the graph names one, else the spec's own description. */
 function typeNote(n: EmbabelSmithNode): string {
   const producer = n.data.meta.find(([k]) => k === 'produced by')?.[1]
   return producer && producer !== '—' ? `produced by ${producer}` : n.data.desc
@@ -647,11 +673,11 @@ function report(r: Report): void {
   $q.notify({ type: r.tone, message: r.message, caption: r.caption, timeout: 6000 })
 }
 
-/** The header's pack picker asks for a pack to work on, so the press lands on the canvas holding it. */
-function selectPack(pack: string): void {
-  state.pack = pack
+/** The header's spec picker asks for a spec to work on, so the press lands on the canvas holding it. */
+function selectSpec(spec: string): void {
+  state.spec = spec
   state.view = 'canvas'
-  void openStoredPack(pack).then(report)
+  void openStoredAgentSpec(spec).then(report)
 }
 
 onMounted(async () => {
@@ -665,7 +691,7 @@ function showView(view: 'canvas' | 'app'): void {
   state.view = view
 }
 
-function pickRail(rail: 'pack' | 'runs' | 'model' | 'settings'): void {
+function pickRail(rail: 'spec' | 'runs' | 'model' | 'settings'): void {
   if (state.rail === rail && state.panelOpen) state.panelOpen = false
   else {
     state.rail = rail
@@ -709,14 +735,14 @@ function pickRun(id: string): void {
 }
 
 async function start(source = 'canvas'): Promise<void> {
-  const pack = loadedPack.value
+  const spec = loadedSpec.value
   const goal = goals.value[0]
-  const viaSource = !pack && !!sourceUri.value && !!goal
-  if (!pack && !viaSource) {
-    $q.notify({ type: 'negative', message: 'Nothing to run', caption: liveError.value ?? 'No stored pack and no configured source', timeout: 4000 })
+  const viaSource = !spec && !!sourceUri.value && !!goal
+  if (!spec && !viaSource) {
+    $q.notify({ type: 'negative', message: 'Nothing to run', caption: liveError.value ?? 'No stored spec and no configured source', timeout: 4000 })
     return
   }
-  const agent = pack ? pack.goal.name : goal ?? ''
+  const agent = spec ? spec.goal.name : goal ?? ''
   state.queue.push({ id: 'q' + Date.now().toString(36), agent, request: state.request, source })
   queueOpen.value = true
   // A run already in flight owns the queue, so this press only adds to it — that is what makes the
@@ -727,9 +753,9 @@ async function start(source = 'canvas'): Promise<void> {
   let item: QueueItem | undefined = state.queue[0]
   try {
     while (item) {
-      const out = pack
-        ? await simulatePack(pack, item.request, item)
-        : await runGoal({ source: sourceUri.value, goal: item.agent, input: item.request, planner: state.planner, trustTier: state.trustTier, model: state.modelRole }, item)
+      const out = spec
+        ? await simulateSpec(spec, item.request, item)
+        : await runGoal({ source: sourceUri.value, goal: item.agent, input: item.request, planner: state.planner, trustTier: state.trustTier, model: state.model, role: state.modelRole }, item)
       state.progress = { ...state.progress, pct: 100, node: out.verdict === 'pass' ? 'goal reached' : 'stopped' }
       $q.notify({
         type: out.verdict === 'pass' ? 'positive' : 'negative',

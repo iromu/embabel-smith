@@ -10,20 +10,20 @@ import type {
   CostSettingsSaveResponse,
   IterationInfo,
   ModelCatalog,
-  PackInfo,
+  SpecInfo,
   RunResponse,
   SimulateResponse,
   SkillInfo,
   SourceInfo,
   StatusInfo,
-  StoredPackInfo,
-  StoredPackResponse,
+  StoredAgentSpecInfo,
+  StoredAgentSpecResponse,
   StoredSpecInfo,
   StorageSettings,
   TraceInfo,
   TrustResponse,
 } from '../api/types'
-import type { ComposeActionSpec, ComposeGoalSpec, ComposePack } from '../compose/model'
+import type { ComposeActionSpec, ComposeGoalSpec, ComposeAgentSpec } from '../compose/model'
 
 import checkTrustFixture from '../../test-fixtures/api/check-trust.json'
 import costGetFixture from '../../test-fixtures/api/cost-settings-get.json'
@@ -32,7 +32,7 @@ import costRefusalFixture from '../../test-fixtures/api/cost-settings-refusal.js
 import goalsFixture from '../../test-fixtures/api/goals.json'
 import improveFixture from '../../test-fixtures/api/improve-ok.json'
 import modelsFixture from '../../test-fixtures/api/models.json'
-import packsFixture from '../../test-fixtures/api/packs.json'
+import agentSpecsFixture from '../../test-fixtures/api/agent-specs.json'
 import runErrorFixture from '../../test-fixtures/api/run-error.json'
 import runOkFixture from '../../test-fixtures/api/run-ok.json'
 import simulate500Fixture from '../../test-fixtures/api/simulate-500.json'
@@ -41,8 +41,8 @@ import skillsFixture from '../../test-fixtures/api/skills.json'
 import sourcesFixture from '../../test-fixtures/api/sources.json'
 import statusFixture from '../../test-fixtures/api/status.json'
 import storageFixture from '../../test-fixtures/api/storage-settings.json'
-import storedPackFixture from '../../test-fixtures/api/stored-pack.coding.json'
-import storedPacksFixture from '../../test-fixtures/api/stored-packs.json'
+import storedAgentSpecFixture from '../../test-fixtures/api/stored-agent-spec.coding.json'
+import storedAgentSpecsFixture from '../../test-fixtures/api/stored-agent-specs.json'
 import storedSpecsFixture from '../../test-fixtures/api/stored-specs.json'
 import tracesFixture from '../../test-fixtures/api/traces.coding.json'
 
@@ -61,7 +61,7 @@ function asSourceKind(kind: string): SourceInfo['kind'] {
 }
 
 function asSpecKind(kind: string): StoredSpecInfo['kind'] {
-  if (kind !== 'spec' && kind !== 'agents-pack') throw new Error(`spec kind "${kind}" is outside the declared union`)
+  if (kind !== 'spec' && kind !== 'multi-agent-spec') throw new Error(`spec kind "${kind}" is outside the declared union`)
   return kind
 }
 
@@ -83,20 +83,20 @@ function asActionSpec(step: { stepType: string; name: string; description: strin
   }
 }
 
-/** The pack as the store's own JSON carries it, before the literal discriminants are re-narrowed. */
-interface PackWire {
+/** The spec as the store's own JSON carries it, before the literal discriminants are re-narrowed. */
+interface SpecWire {
   manifest: { name: string; version: string }
   goal: { stepType: string; name: string; description: string; outputTypeName: string; export: boolean }
   steps: Array<{ stepType: string; name: string; description: string; inputTypeNames: string[]; outputTypeName: string; prompt: string; toolGroups?: string[] }>
   types: Array<{ name: string; description: string }>
 }
 
-function asComposePack(pack: PackWire): ComposePack {
+function asComposeAgentSpec(spec: SpecWire): ComposeAgentSpec {
   return {
-    manifest: { name: pack.manifest.name, version: pack.manifest.version },
-    goal: asGoalSpec(pack.goal),
-    steps: pack.steps.map(asActionSpec),
-    types: pack.types.map((t) => ({ name: t.name, description: t.description })),
+    manifest: { name: spec.manifest.name, version: spec.manifest.version },
+    goal: asGoalSpec(spec.goal),
+    steps: spec.steps.map(asActionSpec),
+    types: spec.types.map((t) => ({ name: t.name, description: t.description })),
   }
 }
 
@@ -105,15 +105,15 @@ function asComposePack(pack: PackWire): ComposePack {
 const status: StatusInfo = statusFixture
 const models: ModelCatalog = modelsFixture
 const sources: SourceInfo[] = sourcesFixture.map((s) => ({ uri: s.uri, kind: asSourceKind(s.kind) }))
-const packs: PackInfo[] = packsFixture
+const specs: SpecInfo[] = agentSpecsFixture
 const goals: string[] = goalsFixture
 const skills: SkillInfo[] = skillsFixture
-const storedPacks: StoredPackInfo[] = storedPacksFixture
+const storedAgentSpecs: StoredAgentSpecInfo[] = storedAgentSpecsFixture
 const storedSpecs: StoredSpecInfo[] = storedSpecsFixture.map((s) => ({ ...s, kind: asSpecKind(s.kind) }))
-const storedPack: StoredPackResponse = {
-  pack: asComposePack(storedPackFixture.pack),
-  error: storedPackFixture.error,
-  warnings: storedPackFixture.warnings,
+const storedAgentSpec: StoredAgentSpecResponse = {
+  spec: asComposeAgentSpec(storedAgentSpecFixture.spec),
+  error: storedAgentSpecFixture.error,
+  warnings: storedAgentSpecFixture.warnings,
 }
 const traces: TraceInfo[] = tracesFixture
 const simulateOk: SimulateResponse = simulateOkFixture
@@ -129,12 +129,12 @@ const iteration: IterationInfo = improveFixture
 describe('api contract fixtures — keys the frontend reads', () => {
   it('status carries what the header and the default-model role read', () => {
     readsKeys(status, ['configured', 'model', 'error'])
-    expect(status.model).toBe('Qwen-instruct')
+    expect(status.model).toBe('instruct')
   })
 
   it('models carries the selector list and the platform default', () => {
     readsKeys(models, ['models', 'defaultModel'])
-    expect(models.models).toContain('Qwen-instruct')
+    expect(models.models).toContain('instruct')
   })
 
   it('sources carries the uri the run posts to and the kind the picker labels', () => {
@@ -142,8 +142,8 @@ describe('api contract fixtures — keys the frontend reads', () => {
     expect(sources[0].uri).toBe('folder:/srv/embabel/agent-specs')
   })
 
-  it('packs carries the lifecycle card fields', () => {
-    for (const pack of packsFixture) readsKeys(pack, ['name', 'contentHash', 'lifecycleState', 'baselinePassRate', 'drift', 'updatedAt'])
+  it('specs carries the lifecycle card fields', () => {
+    for (const spec of agentSpecsFixture) readsKeys(spec, ['name', 'contentHash', 'lifecycleState', 'baselinePassRate', 'drift', 'updatedAt'])
   })
 
   it('goals is a list of goal names the Run pane offers', () => {
@@ -155,35 +155,35 @@ describe('api contract fixtures — keys the frontend reads', () => {
     for (const skill of skillsFixture) readsKeys(skill, ['name', 'description', 'scripts'])
   })
 
-  it('stored-packs carries the picker fields and nothing beyond the step count', () => {
-    for (const pack of storedPacksFixture) readsKeys(pack, ['name', 'goal', 'steps'])
-    expect(storedPacks.map((p) => p.name)).toContain('coding')
+  it('stored-agent-specs carries the picker fields and nothing beyond the step count', () => {
+    for (const spec of storedAgentSpecsFixture) readsKeys(spec, ['name', 'goal', 'steps'])
+    expect(storedAgentSpecs.map((p) => p.name)).toContain('coding')
   })
 
   it('stored-specs carries the unified list: both kinds with the four counts the selectors show', () => {
     for (const spec of storedSpecsFixture) readsKeys(spec, ['name', 'kind', 'goal', 'steps', 'agents', 'skills'])
     expect(storedSpecs.map((s) => s.name)).toContain('coding')
     expect(storedSpecs[0].kind).toBe('spec')
-    expect(storedSpecs[1].kind).toBe('agents-pack')
+    expect(storedSpecs[1].kind).toBe('multi-agent-spec')
   })
 
-  it('a stored pack carries the canvas graph the flow builder draws', () => {
-    readsKeys(storedPackFixture, ['pack', 'error', 'warnings'])
-    const pack = storedPackFixture.pack
-    readsKeys(pack, ['manifest', 'goal', 'steps', 'types'])
-    readsKeys(pack.manifest, ['name', 'version'])
-    readsKeys(pack.goal, ['stepType', 'name', 'description', 'outputTypeName', 'export'])
-    for (const step of pack.steps) readsKeys(step, ['stepType', 'name', 'description', 'inputTypeNames', 'outputTypeName', 'prompt'])
-    for (const type of pack.types) readsKeys(type, ['name', 'description'])
-    expect(storedPack.pack?.steps).toHaveLength(3)
+  it('a stored spec carries the canvas graph the flow builder draws', () => {
+    readsKeys(storedAgentSpecFixture, ['spec', 'error', 'warnings'])
+    const spec = storedAgentSpecFixture.spec
+    readsKeys(spec, ['manifest', 'goal', 'steps', 'types'])
+    readsKeys(spec.manifest, ['name', 'version'])
+    readsKeys(spec.goal, ['stepType', 'name', 'description', 'outputTypeName', 'export'])
+    for (const step of spec.steps) readsKeys(step, ['stepType', 'name', 'description', 'inputTypeNames', 'outputTypeName', 'prompt'])
+    for (const type of spec.types) readsKeys(type, ['name', 'description'])
+    expect(storedAgentSpec.spec?.steps).toHaveLength(3)
   })
 
   it('traces carries the run rows, the step drill-down and the model the price map keys on', () => {
     expect(traces).toHaveLength(3)
     for (const trace of tracesFixture) {
-      readsKeys(trace, ['runId', 'timestamp', 'sourceUri', 'sourceRef', 'resolvedAt', 'pack', 'goal', 'input', 'planner', 'trustTier', 'model', 'steps', 'success', 'error', 'outputExcerpt'])
+      readsKeys(trace, ['runId', 'timestamp', 'sourceUri', 'sourceRef', 'resolvedAt', 'spec', 'goal', 'input', 'planner', 'trustTier', 'model', 'steps', 'success', 'error', 'outputExcerpt'])
       for (const step of trace.steps) readsKeys(step, ['name', 'status', 'durationMs', 'outputExcerpt'])
-      expect(trace.model).toBe('Qwen-instruct')
+      expect(trace.model).toBe('instruct')
     }
   })
 
@@ -200,7 +200,7 @@ describe('api contract fixtures — keys the frontend reads', () => {
 
   it('cost settings carry the price map on the get and the stored map on the save', () => {
     readsKeys(costGetFixture, ['prices'])
-    expect(costGet.prices['Qwen-instruct']).toBe(0.01)
+    expect(costGet.prices['instruct']).toBe(0.01)
     readsKeys(costPutFixture, ['ok', 'settings', 'error'])
     readsKeys(costPutFixture.settings ?? {}, ['prices'])
   })
@@ -212,12 +212,12 @@ describe('api contract fixtures — keys the frontend reads', () => {
     expect(costRefusal.error).toBeTruthy()
   })
 
-  it('storage settings carry the pack database and the trace selection the storage form binds', () => {
-    // The GET response also carries packDb.configured — DbSettings.isConfigured() is a derived
+  it('storage settings carry the spec database and the trace selection the storage form binds', () => {
+    // The GET response also carries specDb.configured — DbSettings.isConfigured() is a derived
     // accessor, serialized beside the components but not one of them, and no StorageDbSettings
     // field declares it. It stays out of the fixture and out of this list; DtoFixtureTest names it.
-    readsKeys(storageFixture, ['packDb', 'trace'])
-    readsKeys(storageFixture.packDb, ['url', 'user', 'password'])
+    readsKeys(storageFixture, ['specDb', 'trace'])
+    readsKeys(storageFixture.specDb, ['url', 'user', 'password'])
     readsKeys(storageFixture.trace, ['type', 'url', 'user', 'password'])
   })
 

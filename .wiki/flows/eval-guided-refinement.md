@@ -23,7 +23,7 @@ the rewrite both call the model); the scoring and re-validation halves are pure.
 
 ## The loop (`RefinementRunner.improve`)
 
-1. **Score the weak spec.** Deploy the pack, run each eval task, and produce a composite score via
+1. **Score the weak spec.** Deploy the specification, run each eval task, and produce a composite score via
    `RefinementScorer` (the same score/composite shape as POC 5's `SpecEvalScorer` — see
    [[eval-scoring]]).
 2. **Find the failing tasks.** Tasks whose assertion score is below `1.0`. If none fail, the spec
@@ -37,8 +37,8 @@ the rewrite both call the model); the scoring and re-validation halves are pure.
    header, so the rewrite behaves as it did before the move.
 4. **Apply and re-validate.** `PromptRewriter.applyRevisedPrompt` (*pure*) splices the revised
    prompt into the step, rebuilds the `AgentSpec`, and re-runs `AgentSpecValidator`. If the revised
-   pack fails validation, the loop throws — nothing is accepted. See [[validate-before-write]].
-5. **Re-score.** Deploy the revised pack, run the same tasks, and compare. The outcome is a
+   specification fails validation, the loop throws — nothing is accepted. See [[validate-before-write]].
+5. **Re-score.** Deploy the revised specification, run the same tasks, and compare. The outcome is a
    `RefinementOutcome(beforeScore, afterScore, revisedPrompt, failingInputs)`.
 
 ## The deliberately weak spec

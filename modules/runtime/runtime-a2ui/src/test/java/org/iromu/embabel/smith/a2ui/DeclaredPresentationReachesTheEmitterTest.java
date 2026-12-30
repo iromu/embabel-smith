@@ -81,7 +81,7 @@ class DeclaredPresentationReachesTheEmitterTest {
 	private static TraceRecord trace(String runId) {
 		return new TraceRecord(runId, Instant.parse("2026-12-05T00:00:00Z"),
 				new TraceRecord.SourceRef("folder:agent-specs/topic-brief", null, null),
-				new TraceRecord.PackRef("topic-brief", "hash-topic-brief"), "topicBriefProduced", "quantum computing",
+				new TraceRecord.SpecRef("topic-brief", "hash-topic-brief"), "topicBriefProduced", "quantum computing",
 				"GOAP", "HIGH", List.of(new TraceRecord.StepRecord("writeBrief", "completed", 10L, "wrote")), true,
 				null, "the brief");
 	}

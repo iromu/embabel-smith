@@ -96,7 +96,7 @@
       "input" : "input",
       "steps" : [ ],
       "output" : "",
-      "error" : "No goal named 'missingGoal' is exported by any installed pack."
+      "error" : "No goal named 'missingGoal' is exported by any installed agent specification."
     }
   }
 } ]

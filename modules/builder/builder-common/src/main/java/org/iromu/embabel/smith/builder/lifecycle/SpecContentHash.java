@@ -24,14 +24,14 @@ public final class SpecContentHash {
 	private SpecContentHash() {
 	}
 
-	public static String of(AgentSpec pack) {
+	public static String of(AgentSpec spec) {
 		StringBuilder canonical = new StringBuilder();
 		canonical.append("goal:")
-			.append(pack.goal().name())
+			.append(spec.goal().name())
 			.append('|')
-			.append(pack.goal().outputTypeName())
+			.append(spec.goal().outputTypeName())
 			.append('\n');
-		for (ActionStepSpec step : pack.steps()) {
+		for (ActionStepSpec step : spec.steps()) {
 			canonical.append("step:")
 				.append(step.name())
 				.append("|in:")
@@ -49,7 +49,7 @@ public final class SpecContentHash {
 			}
 			canonical.append("|prompt:").append(step.prompt()).append('\n');
 		}
-		for (DynamicTypeDef type : pack.types()) {
+		for (DynamicTypeDef type : spec.types()) {
 			canonical.append("type:").append(type.name()).append("|props:").append(type.ownProperties()).append('\n');
 		}
 		return ContentHash.sha256Hex(canonical.toString());

@@ -57,15 +57,16 @@ public class AgentSpecReader {
 			types.add(readYaml(file, DynamicTypeDef.class));
 		}
 
-		return new AgentSpec(manifest, goal, presentation, steps, formSteps, types);
+		return new AgentSpec(manifest, goal, presentation, steps, formSteps, types,
+				(manifest != null) ? manifest.guardrails() : null);
 	}
 
 	/**
-	 * Reads a pack that ships as a directory on the classpath.
-	 * @param resourcePath the slash-separated resource path of the pack directory, e.g.
+	 * Reads a spec that ships as a directory on the classpath.
+	 * @param resourcePath the slash-separated resource path of the spec directory, e.g.
 	 * {@code specs/builder-single-spec}
-	 * @return the pack those files declare
-	 * @throws IOException when the pack is there but cannot be read
+	 * @return the spec those files declare
+	 * @throws IOException when the spec is there but cannot be read
 	 * @throws IllegalStateException when nothing is on the classpath at that location
 	 */
 	public AgentSpec readResource(String resourcePath) throws IOException {

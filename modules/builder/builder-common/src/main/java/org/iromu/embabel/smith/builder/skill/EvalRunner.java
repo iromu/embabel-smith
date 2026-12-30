@@ -107,7 +107,7 @@ public class EvalRunner {
 	}
 
 	/**
-	 * The skill as a callable pack, for a build that installed the script engine.
+	 * The skill as a callable spec, for a build that installed the script engine.
 	 * @param host this runner's script host.
 	 * @param skill the skill under evaluation.
 	 * @return the reference the with-skill arm carries.

@@ -6,10 +6,10 @@
 package org.iromu.embabel.smith.studio.skill;
 
 /**
- * One file a pack carries in its {@code skills/} folder, as the studio serves it for
- * editing: the path within the pack and the file's text.
+ * One file a spec carries in its {@code skills/} folder, as the studio serves it for
+ * editing: the path within the spec and the file's text.
  *
- * @param path the file's path within the pack, e.g. {@code skills/repo-map/SKILL.md}.
+ * @param path the file's path within the spec, e.g. {@code skills/repo-map/SKILL.md}.
  * @param content the file's text.
  * @author Ivan Rodriguez
  */

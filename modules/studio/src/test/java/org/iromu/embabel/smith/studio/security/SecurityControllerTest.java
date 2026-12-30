@@ -16,12 +16,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Offline tests for the Security pane: the static scan of a pack from a source. */
+/** Offline tests for the Security pane: the static scan of a spec from a source. */
 class SecurityControllerTest {
 
 	@Test
-	void scansPackAndReturnsVerdict(@TempDir Path tmp) {
-		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("summarizer", "summarize"));
+	void scansSpecAndReturnsVerdict(@TempDir Path tmp) {
+		RestTestFixtures.writeSpec(tmp, RestTestFixtures.spec("summarizer", "summarize"));
 		SecurityController controller = new SecurityController(
 				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null, null), ""));
 		SecurityResponse response = controller.scan(new SecurityRequest("folder:" + tmp, "summarizer"));

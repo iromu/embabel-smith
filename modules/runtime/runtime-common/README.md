@@ -4,7 +4,7 @@ The runtime product's engine: ingests agent specs from a source (folder or git U
 exported goal over them, enforces trust tiers, and records every run as a JSONL trace. It is a
 library, not an application — it ships no launcher and serves nothing itself.
 
-Everything executed is *data* (the agent-spec YAML): ingestion deploys the packs' step specs
+Everything executed is *data* (the agent-spec YAML): ingestion deploys the specs' step specs
 onto the Embabel `AgentPlatform`, planning uses a non-model planner (default GOAP), and only
 the action bodies invoke the model.
 
@@ -105,13 +105,13 @@ describing it, because "the runtime ships no tools by default" is the sentence m
 written and least likely to be true.
 
 `shell` is the third role this project publishes and it is **off**: the group is not registered, so the
-role resolves to nothing and a pack declaring it sees the line above. Every other name an agent could
+role resolves to nothing and a spec declaring it sees the line above. Every other name an agent could
 think to declare — `search`, `web`, `github`, and the builder's six (`validate`, `process`,
 `blueprint`, `library`, `security`, `traces`) — resolves to nothing in any boot of this engine. The builder's six are
 absent because the builder is not a dependency of this module in either direction, not
 because six `@Configuration` classes failed quietly; they answer only in a builder boot.
 
-Two settings widen that set without anyone editing a pack. `embabel-smith.tools.shell.enabled=true` registers
+Two settings widen that set without anyone editing a spec. `embabel-smith.tools.shell.enabled=true` registers
 the `shell` group, which carries `runCommand` and nothing else. And an MCP connection —
 `spring.ai.mcp.client.stdio.connections.<name>.command` set for any name — adds `browser_automation`,
 `github`, `maps` and `web`, because upstream's `@ConditionalOnMcpConnection` keys off the property
@@ -124,30 +124,30 @@ those tools carry.
 
 ### The switch and the tier are separate gates
 
-Whether a role *exists* and whether a pack may *use* it are decided by different things, and both have
+Whether a role *exists* and whether a spec may *use* it are decided by different things, and both have
 to agree. The settings above decide registration. `EMBABEL_SMITH_TRUST_TIER` decides permission, over the role
-names the ingested packs declare: `standard` allows `search`, `web` and `file`; `high` allows
+names the ingested specs declare: `standard` allows `search`, `web` and `file`; `high` allows
 everything.
 
-The consequence worth knowing before writing a pack is that `math` needs no switch and still needs the
+The consequence worth knowing before writing a spec is that `math` needs no switch and still needs the
 higher tier, because it is registered rather than allowed. `agent-specs/arithmetic` shows it from that
 side — at the `standard` tier it refuses before executing anything, with
 
 ```
-Run blocked by trust tier: pack 'arithmetic' declares tool group(s) [math] that require a higher trust tier (granted: standard). Re-run with the higher tier to allow these steps.
+Run blocked by trust tier: agent specification 'arithmetic' declares tool group(s) [math] that require a higher trust tier (granted: standard). Re-run with the higher tier to allow these steps.
 ```
 
 and at `EMBABEL_SMITH_TRUST_TIER=HIGH` it runs with no property set at all. The check is scope-wide rather
-than plan-wide — `RuntimeCore.checkTier` is handed every ingested pack — so one `shell`-declaring
+than plan-wide — `RuntimeCore.checkTier` is handed every ingested spec — so one `shell`-declaring
 definition in a source aborts the run even when the requested goal never routes through it. The catalogue's
-`shell-runner` pack demonstrates it — it declares `shell`. The posture printed before
+`shell-runner` spec demonstrates it — it declares `shell`. The posture printed before
 execution gives the
-permission half on its own — the allowlist in force, and what these packs declare against it — while
+permission half on its own — the allowlist in force, and what these specs declare against it — while
 the registration half is the addon's boot line:
 
 ```
 [embabel-smith] Posture: tier STANDARD, whose tool-group allowlist is [search, web, file].
-[embabel-smith] Posture: these packs declare no tool groups, so the tier gates nothing in them; the run's reach is the platform's own default set.
+[embabel-smith] Posture: these specs declare no tool groups, so the tier gates nothing in them; the run's reach is the platform's own default set.
 ```
 
 ### Tools that arrive outside this accounting
@@ -157,7 +157,7 @@ A step's `references:` list also gives it tools, and none of them appear in the 
 prefixed with the reference, not bare — and its scripts become tools once a script engine is installed
 and that reference opts into them. Those are registered as references, never as tool groups, so
 `TrustTierPolicy` never sees them: the gate reads `toolGroups` and nothing else, and so cannot restrict
-a capability that registers no role. A pack with an empty `toolGroups` and a `skills` reference
+a capability that registers no role. A spec with an empty `toolGroups` and a `skills` reference
 therefore passes the default tier while being offered tools, which is why the tier bounds declared
 capabilities rather than reach.
 
@@ -170,7 +170,7 @@ Every run appends one JSON object (one line) to the trace store:
   "runId": "3f2c...",
   "timestamp": "2026-11-05T10:00:00Z",
   "source": { "uri": "folder:/path/to/library", "ref": null, "resolvedAt": null },
-  "pack": { "name": "extract", "contentHash": "9a1f...64-hex" },
+  "spec": { "name": "extract", "contentHash": "9a1f...64-hex" },
   "goal": "briefDone",
   "input": "Explain how a coffee machine works",
   "planner": "GOAP",
@@ -190,8 +190,8 @@ Field semantics:
 - `source.uri` — the source URI as given. `source.ref` is the pinned ref of a `git:` source
   (`null` for folder sources or unpinned git); `source.resolvedAt` is the commit SHA the git
   source materialized at (`null` otherwise).
-- `pack` — the pack that **exports the run's goal**, with a content hash of the pack as
-  resolved (`null` when the goal was not found, so no pack can be named).
+- `spec` — the spec that **exports the run's goal**, with a content hash of the spec as
+  resolved (`null` when the goal was not found, so no spec can be named).
 - `planner` / `trustTier` — the planner the run resolved to and the tier granted
   (`null` planner when the run never started, e.g. tier block or goal not found).
 - `steps` — one entry per executed action, in execution order: `name`, `status`
@@ -199,7 +199,7 @@ Field semantics:
   bound to the step's declared output type, truncated to 500 chars). Empty when the run never
   executed (tier block, goal not found, or no plan reachable).
 - `success` / `error` — the overall outcome; `error` carries the failure reason (unmet
-  preconditions name the unmet condition, tier blocks name the offending pack and tier, model
+  preconditions name the unmet condition, tier blocks name the offending spec and tier, model
   failures carry the model error).
 - `outputExcerpt` — the goal output on success (truncated to 500 chars); `null` on failure.
 
@@ -208,7 +208,7 @@ rather than failing the read.
 
 ## Trace seam
 
-Finding from the task-1.1 spike (live scratch run against the POC 1 `explainer` pack,
+Finding from the task-1.1 spike (live scratch run against the POC 1 `explainer` spec,
 Embabel 1.5.4): the per-step extraction seam is `AgentProcess.history` plus the blackboard.
 
 - **`AgentProcess.getHistory()`** — exactly one `ActionInvocation` per executed action, in
@@ -217,7 +217,7 @@ Embabel 1.5.4): the per-step extraction seam is `AgentProcess.history` plus the 
   after every action execution, regardless of outcome. This is the authoritative per-step
   name/status/timing source.
 - **`process.getBlackboard().getObjects()`** — all blackboard entries in add order. For the
-  spike run: `[UserInput, TopicBrief, BackgroundMessage]`. Pack-declared (dynamic) types
+  spike run: `[UserInput, TopicBrief, BackgroundMessage]`. Spec-declared (dynamic) types
   appear as tagged `LinkedHashMap`s (e.g. `{topic=..., audience=..., tone=...}`), so
   `String.valueOf(entry)` yields a readable excerpt without extra mapping.
 - **Overall outcome** — `process.getStatus()` (COMPLETED/STUCK/FAILED/...),

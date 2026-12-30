@@ -108,15 +108,24 @@ public class BusinessProcessDiscovery {
 	private static void runClone(String url, Path dir) {
 		try {
 			ProcessBuilder pb = cloneProcess(url, dir);
-			Process process = pb.start();
-			String output = new String(process.getInputStream().readAllBytes());
-			boolean finished = process.waitFor(180, TimeUnit.SECONDS);
-			if (!finished) {
-				process.destroyForcibly();
-				throw new IllegalStateException("git clone timed out for " + url);
+			// The clone's output rides a file, not a pipe: a stalled clone holding the
+			// pipe open would block a reader forever, and the timeout could never fire.
+			Path log = Files.createTempFile("embabel-smith-clone-", ".log");
+			try {
+				pb.redirectOutput(ProcessBuilder.Redirect.to(log.toFile()));
+				Process process = pb.start();
+				boolean finished = process.waitFor(180, TimeUnit.SECONDS);
+				if (!finished) {
+					process.destroyForcibly();
+					throw new IllegalStateException("git clone timed out for " + url);
+				}
+				String output = Files.readString(log);
+				if (process.exitValue() != 0) {
+					throw new IllegalStateException("git clone failed for " + url + ": " + output.trim());
+				}
 			}
-			if (process.exitValue() != 0) {
-				throw new IllegalStateException("git clone failed for " + url + ": " + output.trim());
+			finally {
+				Files.deleteIfExists(log);
 			}
 		}
 		catch (IOException ex) {

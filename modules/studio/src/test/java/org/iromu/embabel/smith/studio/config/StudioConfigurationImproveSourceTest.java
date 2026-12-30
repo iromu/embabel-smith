@@ -9,7 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-import org.iromu.embabel.smith.builder.improve.BuilderPackSurface;
+import org.iromu.embabel.smith.builder.improve.BuilderAgentSpecSurface;
 import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.specformat.io.AgentSpecWriter;
 import org.iromu.embabel.smith.specformat.samples.SampleAgentSpecs;
@@ -22,25 +22,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class StudioConfigurationImproveSourceTest {
 
-	private static final Path SOURCE_PACKS = Path.of("modules", "builder", "builder-common", "src", "main", "resources",
+	private static final Path SOURCE_SPECS = Path.of("modules", "builder", "builder-common", "src", "main", "resources",
 			"specs");
 
 	private final AgentSpecWriter writer = new AgentSpecWriter();
 
 	@Test
-	void withNoConfigurationTheLoopWatchesTheBuilderSourcePacks() throws Exception {
+	void withNoConfigurationTheLoopWatchesTheBuilderSourceSpecs() throws Exception {
 		SpecSource source = new StudioConfiguration().improveSource("",
 				new EmbabelSmithProperties(null, null, null, null, null), "");
 
 		String root = source.resolve().origin().root().toString().replace(java.io.File.separatorChar, '/');
-		assertThat(root).as("the default surface is the builder's pack sources, named by path")
-			.endsWith(SOURCE_PACKS.toString());
+		assertThat(root).as("the default surface is the builder's spec sources, named by path")
+			.endsWith(SOURCE_SPECS.toString());
 		assertThat(root).as("and never the built copy a build would silently recopy").doesNotContain("target/classes");
 		// A directory with the right name but nothing in it would satisfy the path
-		// assertions, so read a pack through the source the bean actually returned.
+		// assertions, so read a spec through the source the bean actually returned.
 		var resolved = source.resolve();
-		assertThat(resolved.packs()).as("the shipped packs are readable through it").isNotEmpty();
-		assertThat(resolved.packs()).allSatisfy(pack -> assertThat(pack.root()).startsWith(resolved.origin().root()));
+		assertThat(resolved.specs()).as("the shipped specs are readable through it").isNotEmpty();
+		assertThat(resolved.specs()).allSatisfy(spec -> assertThat(spec.root()).startsWith(resolved.origin().root()));
 	}
 
 	@Test
@@ -48,7 +48,7 @@ class StudioConfigurationImproveSourceTest {
 		SpecSource source = new StudioConfiguration().improveSource("",
 				new EmbabelSmithProperties(null, null, null, null, null), "");
 
-		assertThat(source.resolve().origin().root()).isEqualTo(BuilderPackSurface.root());
+		assertThat(source.resolve().origin().root()).isEqualTo(BuilderAgentSpecSurface.root());
 	}
 
 	@Test
@@ -60,7 +60,7 @@ class StudioConfigurationImproveSourceTest {
 				new EmbabelSmithProperties(List.of("folder:" + otherSource), null, null, null, null), "");
 
 		assertThat(source.resolve().origin().root()).isEqualTo(library);
-		assertThat(source.resolve().packs()).extracting(ResolvedSpec::name)
+		assertThat(source.resolve().specs()).extracting(ResolvedSpec::name)
 			.containsExactly(SampleAgentSpecs.explainer().name());
 	}
 

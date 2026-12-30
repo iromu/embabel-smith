@@ -32,20 +32,20 @@ class FolderSpecSourceTest {
 	}
 
 	@Test
-	void discoversThreePacksOneLevelDeep() throws IOException {
+	void discoversThreeSpecsOneLevelDeep() throws IOException {
 		writeExplainer("alpha");
 		writer.write(SampleAgentSpecs.singleStep(), root.resolve("beta"));
 		writeExplainer("gamma");
-		// not a pack candidate (no manifest.yml) — silently ignored
+		// not a spec candidate (no manifest.yml) — silently ignored
 		Files.createDirectories(root.resolve("notes"));
-		Files.writeString(root.resolve("notes").resolve("README.md"), "not a pack");
+		Files.writeString(root.resolve("notes").resolve("README.md"), "not a spec");
 
 		ResolvedSpecSource resolved = new FolderSpecSource("folder:" + root, root).resolve();
 
-		assertThat(resolved.packs()).hasSize(3);
-		assertThat(resolved.packs()).extracting(ResolvedSpec::name)
+		assertThat(resolved.specs()).hasSize(3);
+		assertThat(resolved.specs()).extracting(ResolvedSpec::name)
 			.containsExactly("explainer", "trivial", "explainer");
-		assertThat(resolved.packs()).extracting(ResolvedSpec::root)
+		assertThat(resolved.specs()).extracting(ResolvedSpec::root)
 			.containsExactlyInAnyOrder(root.resolve("alpha"), root.resolve("beta"), root.resolve("gamma"));
 		assertThat(resolved.warnings()).isEmpty();
 		assertThat(resolved.origin().uri()).isEqualTo("folder:" + root);
@@ -53,36 +53,36 @@ class FolderSpecSourceTest {
 	}
 
 	@Test
-	void invalidPackIsExcludedAndNamedInAWarning() throws IOException {
+	void invalidSpecIsExcludedAndNamedInAWarning() throws IOException {
 		writeExplainer("good");
 		Path broken = writeExplainer("broken");
 		Files.delete(broken.resolve("goal.yml"));
 
 		ResolvedSpecSource resolved = new FolderSpecSource("folder:" + root, root).resolve();
 
-		assertThat(resolved.packs()).hasSize(1);
-		assertThat(resolved.packs().get(0).name()).isEqualTo("explainer");
+		assertThat(resolved.specs()).hasSize(1);
+		assertThat(resolved.specs().get(0).name()).isEqualTo("explainer");
 		assertThat(resolved.warnings()).hasSize(1);
 		assertThat(resolved.warnings().get(0)).contains("broken").contains("goal.yml");
 	}
 
 	@Test
-	void emptyFolderResolvesToEmptyPackSetWithWarning() {
+	void emptyFolderResolvesToEmptySpecSetWithWarning() {
 		ResolvedSpecSource resolved = new FolderSpecSource("folder:" + root, root).resolve();
 
-		assertThat(resolved.packs()).isEmpty();
+		assertThat(resolved.specs()).isEmpty();
 		assertThat(resolved.warnings()).hasSize(1);
 		assertThat(resolved.warnings().get(0)).contains("no valid agent specs");
 	}
 
 	@Test
-	void folderWithOnlyInvalidPacksResolvesToEmptyPackSetWithWarnings() throws IOException {
+	void folderWithOnlyInvalidSpecsResolvesToEmptySpecSetWithWarnings() throws IOException {
 		Path broken = writeExplainer("broken");
 		Files.delete(broken.resolve("goal.yml"));
 
 		ResolvedSpecSource resolved = new FolderSpecSource("folder:" + root, root).resolve();
 
-		assertThat(resolved.packs()).isEmpty();
+		assertThat(resolved.specs()).isEmpty();
 		assertThat(resolved.warnings()).hasSize(2);
 	}
 
@@ -94,32 +94,32 @@ class FolderSpecSourceTest {
 
 		assertThat(discovered).as("nothing a folder source finds is a definition the deeper scan misses")
 			.isSubsetOf(deepDefinitions(specs));
-		assertThat(discovered).as("the flat packs are found, so the claim above is not vacuous")
+		assertThat(discovered).as("the flat specs are found, so the claim above is not vacuous")
 			.contains("arithmetic", "explainer");
 		assertThat(discovered).as("a definition one level deeper is not scanned, whatever else is right about it")
 			.doesNotContain("coding-agent/change", "skill-first-agent/plan");
 	}
 
 	/**
-	 * A root that is itself a pack yields nothing: its own manifest.yml is never read.
+	 * A root that is itself a spec yields nothing: its own manifest.yml is never read.
 	 */
 	@Test
-	void aPackPointedAtRatherThanItsFolderResolvesToNothingWithoutAnError() {
+	void aSpecPointedAtRatherThanItsFolderResolvesToNothingWithoutAnError() {
 		Path specs = repositoryAgentSpecs();
-		Path pack = specs.resolve("arithmetic");
+		Path spec = specs.resolve("arithmetic");
 
-		ResolvedSpecSource resolved = new FolderSpecSource("folder:" + pack, pack).resolve();
+		ResolvedSpecSource resolved = new FolderSpecSource("folder:" + spec, spec).resolve();
 
-		assertThat(resolved.packs()).as("a root that is itself a pack yields no candidate, so nothing deploys")
+		assertThat(resolved.specs()).as("a root that is itself a spec yields no candidate, so nothing deploys")
 			.isEmpty();
 		assertThat(resolved.warnings()).as("and the source says empty rather than throwing").hasSize(1);
 		assertThat(resolved.warnings().get(0))
 			.as("the empty-source warning, not a validation refusal — the"
-					+ " distinction that shows the pack was never examined")
+					+ " distinction that shows the spec was never examined")
 			.contains("no valid agent specs")
 			.doesNotContain("failed validation");
 		assertThat(discoveredUnder(specs))
-			.as("the control: one level up the same pack is found, so the"
+			.as("the control: one level up the same spec is found, so the"
 					+ " emptiness above is a fact about where the source looks")
 			.contains("arithmetic");
 	}
@@ -135,9 +135,9 @@ class FolderSpecSourceTest {
 
 	private static List<String> discoveredUnder(Path root) {
 		return new FolderSpecSource("folder:" + root, root).resolve()
-			.packs()
+			.specs()
 			.stream()
-			.map((pack) -> relativeTo(root, pack.root()))
+			.map((spec) -> relativeTo(root, spec.root()))
 			.toList();
 	}
 
@@ -164,8 +164,8 @@ class FolderSpecSourceTest {
 		throw new IllegalStateException("Could not locate the repository's agent-specs directory");
 	}
 
-	private static String relativeTo(Path root, Path pack) {
-		return root.relativize(pack).toString().replace('\\', '/');
+	private static String relativeTo(Path root, Path spec) {
+		return root.relativize(spec).toString().replace('\\', '/');
 	}
 
 }

@@ -3,7 +3,7 @@
   SPDX-License-Identifier: Apache-2.0
 
   The model's stream read as the flow it is writing: each draft the extractor found off the
-  stream, drawn the way the canvas draws a pack — the agent, its steps in order, the goal — with
+  stream, drawn the way the canvas draws a spec — the agent, its steps in order, the goal — with
   the same glyphs and colours the node cards use. The piece the model is writing appears as it
   fills in and pulses; the settled pieces around it rest, so the diagram assembles itself as the
   tokens land.
@@ -15,7 +15,7 @@
     </div>
     <div v-for="(draft, di) in drafts" :key="di" class="stream-draft">
       <div class="stream-draft__head">
-        <i class="material-icons">{{ draft.kind === 'agents-pack' ? 'hub' : 'smart_toy' }}</i>
+        <i class="material-icons">{{ draft.kind === 'multi-agent-spec' ? 'hub' : 'smart_toy' }}</i>
         <span class="stream-draft__label">{{ draftLabel(draft) }}</span>
         <span v-if="writing && !draft.complete" class="stream-draft__writing">
           <i class="material-icons stream-draft__spin">progress_activity</i>writing…
@@ -96,7 +96,7 @@ function chainOf(agent: DraftAgent): FlowNode[] {
 }
 
 function draftLabel(draft: Draft): string {
-  if (draft.kind === 'agents-pack') {
+  if (draft.kind === 'multi-agent-spec') {
     return draft.name ? `multi-agent · ${draft.name}` : 'multi-agent'
   }
   return draft.name ?? 'agent'

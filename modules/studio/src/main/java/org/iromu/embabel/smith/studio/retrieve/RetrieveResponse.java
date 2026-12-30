@@ -14,7 +14,7 @@ import java.util.List;
  *
  * @param error the structured error (null on success).
  * @param scorer the active scorer's name (null on failure).
- * @param results the ranked hits, empty for a blank query or a source with no packs.
+ * @param results the ranked hits, empty for a blank query or a source with no specs.
  * @author Ivan Rodriguez
  */
 public record RetrieveResponse(String error, String scorer, List<RetrieveResult> results) {

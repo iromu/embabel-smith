@@ -27,7 +27,7 @@ import org.iromu.embabel.smith.builder.core.AgentSpecGenerators;
 import org.iromu.embabel.smith.builder.core.AiSpecPromptCaller;
 import org.iromu.embabel.smith.builder.core.BuilderAgent;
 import org.iromu.embabel.smith.builder.core.GenerationTechnique;
-import org.iromu.embabel.smith.builder.core.SingleShotAgentsPackGenerator;
+import org.iromu.embabel.smith.builder.core.SingleShotMultiAgentSpecGenerator;
 import org.iromu.embabel.smith.builder.core.SpecPromptCaller;
 import org.iromu.embabel.smith.builder.eval.AgentSpecInvokerFactory;
 import org.iromu.embabel.smith.builder.eval.AiPromptRewriter;
@@ -35,7 +35,7 @@ import org.iromu.embabel.smith.builder.eval.EvalTask;
 import org.iromu.embabel.smith.builder.eval.InvokerFactory;
 import org.iromu.embabel.smith.builder.eval.PromptRewriter;
 import org.iromu.embabel.smith.builder.eval.RefinementLoop;
-import org.iromu.embabel.smith.builder.improve.BuilderPackSurface;
+import org.iromu.embabel.smith.builder.improve.BuilderAgentSpecSurface;
 import org.iromu.embabel.smith.builder.improve.ImprovementLoop;
 import org.iromu.embabel.smith.builder.improve.LoopPublishPolicy;
 import org.iromu.embabel.smith.builder.improve.LoopPushDisabledException;
@@ -51,6 +51,7 @@ import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.runtime.trace.JsonlTraceStore;
 import org.iromu.embabel.smith.specformat.io.AgentSpecWriter;
+import org.iromu.embabel.smith.specformat.io.SpecPaths;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specsource.GitSpecSource;
 import org.iromu.embabel.smith.specsource.SpecSource;
@@ -65,10 +66,10 @@ import org.iromu.embabel.smith.studio.storage.CostSettingsService;
 import org.iromu.embabel.smith.studio.storage.StorageContext;
 import org.iromu.embabel.smith.studio.storage.StorageNotConfiguredException;
 import org.iromu.embabel.smith.studio.storage.StorageSettingsService;
+import org.iromu.embabel.smith.studio.store.AgentSpecSkillFiles;
 import org.iromu.embabel.smith.studio.store.EvalController;
 import org.iromu.embabel.smith.studio.store.GenerateController;
 import org.iromu.embabel.smith.studio.store.GenerateResponse;
-import org.iromu.embabel.smith.studio.store.PackSkillFiles;
 import org.iromu.embabel.smith.studio.store.ProcessStore;
 import org.iromu.embabel.smith.studio.store.ProcessStoreCandidateStore;
 import org.iromu.embabel.smith.studio.store.SimulateController;
@@ -141,7 +142,7 @@ public class StudioConfiguration {
 		Path scratch = Files.createTempDirectory("embabel-smith-studio-builder-scratch-");
 		BuilderAgent agent = new BuilderAgent(AgentSpecGenerators.production(ai, platform), scratch.toString());
 		AgentSpecInvokerFactory invokers = new AgentSpecInvokerFactory(platform);
-		return new BuilderService(agent, invokers, invokers, new SingleShotAgentsPackGenerator(ai), promptRewriter,
+		return new BuilderService(agent, invokers, invokers, new SingleShotMultiAgentSpecGenerator(ai), promptRewriter,
 				defaultEvalTasks());
 	}
 
@@ -181,7 +182,8 @@ public class StudioConfiguration {
 	 */
 	@Bean
 	public RunController.RunFn runFn(AgentSpecRunService runService) {
-		return runService::run;
+		return (source, goal, input, planner, tier, model, role) -> runService.run(source, goal, input, planner, tier,
+				model, role, null);
 	}
 
 	/**
@@ -237,8 +239,8 @@ public class StudioConfiguration {
 	static GenerateController.GenerateFn generateFn(Map<GenerationTechnique, AgentSpecGenerator> generators) {
 		return (blueprint, technique, model) -> {
 			try {
-				AgentSpec pack = generators.get(GenerationTechnique.from(technique)).generate(blueprint, model).pack();
-				return GenerateResponse.of(pack, FlowValidator.issues(pack));
+				AgentSpec spec = generators.get(GenerationTechnique.from(technique)).generate(blueprint, model).spec();
+				return GenerateResponse.of(spec, FlowValidator.issues(spec));
 			}
 			catch (Exception ex) {
 				String message = (ex.getMessage() == null) ? ex.toString() : ex.getMessage();
@@ -248,7 +250,7 @@ public class StudioConfiguration {
 	}
 
 	/**
-	 * The durable store for generated packs and discovery history.
+	 * The durable store for generated specs and discovery history.
 	 * @param storageContext the storage binding to back the store with.
 	 * @return the durable process store.
 	 */
@@ -273,20 +275,22 @@ public class StudioConfiguration {
 	}
 
 	// The in-memory model carries no skills: without restoring the studio's stored skill
-	// files the rewritten pack declares references it carries nothing for, and the folder
+	// files the rewritten spec declares references it carries nothing for, and the folder
 	// source refuses it.
 	static SimulateController.SimulateFn simulateFn(AgentSpecRunService runService, ProcessStore store,
 			AgentSpecWriter writer) {
-		return (pack, input, model) -> {
+		return (spec, input, model) -> {
 			Path tmp = null;
 			try {
-				// A folder source scans immediate subdirectories for packs, so the pack
+				// A folder source scans immediate subdirectories for specs, so the spec
 				// must live in its own named subdirectory, not at the folder root.
 				tmp = Files.createTempDirectory("embabel-smith-simulate-");
-				String name = (pack.name() == null || pack.name().isBlank()) ? "pack" : pack.name();
-				Path packDir = writer.write(pack, tmp.resolve(name));
-				restoreStoredSkillFiles(store, pack.name(), packDir);
-				AgentSpecRunService.RunResult result = runService.run("folder:" + tmp, pack.goal().name(), input,
+				String name = (spec.name() == null || spec.name().isBlank()) ? "spec" : spec.name();
+				// The posted spec's name is untrusted input: it must not resolve outside
+				// the throwaway folder.
+				Path specDir = writer.write(spec, SpecPaths.resolveUnder(tmp, name));
+				restoreStoredSkillFiles(store, spec.name(), specDir);
+				AgentSpecRunService.RunResult result = runService.run("folder:" + tmp, spec.goal().name(), input,
 						"GOAP", TrustTier.HIGH, model);
 				return SimulateResponse.of(result);
 			}
@@ -294,7 +298,7 @@ public class StudioConfiguration {
 				throw new IllegalStateException("Simulate setup failed: " + ex.getMessage(), ex);
 			}
 			finally {
-				// The run reads the pack synchronously, so nothing outlives the call.
+				// The run reads the spec synchronously, so nothing outlives the call.
 				if (tmp != null) {
 					deleteTree(tmp);
 				}
@@ -318,18 +322,18 @@ public class StudioConfiguration {
 		}
 	}
 
-	private static void restoreStoredSkillFiles(ProcessStore store, String packName, Path packDir) throws IOException {
-		if ((packName == null) || packName.isBlank()) {
+	private static void restoreStoredSkillFiles(ProcessStore store, String specName, Path specDir) throws IOException {
+		if ((specName == null) || specName.isBlank()) {
 			return;
 		}
 		Map<String, String> files;
 		try {
-			files = store.loadPackFiles(packName);
+			files = store.loadAgentSpecFiles(specName);
 		}
 		catch (StorageNotConfiguredException ex) {
 			return;
 		}
-		PackSkillFiles.restore(files, packDir);
+		AgentSpecSkillFiles.restore(files, specDir);
 	}
 
 	/**
@@ -344,9 +348,9 @@ public class StudioConfiguration {
 	@Bean
 	public EvalController.EvalFn evalFn(AgentPlatform platform, PromptRewriter promptRewriter) {
 		InvokerFactory invokerFactory = new AgentSpecInvokerFactory(platform);
-		return (pack, tasks, model) -> new RefinementLoop(invokerFactory, promptRewriter, tasks,
+		return (spec, tasks, model) -> new RefinementLoop(invokerFactory, promptRewriter, tasks,
 				BuildOptions.DEFAULT_SCORE_GATE, BuildOptions.DEFAULT_MAX_REFINE, model)
-			.refine(pack);
+			.refine(spec);
 	}
 
 	@Bean
@@ -359,9 +363,9 @@ public class StudioConfiguration {
 		}
 		if (uri == null || uri.isBlank()) {
 			// Not SpecFolders: it honours a read-only specs dir, and the loop rewrites
-			// the pack it holds — its surface must be writable. Do not "fix" the
+			// the spec it holds — its surface must be writable. Do not "fix" the
 			// difference.
-			return BuilderPackSurface.specSource();
+			return BuilderAgentSpecSurface.specSource();
 		}
 		return Sources.parse(uri, cacheRoot(cacheDir));
 	}
@@ -402,9 +406,9 @@ public class StudioConfiguration {
 	@Bean
 	public LoopPublishPolicy loopPublishPolicy(@Value("${embabel-smith.studio.loop.push:false}") boolean push,
 			@Value("${embabel-smith.studio.improve-source:}") String improveSourceUri, EmbabelSmithProperties settings,
-			ProcessStore packStore) {
+			ProcessStore specStore) {
 		return new LoopPublishPolicy(push, improveSourceUri(improveSourceUri, settings),
-				new ProcessStoreCandidateStore(packStore));
+				new ProcessStoreCandidateStore(specStore));
 	}
 
 	@Bean

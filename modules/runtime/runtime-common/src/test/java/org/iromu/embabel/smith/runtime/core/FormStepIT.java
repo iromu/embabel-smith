@@ -5,6 +5,7 @@
 
 package org.iromu.embabel.smith.runtime.core;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.LinkedHashMap;
@@ -33,6 +34,7 @@ import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.iromu.embabel.smith.specformat.model.PropertyDef;
 import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
 import org.iromu.embabel.smith.specsource.SpecSource;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,9 +44,10 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Task 4.4's gate: a pack whose only step is a {@code form} step ingests, runs, and parks
+ * Task 4.4's gate: a spec whose only step is a {@code form} step ingests, runs, and parks
  * at the form step through the platform's type-agnostic catch; the parked run checkpoints
  * to the snapshot store under the lifecycle policy; a submission resumes it to completion
  * with the declared output type as the carrier; and a host restart — a fresh runtime
@@ -70,15 +73,21 @@ class FormStepIT {
 	@Autowired
 	private InMemoryAgentProcessSnapshotStore store;
 
-	private RuntimeCore core() {
-		return new RuntimeCore(this.platform);
+	private RuntimeCore core;
+
+	// One runtime per test: the resume path resolves the guardrail spec through the
+	// core's own ingest record, and a resumed run with no such record fails closed
+	// rather than delivering unchecked output.
+	@BeforeEach
+	void freshRuntime() {
+		this.core = new RuntimeCore(this.platform);
 	}
 
 	@Test
 	void aRunParksAtTheFormStepAndASubmissionResumesItToTheDeclaredOutput(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = ingestFormPack(tmp);
+		IngestedSource ingested = ingestFormSpec(tmp);
 
-		RunOutcome outcome = core().run(ingested, "setpointsApproved", "adjust the setpoints", null,
+		RunOutcome outcome = this.core.run(ingested, "setpointsApproved", "adjust the setpoints", null,
 				TrustTier.STANDARD);
 
 		// The run parked rather than failed: the form step threw the awaitable through
@@ -99,7 +108,7 @@ class FormStepIT {
 		assertThat(snapshot.getStatus()).isEqualTo(AgentProcessStatusCode.WAITING);
 
 		// The submission binds the declared output type and completes the goal.
-		RunOutcome resumed = core().resume(outcome.process().getId(),
+		RunOutcome resumed = this.core.resume(outcome.process().getId(),
 				Map.of("targetTemperature", "88.5", "mode", "cooling"));
 
 		assertThat(resumed.success()).isTrue();
@@ -110,8 +119,8 @@ class FormStepIT {
 
 	@Test
 	void aHostRestartKeepsTheParkedRunResumable(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = ingestFormPack(tmp);
-		AgentProcess process = core()
+		IngestedSource ingested = ingestFormSpec(tmp);
+		AgentProcess process = this.core
 			.run(ingested, "setpointsApproved", "adjust the setpoints", null, TrustTier.STANDARD)
 			.process();
 		String processId = process.getId();
@@ -137,25 +146,48 @@ class FormStepIT {
 		Map<String, Object> submitted = new LinkedHashMap<>();
 		submitted.put("targetTemperature", "88.5");
 		submitted.put("mode", "cooling");
-		RunOutcome resumed = core().resume(restored, submitted);
+		RunOutcome resumed = this.core.resume(restored, submitted);
 
 		assertThat(resumed.success()).isTrue();
 		assertThat(resumed.outputJson().get(DomainInstanceKt.TYPE_NAME_KEY).asString()).isEqualTo("SetpointApproval");
 		assertThat(resumed.outputJson().get("mode").asString()).isEqualTo("cooling");
 	}
 
-	// The pack written by the format's own writer, so the runtime leg is proven against
-	// the bytes the writer emits, not a hand-made directory.
-	private IngestedSource ingestFormPack(Path tmp) throws Exception {
-		Path library = tmp.resolve("library");
-		new AgentSpecWriter().write(formPack(), library.resolve("approval"));
+	@Test
+	void aRunOfASpecRetiredAfterTheParkIsRefusedOnResume(@TempDir Path tmp) throws Exception {
+		IngestedSource ingested = ingestFormSpec(tmp);
+		RunOutcome outcome = this.core.run(ingested, "setpointsApproved", "adjust the setpoints", null,
+				TrustTier.STANDARD);
+		assertThat(outcome.process().getStatus()).isEqualTo(AgentProcessStatusCode.WAITING);
 
-		ResolvedSpecSource resolved = SpecSource.parse("folder:" + library).resolve();
-		assertThat(resolved.warnings()).as("the form pack validates").isEmpty();
-		return core().ingest(resolved);
+		// The retire lands on disk after the park. The fresh-run block is pinned in
+		// RuntimeCoreIT; this is the resume leg — retirement must revoke the parked run
+		// too.
+		Files.writeString(tmp.resolve("library").resolve("approval").resolve(LifecycleSidecar.FILE_NAME),
+				"state: RETIRED\n");
+
+		assertThatThrownBy(() -> this.core.resume(outcome.process().getId(),
+				Map.of("targetTemperature", "88.5", "mode", "cooling")))
+			.isInstanceOf(LifecycleBlockedException.class)
+			.hasMessageContaining(LifecycleBlockedException.PREFIX);
+
+		// The refusal happens before the submission binds, so the run stays parked.
+		AgentProcess process = this.platform.getAgentProcess(outcome.process().getId());
+		assertThat(process.getStatus()).isEqualTo(AgentProcessStatusCode.WAITING);
 	}
 
-	private static AgentSpec formPack() {
+	// The spec written by the format's own writer, so the runtime leg is proven against
+	// the bytes the writer emits, not a hand-made directory.
+	private IngestedSource ingestFormSpec(Path tmp) throws Exception {
+		Path library = tmp.resolve("library");
+		new AgentSpecWriter().write(formSpec(), library.resolve("approval"));
+
+		ResolvedSpecSource resolved = SpecSource.parse("folder:" + library).resolve();
+		assertThat(resolved.warnings()).as("the form spec validates").isEmpty();
+		return this.core.ingest(resolved);
+	}
+
+	private static AgentSpec formSpec() {
 		GoalStepSpec goal = new GoalStepSpec("goal", "setpointsApproved", "The setpoints are approved",
 				"SetpointApproval", true);
 		FormStepSpec form = FormStepSpec.form("approveSetpoints", "Approve the setpoints", "Approve the setpoints",
@@ -165,7 +197,7 @@ class FormStepIT {
 						new PropertyDef("mode", "string", "the mode")),
 				List.of(), true);
 		return new AgentSpec(new AgentSpecManifest("approval", "1.0.0"), goal, null, List.of(), List.of(form),
-				List.of(type));
+				List.of(type), null);
 	}
 
 }

@@ -6,13 +6,13 @@ three-sentence editorial narrative across them.
 
 Sources: `examples-java/src/main/java/com/embabel/example/secured/NewsDigestAgent.java` (Java) and
 `examples-kotlin/src/main/kotlin/com/embabel/example/secured/NewsDigestAgent.kt` (Kotlin) — one
-agent in two languages, one pack. Its domain types are declared once, for both languages, in
+agent in two languages, one spec. Its domain types are declared once, for both languages, in
 `examples-common/src/main/kotlin/com/embabel/example/secured/NewsDigestTypes.kt`.
 
 `MarketIntelligenceAgent` sits in the same `secured` package because the secured MCP server app
 deploys both (`README.md` §Secured MCP Server Mode, lines 785-790, lists the two agents and their
 authorities). Neither agent references the other, so the package is a deployment grouping, not a
-collaboration, and each agent gets its own folder rather than one shared agents-pack.
+collaboration, and each agent gets its own folder rather than one shared multi-agent specification.
 
 ## Entry point and goal
 
@@ -60,9 +60,9 @@ because the lists that carry it are flattened.
 
 - **`@SecureAgentTool("hasAuthority('news:read')")`** — `.java:50`, `.kt:48`. A Spring Security SpEL
   gate on every action in the class, enforced by the MCP server module. The format has no security
-  key, and the pack's goal is local-only, so there is no MCP tool to gate.
+  key, and the spec's goal is local-only, so there is no MCP tool to gate.
 - **`@Export(remote = true, name = "newsDigest")`** — `.java:99-100`, `.kt:95-96`. `GoalSpec.emit`
-  hardcodes `local = true` with a null name, so the pack's goal is not published over MCP or A2A and
+  hardcodes `local = true` with a null name, so the spec's goal is not published over MCP or A2A and
   loses its tool name.
 - **`@Agent(description = …)`** — `.java:49`, `.kt:45-47`. `manifest.yml` carries `name`, `version`
   and optional planner and model; there is no agent-level description field, so that sentence has
@@ -78,19 +78,19 @@ because the lists that carry it are flattened.
   `NewsTopic` and `DigestItemList` rather than only what the narrative prompt interpolates.
 - **The focus-area conditional** — `String focusClause = !topic.getFocusArea().isBlank() ? "Focus
   specifically on: " + topic.getFocusArea() + "." : ""` (`.java:106-108`, `.kt:105-107`) builds a
-  sentence in code and splices it into the search prompt. The pack writes that sentence in place as
+  sentence in code and splices it into the search prompt. The spec writes that sentence in place as
   a Jinja conditional on `{{newsTopic.focusArea}}` (`steps/digestItems.yml`), so the wording and the
   "only when a focus area was given" behaviour survive; the test is Jinja truthiness rather than
   `isNotBlank()`, so a whitespace-only focus area now renders the sentence where the source dropped it.
 - **The item join inside the narrative prompt** — `.java:131-135` renders each item as
   `"- " + headline + ": " + summary` and joins them with newlines (`.kt:128` does the same with
-  `joinToString`). That formatting is code between the model call and its inputs; the pack binds the
+  `joinToString`). That formatting is code between the model call and its inputs; the spec binds the
   list directly as `{{digestItemList.items}}`.
 - **Per-call LLM options** — `.withLlm(LlmOptions.withDefaultLlm().withThinking(Effort.LOW))` on all
   three calls (`.java:66`, `:111`, `:123`; `.kt:66`, `:110`, `:121`). The step-level `llm` key is not
-  emitted, and the manifest's `defaultModel` is pack-wide, so the thinking-effort setting is lost.
+  emitted, and the manifest's `defaultModel` is spec-wide, so the thinking-effort setting is lost.
 
 ## Goals not carried
 
 None. The agent declares exactly one `@AchievesGoal`, on `produceDigest`, and that is the goal the
-pack exports.
+spec exports.

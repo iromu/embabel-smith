@@ -5,11 +5,12 @@
 
 package org.iromu.embabel.smith.a2a;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import com.embabel.agent.a2a.server.A2ARequestHandler;
 import io.a2a.spec.Artifact;
@@ -19,6 +20,7 @@ import io.a2a.spec.GetTaskRequest;
 import io.a2a.spec.GetTaskResponse;
 import io.a2a.spec.InternalError;
 import io.a2a.spec.InvalidRequestError;
+import io.a2a.spec.JSONRPCError;
 import io.a2a.spec.JSONRPCErrorResponse;
 import io.a2a.spec.JSONRPCResponse;
 import io.a2a.spec.Message;
@@ -43,6 +45,8 @@ import org.iromu.embabel.smith.runtime.AgentSpecRunService.RunResult;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.trace.TraceRecord;
 import org.iromu.embabel.smith.trace.TraceStore;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -62,6 +66,10 @@ public class RunBackedA2ARequestHandler implements A2ARequestHandler {
 	 * that.
 	 */
 	private static final long STREAM_TIMEOUT_MILLIS = 10 * 60 * 1000L;
+
+	private static final Logger log = LoggerFactory.getLogger(RunBackedA2ARequestHandler.class);
+
+	private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
 	private final AgentSpecRunService runService;
 
@@ -106,28 +114,44 @@ public class RunBackedA2ARequestHandler implements A2ARequestHandler {
 		}
 		SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MILLIS);
 		MessageSendParams params = stream.getParams();
-		RunResult result = run(params);
-		try {
-			TraceRecord trace = result.trace();
-			if (trace == null) {
-				emitter.send(new SendStreamingMessageResponse(stream.getId(), noTraceError(result)));
-			}
-			else {
-				Task task = task(trace.runId(), result.success(), output(result, trace), result.error());
-				emitter.send(new SendStreamingMessageResponse(stream.getId(), task));
-				for (Artifact artifact : task.getArtifacts()) {
-					emitter
-						.send(new SendStreamingMessageResponse(stream.getId(), new TaskArtifactUpdateEvent(task.getId(),
-								artifact, task.getContextId(), null, null, null)));
+		// The run leaves the request thread: ran inline, it pinned a container worker for
+		// the whole run and no byte went out until it finished, so the emitter's timeout
+		// could never fire.
+		this.executor.submit(() -> {
+			try {
+				RunResult result = run(params);
+				TraceRecord trace = result.trace();
+				if (trace == null) {
+					emitter.send(new SendStreamingMessageResponse(stream.getId(), noTraceError(result)));
 				}
-				emitter.send(new SendStreamingMessageResponse(stream.getId(),
-						new TaskStatusUpdateEvent(task.getId(), task.getStatus(), task.getContextId(), true, null)));
+				else {
+					Task task = task(trace.runId(), result.success(), output(result, trace), result.error());
+					emitter.send(new SendStreamingMessageResponse(stream.getId(), task));
+					for (Artifact artifact : task.getArtifacts()) {
+						emitter.send(new SendStreamingMessageResponse(stream.getId(), new TaskArtifactUpdateEvent(
+								task.getId(), artifact, task.getContextId(), null, null, null)));
+					}
+					emitter
+						.send(new SendStreamingMessageResponse(stream.getId(), new TaskStatusUpdateEvent(task.getId(),
+								task.getStatus(), task.getContextId(), true, null)));
+				}
+				emitter.complete();
 			}
-			emitter.complete();
-		}
-		catch (IOException ex) {
-			emitter.completeWithError(ex);
-		}
+			catch (Exception ex) {
+				// The client ends its stream on the error; a stream the client has
+				// already abandoned ends however it can. The wire carries the stable
+				// message; the failure's detail rides the log, not the client.
+				log.error("the a2a run failed", ex);
+				try {
+					emitter.send(new SendStreamingMessageResponse(stream.getId(),
+							new JSONRPCError(500, "Internal server error", null)));
+					emitter.complete();
+				}
+				catch (Exception sendFailure) {
+					emitter.completeWithError(ex);
+				}
+			}
+		});
 		return emitter;
 	}
 
@@ -143,7 +167,7 @@ public class RunBackedA2ARequestHandler implements A2ARequestHandler {
 
 	private JSONRPCResponse<?> tasksGet(GetTaskRequest request) {
 		TaskQueryParams params = request.getParams();
-		Optional<TraceRecord> record = findRun(params.id());
+		Optional<TraceRecord> record = this.traceStore.findRun(params.id());
 		if (record.isEmpty()) {
 			return new GetTaskResponse(request.getId(), taskNotFound(params.id()));
 		}
@@ -153,7 +177,7 @@ public class RunBackedA2ARequestHandler implements A2ARequestHandler {
 
 	private JSONRPCResponse<?> tasksCancel(CancelTaskRequest request) {
 		TaskIdParams params = request.getParams();
-		Optional<TraceRecord> record = findRun(params.id());
+		Optional<TraceRecord> record = this.traceStore.findRun(params.id());
 		if (record.isEmpty()) {
 			return new CancelTaskResponse(request.getId(), taskNotFound(params.id()));
 		}
@@ -170,10 +194,6 @@ public class RunBackedA2ARequestHandler implements A2ARequestHandler {
 	private RunResult run(MessageSendParams params) {
 		return this.runService.run(this.sourceUri, metadataValue(params.metadata(), GOAL_KEY),
 				inputText(params.message()), metadataValue(params.metadata(), PLANNER_KEY), this.tier);
-	}
-
-	private Optional<TraceRecord> findRun(String taskId) {
-		return this.traceStore.read().records().stream().filter((record) -> taskId.equals(record.runId())).findFirst();
 	}
 
 	private Task task(String runId, boolean success, String output, String error) {

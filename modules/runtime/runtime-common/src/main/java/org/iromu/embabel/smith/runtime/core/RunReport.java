@@ -15,7 +15,7 @@ public record RunReport(List<String> lines) {
 	}
 
 	/**
-	 * The report with nothing to say — an ingest of packs that carry no skills.
+	 * The report with nothing to say — an ingest of specs that carry no skills.
 	 * @return the empty report
 	 */
 	public static RunReport none() {

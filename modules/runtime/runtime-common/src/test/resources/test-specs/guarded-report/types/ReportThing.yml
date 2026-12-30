@@ -1,0 +1,8 @@
+name: ReportThing
+description: "The guarded report"
+ownProperties:
+  - name: body
+    type: string
+    description: "The report body"
+parents: []
+creationPermitted: true

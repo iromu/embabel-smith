@@ -15,17 +15,30 @@
         class="filterbar__input"
         data-test="runs-search"
         type="search"
+        aria-label="Filter runs by goal"
         placeholder="Filter by goal…"
         :value="search"
         @input="onSearch"
       >
-      <select class="filterbar__select" data-test="runs-runtime" :value="runtimeFilter" @change="onRuntime">
+      <select
+        class="filterbar__select"
+        data-test="runs-runtime"
+        aria-label="Filter runs by runtime"
+        :value="runtimeFilter"
+        @change="onRuntime"
+      >
         <option value="ALL">All runtimes</option>
         <option v-for="runtime in runtimes" :key="runtime.identity" :value="runtime.identity">
           {{ runtime.runtimeId ?? runtime.identity }}
         </option>
       </select>
-      <select class="filterbar__select" data-test="runs-status" :value="statusFilter" @change="onStatus">
+      <select
+        class="filterbar__select"
+        data-test="runs-status"
+        aria-label="Filter runs by status"
+        :value="statusFilter"
+        @change="onStatus"
+      >
         <option value="ALL">All statuses</option>
         <option v-for="status in STATUSES" :key="status" :value="status">{{ status }}</option>
       </select>
@@ -73,7 +86,16 @@
             @click="$emit('open', run)"
           >
             <td><span class="rt-badge" :title="run.runtime">{{ run.runtime }}</span></td>
-            <td class="mono">{{ run.runId }}</td>
+            <td class="mono">
+              <button
+                type="button"
+                class="table__action"
+                data-test="run-open"
+                @click.stop="$emit('open', run)"
+              >
+                {{ run.runId }}
+              </button>
+            </td>
             <td class="table__strong">{{ run.goal ?? '—' }}</td>
             <td><span class="status" :class="'status--' + run.status">{{ run.status }}</span></td>
             <td class="num">

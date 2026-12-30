@@ -7,10 +7,10 @@ Mechanism: [`../architecture/runtime.md`](../architecture/runtime.md) (ingest, p
 surfaces) and [`../architecture/trust-and-lifecycle.md`](../architecture/trust-and-lifecycle.md)
 (what a tier gates); the images: [`../architecture/containers.md`](../architecture/containers.md).
 
-The runtime compiles nothing: it ingests packs from a source, deploys their step definitions, plans
+The runtime compiles nothing: it ingests specs from a source, deploys their step definitions, plans
 with GOAP and executes. A success has two stages, and this page reaches both:
 
-1. **Served** — the source ingests and the deployment shows the pack's goals. No model call, no
+1. **Served** — the source ingests and the deployment shows the spec's goals. No model call, no
    endpoint needed.
 2. **Run** — an exported goal completes and carries its output. The first model call lands here.
 
@@ -49,19 +49,19 @@ job adds a 6 GB swapfile.
 
 ## Track A — from the checkout
 
-### Stage one pack as the source
+### Stage one spec as the source
 
 `folder:` resolves the **children** of the directory it names, so point it at a directory that
-*contains* packs, never at one pack. The checkout's own `agent-specs/` cannot serve a default-tier
-run — the tier gate is source-wide and the catalog holds three packs that need the high tier (§Walk
-the two tier paths) — so the first loop stages a single pack:
+*contains* specs, never at one spec. The checkout's own `agent-specs/` cannot serve a default-tier
+run — the tier gate is source-wide and the catalog holds three specs that need the high tier (§Walk
+the two tier paths) — so the first loop stages a single spec:
 
 ```bash
 rm -rf /tmp/smith-src && mkdir -p /tmp/smith-src && cp -r agent-specs/explainer /tmp/smith-src/
 ```
 
 No output on success. A builder's output works the same way: `folder:$PWD/built-specs` from the
-[quickstart](quickstart.md)'s build loop is a valid source, and one pack in it means no tier
+[quickstart](quickstart.md)'s build loop is a valid source, and one spec in it means no tier
 decision at all.
 
 ### Boot the A2A surface
@@ -83,7 +83,7 @@ curl -s http://127.0.0.1:18090/a2a/.well-known/agent.json
 ```
 
 The agent card lists one skill per goal the source exports that the boot's tier can run. For the
-staged `explainer` pack:
+staged `explainer` spec:
 
 ```json
 {"skills": [{"id": "explainerComplete", "name": "explainerComplete",
@@ -172,8 +172,8 @@ EMBABEL_SMITH_SOURCE=folder:/tmp/smith-src ./mvnw -q -pl modules/runtime/runtime
 
 The chat is at `http://localhost:18030`. The install line is slower than the other surfaces':
 `frontend-maven-plugin` downloads Node, runs `npm install` and bundles the Vue chat into the
-process's static resources on the first pass. A run answers through the pack's presentation
-declaration — a declaring pack answers with its widget beside the chat bubbles, a silent one with
+process's static resources on the first pass. A run answers through the spec's presentation
+declaration — a declaring spec answers with its widget beside the chat bubbles, a silent one with
 the engine's text reply. [`quickstart-copilotkit.md`](quickstart-copilotkit.md) is this surface's
 own page, with the chat's full first run.
 
@@ -219,7 +219,7 @@ make docker-smoke
 The same script `.github/workflows/docker.yml` runs, so a local pass and a CI pass mean one thing.
 The studio answers `/api/status`, serves its SPA bundle at `/`, answers `/api/sources` with JSON
 and 404s rather than SPA-fallbacks an unknown `/api` route; the runtime binary, booted as its own
-container with the repository's packs mounted, answers `/api/v1/platform-info` and serves an agent
+container with the repository's specs mounted, answers `/api/v1/platform-info` and serves an agent
 card that lists skills; the a2ui surface answers `/api/status` reporting the mounted source
 readable. `STUDIO_PORT=`, `RUNTIME_PORT=` and `A2UI_PORT=` move the three off busy ports;
 `RUNTIME_PORT=18092 docker/smoke.sh` is the same check with one port moved.
@@ -261,7 +261,7 @@ curl -s http://127.0.0.1:18090/a2a/.well-known/agent.json
 
 The same card shape as Track A — one skill per goal the mounted source and the service's tier
 allow. Note the split the whole-catalog mount produces at the default tier: the card filters per
-pack and lists the standard-safe goals, while every run of the source is still refused (§If …
+spec and lists the standard-safe goals, while every run of the source is still refused (§If …
 then …, first branch).
 
 ### Run a goal through the containerized runtime
@@ -287,7 +287,7 @@ docker run -d -p 18090:8080 -v /tmp/smith-src:/opt/smith/specs:ro \
 ```
 
 The same valueless `-e` pass-through as Compose, and the Track A source staged at the image's
-default mount point — `folder:` names a directory that CONTAINS packs, and the image's own
+default mount point — `folder:` names a directory that CONTAINS specs, and the image's own
 `EMBABEL_SMITH_SOURCE` already points at `/opt/smith/specs`. The a2ui image takes the same shape on
 port 18029.
 
@@ -296,7 +296,7 @@ port 18029.
 - **No model call from the checks.** No endpoint and no key on a runner, and none of the paths
   these checks take consults one. A leg that does reach the model sends the placeholder as its
   credential and comes back `401: Incorrect API key provided`.
-- **No publish from a pull request** — publishing commits and never pushes.
+- **No publish from a pull request** — a `git:` publish always pushes, a shared-state action.
 - **The Trivy scan reports and does not gate.**
 - **`linux/amd64` only.** No SBOM, no attestation, no multi-architecture manifest.
 - **Not the studio's Postgres path** — storage-unbound is the state tested.
@@ -312,7 +312,7 @@ metadata or AOT hints that go missing fail the build rather than the smoke.
 upstream with no switch to set, so it is the cheapest look at the tier — and it needs the higher
 tier, because the tier gates *permission*, not registration.
 
-Stage a source holding that pack alone, so nothing else in the folder takes part in the gate:
+Stage a source holding that spec alone, so nothing else in the folder takes part in the gate:
 
 ```bash
 rm -rf /tmp/arith-src && mkdir -p /tmp/arith-src && cp -r agent-specs/arithmetic /tmp/arith-src/
@@ -322,7 +322,7 @@ Boot at the default tier and send the same request shape with `"goal":"arithmeti
 text part of `"17 plus 25"`:
 
 ```text
-Run blocked by trust tier: pack 'arithmetic' declares tool group(s) [math] that require a higher
+Run blocked by trust tier: agent specification 'arithmetic' declares tool group(s) [math] that require a higher
 trust tier (granted: standard). Re-run with the higher tier to allow these steps.
 ```
 
@@ -336,14 +336,14 @@ EMBABEL_SMITH_SOURCE=folder:/tmp/arith-src EMBABEL_SMITH_TRUST_TIER=HIGH \
 That run achieves `arithmeticAnswered`, showing `calling tool math` then `multiply` alongside the
 boot's `2 tool groups: file, math`.
 
-The gate is scope-wide, not plan-wide: every ingested pack is checked, so a source containing one
+The gate is scope-wide, not plan-wide: every ingested spec is checked, so a source containing one
 `shell`-declaring definition refuses the run even when the requested goal never routes through it.
-Over the whole catalog at the default tier the refusal names every violating pack at once:
+Over the whole catalog at the default tier the refusal names every violating spec at once:
 
 ```text
-Run blocked by trust tier: pack 'arithmetic' declares tool group(s) [math] that require a higher
-trust tier (granted: standard); pack 'auto-ontology' declares tool group(s) [auto-ontology] that
-require a higher trust tier (granted: standard); pack 'shell-runner' declares tool group(s) [shell]
+Run blocked by trust tier: agent specification 'arithmetic' declares tool group(s) [math] that require a higher
+trust tier (granted: standard); agent specification 'auto-ontology' declares tool group(s) [auto-ontology] that
+require a higher trust tier (granted: standard); agent specification 'shell-runner' declares tool group(s) [shell]
 that require a higher trust tier (granted: standard). Re-run with the higher tier to allow these steps.
 ```
 
@@ -361,7 +361,7 @@ request:
 
 Pass them on the boot line — with `spring-boot:run`, as
 `-Dspring-boot.run.jvmArguments="-Dembabel-smith.tools.shell.enabled=true"` — and raise the tier to
-`high` as well when the pack declares `shell`: both gates have to agree.
+`high` as well when the spec declares `shell`: both gates have to agree.
 
 A switch-off is not a refusal: with `file` disabled at the high tier a coding run still achieves
 its goal, answering through the skill, and the only trace of the degradation is the boot line
@@ -370,13 +370,13 @@ its goal, answering through the skill, and the only trace of the degradation is 
 ## If … then …
 
 - **A run ends `failed` with "Run blocked by trust tier … (granted: standard)"** — the gate checks
-  every ingested pack, not the requested goal's, and the card filters per pack, so the card can
+  every ingested spec, not the requested goal's, and the card filters per spec, so the card can
   list a goal whose run the source refuses. Stage a curated source or raise
   `EMBABEL_SMITH_TRUST_TIER` (§Walk the two tier paths).
-- **`spec source '…' contains no agent specs`** — three causes: `folder:` named a pack rather than
-  a directory of packs; a definition's `references:` name has no matching folder in the source
-  root's `skills/`; or a pack has no `types/` directory. The message carries the source's own
-  refusal, naming the pack and the rule that turned it away.
+- **`spec source '…' contains no agent specs`** — three causes: `folder:` named a spec rather than
+  a directory of specs; a definition's `references:` name has no matching folder in the source
+  root's `skills/`; or a spec has no `types/` directory. The message carries the source's own
+  refusal, naming the spec and the rule that turned it away.
 - **The run is slow and ends `failed` with a connection error** — no endpoint is configured. There
   is no configuration check to fail; the platform's retries are what makes it slow.
 - **A service crash-loops on `OpenAI Custom API key required`** (Docker) — an endpoint variable was
@@ -401,7 +401,7 @@ its goal, answering through the skill, and the only trace of the degradation is 
   away. `GOAP` is the default for a reason.
 - **`npm install` fails with exit 127 and `libatomic.so.1`** (image build) — the build stage needs
   the `libatomic1` package the downloaded Node binary is linked against.
-- **The studio container exits with a `BuilderPackSurface` refusal** — `improveSource` refuses to
+- **The studio container exits with a `BuilderAgentSpecSurface` refusal** — `improveSource` refuses to
   run the loop without a checkout to rewrite. Set `EMBABEL_SMITH_SOURCE` (or
   `EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE`) to a source URI.
 - **A file write fails under a read-only root filesystem** (Docker) — all three images run as uid
@@ -411,12 +411,12 @@ its goal, answering through the skill, and the only trace of the degradation is 
 
 | Task | Page |
 | --- | --- |
-| Turn a sentence into a pack | [`build-a-pack.md`](build-a-pack.md) |
+| Turn a sentence into a spec | [`build-a-spec.md`](build-a-spec.md) |
 | The repository's build and test loop | [`quickstart.md`](quickstart.md) |
 | The first build in the browser UI | [`quickstart-studio.md`](quickstart-studio.md) |
 | Drive the studio and its improvement loop | [`operate-the-studio.md`](operate-the-studio.md) |
 | The CopilotKit chat's own first run | [`quickstart-copilotkit.md`](quickstart-copilotkit.md) |
 | What the spec you run actually contains | [`../reference/spec-format.md`](../reference/spec-format.md) |
 | How ingest, planning and the trace work | [`../architecture/runtime.md`](../architecture/runtime.md) |
-| What a tier grants and what blocks a retired pack | [`../architecture/trust-and-lifecycle.md`](../architecture/trust-and-lifecycle.md) |
+| What a tier grants and what blocks a retired spec | [`../architecture/trust-and-lifecycle.md`](../architecture/trust-and-lifecycle.md) |
 | Every surface's own detail | [`../../modules/runtime/README.md`](../../modules/runtime/README.md) |

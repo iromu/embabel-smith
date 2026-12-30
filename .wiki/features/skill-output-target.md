@@ -43,7 +43,7 @@ source_paths:
   - "modules/builder/builder-cli/README.md"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
-  - "docs/guides/build-a-pack.md"
+  - "docs/guides/build-a-spec.md"
 updated_at: "2026-12-25"
 ---
 
@@ -65,7 +65,7 @@ embabel-smith build "<description>" --target skill --out <source-uri>
 ```
 
 Flags, not a recipe — the runnable form of a skill build, and the documented route for the script-engine
-switch, are in [`docs/guides/build-a-pack.md`](../../docs/guides/build-a-pack.md).
+switch, are in [`docs/guides/build-a-spec.md`](../../docs/guides/build-a-spec.md).
 
 `--target` takes `agent-spec` (default) or `skill`; `BuildTarget.parse` is strict, so a typo exits 2.
 `BuildCommand.call()` dispatches on it: `SKILL` goes to `newSkillService()`, otherwise to
@@ -74,10 +74,10 @@ switch, are in [`docs/guides/build-a-pack.md`](../../docs/guides/build-a-pack.md
 by the agent-spec path, and `--max-inspect` and `--full-inspection` are the mirror image — read only by
 the `inspect` gate below, accepted on an `agent-spec` build and unused there. `--technique` is the
 exception to that split: shared code reads it **before** the target dispatch, so
-`--flow pack --technique embabel` is refused with exit 1 on a skill build as well
+`--flow specification --technique embabel` is refused with exit 1 on a skill build as well
 (`cli/BuildCommand.java#call`, ahead of the `BuildTarget.SKILL` dispatch in the same method). `--flow` itself reaches
 `BuildOptions` on neither path — the flow is a `BuildCommand` field, not an option the pipeline sees —
-so on this target it is accepted and ignored: no pack sits behind a skill build ([[embabel-smith-builder]]). The studio's Author pane offers it: `build/BuildController.java:67-68` parses
+so on this target it is accepted and ignored: no specification sits behind a skill build ([[embabel-smith-builder]]). The studio's Author pane offers it: `build/BuildController.java:67-68` parses
 `request.target()` (blank defaults to `AGENT_SPEC`) and routes `SKILL` to the skill seam at `:88-89`,
 and the pane's target select carries `skill` (`frontend/src/panes/AuthorPane.vue:80-87,175-179`).
 Endpoint as usual ([[model-endpoint]]).
@@ -90,7 +90,7 @@ page names no output source, so a studio skill build can end built and gated but
 
 1. **Generate** (`SkillGenerator`) — one model call returns `description` + `body` and, where the
    responsibility has a step whose answer is computed rather than judged, a `scripts` list (the prompt half
-   is under *Published*); the *name* is `PackName.slug(description)`, not model-supplied, so a rebuild hits
+   is under *Published*); the *name* is `AgentSpecName.slug(description)`, not model-supplied, so a rebuild hits
    the same collision gate.
    Model JSON is fence-stripped and retried 3× with linear backoff (`LlmJson`). The strip only removes a
    fence that **wraps** the document — one inside a string value, the fenced examples a skill body carries,
@@ -124,7 +124,7 @@ page names no output source, so a studio skill build can end built and gated but
 7. **Security → references → lifecycle → publish** — `AgentSpecSecurityScanner.scanSkill(skillName, texts,
    scriptsByPath)` over **both** model-authored documents the skill publishes — `SKILL.md` *and* the
    rendered `evals.json` — plus every script source (`skill/SkillBuilderService.java:207`); the text-only
-   `scanText` is what the pack paths still call. A script is scanned as code rather than as text, so one
+   `scanText` is what the specification paths still call. A script is scanned as code rather than as text, so one
    reaching for the host, the network or a path above its own folder blocks the build, and a scriptless
    skill scans to the report the text-only call produced (the generated `lifecycle.yml` is not scanned)
    ([[spec-security-scanning]]). Beside it a second static gate, new with scripts:
@@ -232,11 +232,11 @@ hash exists to catch. Scripts are not only generator output: the builder's own j
 the in-JVM engine could be offered them at all (`docs/concepts/skill-scripts.md`,
 [[skill-script-javascript]]).
 
-The build answers with the pack it built (bc69a39f): `SkillBuildResult.report()` prints a `scripts:` line —
+The build answers with the specification it built (bc69a39f): `SkillBuildResult.report()` prints a `scripts:` line —
 the count with the paths, or `none` for an all-judgement skill, so the absence reads as the answer it is —
 and the studio's `build/BuildResponse.BuiltSkill` carries the SKILL.md and every script beside it, which the
 Author pane lists with SKILL.md leading and each file one click away (`frontend/src/panes/AuthorPane.vue`,
-`data-test="build-skill-pack"`), so a skill build shows its artifact and not only its scores.
+`data-test="build-skill-spec"`), so a skill build shows its artifact and not only its scores.
 
 What the model is asked to write is on the mutable side of the prompt split, and it now asks for code:
 `prompts/generate_skill.jinja:32-57` tells it to "write a script instead of describing the arithmetic" — one
@@ -273,8 +273,8 @@ skill path never reads `scoreGate()`. `GitPublisher` reports a `published:` path
 rather than load one ([[a2a-endpoint]]). The consumer that does exist is in the builder, not the runtime:
 `skill/PublishedSkillHost` loads the folder `publish` wrote and `embabel-smith skill-run` is the one route that
 attaches it to a model call ([[embabel-smith-builder]]) — one route, not a readership, and this sentence stays true
-as written because it names the runtime module. What the runtime does execute is a *pack's own* skill
-folders — `core/PackSkills` and `core/PackReferences` attach the selected engine when
+as written because it names the runtime module. What the runtime does execute is a *specification's own* skill
+folders — `core/AgentSpecSkills` and `core/AgentSpecReferences` attach the selected engine when
 `embabel-smith.tools.scripts.engine` names one, the two in-JVM engines among them —
 `graaljs` in `modules/skills/skill-scripts-js` (a pure rename of the old `skill-scripts` module)
 and the wave's new `graalpy` in `modules/skills/skill-scripts-py` ([[skill-scripts-graaljs]],

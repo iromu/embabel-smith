@@ -50,6 +50,9 @@ class RunStreamCarriesTheReplyIT {
 	/** The explainer text the fake endpoint streams for the plan's writing step. */
 	private static final String EXPLAINER = "Quantum widgets are tiny energy sips that make the impossible ordinary.";
 
+	/** The Basic Catalog's id the offered capabilities name. */
+	private static final String CATALOG_ID = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
+
 	// The run's own model call reached the endpoint as a stream — the boot's capability
 	// probe ("Say 'test'...") also streams, so it does not count here.
 	private static final AtomicBoolean SAW_RUN_STREAM = new AtomicBoolean(false);
@@ -168,17 +171,7 @@ class RunStreamCarriesTheReplyIT {
 	@Test
 	void theRunsStreamCarriesTheReplyAsItIsProduced() throws Exception {
 		SAW_RUN_STREAM.set(false);
-		var body = """
-				{"jsonrpc":"2.0","id":"req-1","method":"message/stream","params":{"message":{"kind":"message",
-				"role":"user","parts":[{"kind":"text","text":"Explain quantum widgets"}],"messageId":"msg-1"},
-				"metadata":{"goal":"explainerComplete"}}}
-				""";
-		var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + this.port + "/a2a"))
-			.header("Content-Type", "application/json")
-			.timeout(Duration.ofMinutes(2))
-			.POST(HttpRequest.BodyPublishers.ofString(body))
-			.build();
-		var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+		var response = stream("req-1", "Explain quantum widgets", true);
 
 		assertThat(response.statusCode()).isEqualTo(200);
 		// The run's own model call reached the endpoint as a stream — the streaming path
@@ -199,6 +192,66 @@ class RunStreamCarriesTheReplyIT {
 		assertThat(envelopes).anyMatch(envelope -> "task".equals(envelope.path("result").path("kind").asText()));
 		assertThat(envelopes).anyMatch(envelope -> "status-update".equals(envelope.path("result").path("kind").asText())
 				&& envelope.path("result").path("final").asBoolean());
+	}
+
+	// The scoping rule on the stream leg: a message that offers no renderer capabilities
+	// carries no A2UI payload at all — the progress Messages are text, and the task
+	// answers with the plain text artifact.
+	@Test
+	void theUnofferedStreamCarriesNoA2uiAndAnswersAsText() throws Exception {
+		var response = stream("req-2", "Explain quantum widgets", false);
+
+		assertThat(response.statusCode()).isEqualTo(200);
+
+		var envelopes = sseEvents(response.body());
+		for (var envelope : envelopes) {
+			var result = envelope.path("result");
+			if ("message".equals(result.path("kind").asText())) {
+				for (var part : result.path("parts")) {
+					assertThat(part.path("kind").asText()).isNotEqualTo("data");
+				}
+			}
+		}
+
+		var task = envelopes.stream()
+			.filter(envelope -> "task".equals(envelope.path("result").path("kind").asText()))
+			.findFirst()
+			.orElseThrow();
+		var artifact = task.path("result").path("artifacts").get(0);
+		assertThat(artifact.path("name").asText()).isEqualTo("output");
+		assertThat(artifact.path("parts").get(0).path("kind").asText()).isEqualTo("text");
+		assertThat(artifact.path("parts").get(0).path("text").asText()).isNotEmpty();
+	}
+
+	// The streaming request: the goal rides the params metadata, the message's text the
+	// input, and the offer — when made — the renderer capabilities in the message's
+	// metadata.
+	private HttpResponse<String> stream(String id, String input, boolean offersA2ui) throws Exception {
+		var message = MAPPER.createObjectNode();
+		message.put("kind", "message");
+		message.put("role", "user");
+		message.put("messageId", "msg-" + id);
+		message.putArray("parts").addObject().put("kind", "text").put("text", input);
+		if (offersA2ui) {
+			message.putObject("metadata")
+				.putObject("a2uiRendererCapabilities")
+				.putObject("1.0")
+				.putArray("supportedCatalogIds")
+				.add(CATALOG_ID);
+		}
+		var root = MAPPER.createObjectNode();
+		root.put("jsonrpc", "2.0");
+		root.put("id", id);
+		root.put("method", "message/stream");
+		var params = root.putObject("params");
+		params.set("message", message);
+		params.putObject("metadata").put("goal", "explainerComplete");
+		var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + this.port + "/a2a"))
+			.header("Content-Type", "application/json")
+			.timeout(Duration.ofMinutes(2))
+			.POST(HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(root)))
+			.build();
+		return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
 	}
 
 	// The draft text of every progress Message event, in the order the stream carried

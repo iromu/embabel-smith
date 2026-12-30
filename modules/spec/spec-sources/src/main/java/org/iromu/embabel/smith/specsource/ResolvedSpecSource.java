@@ -9,15 +9,15 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * {@code packs} holds only validation-passing packs; failures are named in
+ * {@code specs} holds only validation-passing specs; failures are named in
  * {@code warnings}.
  *
  * @author Ivan Rodriguez
  */
-public record ResolvedSpecSource(Origin origin, List<ResolvedSpec> packs, List<String> warnings) {
+public record ResolvedSpecSource(Origin origin, List<ResolvedSpec> specs, List<String> warnings) {
 
 	public ResolvedSpecSource {
-		packs = (packs != null) ? List.copyOf(packs) : List.of();
+		specs = (specs != null) ? List.copyOf(specs) : List.of();
 		warnings = (warnings != null) ? List.copyOf(warnings) : List.of();
 	}
 

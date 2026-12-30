@@ -34,7 +34,7 @@ class BuildCoreTest {
 	}
 
 	private BuilderService service(BuilderAgent agent, Path library) {
-		InvokerFactory factory = pack -> input -> "output: " + input;
+		InvokerFactory factory = spec -> input -> "output: " + input;
 		PromptRewriter rewriter = (current, feedback) -> current;
 		List<EvalTask> tasks = List.of(new EvalTask("runs", "in", "output"));
 		return new BuilderService(agent, factory, rewriter, tasks);
@@ -54,12 +54,12 @@ class BuildCoreTest {
 				PublishTarget.parse("folder:" + library), BuildOptions.defaults());
 
 		assertThat(result.isBuilt()).isTrue();
-		Path packDir = Path.of(result.published().location());
-		assertThat(packDir.resolve("manifest.yml")).isRegularFile();
-		assertThat(packDir.resolve("goal.yml")).isRegularFile();
-		assertThat(packDir.resolve("lifecycle.yml")).isRegularFile();
+		Path specDir = Path.of(result.published().location());
+		assertThat(specDir.resolve("manifest.yml")).isRegularFile();
+		assertThat(specDir.resolve("goal.yml")).isRegularFile();
+		assertThat(specDir.resolve("lifecycle.yml")).isRegularFile();
 		// The D5 scratch write also happened.
-		assertThat(scratch.resolve(result.packName())).isDirectory();
+		assertThat(scratch.resolve(result.specName())).isDirectory();
 	}
 
 	@Test
@@ -75,7 +75,7 @@ class BuildCoreTest {
 		assertThat(result.stage()).isEqualTo("build");
 		assertThat(result.issues()).anyMatch(issue -> issue.contains("NonExistentType"));
 		assertThat(result.draft()).isNotNull();
-		assertThat(result.draft().name()).isEqualTo(result.packName());
+		assertThat(result.draft().name()).isEqualTo(result.specName());
 		assertThat(library).doesNotExist();
 		// Nothing was written to the scratch area either.
 		assertThat(java.nio.file.Files.exists(scratch)).isFalse();
@@ -94,7 +94,7 @@ class BuildCoreTest {
 		assertThat(result.stage()).isEqualTo("build");
 		assertThat(result.issues()).anyMatch(issue -> issue.contains("ambiguous"));
 		assertThat(result.draft()).isNotNull();
-		assertThat(result.draft().name()).isEqualTo(result.packName());
+		assertThat(result.draft().name()).isEqualTo(result.specName());
 		assertThat(library).doesNotExist();
 	}
 
@@ -105,11 +105,11 @@ class BuildCoreTest {
 		AtomicReference<String> used = new AtomicReference<>();
 		AgentSpecGenerator singleShot = (description) -> {
 			used.set("single-shot");
-			return draft("single-shot-pack");
+			return draft("single-shot-spec");
 		};
 		AgentSpecGenerator embabel = (description) -> {
 			used.set("embabel");
-			return draft("embabel-pack");
+			return draft("embabel-spec");
 		};
 		BuilderAgent agent = new BuilderAgent(
 				Map.of(GenerationTechnique.SINGLE_SHOT, singleShot, GenerationTechnique.EMBABEL, embabel),
@@ -119,22 +119,22 @@ class BuildCoreTest {
 		BuildResult byDefault = service.build("explain coffee machines", PublishTarget.parse("folder:" + library),
 				BuildOptions.defaults());
 		assertThat(used.get()).isEqualTo("single-shot");
-		assertThat(byDefault.packName()).isEqualTo("single-shot-pack");
+		assertThat(byDefault.specName()).isEqualTo("single-shot-spec");
 
 		BuildResult embabelBuild = service.build("explain coffee machines", PublishTarget.parse("folder:" + library),
 				new BuildOptions(BuildOptions.DEFAULT_MAX_REFINE, BuildOptions.DEFAULT_SCORE_GATE, false, false,
 						GenerationTechnique.EMBABEL, BuildTarget.AGENT_SPEC, BuildOptions.DEFAULT_MIN_LIFT));
 		assertThat(used.get()).isEqualTo("embabel");
-		assertThat(embabelBuild.packName()).isEqualTo("embabel-pack");
+		assertThat(embabelBuild.specName()).isEqualTo("embabel-spec");
 	}
 
 	private static CompiledDraft draft(String name) {
-		AgentSpec pack = new AgentSpec(new AgentSpecManifest(name, "1.0.0"),
+		AgentSpec spec = new AgentSpec(new AgentSpecManifest(name, "1.0.0"),
 				GoalStepSpec.exportedGoal(name + "-goal", "The goal", "BackgroundMessage"),
 				List.of(ActionStepSpec.action("say", "Say it", List.of("UserInput"), "BackgroundMessage",
 						"Repeat: {{userInput.content}}")),
 				List.of());
-		return new CompiledDraft(name, pack, List.of());
+		return new CompiledDraft(name, spec, List.of());
 	}
 
 }

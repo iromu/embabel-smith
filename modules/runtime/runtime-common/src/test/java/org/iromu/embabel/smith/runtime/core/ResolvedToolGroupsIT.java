@@ -19,7 +19,7 @@ import com.embabel.agent.core.ToolGroup;
 import com.embabel.agent.core.ToolGroupMetadata;
 import com.embabel.agent.core.ToolGroupRequirement;
 import com.embabel.agent.core.ToolGroupResolution;
-import org.iromu.embabel.smith.runtime.TestPacks;
+import org.iromu.embabel.smith.runtime.TestSpecs;
 import org.iromu.embabel.smith.tools.coding.CodingToolGroups;
 import org.iromu.embabel.smith.tools.coding.CodingToolsBootReport;
 import org.junit.jupiter.api.DisplayName;
@@ -33,7 +33,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Pins what a plain boot resolves, so a platform change fails the build instead of quietly widening a pack's reach.
+// Pins what a plain boot resolves, so a platform change fails the build instead of quietly widening a spec's reach.
 @SpringBootTest(properties = { "OPENAI_CUSTOM_BASE_URL=http://127.0.0.1:9/v1", "OPENAI_CUSTOM_API_KEY=test",
 		"OPENAI_CUSTOM_MODELS=test-model", "embabel.models.default-llm=test-model" })
 class ResolvedToolGroupsIT {
@@ -157,19 +157,19 @@ class ResolvedToolGroupsIT {
 
 	}
 
-	// A pack's tool-groups.yml rides the same provider channel as a composed role: the
+	// A spec's tool-groups.yml rides the same provider channel as a composed role: the
 	// declared role joins what the boot already answers, and the boot's own groups keep
 	// answering theirs.
 	@SpringBootTest(properties = { "OPENAI_CUSTOM_BASE_URL=http://127.0.0.1:9/v1", "OPENAI_CUSTOM_API_KEY=test",
 			"OPENAI_CUSTOM_MODELS=test-model", "embabel.models.default-llm=test-model" })
 	@Nested
-	@DisplayName("with a pack declaring a tool group")
-	class ADeclaredPackGroup {
+	@DisplayName("with a spec declaring a tool group")
+	class ADeclaredSpecGroup {
 
 		@DynamicPropertySource
 		static void declaringSource(DynamicPropertyRegistry registry) throws IOException {
 			Path library = Files.createTempDirectory("declared-toolgroups");
-			TestPacks.library(library, "toolgroups-declaring");
+			TestSpecs.library(library, "toolgroups-declaring");
 			registry.add("embabel-smith.source", () -> "folder:" + library);
 		}
 
@@ -183,7 +183,7 @@ class ResolvedToolGroupsIT {
 
 		@Test
 		void theDeclaredRoleResolves() {
-			assertThat(resolvedGroup(this.platform, "search-tools")).as("the pack's declaration reaches the resolver")
+			assertThat(resolvedGroup(this.platform, "search-tools")).as("the spec's declaration reaches the resolver")
 				.isNotNull();
 		}
 

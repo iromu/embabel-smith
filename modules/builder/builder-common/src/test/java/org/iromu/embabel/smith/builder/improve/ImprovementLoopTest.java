@@ -42,13 +42,13 @@ class ImprovementLoopTest {
 
 	private final AgentSpecWriter writer = new AgentSpecWriter();
 
-	private final InvokerFactory passingInvoker = pack -> input -> "pass";
+	private final InvokerFactory passingInvoker = spec -> input -> "pass";
 
 	private final List<EvalTask> tasks = List.of(new EvalTask("t", "in", "pass"));
 
-	private SpecSource source(AgentSpec pack) throws IOException {
+	private SpecSource source(AgentSpec spec) throws IOException {
 		Path root = tmp.resolve("source");
-		writer.write(pack, root.resolve(pack.name()));
+		writer.write(spec, root.resolve(spec.name()));
 		return new FolderSpecSource("folder:" + root, root);
 	}
 
@@ -66,13 +66,13 @@ class ImprovementLoopTest {
 		return folderPolicy(push, unusedStore());
 	}
 
-	private LoopPublishPolicy folderPolicy(boolean push, CandidateStore packStore) {
-		return new LoopPublishPolicy(push, "folder:" + this.tmp.resolve("source"), packStore);
+	private LoopPublishPolicy folderPolicy(boolean push, CandidateStore specStore) {
+		return new LoopPublishPolicy(push, "folder:" + this.tmp.resolve("source"), specStore);
 	}
 
 	/** The policy for a git improve source, whose commit needs a push to survive. */
 	private LoopPublishPolicy gitPolicy(boolean push) {
-		return new LoopPublishPolicy(push, "git:https://example.com/iromu/published-packs.git", unusedStore());
+		return new LoopPublishPolicy(push, "git:https://example.com/iromu/published-specs.git", unusedStore());
 	}
 
 	private ImprovementLoop loop(SpecSource source, TraceStore store, List<Publishable> published,
@@ -102,13 +102,13 @@ class ImprovementLoopTest {
 
 	@Test
 	void failingWindowProducesGatedCandidate() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		TraceStore store = store();
 		store.append(TestFixtures.failedTrace("r1", "extract", "input", TestFixtures.step("s1", "completed", "ok"),
 				TestFixtures.step("s2", "failed", "bad")));
 
 		List<Publishable> published = new ArrayList<>();
-		ImprovementLoop loop = loop(source(pack), store, published, false); // hold mode
+		ImprovementLoop loop = loop(source(spec), store, published, false); // hold mode
 
 		List<PendingCandidate> produced = loop.runOnce();
 
@@ -118,19 +118,19 @@ class ImprovementLoopTest {
 		PendingCandidate candidate = produced.get(0);
 		assertThat(candidate.spec()).isEqualTo("extract");
 		assertThat(candidate.candidate().step("s2").prompt()).contains("[revised]");
-		assertThat(candidate.candidate().step("s1").prompt()).isEqualTo(pack.step("s1").prompt());
+		assertThat(candidate.candidate().step("s1").prompt()).isEqualTo(spec.step("s1").prompt());
 		assertThat(candidate.proposedLifecycle().state()).isEqualTo(LifecycleState.ACTIVE);
 	}
 
 	@Test
 	void cleanWindowPublishesNothing() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		TraceStore store = store();
 		store.append(TestFixtures.okTrace("r1", "extract", "input", TestFixtures.step("s1", "completed", "ok"),
 				TestFixtures.step("s2", "completed", "ok")));
 
 		List<Publishable> published = new ArrayList<>();
-		ImprovementLoop loop = loop(source(pack), store, published, false);
+		ImprovementLoop loop = loop(source(spec), store, published, false);
 
 		List<PendingCandidate> produced = loop.runOnce();
 
@@ -141,12 +141,12 @@ class ImprovementLoopTest {
 
 	@Test
 	void secondRunOverUnchangedTracesPublishesNothing() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		TraceStore store = store();
 		store.append(TestFixtures.failedTrace("r1", "extract", "input", TestFixtures.step("s2", "failed", "bad")));
 
 		List<Publishable> published = new ArrayList<>();
-		ImprovementLoop loop = loop(source(pack), store, published, true); // auto-publish
+		ImprovementLoop loop = loop(source(spec), store, published, true); // auto-publish
 
 		loop.runOnce();
 		assertThat(published).hasSize(1); // run 1 published the improvement
@@ -157,12 +157,12 @@ class ImprovementLoopTest {
 
 	@Test
 	void autoPublishPublishesImmediately() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		TraceStore store = store();
 		store.append(TestFixtures.failedTrace("r1", "extract", "input", TestFixtures.step("s2", "failed", "bad")));
 
 		List<Publishable> published = new ArrayList<>();
-		ImprovementLoop loop = loop(source(pack), store, published, true); // auto-publish
+		ImprovementLoop loop = loop(source(spec), store, published, true); // auto-publish
 
 		List<PendingCandidate> produced = loop.runOnce();
 
@@ -173,7 +173,7 @@ class ImprovementLoopTest {
 
 	@Test
 	void publishDoesNotPushByDefault() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		TraceStore store = store();
 		store.append(TestFixtures.failedTrace("r1", "extract", "input", TestFixtures.step("s2", "failed", "bad")));
 
@@ -181,7 +181,7 @@ class ImprovementLoopTest {
 		// embabel-smith.studio.loop.push unset (the shipped default) -> the publisher is
 		// told not
 		// to push.
-		ImprovementLoop loop = pushRecordingLoop(source(pack), store, push, folderPolicy(false));
+		ImprovementLoop loop = pushRecordingLoop(source(spec), store, push, folderPolicy(false));
 
 		loop.runOnce();
 
@@ -190,12 +190,12 @@ class ImprovementLoopTest {
 
 	@Test
 	void publishPushesOnlyWhenPushingIsEnabled() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		TraceStore store = store();
 		store.append(TestFixtures.failedTrace("r1", "extract", "input", TestFixtures.step("s2", "failed", "bad")));
 
 		boolean[] push = { false };
-		ImprovementLoop loop = pushRecordingLoop(source(pack), store, push, folderPolicy(true));
+		ImprovementLoop loop = pushRecordingLoop(source(spec), store, push, folderPolicy(true));
 
 		loop.runOnce();
 
@@ -204,13 +204,13 @@ class ImprovementLoopTest {
 
 	@Test
 	void aGitSourceWithPushingEnabledIsPublishedWithPush() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		TraceStore store = store();
 		store.append(TestFixtures.failedTrace("r1", "extract", "input", TestFixtures.step("s2", "failed", "bad")));
 
 		boolean[] push = { false };
 		List<Publishable> published = new ArrayList<>();
-		ImprovementLoop loop = new ImprovementLoop(source(pack), store, (current, feedback) -> current + " [revised]",
+		ImprovementLoop loop = new ImprovementLoop(source(spec), store, (current, feedback) -> current + " [revised]",
 				passingInvoker, tasks, (p, overwrite, pushFlag) -> {
 					push[0] = pushFlag;
 					published.add(p);
@@ -225,12 +225,12 @@ class ImprovementLoopTest {
 
 	@Test
 	void aGitSourceWithPushingOffIsNotPublishedAndTheCandidateStaysPending() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		TraceStore store = store();
 		store.append(TestFixtures.failedTrace("r1", "extract", "input", TestFixtures.step("s2", "failed", "bad")));
 
 		List<Publishable> published = new ArrayList<>();
-		ImprovementLoop loop = loop(source(pack), store, published, true, gitPolicy(false));
+		ImprovementLoop loop = loop(source(spec), store, published, true, gitPolicy(false));
 
 		List<PendingCandidate> produced = loop.runOnce();
 
@@ -241,12 +241,12 @@ class ImprovementLoopTest {
 
 	@Test
 	void aFolderSourcePublishesWithPushingOff() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		TraceStore store = store();
 		store.append(TestFixtures.failedTrace("r1", "extract", "input", TestFixtures.step("s2", "failed", "bad")));
 
 		List<Publishable> published = new ArrayList<>();
-		ImprovementLoop loop = loop(source(pack), store, published, true, folderPolicy(false));
+		ImprovementLoop loop = loop(source(spec), store, published, true, folderPolicy(false));
 
 		List<PendingCandidate> produced = loop.runOnce();
 
@@ -257,10 +257,10 @@ class ImprovementLoopTest {
 
 	@Test
 	void inFlightSpecIsSkipped() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		Path root = tmp.resolve("source");
-		writer.write(pack, root.resolve("extract"));
-		new LifecycleStamper().write(root.resolve("extract"), TestFixtures.sidecar(pack, 0.5, LifecycleState.ACTIVE));
+		writer.write(spec, root.resolve("extract"));
+		new LifecycleStamper().write(root.resolve("extract"), TestFixtures.sidecar(spec, 0.5, LifecycleState.ACTIVE));
 		SpecSource source = new FolderSpecSource("folder:" + root, root);
 
 		TraceStore store = store();
@@ -286,7 +286,7 @@ class ImprovementLoopTest {
 
 	@Test
 	void rejectedCandidateIsRecordedWithItsScore() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		TraceStore store = store();
 		store.append(TestFixtures.failedTrace("r1", "extract", "input", TestFixtures.step("s1", "completed", "ok"),
 				TestFixtures.step("s2", "failed", "bad")));
@@ -296,7 +296,7 @@ class ImprovementLoopTest {
 		// 0.0, so
 		// 0.0 does not strictly beat 0.0 and the candidate is rejected at the baseline
 		// stage.
-		ImprovementLoop loop = new ImprovementLoop(source(pack), store, (current, feedback) -> current + " [revised]",
+		ImprovementLoop loop = new ImprovementLoop(source(spec), store, (current, feedback) -> current + " [revised]",
 				p -> input -> "fail", tasks, (p, overwrite, push) -> {
 					published.add(p);
 					return new PublishResult("/tmp/" + p.name(), false);
@@ -313,10 +313,10 @@ class ImprovementLoopTest {
 
 	@Test
 	void contentDriftTriggersLiveReeval() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		Path root = tmp.resolve("source");
-		writer.write(pack, root.resolve("extract"));
-		// A drifted sidecar: its recorded hash does not match the current pack's content.
+		writer.write(spec, root.resolve("extract"));
+		// A drifted sidecar: its recorded hash does not match the current spec's content.
 		new LifecycleStamper().write(root.resolve("extract"),
 				new LifecycleMetadata("some-other-hash", 0.0, LifecycleState.INCUBATING, "t"));
 		SpecSource source = new FolderSpecSource("folder:" + root, root);
@@ -337,15 +337,15 @@ class ImprovementLoopTest {
 		loop.runOnce();
 
 		assertThat(invoked).isNotEmpty(); // drift forces a live re-eval even for a
-											// non-regressable pack
+											// non-regressable spec
 	}
 
 	@Test
-	void activePackBelowBaselineDegradesInPass() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+	void activeSpecBelowBaselineDegradesInPass() throws IOException {
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		Path root = tmp.resolve("source");
-		writer.write(pack, root.resolve("extract"));
-		new LifecycleStamper().write(root.resolve("extract"), TestFixtures.sidecar(pack, 0.9, LifecycleState.ACTIVE));
+		writer.write(spec, root.resolve("extract"));
+		new LifecycleStamper().write(root.resolve("extract"), TestFixtures.sidecar(spec, 0.9, LifecycleState.ACTIVE));
 		SpecSource source = new FolderSpecSource("folder:" + root, root);
 
 		TraceStore store = store();
@@ -368,14 +368,47 @@ class ImprovementLoopTest {
 	}
 
 	@Test
-	void retiredPackIsNotRefined() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+	void unreadableSidecarQuarantinesTheSpecInsteadOfFabricatingABaseline() throws IOException {
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		Path root = tmp.resolve("source");
-		writer.write(pack, root.resolve("extract"));
-		// The pack is retired: its sidecar records the RETIRED state at a sub-baseline
+		writer.write(spec, root.resolve("extract"));
+		String corrupt = "not a sidecar mapping";
+		Files.writeString(root.resolve("extract").resolve("lifecycle.yml"), corrupt);
+		SpecSource source = new FolderSpecSource("folder:" + root, root);
+
+		TraceStore store = store();
+		store.append(TestFixtures.failedTrace("r1", "extract", "input", TestFixtures.step("s2", "failed", "bad")));
+
+		boolean[] refined = { false };
+		List<Publishable> published = new ArrayList<>();
+		ImprovementLoop loop = new ImprovementLoop(source, store, (current, feedback) -> {
+			refined[0] = true;
+			return current + " [revised]";
+		}, passingInvoker, tasks, (p, overwrite, push) -> {
+			published.add(p);
+			return new PublishResult("/tmp/" + p.name(), false);
+		}, folderPolicy(false), true);
+
+		List<PendingCandidate> produced = loop.runOnce();
+
+		assertThat(produced).isEmpty(); // quarantined: no candidate is fabricated
+		assertThat(published).isEmpty();
+		assertThat(refined[0]).isFalse(); // skipped before refine: no eval budget was
+											// spent
+		// The corrupt sidecar is left for the operator to fix, not overwritten with a
+		// fabricated baseline.
+		assertThat(Files.readString(root.resolve("extract").resolve("lifecycle.yml"))).isEqualTo(corrupt);
+	}
+
+	@Test
+	void retiredSpecIsNotRefined() throws IOException {
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
+		Path root = tmp.resolve("source");
+		writer.write(spec, root.resolve("extract"));
+		// The spec is retired: its sidecar records the RETIRED state at a sub-baseline
 		// pass-rate,
 		// so the (passing) re-eval would beat the baseline if the loop were to refine it.
-		new LifecycleStamper().write(root.resolve("extract"), TestFixtures.sidecar(pack, 0.5, LifecycleState.RETIRED));
+		new LifecycleStamper().write(root.resolve("extract"), TestFixtures.sidecar(spec, 0.5, LifecycleState.RETIRED));
 		SpecSource source = new FolderSpecSource("folder:" + root, root);
 
 		TraceStore store = store();
@@ -388,17 +421,17 @@ class ImprovementLoopTest {
 
 		assertThat(produced).isEmpty();
 		assertThat(loop.queue().size()).isZero();
-		assertThat(published).isEmpty(); // retired packs are excluded from automatic
+		assertThat(published).isEmpty(); // retired specs are excluded from automatic
 											// refinement
 	}
 
 	@Test
-	void degradedPackThatRetiresInPassIsNotRefined() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
+	void degradedSpecThatRetiresInPassIsNotRefined() throws IOException {
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
 		Path root = tmp.resolve("source");
-		writer.write(pack, root.resolve("extract"));
-		// A degraded pack with a high baseline; the failing invoker scores below it.
-		new LifecycleStamper().write(root.resolve("extract"), TestFixtures.sidecar(pack, 0.9, LifecycleState.DEGRADED));
+		writer.write(spec, root.resolve("extract"));
+		// A degraded spec with a high baseline; the failing invoker scores below it.
+		new LifecycleStamper().write(root.resolve("extract"), TestFixtures.sidecar(spec, 0.9, LifecycleState.DEGRADED));
 		SpecSource source = new FolderSpecSource("folder:" + root, root);
 
 		TraceStore store = store();
@@ -408,7 +441,7 @@ class ImprovementLoopTest {
 		boolean[] refined = { false };
 		List<Publishable> published = new ArrayList<>();
 		// The failing invoker scores 0.0 on the "pass" task (below the 0.9 baseline), so
-		// the degraded pack retires; the recording rewriter proves the refiner is never
+		// the degraded spec retires; the recording rewriter proves the refiner is never
 		// reached.
 		ImprovementLoop loop = new ImprovementLoop(source, store, (current, feedback) -> {
 			refined[0] = true;
@@ -420,7 +453,7 @@ class ImprovementLoopTest {
 
 		loop.runOnce();
 
-		assertThat(refined[0]).isFalse(); // the just-retired pack was not refined
+		assertThat(refined[0]).isFalse(); // the just-retired spec was not refined
 		assertThat(published).isEmpty();
 		LifecycleMetadata lifecycle = Yaml.mapper()
 			.readValue(Files.readString(root.resolve("extract").resolve("lifecycle.yml")), LifecycleMetadata.class);
@@ -430,32 +463,32 @@ class ImprovementLoopTest {
 	/**
 	 * A loop publish leaves a versioned row (change: publish-keeps-versions, tasks 2.4
 	 * and 3.3). The destination is a real folder publisher so the row and the written
-	 * pack can be compared, and the store is a mock so the write itself is observed.
+	 * spec can be compared, and the store is a mock so the write itself is observed.
 	 */
 	@Test
 	void aLoopPublishLeavesARowAtTheCandidateVersion() throws IOException {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2"); // version 1.0.0
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2"); // version 1.0.0
 		Path destination = this.tmp.resolve("published");
 		TraceStore store = store();
 		store.append(TestFixtures.failedTrace("r1", "extract", "input", TestFixtures.step("s2", "failed", "bad")));
 
-		CandidateStore packStore = mock(CandidateStore.class);
-		ImprovementLoop loop = new ImprovementLoop(source(pack), store, (current, feedback) -> current + " [revised]",
+		CandidateStore specStore = mock(CandidateStore.class);
+		ImprovementLoop loop = new ImprovementLoop(source(spec), store, (current, feedback) -> current + " [revised]",
 				passingInvoker, tasks, new FolderPublisher(PublishTarget.parse("folder:" + destination)),
-				folderPolicy(false, packStore), true); // auto-publish, so the publish
+				folderPolicy(false, specStore), true); // auto-publish, so the publish
 														// happens in the pass
 
 		loop.runOnce();
 
 		ArgumentCaptor<AgentSpec> saved = ArgumentCaptor.forClass(AgentSpec.class);
-		verify(packStore).save(saved.capture());
+		verify(specStore).save(saved.capture());
 		// Mutation "increment removed": the candidate would be the baseline's 1.0.0 and
 		// this would fail. Mutation "save-out removed": the verify above never happens.
 		assertThat(saved.getValue().name()).isEqualTo("extract");
 		assertThat(saved.getValue().version()).isEqualTo("1.0.1");
 
-		// The folder and the row are the same pack at the same version — the folder is
-		// named by the pack alone, so the version has to agree rather than be inferred.
+		// The folder and the row are the same spec at the same version — the folder is
+		// named by the spec alone, so the version has to agree rather than be inferred.
 		AgentSpec written = new AgentSpecReader().read(destination.resolve("extract"));
 		assertThat(written.version()).isEqualTo(saved.getValue().version());
 		assertThat(written.step("s2").prompt()).isEqualTo(saved.getValue().step("s2").prompt());

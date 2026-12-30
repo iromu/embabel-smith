@@ -6,12 +6,12 @@ import {
   FOCUS_OUTPUT_COLOR,
   LAYOUT,
   STEP_EDGE_COLORS,
-  assemblePack,
+  assembleSpec,
   edgeStroke,
   isValidConnection,
   nodeEdgeColors,
   layoutFlow,
-  packToNodes,
+  specToNodes,
   styleEdges,
   validateFlow,
   type ComposeStep,
@@ -82,23 +82,23 @@ describe('validateFlow', () => {
   })
 })
 
-describe('assemblePack', () => {
-  it('names the pack after the goal and exports it', () => {
-    const pack = assemblePack(
+describe('assembleSpec', () => {
+  it('names the spec after the goal and exports it', () => {
+    const spec = assembleSpec(
       { name: 'explainer', description: 'explain', outputTypeName: 'Result' },
       [step()],
     )
-    expect(pack.manifest.name).toBe('explainer')
-    expect(pack.goal.export).toBe(true)
-    expect(pack.goal.stepType).toBe('goal')
+    expect(spec.manifest.name).toBe('explainer')
+    expect(spec.goal.export).toBe(true)
+    expect(spec.goal.stepType).toBe('goal')
   })
 
   it('maps steps to action specs', () => {
-    const pack = assemblePack(
+    const spec = assembleSpec(
       { name: 'explainer', description: 'explain', outputTypeName: 'Result' },
       [step()],
     )
-    expect(pack.steps).toEqual([
+    expect(spec.steps).toEqual([
       {
         stepType: 'action',
         name: 'explain',
@@ -115,11 +115,11 @@ describe('assemblePack', () => {
       step({ outputTypeName: 'Draft' }),
       step({ id: 's2', name: 'polish', inputTypeNames: ['Draft'], outputTypeName: 'Result' }),
     ]
-    const pack = assemblePack(
+    const spec = assembleSpec(
       { name: 'explainer', description: 'explain', outputTypeName: 'Result' },
       steps,
     )
-    expect(pack.types.map((t) => t.name).sort()).toEqual(['Draft', 'Result'])
+    expect(spec.types.map((t) => t.name).sort()).toEqual(['Draft', 'Result'])
   })
 })
 
@@ -290,9 +290,9 @@ describe('layoutFlow', () => {
   })
 })
 
-describe('packToNodes', () => {
+describe('specToNodes', () => {
   function chain() {
-    return assemblePack(
+    return assembleSpec(
       { name: 'pipeline', description: 'explain', outputTypeName: 'Result' },
       [
         step({ outputTypeName: 'Draft' }),
@@ -303,15 +303,15 @@ describe('packToNodes', () => {
   }
 
   it('lays a generated flow out through the same rules as a drawn one', () => {
-    const pack = chain()
-    const { nodes, edges } = packToNodes(pack)
+    const spec = chain()
+    const { nodes, edges } = specToNodes(spec)
     const at = layoutFlow(nodes, edges)
     expect(nodes.map((n) => n.id)).toEqual(['step-0', 'step-1', 'step-2', 'goal'])
     expect(nodes.map((n) => n.position)).toEqual(nodes.map((n) => at[n.id]))
   })
 
   it('hands the canvas its nodes in reading order, which is the order it colors them in', () => {
-    const { nodes } = packToNodes(chain())
+    const { nodes } = specToNodes(chain())
     const xs = nodes.map((n) => n.position.x)
     expect([...xs].sort((a, b) => a - b)).toEqual(xs)
     expect(nodes[nodes.length - 1].id).toBe('goal')

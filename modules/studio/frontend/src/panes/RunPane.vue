@@ -112,7 +112,7 @@ const last = ref<RunResponse | null>(null)
 const tiers = ['STANDARD', 'HIGH']
 const noEndpoint = computed(() => isModelNotConfigured(last.value))
 
-// The run is addressed by goal, not pack name. Load the selected source's exported goals and
+// The run is addressed by goal, not spec name. Load the selected source's exported goals and
 // auto-select it when the source exports exactly one (mirroring the runtime's single-goal default).
 watch(
   source,

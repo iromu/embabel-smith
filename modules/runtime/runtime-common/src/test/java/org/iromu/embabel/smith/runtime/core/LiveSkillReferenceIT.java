@@ -36,8 +36,8 @@ class LiveSkillReferenceIT {
 
 	@Test
 	void aStepDeclaringASkillIsOfferedItsActivationToolsUnderTheReferencePrefix() throws IOException {
-		Path pack = pack("notes", true);
-		PackSkills skills = PackSkills.at(pack, "ask");
+		Path spec = spec("notes", true);
+		AgentSpecSkills skills = AgentSpecSkills.at(spec, "ask");
 		List<String> offered = LlmReference.prefixedTools(skills.carried().get("notes"))
 			.stream()
 			.map((tool) -> tool.getDefinition().getName())
@@ -51,7 +51,7 @@ class LiveSkillReferenceIT {
 		assertThat(offered).anyMatch((name) -> name.endsWith("_activate_skill") || name.endsWith("_activate"));
 
 		IngestedSource ingested = new RuntimeCore(this.platform)
-			.ingest(SpecSource.parse("folder:" + pack.getParent()).resolve());
+			.ingest(SpecSource.parse("folder:" + spec.getParent()).resolve());
 		assertThat(ingested.report().lines()).anyMatch((line) -> line.contains("read -> [ask-skills]"));
 
 		RunOutcome outcome = new RuntimeCore(this.platform).run(ingested, ingested.goalNames().get(0),
@@ -62,14 +62,14 @@ class LiveSkillReferenceIT {
 
 	@Test
 	void aStepDeclaringNoReferenceIsOfferedNoneOfThem() throws IOException {
-		Path pack = pack("notes", false);
+		Path spec = spec("notes", false);
 		IngestedSource ingested = new RuntimeCore(this.platform)
-			.ingest(SpecSource.parse("folder:" + pack.getParent()).resolve());
+			.ingest(SpecSource.parse("folder:" + spec.getParent()).resolve());
 
-		// The pack carries the skill on disk, so the container has activation tools to
+		// The spec carries the skill on disk, so the container has activation tools to
 		// offer — and the step that declares nothing is attached to none of them, which
 		// is what the run says rather than what the folder contains.
-		List<String> available = LlmReference.prefixedTools(PackSkills.at(pack, "ask").carried().get("notes"))
+		List<String> available = LlmReference.prefixedTools(AgentSpecSkills.at(spec, "ask").carried().get("notes"))
 			.stream()
 			.map((tool) -> tool.getDefinition().getName())
 			.toList();
@@ -82,20 +82,20 @@ class LiveSkillReferenceIT {
 			.success()).isTrue();
 	}
 
-	private Path pack(String skillName, boolean declares) throws IOException {
-		Path pack = Files.createDirectories(this.tmp.resolve("ask"));
-		Files.writeString(pack.resolve("manifest.yml"), "name: ask\nversion: 0.1.0\n");
-		// Validation wants the pack's types directory, empty though it is.
-		Files.createDirectories(pack.resolve("types"));
-		Files.writeString(pack.resolve("goal.yml"), """
+	private Path spec(String skillName, boolean declares) throws IOException {
+		Path spec = Files.createDirectories(this.tmp.resolve("ask"));
+		Files.writeString(spec.resolve("manifest.yml"), "name: ask\nversion: 0.1.0\n");
+		// Validation wants the spec's types directory, empty though it is.
+		Files.createDirectories(spec.resolve("types"));
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: answered
 				description: "Answered from the working directory"
 				outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
 				export: true
 				""");
-		Files.createDirectories(pack.resolve("steps"));
-		Files.writeString(pack.resolve("steps/read.yml"), """
+		Files.createDirectories(spec.resolve("steps"));
+		Files.writeString(spec.resolve("steps/read.yml"), """
 				stepType: action
 				name: read
 				description: "Read one file and answer"
@@ -109,7 +109,7 @@ class LiveSkillReferenceIT {
 
 				  User request: {{userInput.content}}
 				""".formatted(declares ? "references:\n  - " + skillName + "\n" : ""));
-		Path skill = Files.createDirectories(pack.resolve("skills/" + skillName));
+		Path skill = Files.createDirectories(spec.resolve("skills/" + skillName));
 		Files.writeString(skill.resolve("SKILL.md"), """
 				---
 				name: %s
@@ -118,7 +118,7 @@ class LiveSkillReferenceIT {
 
 				List the directory, then name one source file and stop.
 				""".formatted(skillName));
-		return pack;
+		return spec;
 	}
 
 }

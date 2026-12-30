@@ -26,7 +26,7 @@ class FailureSignalClassifierTest {
 		@Test
 		void aTrustTierRefusalNamesItsTier() {
 			RunEntry refused = new RunEntry("run-1", "briefDone", RunStatus.REFUSED, Instant.now(),
-					"Run blocked by trust tier: pack 'arithmetic' declares tool group(s) [math] that require a "
+					"Run blocked by trust tier: agent specification 'arithmetic' declares tool group(s) [math] that require a "
 							+ "higher trust tier (granted: standard). Re-run with the higher tier to allow these steps.");
 
 			RunSignal signal = FailureSignalClassifier.fromRunEntry(refused).orElseThrow();

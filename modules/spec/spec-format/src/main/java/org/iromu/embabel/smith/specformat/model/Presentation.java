@@ -13,7 +13,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 
 /**
- * A pack's presentation declaration for its exported goal — its {@code a2ui.yml}.
+ * A spec's presentation declaration for its exported goal — its {@code a2ui.yml}.
  *
  * @author Ivan Rodriguez
  */

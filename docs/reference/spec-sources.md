@@ -9,7 +9,7 @@ package. What a source resolves is an agent spec — format in [`spec-format.md`
 
 | Scheme | Meaning |
 | --- | --- |
-| `file:<path>` (`folder:` accepted as an alias) | a directory whose immediate subdirectories are candidate packs |
+| `file:<path>` (`folder:` accepted as an alias) | a directory whose immediate subdirectories are candidate specs |
 | `git:<path-or-url>[#ref]` | a git repository, optionally pinned to a branch, tag or commit — the ref rides in the standard URI fragment |
 
 - An unknown scheme is rejected by `SpecSource.parse` with an `IllegalArgumentException` naming the offending
@@ -20,14 +20,14 @@ package. What a source resolves is an agent spec — format in [`spec-format.md`
 
 ## Discovery
 
-A folder source scans immediate subdirectories and treats a directory as a pack when it has a `manifest.yml`
+A folder source scans immediate subdirectories and treats a directory as a spec when it has a `manifest.yml`
 *and* it validates. Discovery reuses `spec-format`'s validator rather than re-implementing a check, so the two
 cannot disagree.
 
 - Deeper nesting is a future concern, not a v1 feature.
 - An invalid candidate is a warning and a skip; an empty source is a warning, not an error.
-- A published destination holds one directory per pack name, never one per version: versions live in the store
-  (§Publishing), never as `pack/v2/` nesting inside a source.
+- A published destination holds one directory per spec name, never one per version: versions live in the store
+  (§Publishing), never as `spec/v2/` nesting inside a source.
 
 ## Git resolution
 
@@ -56,25 +56,25 @@ and write races when the studio runs both sides of the loop in one process.
 
 ## Content hashes
 
-`PackContentHasher` computes a SHA-256 over the pack's format-owned files in sorted order, so the hash is
+`AgentSpecContentHasher` computes a SHA-256 over the spec's format-owned files in sorted order, so the hash is
 independent of directory listing order and changes only when content changes. The same value is exposed on
 `ResolvedSpec`. The files it counts are `manifest.yml`, `goal.yml`, `a2ui.yml`, `tool-groups.yml`,
 `mcp.json` and the YAML under `steps/` and `types/`.
 
 Reference declarations travel in the step files themselves, so an edit confined to one — a retargeted path,
-a flipped switch — moves the hash the way an edit to the step does. A pack's `tool-groups.yml` and `mcp.json`
+a flipped switch — moves the hash the way an edit to the step does. A spec's `tool-groups.yml` and `mcp.json`
 are the other story: the runtime reads them straight off disk and the parsed model never carries them, so
 this file-level hash is the only drift detector that sees an edit confined to them.
 
 **This is not the hash the lifecycle's drift detection consumes.** Drift is assessed against the builder's
 `SpecContentHash`, a semantic hash over the parsed model (goal, steps, types). The two quantities differ by
-construction and never match each other; `SourceService` records that using `PackContentHasher` on the sidecar
+construction and never match each other; `SourceService` records that using `AgentSpecContentHasher` on the sidecar
 would produce permanent false drift.
 
 ## Publishing
 
-Publishing writes a pack into a source. One path serves all three publishable units — an agent spec, a skill
-folder, an agents-pack — because the publisher was generalized to *"a named directory of files"* rather than
+Publishing writes a spec into a source. One path serves all three publishable units — an agent spec, a skill
+folder, a multi-agent specification — because the publisher was generalized to *"a named directory of files"* rather than
 staying spec-specific; hence the collision gate and the no-push rule are stated once, for every target. Only
 `agent-spec` and `skill` are selectable with `--target`; the process is generated alongside every agent-spec
 build, not chosen.
@@ -82,10 +82,10 @@ build, not chosen.
 | Behaviour | Rule | Why |
 | --- | --- | --- |
 | Target grammar | the same grammar as reads — `file:` (with `folder:` as an alias) and `git:` | one grammar for the whole system |
-| Name collision | a CLI publish is refused unless `--overwrite` is passed; the improvement loop passes it, so its destination directory is replaced | a silent overwrite of someone else's pack is the worst default, and the flag is a human being asked to confirm a replacement — an ask the loop cannot answer for |
-| Git publish | **commit, never push** by default; `--push` is opt-in | pushing is a shared-state action needing credentials and intent |
+| Name collision | a CLI publish is refused unless `--overwrite` is passed; the improvement loop passes it, so its destination directory is replaced | a silent overwrite of someone else's spec is the worst default, and the flag is a human being asked to confirm a replacement — an ask the loop cannot answer for |
+| Git publish | **`--push` is required** — a git target without it is refused | a no-push commit lives only in the publisher's temporary clone, which `close()` deletes; reporting success would claim a publish the remote never saw |
 | Commit message | `embabel-smith: publish <unit> (baseline <score>)` | the baseline the improvement loop later compares against is in history |
-| Reported location | `folder:` → the directory it wrote; `git:` → `git:<repo>#<unit>` | a location must still be true when read. The git publisher clones into a temporary working tree and `close()` deletes it, so a path inside that tree names nothing; the repository and the unit's path within it is where the artifact lives |
+| Reported location | `folder:` → the directory it wrote; `git:` → `git:<repo>[#ref]`, keeping the target's ref | a location must still be true when read. `SpecSource.parse` reserves the URI fragment for refs — a spec name there reads as a ref that does not exist; the repository and its ref resolve to the published spec as a validated member of the library the resolver scans |
 
 Implementation: `publish/FolderPublisher`, `publish/GitPublisher`, `publish/PublishTarget`, with
 `publish/CollisionException` for the gate.
@@ -96,15 +96,15 @@ A loop publish has a second destination, and that is where its history lives.
 
 - `FolderPublisher` names the directory it writes from `Publishable.name()`, so the artifact's version is
   nowhere in the path and a republish replaces the directory.
-- `LoopPublishPolicy.publish` then records the pack it just published through
-  `ProcessStore.savePackWhenConfigured`. The studio's `packs` table is keyed by `(name, version)` — the version
+- `LoopPublishPolicy.publish` then records the spec it just published through
+  `ProcessStore.saveAgentSpecWhenConfigured`. The studio's `specs` table is keyed by `(name, version)` — the version
   the artifact declares, or `1.0.0` for one that declares none.
-- **A bare pack name means that pack's highest version**, compared segment by segment and numerically where a
+- **A bare spec name means that spec's highest version**, compared segment by segment and numerically where a
   segment is a number, in `store/ProcessStore` rather than in a query; the listing resolves through the same rule
   so it cannot disagree with a load.
 - A studio with no database bound records nothing and still publishes.
-- The default version has exactly one definition, `PackEntity.DEFAULT_VERSION`, read by `store/ProcessStore` and
-  the packs-key migration; nothing derives it from a persisted row — a second definition is how a republish starts
+- The default version has exactly one definition, `AgentSpecEntity.DEFAULT_VERSION`, read by `store/ProcessStore` and
+  the specs-key migration; nothing derives it from a persisted row — a second definition is how a republish starts
   landing in a version nobody loads.
 - The fallback is reachable: `AgentSpecManifest` documents a version as required, but the group-1 validator has no
   version check, so a manifest that omits one arrives at publish as `null`. A skill folder's `metadata.version` is
@@ -135,10 +135,10 @@ but not the accepted schemes.
 - Discovery, skip-on-invalid, git resolution, cache, pinning — `FolderSpecSourceTest`, `GitSpecSourceTest`
   (`pinnedShaIsImmutableWhenTheRepoGainsCommits`, `unpinnedSourceFollowsTheDefaultBranchTip`,
   `corruptCacheIsReplacedByAFreshClone`, `unknownRefFailsNamingTheMissingRef`).
-- Content hashes — `PackContentHasherTest`; the semantic hash it must not be confused with —
+- Content hashes — `AgentSpecContentHasherTest`; the semantic hash it must not be confused with —
   `SpecContentHashTest`.
 - Publish grammar, collision gate, commit-not-push, location reporting — `PublishTargetTest`, `PublisherTest`
   (`aFolderCollisionBlocksUnlessOverwrite`, `aSkillCollidesInAGitSourceAndOverwriteReplacesTheDirectory`,
   `aGitSourceKeepsEveryPublishOfOneNameAsACommit`).
 - Bare-name highest-version resolution and the default version — `ProcessStoreTest`.
-- Checked-in packs validate through the source path — `CheckedInAgentSpecsValidateTest`.
+- Checked-in specs validate through the source path — `CheckedInAgentSpecsValidateTest`.

@@ -1,0 +1,5 @@
+stepType: goal
+name: guardedSummaryProduced
+description: "A summary has been produced and checked by the spec's guardrails"
+outputTypeName: GuardedSummary
+export: true

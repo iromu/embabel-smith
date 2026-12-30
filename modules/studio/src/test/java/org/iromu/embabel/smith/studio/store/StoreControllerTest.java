@@ -11,11 +11,11 @@ import java.util.List;
 import java.util.Map;
 
 import org.iromu.embabel.smith.specformat.io.AgentSpecWriter;
-import org.iromu.embabel.smith.specformat.io.AgentsPackWriter;
+import org.iromu.embabel.smith.specformat.io.MultiAgentSpecWriter;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
-import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.MultiAgentSpec;
 import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.iromu.embabel.smith.studio.skill.SaveSkillFileRequest;
@@ -34,7 +34,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Offline tests for the store's write paths: a pack whose goal names no output type is
+ * Offline tests for the store's write paths: a spec whose goal names no output type is
  * refused rather than stored, because such a goal asks for nothing and the canvas draws
  * no edge into it.
  */
@@ -48,38 +48,38 @@ class StoreControllerTest {
 	private final StoreController controller = new StoreController(this.store);
 
 	/**
-	 * A pack whose goal names no output type, as the stored {@code ui-verify-pack} does.
+	 * A spec whose goal names no output type, as the stored {@code ui-verify-spec} does.
 	 */
 	private static AgentSpec goalWithNoOutputType() {
-		return packWithGoalOutputType(null);
+		return specWithGoalOutputType(null);
 	}
 
-	/** The same pack with the goal's output type named, which is what makes it sound. */
+	/** The same spec with the goal's output type named, which is what makes it sound. */
 	private static AgentSpec goalWithOutputType() {
-		return packWithGoalOutputType("Insight");
+		return specWithGoalOutputType("Insight");
 	}
 
-	private static AgentSpec packWithGoalOutputType(String goalOutput) {
+	private static AgentSpec specWithGoalOutputType(String goalOutput) {
 		GoalStepSpec goal = new GoalStepSpec(GoalStepSpec.STEP_TYPE, "insight", "", goalOutput, true);
-		return new AgentSpec(new AgentSpecManifest("ui-verify-pack", "1.0.0"), goal,
+		return new AgentSpec(new AgentSpecManifest("ui-verify-spec", "1.0.0"), goal,
 				List.of(ActionStepSpec.action("summarise", "summarise the input", List.of("UserInput"), "Insight",
 						"summarise {{userInput.content}}")),
 				List.of(new DynamicTypeDef("Insight", "the insight", null, null, null)));
 	}
 
 	/**
-	 * The same pack with one step input no type declaration or framework type answers to.
+	 * The same spec with one step input no type declaration or framework type answers to.
 	 */
-	private static AgentSpec packWithDanglingInput() {
+	private static AgentSpec specWithDanglingInput() {
 		GoalStepSpec goal = new GoalStepSpec(GoalStepSpec.STEP_TYPE, "insight", "", "Insight", true);
-		return new AgentSpec(new AgentSpecManifest("ui-verify-pack", "1.0.0"), goal,
+		return new AgentSpec(new AgentSpecManifest("ui-verify-spec", "1.0.0"), goal,
 				List.of(ActionStepSpec.action("summarise", "summarise the input", List.of("UserInput", "Ghost"),
 						"Insight", "summarise {{userInput.content}} and {{ghost.content}}")),
 				List.of(new DynamicTypeDef("Insight", "the insight", null, null, null)));
 	}
 
 	/**
-	 * A connected agents-pack member: it reads UserInput and produces its own goal
+	 * A connected multi-agent-spec member: it reads UserInput and produces its own goal
 	 * output.
 	 */
 	private static AgentSpec connectedAgent(String name) {
@@ -100,8 +100,8 @@ class StoreControllerTest {
 	}
 
 	private void storeSaves() {
-		when(this.store.savePack(any()))
-			.thenReturn(new ProcessStore.PackRecord("ui-verify-pack", "insight", 1, "2026-12-03T00:00:00Z"));
+		when(this.store.saveAgentSpec(any()))
+			.thenReturn(new ProcessStore.AgentSpecRecord("ui-verify-spec", "insight", 1, "2026-12-03T00:00:00Z"));
 	}
 
 	@Nested
@@ -118,142 +118,144 @@ class StoreControllerTest {
 	}
 
 	@Nested
-	class SavingAPack {
+	class SavingASpec {
 
 		@Test
 		void refusesAGoalThatNamesNoOutputTypeWithoutStoringIt() {
-			SavePackResponse response = controller.savePack(new SavePackRequest(goalWithNoOutputType()));
+			SaveAgentSpecResponse response = controller.saveAgentSpec(new SaveAgentSpecRequest(goalWithNoOutputType()));
 			assertThat(response.ok()).isFalse();
 			assertThat(response.error()).contains("output type");
-			verify(StoreControllerTest.this.store, never()).savePack(any());
+			verify(StoreControllerTest.this.store, never()).saveAgentSpec(any());
 		}
 
 		@Test
-		void storesAWellFormedPack() {
+		void storesAWellFormedSpec() {
 			storeSaves();
-			SavePackResponse response = controller.savePack(new SavePackRequest(goalWithOutputType()));
+			SaveAgentSpecResponse response = controller.saveAgentSpec(new SaveAgentSpecRequest(goalWithOutputType()));
 			assertThat(response.ok()).isTrue();
-			assertThat(response.name()).isEqualTo("ui-verify-pack");
+			assertThat(response.name()).isEqualTo("ui-verify-spec");
 		}
 
 		@Test
 		void refusesAGoalNoStepProduces() {
-			AgentSpec pack = packWithGoalOutputType("Unreachable");
-			SavePackResponse response = controller.savePack(new SavePackRequest(pack));
+			AgentSpec spec = specWithGoalOutputType("Unreachable");
+			SaveAgentSpecResponse response = controller.saveAgentSpec(new SaveAgentSpecRequest(spec));
 			assertThat(response.ok()).isFalse();
 			assertThat(response.error()).contains("unreachable");
-			verify(StoreControllerTest.this.store, never()).savePack(any());
+			verify(StoreControllerTest.this.store, never()).saveAgentSpec(any());
 		}
 
 	}
 
 	@Nested
-	class LoadingAPack {
+	class LoadingASpec {
 
 		@Test
-		void carriesNoWarningsForAPackThatValidatesClean() {
-			when(StoreControllerTest.this.store.loadPack("ui-verify-pack")).thenReturn(goalWithOutputType());
+		void carriesNoWarningsForASpecThatValidatesClean() {
+			when(StoreControllerTest.this.store.loadAgentSpec("ui-verify-spec")).thenReturn(goalWithOutputType());
 
-			StoredPackResponse response = controller.loadPack("ui-verify-pack");
+			StoredAgentSpecResponse response = controller.loadAgentSpec("ui-verify-spec");
 
 			assertThat(response.error()).isNull();
 			assertThat(response.warnings()).isEmpty();
 		}
 
 		@Test
-		void carriesTheFindingsOfAPackThatDoesNotValidate() {
-			when(StoreControllerTest.this.store.loadPack("ui-verify-pack")).thenReturn(packWithDanglingInput());
+		void carriesTheFindingsOfASpecThatDoesNotValidate() {
+			when(StoreControllerTest.this.store.loadAgentSpec("ui-verify-spec")).thenReturn(specWithDanglingInput());
 
-			StoredPackResponse response = controller.loadPack("ui-verify-pack");
+			StoredAgentSpecResponse response = controller.loadAgentSpec("ui-verify-spec");
 
 			assertThat(response.error()).isNull();
-			assertThat(response.pack()).isNotNull();
+			assertThat(response.spec()).isNotNull();
 			assertThat(response.warnings()).isNotEmpty();
 			assertThat(response.warnings()).anyMatch((warning) -> warning.contains("Ghost"));
 		}
 
 		@Test
 		void reportsAStorageFailureAsAStructuredError() {
-			when(StoreControllerTest.this.store.loadPack("ui-verify-pack"))
+			when(StoreControllerTest.this.store.loadAgentSpec("ui-verify-spec"))
 				.thenThrow(new StorageNotConfiguredException());
 
-			StoredPackResponse response = controller.loadPack("ui-verify-pack");
+			StoredAgentSpecResponse response = controller.loadAgentSpec("ui-verify-spec");
 
-			assertThat(response.pack()).isNull();
+			assertThat(response.spec()).isNull();
 			assertThat(response.error()).contains("Storage not configured");
 		}
 
 	}
 
 	@Nested
-	class ImportingAPackFromDisk {
+	class ImportingASpecFromDisk {
 
 		@Test
 		void refusesAGoalThatNamesNoOutputTypeWithoutStoringIt() throws IOException {
-			Path dir = sourceRoot.resolve("ui-verify-pack");
+			Path dir = sourceRoot.resolve("ui-verify-spec");
 			new AgentSpecWriter().write(goalWithNoOutputType(), dir);
-			ImportPackResponse response = controller.importPack(new ImportPackRequest(dir.toString()));
+			ImportAgentSpecResponse response = controller.importSpec(new ImportAgentSpecRequest(dir.toString()));
 			assertThat(response.ok()).isFalse();
 			assertThat(response.error()).contains("output type");
-			verify(StoreControllerTest.this.store, never()).savePack(any());
+			verify(StoreControllerTest.this.store, never()).saveAgentSpec(any());
 		}
 
 		@Test
-		void storesAWellFormedPack() throws IOException {
+		void storesAWellFormedSpec() throws IOException {
 			storeSaves();
-			Path dir = sourceRoot.resolve("ui-verify-pack");
+			Path dir = sourceRoot.resolve("ui-verify-spec");
 			new AgentSpecWriter().write(goalWithOutputType(), dir);
-			ImportPackResponse response = controller.importPack(new ImportPackRequest(dir.toString()));
+			ImportAgentSpecResponse response = controller.importSpec(new ImportAgentSpecRequest(dir.toString()));
 			assertThat(response.ok()).isTrue();
-			assertThat(response.name()).isEqualTo("ui-verify-pack");
+			assertThat(response.name()).isEqualTo("ui-verify-spec");
 		}
 
 		@Test
-		void refusesAPackWithADanglingTypeWithoutStoringIt() throws IOException {
-			Path dir = sourceRoot.resolve("ui-verify-pack");
-			new AgentSpecWriter().write(packWithDanglingInput(), dir);
+		void refusesASpecWithADanglingTypeWithoutStoringIt() throws IOException {
+			Path dir = sourceRoot.resolve("ui-verify-spec");
+			new AgentSpecWriter().write(specWithDanglingInput(), dir);
 
-			ImportPackResponse response = controller.importPack(new ImportPackRequest(dir.toString()));
+			ImportAgentSpecResponse response = controller.importSpec(new ImportAgentSpecRequest(dir.toString()));
 
 			assertThat(response.ok()).isFalse();
 			assertThat(response.error()).contains("not valid").contains("Ghost");
-			verify(StoreControllerTest.this.store, never()).savePack(any());
+			verify(StoreControllerTest.this.store, never()).saveAgentSpec(any());
 		}
 
 	}
 
 	@Nested
-	class ImportingAnAgentsPackFromDisk {
+	class ImportingAnMultiAgentSpecFromDisk {
 
 		@Test
-		void storesAWellFormedAgentsPackFolder() throws IOException {
-			when(StoreControllerTest.this.store.saveAgentsPack(any())).thenAnswer((invocation) -> {
-				AgentsPack saved = invocation.getArgument(0);
-				return new ProcessStore.AgentsPackRecord(saved.process(), saved.agents().size(),
+		void storesAWellFormedMultiAgentSpecFolder() throws IOException {
+			when(StoreControllerTest.this.store.saveMultiAgentSpec(any())).thenAnswer((invocation) -> {
+				MultiAgentSpec saved = invocation.getArgument(0);
+				return new ProcessStore.MultiAgentSpecRecord(saved.process(), saved.agents().size(),
 						"2026-12-03T00:00:00Z");
 			});
 			Path dir = sourceRoot.resolve("coding-agent");
-			new AgentsPackWriter().write(new AgentsPack("coding-agent", List.of(connectedAgent("survey"))), dir);
+			new MultiAgentSpecWriter().write(new MultiAgentSpec("coding-agent", List.of(connectedAgent("survey"))),
+					dir);
 
-			ImportPackResponse response = controller.importPack(new ImportPackRequest(dir.toString()));
+			ImportAgentSpecResponse response = controller.importSpec(new ImportAgentSpecRequest(dir.toString()));
 
 			assertThat(response.ok()).isTrue();
 			assertThat(response.name()).isEqualTo("coding-agent");
-			verify(StoreControllerTest.this.store).saveAgentsPack(any());
-			verify(StoreControllerTest.this.store, never()).savePack(any());
+			verify(StoreControllerTest.this.store).saveMultiAgentSpec(any());
+			verify(StoreControllerTest.this.store, never()).saveAgentSpec(any());
 		}
 
 		@Test
-		void refusesAnAgentsPackWithADisconnectedAgent() throws IOException {
-			Path dir = sourceRoot.resolve("broken-pack");
-			new AgentsPackWriter()
-				.write(new AgentsPack("broken-pack", List.of(connectedAgent("alpha"), disconnectedAgent("beta"))), dir);
+		void refusesAnMultiAgentSpecWithADisconnectedAgent() throws IOException {
+			Path dir = sourceRoot.resolve("broken-spec");
+			new MultiAgentSpecWriter().write(
+					new MultiAgentSpec("broken-spec", List.of(connectedAgent("alpha"), disconnectedAgent("beta"))),
+					dir);
 
-			ImportPackResponse response = controller.importPack(new ImportPackRequest(dir.toString()));
+			ImportAgentSpecResponse response = controller.importSpec(new ImportAgentSpecRequest(dir.toString()));
 
 			assertThat(response.ok()).isFalse();
 			assertThat(response.error()).contains("not valid").contains("Ghost");
-			verify(StoreControllerTest.this.store, never()).saveAgentsPack(any());
+			verify(StoreControllerTest.this.store, never()).saveMultiAgentSpec(any());
 		}
 
 	}
@@ -262,12 +264,12 @@ class StoreControllerTest {
 	class SkillFiles {
 
 		@Test
-		void returnsThePackStoredSkillFiles() {
-			when(StoreControllerTest.this.store.loadPack("ui-verify-pack")).thenReturn(goalWithOutputType());
-			when(StoreControllerTest.this.store.loadPackFiles("ui-verify-pack"))
+		void returnsTheSpecStoredSkillFiles() {
+			when(StoreControllerTest.this.store.loadAgentSpec("ui-verify-spec")).thenReturn(goalWithOutputType());
+			when(StoreControllerTest.this.store.loadAgentSpecFiles("ui-verify-spec"))
 				.thenReturn(Map.of("skills/repo-map/SKILL.md", "# Map"));
 
-			SkillFilesResponse response = controller.skillFiles("ui-verify-pack");
+			SkillFilesResponse response = controller.skillFiles("ui-verify-spec");
 
 			assertThat(response.ok()).isTrue();
 			assertThat(response.files()).singleElement().satisfies((file) -> {
@@ -277,52 +279,52 @@ class StoreControllerTest {
 		}
 
 		@Test
-		void anUnknownPackFailsWithAStructuredError() {
-			when(StoreControllerTest.this.store.loadPack("nope")).thenReturn(null);
+		void anUnknownSpecFailsWithAStructuredError() {
+			when(StoreControllerTest.this.store.loadAgentSpec("nope")).thenReturn(null);
 
 			SkillFilesResponse response = controller.skillFiles("nope");
 
 			assertThat(response.ok()).isFalse();
-			assertThat(response.error()).contains("No saved pack");
+			assertThat(response.error()).contains("No saved spec");
 			assertThat(response.files()).isEmpty();
 		}
 
 		@Test
 		void savesAFileUnderTheSkillsFolder() {
-			SaveSkillFileResponse response = controller.saveSkillFile("ui-verify-pack",
+			SaveSkillFileResponse response = controller.saveSkillFile("ui-verify-spec",
 					new SaveSkillFileRequest("skills/repo-map/SKILL.md", "# Edited"));
 
 			assertThat(response.ok()).isTrue();
-			verify(StoreControllerTest.this.store).savePackFile("ui-verify-pack", "skills/repo-map/SKILL.md",
+			verify(StoreControllerTest.this.store).saveAgentSpecFile("ui-verify-spec", "skills/repo-map/SKILL.md",
 					"# Edited");
 		}
 
 		@Test
 		void refusesATraversalPathWithoutWriting() {
-			SaveSkillFileResponse response = controller.saveSkillFile("ui-verify-pack",
+			SaveSkillFileResponse response = controller.saveSkillFile("ui-verify-spec",
 					new SaveSkillFileRequest("skills/../../secret.md", "leak"));
 
 			assertThat(response.ok()).isFalse();
 			assertThat(response.error()).contains("skills/");
-			verify(StoreControllerTest.this.store, never()).savePackFile(any(), any(), any());
+			verify(StoreControllerTest.this.store, never()).saveAgentSpecFile(any(), any(), any());
 		}
 
 		@Test
 		void refusesAnAbsolutePathWithoutWriting() {
-			SaveSkillFileResponse response = controller.saveSkillFile("ui-verify-pack",
+			SaveSkillFileResponse response = controller.saveSkillFile("ui-verify-spec",
 					new SaveSkillFileRequest("/etc/passwd", "leak"));
 
 			assertThat(response.ok()).isFalse();
-			verify(StoreControllerTest.this.store, never()).savePackFile(any(), any(), any());
+			verify(StoreControllerTest.this.store, never()).saveAgentSpecFile(any(), any(), any());
 		}
 
 		@Test
 		void refusesAPathOutsideTheSkillsFolderWithoutWriting() {
-			SaveSkillFileResponse response = controller.saveSkillFile("ui-verify-pack",
+			SaveSkillFileResponse response = controller.saveSkillFile("ui-verify-spec",
 					new SaveSkillFileRequest("manifest.yml", "overwrite"));
 
 			assertThat(response.ok()).isFalse();
-			verify(StoreControllerTest.this.store, never()).savePackFile(any(), any(), any());
+			verify(StoreControllerTest.this.store, never()).saveAgentSpecFile(any(), any(), any());
 		}
 
 	}

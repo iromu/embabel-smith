@@ -68,38 +68,38 @@ public class AgentSpecSecurityScanner {
 
 	/**
 	 * Scan one agent spec for findings, verdict and recommended tier.
-	 * @param pack the agent spec to scan.
+	 * @param spec the agent spec to scan.
 	 * @return the scan report with findings, verdict, and recommended tier.
 	 */
-	public ScanReport scan(AgentSpec pack) {
+	public ScanReport scan(AgentSpec spec) {
 		List<Finding> findings = new ArrayList<>();
-		List<String> prompts = allPrompts(pack);
+		List<String> prompts = allPrompts(spec);
 
 		findings.addAll(textFindings(prompts));
-		findings.addAll(toolGroupFindings(pack));
-		Finding chain = untrustedInputToShellFinding(pack);
+		findings.addAll(toolGroupFindings(spec));
+		Finding chain = untrustedInputToShellFinding(spec);
 		if (chain != null) {
 			findings.add(chain);
 		}
 
-		TrustTier tier = minimumTier(pack);
+		TrustTier tier = minimumTier(spec);
 		ScanVerdict verdict = verdict(findings);
-		return new ScanReport(pack.name(), findings, verdict, tier);
+		return new ScanReport(spec.name(), findings, verdict, tier);
 	}
 
 	/**
-	 * Scan every pack of a process as one artifact. A process is published and run as a
+	 * Scan every spec of a process as one artifact. A process is published and run as a
 	 * unit, so one critical finding blocks the whole build rather than being outvoted by
-	 * clean packs, and the tier is the highest any pack needs.
+	 * clean specs, and the tier is the highest any spec needs.
 	 * @param name the artifact name to report the findings against.
-	 * @param packs the packs of the process, in run order.
+	 * @param specs the specs of the process, in run order.
 	 * @return the merged scan report with findings, verdict, and recommended tier.
 	 */
-	public ScanReport scanProcess(String name, List<AgentSpec> packs) {
+	public ScanReport scanProcess(String name, List<AgentSpec> specs) {
 		List<Finding> findings = new ArrayList<>();
 		TrustTier tier = TrustTier.T1_COMMUNITY;
-		for (AgentSpec pack : packs) {
-			ScanReport report = scan(pack);
+		for (AgentSpec spec : specs) {
+			ScanReport report = scan(spec);
 			findings.addAll(report.findings());
 			if (report.recommendedTier().ordinal() > tier.ordinal()) {
 				tier = report.recommendedTier();
@@ -109,7 +109,7 @@ public class AgentSpecSecurityScanner {
 	}
 
 	/**
-	 * Scan a non-spec artifact's text with the same checks a pack's prompts get. A skill
+	 * Scan a non-spec artifact's text with the same checks a spec's prompts get. A skill
 	 * declares no tool groups, so the tool-group and untrusted-input-to-shell checks have
 	 * nothing to examine and the instructions-only tier permits it.
 	 * @param name the artifact name to report the findings against.
@@ -154,12 +154,12 @@ public class AgentSpecSecurityScanner {
 
 	/**
 	 * The attack surface a static scan can see.
-	 * @param pack the agent spec whose prompts are collected.
+	 * @param spec the agent spec whose prompts are collected.
 	 * @return the prompt bodies of the spec's steps.
 	 */
-	private List<String> allPrompts(AgentSpec pack) {
+	private List<String> allPrompts(AgentSpec spec) {
 		List<String> prompts = new ArrayList<>();
-		for (ActionStepSpec step : pack.steps()) {
+		for (ActionStepSpec step : spec.steps()) {
 			if (step.prompt() != null) {
 				prompts.add(step.prompt());
 			}
@@ -269,9 +269,9 @@ public class AgentSpecSecurityScanner {
 			.toList();
 	}
 
-	private List<Finding> toolGroupFindings(AgentSpec pack) {
+	private List<Finding> toolGroupFindings(AgentSpec spec) {
 		List<Finding> out = new ArrayList<>();
-		for (String group : new TreeSet<>(declaredToolGroups(pack))) {
+		for (String group : new TreeSet<>(declaredToolGroups(spec))) {
 			if (HIGH_PRIVILEGE_GROUPS.contains(group)) {
 				out.add(new Finding(Severity.WARN, Finding.CAT_HIGH_PRIVILEGE_TOOL,
 						"Spec declares a high-privilege tool group", group));
@@ -284,14 +284,14 @@ public class AgentSpecSecurityScanner {
 	 * The injection-to-execution chain: untrusted {@code UserInput} feeding a step that
 	 * also declares {@code shell} (doc 02 §5.3 — "a benign approval can carry over to
 	 * harmful actions").
-	 * @param pack the agent spec to check for the chain.
+	 * @param spec the agent spec to check for the chain.
 	 * @return the finding if the chain is present, or null.
 	 */
-	private Finding untrustedInputToShellFinding(AgentSpec pack) {
-		boolean readsUserInput = pack.steps()
+	private Finding untrustedInputToShellFinding(AgentSpec spec) {
+		boolean readsUserInput = spec.steps()
 			.stream()
 			.anyMatch((step) -> step.inputTypeNames().contains(SampleAgentSpecs.USER_INPUT));
-		boolean hasShell = declaredToolGroups(pack).contains("shell");
+		boolean hasShell = declaredToolGroups(spec).contains("shell");
 		if (readsUserInput && hasShell) {
 			return new Finding(Severity.WARN, Finding.CAT_UNTRUSTED_INPUT_TO_SHELL,
 					"Untrusted user input reaches a shell tool group", "UserInput -> shell");
@@ -299,20 +299,20 @@ public class AgentSpecSecurityScanner {
 		return null;
 	}
 
-	private List<String> declaredToolGroups(AgentSpec pack) {
+	private List<String> declaredToolGroups(AgentSpec spec) {
 		List<String> groups = new ArrayList<>();
-		pack.steps().forEach((step) -> groups.addAll(step.toolGroups()));
+		spec.steps().forEach((step) -> groups.addAll(step.toolGroups()));
 		return groups;
 	}
 
 	/**
 	 * The lowest tier whose allowlist covers every tool group the spec declares.
-	 * @param pack the agent spec whose declared tool groups are checked.
+	 * @param spec the agent spec whose declared tool groups are checked.
 	 * @return the lowest tier permitting all declared tool groups.
 	 */
-	private TrustTier minimumTier(AgentSpec pack) {
+	private TrustTier minimumTier(AgentSpec spec) {
 		for (TrustTier tier : TrustTier.values()) {
-			if (this.tiers.check(pack, tier).allowed()) {
+			if (this.tiers.check(spec, tier).allowed()) {
 				return tier;
 			}
 		}

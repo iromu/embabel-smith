@@ -39,7 +39,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * later test in the JVM.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, classes = EmbabelSmithA2aApplication.class,
-		args = { "run", "--source=folder:${user.dir}/src/test/resources/a2a-test-packs", "--goal=explainDone",
+		args = { "run", "--source=folder:${user.dir}/src/test/resources/a2a-test-specs", "--goal=explainDone",
 				"--input=Explain how a coffee machine works" },
 		properties = { "spring.main.web-application-type=SERVLET", "OPENAI_CUSTOM_BASE_URL=http://127.0.0.1:9/v1",
 				"OPENAI_CUSTOM_API_KEY=sk-not-a-command", "OPENAI_CUSTOM_MODELS=not-a-command-model",
@@ -89,7 +89,7 @@ class RuntimeIsNotACommandIT {
 	@Test
 	@Order(2)
 	void aGoalRunIsWhatPutsGoalsOnThePlatform(@TempDir Path tmp) throws IOException {
-		var library = A2aTestPacks.library(tmp, "explain");
+		var library = A2aTestSpecs.library(tmp, "explain");
 		var service = new AgentSpecRunService(this.platform, tmp.resolve("runs.jsonl"));
 
 		assertThat(service.run("folder:" + library, "noSuchGoal", "go", null, TrustTier.STANDARD).success()).isFalse();

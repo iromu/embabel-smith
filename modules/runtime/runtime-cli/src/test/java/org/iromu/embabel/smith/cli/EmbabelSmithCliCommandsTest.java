@@ -48,7 +48,7 @@ class EmbabelSmithCliCommandsTest {
 		@Test
 		void theIngestNotesMatchTheRunIngestNotesGolden() throws IOException {
 			var commands = commandsOver(stubRunService(new AtomicReference<>(), new AgentSpecRunService.RunResult(true,
-					"the answer", null, null, List.of("the pack carries scripts, not executed"), null)));
+					"the answer", null, null, List.of("the spec carries scripts, not executed"), null)));
 
 			assertOutputMatchesGolden("run-ingest-notes", commands.run(null, null, null, null, null));
 		}
@@ -99,37 +99,37 @@ class EmbabelSmithCliCommandsTest {
 	class Goals {
 
 		@Test
-		void aRetiredPackIsNotOfferedWhileAHealthyPackIs() throws IOException {
-			writePack(library.resolve("healthy"), "healthy-pack", "healthyPackGoal", null);
-			Path retired = writePack(library.resolve("retired"), "retired-pack", "retiredPackGoal", null);
+		void aRetiredSpecIsNotOfferedWhileAHealthySpecIs() throws IOException {
+			writeSpec(library.resolve("healthy"), "healthy-spec", "healthySpecGoal", null);
+			Path retired = writeSpec(library.resolve("retired"), "retired-spec", "retiredSpecGoal", null);
 			Files.writeString(retired.resolve(LifecycleSidecar.FILE_NAME), "state: retired\n");
 
 			var offered = commandsOver(null).goals("folder:" + library);
-			// The control: the filter is not blanket — a healthy pack beside the retired
-			// one is offered, so the retired pack's absence is the lifecycle check's
+			// The control: the filter is not blanket — a healthy spec beside the retired
+			// one is offered, so the retired spec's absence is the lifecycle check's
 			// doing.
-			assertThat(offered).contains("healthyPackGoal").doesNotContain("retiredPackGoal");
+			assertThat(offered).contains("healthySpecGoal").doesNotContain("retiredSpecGoal");
 		}
 
 		@Test
-		void aPackWhoseToolGroupTheTierForbidsIsNotOfferedWhileAnAllowedOneIs() throws IOException {
-			writePack(library.resolve("plain"), "plain-pack", "plainPackGoal", null);
+		void aSpecWhoseToolGroupTheTierForbidsIsNotOfferedWhileAnAllowedOneIs() throws IOException {
+			writeSpec(library.resolve("plain"), "plain-spec", "plainSpecGoal", null);
 			// The combination the runtime's own refusal states already demonstrate: the
-			// shell tool group under STANDARD, the shell-runner pack's shape.
-			writePack(library.resolve("shell"), "shell-pack", "shellPackGoal", "shell");
+			// shell tool group under STANDARD, the shell-runner spec's shape.
+			writeSpec(library.resolve("shell"), "shell-spec", "shellSpecGoal", "shell");
 
 			var standard = new EmbabelSmithCliCommands(null,
 					new EmbabelSmithProperties(List.of(DEFAULT_SOURCE), "STANDARD", null, null, null));
-			assertThat(standard.goals("folder:" + library)).contains("plainPackGoal").doesNotContain("shellPackGoal");
+			assertThat(standard.goals("folder:" + library)).contains("plainSpecGoal").doesNotContain("shellSpecGoal");
 
 			var high = new EmbabelSmithCliCommands(null,
 					new EmbabelSmithProperties(List.of(DEFAULT_SOURCE), "HIGH", null, null, null));
-			assertThat(high.goals("folder:" + library)).contains("shellPackGoal");
+			assertThat(high.goals("folder:" + library)).contains("shellSpecGoal");
 		}
 
 		@Test
 		void theShippedCatalogIsOfferedWholeUnderTheTierTheModuleBootsWith() {
-			// The catalog the module runs by default: the flat packs, whose goals are the
+			// The catalog the module runs by default: the flat specs, whose goals are the
 			// whole exported set under HIGH — the tier allows every tool group, so
 			// arithmetic's math and shell-runner's shell travel with the rest.
 			var offered = commandsOver(null).goals("folder:../../../agent-specs");
@@ -138,7 +138,7 @@ class EmbabelSmithCliCommandsTest {
 
 		@Test
 		void aSourceExportingNoGoalsSaysSo() {
-			// The temp directory carries no pack, so the source resolves to nothing.
+			// The temp directory carries no spec, so the source resolves to nothing.
 			assertThat(commandsOver(null).goals("folder:" + library))
 				.isEqualTo("No goals exported by folder:" + library);
 		}
@@ -187,15 +187,15 @@ class EmbabelSmithCliCommandsTest {
 		};
 	}
 
-	// A pack in the shape the runtime's own test packs carry: manifest, goal, one action
+	// A spec in the shape the runtime's own test specs carry: manifest, goal, one action
 	// step over UserInput. The tool group is optional — null declares none.
-	private static Path writePack(Path pack, String name, String goal, String toolGroup) throws IOException {
-		Files.createDirectories(pack.resolve("steps"));
+	private static Path writeSpec(Path spec, String name, String goal, String toolGroup) throws IOException {
+		Files.createDirectories(spec.resolve("steps"));
 		// The validator requires the types/ directory to exist even when it stays
-		// empty — a pack without it is refused before its steps are ever read.
-		Files.createDirectories(pack.resolve("types"));
-		Files.writeString(pack.resolve("manifest.yml"), "name: " + name + "\nversion: 1.0.0\n");
-		Files.writeString(pack.resolve("goal.yml"), """
+		// empty — a spec without it is refused before its steps are ever read.
+		Files.createDirectories(spec.resolve("types"));
+		Files.writeString(spec.resolve("manifest.yml"), "name: " + name + "\nversion: 1.0.0\n");
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: %s
 				description: "A goal the offering test reads"
@@ -204,8 +204,8 @@ class EmbabelSmithCliCommandsTest {
 				""".formatted(goal));
 		var groups = (toolGroup == null) ? "" : "toolGroups:\n  - " + toolGroup + "\n";
 		// The prompt interpolates the declared input: a step whose prompt never names
-		// its input is refused by the validator, and a refused pack is no pack at all.
-		Files.writeString(pack.resolve("steps/do.yml"), """
+		// its input is refused by the validator, and a refused spec is no spec at all.
+		Files.writeString(spec.resolve("steps/do.yml"), """
 				stepType: action
 				name: do
 				description: "A step the offering test reads"
@@ -217,7 +217,7 @@ class EmbabelSmithCliCommandsTest {
 				  Do the thing the user asked for.
 				  User request: {{userInput.content}}
 				""");
-		return pack;
+		return spec;
 	}
 
 }

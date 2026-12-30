@@ -23,15 +23,15 @@ class A2aOneClasspathTwoSourcesIT {
 
 	@Test
 	void eachInstanceAdvertisesTheGoalsItsOwnSourceExports(@TempDir Path tmp) {
-		var explainSource = A2aTestPacks.library(tmp.resolve("explain-source"), A2aTestPacks.EXPLAIN);
-		var extractSource = A2aTestPacks.library(tmp.resolve("extract-source"), A2aTestPacks.EXTRACT);
+		var explainSource = A2aTestSpecs.library(tmp.resolve("explain-source"), A2aTestSpecs.EXPLAIN);
+		var extractSource = A2aTestSpecs.library(tmp.resolve("extract-source"), A2aTestSpecs.EXTRACT);
 
 		var explain = serving(explainSource, tmp);
 		var extract = serving(extractSource, tmp);
 		try {
-			assertThat(skills(explain)).as("the card of the instance given the explain pack")
+			assertThat(skills(explain)).as("the card of the instance given the explain spec")
 				.containsExactly("explainDone");
-			assertThat(skills(extract)).as("the card of the instance given the extract pack")
+			assertThat(skills(extract)).as("the card of the instance given the extract spec")
 				.containsExactly("briefDone");
 			assertThat(skills(explain)).as("not one card read twice").isNotEqualTo(skills(extract));
 		}

@@ -26,7 +26,7 @@ vi.mock('../api/client', async (importOriginal) => {
     ...actual,
     listSources: vi.fn(),
     listModels: vi.fn(),
-    listStoredPacks: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
     listDiscoveries: vi.fn(),
     generate: vi.fn(),
   }
@@ -34,7 +34,7 @@ vi.mock('../api/client', async (importOriginal) => {
 
 const listSources = api.listSources as Mock
 const listModels = api.listModels as Mock
-const listStoredPacks = api.listStoredPacks as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
 const listDiscoveries = api.listDiscoveries as Mock
 const generate = api.generate as Mock
 
@@ -72,9 +72,9 @@ beforeEach(() => {
   vi.clearAllMocks()
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
-  listStoredPacks.mockResolvedValue([])
+  listStoredAgentSpecs.mockResolvedValue([])
   listDiscoveries.mockResolvedValue([])
-  generate.mockResolvedValue({ error: null, errorCode: null, pack: null })
+  generate.mockResolvedValue({ error: null, errorCode: null, spec: null })
 })
 
 afterEach(() => {

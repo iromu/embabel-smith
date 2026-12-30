@@ -50,9 +50,9 @@ public class GoalsController {
 		return offers().stream().map(GoalOffer::name).toList();
 	}
 
-	// One suggestion per offered goal: the pack's own sample input when it declares
-	// one — a realistic request the engine's Ranker matches to the goal the pack
-	// dresses. A pack without one falls back to its dressed goal name and description.
+	// One suggestion per offered goal: the spec's own sample input when it declares
+	// one — a realistic request the engine's Ranker matches to the goal the spec
+	// dresses. A spec without one falls back to its dressed goal name and description.
 	@GetMapping("/api/suggestions")
 	public List<GoalSuggestion> suggestions() {
 		return offers().stream().map((offer) -> {
@@ -80,12 +80,12 @@ public class GoalsController {
 		List<GoalOffer> offers = new ArrayList<>();
 		try {
 			ResolvedSpecSource source = SpecSource.parse(this.sourceUri).resolve();
-			for (ResolvedSpec pack : source.packs()) {
-				// The exclusion RuntimeCore.ingest applies before a pack is ever read.
-				if (LifecycleSidecar.retired(pack.root())) {
+			for (ResolvedSpec resolvedSpec : source.specs()) {
+				// The exclusion RuntimeCore.ingest applies before a spec is ever read.
+				if (LifecycleSidecar.retired(resolvedSpec.root())) {
 					continue;
 				}
-				AgentSpec spec = reader.read(pack.root());
+				AgentSpec spec = reader.read(resolvedSpec.root());
 				if (this.tierPolicy.declaredToolGroups(spec).stream().allMatch(this.tier::allows)) {
 					var manifest = spec.manifest();
 					var sample = (manifest != null) ? manifest.sampleInput() : null;

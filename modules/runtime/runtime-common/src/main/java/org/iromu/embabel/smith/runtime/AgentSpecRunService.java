@@ -155,6 +155,11 @@ public class AgentSpecRunService {
 	// run live gets its progress from the run itself, not from polling its result.
 	public RunResult run(String sourceUri, String goal, String input, String plannerOverride, TrustTier tier,
 			String model, AgenticEventListener listener) {
+		return run(sourceUri, goal, input, plannerOverride, tier, model, null, listener);
+	}
+
+	public RunResult run(String sourceUri, String goal, String input, String plannerOverride, TrustTier tier,
+			String model, String role, AgenticEventListener listener) {
 		String effectiveInput = (input != null) ? input : "";
 		ResolvedSpecSource resolved = null;
 		IngestedSource ingested = null;
@@ -162,7 +167,7 @@ public class AgentSpecRunService {
 		RunOutcome outcome;
 		try {
 			resolved = SpecSource.parse(sourceUri).resolve();
-			ingested = this.core.ingest(resolved, model);
+			ingested = this.core.ingest(resolved, model, role);
 			// Before anything executes, not with the report lines: a run that hangs,
 			// burns sixty-second
 			// timeouts, or is refused by its own tier never reaches the report — and
@@ -188,17 +193,17 @@ public class AgentSpecRunService {
 				reportLines(ingested, outcome), presentationFor(ingested, effectiveGoal));
 	}
 
-	// The pack's presentation declaration for the goal that ran, resolved from the
+	// The spec's presentation declaration for the goal that ran, resolved from the
 	// ingested source rather than re-resolved by a host: a host rendering the run (the
-	// A2UI surface) renders the flow the pack declared. Null carries the default
-	// presentation — a goal no installed pack exports has no declaration, and the run's
+	// A2UI surface) renders the flow the spec declared. Null carries the default
+	// presentation — a goal no installed spec exports has no declaration, and the run's
 	// own trace still renders it.
 	private static Presentation presentationFor(IngestedSource ingested, String goal) {
 		if ((ingested == null) || (goal == null) || goal.isBlank()) {
 			return null;
 		}
 		try {
-			return ingested.packForGoal(goal).presentation();
+			return ingested.specForGoal(goal).presentation();
 		}
 		catch (GoalNotFoundException ex) {
 			return null;
@@ -216,7 +221,7 @@ public class AgentSpecRunService {
 		}
 	}
 
-	// A pack's manifest.defaultPlanner and a run's --planner are both live settings;
+	// A spec's manifest.defaultPlanner and a run's --planner are both live settings;
 	// printing only the
 	// strategy leaves the reader to diff the two files to learn which one won.
 	private static List<String> reportLines(IngestedSource ingested, RunOutcome outcome) {

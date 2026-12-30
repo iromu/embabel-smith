@@ -25,7 +25,7 @@ class AgentSpecMcpJsonTest {
 
 	@Test
 	void acceptsADeclaredServerOfBothTransports(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		mcpJson(dir, """
 				{
 				  "mcpServers": {
@@ -53,7 +53,7 @@ class AgentSpecMcpJsonTest {
 
 	@Test
 	void acceptsAnMcpFileCarryingNothing(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		mcpJson(dir, "{ \"mcpServers\": {} }");
 
 		assertThat(apartFromRewriteNote(validator.validate(dir))).isEmpty();
@@ -64,7 +64,7 @@ class AgentSpecMcpJsonTest {
 
 	@Test
 	void refusesAnUnknownTopLevelKey(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		mcpJson(dir, """
 				{
 				  "mcpServers": {
@@ -89,7 +89,7 @@ class AgentSpecMcpJsonTest {
 		// args and env and has no working-directory knob, so the key reads as a control
 		// that was configured while doing nothing — the one failure mode the format's
 		// invariants exist to prevent.
-		writePack(dir);
+		writeSpec(dir);
 		mcpJson(dir, """
 				{
 				  "mcpServers": {
@@ -110,7 +110,7 @@ class AgentSpecMcpJsonTest {
 
 	@Test
 	void refusesAServerWithAnUnknownType(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		mcpJson(dir, """
 				{
 				  "mcpServers": {
@@ -129,7 +129,7 @@ class AgentSpecMcpJsonTest {
 
 	@Test
 	void refusesAServerWithNoType(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		mcpJson(dir, """
 				{
 				  "mcpServers": {
@@ -145,7 +145,7 @@ class AgentSpecMcpJsonTest {
 
 	@Test
 	void refusesAStdioServerWithNoCommand(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		mcpJson(dir, """
 				{
 				  "mcpServers": {
@@ -164,7 +164,7 @@ class AgentSpecMcpJsonTest {
 
 	@Test
 	void refusesAnHttpServerWithNoUrl(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		mcpJson(dir, """
 				{
 				  "mcpServers": {
@@ -186,7 +186,7 @@ class AgentSpecMcpJsonTest {
 		// url belongs to an http server and command to a stdio one; on the wrong
 		// transport
 		// both read as configured while doing nothing.
-		writePack(dir);
+		writeSpec(dir);
 		mcpJson(dir, """
 				{
 				  "mcpServers": {
@@ -209,7 +209,7 @@ class AgentSpecMcpJsonTest {
 
 	@Test
 	void refusesMalformedValues(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		mcpJson(dir, """
 				{
 				  "mcpServers": {
@@ -239,7 +239,7 @@ class AgentSpecMcpJsonTest {
 
 	@Test
 	void refusesAMappingThatIsNotAMapping(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		mcpJson(dir, "{ \"mcpServers\": [\"search-web\"] }");
 
 		assertThat(validator.validate(dir).issuesWithCode("MCP_SERVERS_MALFORMED")).hasSize(1);
@@ -247,7 +247,7 @@ class AgentSpecMcpJsonTest {
 
 	@Test
 	void refusesAServerEntryThatIsNotAMapping(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		mcpJson(dir, "{ \"mcpServers\": { \"search-web\": \"npx\" } }");
 
 		assertThat(validator.validate(dir).issuesWithCode("MCP_SERVERS_MALFORMED")).hasSize(1);
@@ -255,7 +255,7 @@ class AgentSpecMcpJsonTest {
 
 	@Test
 	void refusesAServerWithNoName(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		mcpJson(dir, """
 				{
 				  "mcpServers": {
@@ -272,7 +272,7 @@ class AgentSpecMcpJsonTest {
 
 	@Test
 	void reportsThatAnUnreadableFileCannotBeRead(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		Files.writeString(dir.resolve("mcp.json"), "{ \"mcpServers\": [ broken ");
 
 		ValidationResult result = validator.validate(dir);
@@ -287,7 +287,7 @@ class AgentSpecMcpJsonTest {
 
 	@Test
 	void reportsThatAnMcpFileWillNotSurviveARewrite(@TempDir Path dir) throws Exception {
-		writePack(dir);
+		writeSpec(dir);
 		mcpJson(dir, """
 				{
 				  "mcpServers": {
@@ -299,20 +299,20 @@ class AgentSpecMcpJsonTest {
 		ValidationResult result = validator.validate(dir);
 
 		assertThat(result.issuesWithCode("MCP_FILE_NOT_PRESERVED_ON_REWRITE")).hasSize(1);
-		// The advisory is not a refusal: the pack validates and deploys with the note.
+		// The advisory is not a refusal: the spec validates and deploys with the note.
 		assertThat(result.isValid()).isTrue();
 	}
 
 	@Test
-	void saysNothingAboutAnMcpFileThePackDoesNotCarry(@TempDir Path dir) throws Exception {
-		writePack(dir);
+	void saysNothingAboutAnMcpFileTheSpecDoesNotCarry(@TempDir Path dir) throws Exception {
+		writeSpec(dir);
 
 		assertThat(validator.validate(dir).issuesWithCode("MCP_FILE_NOT_PRESERVED_ON_REWRITE")).isEmpty();
 	}
 
 	// --- fixtures ------------------------------------------------------------
 
-	private static void writePack(Path dir) throws IOException {
+	private static void writeSpec(Path dir) throws IOException {
 		new AgentSpecWriter().write(SampleAgentSpecs.singleStep(), dir);
 	}
 
@@ -321,7 +321,7 @@ class AgentSpecMcpJsonTest {
 	}
 
 	/**
-	 * The findings apart from the rewrite note, which any pack carrying the file earns
+	 * The findings apart from the rewrite note, which any spec carrying the file earns
 	 * whatever else it gets right.
 	 * @param result the validation outcome
 	 * @return the issues left once the rewrite note is set aside

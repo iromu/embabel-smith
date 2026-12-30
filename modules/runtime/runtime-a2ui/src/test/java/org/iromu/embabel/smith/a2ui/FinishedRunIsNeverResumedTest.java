@@ -71,7 +71,7 @@ class FinishedRunIsNeverResumedTest {
 	private static TraceRecord trace(String runId) {
 		return new TraceRecord(runId, Instant.parse("2026-12-05T00:00:00Z"),
 				new TraceRecord.SourceRef("folder:agent-specs/explainer", null, null),
-				new TraceRecord.PackRef("explainer", "hash-explainer"), "explainerComplete",
+				new TraceRecord.SpecRef("explainer", "hash-explainer"), "explainerComplete",
 				"explain the widget\ntopic: quantum-widget", "GOAP", "HIGH",
 				List.of(new TraceRecord.StepRecord("writeExplainer", "completed", 10L, "wrote")), true, null,
 				"the brief");

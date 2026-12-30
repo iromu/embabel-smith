@@ -15,31 +15,31 @@ import org.iromu.embabel.smith.specformat.model.AgentSpec;
 public class TrustTierPolicy {
 
 	/**
-	 * The distinct tool-group roles a pack's actions declare.
-	 * @param pack the agent spec to inspect
-	 * @return the distinct tool-group roles the pack declares
+	 * The distinct tool-group roles a spec's actions declare.
+	 * @param spec the agent spec to inspect
+	 * @return the distinct tool-group roles the spec declares
 	 */
-	public Set<String> declaredToolGroups(AgentSpec pack) {
+	public Set<String> declaredToolGroups(AgentSpec spec) {
 		Set<String> groups = new TreeSet<>();
-		pack.steps().forEach((step) -> groups.addAll(step.toolGroups()));
+		spec.steps().forEach((step) -> groups.addAll(step.toolGroups()));
 		return groups;
 	}
 
-	public List<Violation> violations(List<AgentSpec> packs, TrustTier tier) {
+	public List<Violation> violations(List<AgentSpec> specs, TrustTier tier) {
 		List<Violation> violations = new ArrayList<>();
-		for (AgentSpec pack : packs) {
-			List<String> disallowed = declaredToolGroups(pack).stream()
+		for (AgentSpec spec : specs) {
+			List<String> disallowed = declaredToolGroups(spec).stream()
 				.filter((group) -> !tier.allows(group))
 				.sorted()
 				.toList();
 			if (!disallowed.isEmpty()) {
-				violations.add(new Violation(pack.name(), disallowed));
+				violations.add(new Violation(spec.name(), disallowed));
 			}
 		}
 		return violations;
 	}
 
-	public record Violation(String packName, List<String> disallowedGroups) {
+	public record Violation(String specName, List<String> disallowedGroups) {
 		public Violation {
 			disallowedGroups = List.copyOf(disallowedGroups);
 		}

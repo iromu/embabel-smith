@@ -1,7 +1,7 @@
 # tools-coding
 
-A tool addon. It registers the tool groups a pack's step names when it writes
-`toolGroups: [file]` or `toolGroups: [shell]`, so a pack can do filesystem and command work
+A tool addon. It registers the tool groups a spec's step names when it writes
+`toolGroups: [file]` or `toolGroups: [shell]`, so a spec can do filesystem and command work
 without any deployment writing Java. Everything it offers is confined to one directory — the
 run root — and every switch it reads is reported at start-up rather than left to be inferred
 from a run that was offered nothing.
@@ -29,7 +29,7 @@ the trust vocabulary's highest band: an addon arriving by itself must not start 
 process-spawning tool. Setting `embabel-smith.tools.shell.enabled=true` registers `runCommand`, which
 runs a command with the run root as its working directory and reports its exit code and
 captured output. What is confined is that directory, not the command string — see *What gets
-refused* — and a pack naming `shell` still has to pass the tier gate.
+refused* — and a spec naming `shell` still has to pass the tier gate.
 
 Turning a switch off is not the same as the group being unknown, and the boot report says
 which of the two it is.

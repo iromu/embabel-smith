@@ -7,10 +7,10 @@ package org.iromu.embabel.smith.studio.storage;
 
 import java.util.List;
 
-import org.iromu.embabel.smith.studio.storage.entity.AgentsPackEntity;
+import org.iromu.embabel.smith.studio.storage.entity.AgentSpecEntity;
+import org.iromu.embabel.smith.studio.storage.entity.AgentSpecFileEntity;
 import org.iromu.embabel.smith.studio.storage.entity.DiscoveryEntity;
-import org.iromu.embabel.smith.studio.storage.entity.PackEntity;
-import org.iromu.embabel.smith.studio.storage.entity.PackFileEntity;
+import org.iromu.embabel.smith.studio.storage.entity.MultiAgentSpecEntity;
 import org.iromu.embabel.smith.studio.storage.entity.TraceEntity;
 
 /**
@@ -28,26 +28,27 @@ public final class StorageMigration {
 	}
 
 	/**
-	 * Copies every row of the source binding into the target binding.
+	 * Copies every row of the source binding into the target binding. Reads all tables in
+	 * a single transaction so the snapshot is consistent — rows committed between
+	 * individual reads cannot be lost.
 	 * @param source the binding to read from.
 	 * @param target the binding to write to.
 	 * @return how many rows each table contributed.
 	 */
 	public static MigrationCounts copy(StorageBinding source, StorageBinding target) {
-		List<PackEntity> packs = source.tx().execute((status) -> source.packs().findAll());
-		List<PackFileEntity> packFiles = source.tx().execute((status) -> source.packFiles().findAll());
-		List<AgentsPackEntity> agentsPacks = source.tx().execute((status) -> source.agentsPacks().findAll());
-		List<DiscoveryEntity> discoveries = source.tx().execute((status) -> source.discoveries().findAll());
-		List<TraceEntity> traces = source.tx().execute((status) -> source.traces().findAll());
+		// One transaction for all reads gives a consistent snapshot of the source.
+		Snapshot snap = source.tx()
+			.execute((status) -> new Snapshot(source.specs().findAll(), source.specFiles().findAll(),
+					source.multiAgentSpecs().findAll(), source.discoveries().findAll(), source.traces().findAll()));
 		target.tx().executeWithoutResult((status) -> {
-			target.packs().saveAll(packs);
-			target.packFiles().saveAll(packFiles);
-			target.agentsPacks().saveAll(agentsPacks);
-			target.discoveries().saveAll(discoveries.stream().map(StorageMigration::copy).toList());
-			target.traces().saveAll(traces.stream().map(StorageMigration::copy).toList());
+			target.specs().saveAll(snap.specs());
+			target.specFiles().saveAll(snap.specFiles());
+			target.multiAgentSpecs().saveAll(snap.multiAgentSpecs());
+			target.discoveries().saveAll(snap.discoveries().stream().map(StorageMigration::copy).toList());
+			target.traces().saveAll(snap.traces().stream().map(StorageMigration::copy).toList());
 		});
-		return new MigrationCounts(packs.size(), packFiles.size(), agentsPacks.size(), discoveries.size(),
-				traces.size());
+		return new MigrationCounts(snap.specs().size(), snap.specFiles().size(), snap.multiAgentSpecs().size(),
+				snap.discoveries().size(), snap.traces().size());
 	}
 
 	private static DiscoveryEntity copy(DiscoveryEntity row) {
@@ -66,8 +67,8 @@ public final class StorageMigration {
 		e.setSourceUri(row.getSourceUri());
 		e.setSourceRef(row.getSourceRef());
 		e.setResolvedAt(row.getResolvedAt());
-		e.setPackName(row.getPackName());
-		e.setPackContentHash(row.getPackContentHash());
+		e.setSpecName(row.getSpecName());
+		e.setSpecContentHash(row.getSpecContentHash());
 		e.setGoal(row.getGoal());
 		e.setInput(row.getInput());
 		e.setPlanner(row.getPlanner());
@@ -79,16 +80,20 @@ public final class StorageMigration {
 		return e;
 	}
 
+	private record Snapshot(List<AgentSpecEntity> specs, List<AgentSpecFileEntity> specFiles,
+			List<MultiAgentSpecEntity> multiAgentSpecs, List<DiscoveryEntity> discoveries, List<TraceEntity> traces) {
+	}
+
 	/**
 	 * The rows a copy moved, per table.
 	 *
-	 * @param packs the agent-spec rows.
-	 * @param packFiles the stored skill-file rows.
-	 * @param agentsPacks the agents-pack rows.
+	 * @param specs the agent-spec rows.
+	 * @param specFiles the stored skill-file rows.
+	 * @param multiAgentSpecs the multi-agent-spec rows.
 	 * @param discoveries the discovery-history rows.
 	 * @param traces the trace rows.
 	 */
-	public record MigrationCounts(int packs, int packFiles, int agentsPacks, int discoveries, int traces) {
+	public record MigrationCounts(int specs, int specFiles, int multiAgentSpecs, int discoveries, int traces) {
 	}
 
 }

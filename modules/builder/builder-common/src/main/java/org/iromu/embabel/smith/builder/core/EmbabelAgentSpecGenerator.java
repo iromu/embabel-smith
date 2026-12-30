@@ -31,7 +31,7 @@ public class EmbabelAgentSpecGenerator implements AgentSpecGenerator {
 
 	@Override
 	public CompiledDraft generate(String description, String model) {
-		String name = PackName.slug(description);
+		String name = AgentSpecName.slug(description);
 		AgentCompilationResult result = this.compiler.compile(name, description, this.dataDictionary, model);
 		List<String> issues = result.getErrors().stream().map(CompilationError::getMessage).toList();
 		return new CompiledDraft(name, this.mapper.toAgentSpec(result, name), issues);

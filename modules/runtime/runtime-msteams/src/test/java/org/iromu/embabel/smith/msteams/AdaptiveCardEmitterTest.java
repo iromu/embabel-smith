@@ -107,7 +107,7 @@ class AdaptiveCardEmitterTest {
 	class WithNothingToRenderRichly {
 
 		@Test
-		void answersNullWhenThePackDeclaresNoResponse() {
+		void answersNullWhenTheSpecDeclaresNoResponse() {
 			var result = new RunResult(true, "4", null, null, null, List.of(), new Presentation("detail", Map.of()));
 
 			assertThat(AdaptiveCardEmitter.cardFor(result)).isNull();

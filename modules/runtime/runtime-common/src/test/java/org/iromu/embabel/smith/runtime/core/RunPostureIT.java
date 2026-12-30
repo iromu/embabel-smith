@@ -25,7 +25,7 @@ import com.embabel.agent.core.Budget;
 import com.embabel.agent.spi.loop.AutoCorrectionPolicy;
 import com.sun.net.httpserver.HttpServer;
 import org.iromu.embabel.smith.runtime.AgentSpecRunService;
-import org.iromu.embabel.smith.runtime.TestPacks;
+import org.iromu.embabel.smith.runtime.TestSpecs;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -110,7 +110,7 @@ class RunPostureIT {
 	@Test
 	void thePostureIsOutBeforeThePlatformIsAskedToRun() throws IOException {
 		AtomicBoolean seenAtTheRunCall = new AtomicBoolean();
-		Path library = TestPacks.library(tmp, "explain");
+		Path library = TestSpecs.library(tmp, "explain");
 		RecordingPlatform recorder = new RecordingPlatform(this.platform,
 				() -> seenAtTheRunCall.set(this.err.toString().contains("Posture:")));
 
@@ -128,7 +128,7 @@ class RunPostureIT {
 
 	@Test
 	void withNothingConfiguredTheLinesStillPrintAndNameTheDefaults() throws IOException {
-		Path library = TestPacks.library(tmp, "explain");
+		Path library = TestSpecs.library(tmp, "explain");
 
 		newService(this.platform, tmp).run("folder:" + library, "explainDone", "anything", null, TrustTier.STANDARD);
 
@@ -138,35 +138,35 @@ class RunPostureIT {
 			.as("the tier's allowlist is a set inside an enum, so the default run prints it rather than leaving a"
 					+ " reader to guess that a plain boot has no shell reach")
 			.contains("declare no tool groups")
-			.contains("no pack was read from the source and left out")
+			.contains("no spec was read from the source and left out")
 			.contains("cost 2.00, 50 actions, 1000000 tokens")
 			.contains("the platform's own defaults")
 			.contains("tool-loop ceiling");
 	}
 
 	@Test
-	void theTierLineSplitsWhatThePacksDeclareByWhatTheTierAdmits() throws IOException {
-		IngestedSource shellPack = ingest(tmp, "shell");
+	void theTierLineSplitsWhatTheSpecsDeclareByWhatTheTierAdmits() throws IOException {
+		IngestedSource shellSpec = ingest(tmp, "shell");
 
-		List<String> standard = RunPosture.lines(shellPack, TrustTier.STANDARD, Budget.DEFAULT, null);
-		List<String> high = RunPosture.lines(shellPack, TrustTier.HIGH, Budget.DEFAULT, null);
+		List<String> standard = RunPosture.lines(shellSpec, TrustTier.STANDARD, Budget.DEFAULT, null);
+		List<String> high = RunPosture.lines(shellSpec, TrustTier.HIGH, Budget.DEFAULT, null);
 
 		assertThat(standard).anyMatch((line) -> line.contains("tier STANDARD") && line.contains("[file, search, web]"));
 		assertThat(standard)
 			.anyMatch((line) -> line.contains("declare tool groups [shell]") && line.contains("refuses [shell]"))
-			.as("the role the pack wants is named as refused rather than silently dropped from the plan");
+			.as("the role the spec wants is named as refused rather than silently dropped from the plan");
 		assertThat(high).anyMatch((line) -> line.contains("admits [shell]") && line.contains("refuses nothing"))
-			.as("the same pack under the other tier is the control: the split is about the tier, not about the"
-					+ " reading of the pack")
+			.as("the same spec under the other tier is the control: the split is about the tier, not about the"
+					+ " reading of the spec")
 			.anyMatch((line) -> line.contains("tier HIGH") && line.contains("[*]"));
 	}
 
 	@Test
-	void aPackTheSourceReadButDidNotDeployIsNamedWithTheGoalItCost() throws IOException {
-		// Two packs, because retiring the only one is a source with nothing in it, which
+	void aSpecTheSourceReadButDidNotDeployIsNamedWithTheGoalItCost() throws IOException {
+		// Two specs, because retiring the only one is a source with nothing in it, which
 		// the ingest refuses before any posture exists: the exclusion this line is about
 		// is a run that still happens.
-		Path retired = TestPacks.library(this.tmp.resolve("retired"), "explain", "unreachable");
+		Path retired = TestSpecs.library(this.tmp.resolve("retired"), "explain", "unreachable");
 		Files.writeString(retired.resolve("explain/lifecycle.yml"), "state: \"RETIRED\"\n");
 
 		List<String> lines = RunPosture.lines(ingest(retired), TrustTier.STANDARD, Budget.DEFAULT, null);
@@ -176,10 +176,10 @@ class RunPostureIT {
 					&& line.contains("explainDone"))
 			.as("named with the goal it would have exported, which is the difference between a goal nobody"
 					+ " exported and one a retirement took away");
-		assertThat(RunPosture.lines(ingest(TestPacks.library(this.tmp.resolve("control"), "explain")),
+		assertThat(RunPosture.lines(ingest(TestSpecs.library(this.tmp.resolve("control"), "explain")),
 				TrustTier.STANDARD, Budget.DEFAULT, null))
-			.anyMatch((line) -> line.contains("no pack was read from the source and left out"))
-			.as("and the same pack with nothing stamped on it says the ordinary thing, so the clause above is"
+			.anyMatch((line) -> line.contains("no spec was read from the source and left out"))
+			.as("and the same spec with nothing stamped on it says the ordinary thing, so the clause above is"
 					+ " about the retirement and not about the sentence always being there");
 	}
 
@@ -270,13 +270,13 @@ class RunPostureIT {
 	 * An ingest with no run, for the legs where the claim is about the lines and not
 	 * about their timing.
 	 */
-	private IngestedSource ingest(Path libraryDir, String... packs) throws IOException {
-		Path library = (packs.length == 0) ? libraryDir : TestPacks.library(libraryDir, packs);
-		return new RuntimeCore(this.platform).ingest(TestPacks.resolve(library));
+	private IngestedSource ingest(Path libraryDir, String... specs) throws IOException {
+		Path library = (specs.length == 0) ? libraryDir : TestSpecs.library(libraryDir, specs);
+		return new RuntimeCore(this.platform).ingest(TestSpecs.resolve(library));
 	}
 
 	private IngestedSource emptyIngest(String under) throws IOException {
-		return ingest(TestPacks.library(this.tmp.resolve(under), "unreachable"));
+		return ingest(TestSpecs.library(this.tmp.resolve(under), "unreachable"));
 	}
 
 	/**

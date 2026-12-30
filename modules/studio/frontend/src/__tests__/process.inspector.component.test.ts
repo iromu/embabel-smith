@@ -10,7 +10,7 @@ import ProcessWorkspace from '../panes/ProcessWorkspace.vue'
 // The pane's own source, so the test can assert the anchor contract its scoped CSS declares.
 import paneSource from '../panes/ProcessWorkspace.vue?raw'
 import * as api from '../api/client'
-import type { ComposePack } from '../compose/model'
+import type { ComposeAgentSpec } from '../compose/model'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver and Vue Flow both need it to render.
 vi.stubGlobal(
@@ -32,25 +32,25 @@ vi.mock('../api/client', async (importOriginal) => {
     discover: vi.fn(),
     extract: vi.fn(),
     generate: vi.fn(),
-    importPack: vi.fn(),
+    importAgentSpec: vi.fn(),
     listDiscoveries: vi.fn(),
-    listStoredPacks: vi.fn(),
-    loadStoredPack: vi.fn(),
-    savePack: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
+    loadStoredAgentSpec: vi.fn(),
+    saveAgentSpec: vi.fn(),
     simulate: vi.fn(),
   }
 })
 
 const listSources = api.listSources as Mock
 const listModels = api.listModels as Mock
-const listStoredPacks = api.listStoredPacks as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
 const listDiscoveries = api.listDiscoveries as Mock
 const generate = api.generate as Mock
 const simulate = api.simulate as Mock
 
 // draft -> polish -> goal: each step consumes what the previous one produces, so the inspector can
 // name a real producer for every input and a real consumer for every output.
-const PACK: ComposePack = {
+const SPEC: ComposeAgentSpec = {
   manifest: { name: 'pipeline', version: '1.0.0' },
   goal: {
     stepType: 'goal',
@@ -87,7 +87,7 @@ const PACK: ComposePack = {
 let mounted: ReturnType<typeof mount>[] = []
 
 async function mountGenerated() {
-  generate.mockResolvedValue({ pack: PACK, error: null, errorCode: null })
+  generate.mockResolvedValue({ spec: SPEC, error: null, errorCode: null })
   const wrapper = mount(
     defineComponent({
       setup() {
@@ -150,7 +150,7 @@ beforeEach(() => {
   mounted = []
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
-  listStoredPacks.mockResolvedValue([])
+  listStoredAgentSpecs.mockResolvedValue([])
   listDiscoveries.mockResolvedValue([])
 })
 
@@ -246,7 +246,7 @@ describe('process workspace inspector', () => {
     simulate.mockResolvedValue({ success: true, output: '', error: null, errorCode: null, steps: [] })
     await click('[data-test="pw-inspector-simulate"]')
     expect(simulate).toHaveBeenCalled()
-    const sent = simulate.mock.calls[0][0].pack
+    const sent = simulate.mock.calls[0][0].spec
     expect(sent.steps.map((s: { name: string }) => s.name)).toContain('renamed')
     expect(sent.steps[0].prompt).toBe('a prompt')
   })
@@ -263,7 +263,7 @@ describe('process workspace inspector', () => {
 
     simulate.mockResolvedValue({ success: true, output: '', error: null, errorCode: null, steps: [] })
     await click('[data-test="pw-inspector-simulate"]')
-    expect(simulate.mock.calls[0][0].pack.steps[1].toolGroups).toEqual(['file', 'math'])
+    expect(simulate.mock.calls[0][0].spec.steps[1].toolGroups).toEqual(['file', 'math'])
   })
 
   it('adds an input type chip and removes it again', async () => {
@@ -309,7 +309,7 @@ describe('process workspace inspector', () => {
     await focusNode('step-0')
     await click('[data-test="pw-inspector-simulate"]')
     expect(simulate).toHaveBeenCalledTimes(1)
-    expect(simulate.mock.calls[0][0].pack.goal.name).toBe('pipeline')
+    expect(simulate.mock.calls[0][0].spec.goal.name).toBe('pipeline')
     // The focused step reports its own result back in the inspector.
     expect(q('[data-test="pw-inspector"]').text()).toContain('completed')
   })

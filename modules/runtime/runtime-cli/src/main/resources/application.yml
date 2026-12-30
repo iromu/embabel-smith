@@ -1,7 +1,30 @@
 # Inert on purpose: the platform hard-fails with zero models, and the anthropic starter without a key.
 embabel:
   models:
+    # Must name a registered model or a role resolving to one, or the platform will not boot;
+    # the placeholder is inert by design.
     default-llm: ${EMBABEL_MODELS_DEFAULT_LLM:embabel-smith-cli-no-endpoint}
+    # The work-tier ontology: each role follows the default LLM unless its own variable names a
+    # model — critic and planner ride reasoning; router, ranker, extractor and guard ride fast —
+    # so stubbed and one-model deployments wire no roles. If default-llm names a role, map the
+    # roles explicitly: one chained back to it would self-reference and fail to boot.
+    llms:
+      fast: ${EMBABEL_MODELS_LLM_FAST:${embabel.models.default-llm:embabel-smith-cli-no-endpoint}}
+      reasoning: ${EMBABEL_MODELS_LLM_REASONING:${embabel.models.default-llm:embabel-smith-cli-no-endpoint}}
+      critic: ${EMBABEL_MODELS_LLM_CRITIC:${EMBABEL_MODELS_LLM_REASONING:${embabel.models.default-llm:embabel-smith-cli-no-endpoint}}}
+      planner: ${EMBABEL_MODELS_LLM_PLANNER:${EMBABEL_MODELS_LLM_REASONING:${embabel.models.default-llm:embabel-smith-cli-no-endpoint}}}
+      router: ${EMBABEL_MODELS_LLM_ROUTER:${EMBABEL_MODELS_LLM_FAST:${embabel.models.default-llm:embabel-smith-cli-no-endpoint}}}
+      ranker: ${EMBABEL_MODELS_LLM_RANKER:${EMBABEL_MODELS_LLM_FAST:${embabel.models.default-llm:embabel-smith-cli-no-endpoint}}}
+      extractor: ${EMBABEL_MODELS_LLM_EXTRACTOR:${embabel.models.default-llm:embabel-smith-cli-no-endpoint}}
+      guard: ${EMBABEL_MODELS_LLM_GUARD:${embabel.models.default-llm:embabel-smith-cli-no-endpoint}}
+    # Closed-set selection and category routing are prompted decisions on the same default LLM;
+    # roles are scoped to one family, so each binding must name the family's terminal.
+    decision:
+      roles:
+        selector: ${EMBABEL_MODELS_DECISION_SELECTOR:${embabel.models.default-llm:embabel-smith-cli-no-endpoint}}
+    classification:
+      roles:
+        triage: ${EMBABEL_MODELS_CLASSIFICATION_TRIAGE:${embabel.models.default-llm:embabel-smith-cli-no-endpoint}}
   agent:
     platform:
       models:
@@ -14,12 +37,12 @@ embabel:
         anthropic:
           api-key: ${ANTHROPIC_API_KEY:sk-embabel-smith-no-endpoint}
 embabel-smith:
-  # The spec source the shell runs: a folder whose immediate subdirectories are the packs,
+  # The spec source the shell runs: a folder whose immediate subdirectories are the specs,
   # resolved against the process's working directory — this module's directory under both
   # spring-boot:run and the test JVM.
   source: ${EMBABEL_SMITH_SOURCE:folder:./agent-specs}
-  # HIGH because the gate is source-wide: sibling packs in the same folder (arithmetic's math,
-  # shell-runner's shell) block the whole run under STANDARD, even though a pack the shell runs
+  # HIGH because the gate is source-wide: sibling specs in the same folder (arithmetic's math,
+  # shell-runner's shell) block the whole run under STANDARD, even though a spec the shell runs
   # may declare no tool groups.
   trust-tier: ${EMBABEL_SMITH_TRUST_TIER:HIGH}
   # The folder scanned for the skills every step of every agent may use; the default is the

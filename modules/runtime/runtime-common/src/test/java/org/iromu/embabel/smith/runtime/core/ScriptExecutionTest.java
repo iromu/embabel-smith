@@ -32,7 +32,7 @@ class ScriptExecutionTest {
 
 	@Test
 	void aScriptThatExitsNonZeroAnswersRatherThanFailingTheRun() throws IOException {
-		Tool fail = tool(skillsOf(scriptedPack()), "counter_fail");
+		Tool fail = tool(skillsOf(scriptedSpec()), "counter_fail");
 
 		assertThat(fail.getDefinition().getDescription()).as("the callable says which file it runs")
 			.contains("fail.sh");
@@ -49,7 +49,7 @@ class ScriptExecutionTest {
 
 	@Test
 	void anInputOutsideTheRootIsRefusedNamingThePathAndTheRoot() throws IOException {
-		Tool ok = tool(skillsOf(scriptedPack()), "counter_ok");
+		Tool ok = tool(skillsOf(scriptedSpec()), "counter_ok");
 
 		Tool.Result refusal = ok.call("{\"args\":[],\"stdin\":\"\",\"inputFiles\":[\"/etc/hostname\"]}");
 
@@ -61,11 +61,11 @@ class ScriptExecutionTest {
 
 	@Test
 	void aScriptThatOutlivesTheEnginesLimitIsStoppedAndSaysItTimedOut() throws IOException {
-		Path pack = scriptedPack();
-		script(this.tmp.resolve("pack/skills/counter/scripts"), "slow.sh", "sleep 20\necho never\n");
+		Path spec = scriptedSpec();
+		script(this.tmp.resolve("spec/skills/counter/scripts"), "slow.sh", "sleep 20\necho never\n");
 		ScriptCallLog calls = new ScriptCallLog();
 		Tool slow = tool(
-				skillsOf(pack, new RecordingScriptExecutionEngine(engineTimingOutAfter(Duration.ofSeconds(1)), calls)),
+				skillsOf(spec, new RecordingScriptExecutionEngine(engineTimingOutAfter(Duration.ofSeconds(1)), calls)),
 				"counter_slow");
 
 		long started = System.nanoTime();
@@ -85,7 +85,7 @@ class ScriptExecutionTest {
 
 	@Test
 	void theCallableIsNamedFromTheScriptFileWithoutSanitization() throws IOException {
-		Skills skills = skillsOf(scriptedPack());
+		Skills skills = skillsOf(scriptedSpec());
 
 		assertThat(toolNames(skills)).as("the file name survives into the callable, hyphen and all")
 			.contains("counter_count-things", "counter_ok");
@@ -99,12 +99,12 @@ class ScriptExecutionTest {
 			.isInstanceOf(Tool.Result.Text.class);
 	}
 
-	private Skills skillsOf(Path pack) {
-		return skillsOf(pack, ProcessSkillScriptExecutionEngine.confinedTo(this.tmp.toString()));
+	private Skills skillsOf(Path spec) {
+		return skillsOf(spec, ProcessSkillScriptExecutionEngine.confinedTo(this.tmp.toString()));
 	}
 
-	private static Skills skillsOf(Path pack, SkillScriptExecutionEngine engine) {
-		PackSkills carried = PackSkills.at(pack, "exec", engine);
+	private static Skills skillsOf(Path spec, SkillScriptExecutionEngine engine) {
+		AgentSpecSkills carried = AgentSpecSkills.at(spec, "exec", engine);
 		return (Skills) carried.carried().values().iterator().next();
 	}
 
@@ -124,8 +124,8 @@ class ScriptExecutionTest {
 
 	// One skill, three scripts: one that answers, one that fails, one with a hyphen in
 	// its name.
-	private Path scriptedPack() throws IOException {
-		Path skill = this.tmp.resolve("pack").resolve("skills").resolve("counter");
+	private Path scriptedSpec() throws IOException {
+		Path skill = this.tmp.resolve("spec").resolve("skills").resolve("counter");
 		Path scripts = skill.resolve("scripts");
 		Files.createDirectories(scripts);
 		Files.writeString(skill.resolve("SKILL.md"), "---\nname: counter\ndescription: Counts things\n---\n\n"
@@ -133,7 +133,7 @@ class ScriptExecutionTest {
 		script(scripts, "ok.sh", "echo fine\n");
 		script(scripts, "fail.sh", "echo nothing to show >&2\nexit 3\n");
 		script(scripts, "count-things.sh", "echo counted\n");
-		return this.tmp.resolve("pack");
+		return this.tmp.resolve("spec");
 	}
 
 	// The file name is what the callable is built from, so it stays executable here.

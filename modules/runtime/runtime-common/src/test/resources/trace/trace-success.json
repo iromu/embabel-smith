@@ -6,7 +6,7 @@
     "ref": "main",
     "resolvedAt": "abc123"
   },
-  "pack": {
+  "spec": {
     "name": "explainer",
     "contentHash": "sha256:deadbeef"
   },

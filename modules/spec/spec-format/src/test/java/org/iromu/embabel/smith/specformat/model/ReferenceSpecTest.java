@@ -16,7 +16,7 @@ class ReferenceSpecTest {
 	@Test
 	void readsADeclarationObjectThatNamesNoKind() throws Exception {
 		// kind is the key the object form may omit: the entry then asks for a reference
-		// the pack carries rather than declaring one, the name form's meaning in the
+		// the spec carries rather than declaring one, the name form's meaning in the
 		// object's clothes.
 		ReferenceSpec[] entries = Yaml.mapper().readValue("- name: domain-guide\n", ReferenceSpec[].class);
 

@@ -32,8 +32,8 @@ class A2aTrustTierIT {
 
 	private static final Path TRACE_DIR = createTempDir("embabel-smith-a2a-tier-trace-");
 
-	private static final Path LIBRARY = A2aTestPacks.library(createTempDir("embabel-smith-a2a-tier-lib-"),
-			A2aTestPacks.EXPLAIN, A2aTestPacks.SHELL);
+	private static final Path LIBRARY = A2aTestSpecs.library(createTempDir("embabel-smith-a2a-tier-lib-"),
+			A2aTestSpecs.EXPLAIN, A2aTestSpecs.SHELL);
 
 	@LocalServerPort
 	private int port;
@@ -45,10 +45,10 @@ class A2aTrustTierIT {
 	}
 
 	@Test
-	void theCardAdvertisesTheAllowedGoalAndOmitsTheGoalOfTheDisallowedPack() {
+	void theCardAdvertisesTheAllowedGoalAndOmitsTheGoalOfTheDisallowedSpec() {
 		List<String> advertised = advertisedGoals();
 
-		assertThat(advertised).as("the shell pack declares a group this tier cannot run")
+		assertThat(advertised).as("the shell spec declares a group this tier cannot run")
 			.containsExactly("explainDone");
 	}
 

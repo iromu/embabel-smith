@@ -118,9 +118,10 @@
           <div class="cr-detail__row"><span class="cr-detail__k">completed</span><span class="cr-detail__v">{{ sumOf('completed') }}</span></div>
           <div class="cr-detail__row"><span class="cr-detail__k">failed</span><span class="cr-detail__v">{{ sumOf('failed') }}</span></div>
           <div class="cr-sec">Serves · click to inspect the agent</div>
-          <div
+          <button
             v-for="agent in servedAgents"
             :key="agent.goal"
+            type="button"
             class="cr-conn"
             data-test="control-conn"
             :data-goal="agent.goal"
@@ -128,7 +129,7 @@
           >
             <span class="cr-conn__n">{{ agent.goal }}</span>
             <span class="cr-conn__c">{{ agent.running }} run · {{ agent.completed }} done · {{ agent.failed }} fail</span>
-          </div>
+          </button>
         </template>
       </aside>
       </div>

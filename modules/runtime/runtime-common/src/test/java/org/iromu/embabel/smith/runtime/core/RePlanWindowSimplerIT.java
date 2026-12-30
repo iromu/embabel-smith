@@ -11,7 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import com.embabel.agent.core.AgentPlatform;
-import org.iromu.embabel.smith.runtime.TestPacks;
+import org.iromu.embabel.smith.runtime.TestSpecs;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -29,14 +29,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RePlanWindowSimplerIT {
 
 	/**
-	 * The goal under test, exported by the pack that reads a brief but does not make one.
+	 * The goal under test, exported by the spec that reads a brief but does not make one.
 	 */
 	private static final String GOAL = "reportRead";
 
-	/** The type the goal needs and exactly one pack in the first leg makes. */
+	/** The type the goal needs and exactly one spec in the first leg makes. */
 	private static final String TYPE = "BriefThing";
 
-	/** The pack retired in both legs. */
+	/** The spec retired in both legs. */
 	private static final String PRODUCER = "brief-producer";
 
 	/**
@@ -50,18 +50,18 @@ class RePlanWindowSimplerIT {
 
 	@Test
 	void aRetiredSoleProducerOfTheUnmetTypeIsNamedAsExcludedRatherThanMissing(@TempDir Path tmp) throws Exception {
-		Path library = TestPacks.library(tmp, PRODUCER, "report-reader");
+		Path library = TestSpecs.library(tmp, PRODUCER, "report-reader");
 		stampRetired(library.resolve(PRODUCER));
 
 		RuntimeCore core = new RuntimeCore(this.platform);
-		IngestedSource ingested = core.ingest(TestPacks.resolve(library));
+		IngestedSource ingested = core.ingest(TestSpecs.resolve(library));
 		RunOutcome outcome = core.run(ingested, GOAL, "read the report", null, TrustTier.STANDARD);
 
 		assertThat(ingested.excluded()).as("the retirement was recorded by the ingest")
-			.extracting(IngestedSource.ExcludedPack::name)
+			.extracting(IngestedSource.ExcludedSpec::name)
 			.containsExactly(PRODUCER);
 		assertThat(outcome.success()).isFalse();
-		assertThat(outcome.error()).as("the plan needs %s, which only the retired pack made", TYPE)
+		assertThat(outcome.error()).as("the plan needs %s, which only the retired spec made", TYPE)
 			.contains("unmet precondition")
 			.contains(TYPE);
 		assertThat(outcome.error()).as("and it says a policy took %s away, not that it never existed", TYPE)
@@ -74,33 +74,33 @@ class RePlanWindowSimplerIT {
 
 	@Test
 	void aLiveCoProducerOfTheSameTypeLeavesTheOrdinarySentenceInPlace(@TempDir Path tmp) throws Exception {
-		Path library = TestPacks.library(tmp, PRODUCER, "report-reader", "second-producer");
+		Path library = TestSpecs.library(tmp, PRODUCER, "report-reader", "second-producer");
 		stampRetired(library.resolve(PRODUCER));
 
 		RuntimeCore core = new RuntimeCore(this.platform);
-		IngestedSource ingested = core.ingest(TestPacks.resolve(library));
+		IngestedSource ingested = core.ingest(TestSpecs.resolve(library));
 		RunOutcome outcome = core.run(ingested, GOAL, "read the report", null, TrustTier.STANDARD);
 
 		assertThat(ingested.excluded())
 			.as("the same retirement is on the record here too, so the difference is the co-producer")
-			.extracting(IngestedSource.ExcludedPack::name)
+			.extracting(IngestedSource.ExcludedSpec::name)
 			.containsExactly(PRODUCER);
-		assertThat(outcome.error()).as("%s is still made by a live pack, so the plan reaches the goal", TYPE)
+		assertThat(outcome.error()).as("%s is still made by a live spec, so the plan reaches the goal", TYPE)
 			.doesNotContain("unmet precondition");
 		assertThat(outcome.error()).as("and no exclusion is blamed for a gap that does not exist")
 			.doesNotContain("excluded");
 	}
 
-	private static void stampRetired(Path packDir) throws IOException {
-		Files.writeString(packDir.resolve(LifecycleSidecar.FILE_NAME), "state: \"RETIRED\"\n");
+	private static void stampRetired(Path specDir) throws IOException {
+		Files.writeString(specDir.resolve(LifecycleSidecar.FILE_NAME), "state: \"RETIRED\"\n");
 	}
 
 	@Test
-	void theExcludedPackCarriesTheTypesItWouldHaveMade(@TempDir Path tmp) throws Exception {
-		Path library = TestPacks.library(tmp, PRODUCER, "report-reader");
+	void theExcludedSpecCarriesTheTypesItWouldHaveMade(@TempDir Path tmp) throws Exception {
+		Path library = TestSpecs.library(tmp, PRODUCER, "report-reader");
 		stampRetired(library.resolve(PRODUCER));
 
-		List<String> produced = new RuntimeCore(this.platform).ingest(TestPacks.resolve(library))
+		List<String> produced = new RuntimeCore(this.platform).ingest(TestSpecs.resolve(library))
 			.excluded()
 			.get(0)
 			.producedTypeNames();

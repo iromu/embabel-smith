@@ -64,7 +64,7 @@ public class StorageContext {
 		if (settings == null) {
 			settings = fromProperty();
 		}
-		if (settings != null && settings.packDb().isConfigured()) {
+		if (settings != null && settings.specDb().isConfigured()) {
 			try {
 				bind(settings);
 			}
@@ -102,7 +102,7 @@ public class StorageContext {
 	}
 
 	/**
-	 * The current packs/discovery binding, or {@code null} when unbound.
+	 * The current specs/discovery binding, or {@code null} when unbound.
 	 * @return the current binding, or {@code null} when unbound.
 	 */
 	public StorageBinding main() {
@@ -110,16 +110,16 @@ public class StorageContext {
 	}
 
 	/**
-	 * True when a packs database is bound.
-	 * @return true when a packs database is bound.
+	 * True when a specs database is bound.
+	 * @return true when a specs database is bound.
 	 */
 	public boolean isBound() {
 		return this.main != null;
 	}
 
 	/**
-	 * The packs/discovery binding, or a clear error when unbound.
-	 * @return the packs/discovery binding.
+	 * The specs/discovery binding, or a clear error when unbound.
+	 * @return the specs/discovery binding.
 	 */
 	public StorageBinding requireMain() {
 		StorageBinding b = this.main;
@@ -138,13 +138,13 @@ public class StorageContext {
 	}
 
 	/**
-	 * Rebinds storage: verifies the packs endpoint, atomically swaps the main binding
+	 * Rebinds storage: verifies the specs endpoint, atomically swaps the main binding
 	 * (destroying the old one), and applies the trace backend. A separate trace database
 	 * that is unreachable keeps the previous trace backend rather than failing this call.
 	 * @param settings the settings to rebind storage to.
 	 */
 	public synchronized void bind(StorageSettings settings) {
-		StorageBinding newMain = StorageBinding.create(settings.packDb());
+		StorageBinding newMain = StorageBinding.create(settings.specDb());
 		StorageBinding oldMain = this.main;
 		this.main = newMain;
 		this.mode = StorageMode.EXTERNAL;
@@ -164,7 +164,7 @@ public class StorageContext {
 	 */
 	public synchronized StorageMigration.MigrationCounts migrateTo(StorageSettings next) {
 		StorageBinding source = requireMain();
-		StorageBinding staging = StorageBinding.create(next.packDb());
+		StorageBinding staging = StorageBinding.create(next.specDb());
 		StorageMigration.MigrationCounts counts;
 		try {
 			counts = StorageMigration.copy(source, staging);

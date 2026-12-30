@@ -4,7 +4,7 @@
   "results": [
     {
       "name": "compose-explain",
-      "description": "Explains how the compose surface assembles a pack",
+      "description": "Explains how the compose surface assembles a spec",
       "score": 0.72,
       "outputType": "ChangeSet",
       "lifecycleState": "PUBLISHED"

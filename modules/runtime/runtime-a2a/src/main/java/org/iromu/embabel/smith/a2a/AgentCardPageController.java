@@ -66,6 +66,10 @@ class AgentCardPageController {
 
 	private static String template() {
 		try (var stream = AgentCardPageController.class.getClassLoader().getResourceAsStream(TEMPLATE)) {
+			if (stream == null) {
+				throw new IllegalStateException(
+						"the agent card template '" + TEMPLATE + "' is absent from the classpath");
+			}
 			return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
 		}
 		catch (IOException ex) {

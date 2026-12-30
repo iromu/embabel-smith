@@ -26,8 +26,8 @@ class ScriptCarriageTest {
 	Path tmp;
 
 	@Test
-	void aPackCarryingNoScriptSaysNoneCarriedRatherThanWithheld() throws IOException {
-		PackSkills carried = PackSkills.at(scriptsIn(false), "survey",
+	void aSpecCarryingNoScriptSaysNoneCarriedRatherThanWithheld() throws IOException {
+		AgentSpecSkills carried = AgentSpecSkills.at(scriptsIn(false), "survey",
 				ProcessSkillScriptExecutionEngine.confinedTo(this.tmp.toString()));
 
 		assertThat(scriptLine(carried)).as("an engine that runs scripts, but nothing to run").contains("none carried");
@@ -39,11 +39,11 @@ class ScriptCarriageTest {
 	}
 
 	@Test
-	void aPackSwitchedOffSaysItCarriesThemAfterAll() throws IOException {
-		PackSkills carried = PackSkills.at(scriptsIn(true), "survey", NoOpExecutionEngine.INSTANCE);
+	void aSpecSwitchedOffSaysItCarriesThemAfterAll() throws IOException {
+		AgentSpecSkills carried = AgentSpecSkills.at(scriptsIn(true), "survey", NoOpExecutionEngine.INSTANCE);
 
 		assertThat(scriptLine(carried)).as("the scripts are there, the switch is what stops them")
-			.contains("this pack carries them (repo-map)")
+			.contains("this spec carries them (repo-map)")
 			.contains("not executed");
 		assertThat(offers(scriptsIn(true), NoOpExecutionEngine.INSTANCE)).as("and the step sees the same nothing")
 			.containsExactly("locate offers no script tool");
@@ -51,12 +51,12 @@ class ScriptCarriageTest {
 
 	@Test
 	void carryingNothingAndBeingSwitchedOffAreTwoDifferentSentences() {
-		String absent = scriptLine(PackSkills.at(scriptsIn(false), "survey",
+		String absent = scriptLine(AgentSpecSkills.at(scriptsIn(false), "survey",
 				ProcessSkillScriptExecutionEngine.confinedTo(this.tmp.toString())));
-		String withheld = scriptLine(PackSkills.at(scriptsIn(true), "survey", NoOpExecutionEngine.INSTANCE));
+		String withheld = scriptLine(AgentSpecSkills.at(scriptsIn(true), "survey", NoOpExecutionEngine.INSTANCE));
 
 		assertThat(absent)
-			.as("the pack with nothing to run and the pack kept from running are not told the same way: one names "
+			.as("the spec with nothing to run and the spec kept from running are not told the same way: one names "
 					+ "what it carries, the other names the switch")
 			.isNotEqualTo(withheld);
 		assertThat(absent).contains("none carried").doesNotContain("repo-map");
@@ -65,19 +65,19 @@ class ScriptCarriageTest {
 
 	/**
 	 * The one line a definition's notes state the script state in.
-	 * @param carried what the run read from the pack
+	 * @param carried what the run read from the spec
 	 * @return the line
 	 */
-	private static String scriptLine(PackSkills carried) {
+	private static String scriptLine(AgentSpecSkills carried) {
 		List<String> states = carried.notes().stream().filter((line) -> line.contains("skill scripts")).toList();
 		assertThat(states).as("exactly one line states the script state").hasSize(1);
 		return states.get(0);
 	}
 
-	private List<String> offers(Path pack, com.embabel.agent.skills.script.SkillScriptExecutionEngine engine) {
+	private List<String> offers(Path spec, com.embabel.agent.skills.script.SkillScriptExecutionEngine engine) {
 		ReferenceAwareStepSpecRepository steps = new ReferenceAwareStepSpecRepository(
 				new YmlStepSpecRepository(steps().toString(), List.of()),
-				Map.of("locate", PackReferences.at(pack, "survey", Set.of(), engine)));
+				Map.of("locate", AgentSpecReferences.at(spec, "survey", Set.of(), engine)));
 		steps.findAll();
 		return steps.scriptsOffered();
 	}
@@ -122,10 +122,10 @@ class ScriptCarriageTest {
 				Files.writeString(script, "#!/bin/bash\necho mapped\n");
 				script.toFile().setExecutable(true);
 			}
-			Path packDir = this.tmp.resolve((withScript ? "with" : "without"));
-			Files.createDirectories(packDir.resolve("steps"));
-			Files.writeString(packDir.resolve("manifest.yml"), "name: survey\nversion: 0.1.0\n");
-			return packDir;
+			Path specDir = this.tmp.resolve((withScript ? "with" : "without"));
+			Files.createDirectories(specDir.resolve("steps"));
+			Files.writeString(specDir.resolve("manifest.yml"), "name: survey\nversion: 0.1.0\n");
+			return specDir;
 		}
 		catch (IOException ex) {
 			throw new IllegalStateException(ex);

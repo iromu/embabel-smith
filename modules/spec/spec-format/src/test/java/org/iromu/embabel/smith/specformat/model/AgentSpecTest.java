@@ -14,11 +14,11 @@ class AgentSpecTest {
 
 	@Test
 	void findsAStepByItsNameAndNullForAnUnknownOne() {
-		AgentSpec pack = SampleAgentSpecs.explainer();
+		AgentSpec spec = SampleAgentSpecs.explainer();
 
-		assertThat(pack.step("extractTopic").name()).isEqualTo("extractTopic");
-		assertThat(pack.step("writeExplainer").name()).isEqualTo("writeExplainer");
-		assertThat(pack.step("noSuchStep")).isNull();
+		assertThat(spec.step("extractTopic").name()).isEqualTo("extractTopic");
+		assertThat(spec.step("writeExplainer").name()).isEqualTo("writeExplainer");
+		assertThat(spec.step("noSuchStep")).isNull();
 	}
 
 }

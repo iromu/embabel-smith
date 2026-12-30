@@ -67,7 +67,7 @@ group (`Registered tool groups: [math, shell]`), the action calls `runCommand({"
 `AdapterRunner.run(packDir, input)` is POC 1's run path plus one addition: the
 `StepSpecAgentScopeBuilder` is told the scope wants the `shell` group via a
 `ToolGroupDescription` (so the platform injects `ShellCommandTool` for the `toolGroups: [shell]`
-action). It loads and validates the pack, registers the types, assembles the flat step directory,
+action). It loads and validates the specification, registers the types, assembles the flat step directory,
 deploys, and runs a GOAP plan. The full run (goal achieved in ~4.5 s) is in
 `docs/research/04-poc-run-results.md` §Run evidence evidence. See [[runtime-run]] for the base path and [[trust-tiers]] for how
 the same `shell` group is gated behind a trust tier.
@@ -130,6 +130,6 @@ contract. See `poc/poc-16-remote-action/README.md` and `docs/research/04-poc-run
 [[embabel-smith-runtime]] is the product's client for the same three-endpoint contract — plain
 `java.net.http`, no remote library — and its only consumer is the studio's `remote/RemoteController`.
 It lists what a sidecar advertises and runs the action a person names; it does not plan over it.
-`embabel-agent-remote` is not a dependency of any `modules/` module, and the pack format has no step
+`embabel-agent-remote` is not a dependency of any `modules/` module, and the specification format has no step
 kind that can name a remote action, so the `RestAction` chaining described above stays POC-only
 (`docs/architecture/trust-and-lifecycle.md` §"Remote action bridges").

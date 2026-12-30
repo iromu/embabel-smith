@@ -17,7 +17,7 @@ vi.stubGlobal(
   },
 )
 
-// A two-step spec wired through a domain type, and a two-member pack handing off through one.
+// A two-step spec wired through a domain type, and a two-member spec handing off through one.
 const SPEC = JSON.stringify({
   manifest: { name: 'greeting_agent', version: '1.0.0' },
   goal: { stepType: 'goal', name: 'produce_greeting', outputTypeName: 'GreetingMessage', export: true },
@@ -40,7 +40,7 @@ const SPEC = JSON.stringify({
   ],
 })
 
-const PACK = JSON.stringify({
+const MULTI_AGENT_SPEC = JSON.stringify({
   process: 'greeting_flow',
   agents: [
     {
@@ -94,8 +94,8 @@ describe('draftToGraph', () => {
     expect(graph.nodes.some((n) => n.position.x !== 0 || n.position.y !== 0)).toBe(true)
   })
 
-  it('draws an agents-pack with its members and their shared hand-off type', () => {
-    const graph = draftToGraph(extractDrafts(PACK)[0])
+  it('draws a multi-agent-spec with its members and their shared hand-off type', () => {
+    const graph = draftToGraph(extractDrafts(MULTI_AGENT_SPEC)[0])
     const agents = graph.nodes.filter((n) => n.data.kind === 'agent').map((n) => n.data.title)
     expect(agents).toEqual(['greeter', 'reviewer'])
     // GreetingMessage crosses the member boundary — the canvas draws it as one shared node.

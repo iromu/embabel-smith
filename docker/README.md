@@ -52,33 +52,33 @@ curl http://127.0.0.1:18090/a2a/.well-known/agent.json
 ```
 
 The image carries an empty source directory and names it as the default; mounting the repository's
-packs over it is the normal way to give it something to serve. `folder:` names a directory that
-CONTAINS packs, so the mount above is one level above any pack. A run needs a model endpoint —
+specs over it is the normal way to give it something to serve. `folder:` names a directory that
+CONTAINS specs, so the mount above is one level above any spec. A run needs a model endpoint —
 `OPENAI_CUSTOM_BASE_URL`, `OPENAI_CUSTOM_API_KEY`, `OPENAI_CUSTOM_MODELS` and
 `EMBABEL_MODELS_DEFAULT_LLM`, nothing baked into the image — and the SERVICE's environment is what
 decides, not a caller's. The agent card advertises only the goals a run under the granted tier can
 reach, so a card is also the tier's verdict.
 
-One of the repository's packs, `agent-specs/shell-runner`, declares the `shell` tool group. The
-trust gate checks every pack in a source rather than only the steps a plan selects, so a source
+One of the repository's specs, `agent-specs/shell-runner`, declares the `shell` tool group. The
+trust gate checks every spec in a source rather than only the steps a plan selects, so a source
 containing it refuses at the `standard` tier with
 
 ```text
-Run blocked by trust tier: pack 'shell-runner' declares tool group(s) [shell]
+Run blocked by trust tier: agent specification 'shell-runner' declares tool group(s) [shell]
 that require a higher trust tier (granted: standard). Re-run with the higher tier to allow
 these steps.
 ```
 
 That refusal happens before any model call and is the gate doing its job. The image's default
-tier is `high`, which admits the pack — with a caveat measured rather than assumed: a `high` tier
+tier is `high`, which admits the spec — with a caveat measured rather than assumed: a `high` tier
 over a source that contains `shell-runner` lets the planner reach for
-that pack's `runCli` step while planning an unrelated goal, because the step's output type is one
-the planner is short of. A source of the packs you mean to run beats a broad tier.
+that spec's `runCli` step while planning an unrelated goal, because the step's output type is one
+the planner is short of. A source of the specs you mean to run beats a broad tier.
 
 ## The runtime-a2ui surface
 
 The runtime-a2ui image is the browser surface over the same engine, running it in-process:
-`bin/runtime-a2ui` serves a page that renders a run of any installed pack. Like the studio it
+`bin/runtime-a2ui` serves a page that renders a run of any installed spec. Like the studio it
 needs nothing to boot — `/api/status` answers 200 with or without a model endpoint and names
 whether the configured spec source reads — and only a run needs the endpoint the runtime's needs.
 
@@ -91,7 +91,7 @@ docker run -d -p 18029:8080 \
 
 `EMBABEL_SMITH_SOURCE` names the spec source and `EMBABEL_SMITH_TRUST_TIER` the tier
 every run executes under; the tier defaults to HIGH because the gate is source-wide — a source
-holding the `shell-runner` pack blocks every run in it at standard.
+holding the `shell-runner` spec blocks every run in it at standard.
 
 ## Compose
 
@@ -113,8 +113,8 @@ published ports when any is taken.
 | variable | image | meaning |
 | --- | --- | --- |
 | `SERVER_PORT` | studio, runtime-a2a, runtime-a2ui | the port each binds inside its own container; the published host side is `EMBABEL_SMITH_STUDIO_PORT` (8080), `EMBABEL_SMITH_RUNTIME_PORT` (18090) and `EMBABEL_SMITH_A2UI_PORT` (18029) |
-| `EMBABEL_SMITH_SOURCE` | runtime-a2ui | the spec source the surface runs — a directory that *contains* pack directories |
-| `EMBABEL_SMITH_TRUST_TIER` | runtime-a2ui | `high` (the surface's own default), because the gate is source-wide: a source holding a `shell` pack blocks every run in it at standard |
+| `EMBABEL_SMITH_SOURCE` | runtime-a2ui | the spec source the surface runs — a directory that *contains* spec directories |
+| `EMBABEL_SMITH_TRUST_TIER` | runtime-a2ui | `high` (the surface's own default), because the gate is source-wide: a source holding a `shell` spec blocks every run in it at standard |
 | `EMBABEL_SMITH_SOURCE` | studio | comma-separated `folder:<path>` / `git:<url>[#ref]` sources the panes offer |
 | `EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE` | studio | the source the improvement loop watches (defaults to the first of `EMBABEL_SMITH_SOURCE`) |
 | `EMBABEL_SMITH_TRACE_DIR` | studio, runtime-a2a | where the JSONL trace store lives; the runtime service's served runs write there too |
@@ -122,8 +122,8 @@ published ports when any is taken.
 | `EMBABEL_MODELS_DEFAULT_LLM` | all images | which of those models is the default |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | all images | direct providers; nothing is baked into any image |
 | `EMBABEL_SMITH_STUDIO_PORT` `EMBABEL_SMITH_RUNTIME_PORT` `EMBABEL_SMITH_A2UI_PORT` | compose | the host ports the studio, the runtime and the surface publish (8080, 18090 and 18029) |
-| `EMBABEL_SMITH_SOURCE` | runtime-a2a | the spec source a run reads — a directory that *contains* pack directories. Under Compose it belongs to the runtime service's environment, since that is the process that ingests the source |
-| `EMBABEL_SMITH_TRUST_TIER` | runtime-a2a | `high` (default) or `standard`. On the runtime service it is the deployment's answer rather than a field of the request; `standard` is the setting that refuses a source containing a `shell` pack |
+| `EMBABEL_SMITH_SOURCE` | runtime-a2a | the spec source a run reads — a directory that *contains* spec directories. Under Compose it belongs to the runtime service's environment, since that is the process that ingests the source |
+| `EMBABEL_SMITH_TRUST_TIER` | runtime-a2a | `high` (default) or `standard`. On the runtime service it is the deployment's answer rather than a field of the request; `standard` is the setting that refuses a source containing a `shell` spec |
 | `SPRING_PROFILES_ACTIVE` | all images | defaults to `container`, a profile with no config file — see below |
 
 All images run as uid 10001 and write under `/home/smith/.embabel-smith` (traces, storage settings, git
@@ -209,7 +209,7 @@ Under Compose it is the same statement as an `extra_hosts` entry on the service 
 address, or as a name in real DNS, needs neither. This is why the CI smoke test makes no model call
 at all.
 
-**The studio boots and then exits with a `BuilderPackSurface` refusal.** That is
+**The studio boots and then exits with a `BuilderAgentSpecSurface` refusal.** That is
 `improveSource` refusing to run the self-improvement loop without a checkout of this repository to
 rewrite, which an image never has. The image's default `EMBABEL_SMITH_SOURCE` takes that branch; if
 you cleared it to an empty value, set it (or `EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE`) to any source URI and the
@@ -237,7 +237,7 @@ A2UI_PORT=18093 docker/smoke.sh       # the host port the surface is published o
 
 It asserts that the studio answers `/api/status`, serves the SPA bundle at `/`, answers
 `/api/sources` with JSON, and returns 404 rather than the SPA fallback for an unknown `/api` route;
-that the runtime binary, booted as its own container with the repository's packs mounted, answers
+that the runtime binary, booted as its own container with the repository's specs mounted, answers
 `/api/v1/platform-info` and serves an agent card that lists skills, with a control request to a path
 nothing registers answering 404; and that the a2ui surface answers `/api/status` reporting a readable
 source and serves an index.html naming its renderer bundle. The runtime group is the one that can

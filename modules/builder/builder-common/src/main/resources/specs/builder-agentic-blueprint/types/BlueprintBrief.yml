@@ -1,5 +1,5 @@
 name: BlueprintBrief
-description: "What the blueprint documents say, as the surveying step read them: the process or processes they describe, the roles and stages named in them, and the library packs that already cover part of it"
+description: "What the blueprint documents say, as the surveying step read them: the process or processes they describe, the roles and stages named in them, and the library specs that already cover part of it"
 ownProperties:
   - name: summary
     type: string

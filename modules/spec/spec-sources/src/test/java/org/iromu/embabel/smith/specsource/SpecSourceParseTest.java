@@ -36,10 +36,10 @@ class SpecSourceParseTest {
 	@Test
 	@DisplayName("absolute folder URI parses")
 	void absoluteFolderUriParses() {
-		SpecSource source = SpecSource.parse("folder:/tmp/packs");
+		SpecSource source = SpecSource.parse("folder:/tmp/specs");
 
 		assertThat(source).isInstanceOf(FolderSpecSource.class);
-		assertThat(((FolderSpecSource) source).root()).isEqualTo(Path.of("/tmp/packs"));
+		assertThat(((FolderSpecSource) source).root()).isEqualTo(Path.of("/tmp/specs"));
 	}
 
 	@Test

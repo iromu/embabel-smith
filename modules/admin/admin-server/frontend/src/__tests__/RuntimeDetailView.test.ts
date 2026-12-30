@@ -75,6 +75,16 @@ describe('RuntimeDetailView', () => {
     expect(emitted?.[0]).toEqual([run])
   })
 
+  it('provides a button action for each listed run', async () => {
+    const run = fleetRun({ runId: 'run-8' })
+    const wrapper = mountView(runtime(), [run])
+
+    const action = wrapper.find('[data-test="runtime-run-open"]')
+    expect(action.element.tagName).toBe('BUTTON')
+    await action.trigger('click')
+    expect(wrapper.emitted('open')?.[0]).toEqual([run])
+  })
+
   it('emits back from the back link', async () => {
     const wrapper = mountView()
 

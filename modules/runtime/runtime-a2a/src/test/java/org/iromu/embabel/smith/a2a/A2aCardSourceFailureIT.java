@@ -30,7 +30,7 @@ class A2aCardSourceFailureIT {
 
 	private static final Path TRACE_DIR = createTempDir("embabel-smith-a2a-card-failure-trace-");
 
-	private static final Path LIBRARY = createTempDir("embabel-smith-a2a-card-failure-lib-").resolve("packs");
+	private static final Path LIBRARY = createTempDir("embabel-smith-a2a-card-failure-lib-").resolve("specs");
 
 	@LocalServerPort
 	private int port;
@@ -47,7 +47,7 @@ class A2aCardSourceFailureIT {
 			.as("an empty card would tell a client the agent does nothing, so this raises instead")
 			.isEqualTo(500);
 
-		A2aTestPacks.library(LIBRARY, A2aTestPacks.EXTRACT);
+		A2aTestSpecs.library(LIBRARY, A2aTestSpecs.EXTRACT);
 
 		HttpResponse<String> recovered = card();
 		assertThat(recovered.statusCode()).as("the failure was not cached").isEqualTo(200);

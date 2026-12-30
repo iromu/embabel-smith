@@ -76,7 +76,7 @@ beforeEach(() => {
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   compose.mockResolvedValue({
     ok: true,
-    packName: 'goal',
+    specName: 'goal',
     goal: 'goal',
     published: { location: '/s/goal', pushed: false },
     lifecycle: { contentHash: 'h', baselinePassRate: 0, state: 'INCUBATING', updatedAt: 'now' },

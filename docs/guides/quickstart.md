@@ -67,10 +67,10 @@ make dead           # PMD unused-code scan over the product modules, report-only
 
 ## Run the first loop
 
-The loop is two documented halves: the builder publishes the pack, a runtime serves the goal.
+The loop is two documented halves: the builder publishes the spec, a runtime serves the goal.
 
-Build the pack from the sentence. The CLI starts one of three ways — the examples scripts, a plain
-`java -cp`, or the native binary — [`build-a-pack.md`](build-a-pack.md) §Start the CLI is the route;
+Build the spec from the sentence. The CLI starts one of three ways — the examples scripts, a plain
+`java -cp`, or the native binary — [`build-a-spec.md`](build-a-spec.md) §Start the CLI is the route;
 the command and its flags are the same whichever way it starts:
 
 ```bash
@@ -79,7 +79,7 @@ embabel-smith build "An agent spec that explains a topic in plain language and p
 ```
 
 The report ends in a verdict line — `BUILD OK: …` with the published path, or
-`BUILD BLOCKED at <stage> (<name>)` naming the gate that stopped it — and the pack lands under
+`BUILD BLOCKED at <stage> (<name>)` naming the gate that stopped it — and the spec lands under
 `built-specs/<name>/`.
 
 Then boot a runtime over that source and run the exported goal.
@@ -95,8 +95,8 @@ EMBABEL_SMITH_SOURCE=folder:$PWD/built-specs make run-a2a
 The build's verdict line, e.g.:
 
 ```
-BUILD OK: <pack-name>
-  candidate:   single-agent spec chosen; the agents-pack '…' did not validate (…)
+BUILD OK: <spec-name>
+  candidate:   single-agent spec chosen; the multi-agent specification '…' did not validate (…)
   eval score:  1.000
   security:    SAFE (0 critical, 0 warning) at T1_COMMUNITY
   lifecycle:   INCUBATING (hash …, baseline 1.000)
@@ -128,7 +128,7 @@ artifact. `make test` and `make lint` end in `BUILD SUCCESS` with the reactor's 
 
 | Task | Page |
 | --- | --- |
-| Turn a sentence into a pack | [`build-a-pack.md`](build-a-pack.md) |
+| Turn a sentence into a spec | [`build-a-spec.md`](build-a-spec.md) |
 | Boot a runtime and run an exported goal | [`quickstart-runtime.md`](quickstart-runtime.md) |
 | Drive the browser UI | [`operate-the-studio.md`](operate-the-studio.md) |
 | Run an improvement loop | [`operate-the-studio.md`](operate-the-studio.md) |

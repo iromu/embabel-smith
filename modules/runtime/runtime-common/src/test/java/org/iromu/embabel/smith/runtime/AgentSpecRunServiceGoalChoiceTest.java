@@ -32,17 +32,17 @@ class AgentSpecRunServiceGoalChoiceTest {
 
 	private static final Goal EXPLAIN = Goal.createInstance("explains a topic", String.class, "explainDone");
 
-	// The source's goals as the run sees them: the two packs, and the deployed agent
+	// The source's goals as the run sees them: the two specs, and the deployed agent
 	// whose goals the ranker ranks.
 	private static IngestedSource twoGoals() {
 		var agent = mock(Agent.class);
 		when(agent.getGoals()).thenReturn(Set.of(FIX_BUG, EXPLAIN));
 		return new IngestedSource(null,
-				List.of(pack("fixBug", "files a bug report"), pack("explainDone", "explains a topic")), List.of(),
-				agent, null);
+				List.of(spec("fixBug", "files a bug report"), spec("explainDone", "explains a topic")), List.of(),
+				agent);
 	}
 
-	private static AgentSpec pack(String goalName, String description) {
+	private static AgentSpec spec(String goalName, String description) {
 		return new AgentSpec(null, GoalStepSpec.exportedGoal(goalName, description, "String"), List.of(), List.of());
 	}
 

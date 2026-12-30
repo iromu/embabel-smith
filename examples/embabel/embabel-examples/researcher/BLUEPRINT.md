@@ -10,7 +10,7 @@ example; the upstream README lists it under "Self-Improving AI Workflows" and ca
 Source: `examples-kotlin/src/main/kotlin/com/embabel/example/researcher/Researcher.kt` (Kotlin
 only — `@Agent` at line 103, description "Perform deep web research on a topic"). The upstream
 README's heading says "Available in: Java, Kotlin"; `examples-java` carries no second copy of this
-agent, so there is one agent and one pack.
+agent, so there is one agent and one spec.
 
 ## Agent: `researcher`
 
@@ -63,7 +63,7 @@ selection device is the spec format's.
   critique and the merge (lines 149, 177, 204, 232, 365, 393), and `pre = [REPORT_SATISFACTORY]` on
   the goal action (line 458). `StepSpecAgentScopeBuilder` deploys `conditions = emptySet()`, a
   condition name has no YAML counterpart, and writing one into `pre`/`post` would be a silent
-  no-op, so none is written. **Consequence for the loop:** the pack has no fact meaning "the
+  no-op, so none is written. **Consequence for the loop:** the spec has no fact meaning "the
   report is unsatisfactory". The redo step is still selectable — its inputs (`UserInput`,
   `Categorization`, `Critique`) exist once `critiqueMergedReport` has run — but nothing forces the
   planner to take it, so a plan that reaches `ResearchReport` once already satisfies the goal and
@@ -76,7 +76,7 @@ selection device is the spec format's.
   `LlmOptions(properties.claudeModelName)` (lines 216, 245),
   `LlmOptions(properties.criticModeName).withThinking(Effort.MEDIUM)` (line 370) and
   `LlmOptions(properties.mergeModelName)` (line 408). A step has no `llm` key and the manifest's
-  `defaultModel` is pack-wide, so the whole multi-model premise collapses to one model. The manifest
+  `defaultModel` is spec-wide, so the whole multi-model premise collapses to one model. The manifest
   names no model at all rather than naming one of them.
 - **`outputBinding` and `@RequireNameMatch`** — `outputBinding = "gpt4Report"` (lines 151, 179),
   `"claudeReport"` (lines 205, 233), `"mergedReport"` (line 394), `"finalResearchReport"` (line
@@ -87,7 +87,7 @@ selection device is the spec format's.
   not carried.** Once the model selection is gone those two actions are byte-identical to the GPT
   pair — same inputs, same output type, same prompt — and without `outputBinding` the planner
   cannot tell them apart (the source's own comment at line 147 says they "need a different output
-  binding or only one will run"). The pack keeps one research step and one redo step. The parallel
+  binding or only one will run"). The spec keeps one research step and one redo step. The parallel
   execution the example demonstrates is a consequence of those two distinct bindings, so it goes
   with them; fan-out has no form in the format.
 - **The prompt-contributor surface** — `properties.promptContributors`, i.e. the `ResponseFormat`
@@ -112,4 +112,4 @@ selection device is the spec format's.
   block appears once. The merge merges what reaches it, not two named reports.
 - **The Spring configuration surface** — `@ConfigurationProperties(prefix =
   "embabel.examples.researcher")` and its defaults (lines 51-76). The manifest carries `name` and
-  `version` only; a pack has no per-run configuration to expose.
+  `version` only; a spec has no per-run configuration to expose.

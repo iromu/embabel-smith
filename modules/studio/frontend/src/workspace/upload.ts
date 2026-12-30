@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-// Every part is named `files` with its path relative to the picked folder — that path is what groups the files into packs.
+// Every part is named `files` with its path relative to the picked folder — that path is what groups the files into specs.
 
 /** The path a folder picker reports for a file; empty when the input was not a folder picker. */
 export function relativePath(file: File): string {
@@ -19,7 +19,7 @@ export function folderPrefix(files: File[]): string {
   return at > 0 ? path.slice(0, at) : ''
 }
 
-/** The body `POST /api/store/packs/upload` expects for a folder picked on the local computer. */
+/** The body `POST /api/store/agent-specs/upload` expects for a folder picked on the local computer. */
 export function buildUploadForm(files: File[]): FormData {
   const form = new FormData()
   for (const file of files) form.append('files', file, relativePath(file))

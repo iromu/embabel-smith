@@ -9,7 +9,7 @@ import java.util.List;
 
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 
-public record CompiledDraft(String agentName, AgentSpec pack, List<String> issues) {
+public record CompiledDraft(String agentName, AgentSpec spec, List<String> issues) {
 
 	public CompiledDraft {
 		issues = (issues != null) ? List.copyOf(issues) : List.of();

@@ -58,7 +58,7 @@ is acknowledged. There is no SSO: a `signin` invoke is acknowledged, not answere
 Teams' renderer is Adaptive Cards (JSON, schema v1.5), not browser DOM. The sibling surfaces emit
 A2UI documents rendered by Lit web components ([[a2ui-surface]]) or React ([[copilotkit-surface]]),
 and no bridge from either vocabulary to Adaptive Card JSON exists anywhere in the codebase — so this
-module carries its own emitter, `AdaptiveCardEmitter`. A pack whose spec declares a `response`
+module carries its own emitter, `AdaptiveCardEmitter`. A specification whose spec declares a `response`
 mapping ([[agent-spec-format]]) gets the rich card: each declared field becomes a bold label plus a
 widget read off the goal's structured output — `text` wraps a `TextBlock`, `code` a monospace
 `TextBlock`, `graph` a `FactSet` table. That last row is the **chart gap**: Adaptive Cards have no

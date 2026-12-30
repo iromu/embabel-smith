@@ -24,9 +24,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Live runs end-to-end (source → ingest → run → trace): the single-pack {@code briefDone}
- * goal, and the cross-pack {@code explainDone} goal whose plan spans the {@code extract}
- * and {@code explain} packs. Skipped unless {@code OPENAI_CUSTOM_BASE_URL} is set — the
+ * Live runs end-to-end (source → ingest → run → trace): the single-spec {@code briefDone}
+ * goal, and the cross-spec {@code explainDone} goal whose plan spans the {@code extract}
+ * and {@code explain} specs. Skipped unless {@code OPENAI_CUSTOM_BASE_URL} is set — the
  * model endpoint is fully env-driven.
  */
 @SpringBootTest
@@ -39,7 +39,7 @@ class LiveRunIntegrationIT {
 
 	@Test
 	void aLiveRunEmitsATraceRecordWithPerStepCapture(@TempDir Path tmp) throws Exception {
-		Path library = TestPacks.library(tmp, "extract");
+		Path library = TestSpecs.library(tmp, "extract");
 		AgentSpecRunService service = new AgentSpecRunService(platform, tmp.resolve("traces/runs.jsonl"));
 
 		AgentSpecRunService.RunResult result = service.run("folder:" + library, "briefDone",
@@ -58,8 +58,8 @@ class LiveRunIntegrationIT {
 		assertThat(record.goal()).isEqualTo("briefDone");
 		assertThat(record.planner()).isEqualTo("GOAP");
 		assertThat(record.trustTier()).isEqualTo("standard");
-		assertThat(record.pack().name()).isEqualTo("extract");
-		assertThat(record.pack().contentHash()).matches("[0-9a-f]{64}");
+		assertThat(record.spec().name()).isEqualTo("extract");
+		assertThat(record.spec().contentHash()).matches("[0-9a-f]{64}");
 		assertThat(record.outputExcerpt()).isNotBlank();
 		assertThat(record.outputExcerpt()).hasSizeLessThanOrEqualTo(TraceRecorder.DEFAULT_EXCERPT_LIMIT);
 		assertThat(record.steps()).hasSize(1);
@@ -70,8 +70,8 @@ class LiveRunIntegrationIT {
 	}
 
 	@Test
-	void aCrossPackPlanSpansBothPacksInOrder(@TempDir Path tmp) throws Exception {
-		Path library = TestPacks.library(tmp, "extract", "explain");
+	void aCrossSpecPlanSpansBothSpecsInOrder(@TempDir Path tmp) throws Exception {
+		Path library = TestSpecs.library(tmp, "extract", "explain");
 		AgentSpecRunService service = new AgentSpecRunService(platform, tmp.resolve("traces/runs.jsonl"));
 
 		AgentSpecRunService.RunResult result = service.run("folder:" + library, "explainDone",

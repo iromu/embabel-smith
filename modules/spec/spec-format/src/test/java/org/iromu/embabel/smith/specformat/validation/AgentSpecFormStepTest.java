@@ -27,7 +27,7 @@ class AgentSpecFormStepTest {
 
 	@Test
 	void refusesAFormStepWhoseOutputTypeNothingDeclares(@TempDir Path dir) throws Exception {
-		write(packWithFormStep("GhostType"), dir);
+		write(specWithFormStep("GhostType"), dir);
 
 		ValidationResult result = new AgentSpecValidator().validate(dir);
 
@@ -39,8 +39,8 @@ class AgentSpecFormStepTest {
 	}
 
 	@Test
-	void acceptsAFormStepWhoseOutputTypeThePackDeclares(@TempDir Path dir) throws Exception {
-		write(packWithFormStep("SetpointApproval", setpointType()), dir);
+	void acceptsAFormStepWhoseOutputTypeTheSpecDeclares(@TempDir Path dir) throws Exception {
+		write(specWithFormStep("SetpointApproval", setpointType()), dir);
 
 		ValidationResult result = new AgentSpecValidator().validate(dir);
 
@@ -52,7 +52,7 @@ class AgentSpecFormStepTest {
 	void doesNotRequireAPromptFromAFormStep(@TempDir Path dir) throws Exception {
 		// The invariant-3 exemption: a form step is not prompt-backed, so the prompt
 		// checks an action step must pass do not run for it.
-		write(packWithFormStep("SetpointApproval", setpointType()), dir);
+		write(specWithFormStep("SetpointApproval", setpointType()), dir);
 
 		ValidationResult result = new AgentSpecValidator().validate(dir);
 
@@ -62,7 +62,7 @@ class AgentSpecFormStepTest {
 
 	@Test
 	void refusesAFormStepThatDeclaresNoOutputType(@TempDir Path dir) throws Exception {
-		write(packWithFormStep(null), dir);
+		write(specWithFormStep(null), dir);
 
 		ValidationResult result = new AgentSpecValidator().validate(dir);
 
@@ -74,7 +74,7 @@ class AgentSpecFormStepTest {
 
 	@Test
 	void refusesAnActionKeyWrittenOnAFormStep(@TempDir Path dir) throws Exception {
-		write(packWithFormStep("SetpointApproval", setpointType()), dir);
+		write(specWithFormStep("SetpointApproval", setpointType()), dir);
 
 		Path step = dir.resolve("steps/approveSetpoints.yml");
 		Files.writeString(step, Files.readString(step) + "\nprompt: \"do the thing\"\n");
@@ -89,8 +89,8 @@ class AgentSpecFormStepTest {
 
 	// --- fixtures ------------------------------------------------------------
 
-	private static void write(AgentSpec pack, Path dir) throws IOException {
-		new AgentSpecWriter().write(pack, dir);
+	private static void write(AgentSpec spec, Path dir) throws IOException {
+		new AgentSpecWriter().write(spec, dir);
 	}
 
 	private static DynamicTypeDef setpointType() {
@@ -100,13 +100,13 @@ class AgentSpecFormStepTest {
 				List.of(), true);
 	}
 
-	private static AgentSpec packWithFormStep(String outputTypeName, DynamicTypeDef... types) {
+	private static AgentSpec specWithFormStep(String outputTypeName, DynamicTypeDef... types) {
 		GoalStepSpec goal = new GoalStepSpec("goal", "setpointsApproved", "The setpoints are approved",
 				SampleAgentSpecs.BACKGROUND_MESSAGE, true);
 		FormStepSpec form = FormStepSpec.form("approveSetpoints", "Approve the setpoints", "Approve the setpoints",
 				outputTypeName);
 		return new AgentSpec(new AgentSpecManifest("form", "1.0.0"), goal, null, List.of(), List.of(form),
-				List.of(types));
+				List.of(types), null);
 	}
 
 }

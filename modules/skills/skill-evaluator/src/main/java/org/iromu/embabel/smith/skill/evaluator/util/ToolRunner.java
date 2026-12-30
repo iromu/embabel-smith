@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -16,6 +17,15 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 public final class ToolRunner {
+
+	/** How long a group kill gets to land before the destroy pass moves on. */
+	private static final long GROUP_KILL_GRACE_SECONDS = 2;
+
+	/** How long a killed process gets to be reaped. */
+	private static final long REAP_GRACE_SECONDS = 5;
+
+	/** The session wrapper that lets a cancellation own and terminate a process group. */
+	private static final String SESSION_EXECUTABLE = "setsid";
 
 	private ToolRunner() {
 	}
@@ -34,7 +44,10 @@ public final class ToolRunner {
 	}
 
 	public static ToolResult run(List<String> command, Path cwd, long timeoutSeconds) {
-		ProcessBuilder builder = new ProcessBuilder(command);
+		// The command owns its session and process group when setsid is available, so a
+		// cancellation can terminate the whole group instead of only the direct process.
+		boolean ownedSession = isAvailable(SESSION_EXECUTABLE);
+		ProcessBuilder builder = new ProcessBuilder(sessionAware(command, ownedSession));
 		if (cwd != null) {
 			builder.directory(cwd.toFile());
 		}
@@ -45,7 +58,7 @@ public final class ToolRunner {
 			CompletableFuture<String> out = readAsync(running.getInputStream());
 			CompletableFuture<String> err = readAsync(running.getErrorStream());
 			if (!running.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
-				running.destroyForcibly();
+				cancel(running, ownedSession);
 				return new ToolResult(-1, "", "timed out after " + timeoutSeconds + "s");
 			}
 			return new ToolResult(running.exitValue(), out.get(10, TimeUnit.SECONDS), err.get(10, TimeUnit.SECONDS));
@@ -54,17 +67,62 @@ public final class ToolRunner {
 			return new ToolResult(127, "", (ex.getMessage() == null) ? ex.toString() : ex.getMessage());
 		}
 		catch (InterruptedException ex) {
-			Thread.currentThread().interrupt();
 			if (process != null) {
-				process.destroyForcibly();
+				cancel(process, ownedSession);
 			}
+			Thread.currentThread().interrupt();
 			return new ToolResult(124, "", "interrupted");
 		}
 		catch (ExecutionException | TimeoutException ex) {
 			if (process != null) {
-				process.destroyForcibly();
+				cancel(process, ownedSession);
 			}
 			return new ToolResult(124, "", "stream read failed: " + ex);
+		}
+	}
+
+	// setsid execs in place unless the caller is already a group leader, which a
+	// freshly started child never is, so the process keeps its identity and owns the
+	// group and the session.
+	private static List<String> sessionAware(List<String> command, boolean ownedSession) {
+		if (!ownedSession) {
+			return command;
+		}
+		List<String> wrapped = new ArrayList<>(command.size() + 1);
+		wrapped.add(SESSION_EXECUTABLE);
+		wrapped.addAll(command);
+		return wrapped;
+	}
+
+	// A cancellation must end the whole tree. The group kill contains everything that
+	// stayed in the owned session atomically; the descendants enumerated while the
+	// parent is still alive catch the child that detached with a setsid of its own.
+	private static void cancel(Process process, boolean ownedSession) {
+		List<ProcessHandle> detached = process.descendants().toList();
+		if (ownedSession) {
+			killGroup(process.pid());
+		}
+		process.destroyForcibly();
+		detached.forEach(ProcessHandle::destroyForcibly);
+		reap(process);
+	}
+
+	private static void killGroup(long processId) {
+		try {
+			Process killer = new ProcessBuilder("/bin/sh", "-c", "kill -9 -" + processId).start();
+			killer.waitFor(GROUP_KILL_GRACE_SECONDS, TimeUnit.SECONDS);
+		}
+		catch (IOException | InterruptedException ex) {
+			// Best effort: the destroy pass below still covers the direct process.
+		}
+	}
+
+	private static void reap(Process process) {
+		try {
+			process.waitFor(REAP_GRACE_SECONDS, TimeUnit.SECONDS);
+		}
+		catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
 		}
 	}
 

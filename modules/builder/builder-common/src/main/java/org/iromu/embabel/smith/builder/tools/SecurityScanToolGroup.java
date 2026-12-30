@@ -27,7 +27,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class SecurityScanToolGroup {
 
-	/** The tool-group role a pack step declares to see scan findings. */
+	/** The tool-group role a spec step declares to see scan findings. */
 	public static final String ROLE = "security";
 
 	/** The tool name: the scanner, reported as findings. */

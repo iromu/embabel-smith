@@ -46,7 +46,7 @@ class FleetSignalServiceTest {
 							 "startedAt":"2026-12-14T00:00:00Z","refusalReason":null},
 							 {"runId":"run-new","goal":"sumDone","status":"REFUSED",
 							 "startedAt":"2026-12-14T00:02:00Z",
-							 "refusalReason":"Run blocked by trust tier: pack 'arithmetic' requires a higher tier (granted: standard)."},
+							 "refusalReason":"Run blocked by trust tier: agent specification 'arithmetic' requires a higher tier (granted: standard)."},
 							 {"runId":"run-fine","goal":"briefDone","status":"COMPLETED",
 							 "startedAt":"2026-12-14T00:01:00Z","refusalReason":null}]""");
 			this.registry.registerManual(runtime.baseUrl(), "rt-1");
@@ -69,7 +69,7 @@ class FleetSignalServiceTest {
 	void aPushOnlyRuntimeFeedsTheSameListing() {
 		this.registry.registerSelf(new AdminPushPayload("rt-2", null,
 				List.of(new RunEntry("run-9", "briefDone", RunStatus.REFUSED, Instant.parse("2026-12-14T00:00:00Z"),
-						"Run blocked by trust tier: the pack declares a tool group that registered nothing"))));
+						"Run blocked by trust tier: the spec declares a tool group that registered nothing"))));
 
 		List<SignalView> signals = this.signals.signals();
 

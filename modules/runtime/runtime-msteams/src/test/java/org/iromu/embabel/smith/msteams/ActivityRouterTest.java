@@ -30,6 +30,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
@@ -79,7 +80,7 @@ class ActivityRouterTest {
 		}
 
 		@Test
-		void answersWithTheRichCardThePacksResponseMappingDraws() {
+		void answersWithTheRichCardTheSpecsResponseMappingDraws() {
 			var presentation = new Presentation("detail", Map.of(),
 					Map.of("answer", new ResponseWidget("text", null, null)));
 			var result = new AgentSpecRunService.RunResult(true, null, MAPPER.createObjectNode().put("answer", "42"),
@@ -95,7 +96,7 @@ class ActivityRouterTest {
 		}
 
 		@Test
-		void answersWithTheTextCardWhenThePackDeclaresNoResponseMapping() {
+		void answersWithTheTextCardWhenTheSpecDeclaresNoResponseMapping() {
 			when(runService.run(anyString(), isNull(), anyString(), isNull(), any()))
 				.thenReturn(new AgentSpecRunService.RunResult(true, "4", null, null));
 			var activity = messageActivity("what is 2+2", "convo-1");
@@ -279,7 +280,7 @@ class ActivityRouterTest {
 			// instance,
 			// which holds no such field.
 			router = buildRouter(new EmbabelSmithProperties(List.of("folder:test"), "HIGH", null, null, null),
-					new MsTeamsSurfaceProperties(null, null, false, null, "connector", true, "the greeting"));
+					new MsTeamsSurfaceProperties(null, null, true, null, "connector", true, "the greeting"));
 		}
 
 		@Test
@@ -291,7 +292,7 @@ class ActivityRouterTest {
 			var replies = router.handle(messageActivity("hi", "convo-1"));
 
 			assertThat(replies).isEmpty();
-			verify(client, timeout(5000)).sendToConversation(eq("https://svc.example"), eq("convo-1"), anyString(),
+			verify(client, timeout(5000)).sendToConversation(eq("https://botframework.com"), eq("convo-1"), anyString(),
 					argThat((ObjectNode node) -> "message".equals(node.path("type").asText())
 							&& "4".equals(node.path("attachments")
 								.get(0)
@@ -310,16 +311,33 @@ class ActivityRouterTest {
 
 			router.handle(messageActivity("hi", "convo-1"));
 
-			verify(client, timeout(5000)).sendToConversation(eq("https://svc.example"), eq("convo-1"), anyString(),
+			verify(client, timeout(5000)).sendToConversation(eq("https://botframework.com"), eq("convo-1"), anyString(),
 					argThat((ObjectNode node) -> "typing".equals(node.path("name").asText())));
+		}
+
+		@Test
+		void refusesToSendToAServiceUrlOffTheChannelDomain() {
+			when(runService.run(anyString(), isNull(), anyString(), isNull(), any()))
+				.thenReturn(new AgentSpecRunService.RunResult(true, "4", null, null));
+			when(connector.getIfAvailable()).thenReturn(client);
+			var activity = new TeamsActivity("message", "act-1", "https://evil.example", "msteams",
+					new TeamsActivity.ChannelAccount("user-9", "Alex", null),
+					new TeamsActivity.ChannelAccount("bot-1", "Smith", null),
+					new TeamsActivity.ConversationAccount("convo-1", null, "personal", false), "hi", null, null, null,
+					null, null);
+
+			router.handle(activity);
+
+			verify(client, after(1500).never()).sendToConversation(any(), any(), any(), any());
 		}
 
 	}
 
 	// The record's order is from, recipient, conversation: the message arrives from the
-	// user and is addressed to the bot.
+	// user and is addressed to the bot. The serviceUrl is a Bot Framework URL because
+	// connector delivery refuses any other destination.
 	private static TeamsActivity messageActivity(String text, String conversationId) {
-		return new TeamsActivity("message", "act-1", "https://svc.example", "msteams",
+		return new TeamsActivity("message", "act-1", "https://botframework.com", "msteams",
 				new TeamsActivity.ChannelAccount("user-9", "Alex", null),
 				new TeamsActivity.ChannelAccount("bot-1", "Smith", null),
 				new TeamsActivity.ConversationAccount(conversationId, null, "personal", false), text, null, null, null,

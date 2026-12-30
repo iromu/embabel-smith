@@ -8,7 +8,7 @@ import type { Component } from 'vue'
 import ComposePane from '../panes/ComposePane.vue'
 import ProcessWorkspace from '../panes/ProcessWorkspace.vue'
 import * as api from '../api/client'
-import type { ComposePack } from '../compose/model'
+import type { ComposeAgentSpec } from '../compose/model'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver and Vue Flow both need it to render.
 vi.stubGlobal(
@@ -31,12 +31,12 @@ vi.mock('../api/client', async (importOriginal) => {
     discover: vi.fn(),
     extract: vi.fn(),
     generate: vi.fn(),
-    importPack: vi.fn(),
+    importAgentSpec: vi.fn(),
     listDiscoveries: vi.fn(),
     listSkills: vi.fn(),
-    listStoredPacks: vi.fn(),
-    loadStoredPack: vi.fn(),
-    savePack: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
+    loadStoredAgentSpec: vi.fn(),
+    saveAgentSpec: vi.fn(),
     simulate: vi.fn(),
     uploadDocs: vi.fn(),
   }
@@ -45,7 +45,7 @@ vi.mock('../api/client', async (importOriginal) => {
 const listSources = api.listSources as Mock
 const listModels = api.listModels as Mock
 const listSkills = api.listSkills as Mock
-const listStoredPacks = api.listStoredPacks as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
 const listDiscoveries = api.listDiscoveries as Mock
 const discover = api.discover as Mock
 const extract = api.extract as Mock
@@ -56,7 +56,7 @@ beforeEach(() => {
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
   listSkills.mockResolvedValue([])
-  listStoredPacks.mockResolvedValue([])
+  listStoredAgentSpecs.mockResolvedValue([])
   listDiscoveries.mockResolvedValue([])
   discover.mockResolvedValue({ docs: {}, sourceType: 'path', location: '' })
   extract.mockResolvedValue({ process: '', error: null })
@@ -100,7 +100,7 @@ function fileNamed(name: string, body = ''): File {
   return f
 }
 
-const PACK: ComposePack = {
+const SPEC: ComposeAgentSpec = {
   manifest: { name: 'pipeline', version: '1.0.0' },
   goal: { stepType: 'goal', name: 'pipeline', description: '', outputTypeName: 'Result', export: true },
   steps: [
@@ -143,16 +143,16 @@ describe('dropping a blueprint document onto the process canvas', () => {
     expect(wrapper.find('[data-test="pw-upload-zone"]').exists()).toBe(true)
   })
 
-  it('routes a dropped entry that is not a blueprint document to the pack-import path', async () => {
+  it('routes a dropped entry that is not a blueprint document to the spec-import path', async () => {
     const wrapper = mountPane(ProcessWorkspace)
     await flushPromises()
 
     const pathField = wrapper.find('[data-test="pw-path"]')
     const before = (pathField.element as HTMLInputElement).value
-    await dropFiles(wrapper, '.pw-canvas', [fileNamed('my-pack')])
+    await dropFiles(wrapper, '.pw-canvas', [fileNamed('my-spec')])
 
     expect((wrapper.find('[data-test="pw-import-path"]').element as HTMLInputElement).value).toBe(
-      'my-pack',
+      'my-spec',
     )
     // The blueprint field is untouched — anything that is not a document is not a blueprint.
     expect((wrapper.find('[data-test="pw-path"]').element as HTMLInputElement).value).toBe(before)
@@ -171,14 +171,14 @@ describe('dropping a blueprint document onto the process canvas', () => {
       value: {
         files: [],
         getData: (kind: string) =>
-          kind === 'text/uri-list' ? 'file:///home/dev/packs/my-pack' : '',
+          kind === 'text/uri-list' ? 'file:///home/dev/specs/my-spec' : '',
       },
     })
     target.dispatchEvent(event)
     await flushPromises()
 
     expect((wrapper.find('[data-test="pw-import-path"]').element as HTMLInputElement).value).toBe(
-      '/home/dev/packs/my-pack',
+      '/home/dev/specs/my-spec',
     )
     expect((wrapper.find('[data-test="pw-path"]').element as HTMLInputElement).value).toBe(before)
   })
@@ -199,22 +199,22 @@ describe('dropping a blueprint document onto the process canvas', () => {
   })
 })
 
-describe('dropping a pack onto the compose canvas', () => {
+describe('dropping a spec onto the compose canvas', () => {
   async function mountCompose() {
     const wrapper = mountPane(ComposePane)
     await flushPromises()
     return wrapper
   }
 
-  it('loads the dropped pack JSON through the model reader, so the canvas gains its nodes', async () => {
+  it('loads the dropped spec JSON through the model reader, so the canvas gains its nodes', async () => {
     const wrapper = await mountCompose()
     const before = wrapper.findAll('.vue-flow__node').length
 
-    await dropFiles(wrapper, '.compose-canvas', [fileNamed('pipeline.json', JSON.stringify(PACK))])
+    await dropFiles(wrapper, '.compose-canvas', [fileNamed('pipeline.json', JSON.stringify(SPEC))])
 
     const after = wrapper.findAll('.vue-flow__node').length
     expect(after).toBeGreaterThan(before)
-    // Two steps and their goal, named as the pack names them. Read off the node cards' own text
+    // Two steps and their goal, named as the spec names them. Read off the node cards' own text
     // rather than an inner class, so this asserts what loaded rather than how a card is marked up.
     const cards = wrapper.findAll('.compose-node')
     expect(cards.length).toBe(after)
@@ -242,7 +242,7 @@ describe('dropping a pack onto the compose canvas', () => {
     expect(wrapper.find('[data-test="compose-drop-error"]').text()).toContain('junk.json')
   })
 
-  it('refuses JSON that parses but is not a spec-pack, leaving the graph alone', async () => {
+  it('refuses JSON that parses but is not a spec, leaving the graph alone', async () => {
     const wrapper = await mountCompose()
     await wrapper.find('[data-test="compose-add-step"]').trigger('click')
     await flushPromises()
@@ -251,6 +251,6 @@ describe('dropping a pack onto the compose canvas', () => {
     await dropFiles(wrapper, '.compose-canvas', [fileNamed('other.json', '{"hello": "world"}')])
 
     expect(wrapper.findAll('.vue-flow__node').length).toBe(before)
-    expect(wrapper.find('[data-test="compose-drop-error"]').text()).toContain('not a spec-pack')
+    expect(wrapper.find('[data-test="compose-drop-error"]').text()).toContain('not a spec')
   })
 })

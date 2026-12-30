@@ -31,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CheckedInAgentSpecsValidateTest {
 
 	/**
-	 * The accepted advisories are properties of the writer, not of the pack; every other
+	 * The accepted advisories are properties of the writer, not of the spec; every other
 	 * advisory fails here.
 	 */
 	private static final Set<String> ACCEPTED_ADVISORIES = Set.of("TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE",
@@ -43,9 +43,9 @@ class CheckedInAgentSpecsValidateTest {
 	void everyCheckedInDefinitionValidates() {
 		List<String> complaints = new ArrayList<>();
 		List<String> accepted = new ArrayList<>();
-		for (Path pack : checkedInDefinitions()) {
-			String name = specName(pack);
-			ValidationResult result = this.validator.validate(pack);
+		for (Path spec : checkedInDefinitions()) {
+			String name = specName(spec);
+			ValidationResult result = this.validator.validate(spec);
 			accepted.addAll(acceptedNotes(name, result));
 			String complaint = complaintFor(name, result);
 			if (complaint != null) {
@@ -53,7 +53,7 @@ class CheckedInAgentSpecsValidateTest {
 			}
 		}
 		// The accepted notes are written out rather than dropped, so a reader of the run
-		// log sees which packs carry files the writer would lose, and why, whether or
+		// log sees which specs carry files the writer would lose, and why, whether or
 		// not anything else in the run happens to fail.
 		accepted.forEach((note) -> System.out.println("checked-in agent spec note: " + note));
 
@@ -75,11 +75,11 @@ class CheckedInAgentSpecsValidateTest {
 
 	@Test
 	void anAcceptedAdvisoryDoesNotFailTheScan(@TempDir Path dir) throws IOException {
-		// Which side of the accepted list a pack falls on has to be said rather than
+		// Which side of the accepted list a spec falls on has to be said rather than
 		// assumed: this is the fixture form of the green the scan reports for
 		// auto-ontology.
-		Path pack = minimalPack(dir);
-		Files.writeString(pack.resolve("tool-groups.yml"), """
+		Path spec = minimalSpec(dir);
+		Files.writeString(spec.resolve("tool-groups.yml"), """
 				includes:
 				  file:
 				    description: "The file tools"
@@ -87,7 +87,7 @@ class CheckedInAgentSpecsValidateTest {
 				      - readFile
 				""");
 
-		ValidationResult result = this.validator.validate(pack);
+		ValidationResult result = this.validator.validate(spec);
 
 		assertThat(result.advisories()).as(() -> result.issues().toString())
 			.anyMatch((note) -> "TOOL_GROUPS_FILE_NOT_PRESERVED_ON_REWRITE".equals(note.code()));
@@ -100,11 +100,11 @@ class CheckedInAgentSpecsValidateTest {
 		// advisory to arrange. Since wave 1 the step-level llm and tools keys are
 		// emitted,
 		// so export is the one left.
-		Path pack = minimalPack(dir);
-		Path step = pack.resolve("steps/actOnIt.yml");
+		Path spec = minimalSpec(dir);
+		Path step = spec.resolve("steps/actOnIt.yml");
 		Files.writeString(step, Files.readString(step) + "export: true\n");
 
-		ValidationResult result = this.validator.validate(pack);
+		ValidationResult result = this.validator.validate(spec);
 
 		assertThat(result.isValid()).as(() -> result.issues().toString()).isTrue();
 		assertThat(result.advisories()).anyMatch((note) -> "KEY_NOT_PRESERVED_ON_REWRITE".equals(note.code()));
@@ -112,7 +112,7 @@ class CheckedInAgentSpecsValidateTest {
 			.isNotNull();
 	}
 
-	/** Why this pack is a problem, or null when the scan accepts it. */
+	/** Why this spec is a problem, or null when the scan accepts it. */
 	private static String complaintFor(String name, ValidationResult result) {
 		List<ValidationIssue> blocking = new ArrayList<>(result.errors());
 		blocking
@@ -145,8 +145,8 @@ class CheckedInAgentSpecsValidateTest {
 			.toList();
 	}
 
-	/** A deployable pack written out by hand, with no writer involved. */
-	private static Path minimalPack(Path dir) throws IOException {
+	/** A deployable spec written out by hand, with no writer involved. */
+	private static Path minimalSpec(Path dir) throws IOException {
 		Files.createDirectories(dir.resolve("steps"));
 		Files.createDirectories(dir.resolve("types"));
 		Files.writeString(dir.resolve("manifest.yml"), "name: fixture\nversion: 1.0.0\n");
@@ -185,8 +185,8 @@ class CheckedInAgentSpecsValidateTest {
 		throw new IllegalStateException("Could not locate the repository's agent-specs directory");
 	}
 
-	private static String specName(Path pack) {
-		return agentSpecsRoot().relativize(pack).toString().replace('\\', '/');
+	private static String specName(Path spec) {
+		return agentSpecsRoot().relativize(spec).toString().replace('\\', '/');
 	}
 
 }

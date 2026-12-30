@@ -7,7 +7,7 @@ package org.iromu.embabel.smith.builder.core;
 
 public enum BuildTarget {
 
-	/** An Embabel agent-spec pack (the default). */
+	/** An Embabel agent-spec spec (the default). */
 	AGENT_SPEC("agent-spec"),
 
 	/** An Agent Skill folder in the Agent Skills format. */

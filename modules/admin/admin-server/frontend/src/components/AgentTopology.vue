@@ -17,7 +17,7 @@
       <div v-if="!dashboard || runtimes.length === 0" class="topology__empty" data-test="topology-empty">
         No fleet data yet
       </div>
-      <svg v-else :viewBox="`0 0 ${VB_WIDTH} ${height}`" class="topology__svg" role="img" aria-label="Agent topology">
+      <svg v-else :viewBox="`0 0 ${VB_WIDTH} ${height}`" class="topology__svg" role="group" aria-label="Agent topology">
         <text class="topology__col" :x="RT_X" :y="TOP - 16">RUNTIMES</text>
         <text class="topology__col" :x="GOAL_X" :y="TOP - 16">GOALS SERVED</text>
 
@@ -50,7 +50,12 @@
           class="topology__ag-group"
           data-test="topology-goal"
           :data-goal="node.goal"
+          role="button"
+          tabindex="0"
+          :aria-label="`Inspect ${node.goal}`"
           @click="pick(node)"
+          @keydown.enter.prevent="pick(node)"
+          @keydown.space.prevent="pick(node)"
         >
           <rect class="topology__ag" :x="GOAL_X" :y="node.y" :width="GOAL_W" :height="GOAL_H" rx="10" />
           <circle

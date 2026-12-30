@@ -25,7 +25,7 @@ class RunListingServiceTest {
 		void theRefusalListsAsRefusedCarryingItsReason() {
 			var store = new InMemoryTraceStore();
 			store.append(record("trace-1", "cliDone", List.of(), false,
-					"Run blocked by trust tier: pack 'shell' declares tool group(s) [shell] that require a higher trust tier (granted: standard)."));
+					"Run blocked by trust tier: agent specification 'shell' declares tool group(s) [shell] that require a higher trust tier (granted: standard)."));
 
 			var service = new RunListingService(new RunLedger(), store);
 

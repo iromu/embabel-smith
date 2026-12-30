@@ -15,12 +15,12 @@ const names = (form: FormData): string[] => [...(form.getAll('files') as File[])
 
 describe('the upload body a picked folder becomes', () => {
   it('names every part by its path inside the folder, and names the folder once', () => {
-    const form = buildUploadForm([file('ui-verify-pack/manifest.yml'), file('ui-verify-pack/steps/insight.yml')])
+    const form = buildUploadForm([file('ui-verify-spec/manifest.yml'), file('ui-verify-spec/steps/insight.yml')])
 
-    // The relative path is what groups the files into packs, so it must survive as the filename —
+    // The relative path is what groups the files into specs, so it must survive as the filename —
     // a part named `manifest.yml` twice would be one file, not two agents' worth of files.
-    expect(names(form)).toEqual(['ui-verify-pack/manifest.yml', 'ui-verify-pack/steps/insight.yml'])
-    expect(form.get('prefix')).toBe('ui-verify-pack')
+    expect(names(form)).toEqual(['ui-verify-spec/manifest.yml', 'ui-verify-spec/steps/insight.yml'])
+    expect(form.get('prefix')).toBe('ui-verify-spec')
   })
 
   it('sends a loose file under its own name and no prefix at all', () => {

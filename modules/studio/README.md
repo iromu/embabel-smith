@@ -41,7 +41,7 @@ multi-provider setups, and how a model is chosen.
 The app boots and the UI is reachable **without** a model endpoint configured. Model-backed
 actions (Run, Build, Eval, and loop iterations that re-evaluate) return the structured
 `MODEL_NOT_CONFIGURED` error rather than crashing; the model-backed panes render a dedicated
-"model not configured" banner for it. Offline actions — listing sources and packs, the security
+"model not configured" banner for it. Offline actions — listing sources and specs, the security
 scan, the trust check, and reading traces — work regardless.
 
 ## Model providers and models
@@ -118,7 +118,7 @@ Three levers, broadest first:
 3. **A pane** — the **Model** select on each pane that launches a model: Run, Author, the Process
    workspace (one selector for generate, extract and simulate), Eval, and Auto-improve. Leaving it
    empty uses the deployment default, which the header chip and footer also show. Run and Simulate
-   pin the choice as `llm.model` onto the *staged* copies of the pack's steps, so the pack on disk
+   pin the choice as `llm.model` onto the *staged* copies of the spec's steps, so the spec on disk
    is never rewritten; the builder's own calls — Author, Generate, Extract, Eval, and the loop's
    refine and re-eval — pin it onto that one call's `LlmOptions`.
 
@@ -161,12 +161,12 @@ restrict which provider serves a model chosen in a pane.
   key, which is what satisfies the starters' key checks at construction time; the gate then answers
   `MODEL_NOT_CONFIGURED` for model-backed actions while the offline panes keep working.
 - **With no improve source the loop reads the checkout, and publishes nothing into it.** Unset, the
-  loop's source is the builder's own packs under `modules/builder/builder-common/src/main/resources/specs` —
+  loop's source is the builder's own specs under `modules/builder/builder-common/src/main/resources/specs` —
   the source tree, never `target/classes`, because a build recopies that and would silently revert
   a candidate. Reading it needs no decision; naming a destination does, so an approved candidate
   still refuses to publish until `embabel-smith.studio.improve-source` is set, and the studio never publishes
   into the working checkout — the one write that source-tree surface can see is the `lifecycle.yml`
-  sidecar the loop stamps into a pack directory when it detects a regression, which the publish
+  sidecar the loop stamps into a spec directory when it detects a regression, which the publish
   refusal does not gate but which a clean checkout never gets, because the absent sidecar's baseline
   is 0.0, the comparison against it is strict, and no `lifecycle.yml` ships anywhere under `modules/`. Run
   from a checkout: an installed binary has no source tree to point
@@ -177,7 +177,7 @@ restrict which provider serves a model chosen in a pane.
 | Property | Env | Default | Purpose |
 |---|---|---|---|
 | `embabel-smith.source` | `EMBABEL_SMITH_SOURCE` | — | Comma-separated source URIs the UI offers (`folder:<path>` or `git:<url>[#ref]`). |
-| `embabel-smith.studio.improve-source` | `EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE` | the first configured `source`, else the builder's pack sources | The source the loop watches and refines. |
+| `embabel-smith.studio.improve-source` | `EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE` | the first configured `source`, else the builder's spec sources | The source the loop watches and refines. |
 | `embabel-smith.trace-dir` | `EMBABEL_SMITH_TRACE_DIR` | `~/.embabel-smith/traces` | Trace store dir; the store file is `<dir>/runs.jsonl`. |
 | `embabel-smith.studio.source-cache-dir` | `EMBABEL_SMITH_STUDIO_SOURCE_CACHE_DIR` | `~/.embabel-smith/spec-sources` | Git source cache root. |
 | `embabel-smith.studio.skills-dir` | `EMBABEL_SMITH_STUDIO_SKILLS_DIR` | — | Directory of published skills the studio lists; unset lists nothing, so the studio publishes skills nowhere by default. |
@@ -196,14 +196,14 @@ restrict which provider serves a model chosen in a pane.
 | Run | change-03 runtime | Pick a source + goal, submit an input, see the goal output. |
 | Build | change-04 builder | Describe a spec and publish it to a source. |
 | Eval | change-04 builder | Score a spec over its tasks and refine the prompt from failures. |
-| Lifecycle | builder sidecars | Each pack's lifecycle state, baseline, and content-hash drift. |
-| Security | install-time scanner | Static scan of a pack; offline. |
+| Lifecycle | builder sidecars | Each spec's lifecycle state, baseline, and content-hash drift. |
+| Security | install-time scanner | Static scan of a spec; offline. |
 | Trust | trust-tier policy | Check a spec's tool groups against a trust tier; offline. |
 | Traces | change-03 trace store | A spec's recent runs, most recent first, with per-step drill-down. |
 | Auto-improve | change-05 loop | Loop control, pending candidates with evidence, approve/reject, auto-publish. |
 | Storage | storage context | Point the studio at its Postgres database and pick the trace backend; save validates and rebinds live. |
-| Compose | compose feature | Place steps, connect them with type-checked edges, and export a composite spec-pack. |
-| Retrieve | retrieve feature | Rank a source's packs against a task; lexical scoring with lifecycle curation, offline. |
+| Compose | compose feature | Place steps, connect them with type-checked edges, and export a composite spec-spec. |
+| Retrieve | retrieve feature | Rank a source's specs against a task; lexical scoring with lifecycle curation, offline. |
 | Remote | remote bridges | The sidecars this installation configured, whether each answers, and the output of running one of its actions. |
 | Scale | POC 12 | POC-only pane, kept for reference and disabled in the product. |
 
@@ -214,13 +214,13 @@ restrict which provider serves a model chosen in a pane.
 | `POST /api/run` | Run a goal (source, goal, input, planner, trust tier, model). |
 | `GET /api/status` | Endpoint readiness: configured flag, resolved default model, config error. |
 | `GET /api/models` | The models the panes offer, and the default offered with them. |
-| `POST /api/build` | Build a pack (description, output source). |
+| `POST /api/build` | Build a spec (description, output source). |
 | `POST /api/eval` | Score + refine a spec over its tasks. |
 | `GET /api/sources` | List the configured sources. |
-| `GET /api/packs?source=` | List a source's packs with lifecycle state + drift. |
+| `GET /api/specs?source=` | List a source's specs with lifecycle state + drift. |
 | `GET /api/traces?spec=&limit=` | A spec's trace window, most recent first. |
-| `POST /api/security` | Static scan of a pack. |
-| `POST /api/trust` | Trust-tier check for a pack. |
+| `POST /api/security` | Static scan of a spec. |
+| `POST /api/trust` | Trust-tier check for a spec. |
 | `GET /api/improve/candidates` | Pending loop candidates with evidence. |
 | `POST /api/improve/candidates/{id}/approve` | Approve + publish a candidate. |
 | `POST /api/improve/candidates/{id}/reject` | Reject a candidate. |
@@ -229,10 +229,10 @@ restrict which provider serves a model chosen in a pane.
 | `GET /api/loop/status` | Loop schedule + auto-publish state. |
 | `GET` · `PUT` `/api/loop/auto-publish` | Read / set auto-publish. |
 | `GET` · `PUT` `/api/storage-settings` | Read / set the database endpoint + trace backend (PUT validates the connection and rebinds live). |
-| `GET /api/store/packs` · `GET /api/store/packs/{name}` | List saved packs / load one by name. |
-| `POST /api/store/packs` | Save a pack to the database. |
-| `GET /api/store/packs/{name}/download` | A saved pack as a zip. |
-| `POST /api/store/packs/import` | Import an agent-spec directory from a filesystem path into the database. |
+| `GET /api/store/specs` · `GET /api/store/specs/{name}` | List saved specs / load one by name. |
+| `POST /api/store/specs` | Save a spec to the database. |
+| `GET /api/store/specs/{name}/download` | A saved spec as a zip. |
+| `POST /api/store/specs/import` | Import an agent-spec directory from a filesystem path into the database. |
 | `GET /api/store/discoveries` | The recorded discovery history. |
 
 Those are the studio's own handlers. The platform's introspection rows — `/api/v1/platform-info` with its
@@ -246,7 +246,7 @@ The request/response DTOs mirror the TypeScript types in `frontend/src/api/types
 
 ## Durable storage (Postgres)
 
-Saved packs, the discovery history, and run traces live in a Postgres database the user points at
+Saved specs, the discovery history, and run traces live in a Postgres database the user points at
 from the **Storage** pane. The app **boots and stays usable with no database** — the datasource and
 JPA auto-configurations are excluded, and storage is bound **programmatically and hot-swapped** on
 rebind (nothing JPA-related is a Spring bean, so a rebind never orphans live beans). When unbound,
@@ -259,7 +259,7 @@ listing endpoints return empty and writes report "storage not configured".
 - **Settings** persist as `~/.embabel-smith/studio/storage.json` (mode 0600) — they cannot live in the
   database they configure.
 - **Trace backends** are pluggable and switchable at runtime: `jsonl` (default, the change-03 file
-  store), `postgres-same` (the packs' database), or `postgres-separate` (an independent database).
+  store), `postgres-same` (the specs' database), or `postgres-separate` (an independent database).
 
 ## Operating the loop
 
@@ -309,7 +309,7 @@ Per spec:
 
 1. **Detect** — the rolling window of the most recent traces (default 200) is checked for
    failed runs (minus trust-tier blocks, which are a policy outcome, not a spec defect),
-   content drift (the pack's content hash differs from the sidecar's recorded hash), and a
+   content drift (the spec's content hash differs from the sidecar's recorded hash), and a
    live re-eval below the baseline (regression, only spent for `active`/`degraded` specs).
 2. **Refine** — the prompts of the failing steps are rewritten using the failure traces as
    evidence (input, output excerpt, failure reason); steps without failure evidence are
@@ -328,7 +328,7 @@ unsafe candidate never spends eval budget:
 1. **D5 validation** — structural validation of the candidate (free, deterministic).
 2. **Security scan** — the static scanner; a critical finding blocks (free, deterministic).
 3. **Re-eval** — the candidate is deployed and run against the eval tasks (costs model calls).
-4. **Baseline comparison** — the pass-rate must be *strictly* greater than the pack's baseline.
+4. **Baseline comparison** — the pass-rate must be *strictly* greater than the spec's baseline.
 
 A rejection names the stage and records the reasons (and, when reached, the score and scan).
 

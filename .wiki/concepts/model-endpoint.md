@@ -17,7 +17,7 @@ source_paths:
   - "docs/architecture/builder.md"
   - "poc/poc-1-no-code-runtime/src/main/resources/application.yml"
   - "poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/NoCodeRuntime.java"
-updated_at: "2026-12-21"
+updated_at: "2026-12-30"
 ---
 
 # Model endpoint and endpoint-gating
@@ -75,11 +75,13 @@ LLM for the UI's readiness chip. Nothing in `modules/` picks a model to call —
 selects it, which is what makes per-role model choices possible at all. The deleted raw callers used to
 do `models.split(",")[0]` themselves. See [[model-calls-go-through-ai]].
 
-The studio's Settings rail carries that per-role choice into the UI: a **Model layer** group
-(`App.vue:170`) where the operator picks the LLM role in use — `default-llm`, `fast-llm` or
-`reasoning-llm` (`MODEL_ROLES`, `workspace/model.ts:188`) — and each run request carries the chosen
-role (`RunController.java:40`), which the platform resolves. The role is configuration, never a model
-name picked in `modules/`.
+The studio's Settings rail carries that per-role choice into the UI: a **Model layer** group where the
+operator picks the LLM role in use — the eight-name work-kind vocabulary of the [[llm-role-ontology]]
+(`fast`, `reasoning`, `critic`, `planner`, `router`, `ranker`, `extractor`, `guard`; `MODEL_ROLES`,
+`workspace/model.ts:198`) — and each run request carries the chosen role, which the platform resolves.
+The role is configuration, never a model name picked in `modules/`; the run pane pins a role or a
+model, both empty by default with free text, and the step inspector edits each step's own
+role/model/temperature ([[embabel-smith-studio-web]]).
 
 Two places do look at *which* provider won: `config/StudioConfiguration.java`, which builds the bean
 with `detect(...)` (`StudioConfiguration.java:97`), and `models/ModelsController.java`, which offers

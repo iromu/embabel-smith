@@ -5,10 +5,10 @@ its own: it runs runtime-common in-process and serves the Vue chat plus the endp
 `@copilotkit/vue` client speaks — the `/api/copilotkit` info handshake and the agent's AG-UI run
 route — from one process, so the page needs no cross-origin grant and no second service. A chat
 turn becomes a run of the gated `AgentSpecRunService` every surface uses. A run answers through
-the pack's presentation declaration: a pack that declares one answers with its widget — the
+the spec's presentation declaration: a spec that declares one answers with its widget — the
 emitter's operations ride an `ACTIVITY_SNAPSHOT` the page draws as a generated interface beside
-the chat bubbles — and a pack that declares none answers with the engine's text reply as one
-assistant message. The rendering machinery is shared from runtime-common: the same emitter,
+the chat bubbles — and a spec that declares none answers with the engine's text reply as one
+assistant message. The rendering machinery is the a2ui-render contract's: the same emitter,
 layout documents and flow templates the a2ui surface speaks. No model is called from this module
 and no agent is redefined here.
 
@@ -39,15 +39,15 @@ model calls.
 | --- | --- | --- |
 | `/` | GET | the built Vue chat |
 | `/api/copilotkit/info` | GET | the identification handshake the `@copilotkit/vue` provider makes before its first message — version, mode `sse`, the one agent the client registers, thread endpoints all off |
-| `/api/copilotkit/agent/{agentId}/run` | POST | a `RunAgentInput` answered as an SSE stream of AG-UI events: `RUN_STARTED`, live `STATE_SNAPSHOT` progress lines, the reply — an `ACTIVITY_SNAPSHOT` carrying the pack's widget when the goal's pack declares a presentation, else the text-message triple — `RUN_FINISHED` / `RUN_ERROR` |
+| `/api/copilotkit/agent/{agentId}/run` | POST | a `RunAgentInput` answered as an SSE stream of AG-UI events: `RUN_STARTED`, live `STATE_SNAPSHOT` progress lines, the reply — an `ACTIVITY_SNAPSHOT` carrying the spec's widget when the goal's spec declares a presentation, else the text-message triple — `RUN_FINISHED` / `RUN_ERROR` |
 | `/api/layout` | GET | the layout document the shell renders — the runtime's layout property names the built-in chat or points at a document, and this serves that document |
-| `/api/goals` | GET | the goals this deployment would accept — retired packs excluded, the tier gate applied; cached after the first successful read |
-| `/api/suggestions` | GET | one welcome-screen suggestion per offered goal — the pack's own `sampleInput` when it declares one, else the goal name dressed for display with the goal's description as the message; either way a suggestion the chat sends ranks to the goal it dresses |
+| `/api/goals` | GET | the goals this deployment would accept — retired specs excluded, the tier gate applied; cached after the first successful read |
+| `/api/suggestions` | GET | one welcome-screen suggestion per offered goal — the spec's own `sampleInput` when it declares one, else the goal name dressed for display with the goal's description as the message; either way a suggestion the chat sends ranks to the goal it dresses |
 | `/api/greeting` | GET | one random sentence from the configured greeting list, plain text; empty when the list states none, and the chat keeps its own default |
 
 The goal a run executes can be pinned through the run's `forwardedProps.goal`. The chat no
-longer picks one: the welcome screen's suggestions send their message — the pack's own sample
-input, a realistic request the engine's `Ranker` matches to the goal the pack dresses — and the
+longer picks one: the welcome screen's suggestions send their message — the spec's own sample
+input, a realistic request the engine's `Ranker` matches to the goal the spec dresses — and the
 Ranker runs the top-ranked goal; a boot without the ranker bean keeps the multi-goal refusal.
 
 ## Configuration

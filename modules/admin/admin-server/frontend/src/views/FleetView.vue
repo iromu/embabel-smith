@@ -26,7 +26,15 @@
       >
         <div class="regcard__head">
           <span class="dot" :class="dotClass(runtime)" data-test="regcard-dot"></span>
-          <span class="regcard__name">{{ runtime.runtimeId ?? runtime.identity }}</span>
+          <button
+            type="button"
+            class="regcard__open"
+            data-test="regcard-open"
+            :data-identity="runtime.identity"
+            @click.stop="$emit('open-runtime', runtime.identity)"
+          >
+            {{ runtime.runtimeId ?? runtime.identity }}
+          </button>
           <span v-for="source in runtime.registeredVia" :key="source" class="via">{{ viaLabel(source) }}</span>
           <span class="regcard__reach" :class="reachClass(runtime)" data-test="regcard-reach">
             {{ reachText(runtime) }}

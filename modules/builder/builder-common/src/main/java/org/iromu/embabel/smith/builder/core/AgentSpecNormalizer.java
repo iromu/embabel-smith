@@ -15,6 +15,7 @@ import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
+import org.iromu.embabel.smith.specformat.model.GuardrailSpec;
 
 public final class AgentSpecNormalizer {
 
@@ -51,25 +52,27 @@ public final class AgentSpecNormalizer {
 		return s.substring(start, end + 1);
 	}
 
-	public static AgentSpec normalize(AgentSpec pack) {
-		AgentSpecManifest manifest = pack.manifest();
+	public static AgentSpec normalize(AgentSpec spec) {
+		AgentSpecManifest manifest = spec.manifest();
 		if (manifest == null || manifest.name() == null || manifest.name().isBlank()) {
-			String name = (pack.goal() != null && pack.goal().name() != null) ? slug(pack.goal().name())
+			String name = (spec.goal() != null && spec.goal().name() != null) ? slug(spec.goal().name())
 					: "generated-process";
-			// The rebuilt manifest keeps whatever else the model wrote — the sample input
-			// is the
-			// one field a replacement manifest would otherwise silently drop.
+			// The rebuilt manifest keeps the declarations the model wrote — the sample
+			// input and the guardrails — which a replacement manifest would otherwise
+			// silently drop.
 			String sampleInput = (manifest != null) ? manifest.sampleInput() : null;
-			manifest = new AgentSpecManifest(name, "1.0.0", null, null, sampleInput);
+			List<GuardrailSpec> guardrails = (manifest != null) ? manifest.guardrails() : null;
+			manifest = new AgentSpecManifest(name, "1.0.0", null, null, sampleInput, guardrails);
 		}
-		GoalStepSpec goal = pack.goal();
+		GoalStepSpec goal = spec.goal();
 		if (goal != null && !goal.isExported()) {
 			// Forcing export must not drop the goal's export declarations with it.
 			goal = new GoalStepSpec(GoalStepSpec.STEP_TYPE, goal.name(), goal.description(), goal.outputTypeName(),
 					true, goal.remote(), goal.exportName(), goal.startingInputTypeNames());
 		}
-		List<ActionStepSpec> steps = pack.steps().stream().map(AgentSpecNormalizer::canonicalizePromptVars).toList();
-		return new AgentSpec(manifest, goal, pack.presentation(), steps, pack.formSteps(), pack.types());
+		List<ActionStepSpec> steps = spec.steps().stream().map(AgentSpecNormalizer::canonicalizePromptVars).toList();
+		return new AgentSpec(manifest, goal, spec.presentation(), steps, spec.formSteps(), spec.types(),
+				spec.guardrails());
 	}
 
 	private static ActionStepSpec canonicalizePromptVars(ActionStepSpec step) {
@@ -97,7 +100,8 @@ public final class AgentSpecNormalizer {
 		}
 		return new ActionStepSpec(step.stepType(), step.name(), step.description(), step.inputTypeNames(),
 				step.outputTypeName(), prompt, step.pre(), step.post(), step.cost(), step.value(), step.canRerun(),
-				step.nullable(), step.toolGroups(), step.references(), step.llm(), step.tools(), step.subagents());
+				step.nullable(), step.toolGroups(), step.references(), step.llm(), step.tools(), step.subagents(),
+				step.guardrails());
 	}
 
 	/**

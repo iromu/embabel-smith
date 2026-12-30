@@ -6,7 +6,7 @@ language: "default"
 source_paths:
   - "modules/pom.xml"
   - "pom.xml"
-  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/AgentsPack.java"
+  - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/MultiAgentSpec.java"
   - "modules/spec/spec-sources/README.md"
   - "modules/runtime/runtime-common/README.md"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeCore.java"
@@ -26,7 +26,7 @@ source_paths:
   - "docs/architecture/self-improvement-loop.md"
   - "docs/architecture/model-layer.md"
   - "docs/evidence/backlog.md"
-updated_at: "2026-12-26"
+updated_at: "2026-12-30"
 ---
 
 # The product phase
@@ -68,15 +68,15 @@ is [[architecture]]; `README.md` no longer carries one.
 | Module | What it is | Status |
 | --- | --- | --- |
 | `modules/spec/spec-format` | The agent spec **format** owner — a framework-free data model, YAML I/O and validation, consumed by the builder, the runtime, the studio and the POCs' repackaged copies (through `poc-support`, which keeps the format under `smith.common` while the product carries it under `smith.specformat`). | done (change 01) |
-| `modules/spec/spec-sources` | Spec sources: `file:` / `git:` URIs (`folder:` accepted as an alias, `#<ref>` pinning), pack discovery, cache, content hash. Shared by runtime (reads) and builder (publishes). | done (change 02) |
+| `modules/spec/spec-sources` | Spec sources: `file:` / `git:` URIs (`folder:` accepted as an alias, `#<ref>` pinning), specification discovery, cache, content hash. Shared by runtime (reads) and builder (publishes). | done (change 02) |
 | `modules/builder/builder-common` | The builder machinery as a library: pipeline, eval, security gate, publish, the improvement loop. | added later |
-| `modules/builder/builder-cli` | The builder product: `embabel-smith build` CLI — NL description → two candidates (a single-agent pack / an agents-pack), or a `SKILL.md` with `--target skill` → eval → security gate → lifecycle stamp → publish the winner. `embabel-smith build` also takes `--flow` with four values — `java` (the shipped default), `pack`, `agentic` and `harness` — that differ only in who issues the generation call, six packs sitting under `modules/builder/builder-common/src/main/resources/specs/` as classpath resources, three of them wired to a flow ([[embabel-smith-builder]]). | done (change 04, extended by the two builder changes) |
+| `modules/builder/builder-cli` | The builder product: `embabel-smith build` CLI — NL description → two candidates (a single-agent specification / a multi-agent specification), or a `SKILL.md` with `--target skill` → eval → security gate → lifecycle stamp → publish the winner. `embabel-smith build` also takes `--flow` with four values — `java` (the shipped default), `specification`, `agentic` and `harness` — that differ only in who issues the generation call, six specifications sitting under `modules/builder/builder-common/src/main/resources/specs/` as classpath resources, three of them wired to a flow ([[embabel-smith-builder]]). | done (change 04, extended by the two builder changes) |
 | `modules/skills/skill-scripts-js` | The in-JVM GraalJS skill-script engine — extracted from the builder into a shared module both hosts depend on (a pure rename of the original `skill-scripts`). The builder publishes it behind `embabel-smith.builder.skill-scripts.enabled`; the runtime selects it with `embabel-smith.tools.scripts.engine=graaljs`, whose `fetch` reaches only the domains `embabel-smith.tools.scripts.fetch-domains` allows. | added later ([[skill-scripts-graaljs]], [[embabel-smith-runtime]]) |
 | `modules/skills/skill-scripts-py` | The GraalPy sibling engine — same SPI, same four budgets, chosen with `...engine=graalpy`; the native binary refuses the choice. | added later ([[skill-scripts-graalpy]]) |
 | `modules/skills/skill-evaluator` | The Tier 1 skill validator: a static, zero-model check pipeline the builder's `inspect` gate is the only production consumer of. | added later ([[skill-output-target]]) |
-| `modules/runtime/runtime-common` | The runtime engine: ingest packs from a source, run an exported goal, enforce trust tiers, refuse a pack the lifecycle retired at ingest (`RuntimeCore` skips a pack whose `LifecycleSidecar` says retired, and a source left empty by that refusal fails), record a JSONL trace, offer every step of every ingested agent the runtime's skills folder (`embabel-smith.skills-dir`, five location forms), and type a reply as the model produces it. The served surfaces depend on it and run it in-process. | done (change 03) |
+| `modules/runtime/runtime-common` | The runtime engine: ingest specifications from a source, run an exported goal, enforce trust tiers, refuse a specification the lifecycle retired at ingest (`RuntimeCore` skips a specification whose `LifecycleSidecar` says retired, and a source left empty by that refusal fails), record a JSONL trace, offer every step of every ingested agent the runtime's skills folder (`embabel-smith.skills-dir`, five location forms), and type a reply as the model produces it. The served surfaces depend on it and run it in-process. | done (change 03) |
 | `modules/runtime/runtime-a2a` | The A2A surface: serves the runs over JSON-RPC (`POST /a2a`) and the platform's introspection endpoints — the A2A classes live here, not in the engine ([[a2a-endpoint]]). | added later |
-| `modules/runtime/runtime-a2ui` | The A2UI surface: depends on the runtime for the engine and renders a pack's declared presentation — and its response as widgets — into a browser surface in-process, one page and the module's own A2A leg (`POST /a2a`, the agent card offering one skill per goal), plus the page's chrome (`GET /api/layout`, `GET /api/status`) and the run listing the admin observer pulls, port 18029 by default. | added later ([[a2ui-surface]]) |
+| `modules/runtime/runtime-a2ui` | The A2UI surface: depends on the runtime for the engine and renders a specification's declared presentation — and its response as widgets — into a browser surface in-process, one page and the module's own A2A leg (`POST /a2a`, the agent card offering one skill per goal), plus the page's chrome (`GET /api/layout`, `GET /api/status`) and the run listing the admin observer pulls, port 18029 by default. | added later ([[a2ui-surface]]) |
 | `modules/runtime/runtime-cli` | The CLI surface: a Spring Shell REPL over the engine. | added later ([[cli-surface]]) |
 | `modules/runtime/runtime-tui` | The TUI surface: a Tamboui full-screen terminal UI over the engine. | added later ([[tui-surface]]) |
 | `modules/runtime/runtime-copilotkit` | The CopilotKit surface: the Vue chat in `frontend/` served by the Java runtime that speaks the `/api/copilotkit` endpoint surface and runs `runtime-common` in-process, port 18030 by default. | added later ([[copilotkit-surface]]) |
@@ -106,7 +106,7 @@ statement of each is the linked documentation page:
    enforcer ban. POCs frozen. **Archived 2026-11-08**; now [`docs/architecture/modules.md`](../../docs/architecture/modules.md).
 2. **02-spec-sources-git-folder** — the `spec-sources` module (folder + git sources, content hash).
    **Archived 2026-11-08**; now [`docs/reference/spec-sources.md`](../../docs/reference/spec-sources.md) ([[spec-sources]]).
-3. **03-smith-runtime-product** — the runtime: multi-pack ingest, per-run planner, trust tiers,
+3. **03-smith-runtime-product** — the runtime: multi-agent ingest, per-run planner, trust tiers,
    JSONL trace. **Archived 2026-11-09**; now [`docs/architecture/runtime.md`](../../docs/architecture/runtime.md) ([[embabel-smith-runtime]]).
 4. **04-smith-builder-product** — the builder: the full build pipeline and publish to a source.
    **Archived 2026-11-09**; now [`docs/architecture/builder.md`](../../docs/architecture/builder.md) ([[embabel-smith-builder]]).
@@ -130,38 +130,41 @@ paths.
 | Change | Landed | What it did |
 | --- | --- | --- |
 | `2026-11-12-agent-spec-rename` | 2026-11-12 | Renamed the vocabulary from "skill-pack" to **agent spec** across the repo — the unit is a spec, not a skill. Renamed the `skillsource` module to `specsource` and the `skill-*` main specs to `agent-spec-*` / `spec-sources`. |
-| `2026-11-13-smith-studio-postgres-storage` | 2026-11-13 | Postgres-backed pack/discovery/trace storage with a hot-swappable binding → the `studio-storage` contract ([[embabel-smith-studio-storage]]). |
+| `2026-11-13-smith-studio-postgres-storage` | 2026-11-13 | Postgres-backed specification/discovery/trace storage with a hot-swappable binding → the `studio-storage` contract ([[embabel-smith-studio-storage]]). |
 | `2026-11-14-builder-generation-engine` | 2026-11-14 | Moved generation out of the studio into the builder as the `AgentSpecGenerator` / `GenerationTechnique` seam, and added the `--technique` CLI option ([[embabel-smith-builder]], [[generation-approaches]]). |
 | `2026-11-14-smith-studio-process-workspace` | 2026-11-14 | The Author-a-process home workspace and the Compose pane ([[studio-process-workspace]], [[studio-compose-editor]]). |
 | `2026-11-14-builder-skill-target` | 2026-11-14 | `--target skill`: a second build output that emits a `SKILL.md` folder gated on with/without-skill lift → the skill build-gate contract ([[skill-output-target]]). |
-| `2026-11-15-builder-process-target` | 2026-11-15 | The **two-candidate build** — one description, a single-agent spec and an agents-pack (multi-agent), both scored, one recommended ([[two-candidate-build]]). |
+| `2026-11-15-builder-process-target` | 2026-11-15 | The **two-candidate build** — one description, a single-agent spec and a multi-agent specification (multi-agent), both scored, one recommended ([[two-candidate-build]]). |
 
-The second candidate is an **agents-pack**: a manifest naming an ordered set of member directories,
+The second candidate is an **multi-agent specification**: a manifest naming an ordered set of member directories,
 each of them an unchanged agent spec the runtime ingests on its own. The name arrived on 2026-11-26,
 when the docs' "N-pack process" jargon retired and the classes followed it
-(`spec-format`'s `model/AgentsPack` + `model/AgentsPackManifest`, `io/AgentsPackReader` /
-`AgentsPackWriter`, `validation/AgentsPackValidator`, and the builder's `AgentsPackGenerator`,
-`AgentsPackRepair`, `AgentsPackInvokerFactory`, `AgentsPackPublishable`). The wire did not move with
-it: the file is still `process.yml`, its keys are still `process` / `version` / `agents`, and the
-`@LlmTool` is still `validateProcess` on the `process` tool group — so a pack published before the
-rename reads unchanged. `ProcessStore` and POC 24's `gencmp.ProcessSpec` kept their names on purpose.
+(`spec-format`'s `model/MultiAgentSpec` + `model/MultiAgentSpecManifest`, `io/MultiAgentSpecReader` /
+`MultiAgentSpecWriter`, `validation/MultiAgentSpecValidator`, and the builder's `MultiAgentSpecGenerator`,
+`MultiAgentSpecRepair`, `MultiAgentSpecInvokerFactory`, `MultiAgentSpecPublishable`). The wire did not move with
+it then: its keys are still `process` / `version` / `agents`, and the `@LlmTool` is still
+`validateProcess` on the `process` tool group. The file itself moved on 2026-12-30 — `process.yml`
+became `agents.yml`, and its `agents` list gained a second form, an entry carrying the member's
+`computedHash`, `version`, `createdAt` and `updatedAt` beside its name — so a specification published
+before the rename needs its manifest renamed to read. `ProcessStore` and POC 24's `gencmp.ProcessSpec`
+kept their names on purpose.
 
-The pack flows also moved where the improvement loop's mutable boundary sits. Of the builder's eight
+The specification flows also moved where the improvement loop's mutable boundary sits. Of the builder's eight
 `.jinja` prompts, five serve generation — `process_to_flow`, `process_to_flow_multi`,
   `business_process_discovery`,
 `generate_skill`, `generate_evals` — and are the surface an improvement loop rewrites; `generate_skill`
 is now on that mutable side and asks the model to author `scripts/*.js` beside the `SKILL.md`. The other
 three are the scoring instrumentation — `grade_eval` plus the two eval arms `agent_baseline` and
 `agent_with_skill` — and stay off the mutable surface **by placement**: they are classpath resources
-under `src/main/resources/prompts`, while the builder's flow also lives as packs under
+under `src/main/resources/prompts`, while the builder's flow also lives as specifications under
 `modules/builder/builder-common/src/main/resources/specs/` — classpath resources too now, which is the half
 that moved. The boundary is directory rather than class membership: `prompts/` holds the referee and
-`specs/` the surface an improvement loop rewrites, and each pack-driving generator names its pack as
-`core/BuilderPackPaths.directory(<pack>)` over `spec-format`'s `SpecFolders.classpath` instead of a
+`specs/` the surface an improvement loop rewrites, and each specification-driving generator names its specification as
+`core/BuilderAgentSpecPaths.directory(<specification>)` over `spec-format`'s `SpecFolders.classpath` instead of a
 `Path.of` resolved against the working directory. So
 the split is by directory and by kind of surface at once. That
 placement is why `skill/ScorerPromptBoundaryTest` can hold the line at all — a mutation
-confined to pack files has no route to the referee, and what the test still has to catch is someone
+confined to specification files has no route to the referee, and what the test still has to catch is someone
 copying the referee's own wording into a step prompt.
 
 **`prod-model-layer` is finished and settled.** It unified the production modules' model layer on
@@ -183,7 +186,7 @@ recent instance is the **sixth**, 2026-12-15, whose four never-archived folders 
 day — the admin contracts into [`docs/architecture/admin.md`](../../docs/architecture/admin.md) and
 `studio-renders-a2ui`'s open boxes into [`docs/evidence/backlog.md`](../../docs/evidence/backlog.md)
 §Studio. Before it, `a2ui-generic-ui`: archived 2026-12-09 with its fourteen requirements as two
-capability specs (`pack-presentation` and `runtime-ui-surface`), then folded the same day — the
+capability specs (`specification-presentation` and `runtime-ui-surface`), then folded the same day — the
 presentation contract was already carried by
 [`docs/concepts/presentation-declaration.md`](../../docs/concepts/presentation-declaration.md),
 and the surface contract joined [`docs/architecture/runtime.md`](../../docs/architecture/runtime.md) §A2A
@@ -204,9 +207,9 @@ none of them is code.
 
 ## How it maps to the POCs
 
-- `spec-sources` generalizes POC 18's content-hash / drift input and the pack-reading the POCs did
+- `spec-sources` generalizes POC 18's content-hash / drift input and the specification-reading the POCs did
   ad hoc ([[spec-lifecycle]], [[agent-spec-format]]).
-- `runtime` extracts POC 1's no-code ingest + run and generalizes it to **multi-pack** (POC 6),
+- `runtime` extracts POC 1's no-code ingest + run and generalizes it to **multi-agent** (POC 6),
   adds POC 10's trust tiers and a per-run JSONL trace ([[runtime-run]], [[trust-tiers]]).
 - `builder` extracts POC 2/3 (build), POC 5 (eval), POC 9 (refine), POC 21 (security gate), and
   POC 18 (lifecycle stamp) into one deterministic pipeline ([[builder-pipeline]],

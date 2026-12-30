@@ -169,8 +169,11 @@ public final class GraalPySkillScriptExecutionEngine implements SkillScriptExecu
 
 		Path outputDir = createOutputDir(script);
 		Path stagedDir = createStagedDir(script, inputFiles);
-		CappedOutputStream stdout = new CappedOutputStream(this.maxOutputChars);
-		CappedOutputStream stderr = new CappedOutputStream(this.maxOutputChars);
+		// One budget across both streams: the documented cap is on the combined
+		// captured output, so two independent caps would each retain the full amount.
+		OutputBudget budget = new OutputBudget(this.maxOutputChars);
+		CappedOutputStream stdout = new CappedOutputStream(budget);
+		CappedOutputStream stderr = new CappedOutputStream(budget);
 		Bridge bridge = new Bridge();
 		AtomicBoolean timedOut = new AtomicBoolean();
 
@@ -431,7 +434,40 @@ public final class GraalPySkillScriptExecutionEngine implements SkillScriptExecu
 	}
 
 	/**
-	 * Stops accepting bytes past the cap so a script cannot flood the prompt.
+	 * The combined output budget: stdout and stderr draw from one pool, so the retained
+	 * payload is bounded by {@code maxChars} together, the way the cap is documented.
+	 *
+	 * @author Ivan Rodriguez
+	 */
+	static final class OutputBudget {
+
+		private final int maxChars;
+
+		private int retained;
+
+		OutputBudget(int maxChars) {
+			this.maxChars = maxChars;
+		}
+
+		/**
+		 * Claims as much of the remaining budget as the caller asks for.
+		 * @return how many bytes the caller may keep from {@code wanted}
+		 */
+		synchronized int claim(int wanted) {
+			int accepted = Math.min(wanted, Math.max(this.maxChars - this.retained, 0));
+			this.retained += accepted;
+			return accepted;
+		}
+
+		int maxChars() {
+			return this.maxChars;
+		}
+
+	}
+
+	/**
+	 * Stops accepting bytes once the shared budget is spent so a script cannot flood the
+	 * prompt.
 	 *
 	 * @author Ivan Rodriguez
 	 */
@@ -439,17 +475,17 @@ public final class GraalPySkillScriptExecutionEngine implements SkillScriptExecu
 
 		private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
 
-		private final int maxChars;
+		private final OutputBudget budget;
 
 		private boolean truncated;
 
-		CappedOutputStream(int maxChars) {
-			this.maxChars = maxChars;
+		CappedOutputStream(OutputBudget budget) {
+			this.budget = budget;
 		}
 
 		@Override
-		public void write(int b) {
-			if (this.buffer.size() < this.maxChars) {
+		public synchronized void write(int b) {
+			if (this.budget.claim(1) > 0) {
 				this.buffer.write(b);
 			}
 			else {
@@ -458,20 +494,19 @@ public final class GraalPySkillScriptExecutionEngine implements SkillScriptExecu
 		}
 
 		@Override
-		public void write(byte[] bytes, int offset, int length) {
-			int room = this.maxChars - this.buffer.size();
-			if (length > room) {
-				this.buffer.write(bytes, offset, Math.max(room, 0));
-				this.truncated = true;
+		public synchronized void write(byte[] bytes, int offset, int length) {
+			int accepted = this.budget.claim(length);
+			if (accepted > 0) {
+				this.buffer.write(bytes, offset, accepted);
 			}
-			else {
-				this.buffer.write(bytes, offset, length);
+			if (accepted < length) {
+				this.truncated = true;
 			}
 		}
 
 		String text() {
 			String text = this.buffer.toString(StandardCharsets.UTF_8);
-			return this.truncated ? text + "\n... [output truncated at " + this.maxChars + " chars]" : text;
+			return this.truncated ? text + "\n... [output truncated at " + this.budget.maxChars() + " chars]" : text;
 		}
 
 		void closeQuietly() {

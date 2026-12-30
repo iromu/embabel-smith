@@ -1,0 +1,34 @@
+# P8: Guardrails declaration shape test
+# This file tests whether the agent-spec format can accommodate a guardrails declaration.
+
+# Agent-level guardrails (in manifest.yml)
+manifest:
+  name: test-guardrails
+  version: 1.0.0
+  guardrails:
+    - kind: deterministic
+      target: reply
+      concern: secrets
+      pattern: "sk-[a-zA-Z0-9]{32,}"
+      severity: CRITICAL
+    - kind: model-based
+      target: reply
+      concern: policy
+      prompt: "Check if the reply violates company policy."
+      severity: WARNING
+
+# Step-level guardrails (in steps/compute.yml)
+step:
+  stepType: action
+  name: compute
+  description: "Work out the arithmetic"
+  inputTypeNames:
+    - UserInput
+  outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
+  prompt: "Work out the arithmetic."
+  guardrails:
+    - kind: deterministic
+      target: typed-object
+      concern: calculation
+      expression: "result >= 0"
+      severity: ERROR

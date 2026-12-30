@@ -11,7 +11,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 
 /**
- * One tool-group declaration inside a pack's {@code tool-groups.yml}.
+ * One tool-group declaration inside a spec's {@code tool-groups.yml}.
  *
  * @param description what the group is for, shown to the model; {@code null} falls back
  * to the role

@@ -27,22 +27,22 @@ public final class CheckSpecs {
 		Path root = Path.of(args.length > 0 ? args[0] : ".").toAbsolutePath();
 		AgentSpecValidator validator = new AgentSpecValidator();
 		AgentSpecReader reader = new AgentSpecReader();
-		List<Path> packs;
+		List<Path> specs;
 		try (Stream<Path> walk = Files.walk(root)) {
-			packs = walk.filter(Files::isDirectory)
+			specs = walk.filter(Files::isDirectory)
 				.filter(p -> Files.isRegularFile(p.resolve("manifest.yml")))
 				.sorted()
 				.toList();
 		}
-		if (packs.isEmpty()) {
-			System.out.println("no packs (directories with manifest.yml) under " + root);
+		if (specs.isEmpty()) {
+			System.out.println("no specs (directories with manifest.yml) under " + root);
 			System.exit(0);
 		}
 		int failed = 0;
 		int unplannable = 0;
-		for (Path pack : packs) {
-			ValidationResult result = validator.validate(pack);
-			String name = root.relativize(pack).toString();
+		for (Path spec : specs) {
+			ValidationResult result = validator.validate(spec);
+			String name = root.relativize(spec).toString();
 			List<ValidationIssue> errors = result.errors();
 			System.out.printf("%-46s %s%n", name, errors.isEmpty() ? "VALID" : "INVALID");
 			for (ValidationIssue issue : errors) {
@@ -53,7 +53,7 @@ public final class CheckSpecs {
 				System.out.printf("    advisory %-34s %s%s%n", issue.code(), issue.message(),
 						issue.location() == null ? "" : "  [" + issue.location() + "]");
 			}
-			String plan = planCheck(reader, pack);
+			String plan = planCheck(reader, spec);
 			System.out.printf("    %-43s %s%n", "", plan);
 			if (plan.startsWith("no plan")) {
 				unplannable++;
@@ -62,16 +62,16 @@ public final class CheckSpecs {
 				failed++;
 			}
 		}
-		System.out.printf("%n%d pack(s) checked, %d invalid, %d with no plan from UserInput or a declared starting type%n",
-				packs.size(), failed, unplannable);
+		System.out.printf("%n%d spec(s) checked, %d invalid, %d with no plan from UserInput or a declared starting type%n",
+				specs.size(), failed, unplannable);
 
-		// A pack that cannot plan on its own is not necessarily broken: a folder of
+		// A spec that cannot plan on its own is not necessarily broken: a folder of
 		// definitions is deployed as one source, and the planner sees every step that
 		// source loads. So re-run the same reachability over each directory holding more
-		// than one pack, which is how those examples are meant to be run.
+		// than one spec, which is how those examples are meant to be run.
 		Set<Path> parents = new LinkedHashSet<>();
-		for (Path pack : packs) {
-			parents.add(pack.getParent());
+		for (Path spec : specs) {
+			parents.add(spec.getParent());
 		}
 		for (Path parent : parents) {
 			List<Path> siblings;
@@ -84,23 +84,23 @@ public final class CheckSpecs {
 			if (siblings.size() < 2) {
 				continue;
 			}
-			System.out.printf("%nsource-wide plan for %s/ (%d packs deployed together)%n",
+			System.out.printf("%nsource-wide plan for %s/ (%d specs deployed together)%n",
 					root.relativize(parent), siblings.size());
-			for (Path pack : siblings) {
-				System.out.printf("    %-36s %s%n", root.relativize(pack),
-						planCheck(reader, pack, siblings));
+			for (Path spec : siblings) {
+				System.out.printf("    %-36s %s%n", root.relativize(spec),
+						planCheck(reader, spec, siblings));
 			}
 		}
 		System.exit(Math.min(failed, 125));
 	}
 
-	/** Reachability for a pack deployed alone, from its own steps only. */
-	private static String planCheck(AgentSpecReader reader, Path pack) {
-		return planCheck(reader, pack, List.of(pack));
+	/** Reachability for a spec deployed alone, from its own steps only. */
+	private static String planCheck(AgentSpecReader reader, Path specDir) {
+		return planCheck(reader, specDir, List.of(specDir));
 	}
 
 	/**
-	 * Whether the pack's own steps can carry its run's entry points to its goal's output
+	 * Whether the spec's own steps can carry its run's entry points to its goal's output
 	 * type, as a fixpoint over the steps whose declared inputs are all already available.
 	 * The entry points are {@code UserInput} plus any starting type the goal declares — the
 	 * run path supplies a class-resolvable declared starting type from the run's input, so a
@@ -108,10 +108,10 @@ public final class CheckSpecs {
 	 * a named residual. Type names are compared by simple name, which is how a prompt binds
 	 * them.
 	 */
-	private static String planCheck(AgentSpecReader reader, Path pack, List<Path> source) {
+	private static String planCheck(AgentSpecReader reader, Path specDir, List<Path> source) {
 		AgentSpec spec;
 		try {
-			spec = reader.read(pack);
+			spec = reader.read(specDir);
 		}
 		catch (IOException | RuntimeException ex) {
 			return "plan: unreadable, not checked";

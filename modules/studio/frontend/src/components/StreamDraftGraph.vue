@@ -61,7 +61,7 @@ const edges = ref<EmbabelSmithEdge[]>([...graph.value.edges])
 const { fitView } = useVueFlow()
 
 // The graph grows as the model writes; each growth re-frames the view, the way the canvas frames
-// a pack when it opens.
+// a spec when it opens.
 watch(graph, (g) => {
   nodes.value = [...g.nodes]
   edges.value = [...g.edges]

@@ -439,8 +439,8 @@ The engine arm needs no GraalVM, only the two artifacts on a classpath. A harnes
 Java if it only mirrors the engine's `Context` builder and base prologue; copy both from
 `GraalJsSkillScriptExecutionEngine` rather than reinvent them, or the arm measures the harness. Compare
 stdout bytes and exit codes rather than pass/fail heuristics, because the divergences that bite —
-completion values, big integers, `Math.sumPrecise` — all show up as different bytes. Pack building:
-[`../guides/build-a-pack.md`](../guides/build-a-pack.md).
+completion values, big integers, `Math.sumPrecise` — all show up as different bytes. Spec building:
+[`../guides/build-a-spec.md`](../guides/build-a-spec.md).
 
 ## When neutrality is the wrong goal
 
@@ -460,15 +460,15 @@ ECMAScript, no Node API anywhere in 1 900 lines, and a `discover_assets.js` that
 | --- | --- |
 | the engine | `skill/script/GraalJsSkillScriptExecutionEngine` in `modules/skills/skill-scripts-js` — the shared module the builder and the runtime both depend on |
 | the Python engine | `skill/graalpy/GraalPySkillScriptExecutionEngine` in `modules/skills/skill-scripts-py` — the same seam for `scripts/*.py`; both products depend on it, and both refuse the `graalpy` choice in a native binary because GraalPy has no native-image support |
-| enablement | builder: `builder/skill/script/SkillScriptEngineConfiguration`, `embabel-smith.builder.skill-scripts.enabled`, off by default, with `embabel-smith.builder.skill-scripts.engine` picking `graaljs` (the default) or `graalpy` — one language per builder instance; runtime: `core/ScriptEngineConfig` + `core/PackSkills`, `embabel-smith.tools.scripts.engine`, unset means `none`, `graaljs` and `graalpy` among the choices |
+| enablement | builder: `builder/skill/script/SkillScriptEngineConfiguration`, `embabel-smith.builder.skill-scripts.enabled`, off by default, with `embabel-smith.builder.skill-scripts.engine` picking `graaljs` (the default) or `graalpy` — one language per builder instance; runtime: `core/ScriptEngineConfig` + `core/AgentSpecSkills`, `embabel-smith.tools.scripts.engine`, unset means `none`, `graaljs` and `graalpy` among the choices |
 | installed via | Embabel's `Skills.withScriptExecutionEngine(engine)` |
-| call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/PackSkills` and `core/PackReferences` over a pack's own skill folders, when `embabel-smith.tools.scripts.engine` selects one |
+| call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/AgentSpecSkills` and `core/AgentSpecReferences` over a spec's own skill folders, when `embabel-smith.tools.scripts.engine` selects one |
 | what the generator is told | `prompts/generate_skill.jinja` — the surface, *"Write plain ECMAScript against that surface: it runs in the reader's own JVM, not in Node and not in a browser"*, and the `{"path": "scripts/<name>.js"}` output contract |
 | GraalVM version | root `graalvm.version` (25.6.5.1) manages the `polyglot`/`js`/`python` artifacts for every shipped module, which declare them versionless; the `poc/` reactor pins 25.4.4.1.1 — the pair poc-26 measured — in its own `dependencyManagement` |
 | native image | no GraalJS entry in the builder's `native-image/` config; the engine reaches a native image through the traced hints, and a script's own code is never AOT-compiled |
 | published tier | `security/AgentSpecSecurityScanner` reports `T3_PARTNER` for a skill that ships JavaScript and `T1_COMMUNITY` for the same skill scriptless |
 
-The tier is a **report**, not a gate: a trust tier is a set of tool-group roles a pack declares, a
+The tier is a **report**, not a gate: a trust tier is a set of tool-group roles a spec declares, a
 script declares none, so no loader consults a tier about a `.js` file, and nothing in the tier machinery
 stops or permits the engine — the scanner refuses the dangerous scripts and the sandbox denies the host.
 Two gate designs were rejected: a load-time refusal reads a role the script never contributes, and

@@ -32,14 +32,14 @@ grows. Fully **offline** — a measurement POC, not a runtime feature.
 
 ## The measurement
 
-`ProgressiveDisclosureRunner.measure(pack, reference)` returns a `ContextCost`:
+`ProgressiveDisclosureRunner.measure(specification, reference)` returns a `ContextCost`:
 
 - `planContextChars` — bounded, independent of the reference.
 - `progressivePromptChars` — base prompt only (reference on demand).
 - `eagerPromptChars` — base prompt + inlined reference.
 - `eagerToProgressiveRatio()` — how many times larger the eager execution context is.
 
-The sample pack `agent-specs/reference-heavy/` carries `references/domain.md`, and the shipped pack
+The sample specification `agent-specs/reference-heavy/` carries `references/domain.md`, and the shipped specification
 **declares** it rather than merely mentioning it: `steps/answerFromDomain.yml:7-10` carries the
 declaration itself under `references:` — `name: domain-guide`, `kind: directory`,
 `path: references`. The tools that read the guide come from that
@@ -49,7 +49,7 @@ mechanism itself — the step file's `references:` key — is [[agent-spec-forma
 
 The figures below predate that move and still stand: POC 11's own `ProgressiveApp.java:33` reads
 `references/domain.md` straight off disk to build the eager arm, so the comparison never depended on how
-the pack asks for the file.
+the specification asks for the file.
 
 ## Result
 

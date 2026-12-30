@@ -18,7 +18,7 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/FormStepAutoConfiguration.java"
   - "modules/runtime/runtime-common/src/test/java/org/iromu/embabel/smith/runtime/core/FormStepIT.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/StepSpecAssembler.java"
-  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackSkills.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/AgentSpecSkills.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RuntimeSkills.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/RemoteSkills.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java"
@@ -38,6 +38,14 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/web/PlatformEndpointsGate.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/web/PlatformEndpointsProperties.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/guardrails/PromptInjectionGuardRail.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/guardrails/GuardRailFactory.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/guardrails/ReplyGuardrailChecker.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/guardrails/SideEffectGuardrailEngine.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/guardrails/TypedObjectGuardrailChecker.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/guardrails/SkillKnowledgeAlignmentChecker.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/guardrails/SkillPrescriptions.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/StagedDirs.java"
+  - "modules/trace/src/main/java/org/iromu/embabel/smith/trace/TraceStore.java"
   - "modules/runtime/runtime-common/pom.xml"
   - "modules/runtime/runtime-common/src/test/java/org/iromu/embabel/smith/runtime/core/ResolvedToolGroupsIT.java"
   - "modules/runtime/runtime-common/src/test/java/org/iromu/embabel/smith/runtime/AgentSpecRunServiceGoalChoiceTest.java"
@@ -59,7 +67,7 @@ source_paths:
   - "modules/runtime/runtime-common/src/main/resources/application.yml"
   - "modules/trace/src/main/java/org/iromu/embabel/smith/trace/TraceRecord.java"
   - "modules/runtime/runtime-common/README.md"
-updated_at: "2026-12-26"
+updated_at: "2026-12-30"
 ---
 
 # The embabel-smith runtime product
@@ -70,8 +78,8 @@ runs an exported goal over them, enforces trust tiers and the lifecycle state, a
 as a JSONL trace. It ships no launcher and serves nothing itself — the served surfaces are sibling
 modules that depend on it and run the engine in-process ([[a2a-endpoint]], [[a2ui-surface]],
 [[cli-surface]]). It extracts POC 1's no-code ingest + run and
-generalizes it to **multi-pack** (POC 6), adding POC 10's trust tiers and a per-run trace.
-Everything executed is *data* (the pack YAML): ingestion deploys the packs' step specs onto the
+generalizes it to **multi-agent** (POC 6), adding POC 10's trust tiers and a per-run trace.
+Everything executed is *data* (the specification YAML): ingestion deploys the specifications' step specs onto the
 Embabel `AgentPlatform`, planning uses a non-model planner (default GOAP), and only the action
 bodies invoke the model ([[runtime-run]], [[no-code-ingestion]]).
 
@@ -103,7 +111,7 @@ old flags carried is now environmental:
 `SERVER_PORT`, `EMBABEL_SMITH_SOURCE` (`folder:<path>` or `git:<url>[#ref]`), `EMBABEL_SMITH_TRUST_TIER`
 (`HIGH` default, or `STANDARD`), `EMBABEL_SMITH_TRACE_DIR` (default `~/.embabel-smith/traces`, file `runs.jsonl`),
 `EMBABEL_SMITH_SKILLS_DIR` (the skills folder, default `classpath:skills`), and
-the model env vars — nothing baked. The trust tier gates a run: it is refused when a pack declares
+the model env vars — nothing baked. The trust tier gates a run: it is refused when a specification declares
 tool groups the configured tier does not allow ([[trust-tiers]]). What resolves at all, before any tier is
 consulted, is narrower than the addon list: this module carries the edge to the coding addon
 at `test` scope — the engine's own tests resolve the pair on their test classpath — and the served
@@ -134,7 +142,8 @@ than record a preference.
   deliberately empty — nothing checks the model's output — and `fail-on-error: true` so an
   unloadable class fails the boot instead of being logged and skipped. The registry is component-scanned,
   so naming a class there is the whole install: **delete those three lines and the boot has no guardrail
-  at all**, not a default set.
+  at all**, not a default set. This is the host-level registry; the specification-declared `guardrails` lists
+  are enforced at the run-level seams instead (§Guardrails and alignment checks).
 - **Tool loop**: `max-iterations: 20` and `tool-not-found.max-retries: 3`. The file's
   own comment records that `max-iterations` is unread on the platform's 1.5.6 classpath, so the
   retries knob is the live one.
@@ -166,10 +175,10 @@ still registered. The gate stays out of every host that does not carry the start
 
 `AgentSpecRunService` (a plain class — the served A2A surface and the studio both embed it) owns
 the flow: parse + resolve the source, ingest, run, record. `RuntimeCore.ingest(source)` reads every
-pack, builds a
-shared `DataDictionary` from the built-in I/O types plus every pack's intermediate types
-(deduplicated by name — the shared type is the cross-pack composition glue), assembles step specs,
-and deploys one agent. A source with no packs, or two packs exporting the same goal name, is an
+specification, builds a
+shared `DataDictionary` from the built-in I/O types plus every specification's intermediate types
+(deduplicated by name — the shared type is the cross-spec composition glue), assembles step specs,
+and deploys one agent. A source with no specifications, or two specifications exporting the same goal name, is an
 error. `run(...)` checks the trust tier before execution, resolves the planner, chooses the goal,
 and runs it. One platform behaviour worth knowing: action errors (e.g. a model-call failure) are
 **rethrown** to the caller rather than recorded on the process, so `run()` converts them into a
@@ -178,13 +187,16 @@ failed `RunOutcome`.
 **The runtime's own skills ride every step.** `embabel-smith.skills-dir` (default `classpath:skills`,
 env `EMBABEL_SMITH_SKILLS_DIR`) names the folder `core/RuntimeSkills` scans at ingest; the
 `runtime-skills` container it builds is offered to every step of every agent — declared or not —
-unless the pack already carries that name. The location is one of five forms: a filesystem path, a
+unless the specification already carries that name. The location is one of five forms: a filesystem path, a
 `classpath:` location, a `file://` location, a git repository over http(s) (a GitHub tree URL
 `https://github.com/<owner>/<repo>/tree/<ref>/<path>` clones the repo at `<ref>` and scans `<path>`;
 any other repository URL is cloned whole), or a `skills-lock.json` whose every skill is fetched at
 its pinned commit and assembled into one folder — `core/RemoteSkills` does the fetching. A
 classpath location inside an archive has no file form for the loader to read, and that refusal is
-named rather than left as an empty scan (`RuntimeSkills.java:150`). Every served surface's boot
+named rather than left as an empty scan (`RuntimeSkills.java:162`). A lock's assembled-folder cache
+carries a completion marker written after the fetch loop and required by the cache-hit check, and
+the failure branch deletes the whole cache, so a lock fetch interrupted mid-loop can never leave a
+partial cache that every later run accepts as complete. Every served surface's boot
 binds the folder and hands it to the run service the way it hands the script engine (15c282a0).
 
 **A message that names no goal gets the engine's choice.** Goal resolution is `chooseGoal`: a named
@@ -203,15 +215,15 @@ from. `RunResult` (nested in `AgentSpecRunService`) carries seven
 components — `success`, `output`, `outputJson`, `error`, `trace`, `notes` and `presentation` —
 `notes` being the lines ingest has to state, a refused skill folder or a reference that did not
 resolve, which a caller otherwise never sees because they belong to neither the output nor the error,
-and `presentation` the pack's presentation declaration for the goal that ran, `null` when no installed
-pack exports it, which the A2UI surface renders ([[a2ui-surface]]). `core/RunOutcome` carries
+and `presentation` the specification's presentation declaration for the goal that ran, `null` when no installed
+specification exports it, which the A2UI surface renders ([[a2ui-surface]]). `core/RunOutcome` carries
 `plannerChoice` — the planner that ran and the setting that won. Each run also prints a posture block to
 stderr prefixed `[embabel-smith]` before it executes, so the knobs in force are on the console and not only in the
 trace file someone has to open later.
 
 Every run attempt emits a trace — including ones that fail *before* resolution or ingestion (bad
 source URI, ingestion error, ambiguous goal selection): the record carries the source URI with
-`pack` null. And a trace-write failure never changes the run's result — tracing observes, never
+`specification` null. And a trace-write failure never changes the run's result — tracing observes, never
 intervenes: the record is dropped, but the caught failure is logged at WARN with its stack trace, so a
 missing record still leaves evidence of why.
 
@@ -239,29 +251,34 @@ YAML deserialization.
 
 ## Subagent composition
 
-The `subagents→tools` slot maps a pack's declared subagents onto the platform's delegation surface:
-`Subagent.byName` for class-binding types, smith-built delegating tool for dynamic types. The target pack
+The `subagents→tools` slot maps a specification's declared subagents onto the platform's delegation surface:
+`Subagent.byName` for class-binding types, smith-built delegating tool for dynamic types. The target specification
 deploys as a named agent; the source agent stays the planning surface. `StepSpecAssembler` merges subagent
 tools (:60-64). `SubagentCompositionIT` proves end-to-end routing: named agent deploy, tool offer, dynamic
 consuming type, ghost name.
 
 ## The lifecycle gate
 
-A pack whose `lifecycle.yml` says `retired` is **not ingested at all**: `RuntimeCore.ingest` skips it
-before deployment (the `LifecycleSidecar.retired` test in `core/RuntimeCore.ingest`), because a retired pack left on the platform keeps its
-actions plannable from a live pack's goal. A pack with no `lifecycle.yml` has no recorded state, which
-stays runnable; a source whose packs are *all* retired reports an empty source.
+A specification whose `lifecycle.yml` says `retired` is **not ingested at all**: `RuntimeCore.ingest` skips it
+before deployment (the `LifecycleSidecar.retired` test in `core/RuntimeCore.ingest`), because a retired specification left on the platform keeps its
+actions plannable from a live specification's goal. A specification with no `lifecycle.yml` has no recorded state, which
+stays runnable; a source whose specifications are *all* retired reports an empty source.
 
-A run that asks for a goal exported only by a retired pack throws `LifecycleBlockedException`
+A run that asks for a goal exported only by a retired specification throws `LifecycleBlockedException`
 (`core/LifecycleBlockedException.java`), carrying the stable message prefix
-`Run blocked by lifecycle state` plus the pack's name. That type is deliberately **not** a
+`Run blocked by lifecycle state` plus the specification's name. That type is deliberately **not** a
 `GoalNotFoundException`: retirement makes the goal genuinely absent, and a goal-not-found message would
 be indistinguishable from a typo — and the improvement loop reads failures by their message prefix, so
 it would classify a policy outcome as a spec defect and start refining prompts against it. The documented
-revival is an explicit rebuild, which republishes the pack and leaves `retired`; there is no runtime
+revival is an explicit rebuild, which republishes the specification and leaves `retired`; there is no runtime
 override. The block follows the trust-tier convention, and `AgentSpecRunService` catches the three
 together (`GoalNotFoundException`, `LifecycleBlockedException`, `TrustTierBlockedException`) as run
 failures rather than crashes.
+
+**Resume honours the gate too.** A run parked before its specification was retired is not delivered from the
+pre-retirement ingest record: `resume` re-reads the specification's current lifecycle state and refuses the
+parked run, so retiring a specification revokes its parked runs (`ebfd278c`). A resumed run is checked the
+same way a fresh one is — see the guardrail section below.
 
 The lifecycle vocabulary is **duplicated rather than shared**, and `docs/architecture/trust-and-lifecycle.md` §"Lifecycle state" is the authority. The builder owns it — `builder/lifecycle/LifecycleState` is the four-valued
 enum and `LifecycleStamper` writes it — while the runtime reads `state` **as a string** and compares it
@@ -272,20 +289,63 @@ types down into a shared contract module *when a second reader appears*, not to 
 meanwhile (`docs/architecture/modules.md`). The contract between the modules is therefore one state string
 and one message prefix — renaming either is a change in both places.
 
+## Guardrails and alignment checks
+
+`runtime/guardrails/` is the enforcement half of the format's `guardrails` declarations
+([[output-guardrails]]), wired at the run-level seams in `RuntimeCore`. A specification's agent-level and
+step-level lists compose as one union the runtime collects in declaration order; the platform
+exposes only the final result after the tool loop, so the seams are run-level, not per-step.
+
+- **Reply** — `ReplyGuardrailChecker` validates the delivered output after the run and before the
+  result is returned, once per run and on the final result only, with the run's blackboard handed to
+  each rail as fact-grounding context. The whole union is evaluated before halting: advisory
+  severities log and the run continues, a CRITICAL stops delivery only after every applicable rail
+  has been checked.
+- **Side-effect** — `SideEffectGuardrailEngine` wraps the skill-script execution engine at the
+  tool-call boundary; a detection is disclosed in the log at its severity and never refused, because
+  the call has already run. The runtime-wide skills folder rides the specifications' unioned side-effect
+  rails instead of a raw engine, so the runtime's own scripts are checked under the same rails.
+- **Typed-object** — `TypedObjectGuardrailChecker` renders the run's declared converted outputs off
+  the blackboard and validates them there (the jakarta path cannot observe a spec-generated
+  `DynamicType`); input bindings are not checked, and checks run on delivered runs only.
+
+`GuardRailFactory` dispatches on `target`: reply builds an `AssistantMessageGuardRail` rail (secrets
+by regex; policy, hallucination, permissions, calculation and generic until their rules are wired),
+side-effect and typed-object defer to their seams, and model-based stays pending the per-interaction
+seam — the runtime logs the skip at each seam rather than failing silently. Only the `secrets`
+concern carries a built-in detection today; the declared `pattern`, `expression`, `prompt` and
+`severity` are carried but their enforcement wiring is pending.
+
+The sibling at the same delivered-output site is **skill-knowledge alignment**
+([[skill-knowledge-alignment]]): `SkillKnowledgeAlignmentChecker` validates the delivered output
+against the skill documents the run activated — four CRITICAL hard-claim detectors fail the run
+before delivery, three WARNING soft signals log without blocking. `SkillPrescriptions` snapshots the
+skill texts at ingest time and `IngestedSource` carries the snapshot, so the check reads what its own
+ingest saw; `RuntimeCore` wires the check at the delivered-output site on both the fresh and resumed
+paths. A resumed run whose guardrail specification cannot be resolved **fails closed** rather than delivering
+its output unchecked.
+
+Staged directories have a cleanup owner: `core/StagedDirs` puts the steps, subagent and skills-clone
+dirs that back lazily-read repositories under one per-module shutdown sweep, so a long-running host
+does not grow `/tmp` per request — one hook per module, not per ingest.
+
 ## Per-run model pinning
 
 `AgentSpecRunService.run(sourceUri, goal, input, plannerOverride, tier, model)` takes a sixth
 argument: the LLM every action step runs on. `RuntimeCore.ingest(source, model)` passes it to
-`StepSpecAssembler.assemble(packDirs, targetDir, model)`, which writes an `llm.model` key into each
+`StepSpecAssembler.assemble(specDirs, targetDir, model)`, which writes an `llm.model` key into each
 step as it copies that step into the flat staged step directory. The pin is a property of the *run*,
-not of the pack: the source pack on disk keeps exactly what it had, and a step that already declared
+not of the specification: the source specification on disk keeps exactly what it had, and a step that already declared
 an `llm` block keeps its other keys with only `model` replaced. A blank model leaves every step on the
 model its own YAML names, which is what the served surface does — the A2A handler calls the
 five-argument overload, so a served run pins no model and each step keeps its own. The studio is the
 caller that pins:
 `run/RunController` passes `request.model()`. The builder keeps its own copy of the assembler
-(`builder/eval/StepSpecAssembler.java`) with the same model argument. `RuntimeCore.modelNotes()` (:439)
-names each step whose declared model is overwritten by the run pin, so a caller sees which steps were
+(`builder/eval/StepSpecAssembler.java`) with the same model argument. A run may also pin a **role**
+from the work-kind vocabulary rather than a model ([[llm-role-ontology]]); resolution order is
+`modelSelectionCriteria > model > role`, a pinned model outranks a pinned role, and a step's own
+declaration outranks the run's pins. `RuntimeCore.modelNotes()`
+names each step whose declared model or role is overwritten by the run pin, so a caller sees which steps were
 pinned rather than only that a pin was applied.
 
 ## The remote-action client
@@ -323,7 +383,7 @@ sidecar and never accepts an address from a request: a request names a configure
 configuration does not define is refused before anything is contacted.
 
 **Planning over a remote action is not a product capability** (`docs/architecture/trust-and-lifecycle.md` §"Remote action bridges"). The bridge can report that a sidecar offers an action, and it can run that action because a
-person named it; it cannot put a remote action into a GOAP plan. The pack format has no step kind that
+person named it; it cannot put a remote action into a GOAP plan. The specification format has no step kind that
 can name a remote action, so there is nothing for a planner to select; `embabel-agent-remote`, which
 supplies `RestAction`, is not a dependency of any `modules/` module and must not become one before that
 format decision; and remote actions would have to be registered into the platform the planner
@@ -333,9 +393,9 @@ POC-only ([[runtime-adapter]]).
 ## The JSONL trace
 
 Every run appends one JSON object (one line) to the trace store: `runId`, `timestamp`, `source`
-(uri / pinned ref / resolved commit), `pack` (the pack exporting the goal + its content hash),
+(uri / pinned ref / resolved commit), `specification` (the specification exporting the goal + its content hash),
 `goal`, `input`, `planner`, `trustTier`, `steps` (one per executed action: name, status,
-durationMs, a 500-char `outputExcerpt`), `success`, `error`, and `outputExcerpt`. `pack` is `null`
+durationMs, a 500-char `outputExcerpt`), `success`, `error`, and `outputExcerpt`. `specification` is `null`
 when the goal was not found; `steps` is empty when the run never executed (tier block, goal not
 found, no plan). Readers are corrupt-line-tolerant — a malformed line is skipped and reported, not
 fatal. A record that cannot be written leaves the run's outcome unchanged, but the caught failure is
@@ -344,6 +404,13 @@ logged at WARN with its stack trace, so a run whose record went missing still le
 `JsonlTraceStore` rejects a `null` record, because appending one would put the literal line `null`
 into the file and `read()` parses it back without a warning, and `TraceRecorder` rejects a
 non-positive excerpt limit, because a zero limit would quietly empty every excerpt the traces carry.
+
+A status poll no longer deserializes the whole history: `TraceStore` gains `findRun(runId)`, which
+both A2A handlers' `tasks/get` and `tasks/cancel` call; `JsonlTraceStore` overrides the
+read-everything default with a candidate scan that deserializes only the lines carrying the id and
+reads a corrupt candidate as no match. The trace record's tier and the block message lower under
+`Locale.ROOT`, so a Turkish-locale JVM no longer writes `hıgh` where consumers match `high` —
+`PlannerResolver.known` carries the same discipline for the planner name it parses.
 
 The store is an SPI, and the seam does **not** live here: `TraceRecord` (a record) and `TraceStore`
 (an interface) are framework-free types in the trace module (`org.iromu.embabel.smith.trace`), which is why the improvement
@@ -397,7 +464,7 @@ process-less callers (studio build) hear tokens through `TokenDeltaRegistry.open
 
 The per-step data comes from `AgentProcess.getHistory()` (exactly one `ActionInvocation` per
 executed action, in order, with name + start + duration) plus the blackboard (`getObjects()` in add
-order — pack-declared types appear as tagged maps, so `String.valueOf` yields a readable excerpt).
+order — specification-declared types appear as tagged maps, so `String.valueOf` yields a readable excerpt).
 The overall outcome comes from `getStatus()` / `getFailureInfo()` / `lastResult()`. On a STUCK run
 (no plan reachable) the goal is `null`, so unmet preconditions are read from the deployed `Goal`
 (it implements `ConditionStep`) against the final `BlackboardWorldState` — a precondition is unmet
@@ -415,8 +482,8 @@ of it, and whether the step can run again at all is the step's own `canRerun`, n
 
 ## Skill scripts in a run
 
-A pack's skill may carry `scripts/`, and whether a run can execute one is one boot-level switch:
-`embabel-smith.tools.scripts.engine` (`core/PackSkills.SCRIPT_ENGINE_PROPERTY`), read by
+A specification's skill may carry `scripts/`, and whether a run can execute one is one boot-level switch:
+`embabel-smith.tools.scripts.engine` (`core/AgentSpecSkills.SCRIPT_ENGINE_PROPERTY`), read by
 `core/ScriptEngineConfig` into the platform's own engine. Unset means `none`, which is Embabel's default
 behaviour — the scripts are listed as text and offered as no tool — and the run says so and names the
 switch rather than leaving the absence to be mistaken for a tier refusal. The other four values are
@@ -461,31 +528,40 @@ is an unauthenticated local development endpoint on port 18090, serving five ope
 `AgentSpecRunServiceIT` (pre-resolution / pre-ingestion
 failures still emit a trace; a trace-write failure leaves the outcome unchanged and logs the failure at
 WARN), and the trace tests (`JsonlTraceStoreTest`, `TraceRecordJsonTest`, `TraceRecorderIT`,
-`TraceRecorderTest`) — offline, using test packs under `src/test/resources/test-packs/`. The seam
+`TraceRecorderTest`) — offline, using test specifications under `src/test/resources/test-specs/`. The seam
 invariants are pinned by `RemoteBridgeShapesTest` (the record-guard shapes, which replaced the deleted
 `BridgeStateTest`) and the trace tests' null/limit cases. `LiveRunIntegrationIT` is the endpoint-gated
-live run. The script surface is covered by `core/PackSkillsScriptToolTest` (no script tool with the
+live run. The script surface is covered by `core/AgentSpecSkillsScriptToolTest` (no script tool with the
 switch unset), `core/ScriptEngineConfigTest` (the boot states of `embabel-smith.tools.scripts.engine`, and a
 value that is none of the five), `core/ScriptExecutionTest` and `core/ScriptOutputCapTest`. The
 skills wave adds `core/RuntimeSkillsTest` (the scan and its refusals), the streaming tests
 (`TokenDeltaRegistryTest`, `StreamingPublishingMessageSenderTest`), `web/PlatformEndpointsPropertiesTest`,
 and the end-to-end pin of the runtime folder's reach — `ReferenceAwareStepSpecRepositoryTest` reads a
 wrapped step's emit through the platform's own resolved-reference field, and `RuntimeCoreIT` reports
-both undeclaring steps of a two-pack ingest attached to `runtime-skills` (f9ed6976). The served
+both undeclaring steps of a two-spec ingest attached to `runtime-skills` (f9ed6976). The served
 surface's tests live with the `runtime-a2a` module — `A2aEndpointOverHttpIT`, `A2aAgentCardIT` (the card compared
 whole against a golden `agent-card.json`, pinning `additionalInterfaces`, `preferredTransport`,
 `protocolVersion` and skill order), `A2aDeviationRecordIT`,
 `A2aSurfaceDisabledByDefaultIT`, `PlatformEndpointsIT`, `PlatformEndpointsGateIT` and
 `EmbabelSmithA2aLiveIT`; see [[a2a-endpoint]]. The form-step wave adds `FormStepIT` (park/resume/checkpoint
 and host-restart), `SubagentCompositionIT` (named agent deploy, tool offer, dynamic consuming type, ghost
-name), and `SmithGoalSpecTest` (export, input binding, byte-identity, YAML deserialization).
+name), and `SmithGoalSpecTest` (export, input binding, byte-identity, YAML deserialization). The
+guardrail wave adds `GuardRailFactoryTest`, `ReplyGuardrailCheckerTest`, `SecretsGuardRailTest`,
+`SideEffectGuardrailEngineTest`, `TypedObjectGuardrailCheckerTest`, `SkillKnowledgeAlignmentCheckerTest`
+and `SkillPrescriptionsTest` (snapshot pinning against a disk edit, the drifted-hash miss,
+own-shadows-shared, the runtime-folder fallback), the two end-to-end outcomes —
+`GuardrailEndToEndIT` (a multi-step specification's reply union composes from both scopes and halts on a
+CRITICAL) and `SkillKnowledgeAlignmentOutcomeTest` (the delivered-output wiring against the
+`skill-first-agent` specification's real skill text, on a mocked platform) — plus `RuntimeCoreGuardrailOutcomeTest`,
+the staged-directory cleanup tests and the form checkpoint/numeric-validation tests from the bug-hunt
+wave ([[adversarial-bug-hunt-2026-12]]).
 
 ## References and Jackson 3
 
-`PackReferences` no longer reads `references.yml`; references come from `ReferenceSpec` declarations in
-pack steps. The runtime constructs each declared reference into the platform reference it names (skills,
+`AgentSpecReferences` no longer reads `references.yml`; references come from `ReferenceSpec` declarations in
+specification steps. The runtime constructs each declared reference into the platform reference it names (skills,
 directory, document, brief), applies unfolding facades when asked, and reports refusals through
-`notes()`. `PackSkills` loads own/shared skills, detects script engines, and reports `scriptState`,
+`notes()`. `AgentSpecSkills` loads own/shared skills, detects script engines, and reports `scriptState`,
 ceiling, and environment.
 
 The lifecycle sidecar, remote skills, and trace record JSON migrated from `com.fasterxml` to

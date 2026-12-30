@@ -9,21 +9,21 @@ source_paths:
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageMode.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageMigration.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageSettingsService.java"
-  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigration.java"
-  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigrationTest.java"
-  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/storage/PacksKeyMigrationPostgresIT.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/SpecsKeyMigration.java"
+  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/storage/SpecsKeyMigrationTest.java"
+  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/storage/SpecsKeyMigrationPostgresIT.java"
   - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/storage/StorageContextTest.java"
   - "modules/studio/src/main/resources/application-local.sample.yaml"
-  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/PackEntity.java"
-  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/AgentsPackEntity.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/AgentSpecEntity.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/MultiAgentSpecEntity.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/StorageSettings.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/JpaTraceStore.java"
   - "modules/trace/src/main/java/org/iromu/embabel/smith/trace/TraceStore.java"
   - "modules/trace/src/main/java/org/iromu/embabel/smith/trace/TraceRecord.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/trace/JsonlTraceStore.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/ProcessStore.java"
-  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackSkillFiles.java"
-  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/PackFileEntity.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/AgentSpecSkillFiles.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/storage/entity/AgentSpecFileEntity.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageSettingsController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageMigrateRequest.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/settings/StorageMigrateResponse.java"
@@ -31,11 +31,11 @@ source_paths:
   - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/settings/StorageSettingsControllerTest.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/StoreController.java"
   - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/store/StoreControllerTest.java"
-  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/store/AgentsPackControllerTest.java"
-  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackUploadController.java"
-  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/AgentsPackController.java"
+  - "modules/studio/src/test/java/org/iromu/embabel/smith/studio/store/MultiAgentSpecControllerTest.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/AgentSpecUploadController.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/MultiAgentSpecController.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/StoredSpecInfo.java"
-  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackValidation.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/SpecValidation.java"
   - "modules/studio/src/main/resources/application.yml"
   - "modules/studio/frontend/src/App.vue"
   - "modules/studio/frontend/src/api/client.ts"
@@ -46,7 +46,7 @@ updated_at: "2026-12-21"
 
 # The embabel-smith studio's durable storage
 
-The studio ([[embabel-smith-studio]], [[embabel-smith-studio-web]]) used to keep saved packs, the discovery
+The studio ([[embabel-smith-studio]], [[embabel-smith-studio-web]]) used to keep saved specifications, the discovery
 history, and run traces as local files. This change moves them to a **Postgres database** that the
 user points at from the UI — while the app still **boots and stays usable with no database at all**.
 Everything JPA-related is built **programmatically** and **hot-swapped** on rebind; nothing is a
@@ -82,7 +82,7 @@ stages a binding of the target, runs `storage/StorageMigration.copy` through it,
 rebinds and **persists the target as the configured endpoint**. A target that cannot be reached or
 filled keeps the previous binding and mode. The copy covers all five tables and serves both
 hand-overs — the H2-fallback hand-over and an external-to-external copy: the natural-key tables
-(`packs`, `pack_files`, `agents_packs`) merge as stored, a row the target already holds at the same
+(`specifications`, `spec_files`, `multi_agent_specs`) merge as stored, a row the target already holds at the same
 key being replaced, while the identity-keyed tables (`discovery_history`, `traces`) are copied as
 fresh rows so the target's own sequences stay authoritative. The source keeps its own copy — an H2
 target is a snapshot, even a backup — and the old fallback file stays on disk unless deleted. The
@@ -107,20 +107,20 @@ separate trace DB that is unreachable keeps the previous trace backend rather th
 rebind.
 
 **Entities** (portable column types only — long text is `SqlTypes.LONGVARCHAR`, *not* `@Lob`, which
-would map to Postgres' non-portable `oid` large-object type): `packs` (**`(name, version)` primary
-key**, so every version of a pack is its own row; denormalized goal/steps/saved_at, content = the
-`AgentSpec` as JSON; a bare name read back means that pack's highest version, compared in Java rather
-than in a query — see [[embabel-smith-studio]] and `docs/reference/spec-sources.md`), `agents_packs`
-(one row per saved agents-pack — `name`, `version`, denormalized `agent_count` and `saved_at`, the
-pack as JSON), `discovery_history`, `traces` (the scalar fields of a run trace; per-step records as a
-JSON array in `steps_json`), and `pack_files` (**`(pack name, path within the pack)` primary key**,
-`LONGVARCHAR` content): the text files a pack carries in its `skills/` folders, captured at import
-through `store/PackSkillFiles` so the SKILL box can edit them and the simulate dry-run can restore
+would map to Postgres' non-portable `oid` large-object type): `specifications` (**`(name, version)` primary
+key**, so every version of a specification is its own row; denormalized goal/steps/saved_at, content = the
+`AgentSpec` as JSON; a bare name read back means that specification's highest version, compared in Java rather
+than in a query — see [[embabel-smith-studio]] and `docs/reference/spec-sources.md`), `multi_agent_specs`
+(one row per saved multi-agent specification — `name`, `version`, denormalized `agent_count` and `saved_at`, the
+specification as JSON), `discovery_history`, `traces` (the scalar fields of a run trace; per-step records as a
+JSON array in `steps_json`), and `spec_files` (**`(specification name, path within the specification)` primary key**,
+`LONGVARCHAR` content): the text files a specification carries in its `skills/` folders, captured at import
+through `store/AgentSpecSkillFiles` so the SKILL box can edit them and the simulate dry-run can restore
 them under a rewritten copy ([[studio-process-workspace]]).
 
 `hbm2ddl.auto=update` adds tables and columns but never re-keys a primary key, so a studio deployed
 before the composite key would come up with a name-keyed table under an entity expecting two key
-columns. `storage/PacksKeyMigration` runs at bind time, **before** the entity-manager factory is
+columns. `storage/SpecsKeyMigration` runs at bind time, **before** the entity-manager factory is
 built: it reads the key through JDBC metadata and, when it is not `(name, version)`, adds the column,
 backfills each row from the version its own stored `content` declares (default `1.0.0`), and replaces
 the key. Rows are never dropped.
@@ -139,70 +139,70 @@ message in place; `GET /api/storage-status` and `POST /api/storage-migrate` (abo
 controller. The settings live as a local JSON document at `~/.embabel-smith/studio/storage.json`
 (mode 0600) — they cannot live in the database they configure.
 
-## The pack store API
+## The specification store API
 
-The durable-pack surface is **thirteen routes over three controllers**, and all of them go through
+The durable store surface is **thirteen routes over three controllers**, and all of them go through
 `ProcessStore`. `store/StoreController.java` holds nine:
 
-- `POST /api/store/packs` — save an assembled pack; `GET /api/store/packs` — list what is stored
-  (name + goal + step summary); `GET /api/store/packs/{name}` — load one back as JSON.
+- `POST /api/store/agent-specs` — save an assembled specification; `GET /api/store/agent-specs` — list what is stored
+  (name + goal + step summary); `GET /api/store/agent-specs/{name}` — load one back as JSON.
 - `GET /api/store/specs` — the store's **one listing of both kinds side by side**: every saved agent
-  spec and agents-pack, each entry carrying the goal name, step count, agent count and skill count
+  spec and multi-agent specification, each entry carrying the goal name, step count, agent count and skill count
   derived from the stored content (`store/StoredSpecInfo.java`; `ProcessStore.listSpecs` reads the
   highest version per name and skips a row whose content no longer parses). The welcome dialog and
   the header's open menu read that one list ([[embabel-smith-studio-web]]).
-- `GET /api/store/packs/{name}/download` — materialize the stored pack with the shared
+- `GET /api/store/agent-specs/{name}/download` — materialize the stored specification with the shared
   `AgentSpecWriter` and return it as a **zip**.
-- `POST /api/store/packs/import` (body: a filesystem path) — read a valid agent-spec directory into
+- `POST /api/store/agent-specs/import` (body: a filesystem path) — read a valid agent-spec directory into
   the database.
-- `GET /api/store/packs/{name}/skill-files` and `PUT /api/store/packs/{name}/skill-files` — read and
-  save one of the pack's stored `skills/` text files; the PUT refuses any path that is not relative
+- `GET /api/store/agent-specs/{name}/skill-files` and `PUT /api/store/agent-specs/{name}/skill-files` — read and
+  save one of the specification's stored `skills/` text files; the PUT refuses any path that is not relative
   under `skills/` (`:237`).
 - `GET /api/store/discoveries` — the discovery history.
 
-The upload route, `POST /api/store/packs/upload`, is in its own controller,
-`store/PackUploadController.java:56`, because it takes a different shape of input: a folder picked in the
+The upload route, `POST /api/store/agent-specs/upload`, is in its own controller,
+`store/AgentSpecUploadController.java:56`, because it takes a different shape of input: a folder picked in the
 browser arrives as **one multipart part per file, each named by its path inside the folder**, which the
 path-taking import route cannot carry. Its request is `files` plus an optional `prefix`, it refuses more
 than `MAX_FILES = 400` (`:41`), and a request the container refuses to parse — a part over the size
 limit, or more parts than the connector accepts — never reaches the method: Spring 7 resolves the
 multipart body before handler mapping, so the rejection surfaces as Spring's own `413` and the
 controller's `@ExceptionHandler(MultipartException.class)` (`:107`) never sees a parsing failure. The
-client side is `api/client.ts`'s `uploadPackFiles` (`:256`), and the form it posts comes from
-`workspace/upload.ts:23` (`buildUploadForm`). Both **import** routes also capture the pack's `skills/`
-text files with `store/PackSkillFiles.capture` as they store them (`StoreController.java:205`,
-`PackUploadController.java:255`), best-effort: a capture failure is logged, never fails the import.
+client side is `api/client.ts`'s `uploadSpecFiles` (`:256`), and the form it posts comes from
+`workspace/upload.ts:23` (`buildUploadForm`). Both **import** routes also capture the specification's `skills/`
+text files with `store/AgentSpecSkillFiles.capture` as they store them (`StoreController.java:205`,
+`AgentSpecUploadController.java:255`), best-effort: a capture failure is logged, never fails the import.
 
 Nothing reaches the upload route from a pick in the browser until the user confirms: the toolbar's
 folder pick opens an import preview first, and only its Import button posts the parts
 ([[studio-workspace-shell]]).
 
-The three agents-pack routes — `GET /api/store/agents-packs`, `GET /api/store/agents-packs/{name}`
-and `POST /api/store/agents-packs` — are in `store/AgentsPackController.java`: the listing answers
-name, agent count and saved time, the load answers the pack with the same validation warnings a
-single pack carries, and the POST saves an edited pack back **at the version its manifest declares**
-— editing and re-saving a loaded pack updates that version's row rather than adding one — gated by
-the same `PackValidation` (an invalid pack is refused).
+The three multi-agent specification routes — `GET /api/store/multi-agent-specs`, `GET /api/store/multi-agent-specs/{name}`
+and `POST /api/store/multi-agent-specs` — are in `store/MultiAgentSpecController.java`: the listing answers
+name, agent count and saved time, the load answers the specification with the same validation warnings a
+single specification carries, and the POST saves an edited specification back **at the version its manifest declares**
+— editing and re-saving a loaded specification updates that version's row rather than adding one — gated by
+the same `SpecValidation` (an invalid specification is refused).
 
-Validation runs at the store's doors, through `store/PackValidation.java`, which maps the spec-format
-module's own validators — `AgentSpecValidator` over a single spec, `AgentsPackValidator` plus each
-member's own findings over an agents-pack. The gate is **errors-only**: the model-form checks emit
+Validation runs at the store's doors, through `store/SpecValidation.java`, which maps the spec-format
+module's own validators — `AgentSpecValidator` over a single spec, `MultiAgentSpecValidator` plus each
+member's own findings over a multi-agent specification. The gate is **errors-only**: the model-form checks emit
 errors alone — the advisories live in the directory-form checks of `AgentSpecValidator`, which the
-doors never call (`PackValidation.java:21-22`). **Load warns, it does not refuse:** the load routes answer
-with the pack plus a `warnings` list of every finding, the canvas draws the pack either way, and the
-shell turns the list into a notification when the pack opens ([[studio-workspace-shell]]). **Import
-refuses:** both import routes run the same validation before storing and refuse a pack that does not
+doors never call (`SpecValidation.java:21-22`). **Load warns, it does not refuse:** the load routes answer
+with the specification plus a `warnings` list of every finding, the canvas draws the specification either way, and the
+shell turns the list into a notification when the specification opens ([[studio-workspace-shell]]). **Import
+refuses:** both import routes run the same validation before storing and refuse a specification that does not
 validate clean — the path route returns the findings as its error, the upload route fails that entry
-without aborting the folder — so an invalid pack never becomes a stored row. **Save keeps the narrower
+without aborting the folder — so an invalid specification never becomes a stored row. **Save keeps the narrower
 rule:** `StoreController.java:97` refuses only an unreachable goal output via
 `FlowValidator.goalOutputIssue`, the rule the Compose canvas enforces while you draw
 ([[studio-compose-editor]]).
 
-Saved packs live in the database; the filesystem is only an exchange format. Download and import
-surface clear errors (unknown pack; not a valid agent-spec directory) and store nothing on failure.
-The Process workspace ([[studio-process-workspace]]) exposes a per-pack **Download** button and an
+Saved specifications live in the database; the filesystem is only an exchange format. Download and import
+surface clear errors (unknown specification; not a valid agent-spec directory) and store nothing on failure.
+The Process workspace ([[studio-process-workspace]]) exposes a per-spec **Download** button and an
 **import** field (a filesystem path), and the shell's header carries the same four file actions for the
-pack on screen.
+specification on screen.
 
 ## Pluggable trace backends
 
@@ -211,7 +211,7 @@ The `TraceStore` SPI (`append` / `read`) and its `TraceRecord` live in the `trac
 the default and the CLI `--trace-dir` is unchanged. The studio adds `JpaTraceStore` against a storage
 binding (same or separate database). `StorageContext` exposes a **delegating** `TraceStore` that
 forwards to the current backend, so the backend can switch **at runtime** — `jsonl` (default),
-`postgres-same` (the packs' database), or `postgres-separate` (an independent database) — without the
+`postgres-same` (the specifications' database), or `postgres-separate` (an independent database) — without the
 record shape changing.
 
 ## Development database and test profile
@@ -265,12 +265,12 @@ precedence than any classpath config file) — immune to the jar shadowing.
 untouched, the old pool is closed; unbound reports "storage not configured"; an unreachable endpoint
 keeps the previous binding on a rebind, and binds the file-backed H2 fallback at startup),
 `StorageSettingsControllerTest` (the storage-status and migrate routes),
-`PacksKeyMigrationTest` (H2: a name-keyed table is rebuilt on `(name,
+`SpecsKeyMigrationTest` (H2: a name-keyed table is rebuilt on `(name,
 version)` with its rows kept, an already-migrated table is left alone, and the re-key still works when
 the store keeps identifiers lower-cased), `ProcessStoreTest` (save/list/load/discovery against a bound
 H2), the `TraceControllerTest` (per-spec window over the store), and the endpoint-gated
 `RestIntegrationIT` + `LiveLoopIntegrationIT` (full app boots and serves with the H2 test profile).
-The re-key has a live counterpart, `PacksKeyMigrationPostgresIT`, because the statements whose
+The re-key has a live counterpart, `SpecsKeyMigrationPostgresIT`, because the statements whose
 spelling only Postgres decides are the DDL ones: it is `@Tag("live")` **and** gated on
 `EMBABEL_SMITH_POSTGRES_URL`, and refuses any database whose name does not read as scratch
 (`verify|test|scratch|tmp`) — a migration test that seeds by dropping a table must not be able to aim

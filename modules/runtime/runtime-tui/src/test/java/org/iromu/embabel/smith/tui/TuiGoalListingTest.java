@@ -30,47 +30,47 @@ class TuiGoalListingTest {
 
 		@Test
 		void aSourcesGoalsAreOfferedWithWhetherTheyNeedInput() throws IOException {
-			writePack(library.resolve("plain"), "plain-pack", "plainPackGoal", null, false);
-			writePack(library.resolve("needing"), "needing-pack", "needingGoal", null, true);
+			writeSpec(library.resolve("plain"), "plain-spec", "plainSpecGoal", null, false);
+			writeSpec(library.resolve("needing"), "needing-spec", "needingGoal", null, true);
 
 			var goals = listing.list("folder:" + library, TrustTier.HIGH);
 
 			assertThat(goals).extracting(TuiGoalListing.RunnableGoal::name)
-				.containsExactlyInAnyOrder("plainPackGoal", "needingGoal");
+				.containsExactlyInAnyOrder("plainSpecGoal", "needingGoal");
 			assertThat(goals).anySatisfy((goal) -> {
 				assertThat(goal.name()).isEqualTo("needingGoal");
 				assertThat(goal.requiresInput()).isTrue();
 			});
 			assertThat(goals).anySatisfy((goal) -> {
-				assertThat(goal.name()).isEqualTo("plainPackGoal");
+				assertThat(goal.name()).isEqualTo("plainSpecGoal");
 				assertThat(goal.requiresInput()).isFalse();
 			});
 		}
 
 		@Test
-		void aRetiredPackIsNotOfferedWhileAHealthyPackIs() throws IOException {
-			writePack(library.resolve("healthy"), "healthy-pack", "healthyPackGoal", null, false);
-			Path retired = writePack(library.resolve("retired"), "retired-pack", "retiredPackGoal", null, false);
+		void aRetiredSpecIsNotOfferedWhileAHealthySpecIs() throws IOException {
+			writeSpec(library.resolve("healthy"), "healthy-spec", "healthySpecGoal", null, false);
+			Path retired = writeSpec(library.resolve("retired"), "retired-spec", "retiredSpecGoal", null, false);
 			Files.writeString(retired.resolve(LifecycleSidecar.FILE_NAME), "state: retired\n");
 
 			var offered = listing.list("folder:" + library, TrustTier.HIGH);
 
 			assertThat(offered).extracting(TuiGoalListing.RunnableGoal::name)
-				.contains("healthyPackGoal")
-				.doesNotContain("retiredPackGoal");
+				.contains("healthySpecGoal")
+				.doesNotContain("retiredSpecGoal");
 		}
 
 		@Test
-		void aTierRefusedPackMeansNoGoalsAreOfferedWhileTheSameSourceOffersThemUnderHigh() throws IOException {
-			writePack(library.resolve("plain"), "plain-pack", "plainPackGoal", null, false);
-			writePack(library.resolve("shell"), "shell-pack", "shellPackGoal", "shell", false);
+		void aTierRefusedSpecMeansNoGoalsAreOfferedWhileTheSameSourceOffersThemUnderHigh() throws IOException {
+			writeSpec(library.resolve("plain"), "plain-spec", "plainSpecGoal", null, false);
+			writeSpec(library.resolve("shell"), "shell-spec", "shellSpecGoal", "shell", false);
 
 			var standard = listing.list("folder:" + library, TrustTier.STANDARD);
 			assertThat(standard).isEmpty();
 
 			var high = listing.list("folder:" + library, TrustTier.HIGH);
 			assertThat(high).extracting(TuiGoalListing.RunnableGoal::name)
-				.containsExactlyInAnyOrder("plainPackGoal", "shellPackGoal");
+				.containsExactlyInAnyOrder("plainSpecGoal", "shellSpecGoal");
 		}
 
 		@Test
@@ -84,13 +84,13 @@ class TuiGoalListingTest {
 
 	}
 
-	private Path writePack(Path pack, String name, String goal, String toolGroup, boolean needsInput)
+	private Path writeSpec(Path spec, String name, String goal, String toolGroup, boolean needsInput)
 			throws IOException {
-		Files.createDirectories(pack.resolve("steps"));
+		Files.createDirectories(spec.resolve("steps"));
 		// The validator requires the types/ directory even when it stays empty.
-		Files.createDirectories(pack.resolve("types"));
-		Files.writeString(pack.resolve("manifest.yml"), "name: " + name + "\nversion: 1.0.0\n");
-		Files.writeString(pack.resolve("goal.yml"), """
+		Files.createDirectories(spec.resolve("types"));
+		Files.writeString(spec.resolve("manifest.yml"), "name: " + name + "\nversion: 1.0.0\n");
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: %s
 				description: "A goal the listing test reads"
@@ -108,14 +108,14 @@ class TuiGoalListingTest {
 				prompt: |
 				  Do the thing, with no input of the user's.
 				""";
-		Files.writeString(pack.resolve("steps/do.yml"), """
+		Files.writeString(spec.resolve("steps/do.yml"), """
 				stepType: action
 				name: do
 				description: "A step the listing test reads"
 				""" + inputs + groups + """
 				outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
 				""" + prompt);
-		return pack;
+		return spec;
 	}
 
 }

@@ -65,8 +65,8 @@ class AdminSurfaceEndToEndIT {
 
 	private static final Path TRACE_DIR = createTempDir("embabel-smith-admin-e2e-trace-");
 
-	private static final Path LIBRARY = A2aTestPacks.library(createTempDir("embabel-smith-admin-e2e-lib-"),
-			A2aTestPacks.EXPLAIN, A2aTestPacks.SHELL);
+	private static final Path LIBRARY = A2aTestSpecs.library(createTempDir("embabel-smith-admin-e2e-lib-"),
+			A2aTestSpecs.EXPLAIN, A2aTestSpecs.SHELL);
 
 	static final String RUNTIME_ID = "e2e-runtime";
 

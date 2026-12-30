@@ -16,5 +16,5 @@ with no Embabel and no Spring — so both sides check the same schema fully offl
 
 | Module | What it is | Its own page | The detail |
 | --- | --- | --- | --- |
-| `spec-format` | the agent-spec format contract: data model, YAML I/O, validation, sample packs — framework-free and fully offline-testable | [README](spec-format/README.md) | [`docs/reference/spec-format.md`](../../docs/reference/spec-format.md) |
+| `spec-format` | the agent-spec format contract: data model, YAML I/O, validation, sample specs — framework-free and fully offline-testable | [README](spec-format/README.md) | [`docs/reference/spec-format.md`](../../docs/reference/spec-format.md) |
 | `spec-sources` | `folder:` and `git:` spec sources — discovery, ref pinning, local cache, content hashes | [README](spec-sources/README.md) | [`docs/reference/spec-sources.md`](../../docs/reference/spec-sources.md) |

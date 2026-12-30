@@ -8,7 +8,7 @@ package org.iromu.embabel.smith.runtime.trace;
 import java.nio.file.Path;
 
 import com.embabel.agent.core.AgentPlatform;
-import org.iromu.embabel.smith.runtime.TestPacks;
+import org.iromu.embabel.smith.runtime.TestSpecs;
 import org.iromu.embabel.smith.runtime.core.IngestedSource;
 import org.iromu.embabel.smith.runtime.core.RunOutcome;
 import org.iromu.embabel.smith.runtime.core.RuntimeCore;
@@ -44,7 +44,7 @@ class TraceRecorderIT {
 		JsonlTraceStore store = new JsonlTraceStore(tmp.resolve("traces/runs.jsonl"));
 		TraceRecorder recorder = new TraceRecorder(store);
 		RuntimeCore core = new RuntimeCore(platform);
-		ResolvedSpecSource resolved = TestPacks.resolve(TestPacks.library(tmp, "unreachable"));
+		ResolvedSpecSource resolved = TestSpecs.resolve(TestSpecs.library(tmp, "unreachable"));
 		IngestedSource ingested = core.ingest(resolved);
 		RunOutcome outcome = core.run(ingested, "ghostDone", "any input", null, TrustTier.STANDARD);
 
@@ -58,7 +58,7 @@ class TraceRecorderIT {
 		assertThat(record.input()).isEqualTo("any input");
 		assertThat(record.planner()).isEqualTo("GOAP");
 		assertThat(record.trustTier()).isEqualTo("standard");
-		assertThat(record.pack().name()).isEqualTo("unreachable");
+		assertThat(record.spec().name()).isEqualTo("unreachable");
 		assertThat(record.source().uri()).startsWith("folder:");
 		assertThat(record.source().ref()).isNull();
 		assertThat(record.runId()).isNotBlank();
@@ -70,7 +70,7 @@ class TraceRecorderIT {
 		JsonlTraceStore store = new JsonlTraceStore(tmp.resolve("traces/runs.jsonl"));
 		TraceRecorder recorder = new TraceRecorder(store);
 		RuntimeCore core = new RuntimeCore(platform);
-		IngestedSource ingested = core.ingest(TestPacks.resolve(TestPacks.library(tmp, "brief-producer")));
+		IngestedSource ingested = core.ingest(TestSpecs.resolve(TestSpecs.library(tmp, "brief-producer")));
 
 		// The goal is reachable, so the planner runs makeBrief — and the unreachable
 		// endpoint fails it, the shape a live run has when an action dies after
@@ -89,35 +89,36 @@ class TraceRecorderIT {
 		JsonlTraceStore store = new JsonlTraceStore(tmp.resolve("traces/runs.jsonl"));
 		TraceRecorder recorder = new TraceRecorder(store);
 		RuntimeCore core = new RuntimeCore(platform);
-		IngestedSource ingested = core.ingest(TestPacks.resolve(TestPacks.library(tmp, "shell")));
+		IngestedSource ingested = core.ingest(TestSpecs.resolve(TestSpecs.library(tmp, "shell")));
 
 		// The service converts the tier-block exception into a failed outcome before
 		// recording.
-		RunOutcome outcome = RunOutcome.failed("Run blocked by trust tier: pack 'shell' declares tool group(s) [shell] "
-				+ "that require a higher trust tier (granted: standard)");
+		RunOutcome outcome = RunOutcome
+			.failed("Run blocked by trust tier: agent specification 'shell' declares tool group(s) [shell] "
+					+ "that require a higher trust tier (granted: standard)");
 		TraceRecord record = recorder.record(ingested, "cliDone", "ls", TrustTier.STANDARD, outcome);
 
 		assertThat(record.success()).isFalse();
 		assertThat(record.error()).contains("blocked by trust tier");
 		assertThat(record.steps()).isEmpty();
 		assertThat(record.planner()).isNull();
-		assertThat(record.pack().name()).isEqualTo("shell");
+		assertThat(record.spec().name()).isEqualTo("shell");
 		assertThat(store.read().records()).containsExactly(record);
 	}
 
 	@Test
-	void recordsAGoalNotFoundRunWithoutAPack(@TempDir Path tmp) throws Exception {
+	void recordsAGoalNotFoundRunWithoutASpec(@TempDir Path tmp) throws Exception {
 		JsonlTraceStore store = new JsonlTraceStore(tmp.resolve("traces/runs.jsonl"));
 		TraceRecorder recorder = new TraceRecorder(store);
 		RuntimeCore core = new RuntimeCore(platform);
-		IngestedSource ingested = core.ingest(TestPacks.resolve(TestPacks.library(tmp, "extract")));
+		IngestedSource ingested = core.ingest(TestSpecs.resolve(TestSpecs.library(tmp, "extract")));
 
 		TraceRecord record = recorder.record(ingested, "nope", "input", TrustTier.STANDARD,
 				RunOutcome.failed("No goal named 'nope' is exported by the source. Available goals: [briefDone]"));
 
 		assertThat(record.success()).isFalse();
 		assertThat(record.goal()).isEqualTo("nope");
-		assertThat(record.pack()).isNull();
+		assertThat(record.spec()).isNull();
 		assertThat(record.steps()).isEmpty();
 	}
 

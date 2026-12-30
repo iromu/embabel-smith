@@ -10,8 +10,8 @@ public enum CandidateShape {
 	/** One agent spec covering the whole process. */
 	SINGLE_AGENT("single-agent spec"),
 
-	/** Several agent specs composed into an agents-pack. */
-	MULTI_AGENT("agents-pack");
+	/** Several agent specs composed into a multi-agent specification. */
+	MULTI_AGENT("multi-agent specification");
 
 	private final String label;
 

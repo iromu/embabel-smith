@@ -30,8 +30,8 @@ vi.mock('../api/client', async (importOriginal) => {
     listModels: vi.fn(),
     listSources: vi.fn(),
     listSkills: vi.fn(),
-    listStoredPacks: vi.fn(),
-    loadStoredPack: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
+    loadStoredAgentSpec: vi.fn(),
     traces: vi.fn(),
     simulate: vi.fn(),
     run: vi.fn(),
@@ -46,8 +46,8 @@ const getStatus = api.getStatus as Mock
 const listModels = api.listModels as Mock
 const listSources = api.listSources as Mock
 const listSkills = api.listSkills as Mock
-const listStoredPacks = api.listStoredPacks as Mock
-const loadStoredPack = api.loadStoredPack as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
+const loadStoredAgentSpec = api.loadStoredAgentSpec as Mock
 const traces = api.traces as Mock
 
 const mounted: ReturnType<typeof mount>[] = []
@@ -63,7 +63,7 @@ async function mountShell() {
   mounted.push(wrapper)
   await flushPromises()
   state.view = 'canvas'
-  state.rail = 'pack'
+  state.rail = 'spec'
   state.panelOpen = false
   await flushPromises()
   return wrapper
@@ -99,8 +99,8 @@ beforeEach(() => {
   listModels.mockResolvedValue({ models: ['gpt-4.1', 'gpt-4o'], defaultModel: 'gpt-4o' })
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listSkills.mockResolvedValue([])
-  listStoredPacks.mockResolvedValue([])
-  loadStoredPack.mockResolvedValue({ pack: null, error: 'none' })
+  listStoredAgentSpecs.mockResolvedValue([])
+  loadStoredAgentSpec.mockResolvedValue({ spec: null, error: 'none' })
   traces.mockResolvedValue([])
   getCostSettings.mockResolvedValue({ prices: { 'gpt-4.1': 0.01 } })
   saveCostSettings.mockResolvedValue(saved({ 'gpt-4.1': 0.01 }))

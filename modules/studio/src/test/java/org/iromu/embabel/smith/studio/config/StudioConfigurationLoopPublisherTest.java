@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class StudioConfigurationLoopPublisherTest {
 
-	private final AgentSpec pack = SampleAgentSpecs.explainer();
+	private final AgentSpec spec = SampleAgentSpecs.explainer();
 
 	@Test
 	void noImproveSourceRefusesThePublishAndNamesTheSetting(@TempDir Path scratch) throws Exception {
@@ -47,9 +47,9 @@ class StudioConfigurationLoopPublisherTest {
 					new EmbabelSmithProperties(null, null, null, null, null), "");
 
 			assertThatThrownBy(
-					() -> publisher.publish(this.pack, new LifecycleStamper().stamp(this.pack, 1.0), true, true))
+					() -> publisher.publish(this.spec, new LifecycleStamper().stamp(this.spec, 1.0), true, true))
 				.isInstanceOf(LoopPushDisabledException.class)
-				.hasMessageContaining(this.pack.name())
+				.hasMessageContaining(this.spec.name())
 				.hasMessageContaining("embabel-smith.studio.improve-source")
 				.hasMessageContaining("stays pending");
 		}
@@ -66,9 +66,9 @@ class StudioConfigurationLoopPublisherTest {
 		Publisher publisher = new StudioConfiguration().loopPublisher(null, "folder:" + library,
 				new EmbabelSmithProperties(null, null, null, null, null), "");
 
-		PublishResult result = publisher.publish(this.pack, new LifecycleStamper().stamp(this.pack, 1.0), false, false);
+		PublishResult result = publisher.publish(this.spec, new LifecycleStamper().stamp(this.spec, 1.0), false, false);
 
-		assertThat(result.location()).isEqualTo(library.resolve(this.pack.name()).toString());
+		assertThat(result.location()).isEqualTo(library.resolve(this.spec.name()).toString());
 		assertThat(Path.of(result.location()).resolve("manifest.yml")).isRegularFile();
 	}
 

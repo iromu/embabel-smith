@@ -22,13 +22,13 @@ import org.iromu.embabel.smith.specformat.model.PropertyDef;
 public class AgentSpecTypeMapper {
 
 	/**
-	 * The pack's intermediate types, as Embabel {@link DynamicType}s.
-	 * @param pack the agent spec to map
-	 * @return the pack's intermediate types
+	 * The spec's intermediate types, as Embabel {@link DynamicType}s.
+	 * @param spec the agent spec to map
+	 * @return the spec's intermediate types
 	 */
-	public List<DynamicType> toDynamicTypes(AgentSpec pack) {
+	public List<DynamicType> toDynamicTypes(AgentSpec spec) {
 		List<DynamicType> types = new ArrayList<>();
-		for (DynamicTypeDef def : pack.types()) {
+		for (DynamicTypeDef def : spec.types()) {
 			types.add(toDynamicType(def));
 		}
 		return types;
@@ -42,11 +42,11 @@ public class AgentSpecTypeMapper {
 		return new DynamicType(def.name(), def.description(), properties, List.of(), def.isCreationPermitted());
 	}
 
-	public List<DomainType> allRuntimeTypes(AgentSpec pack) {
+	public List<DomainType> allRuntimeTypes(AgentSpec spec) {
 		List<DomainType> types = new ArrayList<>();
 		types.add(new JvmType(UserInput.class));
 		types.add(new JvmType(BackgroundMessage.class));
-		types.addAll(toDynamicTypes(pack));
+		types.addAll(toDynamicTypes(spec));
 		return types;
 	}
 

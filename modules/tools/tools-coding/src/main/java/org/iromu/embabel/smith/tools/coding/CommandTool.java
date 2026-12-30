@@ -90,12 +90,17 @@ public final class CommandTool {
 	// and a command that outlives it loses its whole process tree, not only its shell.
 	public static Outcome run(String command, Path directory, Duration timeout, int maxOutputChars) {
 		ProcessBuilder builder = new ProcessBuilder(List.of("bash", "-lc", command)).directory(directory.toFile());
+		// The cancellation paths below reach the live tree, so the handles live outside
+		// the try.
+		Process process = null;
+		Thread out = null;
+		Thread err = null;
 		try {
-			Process process = builder.start();
+			process = builder.start();
 			AtomicReference<Captured> stdout = new AtomicReference<>(Captured.EMPTY);
 			AtomicReference<Captured> stderr = new AtomicReference<>(Captured.EMPTY);
-			Thread out = reading(process.getInputStream(), stdout, maxOutputChars);
-			Thread err = reading(process.getErrorStream(), stderr, maxOutputChars);
+			out = reading(process.getInputStream(), stdout, maxOutputChars);
+			err = reading(process.getErrorStream(), stderr, maxOutputChars);
 			boolean withinLimit = process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS);
 			int exitCode = NO_EXIT_CODE;
 			if (withinLimit) {
@@ -116,6 +121,7 @@ public final class CommandTool {
 			throw new UncheckedIOException("Failed to start '" + command + "' in " + directory, ex);
 		}
 		catch (InterruptedException ex) {
+			cancelTree(process, out, err);
 			Thread.currentThread().interrupt();
 			return new Outcome(NO_EXIT_CODE, true, Captured.EMPTY,
 					new Captured("interrupted while waiting for the command: " + ex.getMessage(), 0, false));
@@ -157,6 +163,27 @@ public final class CommandTool {
 	private static void killTree(Process process) {
 		process.descendants().forEach(ProcessHandle::destroyForcibly);
 		process.destroyForcibly();
+	}
+
+	// Cancellation must not outrun the cancellation: the tree is killed and reaped and
+	// the readers are joined within their bound before the interrupted outcome goes out.
+	private static void cancelTree(Process process, Thread out, Thread err) {
+		if (process == null) {
+			return;
+		}
+		killTree(process);
+		try {
+			process.waitFor(KILL_GRACE.toMillis(), TimeUnit.MILLISECONDS);
+		}
+		catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+		}
+		if (out != null) {
+			joined(out);
+		}
+		if (err != null) {
+			joined(err);
+		}
 	}
 
 	private static Thread reading(InputStream stream, AtomicReference<Captured> sink, int maxOutputChars) {

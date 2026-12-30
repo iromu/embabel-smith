@@ -25,10 +25,10 @@ class RunControllerTest {
 
 	@Test
 	void returnsStructuredErrorWhenNoEndpoint() {
-		RunController controller = new RunController((src, goal, input, planner, tier, model) -> {
+		RunController controller = new RunController((src, goal, input, planner, tier, model, role) -> {
 			throw new AssertionError("must not run without an endpoint");
 		}, new ModelEndpointConfig("", "", "", ""));
-		RunResponse response = controller.run(new RunRequest("folder:/tmp", "goal", "input", null, null, null));
+		RunResponse response = controller.run(new RunRequest("folder:/tmp", "goal", "input", null, null, null, null));
 		assertThat(response.errorCode()).isEqualTo("MODEL_NOT_CONFIGURED");
 		assertThat(response.error()).contains("No resolvable model endpoint");
 		assertThat(response.success()).isFalse();
@@ -36,10 +36,10 @@ class RunControllerTest {
 
 	@Test
 	void returnsErrorWhenNoSource() {
-		RunController controller = new RunController((src, goal, input, planner, tier, model) -> {
+		RunController controller = new RunController((src, goal, input, planner, tier, model, role) -> {
 			throw new AssertionError("must not run without a source");
 		}, configured());
-		RunResponse response = controller.run(new RunRequest("", "goal", "input", null, null, null));
+		RunResponse response = controller.run(new RunRequest("", "goal", "input", null, null, null, null));
 		assertThat(response.error()).contains("No source");
 		assertThat(response.errorCode()).isNull();
 	}
@@ -48,36 +48,51 @@ class RunControllerTest {
 	void runsAndReturnsOutputWhenConfigured() {
 		AtomicReference<TrustTier> seenTier = new AtomicReference<>();
 		AtomicReference<String> seenPlanner = new AtomicReference<>();
-		RunController controller = new RunController((src, goal, input, planner, tier, model) -> {
+		AtomicReference<String> seenRole = new AtomicReference<>();
+		RunController controller = new RunController((src, goal, input, planner, tier, model, role) -> {
 			seenTier.set(tier);
 			seenPlanner.set(planner);
+			seenRole.set(role);
 			return new AgentSpecRunService.RunResult(true, "the output", null, trace("run-1"));
 		}, configured());
-		RunResponse response = controller.run(new RunRequest("folder:/tmp", "goal", "input", "utility", "HIGH", null));
+		RunResponse response = controller
+			.run(new RunRequest("folder:/tmp", "goal", "input", "utility", "HIGH", null, "reasoning"));
 		assertThat(response.success()).isTrue();
 		assertThat(response.output()).isEqualTo("the output");
 		assertThat(response.runId()).isEqualTo("run-1");
 		assertThat(seenTier.get()).isEqualTo(TrustTier.HIGH);
 		assertThat(seenPlanner.get()).isEqualTo("utility");
+		assertThat(seenRole.get()).isEqualTo("reasoning");
 	}
 
 	@Test
-	void defaultsToHighTierWhenUnspecified() {
-		AtomicReference<TrustTier> seenTier = new AtomicReference<>();
-		RunController controller = new RunController((src, goal, input, planner, tier, model) -> {
-			seenTier.set(tier);
-			return new AgentSpecRunService.RunResult(true, "ok", null, trace("run-2"));
+	void refusesAnUnspecifiedTier() {
+		RunController controller = new RunController((src, goal, input, planner, tier, model, role) -> {
+			throw new AssertionError("must not run without a named tier");
 		}, configured());
-		controller.run(new RunRequest("folder:/tmp", "goal", "input", null, null, null));
-		assertThat(seenTier.get()).isEqualTo(TrustTier.HIGH);
+		RunResponse response = controller.run(new RunRequest("folder:/tmp", "goal", "input", null, null, null, null));
+		assertThat(response.error()).contains("No trust tier");
+		assertThat(response.success()).isFalse();
+	}
+
+	@Test
+	void refusesAnUnknownTier() {
+		RunController controller = new RunController((src, goal, input, planner, tier, model, role) -> {
+			throw new AssertionError("must not run against an unknown tier");
+		}, configured());
+		RunResponse response = controller
+			.run(new RunRequest("folder:/tmp", "goal", "input", null, "mediim", null, null));
+		assertThat(response.error()).contains("Unknown trust tier 'mediim'");
+		assertThat(response.error()).contains("STANDARD");
+		assertThat(response.success()).isFalse();
 	}
 
 	@Test
 	void returnsFailureWhenRunFails() {
-		RunController controller = new RunController((src, goal, input, planner, tier,
-				model) -> new AgentSpecRunService.RunResult(false, null, "goal not achieved", trace("run-3")),
+		RunController controller = new RunController((src, goal, input, planner, tier, model,
+				role) -> new AgentSpecRunService.RunResult(false, null, "goal not achieved", trace("run-3")),
 				configured());
-		RunResponse response = controller.run(new RunRequest("folder:/tmp", "goal", "input", null, null, null));
+		RunResponse response = controller.run(new RunRequest("folder:/tmp", "goal", "input", null, "HIGH", null, null));
 		assertThat(response.success()).isFalse();
 		assertThat(response.error()).isEqualTo("goal not achieved");
 		assertThat(response.runId()).isEqualTo("run-3");

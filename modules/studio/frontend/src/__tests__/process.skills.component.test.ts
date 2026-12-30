@@ -26,7 +26,7 @@ vi.mock('../api/client', async (importOriginal) => {
     ...actual,
     listSources: vi.fn(),
     listModels: vi.fn(),
-    listStoredPacks: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
     listDiscoveries: vi.fn(),
     listSkills: vi.fn(),
     generate: vi.fn(),
@@ -35,7 +35,7 @@ vi.mock('../api/client', async (importOriginal) => {
 
 const listSources = api.listSources as Mock
 const listModels = api.listModels as Mock
-const listStoredPacks = api.listStoredPacks as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
 const listDiscoveries = api.listDiscoveries as Mock
 const listSkills = api.listSkills as Mock
 const generate = api.generate as Mock
@@ -71,10 +71,10 @@ beforeEach(() => {
   vi.clearAllMocks()
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
-  listStoredPacks.mockResolvedValue([])
+  listStoredAgentSpecs.mockResolvedValue([])
   listDiscoveries.mockResolvedValue([])
   listSkills.mockResolvedValue([])
-  generate.mockResolvedValue({ error: null, errorCode: null, pack: null })
+  generate.mockResolvedValue({ error: null, errorCode: null, spec: null })
 })
 
 afterEach(() => {
@@ -82,7 +82,7 @@ afterEach(() => {
 })
 
 describe('published skills listed in the workspace', () => {
-  it('lists a published skill with its description and script count beside the saved packs', async () => {
+  it('lists a published skill with its description and script count beside the saved specs', async () => {
     listSkills.mockResolvedValue([
       {
         name: 'notes-helper',

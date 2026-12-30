@@ -3,8 +3,9 @@
   SPDX-License-Identifier: Apache-2.0
 
   Selection detail for the node the canvas picked, as a floating surface so the graph keeps its
-  exact position and zoom behind it. Edits write through setBind, so the same key edited here and
-  in the simplified view is the same value.
+  exact position and zoom behind it. Bound keys write through setBind, so the same run setting
+  edited here and in the simplified view is the same value; spec-data fields write onto the node
+  and a save syncs them into the spec.
 -->
 <template>
   <transition name="pop">
@@ -48,15 +49,17 @@
             <template v-for="f in selected.data.fields" :key="f.key">
               <q-select
                 v-if="f.kind === 'select'"
-                :model-value="f.bind ? bindValue(f.bind) : String(f.value ?? '')"
-                :options="f.options ?? []"
+                :model-value="(f.bind ? bindValue(f.bind) : String(f.value ?? '')) || null"
+                :options="optionsOf(f)"
                 :label="f.label"
                 dense
                 filled
                 dark
-                emit-value
-                map-options
-                @update:model-value="writeField(f, String($event))"
+                :use-input="f.freeText"
+                :fill-input="f.freeText"
+                :new-value-mode="f.freeText ? 'add' : undefined"
+                :clearable="f.freeText"
+                @update:model-value="writeField(f, String($event ?? ''))"
               />
               <div v-else-if="f.kind === 'chips'" class="chipset">
                 <span v-for="c in chipsOf(f)" :key="c" class="chipset__c">
@@ -79,6 +82,34 @@
               <div v-else-if="f.kind === 'toggle'" class="card__r">
                 <div class="card__l"><b>{{ f.label }}</b></div>
                 <q-toggle :model-value="Boolean(f.value)" dense @update:model-value="f.value = Boolean($event)" />
+              </div>
+              <div v-else-if="f.kind === 'slider'" class="insp__slider">
+                <div class="card__r">
+                  <div class="card__l"><b>{{ f.label }}</b></div>
+                  <span class="card__x">{{ sliderText(f) }}</span>
+                  <button
+                    v-if="String(f.value ?? '') !== ''"
+                    class="cbtn cbtn--sq"
+                    :aria-label="'Clear ' + f.label"
+                    title="Clear — back to the deployment default"
+                    @click="writeField(f, '')"
+                  >
+                    <i class="material-icons" style="font-size: 12px">close</i>
+                  </button>
+                </div>
+                <q-slider
+                  :model-value="sliderValue(f)"
+                  :min="0"
+                  :max="2"
+                  :step="0.05"
+                  :label-value="String(sliderValue(f))"
+                  label
+                  dense
+                  color="primary"
+                  class="q-mt-xs"
+                  @update:model-value="writeField(f, String(Math.round(Number($event) * 100) / 100))"
+                />
+                <p class="note" style="margin: 4px 0 0">{{ sliderTip(f) }}</p>
               </div>
               <div v-else-if="f.kind === 'area'" class="insp__area">
                 <q-input
@@ -143,7 +174,7 @@
       <SkillFileEditor
         v-if="selected.data.kind === 'skill'"
         v-model="skillEditorOpen"
-        :pack="state.pack"
+        :spec="state.spec"
         :skill="selected.data.title"
       />
     </aside>
@@ -163,13 +194,43 @@ import { computed, ref } from 'vue'
 import { NODE_GLYPH, TOOL_GROUPS } from '../workspace/model'
 import { bindValue, edges, findNode, planOf, setBind, state } from '../composables/useWorkspace'
 import { skills } from '../composables/useStudioData'
+import { useModelCatalog } from '../composables/useModelCatalog'
 import type { Field, Kind } from '../workspace/model'
 import ImproveDialog from './ImproveDialog.vue'
 import SkillFileEditor from './SkillFileEditor.vue'
 
 const emit = defineEmits<{ run: [] }>()
 
+const { models: catalogModels } = useModelCatalog()
 const selected = computed(() => findNode(state.selected))
+
+/** A model field's options arrive with the catalog, which loads after the graph is drawn. */
+function optionsOf(f: Field): string[] {
+  return f.optionsFrom === 'models' ? catalogModels.value : f.options ?? []
+}
+
+// A slider must sit somewhere even when the field carries no value; the "default" readout and the
+// tip below say the position is not a pinned value.
+const SLIDER_UNSET_POSITION = 0.7
+
+function sliderValue(f: Field): number {
+  const v = Number(f.value)
+  return String(f.value ?? '') === '' || !Number.isFinite(v) ? SLIDER_UNSET_POSITION : v
+}
+
+function sliderText(f: Field): string {
+  return String(f.value ?? '') === '' ? 'default' : String(f.value)
+}
+
+/** The guidance band the value falls in, so the operator reads what the knob does while moving it. */
+function sliderTip(f: Field): string {
+  if (String(f.value ?? '') === '') return 'Not set — the step takes the deployment default. Move the slider to pin a value.'
+  const t = sliderValue(f)
+  if (t <= 0.3) return '0–0.3: extraction, classification, rigid formatting, and factual Q&A where consistency matters most (watch for looping on long free-form text).'
+  if (t < 0.7) return '0.3–0.7: between the bands — no fixed guidance, tune to the task.'
+  if (t <= 1) return '0.7–1.0: everyday chat, drafting, and balanced brainstorming.'
+  return '1.0+: experimental creative writing or divergent ideation.'
+}
 // The skill-file editor opens from the skill section; it edits the selected skill's stored files.
 const skillEditorOpen = ref(false)
 // The field the Improve dialog is revising; null while it is closed.
@@ -197,7 +258,7 @@ function readersOf(skillId: string): string[] {
 function writeField(f: Field, value: string): void {
   if (f.bind) setBind(f.bind, value)
   else f.value = value
-  // The agent node's planner badge is a snapshot taken when the pack was drawn; keep it in step so an
+  // The agent node's planner badge is a snapshot taken when the spec was drawn; keep it in step so an
   // edit shows on the node itself, not only in the inspector.
   if (f.key === 'planner' && selected.value) {
     const planner = value.trim()
@@ -211,7 +272,7 @@ function openImprove(f: Field): void {
   improveOpen.value = true
 }
 
-// Accepting fills the field in place; the sync on save carries the edit into the pack.
+// Accepting fills the field in place; the sync on save carries the edit into the spec.
 function onImproveAccept(text: string): void {
   const f = improveField.value
   if (f === null) return

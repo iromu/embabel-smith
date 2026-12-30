@@ -7,16 +7,116 @@ Commands: [`../guides/quickstart.md`](../guides/quickstart.md).
 
 ## Module map
 
-![Module map — shared contracts, the skills family, the builder, the runtime engine with its surface siblings, the studio, the admin family and the tools addon; the two enforced dependency bans](../assets/diagrams/modules.svg)
+```mermaid
+graph TB
+    subgraph surfaces["runtime — engine + surfaces"]
+        a2a("runtime-a2a\nA2A + webmvc :18090")
+        a2ui("runtime-a2ui\nA2UI page :18029")
+        copilotkit("runtime-copilotkit\nCopilotKit chat :18030")
+        shell("runtime-cli\nShell REPL")
+        tui("runtime-tui\nfull-screen TUI")
+        rcommon("runtime-common\nthe engine")
+        a2a --> rcommon
+        a2ui --> rcommon
+        copilotkit --> rcommon
+        shell --> rcommon
+        tui --> rcommon
+    end
+
+    subgraph builder["builder"]
+        buildercli("builder-cli\npicocli, native binary")
+        buildercommon("builder-common\ngenerate · validate · eval")
+        buildercli --> buildercommon
+    end
+
+    subgraph admin["admin — observation only"]
+        adminserver("admin-server\nfleet view :18091")
+        adminclient("admin-client\nthe runs library")
+        adminserver --> adminclient
+    end
+
+    subgraph tools["tools addon"]
+        toolscoding("tools-coding\ncoding tool groups")
+    end
+
+    subgraph skills["skills family"]
+        skillevaluator("skill-evaluator\nTier 1 validation")
+        skilljs("skill-scripts-js\nGraalJS")
+        skillpy("skill-scripts-py\nGraalPy")
+    end
+
+    subgraph contracts["shared contracts"]
+        specformat("spec-format\nthe agent-spec format")
+        specsources("spec-sources\nfile:/git: — shared by all three")
+        trace("trace\nTraceRecord + TraceStore SPI")
+        modelendpoints("model-endpoints\nthe endpoint gate")
+        testsupport("testsupport\ntest-jar only")
+    end
+
+    studio("studio\nVue 3 + Quasar + Spring Boot")
+
+    specsources --> specformat
+    buildercommon --> trace
+    buildercommon --> specformat
+    buildercommon --> specsources
+    buildercommon --> skillevaluator
+    buildercommon --> skilljs
+    buildercommon --> skillpy
+    rcommon --> trace
+    rcommon --> specformat
+    rcommon --> specsources
+    rcommon --> skilljs
+    rcommon --> skillpy
+    a2a --> adminclient
+    a2ui --> adminclient
+    copilotkit --> adminclient
+    shell --> adminclient
+    tui --> adminclient
+    a2a -->|provided| toolscoding
+    studio -->|builds specs| buildercommon
+    studio --> rcommon
+    studio --> trace
+    studio --> specformat
+    studio --> specsources
+    studio --> modelendpoints
+    adminclient --> trace
+    adminserver -.->|observes over HTTP| surfaces
+
+    subgraph poc["poc/ — frozen evidence, outside the reactor"]
+        pocmod("33 POCs + poc-support\ndepend on no product module")
+    end
+
+    surfaces ==>|banned| builder
+    surfaces -.->|banned| pocmod
+
+    classDef entry fill:#153236,stroke:#58cfe0,color:#e8edf6
+    classDef engine fill:#2b233d,stroke:#b493ff,color:#e8edf6
+    classDef build fill:#3d2a18,stroke:#ffb066,color:#e8edf6
+    classDef observe fill:#3d1e2a,stroke:#ff7fb0,color:#e8edf6
+    classDef tool fill:#19293d,stroke:#6aa9ff,color:#e8edf6
+    classDef skill fill:#173627,stroke:#5fe3a1,color:#e8edf6
+    classDef contract fill:#3b2809,stroke:#f5a524,color:#e8edf6
+    classDef studioN fill:#0b3221,stroke:#2fd08a,color:#e8edf6
+    classDef frozen fill:#141a35,stroke:#6f7f97,color:#a6b2c6
+    class a2a,a2ui,copilotkit,shell,tui entry
+    class rcommon engine
+    class buildercli,buildercommon build
+    class adminserver,adminclient observe
+    class toolscoding tool
+    class skillevaluator,skilljs,skillpy skill
+    class specformat,specsources,trace,modelendpoints,testsupport contract
+    class studio studioN
+    class pocmod frozen
+```
 
 The root POM (`pom.xml`) aggregates the `modules/` tree by default and the POC tree behind the `poc` profile.
 
 | Tree | Contents |
 | --- | --- |
-| `modules/` | The shared contracts — the `spec` family (`spec-format`: the agent-spec format, data model, YAML I/O, validation, sample packs; `spec-sources`: the file:/git: sources those specs live in), `trace` (the run-trace record and store), `model-endpoints` (the env-driven endpoint gate), `testsupport` (the shared test fixtures, published as a test-jar) — and the product: the `skills` family (`skill-scripts-js`, `skill-scripts-py`, `skill-evaluator`), `runtime-common`, `runtime-a2a`, `runtime-a2ui`, `runtime-cli`, `runtime-tui`, `runtime-msteams`, the `a2ui` family (`a2ui-render`: the A2UI render
+| `modules/` | The shared contracts — the `spec` family (`spec-format`: the agent-spec format, data model, YAML I/O, validation, sample specs; `spec-sources`: the file:/git: sources those specs live in), `trace` (the run-trace record and store), `model-endpoints` (the env-driven endpoint gate), `testsupport` (the shared test fixtures, published as a test-jar) — and the product: the `skills` family (`skill-scripts-js`, `skill-scripts-py`, `skill-evaluator`), `runtime-common`, `runtime-a2a`, `runtime-a2ui`, `runtime-cli`, `runtime-tui`, `runtime-msteams`, `runtime-copilotkit`, the `a2ui` family (`a2ui-render`: the A2UI render
 contract — the emitter, its flow templates, the built-in layout and the golden fixtures the
-rendering surfaces depend on, the engine not), `builder` (`builder-common`, `builder-cli`), `studio`, the `admin` family (`admin-client`: the run-listing library all four runtime surfaces carry but only the web-served ones load; `admin-server`: the read-only fleet view), the `tools` addon tree (`tools-coding`). |
-| `poc/` | 29 numbered proof-of-concept modules. Frozen evidence; outside the default reactor — they build with `-Ppoc`, and depend on no product module: `poc-support` carries verbatim copies of what they consume. |
+rendering surfaces depend on, the engine not), `builder` (`builder-common`, `builder-cli`), `studio`, the `admin` family (`admin-client`: the run-listing library all six runtime surfaces carry but only the web-served ones load; `admin-server`: the read-only fleet view), the `tools` addon tree (`tools-coding`). |
+| `poc/` | 33 numbered proof-of-concept modules. Frozen evidence; outside the default reactor — they build with `-Ppoc`, and depend on no product module: `poc-support` carries verbatim copies of what they consume. |
 
 - `spec-sources` is the only piece shared across the builder, runtime and studio trees: the runtime reads it, the builder
   publishes into it and runs the improvement loop against it, the studio browses sources and drives that loop
@@ -51,7 +151,7 @@ rendering surfaces depend on, the engine not), `builder` (`builder-common`, `bui
   `CliBootsWithoutAWebLayerIT` proves the booted context holds no `WebServer`. Its two commands are `run`
   — the retired runtime `smith run` command's work, driving the same `AgentSpecRunService` the other
   surfaces drive — and `goals`, which lists the goal names a source exports that this deployment would
-  accept, filtered by the same per-pack checks a run applies. Its deployment defaults mirror the A2UI
+  accept, filtered by the same per-spec checks a run applies. Its deployment defaults mirror the A2UI
   surface's — the spec source (`embabel-smith.source`, default `folder:./agent-specs`) and the tier every
   run executes under (`embabel-smith.trust-tier`, default **HIGH**) — but it binds no port, serves no
   endpoint, and its traces land at the shared default (`~/.embabel-smith/traces/runs.jsonl`) rather than under
@@ -93,6 +193,18 @@ rendering surfaces depend on, the engine not), `builder` (`builder-common`, `bui
   Teams channel needs of a run slower than its patience. It binds port `18031` by default, carries
   auth off by default for the Playground loop, and its own code registers exactly those endpoints.
   What it serves: [`runtime.md`](runtime.md) §MS Teams surface.
+- The CopilotKit surface is the runtime engine behind a chat page: `runtime-copilotkit` depends on
+  the runtime's `runtime-common` module for the engine and runs it in-process, and serves the Vue
+  chat plus the endpoint surface the `@copilotkit/vue` client speaks — the `/api/copilotkit` info
+  handshake and the agent's AG-UI run route — from one process, so the page needs no cross-origin
+  grant and no second service. A chat turn becomes a run of the gated `AgentSpecRunService` every
+  surface uses, and a run answers through the spec's presentation declaration: a spec that declares
+  one answers with its widget beside the chat bubbles, a spec that declares none with the engine's
+  text reply. It binds port `18030` by default, and carries no authentication and no TLS — anyone
+  who can reach the port can start a real run through the chat, so it is a local development
+  surface. Its endpoints and configuration are in its own
+  [README](../../modules/runtime/runtime-copilotkit/README.md), and the first run in
+  [`quickstart-copilotkit.md`](../guides/quickstart-copilotkit.md).
 - The admin family is the fleet's read-only view, and the only product modules whose whole purpose is
   observation: `admin-client` is a library that adds a run listing — `GET /api/admin/runs` — to
   whichever web-serving host enables it, built from an event ledger plus a trace reader because the
@@ -258,9 +370,9 @@ no model.
   force review without blocking. The scale is `INFO` / `WARN` / `CRITICAL` — there is no `HIGH`.
 - **Trust tiers are recorded in the trace**, so a policy block is never mistaken for a bad spec —
   [`trust-and-lifecycle.md`](trust-and-lifecycle.md).
-- **Publishing commits; it never pushes.** Pushing is a shared-state action needing credentials and intent,
-  so it takes an explicit `--push`; name collisions need `--overwrite` —
-  [`spec-sources.md`](../reference/spec-sources.md) §Publishing.
+- **A `git:` publish pushes or it is refused.** A no-push commit would live only in the publisher's
+  temporary clone and die with `close()`, so pushing takes an explicit `--push`; folder publishes never
+  push; name collisions need `--overwrite` — [`spec-sources.md`](../reference/spec-sources.md) §Publishing.
 - **Every run emits a trace record.** The improvement loop has no other evidence source.
 - **The runtime never depends on the builder.** ADR 0002 is enforced, not merely true:
   `modules/runtime/pom.xml` carries a `bannedDependencies` rule banning every
@@ -351,19 +463,19 @@ one of the two moved.
   rename is a manual step.
 - What a green `make test` does not prove — every item below is **live-only**, executed only by the `@Tag("live")`
   tests, and everywhere else it runs against a substituted generator, caller, platform or publisher:
-  - the builder's pipeline on real model output through to a **published** pack — offline build tests cover
-    validation, scoring, recommendation, the security gate and the publish mechanics, never a pack the model
+  - the builder's pipeline on real model output through to a **published** spec — offline build tests cover
+    validation, scoring, recommendation, the security gate and the publish mechanics, never a spec the model
     produced. `LiveBuildIntegrationIT`, `LiveExampleBuildIT`,
-    `eval/DeployedBuilderPackCallsValidatePackIT`, one method of `eval/ToolGroupBindingTest`. This is also
+    `eval/DeployedBuilderSpecCallsValidateSpecIT`, one method of `eval/ToolGroupBindingTest`. This is also
     where the `embabel` technique's known upstream limit is evidenced, at its generation seam —
     [`builder.md`](builder.md).
-  - the runtime's **successful** run — source resolved, packs ingested, a goal planned and achieved, its trace
+  - the runtime's **successful** run — source resolved, specs ingested, a goal planned and achieved, its trace
     record written. The offline runtime tests say so in their own javadoc: they cover the failure paths, and
     "the success path is covered by the endpoint-gated integration test". `LiveRunIntegrationIT`.
-  - the studio's three production REST surfaces (run a goal, build a pack, one loop iteration) with the real
+  - the studio's three production REST surfaces (run a goal, build a spec, one loop iteration) with the real
     model-backed cores wired — offline, the controller tests substitute those cores.
-    `improve/RestIntegrationIT`, `improve/LiveLoopIntegrationIT`, `storage/PacksKeyMigrationPostgresIT`.
-  - the improvement loop's full iteration — real refine, real re-eval, publishing an improved pack — rather
+    `improve/RestIntegrationIT`, `improve/LiveLoopIntegrationIT`, `storage/SpecsKeyMigrationPostgresIT`.
+  - the improvement loop's full iteration — real refine, real re-eval, publishing an improved spec — rather
     than the queue and gate mechanics the offline `ImprovementLoopTest` drives with fakes.
   - the A2A endpoint answering a real task: a `message/send` that runs the goal and returns a completed task
     carrying the output as an artifact, and the streaming form closing with a terminal `completed` status

@@ -27,7 +27,7 @@
     </properties>
 
     <dependencies>
-        <!-- The engine the surface runs in-process: the module loads and deploys packs and runs
+        <!-- The engine the surface runs in-process: the module loads and deploys specs and runs
              them through AgentSpecRunService directly, so the page needs no cross-origin grant
              and no second service. -->
         <dependency>
@@ -35,7 +35,7 @@
             <artifactId>runtime-common</artifactId>
         </dependency>
         <!-- The render contract: the emitter and the layout resolver the surface renders a
-             declaring pack's run through; the engine stays flow-agnostic. -->
+             declaring spec's run through; the engine stays flow-agnostic. -->
         <dependency>
             <groupId>org.iromu.embabel.smith.a2ui</groupId>
             <artifactId>a2ui-render</artifactId>
@@ -54,7 +54,7 @@
         </dependency>
         <!-- The admin client this surface installs: with its flag on, the runs it renders
      gain a listing endpoint an admin observer pulls, and push to an admin server
-     when one is configured. The launcher sets the flag. -->
+     when one is configured. The application.yml enables the flag. -->
         <dependency>
             <groupId>org.iromu.embabel.smith.admin</groupId>
             <artifactId>admin-client</artifactId>

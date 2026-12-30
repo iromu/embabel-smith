@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import * as api from '../api/client'
-import type { ComposePack } from '../compose/model'
+import type { ComposeAgentSpec } from '../compose/model'
 
 interface Call {
   url: string
@@ -48,7 +48,7 @@ function stubStream(frames: string[]) {
 const BUILT = {
   status: 'BUILT',
   stage: 'done',
-  packName: 'new-spec',
+  specName: 'new-spec',
   score: 0.8,
   issues: [],
   scan: null,
@@ -76,7 +76,7 @@ describe('api/client — the single fetch site', () => {
     expect(sources[0].kind).toBe('folder')
   })
 
-  it('listPacks GETs /api/packs with the source encoded in the query', async () => {
+  it('listSpecs GETs /api/specs with the source encoded in the query', async () => {
     const { calls } = stubFetch([
       {
         name: 'alpha',
@@ -87,10 +87,10 @@ describe('api/client — the single fetch site', () => {
         updatedAt: '2026-01-01T00:00:00Z',
       },
     ])
-    const packs = await api.listPacks('git:https://x/repo.git')
-    expect(calls[0].url).toBe(`/api/packs?source=${encodeURIComponent('git:https://x/repo.git')}`)
-    expect(packs[0].name).toBe('alpha')
-    expect(packs[0].lifecycleState).toBe('ACTIVE')
+    const specs = await api.listSpecs('git:https://x/repo.git')
+    expect(calls[0].url).toBe(`/api/specs?source=${encodeURIComponent('git:https://x/repo.git')}`)
+    expect(specs[0].name).toBe('alpha')
+    expect(specs[0].lifecycleState).toBe('ACTIVE')
   })
 
   it('run POSTs the request and parses the endpoint-gated response', async () => {
@@ -118,7 +118,7 @@ describe('api/client — the single fetch site', () => {
     const { calls } = stubFetch({
       status: 'BUILT',
       stage: 'publish',
-      packName: 'new-spec',
+      specName: 'new-spec',
       score: 0.8,
       issues: [],
       scan: null,
@@ -131,7 +131,7 @@ describe('api/client — the single fetch site', () => {
     expect(calls[0].url).toBe('/api/build')
     expect(bodyOf(calls[0])).toEqual({ description: 'a spec', outputSource: 'folder:/out' })
     expect(res.status).toBe('BUILT')
-    expect(res.packName).toBe('new-spec')
+    expect(res.specName).toBe('new-spec')
   })
 
   it('buildStream dispatches the deltas, the progress frames and the answer', async () => {
@@ -161,7 +161,7 @@ describe('api/client — the single fetch site', () => {
     ])
     expect(events).toEqual([['draft', "draft 'new-spec'"]])
     expect(res.status).toBe('BUILT')
-    expect(res.packName).toBe('new-spec')
+    expect(res.specName).toBe('new-spec')
   })
 
   it('buildStream throws the stream\'s own error frame', async () => {
@@ -174,6 +174,33 @@ describe('api/client — the single fetch site', () => {
     await expect(api.buildStream({ description: 'a spec' }, {})).rejects.toThrow(
       'the build stream ended without an answer',
     )
+  })
+
+  it('buildStream carries the signal to fetch and an abort mid-stream rejects the call', async () => {
+    const calls: Call[] = []
+    const controller = new AbortController()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url, init })
+        // The stub wires abort to the stream the way the real fetch does: the pending
+        // read rejects with the abort reason and the reader loop exits with it.
+        const body = new ReadableStream<Uint8Array>({
+          start(stream) {
+            init?.signal?.addEventListener('abort', () =>
+              stream.error(init.signal?.reason ?? new Error('aborted')),
+            )
+          },
+        })
+        return { ok: true, status: 200, body } as unknown as Response
+      }),
+    )
+
+    const pending = api.buildStream({ description: 'a spec' }, {}, controller.signal)
+    expect(calls[0].init?.signal).toBe(controller.signal)
+
+    controller.abort()
+    await expect(pending).rejects.toThrow()
   })
 
   it('evaluate POSTs source + spec and parses the eval response', async () => {
@@ -236,7 +263,7 @@ describe('api/client — the single fetch site', () => {
         sourceUri: null,
         sourceRef: null,
         resolvedAt: null,
-        pack: 'alpha',
+        spec: 'alpha',
         goal: 'g',
         input: null,
         planner: null,
@@ -314,48 +341,48 @@ describe('api/client — the single fetch site', () => {
     expect(res.errorCode).toBe('MODEL_NOT_CONFIGURED')
   })
 
-  it('listStoredPacks GETs /api/store/packs and parses the list', async () => {
+  it('listStoredAgentSpecs GETs /api/store/agent-specs and parses the list', async () => {
     const { calls } = stubFetch([
       { name: 'alpha', goal: 'alpha_goal', steps: 3, savedAt: '2026-01-01T00:00:00Z' },
     ])
-    const packs = await api.listStoredPacks()
-    expect(calls[0].url).toBe('/api/store/packs')
-    expect(packs[0].name).toBe('alpha')
-    expect(packs[0].steps).toBe(3)
+    const specs = await api.listStoredAgentSpecs()
+    expect(calls[0].url).toBe('/api/store/agent-specs')
+    expect(specs[0].name).toBe('alpha')
+    expect(specs[0].steps).toBe(3)
   })
 
   it('listStoredSpecs GETs /api/store/specs and parses the unified list', async () => {
     const { calls } = stubFetch([
       { name: 'alpha', kind: 'spec', goal: 'alpha_goal', steps: 3, agents: 1, skills: 2, savedAt: '2026-01-01T00:00:00Z' },
-      { name: 'loan-intake', kind: 'agents-pack', goal: 'decision', steps: 5, agents: 3, skills: 1, savedAt: '2026-01-02T00:00:00Z' },
+      { name: 'loan-intake', kind: 'multi-agent-spec', goal: 'decision', steps: 5, agents: 3, skills: 1, savedAt: '2026-01-02T00:00:00Z' },
     ])
     const specs = await api.listStoredSpecs()
     expect(calls[0].url).toBe('/api/store/specs')
     expect(specs[0].kind).toBe('spec')
     expect(specs[0].agents).toBe(1)
-    expect(specs[1].kind).toBe('agents-pack')
+    expect(specs[1].kind).toBe('multi-agent-spec')
     expect(specs[1].agents).toBe(3)
   })
 
-  it('loadStoredPack GETs /api/store/packs/{name} with the name encoded', async () => {
-    const { calls } = stubFetch({ pack: { manifest: { name: 'a b', version: '1.0.0' } }, error: null })
-    const res = await api.loadStoredPack('a b')
-    expect(calls[0].url).toBe(`/api/store/packs/${encodeURIComponent('a b')}`)
+  it('loadStoredAgentSpec GETs /api/store/agent-specs/{name} with the name encoded', async () => {
+    const { calls } = stubFetch({ spec: { manifest: { name: 'a b', version: '1.0.0' } }, error: null })
+    const res = await api.loadStoredAgentSpec('a b')
+    expect(calls[0].url).toBe(`/api/store/agent-specs/${encodeURIComponent('a b')}`)
     expect(res.error).toBeNull()
   })
 
-  it('savePack POSTs the pack and parses the save result', async () => {
+  it('saveAgentSpec POSTs the spec and parses the save result', async () => {
     const { calls } = stubFetch({ ok: true, name: 'alpha', error: null })
-    const pack: ComposePack = {
+    const spec: ComposeAgentSpec = {
       manifest: { name: 'alpha', version: '1.0.0' },
       goal: { stepType: 'goal', name: 'alpha', description: 'd', outputTypeName: 'Final', export: true },
       steps: [],
       types: [],
     }
-    const res = await api.savePack({ pack })
-    expect(calls[0].url).toBe('/api/store/packs')
+    const res = await api.saveAgentSpec({ spec })
+    expect(calls[0].url).toBe('/api/store/agent-specs')
     expect(calls[0].init?.method).toBe('POST')
-    expect(bodyOf(calls[0])).toEqual({ pack })
+    expect(bodyOf(calls[0])).toEqual({ spec })
     expect(res.ok).toBe(true)
     expect(res.name).toBe('alpha')
   })
@@ -372,12 +399,12 @@ describe('api/client — the single fetch site', () => {
 
   it('getStorageSettings GETs /api/storage-settings and parses the settings', async () => {
     const { calls } = stubFetch({
-      packDb: { url: 'jdbc:postgresql://localhost:5432/embabel_smith', user: 'embabel_smith', password: 'embabel_smith' },
+      specDb: { url: 'jdbc:postgresql://localhost:5432/embabel_smith', user: 'embabel_smith', password: 'embabel_smith' },
       trace: { type: 'postgres-same', url: null, user: null, password: null },
     })
     const settings = await api.getStorageSettings()
     expect(calls[0].url).toBe('/api/storage-settings')
-    expect(settings.packDb.url).toBe('jdbc:postgresql://localhost:5432/embabel_smith')
+    expect(settings.specDb.url).toBe('jdbc:postgresql://localhost:5432/embabel_smith')
     expect(settings.trace.type).toBe('postgres-same')
   })
 
@@ -425,30 +452,30 @@ describe('api/client — the single fetch site', () => {
     expect(res.settings?.prices['gpt-4.1']).toBe(0.01)
   })
 
-  it('importPack POSTs the path to /api/store/packs/import', async () => {
+  it('importAgentSpec POSTs the path to /api/store/agent-specs/import', async () => {
     const { calls } = stubFetch({ ok: true, name: 'alpha', error: null })
-    const res = await api.importPack({ path: '/specs/alpha' })
-    expect(calls[0].url).toBe('/api/store/packs/import')
+    const res = await api.importAgentSpec({ path: '/specs/alpha' })
+    expect(calls[0].url).toBe('/api/store/agent-specs/import')
     expect(calls[0].init?.method).toBe('POST')
     expect(bodyOf(calls[0])).toEqual({ path: '/specs/alpha' })
     expect(res.name).toBe('alpha')
   })
 
-  it('getSkillFiles GETs /api/store/packs/{name}/skill-files with the name encoded', async () => {
+  it('getSkillFiles GETs /api/store/agent-specs/{name}/skill-files with the name encoded', async () => {
     const { calls } = stubFetch({
       ok: true,
       files: [{ path: 'skills/repo-map/SKILL.md', content: '# Map' }],
       error: null,
     })
     const res = await api.getSkillFiles('a b')
-    expect(calls[0].url).toBe(`/api/store/packs/${encodeURIComponent('a b')}/skill-files`)
+    expect(calls[0].url).toBe(`/api/store/agent-specs/${encodeURIComponent('a b')}/skill-files`)
     expect(calls[0].init?.method).toBeUndefined()
     expect(res.ok).toBe(true)
     expect(res.files[0].path).toBe('skills/repo-map/SKILL.md')
     expect(res.files[0].content).toBe('# Map')
   })
 
-  it('getSkillFiles reads a pack with no captured files as an empty list, not a failure', async () => {
+  it('getSkillFiles reads a spec with no captured files as an empty list, not a failure', async () => {
     stubFetch({ ok: true, files: [], error: null })
     const res = await api.getSkillFiles('alpha')
     expect(res.ok).toBe(true)
@@ -459,13 +486,13 @@ describe('api/client — the single fetch site', () => {
   it('saveSkillFile PUTs the path and content and parses the save result', async () => {
     const { calls } = stubFetch({ ok: true, error: null })
     const res = await api.saveSkillFile('alpha', 'skills/repo-map/SKILL.md', '# Edited')
-    expect(calls[0].url).toBe(`/api/store/packs/${encodeURIComponent('alpha')}/skill-files`)
+    expect(calls[0].url).toBe(`/api/store/agent-specs/${encodeURIComponent('alpha')}/skill-files`)
     expect(calls[0].init?.method).toBe('PUT')
     expect(bodyOf(calls[0])).toEqual({ path: 'skills/repo-map/SKILL.md', content: '# Edited' })
     expect(res.ok).toBe(true)
   })
 
-  it('downloadPackZip GETs the download endpoint and returns the blob', async () => {
+  it('downloadAgentSpecZip GETs the download endpoint and returns the blob', async () => {
     const blob = new Blob(['zip-bytes'], { type: 'application/zip' })
     const calls: Call[] = []
     vi.stubGlobal(
@@ -475,21 +502,21 @@ describe('api/client — the single fetch site', () => {
         return { ok: true, status: 200, blob: async () => blob } as unknown as Response
       }),
     )
-    const got = await api.downloadPackZip('a b')
-    expect(calls[0].url).toBe(`/api/store/packs/${encodeURIComponent('a b')}/download`)
+    const got = await api.downloadAgentSpecZip('a b')
+    expect(calls[0].url).toBe(`/api/store/agent-specs/${encodeURIComponent('a b')}/download`)
     expect(got).toBe(blob)
   })
 
-  it('downloadPackZip surfaces the backend error on a non-2xx', async () => {
+  it('downloadAgentSpecZip surfaces the backend error on a non-2xx', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => ({
         ok: false,
         status: 500,
-        json: async () => ({ error: 'No pack named x is stored.' }),
+        json: async () => ({ error: 'No spec named x is stored.' }),
       }) as unknown as Response),
     )
-    await expect(api.downloadPackZip('x')).rejects.toThrow('No pack named x is stored.')
+    await expect(api.downloadAgentSpecZip('x')).rejects.toThrow('No spec named x is stored.')
   })
 
   it('throws when the endpoint returns a non-2xx status', async () => {
@@ -650,5 +677,71 @@ describe('api/client — the model-run timer', () => {
     expect(api.modelTimer.running.value).toBe(false)
     expect(api.modelTimer.elapsedMs.value).toBe(finalElapsed)
     expect(api.modelTimer.lastElapsedMs.value).toBe(finalElapsed)
+  })
+
+  /** A fetch stub that leaves every call in flight until its gate is opened. */
+  function stubDeferredFetch() {
+    const gates: Array<{ resolve: () => void; reject: (error: Error) => void }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve, reject) => {
+            gates.push({
+              resolve: () => resolve({ ok: true, status: 200, json: async () => ({}) } as unknown as Response),
+              reject,
+            })
+          }),
+      ),
+    )
+    return gates
+  }
+
+  it('an earlier call settling while a newer one is in flight leaves the newer call\'s timer alive', async () => {
+    vi.useFakeTimers()
+    const gates = stubDeferredFetch()
+
+    const first = api.run({ source: 's', goal: 'g', input: 'i' })
+    const second = api.build({ description: 'd', outputSource: 'folder:/o' })
+
+    vi.advanceTimersByTime(150)
+    gates[0].resolve()
+    await first
+
+    // The widget still belongs to the in-flight Build call: running, and its counter
+    // keeps ticking — the earlier call's settle must not have cleared the newer
+    // call's interval or flipped the display off.
+    expect(api.modelTimer.running.value).toBe(true)
+    expect(api.modelTimer.label.value).toBe('Build')
+    const elapsedAtSettle = api.modelTimer.elapsedMs.value
+    vi.advanceTimersByTime(250)
+    expect(api.modelTimer.elapsedMs.value).toBeGreaterThan(elapsedAtSettle)
+
+    gates[1].resolve()
+    await second
+    expect(api.modelTimer.running.value).toBe(false)
+    expect(api.modelTimer.lastFailed.value).toBe(false)
+    expect(api.modelTimer.lastElapsedMs.value).toBeTypeOf('number')
+  })
+
+  it('an earlier call that fails still rejects its own caller while the widget keeps the newer call', async () => {
+    vi.useFakeTimers()
+    const gates = stubDeferredFetch()
+
+    const first = api.run({ source: 's', goal: 'g', input: 'i' })
+    const firstFailure = expect(first).rejects.toThrow('boom')
+    const second = api.build({ description: 'd', outputSource: 'folder:/o' })
+
+    gates[0].reject(new Error('boom'))
+    await firstFailure
+
+    expect(api.modelTimer.running.value).toBe(true)
+    expect(api.modelTimer.label.value).toBe('Build')
+
+    gates[1].resolve()
+    await second
+    // The settled record is the latest call's: the earlier failure does not leak into it.
+    expect(api.modelTimer.running.value).toBe(false)
+    expect(api.modelTimer.lastFailed.value).toBe(false)
   })
 })

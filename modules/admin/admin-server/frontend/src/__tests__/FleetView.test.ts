@@ -70,6 +70,7 @@ describe('FleetView', () => {
   it('re-emits the runtime identity from the picked registry card', async () => {
     const wrapper = mountView([runtime({ identity: 'rt-3' })])
 
+    expect(wrapper.find('[data-test="regcard-open"]').element.tagName).toBe('BUTTON')
     await wrapper.find('[data-test="regcard"][data-identity="rt-3"]').trigger('click')
 
     const emitted = wrapper.emitted('open-runtime')

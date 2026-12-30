@@ -53,20 +53,25 @@ final class RemoteSkills {
 	 */
 	static Path remoteFolderOf(String place, List<String> notes) {
 		GitTree tree = GitTree.of(place);
-		Path dir;
+		Path dir = null;
 		try {
 			dir = Files.createTempDirectory("embabel-smith-skills-");
 			cloneInto(tree.url(), tree.ref(), dir);
 		}
 		catch (IOException | IllegalStateException ex) {
 			notes.add("runtime skills: " + place + " could not be fetched: " + ex.getMessage());
+			deleteTree(dir);
 			return null;
 		}
 		Path folder = tree.subpath().isEmpty() ? dir : dir.resolve(tree.subpath());
 		if (!Files.isDirectory(folder)) {
 			notes.add("runtime skills: " + place + " carries no folder to scan");
+			deleteTree(dir);
 			return null;
 		}
+		// The clone backs the reference's lazily-read resources and scripts for every
+		// agent's life: StagedDirs owns the directory until the exit.
+		StagedDirs.track(dir);
 		return folder;
 	}
 
@@ -93,10 +98,13 @@ final class RemoteSkills {
 		if (locked.isEmpty()) {
 			return null;
 		}
+		Path cache = null;
 		try {
-			Path cache = CACHE_ROOT.resolve("lock-" + hashOf(lockFile));
+			cache = CACHE_ROOT.resolve("lock-" + hashOf(lockFile));
 			Path assembled = cache.resolve("skills");
-			if (tryHasSkill(assembled)) {
+			// Only the marker proves the assembly is whole: a partial one must not be
+			// reused.
+			if (Files.isRegularFile(cache.resolve("complete"))) {
 				return assembled;
 			}
 			deleteTree(cache);
@@ -105,9 +113,12 @@ final class RemoteSkills {
 			for (Map.Entry<String, LockedSkill> entry : locked.entrySet()) {
 				carrySkill(entry.getValue(), entry.getKey(), repos, assembled, notes);
 			}
+			Files.createFile(cache.resolve("complete"));
 			return assembled;
 		}
 		catch (IOException | IllegalStateException ex) {
+			// A failed assembly is deleted with the cache, so the next run rebuilds it.
+			deleteTree(cache);
 			notes.add("runtime skills: " + place + " could not be fetched: " + ex.getMessage());
 			return null;
 		}
@@ -211,15 +222,6 @@ final class RemoteSkills {
 		}
 	}
 
-	private static boolean tryHasSkill(Path folder) {
-		try (Stream<Path> children = Files.list(folder)) {
-			return children.findAny().isPresent();
-		}
-		catch (IOException ex) {
-			return false;
-		}
-	}
-
 	private static void copyTree(Path from, Path to) throws IOException {
 		try (Stream<Path> walk = Files.walk(from)) {
 			for (Path path : walk.toList()) {
@@ -262,17 +264,26 @@ final class RemoteSkills {
 		try {
 			ProcessBuilder pb = new ProcessBuilder(command);
 			pb.environment().put("GIT_TERMINAL_PROMPT", "0");
-			pb.redirectErrorStream(true);
-			Process process = pb.start();
-			String output = new String(process.getInputStream().readAllBytes());
-			if (!process.waitFor(180, TimeUnit.SECONDS)) {
-				process.destroyForcibly();
-				throw new IllegalStateException(failure + ": timed out");
+			// The output rides a file, not a pipe: a git process stalled with the pipe
+			// open would block a reader forever, and the timeout could never fire.
+			Path log = Files.createTempFile("embabel-smith-skills-git-", ".log");
+			try {
+				pb.redirectErrorStream(true);
+				pb.redirectOutput(ProcessBuilder.Redirect.to(log.toFile()));
+				Process process = pb.start();
+				if (!process.waitFor(180, TimeUnit.SECONDS)) {
+					process.destroyForcibly();
+					throw new IllegalStateException(failure + ": timed out");
+				}
+				String output = Files.readString(log);
+				if (process.exitValue() != 0) {
+					throw new IllegalStateException(failure + ": " + output.trim());
+				}
+				return output.trim();
 			}
-			if (process.exitValue() != 0) {
-				throw new IllegalStateException(failure + ": " + output.trim());
+			finally {
+				Files.deleteIfExists(log);
 			}
-			return output.trim();
 		}
 		catch (IOException ex) {
 			throw new IllegalStateException(failure + ": " + ex.getMessage(), ex);

@@ -15,7 +15,7 @@ class RemoteEmbeddingGateTest {
 
 	@Test
 	void readyWhenModelIsServed() {
-		RemoteEmbeddingGate.Result r = RemoteEmbeddingGate.check(() -> List.of("nomic-embed-text-v2", "Qwen-instruct"),
+		RemoteEmbeddingGate.Result r = RemoteEmbeddingGate.check(() -> List.of("nomic-embed-text-v2", "instruct"),
 				"nomic-embed-text-v2");
 		assertThat(r.ready()).isTrue();
 		assertThat(r.failure()).isNull();
@@ -32,9 +32,9 @@ class RemoteEmbeddingGateTest {
 
 	@Test
 	void notReadyWhenModelNotListed() {
-		RemoteEmbeddingGate.Result r = RemoteEmbeddingGate.check(() -> List.of("Qwen-instruct"), "nomic-embed-text-v2");
+		RemoteEmbeddingGate.Result r = RemoteEmbeddingGate.check(() -> List.of("instruct"), "nomic-embed-text-v2");
 		assertThat(r.ready()).isFalse();
-		assertThat(r.failure()).contains("not served").contains("Qwen-instruct");
+		assertThat(r.failure()).contains("not served").contains("instruct");
 	}
 
 	@Test

@@ -31,8 +31,8 @@ class ScriptRefusalTest {
 
 	@Test
 	void anEngineThatDoesNotTakeTheLanguageRefusesTheScriptByFileSkillAndLanguage() throws IOException {
-		Path pack = packWith("list.sh", "plot.py");
-		PackSkills carried = PackSkills.at(pack, "gate", new BashOnly());
+		Path spec = specWith("list.sh", "plot.py");
+		AgentSpecSkills carried = AgentSpecSkills.at(spec, "gate", new BashOnly());
 
 		assertThat(names(carried)).as("the script the engine does take is offered as a tool").contains("gatework_list");
 		assertThat(names(carried)).as("and the one it does not take is not").doesNotContain("gatework_plot");
@@ -44,8 +44,9 @@ class ScriptRefusalTest {
 
 	@Test
 	void aScriptInTheTableKnowsNothingAboutIsNamedWithItsExtension() throws IOException {
-		Path pack = packWith("list.sh", "notes.ps1");
-		PackSkills carried = PackSkills.at(pack, "gate", ProcessSkillScriptExecutionEngine.confinedTo(pack.toString()));
+		Path spec = specWith("list.sh", "notes.ps1");
+		AgentSpecSkills carried = AgentSpecSkills.at(spec, "gate",
+				ProcessSkillScriptExecutionEngine.confinedTo(spec.toString()));
 
 		assertThat(names(carried)).as("the recognised script is offered by the real engine").contains("gatework_list");
 		assertThat(names(carried)).as("and the one with no language at all is not").doesNotContain("gatework_notes");
@@ -56,8 +57,8 @@ class ScriptRefusalTest {
 
 	@Test
 	void theDefaultStateNamesNoRefusalsBecauseItOfferedNothingToRefuse() throws IOException {
-		Path pack = packWith("list.sh", "plot.py", "notes.ps1");
-		PackSkills carried = PackSkills.at(pack, "gate", NoOpExecutionEngine.INSTANCE);
+		Path spec = specWith("list.sh", "plot.py", "notes.ps1");
+		AgentSpecSkills carried = AgentSpecSkills.at(spec, "gate", NoOpExecutionEngine.INSTANCE);
 
 		assertThat(names(carried)).as("no engine, so no script tool of any kind")
 			.containsExactlyInAnyOrder("activate", "listResources", "readResource");
@@ -65,21 +66,21 @@ class ScriptRefusalTest {
 			.noneMatch((line) -> line.contains("offered as no tool"));
 		assertThat(carried.notes()).as("while the run still says scripts are not executing, naming the switch")
 			.anyMatch((line) -> line.contains("skill scripts") && line.contains("not executed")
-					&& line.contains(PackSkills.SCRIPT_ENGINE_PROPERTY));
+					&& line.contains(AgentSpecSkills.SCRIPT_ENGINE_PROPERTY));
 	}
 
 	/**
 	 * The callable names one definition's skills are offered under.
-	 * @param carried what the run read from the pack
+	 * @param carried what the run read from the spec
 	 * @return the tool names
 	 */
-	private static List<String> names(PackSkills carried) {
+	private static List<String> names(AgentSpecSkills carried) {
 		Skills skills = (Skills) carried.carried().values().iterator().next();
 		return skills.tools().stream().map(Tool::getDefinition).map(Tool.Definition::getName).toList();
 	}
 
-	private Path packWith(String... files) throws IOException {
-		Path skill = this.tmp.resolve("pack").resolve("skills").resolve("gatework");
+	private Path specWith(String... files) throws IOException {
+		Path skill = this.tmp.resolve("spec").resolve("skills").resolve("gatework");
 		Path scripts = skill.resolve("scripts");
 		Files.createDirectories(scripts);
 		Files.writeString(skill.resolve("SKILL.md"), "---\nname: gatework\ndescription: Carries scripts\n---\n\n"
@@ -87,7 +88,7 @@ class ScriptRefusalTest {
 		for (String file : files) {
 			Files.writeString(scripts.resolve(file), "echo 1\n");
 		}
-		return this.tmp.resolve("pack");
+		return this.tmp.resolve("spec");
 	}
 
 	private static final class BashOnly implements SkillScriptExecutionEngine {

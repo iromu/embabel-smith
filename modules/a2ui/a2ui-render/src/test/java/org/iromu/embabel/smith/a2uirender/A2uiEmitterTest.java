@@ -40,12 +40,12 @@ class A2uiEmitterTest {
 
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
-	private static final String TIER_BLOCK = "Run blocked by trust tier: pack 'shell-runner' declares tool group(s) "
+	private static final String TIER_BLOCK = "Run blocked by trust tier: agent specification 'shell-runner' declares tool group(s) "
 			+ "[shell] that require a higher trust tier (granted: standard). Re-run with the higher tier to allow "
 			+ "these steps.";
 
 	private static final String LIFECYCLE_BLOCK = "Run blocked by lifecycle state: goal 'explainDone' is exported "
-			+ "only by the retired pack 'explain', which was not deployed. Retirement takes a pack out of the "
+			+ "only by the retired agent specification 'explain', which was not deployed. Retirement takes an agent specification out of the "
 			+ "library; the documented revival is an explicit rebuild that republishes it.";
 
 	// --- trace fixtures ---------------------------------------------------------
@@ -53,7 +53,7 @@ class A2uiEmitterTest {
 	private static TraceRecord success(String runId) {
 		return new TraceRecord(runId, Instant.parse("2026-12-05T00:00:00Z"),
 				new TraceRecord.SourceRef("folder:agent-specs/explainer", null, null),
-				new TraceRecord.PackRef("explainer", "hash-explainer"), "explainerComplete", "input", "GOAP",
+				new TraceRecord.SpecRef("explainer", "hash-explainer"), "explainerComplete", "input", "GOAP",
 				"standard", List.of(new TraceRecord.StepRecord("writeExplainer", "completed", 10L, "wrote")), true,
 				null, "excerpt");
 	}
@@ -61,16 +61,16 @@ class A2uiEmitterTest {
 	private static TraceRecord midRunFailure(String runId) {
 		return new TraceRecord(runId, Instant.parse("2026-12-05T00:00:00Z"),
 				new TraceRecord.SourceRef("folder:agent-specs/explainer", null, null),
-				new TraceRecord.PackRef("explainer", "hash-explainer"), "explainerComplete", "input", "GOAP",
+				new TraceRecord.SpecRef("explainer", "hash-explainer"), "explainerComplete", "input", "GOAP",
 				"standard",
 				List.of(new TraceRecord.StepRecord("writeExplainer", "completed", 10L, "wrote"),
 						new TraceRecord.StepRecord("reviewBrief", "failed", 3L, "boom")),
 				false, "reviewBrief failed: the model refused", null);
 	}
 
-	private static TraceRecord blocked(String runId, TraceRecord.PackRef pack, String goal, String error) {
+	private static TraceRecord blocked(String runId, TraceRecord.SpecRef spec, String goal, String error) {
 		return new TraceRecord(runId, Instant.parse("2026-12-05T00:00:00Z"),
-				new TraceRecord.SourceRef("folder:agent-specs", null, null), pack, goal, "input", null, "standard",
+				new TraceRecord.SourceRef("folder:agent-specs", null, null), spec, goal, "input", null, "standard",
 				List.of(), false, error, null);
 	}
 
@@ -209,6 +209,13 @@ class A2uiEmitterTest {
 				emitter.emit(success("r-timeline"), new Presentation("timeline", Map.of()), null));
 	}
 
+	@Test
+	void aMissingFlowTemplateFailsCleanlyRatherThanWithANullPointer() {
+		assertThatThrownBy(() -> A2uiEmitter.renderTemplate("no-such-flow", Map.of()))
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("no-such-flow");
+	}
+
 	@Nested
 	class ComponentAllowlist {
 
@@ -266,14 +273,14 @@ class A2uiEmitterTest {
 
 		@Test
 		void aTierBlockMatchesItsGoldenRendering() throws Exception {
-			var record = blocked("run-tier-block", new TraceRecord.PackRef("explainer", "hash-explainer"),
+			var record = blocked("run-tier-block", new TraceRecord.SpecRef("explainer", "hash-explainer"),
 					"explainerComplete", TIER_BLOCK);
 			assertMatchesGolden("default-tier-block", emitFallback(record, null));
 		}
 
 		@Test
 		void aLifecycleBlockMatchesItsGoldenRendering() throws Exception {
-			// The retired pack was never ingested, so the record carries no pack at all.
+			// The retired spec was never ingested, so the record carries no spec at all.
 			var record = blocked("run-lifecycle-block", null, "explainDone", LIFECYCLE_BLOCK);
 			assertMatchesGolden("default-lifecycle-block", emitFallback(record, null));
 		}
@@ -283,14 +290,14 @@ class A2uiEmitterTest {
 			var emitter = new A2uiEmitter();
 			var record = success("run-default-is-detail");
 			assertThat(MAPPER.writeValueAsString(emitter.emit(record, null, null)))
-				.as("a pack that declares nothing renders the surface's default, detail")
+				.as("a spec that declares nothing renders the surface's default, detail")
 				.isEqualTo(MAPPER.writeValueAsString(emitter.emit(record, new Presentation("detail", Map.of()), null)));
 		}
 
 		@Test
 		void aNoGoalRunMatchesItsGoldenRendering() throws Exception {
 			var record = blocked("run-no-goal", null, "missingGoal",
-					"No goal named 'missingGoal' is exported by any " + "installed pack.");
+					"No goal named 'missingGoal' is exported by any " + "installed agent specification.");
 			assertMatchesGolden("default-no-goal", emitFallback(record, null));
 		}
 
@@ -359,7 +366,7 @@ class A2uiEmitterTest {
 					new Presentation("timeline", Map.of()), null));
 		}
 
-		// The declaration's binding value names the pack-declared type (TopicBrief), not
+		// The declaration's binding value names the spec-declared type (TopicBrief), not
 		// a
 		// label; the golden pins the field's label derived from the binding name instead.
 		@Test
@@ -399,7 +406,7 @@ class A2uiEmitterTest {
 			return output;
 		}
 
-		// The auto-ontology pack's own response mapping, in declaration order.
+		// The auto-ontology spec's own response mapping, in declaration order.
 		private static Map<String, ResponseWidget> ontologyResponse() {
 			var response = new LinkedHashMap<String, ResponseWidget>();
 			response.put("question", new ResponseWidget("text", null, null));

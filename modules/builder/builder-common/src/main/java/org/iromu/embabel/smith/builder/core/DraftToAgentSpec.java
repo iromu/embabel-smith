@@ -37,14 +37,16 @@ public class DraftToAgentSpec {
 	// A void or no-op goal output is never returnable — the GOAP plan STUCKs or
 	// "succeeds" with nothing to return — so the goal and its producing action are
 	// remapped to BackgroundMessage.
-	private AgentSpec normalizeGoalOutput(AgentSpec pack) {
-		GoalStepSpec goal = pack.goal();
+	// Package-visible: the conversion test exercises the goal-output remap directly,
+	// since the public entry's compilation result carries no declarations to preserve.
+	AgentSpec normalizeGoalOutput(AgentSpec spec) {
+		GoalStepSpec goal = spec.goal();
 		String goalOutput = (goal != null) ? goal.outputTypeName() : null;
 		if (goalOutput == null || !isNonReturnable(goalOutput)) {
-			return pack; // goal output is a concrete, returnable type — leave the draft
+			return spec; // goal output is a concrete, returnable type — leave the draft
 							// as-is
 		}
-		List<ActionStepSpec> steps = pack.steps()
+		List<ActionStepSpec> steps = spec.steps()
 			.stream()
 			.map((s) -> goalOutput.equals(s.outputTypeName()) ? withOutput(s, BACKGROUND_MESSAGE) : s)
 			.toList();
@@ -57,8 +59,9 @@ public class DraftToAgentSpec {
 				used.add(s.outputTypeName());
 			}
 		}
-		List<DynamicTypeDef> types = pack.types().stream().filter((t) -> used.contains(t.name())).toList();
-		return new AgentSpec(pack.manifest(), newGoal, pack.presentation(), steps, types);
+		List<DynamicTypeDef> types = spec.types().stream().filter((t) -> used.contains(t.name())).toList();
+		return new AgentSpec(spec.manifest(), newGoal, spec.presentation(), steps, spec.formSteps(), types,
+				spec.guardrails());
 	}
 
 	private boolean isNonReturnable(String type) {
@@ -67,7 +70,8 @@ public class DraftToAgentSpec {
 
 	private ActionStepSpec withOutput(ActionStepSpec s, String output) {
 		return new ActionStepSpec(s.stepType(), s.name(), s.description(), s.inputTypeNames(), output, s.prompt(),
-				s.pre(), s.post(), s.cost(), s.value(), s.canRerun(), s.nullable(), s.toolGroups(), s.references());
+				s.pre(), s.post(), s.cost(), s.value(), s.canRerun(), s.nullable(), s.toolGroups(), s.references(),
+				s.llm(), s.tools(), s.subagents(), s.guardrails());
 	}
 
 	/**

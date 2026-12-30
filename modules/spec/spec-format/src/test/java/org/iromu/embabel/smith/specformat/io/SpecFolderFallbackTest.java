@@ -53,52 +53,52 @@ class SpecFolderFallbackTest {
 	}
 
 	// The route the binary depends on: with nothing on the classpath to list, the
-	// override is what answers, and the pack read from it is a pack in full — not an
-	// empty directory that reads as a well-formed pack with no steps.
+	// override is what answers, and the spec read from it is a spec in full — not an
+	// empty directory that reads as a well-formed spec with no steps.
 	@Test
-	void readsAPackFromTheOverrideWhenTheClasspathCannotListIt(@TempDir Path dir) throws Exception {
-		Path pack = writePack(dir.resolve("specs").resolve("override-only"), "override-only", "draftFromOverride");
+	void readsASpecFromTheOverrideWhenTheClasspathCannotListIt(@TempDir Path dir) throws Exception {
+		Path spec = writeSpec(dir.resolve("specs").resolve("override-only"), "override-only", "draftFromOverride");
 		System.setProperty(SpecFolders.OVERRIDE_PROPERTY, dir.toString());
 
 		Path located = SpecFolders.classpath("specs/override-only");
-		AgentSpec packRead = this.reader.readResource("specs/override-only");
+		AgentSpec specRead = this.reader.readResource("specs/override-only");
 
-		assertThat(located).isEqualTo(pack).startsWith(dir);
-		assertThat(packRead.name()).isEqualTo("override-only");
-		assertThat(packRead.steps().stream().map(step -> step.name())).containsExactly("draftFromOverride");
+		assertThat(located).isEqualTo(spec).startsWith(dir);
+		assertThat(specRead.name()).isEqualTo("override-only");
+		assertThat(specRead.steps().stream().map(step -> step.name())).containsExactly("draftFromOverride");
 	}
 
 	// The ordering claim. The override is the escape hatch for a location that cannot be
 	// listed, not a redirect: with the classpath able to answer, a decoy parked under the
 	// override must stay unread.
 	@Test
-	void leavesTheClasspathPackAloneEvenWithAnOverrideSet(@TempDir Path dir) throws Exception {
-		writePack(dir.resolve("specs").resolve("acme-explainer"), "acme-explainer", "theDecoyStep");
+	void leavesTheClasspathSpecAloneEvenWithAnOverrideSet(@TempDir Path dir) throws Exception {
+		writeSpec(dir.resolve("specs").resolve("acme-explainer"), "acme-explainer", "theDecoyStep");
 		System.setProperty(SpecFolders.OVERRIDE_PROPERTY, dir.toString());
 
 		Path located = SpecFolders.classpath(DECOY);
-		AgentSpec packRead = this.reader.readResource(DECOY);
+		AgentSpec specRead = this.reader.readResource(DECOY);
 
 		assertThat(located.startsWith(dir)).isFalse();
-		assertThat(packRead.steps().stream().map(step -> step.name())).containsExactly("extractTopic", "writeExplainer")
+		assertThat(specRead.steps().stream().map(step -> step.name())).containsExactly("extractTopic", "writeExplainer")
 			.doesNotContain("theDecoyStep");
 	}
 
 	// The substitution the ordering above cannot prevent, and the one that therefore has
 	// to be said out loud: the class loader found something at that path, could not list
-	// it, and the override answered with a different pack. The warning names both the
-	// located URL and the directory used, because a run reading a pack that did not ship
+	// it, and the override answered with a different spec. The warning names both the
+	// located URL and the directory used, because a run reading a spec that did not ship
 	// has nothing else about it that would say so.
 	@Test
 	void warnsByNamingBothCopiesWhenTheClasspathLocatedWhatItCouldNotList(@TempDir Path dir) throws Exception {
-		Path pack = writePack(dir.resolve("specs").resolve("acme-explainer"), "acme-explainer", "theDecoyStep");
+		Path spec = writeSpec(dir.resolve("specs").resolve("acme-explainer"), "acme-explainer", "theDecoyStep");
 		System.setProperty(SpecFolders.OVERRIDE_PROPERTY, dir.toString());
 		List<String> warnings = new ArrayList<>();
 
 		Path located = warningsDuring(warnings,
 				() -> withContextClassLoader(namingButNotListing(DECOY), () -> SpecFolders.classpath(DECOY)));
 
-		assertThat(located).isEqualTo(pack).startsWith(dir);
+		assertThat(located).isEqualTo(spec).startsWith(dir);
 		assertThat(warnings).singleElement()
 			.satisfies((warning) -> assertThat(warning).contains(DECOY)
 				.contains(dir.resolve("specs").resolve("acme-explainer").toString()));
@@ -109,11 +109,11 @@ class SpecFolderFallbackTest {
 	// takes every run, not a substitution, so nothing is logged.
 	@Test
 	void staysQuietWhenTheClasspathHadNoEntryForTheOverrideToReplace(@TempDir Path dir) throws Exception {
-		Path pack = writePack(dir.resolve("specs").resolve("override-only"), "override-only", "draftFromOverride");
+		Path spec = writeSpec(dir.resolve("specs").resolve("override-only"), "override-only", "draftFromOverride");
 		System.setProperty(SpecFolders.OVERRIDE_PROPERTY, dir.toString());
 		List<String> warnings = new ArrayList<>();
 
-		assertThat(warningsDuring(warnings, () -> SpecFolders.classpath("specs/override-only"))).isEqualTo(pack);
+		assertThat(warningsDuring(warnings, () -> SpecFolders.classpath("specs/override-only"))).isEqualTo(spec);
 		assertThat(warnings).isEmpty();
 	}
 
@@ -121,9 +121,9 @@ class SpecFolderFallbackTest {
 	// different places and the caller cannot see them from here.
 	@Test
 	void namesTheClasspathAndBothOverrideNamesWhenNothingIsSet() {
-		assertThatThrownBy(() -> SpecFolders.classpath("specs/no-such-pack-anywhere"))
+		assertThatThrownBy(() -> SpecFolders.classpath("specs/no-such-spec-anywhere"))
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("specs/no-such-pack-anywhere")
+			.hasMessageContaining("specs/no-such-spec-anywhere")
 			.hasMessageContaining(SpecFolders.OVERRIDE_PROPERTY)
 			.hasMessageContaining(SpecFolders.OVERRIDE_ENV)
 			.hasMessageContaining("classpath");
@@ -133,22 +133,22 @@ class SpecFolderFallbackTest {
 	// the directory beside the running program. On a JVM the program is the java binary,
 	// so pinning this entry is what separates the native route from the two above it.
 	@Test
-	void namesTheDirectoryBesideTheRunningProgramWhenNothingHoldsThePack() {
-		assertThatThrownBy(() -> SpecFolders.classpath("specs/no-such-pack-beside-the-program"))
+	void namesTheDirectoryBesideTheRunningProgramWhenNothingHoldsTheSpec() {
+		assertThatThrownBy(() -> SpecFolders.classpath("specs/no-such-spec-beside-the-program"))
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("beside the running program");
 	}
 
 	// The same, for the failure a mistyped override actually produces: the named folder
-	// is there, the pack under it is not, and the message has to show the path it went
+	// is there, the spec under it is not, and the message has to show the path it went
 	// looking for rather than only the variable's value.
 	@Test
 	void namesThePathItLookedForWhenTheOverrideIsSetButEmpty(@TempDir Path dir) {
 		System.setProperty(SpecFolders.OVERRIDE_PROPERTY, dir.toString());
 
-		assertThatThrownBy(() -> SpecFolders.classpath("specs/no-such-pack-either"))
+		assertThatThrownBy(() -> SpecFolders.classpath("specs/no-such-spec-either"))
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining(dir.resolve("specs").resolve("no-such-pack-either").toString());
+			.hasMessageContaining(dir.resolve("specs").resolve("no-such-spec-either").toString());
 	}
 
 	// Runs a call with everything SpecFolders logs captured into warnings. It logs
@@ -219,34 +219,34 @@ class SpecFolderFallbackTest {
 		}
 	}
 
-	// A pack of the shape a shipped pack has: a manifest, a goal, and one step under
+	// A spec of the shape a shipped spec has: a manifest, a goal, and one step under
 	// steps/, so the read exercises the enumeration rather than one file open.
-	private static Path writePack(Path pack, String name, String stepName) throws Exception {
-		Files.createDirectories(pack.resolve("steps"));
-		Files.writeString(pack.resolve("manifest.yml"), """
+	private static Path writeSpec(Path spec, String name, String stepName) throws Exception {
+		Files.createDirectories(spec.resolve("steps"));
+		Files.writeString(spec.resolve("manifest.yml"), """
 				name: %s
 				version: 1.0.0
 				defaultPlanner: GOAP
 				defaultModel: null
 				""".formatted(name));
-		Files.writeString(pack.resolve("goal.yml"), """
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: goalReached
-				description: "The goal of the %s pack has been reached"
+				description: "The goal of the %s spec has been reached"
 				outputTypeName: Outcome
 				export: true
 				""".formatted(name));
-		Files.writeString(pack.resolve("steps").resolve(stepName + ".yml"), """
+		Files.writeString(spec.resolve("steps").resolve(stepName + ".yml"), """
 				stepType: action
 				name: %s
-				description: "The one step this pack declares"
+				description: "The one step this spec declares"
 				inputTypeNames:
 				  - UserInput
 				outputTypeName: Outcome
 				prompt: |
 				  Do the thing.
 				""".formatted(stepName));
-		return pack;
+		return spec;
 	}
 
 }

@@ -20,11 +20,11 @@ import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
 import org.iromu.embabel.smith.specsource.SpecSource;
 
 // The card's skill list, derived from the configured source: the card and the run gate
-// cannot disagree, so the list offers exactly what a run would accept — retired packs
+// cannot disagree, so the list offers exactly what a run would accept — retired specs
 // excluded, the tier gate applied.
 public class A2uiSourceSkills {
 
-	/** The only content mode a no-code pack declares, and the one the library passes. */
+	/** The only content mode a no-code spec declares, and the one the library passes. */
 	private static final String JSON_MODE = "application/json";
 
 	private final TrustTierPolicy tierPolicy = new TrustTierPolicy();
@@ -56,12 +56,12 @@ public class A2uiSourceSkills {
 		List<AgentSkill> skills = new ArrayList<>();
 		try {
 			ResolvedSpecSource source = SpecSource.parse(this.sourceUri).resolve();
-			for (ResolvedSpec pack : source.packs()) {
-				// The exclusion RuntimeCore.ingest applies before a pack is ever read.
-				if (LifecycleSidecar.retired(pack.root())) {
+			for (ResolvedSpec resolvedSpec : source.specs()) {
+				// The exclusion RuntimeCore.ingest applies before a spec is ever read.
+				if (LifecycleSidecar.retired(resolvedSpec.root())) {
 					continue;
 				}
-				AgentSpec spec = reader.read(pack.root());
+				AgentSpec spec = reader.read(resolvedSpec.root());
 				if (this.tierPolicy.declaredToolGroups(spec).stream().allMatch(this.tier::allows)) {
 					skills.add(skill(spec));
 				}
@@ -76,9 +76,9 @@ public class A2uiSourceSkills {
 
 	// tags and examples stay empty: goal.yml declares neither, and the SDK asserts
 	// non-null, not non-empty.
-	private static AgentSkill skill(AgentSpec pack) {
-		String goal = pack.goal().name();
-		return new AgentSkill(goal, goal, pack.goal().description(), List.of(), List.of(), List.of(JSON_MODE),
+	private static AgentSkill skill(AgentSpec spec) {
+		String goal = spec.goal().name();
+		return new AgentSkill(goal, goal, spec.goal().description(), List.of(), List.of(), List.of(JSON_MODE),
 				List.of(JSON_MODE), null);
 	}
 

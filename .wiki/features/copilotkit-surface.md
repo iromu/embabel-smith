@@ -24,10 +24,10 @@ updated_at: "2026-12-23"
 process that serves the built Vue chat and speaks the endpoint surface the `@copilotkit/vue`
 client needs, running `runtime-common` in-process like every other surface. It adds no engine and
 no model path of its own: a chat turn becomes a run of the gated `AgentSpecRunService`. It is not
-only a human in a copilot chat — a run whose pack declares a presentation answers with a
+only a human in a copilot chat — a run whose specification declares a presentation answers with a
 **generated interface**: the same A2UI operations [[a2ui-surface]] draws, composed by the shared
 `a2ui-render` contract (`modules/a2ui/a2ui-render`, the `a2ui` family's contract module). A run
-whose pack declares none answers with the engine's text
+whose specification declares none answers with the engine's text
 reply, which the chat renders as one assistant message.
 
 The earlier shape — a Vue frontend, a standalone Node Copilot Runtime on :8200 that forwarded runs
@@ -43,11 +43,11 @@ self-contained: no second service, no CORS grant, no CopilotKit Intelligence clo
 - `POST /api/copilotkit/agent/{agentId}/run` — a `RunAgentInput` answered as an SSE stream of
   AG-UI events: `RUN_STARTED`, live `STATE_SNAPSHOT` progress lines — carrying the model's draft
   tokens as they arrive where the boot sets `embabel-smith.stream-replies=true`, an empty draft
-  otherwise — then the reply: an `ACTIVITY_SNAPSHOT` widget where the pack declares a
+  otherwise — then the reply: an `ACTIVITY_SNAPSHOT` widget where the specification declares a
   presentation, the text-message triple where it declares none — and `RUN_FINISHED` / `RUN_ERROR`.
-- `GET /api/goals` — the goals this deployment would accept (retired packs excluded, tier gate
+- `GET /api/goals` — the goals this deployment would accept (retired specifications excluded, tier gate
   applied); cached after the first successful read.
-- `GET /api/suggestions` — one welcome-screen suggestion per offered goal: the pack's own
+- `GET /api/suggestions` — one welcome-screen suggestion per offered goal: the specification's own
   `sampleInput` when it declares one — shown on the pill and sent on click — else the dressed goal
   name with the goal's description.
 - `GET /api/greeting` — one random sentence from the configured greeting list, plain text; empty
@@ -59,17 +59,17 @@ self-contained: no second service, no CORS grant, no CopilotKit Intelligence clo
   the same origin — port **18030** by default (`SERVER_PORT` overrides).
 
 The chat has no goal picker: the welcome screen offers the runtime's own goals as suggestion
-pills, each carrying the pack's own `sampleInput` — a realistic request the engine's `Ranker`
-matches to the goal the pack dresses — and a clicked suggestion sends that input, so the engine
+pills, each carrying the specification's own `sampleInput` — a realistic request the engine's `Ranker`
+matches to the goal the specification dresses — and a clicked suggestion sends that input, so the engine
 ranks the source's goals and runs the top one. The welcome greeting is one random sentence from
 the configured list, drawn per page load. A run can still be pinned through `forwardedProps.goal`;
 nothing in the chat sets it, and a boot without the ranker bean keeps the multi-goal refusal.
 
 ## The generated interface
 
-The gate is one null check on the run result: `result.presentation() != null`. A declaring pack's
+The gate is one null check on the run result: `result.presentation() != null`. A declaring specification's
 reply rides an `ACTIVITY_SNAPSHOT` event under the activity type `a2ui-surface`, its content key
-`a2ui_operations` carrying the emitter's operation array; an undeclared pack's reply rides the
+`a2ui_operations` carrying the emitter's operation array; an undeclared specification's reply rides the
 AG-UI text-message triple the client assembles into a bubble. `CopilotKitRunIT` pins both
 directions against the real engine.
 
@@ -106,7 +106,7 @@ reach the port can start a real run and pay for its model calls.
 The module's `pom.xml` is a real build now — the reactor compiles it like its siblings, registered
 in `modules/runtime/pom.xml` — and its gate is 22 unit tests plus the three-test `CopilotKitRunIT` that boots the
 platform against a fake 404 model endpoint and pins the presentation gate in both directions. Live-verified 2026-12-19: the welcome screen's
-suggestions carry each pack's own sample input, the greeting draws one random sentence from the
+suggestions carry each specification's own sample input, the greeting draws one random sentence from the
 configured list per page load, and clicking a suggestion still sends its message through the
 Ranker to the goal it dresses.
 

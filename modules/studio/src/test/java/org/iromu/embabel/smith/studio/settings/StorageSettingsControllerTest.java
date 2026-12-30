@@ -88,16 +88,16 @@ class StorageSettingsControllerTest {
 			String source = memUrl("source");
 			String target = memUrl("target");
 			context.bind(settings(source));
-			new ProcessStore(context).savePack(pack("alpha"));
+			new ProcessStore(context).saveAgentSpec(spec("alpha"));
 
 			StorageMigrateResponse response = controller.migrate(new StorageMigrateRequest(target, "sa", ""));
 
 			assertThat(response.ok()).isTrue();
-			assertThat(response.message()).contains("1 packs");
+			assertThat(response.message()).contains("1 agent specifications");
 			assertThat(context.mode()).isEqualTo(StorageMode.EXTERNAL);
 			assertThat(context.activeUrl()).isEqualTo(target);
-			assertThat(settingsService.load().packDb().url()).isEqualTo(target);
-			assertThat(new ProcessStore(context).listPacks()).extracting(ProcessStore.PackRecord::name)
+			assertThat(settingsService.load().specDb().url()).isEqualTo(target);
+			assertThat(new ProcessStore(context).listAgentSpecs()).extracting(ProcessStore.AgentSpecRecord::name)
 				.containsExactly("alpha");
 		}
 
@@ -132,7 +132,65 @@ class StorageSettingsControllerTest {
 			assertThat(response.ok()).isFalse();
 			assertThat(response.error()).contains("Cannot connect");
 			assertThat(context.activeUrl()).isEqualTo(source);
-			assertThat(new ProcessStore(context).listPacks()).isEmpty();
+			assertThat(new ProcessStore(context).listSpecs()).isEmpty();
+		}
+
+	}
+
+	@Nested
+	class Settings {
+
+		@Test
+		void theGetResponseCarriesNoPassword() {
+			settingsService.save(new StorageSettings(new StorageSettings.DbSettings(memUrl("get"), "sa", "secret"),
+					new StorageSettings.TraceSettings(StorageSettings.TRACE_POSTGRES_SEPARATE, memUrl("trace-get"),
+							"tu", "tsecret")));
+
+			StorageSettings response = controller.getSettings();
+
+			assertThat(response.specDb().password()).isNull();
+			assertThat(response.trace().password()).isNull();
+			assertThat(response.specDb().user()).isEqualTo("sa"); // the rest rides
+																	// through
+		}
+
+		@Test
+		void aBlankPasswordOnSaveKeepsTheStoredOne() {
+			String url = memUrl("keep");
+			settingsService.save(new StorageSettings(new StorageSettings.DbSettings(url, "sa", "secret"),
+					new StorageSettings.TraceSettings(StorageSettings.TRACE_JSONL, null, null, null)));
+
+			StorageSettingsResponse response = controller
+				.setSettings(new StorageSettingsRequest(url, "sa", "", StorageSettings.TRACE_JSONL, null, null, null));
+
+			assertThat(response.ok()).isTrue();
+			assertThat(settingsService.load().specDb().password()).isEqualTo("secret");
+			assertThat(response.settings().specDb().password()).isNull(); // the response
+																			// does not
+																			// echo it
+		}
+
+		@Test
+		void aNewPasswordOnSaveIsStoredAndNotEchoed() {
+			String url = memUrl("fresh");
+			settingsService.save(new StorageSettings(new StorageSettings.DbSettings(url, "sa", "secret"),
+					new StorageSettings.TraceSettings(StorageSettings.TRACE_JSONL, null, null, null)));
+
+			StorageSettingsResponse response = controller.setSettings(
+					new StorageSettingsRequest(url, "sa", "fresh", StorageSettings.TRACE_JSONL, null, null, null));
+
+			assertThat(response.ok()).isTrue();
+			assertThat(settingsService.load().specDb().password()).isEqualTo("fresh");
+			assertThat(response.settings().specDb().password()).isNull();
+		}
+
+		@Test
+		void aBlankPasswordWithNothingStoredStaysBlank() {
+			StorageSettingsResponse response = controller.setSettings(new StorageSettingsRequest(memUrl("first"), "sa",
+					"", StorageSettings.TRACE_JSONL, null, null, null));
+
+			assertThat(response.ok()).isTrue();
+			assertThat(settingsService.load().specDb().password()).isNull();
 		}
 
 	}
@@ -146,7 +204,7 @@ class StorageSettingsControllerTest {
 		return "jdbc:h2:mem:" + tag + "-" + UUID.randomUUID() + ";DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE";
 	}
 
-	private static AgentSpec pack(String name) {
+	private static AgentSpec spec(String name) {
 		ActionStepSpec step = ActionStepSpec.action(name + "_step", "a step", List.of("UserInput"), name + "_Out",
 				"Produce {{userInput}} into the result.");
 		GoalStepSpec goalSpec = GoalStepSpec.exportedGoal(name + "_goal", "the goal", name + "_Out");

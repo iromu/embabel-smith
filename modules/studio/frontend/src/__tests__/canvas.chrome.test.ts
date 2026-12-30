@@ -9,7 +9,7 @@ import type { Component } from 'vue'
 import ComposePane from '../panes/ComposePane.vue'
 import ProcessWorkspace from '../panes/ProcessWorkspace.vue'
 import * as api from '../api/client'
-import type { ComposePack } from '../compose/model'
+import type { ComposeAgentSpec } from '../compose/model'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver and Vue Flow both need it to render.
 vi.stubGlobal(
@@ -32,12 +32,12 @@ vi.mock('../api/client', async (importOriginal) => {
     discover: vi.fn(),
     extract: vi.fn(),
     generate: vi.fn(),
-    importPack: vi.fn(),
+    importAgentSpec: vi.fn(),
     listDiscoveries: vi.fn(),
     listSkills: vi.fn(),
-    listStoredPacks: vi.fn(),
-    loadStoredPack: vi.fn(),
-    savePack: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
+    loadStoredAgentSpec: vi.fn(),
+    saveAgentSpec: vi.fn(),
     simulate: vi.fn(),
   }
 })
@@ -45,7 +45,7 @@ vi.mock('../api/client', async (importOriginal) => {
 const listSources = api.listSources as Mock
 const listModels = api.listModels as Mock
 const listSkills = api.listSkills as Mock
-const listStoredPacks = api.listStoredPacks as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
 const listDiscoveries = api.listDiscoveries as Mock
 const generate = api.generate as Mock
 
@@ -54,7 +54,7 @@ beforeEach(() => {
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
   listSkills.mockResolvedValue([])
-  listStoredPacks.mockResolvedValue([])
+  listStoredAgentSpecs.mockResolvedValue([])
   listDiscoveries.mockResolvedValue([])
 })
 
@@ -113,7 +113,7 @@ function groundStyleOf(wrapper: ReturnType<typeof mount>): Record<string, string
   return style!
 }
 
-const PACK: ComposePack = {
+const SPEC: ComposeAgentSpec = {
   manifest: { name: 'pipeline', version: '1.0.0' },
   goal: { stepType: 'goal', name: 'pipeline', description: '', outputTypeName: 'Result', export: true },
   steps: [
@@ -130,7 +130,7 @@ const PACK: ComposePack = {
 }
 
 async function mountGeneratedWorkspace() {
-  generate.mockResolvedValue({ pack: PACK, error: null, errorCode: null })
+  generate.mockResolvedValue({ spec: SPEC, error: null, errorCode: null })
   const wrapper = mountPane(ProcessWorkspace)
   await flushPromises()
   await wrapper.find('[data-test="pw-generate"]').trigger('click')

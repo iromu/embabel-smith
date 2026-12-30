@@ -6,26 +6,26 @@
 package org.iromu.embabel.smith.studio.storage;
 
 /**
- * The studio's storage settings: the packs database and the trace backend. Persisted as a
+ * The studio's storage settings: the specs database and the trace backend. Persisted as a
  * local JSON document — it cannot live in the database it configures — and editable at
  * runtime from the Storage pane.
  *
- * @param packDb the packs database endpoint.
+ * @param specDb the specs database endpoint.
  * @param trace the trace backend selection.
  * @author Ivan Rodriguez
  */
-public record StorageSettings(DbSettings packDb, TraceSettings trace) {
+public record StorageSettings(DbSettings specDb, TraceSettings trace) {
 
 	/** The trace backend type. */
 	public static final String TRACE_JSONL = "jsonl";
 
-	/** The trace backend type for the packs' database. */
+	/** The trace backend type for the specs' database. */
 	public static final String TRACE_POSTGRES_SAME = "postgres-same";
 
 	/** The trace backend type for a separate database. */
 	public static final String TRACE_POSTGRES_SEPARATE = "postgres-separate";
 
-	/** The default: no packs database, JSONL traces. */
+	/** The default: no specs database, JSONL traces. */
 	public static StorageSettings defaults() {
 		return new StorageSettings(new DbSettings(null, null, null), new TraceSettings(TRACE_JSONL, null, null, null));
 	}

@@ -12,8 +12,8 @@ A2UI_PORT="${A2UI_PORT:-18092}"
 # Generous for a cold container on a shared runner; a warm boot is about 5s.
 WAIT_SECONDS="${WAIT_SECONDS:-180}"
 
-# The runtime and a2ui legs mount the repository's packs as the spec source: the images carry an
-# empty source directory, and `folder:` names a directory that CONTAINS pack directories.
+# The runtime and a2ui legs mount the repository's specs as the spec source: the images carry an
+# empty source directory, and `folder:` names a directory that CONTAINS spec directories.
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SPECS_DIR="$ROOT/agent-specs"
 
@@ -92,7 +92,7 @@ if [ "$ready" = "0" ]; then
 	# /api/sources is the spec-source seam. The image names a source (its EMBABEL_SMITH_SOURCE
 	# default), so an empty list here means an empty directory, which is inert; a non-JSON answer
 	# means the route is not there. A studio with no source named at all would not boot — see the
-	# BuilderPackSurface note in docker/README.md.
+	# BuilderAgentSpecSurface note in docker/README.md.
 	sources=$(curl -fsS "http://127.0.0.1:$STUDIO_PORT/api/sources")
 	case "$sources" in
 	\[* | '{'*) check "answers /api/sources with JSON" 0 ;;
@@ -147,7 +147,7 @@ if [ "$runtime_ready" = "0" ]; then
 	info=$(curl -fsS "http://127.0.0.1:$RUNTIME_PORT/api/v1/platform-info")
 	printf '        /api/v1/platform-info -> %s\n' "${info:0:120}"
 
-	# The mount supplies the repository's packs, so a card that answers 200 with a skills list is
+	# The mount supplies the repository's specs, so a card that answers 200 with a skills list is
 	# the compiled surface reading a real source. An unreadable source answers 500 by design rather
 	# than publishing an empty card, so a 200 here is also the statement that the mount and the
 	# tier filter work in the binary.

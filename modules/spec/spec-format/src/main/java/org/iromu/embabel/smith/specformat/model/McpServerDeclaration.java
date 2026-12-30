@@ -12,7 +12,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 
 /**
- * One MCP server inside a pack's {@code mcp.json} — a transport with the fields that
+ * One MCP server inside a spec's {@code mcp.json} — a transport with the fields that
  * transport takes; the schema lives in {@code docs/reference/spec-format.md}.
  *
  * @author Ivan Rodriguez

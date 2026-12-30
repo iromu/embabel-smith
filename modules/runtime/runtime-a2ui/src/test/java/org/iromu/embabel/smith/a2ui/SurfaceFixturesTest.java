@@ -45,7 +45,7 @@ class SurfaceFixturesTest {
 		assertThat(List.of(fallback, detail, list, compare, form, timeline, response)).allMatch(Files::exists);
 	}
 
-	// The auto-ontology answer shape and the pack's own response mapping, so the headless
+	// The auto-ontology answer shape and the spec's own response mapping, so the headless
 	// test
 	// renders the same surface the runtime emits for a structured goal output.
 	private static JsonNode ontologyOutput() {
@@ -79,7 +79,7 @@ class SurfaceFixturesTest {
 	private static TraceRecord success(String runId) {
 		return new TraceRecord(runId, Instant.parse("2026-12-05T00:00:00Z"),
 				new TraceRecord.SourceRef("folder:agent-specs/explainer", null, null),
-				new TraceRecord.PackRef("explainer", "hash-explainer"), "explainerComplete", "input", "GOAP",
+				new TraceRecord.SpecRef("explainer", "hash-explainer"), "explainerComplete", "input", "GOAP",
 				"standard", List.of(new TraceRecord.StepRecord("writeExplainer", "completed", 10L, "wrote")), true,
 				null, "excerpt");
 	}

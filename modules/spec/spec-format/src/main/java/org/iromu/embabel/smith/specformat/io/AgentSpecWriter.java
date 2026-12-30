@@ -12,6 +12,7 @@ import java.nio.file.Path;
 
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
+import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
 import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
 import org.iromu.embabel.smith.specformat.model.FormStepSpec;
 import tools.jackson.databind.ObjectMapper;
@@ -26,21 +27,28 @@ public class AgentSpecWriter {
 	private final ObjectMapper yaml = Yaml.mapper();
 
 	/**
-	 * Writes the pack under {@code dir}, creating directories as needed.
-	 * @param pack the agent spec to write
+	 * Writes the spec under {@code dir}, creating directories as needed.
+	 * @param spec the agent spec to write
 	 * @param dir the directory to write the agent spec under
-	 * @return the directory the pack was written to
+	 * @return the directory the spec was written to
 	 */
-	public Path write(AgentSpec pack, Path dir) throws IOException {
+	public Path write(AgentSpec spec, Path dir) throws IOException {
 		Files.createDirectories(dir);
 
-		writeYaml(dir.resolve("manifest.yml"), pack.manifest());
-		writeYaml(dir.resolve("goal.yml"), pack.goal());
+		// AgentSpec.guardrails is the canonical agent-level list; the written manifest
+		// carries it.
+		AgentSpecManifest manifest = spec.manifest();
+		AgentSpecManifest manifestToWrite = (manifest != null)
+				? new AgentSpecManifest(manifest.name(), manifest.version(), manifest.defaultPlanner(),
+						manifest.defaultModel(), manifest.sampleInput(), spec.guardrails())
+				: null;
+		writeYaml(dir.resolve("manifest.yml"), manifestToWrite);
+		writeYaml(dir.resolve("goal.yml"), spec.goal());
 		// The writer owns a2ui.yml the way it owns steps/: a rewrite states what the
-		// model carries, so a pack that dropped its declaration does not keep the file.
+		// model carries, so a spec that dropped its declaration does not keep the file.
 		Path a2uiFile = dir.resolve("a2ui.yml");
-		if (pack.presentation() != null) {
-			writeYaml(a2uiFile, pack.presentation());
+		if (spec.presentation() != null) {
+			writeYaml(a2uiFile, spec.presentation());
 		}
 		else {
 			Files.deleteIfExists(a2uiFile);
@@ -50,22 +58,22 @@ public class AgentSpecWriter {
 		Files.createDirectories(stepsDir);
 		clearContents(stepsDir); // drop stale step files from a previous write to this
 									// directory
-		for (ActionStepSpec step : pack.steps()) {
-			writeYaml(stepsDir.resolve(step.name() + ".yml"), step);
+		for (ActionStepSpec step : spec.steps()) {
+			writeYaml(SpecPaths.resolveUnder(stepsDir, step.name() + ".yml"), step);
 		}
-		for (FormStepSpec step : pack.formSteps()) {
-			writeYaml(stepsDir.resolve(step.name() + ".yml"), step);
+		for (FormStepSpec step : spec.formSteps()) {
+			writeYaml(SpecPaths.resolveUnder(stepsDir, step.name() + ".yml"), step);
 		}
 
 		Path typesDir = dir.resolve("types");
 		Files.createDirectories(typesDir);
 		clearContents(typesDir);
-		if (pack.types().isEmpty()) {
+		if (spec.types().isEmpty()) {
 			Files.writeString(typesDir.resolve(".gitkeep"), "");
 		}
 		else {
-			for (DynamicTypeDef type : pack.types()) {
-				writeYaml(typesDir.resolve(type.name() + ".yml"), type);
+			for (DynamicTypeDef type : spec.types()) {
+				writeYaml(SpecPaths.resolveUnder(typesDir, type.name() + ".yml"), type);
 			}
 		}
 		return dir;

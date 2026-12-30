@@ -27,10 +27,10 @@ class ScriptOfferPerStepTest {
 
 	@Test
 	void aStepAttachedToAScriptBearingContainerIsToldSo() throws IOException {
-		Path pack = packWithScript();
+		Path spec = specWithScript();
 		ReferenceAwareStepSpecRepository steps = new ReferenceAwareStepSpecRepository(
-				new YmlStepSpecRepository(steps().toString(), List.of()), Map.of("locate", PackReferences.at(pack,
-						"survey", Set.of(), ProcessSkillScriptExecutionEngine.confinedTo(pack.toString()))));
+				new YmlStepSpecRepository(steps().toString(), List.of()), Map.of("locate", AgentSpecReferences.at(spec,
+						"survey", Set.of(), ProcessSkillScriptExecutionEngine.confinedTo(spec.toString()))));
 
 		steps.findAll();
 
@@ -39,27 +39,27 @@ class ScriptOfferPerStepTest {
 	}
 
 	@Test
-	void theSameStepWithTheEngineOffOffersNoScriptWhileThePackStillCarriesOne() throws IOException {
-		Path pack = packWithScript();
+	void theSameStepWithTheEngineOffOffersNoScriptWhileTheSpecStillCarriesOne() throws IOException {
+		Path spec = specWithScript();
 		ReferenceAwareStepSpecRepository steps = new ReferenceAwareStepSpecRepository(
 				new YmlStepSpecRepository(steps().toString(), List.of()),
-				Map.of("locate", PackReferences.at(pack, "survey", Set.of(), NoOpExecutionEngine.INSTANCE)));
+				Map.of("locate", AgentSpecReferences.at(spec, "survey", Set.of(), NoOpExecutionEngine.INSTANCE)));
 
 		steps.findAll();
 
 		assertThat(steps.scriptsOffered()).as("switched off, the step is given no script to call")
 			.containsExactly("locate offers no script tool");
-		assertThat(PackReferences.at(pack, "survey", Set.of(), NoOpExecutionEngine.INSTANCE).notes())
-			.as("while the pack still says it carries scripts, naming the skill that holds them")
+		assertThat(AgentSpecReferences.at(spec, "survey", Set.of(), NoOpExecutionEngine.INSTANCE).notes())
+			.as("while the spec still says it carries scripts, naming the skill that holds them")
 			.anyMatch((line) -> line.contains("skill scripts") && line.contains("(repo-map)"));
 	}
 
 	@Test
 	void aStepNamingASkillThatCarriesNoScriptIsOfferedNoneWithTheEngineOn() throws IOException {
-		Path pack = packCarryingNoScript();
+		Path spec = specCarryingNoScript();
 		ReferenceAwareStepSpecRepository steps = new ReferenceAwareStepSpecRepository(
-				new YmlStepSpecRepository(steps().toString(), List.of()), Map.of("locate", PackReferences.at(pack,
-						"survey", Set.of(), ProcessSkillScriptExecutionEngine.confinedTo(pack.toString()))));
+				new YmlStepSpecRepository(steps().toString(), List.of()), Map.of("locate", AgentSpecReferences.at(spec,
+						"survey", Set.of(), ProcessSkillScriptExecutionEngine.confinedTo(spec.toString()))));
 
 		steps.findAll();
 
@@ -71,15 +71,15 @@ class ScriptOfferPerStepTest {
 	}
 
 	@Test
-	void aStepNamingNoReferenceAtAllSaysNothingAboutScriptsEvenFromAPackThatCarriesThem() throws IOException {
-		Path pack = packWithScript();
+	void aStepNamingNoReferenceAtAllSaysNothingAboutScriptsEvenFromASpecThatCarriesThem() throws IOException {
+		Path spec = specWithScript();
 		ReferenceAwareStepSpecRepository steps = new ReferenceAwareStepSpecRepository(
-				new YmlStepSpecRepository(bareSteps().toString(), List.of()), Map.of("drift", PackReferences.at(pack,
-						"survey", Set.of(), ProcessSkillScriptExecutionEngine.confinedTo(pack.toString()))));
+				new YmlStepSpecRepository(bareSteps().toString(), List.of()), Map.of("drift", AgentSpecReferences
+					.at(spec, "survey", Set.of(), ProcessSkillScriptExecutionEngine.confinedTo(spec.toString()))));
 
 		steps.findAll();
 
-		// Silence rather than a sentence: the pack carries a script and the engine is
+		// Silence rather than a sentence: the spec carries a script and the engine is
 		// on, so the only reason this step has nothing to say is that it named nothing.
 		// The control that keeps the sentence above from being a footer every step read
 		// gets printed, which the first case in this class already proves is not the
@@ -120,9 +120,9 @@ class ScriptOfferPerStepTest {
 	/**
 	 * A definition carrying one script-bearing skill, so the only thing that differs
 	 * between the two states above is the engine.
-	 * @return the pack directory
+	 * @return the spec directory
 	 */
-	private Path packWithScript() {
+	private Path specWithScript() {
 		try {
 			Path skill = Files.createDirectories(this.tmp.resolve("survey/skills/repo-map"));
 			Files.writeString(skill.resolve("SKILL.md"),
@@ -140,7 +140,7 @@ class ScriptOfferPerStepTest {
 		}
 	}
 
-	private Path packCarryingNoScript() {
+	private Path specCarryingNoScript() {
 		try {
 			Path skill = Files.createDirectories(this.tmp.resolve("survey/skills/repo-map"));
 			Files.writeString(skill.resolve("SKILL.md"),

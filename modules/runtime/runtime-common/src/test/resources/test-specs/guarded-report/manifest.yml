@@ -1,0 +1,7 @@
+name: guarded-report
+version: 1.0.0
+guardrails:
+  - kind: deterministic
+    target: reply
+    concern: secrets
+    severity: CRITICAL

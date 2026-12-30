@@ -22,7 +22,7 @@ import com.embabel.agent.spec.model.StepSpec;
 import com.embabel.agent.spec.model.StepSpecContext;
 
 /**
- * The goal step type a pack's goal stages under once it carries an export declaration.
+ * The goal step type a spec's goal stages under once it carries an export declaration.
  *
  * Upstream's goal step type hardcodes the emitted {@code Export} to the local,
  * UserInput-only form. This one builds the Export from the format's declarations. A goal

@@ -43,7 +43,7 @@ function populatedRun(): RunFlowView {
       {
         kind: 'TIER_REFUSAL',
         detail:
-          "Run blocked by trust tier: pack 'arithmetic' declares tool group(s) [math] that require a higher trust tier (granted: standard).",
+          "Run blocked by trust tier: agent specification 'arithmetic' declares tool group(s) [math] that require a higher trust tier (granted: standard).",
         tier: 'standard',
       },
     ],

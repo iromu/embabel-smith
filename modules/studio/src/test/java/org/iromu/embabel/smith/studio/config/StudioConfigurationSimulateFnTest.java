@@ -26,6 +26,7 @@ import org.iromu.embabel.smith.studio.store.SimulateResponse;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -34,9 +35,9 @@ import static org.mockito.Mockito.when;
 
 /**
  * Offline tests for the simulate seam's skill restore: the in-memory model carries no
- * skills, so the throwaway folder is only a pack the folder source can accept when the
- * skill files the studio stored for the pack are written back under it — a step declaring
- * a reference the rewritten pack carries nothing for is refused by the source.
+ * skills, so the throwaway folder is only a spec the folder source can accept when the
+ * skill files the studio stored for the spec are written back under it — a step declaring
+ * a reference the rewritten spec carries nothing for is refused by the source.
  */
 class StudioConfigurationSimulateFnTest {
 
@@ -45,12 +46,12 @@ class StudioConfigurationSimulateFnTest {
 	private final AgentSpecRunService runService = mock(AgentSpecRunService.class);
 
 	@Test
-	void theStoredSkillFilesAreRestoredUnderThePackBeforeTheRun() {
-		when(this.store.loadPackFiles("prepper")).thenReturn(Map.of("skills/web-search/SKILL.md", "# Search"));
+	void theStoredSkillFilesAreRestoredUnderTheSpecBeforeTheRun() {
+		when(this.store.loadAgentSpecFiles("prepper")).thenReturn(Map.of("skills/web-search/SKILL.md", "# Search"));
 		AtomicReference<String> skillSeenAtRun = new AtomicReference<>();
 		stubRun(skillSeenAtRun);
 
-		SimulateResponse response = simulate().simulate(packWithSkillReference(), "a meeting to prepare", null);
+		SimulateResponse response = simulate().simulate(specWithSkillReference(), "a meeting to prepare", null);
 
 		assertThat(response.success()).isTrue();
 		assertThat(skillSeenAtRun.get()).isEqualTo("# Search");
@@ -58,11 +59,11 @@ class StudioConfigurationSimulateFnTest {
 
 	@Test
 	void anUnboundStorageRestoresNothingAndTheRunStillHappens() {
-		when(this.store.loadPackFiles("prepper")).thenThrow(new StorageNotConfiguredException());
+		when(this.store.loadAgentSpecFiles("prepper")).thenThrow(new StorageNotConfiguredException());
 		AtomicReference<String> skillSeenAtRun = new AtomicReference<>();
 		stubRun(skillSeenAtRun);
 
-		SimulateResponse response = simulate().simulate(packWithSkillReference(), "a meeting to prepare", null);
+		SimulateResponse response = simulate().simulate(specWithSkillReference(), "a meeting to prepare", null);
 
 		assertThat(response.success()).isTrue();
 		assertThat(skillSeenAtRun.get()).isNull();
@@ -76,23 +77,33 @@ class StudioConfigurationSimulateFnTest {
 			return new AgentSpecRunService.RunResult(true, "the briefing", null, null, List.of(), null);
 		});
 
-		SimulateResponse response = simulate().simulate(packWithSkillReference(), "a meeting to prepare", null);
+		SimulateResponse response = simulate().simulate(specWithSkillReference(), "a meeting to prepare", null);
 
 		assertThat(response.success()).isTrue();
 		assertThat(seenTier.get()).isEqualTo(TrustTier.HIGH);
 	}
 
 	@Test
-	void aPackWithNoStoredFilesRunsUnchanged() {
-		when(this.store.loadPackFiles("prepper")).thenReturn(Map.of());
+	void aSpecWithNoStoredFilesRunsUnchanged() {
+		when(this.store.loadAgentSpecFiles("prepper")).thenReturn(Map.of());
 		AtomicReference<String> skillSeenAtRun = new AtomicReference<>();
 		stubRun(skillSeenAtRun);
 
-		SimulateResponse response = simulate().simulate(packWithSkillReference(), "a meeting to prepare", null);
+		SimulateResponse response = simulate().simulate(specWithSkillReference(), "a meeting to prepare", null);
 
 		assertThat(response.success()).isTrue();
 		assertThat(skillSeenAtRun.get()).isNull();
-		verify(this.store).loadPackFiles("prepper");
+		verify(this.store).loadAgentSpecFiles("prepper");
+	}
+
+	@Test
+	void aSpecNameThatWouldEscapeTheThrowawayFolderIsRefused() {
+		AgentSpec escaping = new AgentSpec(new AgentSpecManifest("../../evil", "1.0.0"),
+				GoalStepSpec.exportedGoal("prepare", "Prepare the briefing", "Participants"), List.of(), List.of());
+
+		assertThatThrownBy(() -> simulate().simulate(escaping, "a meeting to prepare", null))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageContaining("../../evil");
 	}
 
 	private SimulateController.SimulateFn simulate() {
@@ -101,7 +112,7 @@ class StudioConfigurationSimulateFnTest {
 
 	/**
 	 * Stubs the run to read the skill file at run time — the moment the folder source
-	 * reads the pack — and answer as a successful run. The throwaway folder is deleted
+	 * reads the spec — and answer as a successful run. The throwaway folder is deleted
 	 * after the call, so the observation has to happen inside the run.
 	 */
 	private void stubRun(AtomicReference<String> skillSeenAtRun) {
@@ -114,8 +125,8 @@ class StudioConfigurationSimulateFnTest {
 		});
 	}
 
-	/** A pack whose step declares a skill reference, as prepper's does. */
-	private static AgentSpec packWithSkillReference() {
+	/** A spec whose step declares a skill reference, as prepper's does. */
+	private static AgentSpec specWithSkillReference() {
 		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "researchParticipants",
 				"Research every participant", List.of("Meeting"), "Participants", "Research {{meeting}}", null, null,
 				null, null, null, null, null, List.of(ReferenceSpec.of("web-search")));

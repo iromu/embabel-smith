@@ -52,7 +52,7 @@ class TuiRenderTest {
 			assertScreenMatchesGolden("chat-empty", session, new TextInputState(), EmbabelSmithTheme.deepSpace());
 		}
 
-		// The fixture is the auto-ontology pack's own shape. Its rows carry one numeric
+		// The fixture is the auto-ontology spec's own shape. Its rows carry one numeric
 		// series over two rows, which the inference reads as the browser surface's pie —
 		// the terminal draws no pie, so the same declaration degrades to bars here.
 		@Test
