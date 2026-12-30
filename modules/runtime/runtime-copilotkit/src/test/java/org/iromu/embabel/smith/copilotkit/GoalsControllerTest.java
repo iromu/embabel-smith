@@ -37,55 +37,55 @@ class GoalsControllerTest {
 	Path library;
 
 	@Test
-	void aRetiredPackIsNotOfferedWhileAHealthyPackIs() throws Exception {
-		writePack(library.resolve("healthy"), "healthy-pack", "healthyPackGoal", null);
-		Path retired = writePack(library.resolve("retired"), "retired-pack", "retiredPackGoal", null);
+	void aRetiredSpecIsNotOfferedWhileAHealthySpecIs() throws Exception {
+		writeSpec(library.resolve("healthy"), "healthy-spec", "healthySpecGoal", null);
+		Path retired = writeSpec(library.resolve("retired"), "retired-spec", "retiredSpecGoal", null);
 		Files.writeString(retired.resolve(LifecycleSidecar.FILE_NAME), "state: retired\n");
 
 		var offered = offered(controllerOver("folder:" + library, "HIGH"));
-		// The control: the filter is not blanket — a healthy pack beside the retired one
+		// The control: the filter is not blanket — a healthy spec beside the retired one
 		// is
-		// offered, so the retired pack's absence is the lifecycle check's doing.
-		assertThat(offered).contains("healthyPackGoal").doesNotContain("retiredPackGoal");
+		// offered, so the retired spec's absence is the lifecycle check's doing.
+		assertThat(offered).contains("healthySpecGoal").doesNotContain("retiredSpecGoal");
 	}
 
 	@Test
-	void aPackWhoseToolGroupTheTierForbidsIsNotOfferedWhileAnAllowedOneIs() throws Exception {
-		writePack(library.resolve("plain"), "plain-pack", "plainPackGoal", null);
-		writePack(library.resolve("shell"), "shell-pack", "shellPackGoal", "shell");
+	void aSpecWhoseToolGroupTheTierForbidsIsNotOfferedWhileAnAllowedOneIs() throws Exception {
+		writeSpec(library.resolve("plain"), "plain-spec", "plainSpecGoal", null);
+		writeSpec(library.resolve("shell"), "shell-spec", "shellSpecGoal", "shell");
 
 		var offered = offered(controllerOver("folder:" + library, "STANDARD"));
-		assertThat(offered).contains("plainPackGoal").doesNotContain("shellPackGoal");
+		assertThat(offered).contains("plainSpecGoal").doesNotContain("shellSpecGoal");
 	}
 
 	@Test
 	void theShippedCatalogIsOfferedWholeUnderTheTierTheModuleBootsWith() throws Exception {
 		var offered = offered(controllerOver("folder:../../../agent-specs", "HIGH"));
 		assertThat(offered).containsExactlyInAnyOrder("arithmeticAnswered", "cliDone", "domainAnswer",
-				"explainerComplete", "explainerDone", "ontologyQuestionAnswered", "topicBriefProduced",
-				"topicExtracted");
+				"explainerComplete", "explainerDone", "guardedSummaryProduced", "ontologyQuestionAnswered",
+				"topicBriefProduced", "topicExtracted");
 	}
 
 	@Test
-	void theSuggestionsShowThePacksOwnSampleInput() throws Exception {
+	void theSuggestionsShowTheSpecsOwnSampleInput() throws Exception {
 		var sample = "Add a 'forgot password' link to the login form and point it at /forgot.";
-		writePack(library.resolve("brief"), "brief-pack", "topicBriefProduced", null, sample);
+		writeSpec(library.resolve("brief"), "brief-spec", "topicBriefProduced", null, sample);
 
 		var suggestions = suggestions(controllerOver("folder:" + library, "HIGH"));
 		// The sample input is the suggestion whole: shown on the pill and sent on
-		// click, the text the engine's Ranker matches to the goal the pack dresses.
+		// click, the text the engine's Ranker matches to the goal the spec dresses.
 		assertThat(suggestions).containsExactly(new GoalsController.GoalSuggestion(sample, sample));
 	}
 
 	@Test
-	void aPackThatDeclaresNoSampleInputFallsBackToItsDressedNameAndDescription() throws Exception {
-		writePack(library.resolve("brief"), "brief-pack", "topicBriefProduced", null, null);
-		Path retired = writePack(library.resolve("retired"), "retired-pack", "retiredPackGoal", null);
+	void aSpecThatDeclaresNoSampleInputFallsBackToItsDressedNameAndDescription() throws Exception {
+		writeSpec(library.resolve("brief"), "brief-spec", "topicBriefProduced", null, null);
+		Path retired = writeSpec(library.resolve("retired"), "retired-spec", "retiredSpecGoal", null);
 		Files.writeString(retired.resolve(LifecycleSidecar.FILE_NAME), "state: retired\n");
 
 		var suggestions = suggestions(controllerOver("folder:" + library, "HIGH"));
 		// The fallback dressing: the identifier reads as a pill label, and the message
-		// is the goal's own description. The retired pack is absent here exactly as it
+		// is the goal's own description. The retired spec is absent here exactly as it
 		// is from the goal list.
 		assertThat(suggestions).containsExactly(
 				new GoalsController.GoalSuggestion("Topic Brief Produced", "A goal the offering test reads"));
@@ -100,8 +100,8 @@ class GoalsControllerTest {
 		// read is cached.
 		var thrown = catchThrowable(() -> mvc.perform(get("/api/goals")));
 		assertThat(thrown).isNotNull();
-		writePack(late.resolve("late-pack"), "late-pack", "latePackGoal", null);
-		assertThat(offered(mvc)).containsExactly("latePackGoal");
+		writeSpec(late.resolve("late-spec"), "late-spec", "lateSpecGoal", null);
+		assertThat(offered(mvc)).containsExactly("lateSpecGoal");
 	}
 
 	private static MockMvc controllerOver(String sourceUri, String tier) {
@@ -135,23 +135,23 @@ class GoalsControllerTest {
 		return suggestions;
 	}
 
-	// A pack in the shape the runtime's own test packs carry: manifest, goal, one action
+	// A spec in the shape the runtime's own test specs carry: manifest, goal, one action
 	// step over UserInput. The tool group is optional — null declares none — and so is
 	// the sample input.
-	private static Path writePack(Path pack, String name, String goal, String toolGroup) throws IOException {
-		return writePack(pack, name, goal, toolGroup, null);
+	private static Path writeSpec(Path spec, String name, String goal, String toolGroup) throws IOException {
+		return writeSpec(spec, name, goal, toolGroup, null);
 	}
 
-	private static Path writePack(Path pack, String name, String goal, String toolGroup, String sampleInput)
+	private static Path writeSpec(Path spec, String name, String goal, String toolGroup, String sampleInput)
 			throws IOException {
-		Files.createDirectories(pack.resolve("steps"));
+		Files.createDirectories(spec.resolve("steps"));
 		// The validator requires the types/ directory to exist even when it stays empty —
 		// a
-		// pack without it is refused before its steps are ever read.
-		Files.createDirectories(pack.resolve("types"));
+		// spec without it is refused before its steps are ever read.
+		Files.createDirectories(spec.resolve("types"));
 		var sample = (sampleInput != null) ? "sampleInput: \"" + sampleInput + "\"\n" : "";
-		Files.writeString(pack.resolve("manifest.yml"), "name: " + name + "\nversion: 1.0.0\n" + sample);
-		Files.writeString(pack.resolve("goal.yml"), """
+		Files.writeString(spec.resolve("manifest.yml"), "name: " + name + "\nversion: 1.0.0\n" + sample);
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: %s
 				description: "A goal the offering test reads"
@@ -160,8 +160,8 @@ class GoalsControllerTest {
 				""".formatted(goal));
 		var groups = (toolGroup == null) ? "" : "toolGroups:\n  - " + toolGroup + "\n";
 		// The prompt interpolates the declared input: a step whose prompt never names its
-		// input is refused by the validator, and a refused pack is no pack at all.
-		Files.writeString(pack.resolve("steps/do.yml"), """
+		// input is refused by the validator, and a refused spec is no spec at all.
+		Files.writeString(spec.resolve("steps/do.yml"), """
 				stepType: action
 				name: do
 				description: "A step the offering test reads"
@@ -173,7 +173,7 @@ class GoalsControllerTest {
 				  Do the thing the user asked for.
 				  User request: {{userInput.content}}
 				""");
-		return pack;
+		return spec;
 	}
 
 }

@@ -33,18 +33,18 @@ Consumers: `runtime-common` (`RemoteActionBridgeTest`) and `studio`
 
 ## OfferingContract
 
-The canonical pack library the surfaces' goal-offering filters are diffed against: one
-healthy pack, one the lifecycle sidecar retired, one declaring the `shell` tool group.
+The canonical spec library the surfaces' goal-offering filters are diffed against: one
+healthy spec, one the lifecycle sidecar retired, one declaring the `shell` tool group.
 Each surface builds the library into a fresh directory per reading and compares its
 offering with `offeredUnder(tier)`:
 
 | Tier | Goals offered |
 |---|---|
-| `STANDARD` | the healthy pack only — the retired one is out of the library, and the shell pack's tool group is beyond the tier |
-| `HIGH` | the healthy pack beside the shell pack |
+| `STANDARD` | the healthy spec only — the retired one is out of the library, and the shell spec's tool group is beyond the tier |
+| `HIGH` | the healthy spec beside the shell spec |
 
 JDK-only and Spring-free: the test-jar rides on every surface's test classpath, which must
-not gain a dependency from it. The retired pack's `lifecycle.yml` mirrors the runtime's
+not gain a dependency from it. The retired spec's `lifecycle.yml` mirrors the runtime's
 `LifecycleSidecar` by file name and content, because the test-jar cannot name runtime
 types — the runtime is not a dependency of this module in any scope.
 

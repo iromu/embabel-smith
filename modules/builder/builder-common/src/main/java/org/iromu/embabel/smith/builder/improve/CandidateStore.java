@@ -12,7 +12,7 @@ public interface CandidateStore {
 
 	/**
 	 * Records the candidate that was just published, at the version its artifact carries.
-	 * @param candidate the published candidate pack
+	 * @param candidate the published candidate spec
 	 */
 	void save(AgentSpec candidate);
 

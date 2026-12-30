@@ -9,7 +9,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 
 /**
- * A named directory of files to publish: the agent-spec pack or an Agent Skill folder.
+ * A named directory of files to publish: the agent-spec spec or an Agent Skill folder.
  * The publisher is content-agnostic — it gates on a name collision, replaces the
  * directory on {@code --overwrite} and (for git) commits without pushing — so both
  * artifacts share the collision and no-push semantics instead of each carrying its own

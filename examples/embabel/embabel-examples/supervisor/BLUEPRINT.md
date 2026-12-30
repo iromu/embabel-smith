@@ -17,9 +17,9 @@ Kotlin counterpart.
 `SupervisorInvocation.on(agentPlatform).returning(Stages.Meal.class).withScope(AgentScopeBuilder.fromInstance(stages)).invoke(new UserInput(request))`
 and prints the resulting `Meal`. No `@Agent` is declared anywhere in the example: `Stages` is an
 `@EmbabelComponent` (`Stages.java:24-25`) holding three `@Action`s, and the goal is the
-`@AchievesGoal` on `prepareMeal` (`Stages.java:59`). The pack is written from those three actions. A
+`@AchievesGoal` on `prepareMeal` (`Stages.java:59`). The spec is written from those three actions. A
 run is given a `UserInput` and returns `Meal`, which is the exported goal's `outputTypeName` — the
-pack's `returning(...)` equivalent.
+spec's `returning(...)` equivalent.
 
 **Steps.**
 
@@ -34,7 +34,7 @@ a list, so a step with three inputs is the format's ordinary shape, and each of 
 `{{cook.age}}`, `{{order.quantity}}`, `{{order.dish}}` and `{{userInput.content}}` is bound by a
 declared input and names a property the declared type carries. The two producer steps are independent
 of each other and both feed the same consumer, which is the diamond the planner resolves on its own —
-nothing in the pack states that they are alternatives or that one must precede the other. The source's
+nothing in the spec states that they are alternatives or that one must precede the other. The source's
 comment that "the model will get the orderedBy from UserInput" (`Stages.java:61`) also survives,
 because `UserInput` is declared on the step and named in its prompt rather than only bound on the
 blackboard.
@@ -50,30 +50,30 @@ those names, so nothing collides. `Cook(String name, int age)`, `Order(String di
 
 - The supervisor invocation itself (`SupervisorShell.java:34-37`) — a run driven stage by stage over a
   scope built from a live instance. `AgentScopeBuilder.fromInstance(stages)` is code, and an explicit
-  scope has no YAML form: a deployed pack's operations come from its own steps, not from an object
+  scope has no YAML form: a deployed spec's operations come from its own steps, not from an object
   handed to an invocation.
 - `returning(Stages.Meal.class)` (`SupervisorShell.java:35`) — the caller naming the return type of
-  the invocation. In the pack the goal's `outputTypeName` fixes the end of the chain instead, so the
+  the invocation. In the spec the goal's `outputTypeName` fixes the end of the chain instead, so the
   caller cannot ask the same deployed steps for a different type.
 - `.withScope(...)` (`SupervisorShell.java:36`) — restricting the run to one instance's operations.
-  There is no scope declaration in the format; a deployed pack is a scope of its own.
+  There is no scope declaration in the format; a deployed spec is a scope of its own.
 - The supervisor's stage-by-stage control. The spec module names no planner at all — there is no
-  planner field on a step spec or a goal spec — so the pack states no planner either, and the
+  planner field on a step spec or a goal spec — so the spec states no planner either, and the
   manifest's `defaultPlanner` is the embabel-smith format's planner, not upstream's supervisor loop. Which
   stage runs next, and whether the run revisits one, is the planner's decision rather than a
   carried-over one.
 - `@EmbabelComponent` (`Stages.java:24`) and the `@Component` shell (`SupervisorShell.java:26-27`) —
-  the actions are Spring beans rather than an agent declaration. A pack is deployed as a scope by
-  `StepSpecAgentScopeBuilder`, which is not a Spring registration, so nothing in the pack is
+  the actions are Spring beans rather than an agent declaration. A spec is deployed as a scope by
+  `StepSpecAgentScopeBuilder`, which is not a Spring registration, so nothing in the spec is
   injectable and the shell command has nothing to inject.
 - `@Command(name = "cook", ...)` with its `defaultValue` request (`SupervisorShell.java:32-33`) — a
   named entry point with a canned request. Neither a command name nor a default argument has a key.
 - `@AchievesGoal(description = ...)` without an `export` block (`Stages.java:59`) — upstream this goal
-  is not exported at all. The pack marks `export: true` because an agent spec's one goal must be
+  is not exported at all. The spec marks `export: true` because an agent spec's one goal must be
   callable (format invariant 2), which is a gain rather than a loss, but it is not what the source
   declared.
 - `withAutoLlm()` (`Stages.java:38`, `:49`, `:62`) — the per-action model choice. The manifest's
-  `defaultModel` is pack-wide and the step-level `llm` key is not emitted by the writer, so a
+  `defaultModel` is spec-wide and the step-level `llm` key is not emitted by the writer, so a
   per-step model cannot be carried.
 - The `Ai ai` parameter (`Stages.java:37`, `:48`, `:60`) — an injected model-caller, not a blackboard
   type. It has no declaration to carry and needs none.
@@ -81,11 +81,11 @@ those names, so nothing collides. `Cook(String name, int age)`, `Order(String di
 **Not expressible in the spec format — changes what the run does.**
 
 - `StepSpecAgentScopeBuilder` deploys `conditions = emptySet()`, so nothing gates a step. Upstream a
-  supervisor could only take a stage whose conditions held over the blackboard; the pack's steps all
+  supervisor could only take a stage whose conditions held over the blackboard; the spec's steps all
   have any producer's output available at once, and `pre`/`post` take *names* that nothing resolves
   here, so writing one would be a silent no-op. No `pre` or `post` is written.
 - The two producer steps now both run in a single plan rather than being chosen between at run time:
-  upstream a supervisor could decide to take the order first, or re-take it; the pack's run produces a
+  upstream a supervisor could decide to take the order first, or re-take it; the spec's run produces a
   `Cook` and an `Order` and then one `Meal`.
 - `{{userInput}}` in `chooseCook` and `takeOrder` stands where the source interpolated the whole
   `UserInput` object (`Stages.java:42`, `:53`), whose rendered form is that object's string form

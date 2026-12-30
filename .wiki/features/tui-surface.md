@@ -63,10 +63,10 @@ file a jar on the classpath might ship (`:28`) — and `TuiBootsWithoutAWebLayer
 context holds no `WebServer` and holds the run service and the surface. Its `application.yml` decides
 three things, the way the shell's does: the spec source (`embabel-smith.source`, default
 `folder:./agent-specs` — a `folder:` source resolves against the process's working directory, so the
-committed default reads the packs only from a repo-root CWD), the tier every run executes under
-(`embabel-smith.trust-tier`, default **HIGH** — because the tier gate is source-wide, sibling packs
+committed default reads the specifications only from a repo-root CWD), the tier every run executes under
+(`embabel-smith.trust-tier`, default **HIGH** — because the tier gate is source-wide, sibling specifications
 in the same folder such as `shell-runner`'s shell block the whole source under STANDARD even when the
-pack being run declares no tool groups), and inert but well-formed model placeholders so the platform
+specification being run declares no tool groups), and inert but well-formed model placeholders so the platform
 boots with no endpoint: the surface comes up offline and lists its goals; a real goal needs a live
 endpoint. The goals are listed **once**, when the surface starts, and a source that cannot be read fails
 the boot naming the source rather than offering an empty list (`TuiGoalListingTest`).
@@ -77,8 +77,8 @@ One view: a transcript of turns over a pinned composer — the goals, input, run
 retired into it. Goals are picked through `/`: the menu autocompletes the goal names under whatever
 follows the slash, `up`/`down` select, `Enter` accepts, `Esc` clears, and the header names the picked
 goal or reads "no goal — type / to pick" while none is (`TuiSurface`). The listing behind the menu
-mirrors the run's own admission checks: retired packs are excluded, and the tier gate is source-wide —
-one tier-refused pack refuses every run of the source, so no goal is offered
+mirrors the run's own admission checks: retired specifications are excluded, and the tier gate is source-wide —
+one tier-refused specification refuses every run of the source, so no goal is offered
 (`TuiGoalListing:21-22`). Each offered goal carries whether its steps consume user input, which the
 composer's gate enforces.
 
@@ -103,7 +103,7 @@ the slash menu and the field focus, without a terminal.
 A submitted run executes on a **single-threaded daemon executor** while the render loop keeps drawing,
 so the chat stays responsive through the whole of a run (`TuiRunExecutor:24-29`; a GOAP run makes
 model calls and can take tens of seconds). The submission carries a **null planner** — the surface
-offers no planner override; the pack's manifest decides (`:31-34`). The engine's run is completion-based
+offers no planner override; the specification's manifest decides (`:31-34`). The engine's run is completion-based
 and reports no per-step progress, so the surface invents none: the turn holds a pending assistant
 message while the run is in flight, the result lands in its place on completion, and the next submit
 is refused while the run lasts — there is no cancellation seam. The session's state — the transcript,
@@ -116,7 +116,7 @@ response turn, the open slash menu, and a configured theme — at a fixed 80×24
 
 ## A declared response renders as widgets, degraded to what the terminal has
 
-A pack's `a2ui.yml` `response` mapping is no longer the browser surface's alone: `ResponseRenderer`
+A specification's `a2ui.yml` `response` mapping is no longer the browser surface's alone: `ResponseRenderer`
 reads the same declaration the [[a2ui-surface]] renders, with the same chart inference (temporal
 labels draw line, a single series ≤12 rows draws pie, otherwise bar). Where the terminal has no
 widget for it, the reading degrades rather than disappears: `text` draws as a labelled line, `code`
@@ -125,7 +125,7 @@ focus across the fields and `Ctrl+E` expands the focused one — and `graph` as 
 fixed height with **data-derived axis bounds** (Tamboui's axes never auto-scale); a pie draws as
 bars — `GraphType` is only scatter/line/bar — and rows with nothing numeric degrade to text lines.
 When nothing is renderable — a failed run, no declaration, no object output — the renderer returns
-null and `TuiSurface` falls back to printing the plain output or error text, so an undeclared pack
+null and `TuiSurface` falls back to printing the plain output or error text, so an undeclared specification
 chats exactly as before. The completed turn is pinned by the `chat-response.txt` golden (the
 auto-ontology fixture's eight fields: labelled lines, `▸ Sql` collapsed, `Rows` as the bars its rows
 infer).

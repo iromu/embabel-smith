@@ -1244,7 +1244,7 @@
       "allDeclaredConstructors": true
     },
     {
-      "type": "org.iromu.embabel.smith.runtime.TestPacks",
+      "type": "org.iromu.embabel.smith.runtime.TestSpecs",
       "allDeclaredFields": true,
       "allDeclaredMethods": true,
       "allDeclaredConstructors": true
@@ -5211,19 +5211,19 @@
           "parameterTypes": []
         },
         {
-          "name": "aDegradedPackIsStillDeployed",
+          "name": "aDegradedSpecIsStillDeployed",
           "parameterTypes": [
             "java.nio.file.Path"
           ]
         },
         {
-          "name": "aDuplicateGoalNameFailsAtIngestNamingBothPacks",
+          "name": "aDuplicateGoalNameFailsAtIngestNamingBothSpecs",
           "parameterTypes": [
             "java.nio.file.Path"
           ]
         },
         {
-          "name": "aGoalOnlyARetiredPackExportsIsALifecycleBlockNotAGoalNotFound",
+          "name": "aGoalOnlyARetiredSpecExportsIsALifecycleBlockNotAGoalNotFound",
           "parameterTypes": [
             "java.nio.file.Path"
           ]
@@ -5247,7 +5247,7 @@
           ]
         },
         {
-          "name": "aRetiredPackIsNotDeployedAndIsNamedAsExcluded",
+          "name": "aRetiredSpecIsNotDeployedAndIsNamedAsExcluded",
           "parameterTypes": [
             "java.nio.file.Path"
           ]
@@ -5259,7 +5259,7 @@
           ]
         },
         {
-          "name": "aSourceWhoseOnlyPackIsRetiredFailsAsAnEmptySourceNamingIt",
+          "name": "aSourceWhoseOnlySpecIsRetiredFailsAsAnEmptySourceNamingIt",
           "parameterTypes": [
             "java.nio.file.Path"
           ]
@@ -5275,7 +5275,7 @@
           ]
         },
         {
-          "name": "multiPackIngestDeploysAllGoalsAndResolvesTheGoalPack",
+          "name": "multiSpecIngestDeploysAllGoalsAndResolvesTheGoalSpec",
           "parameterTypes": [
             "java.nio.file.Path"
           ]
@@ -5363,7 +5363,7 @@
           ]
         },
         {
-          "name": "recordsAGoalNotFoundRunWithoutAPack",
+          "name": "recordsAGoalNotFoundRunWithoutASpec",
           "parameterTypes": [
             "java.nio.file.Path"
           ]
@@ -5408,7 +5408,7 @@
           "parameterTypes": []
         },
         {
-          "name": "aPackWithoutASidecarHasNoStateAndStaysRunnable",
+          "name": "aSpecWithoutASidecarHasNoStateAndStaysRunnable",
           "parameterTypes": []
         },
         {
@@ -6570,7 +6570,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.trace.TraceRecord$PackRef",
+      "type": "org.iromu.embabel.smith.trace.TraceRecord$SpecRef",
       "methods": [
         {
           "name": "<init>",
@@ -6598,7 +6598,7 @@
             "java.lang.String",
             "java.time.Instant",
             "org.iromu.embabel.smith.trace.TraceRecord$SourceRef",
-            "org.iromu.embabel.smith.trace.TraceRecord$PackRef",
+            "org.iromu.embabel.smith.trace.TraceRecord$SpecRef",
             "java.lang.String",
             "java.lang.String",
             "java.lang.String",
@@ -6626,7 +6626,7 @@
           "parameterTypes": []
         },
         {
-          "name": "pack",
+          "name": "spec",
           "parameterTypes": []
         },
         {
@@ -7134,7 +7134,7 @@
           "parameterTypes": []
         },
         {
-          "name": "aCleanPackIsAllowedUnderEveryTier",
+          "name": "aCleanSpecIsAllowedUnderEveryTier",
           "parameterTypes": []
         },
         {
@@ -7142,7 +7142,7 @@
           "parameterTypes": []
         },
         {
-          "name": "reportsEveryOffendingPack",
+          "name": "reportsEveryOffendingSpec",
           "parameterTypes": []
         },
         {
@@ -7200,7 +7200,7 @@
           "parameterTypes": []
         },
         {
-          "name": "aPackWithoutGoalYamlFails",
+          "name": "aSpecWithoutGoalYamlFails",
           "parameterTypes": [
             "java.nio.file.Path"
           ]
@@ -7212,13 +7212,13 @@
           ]
         },
         {
-          "name": "assemblesASinglePackWithRenamedGoalAndSteps",
+          "name": "assemblesASingleSpecWithRenamedGoalAndSteps",
           "parameterTypes": [
             "java.nio.file.Path"
           ]
         },
         {
-          "name": "noPinnedModelLeavesEveryStepAsThePackWroteIt",
+          "name": "noPinnedModelLeavesEveryStepAsTheSpecWroteIt",
           "parameterTypes": [
             "java.nio.file.Path"
           ]
@@ -7230,7 +7230,7 @@
           ]
         },
         {
-          "name": "sameNamedStepFilesFromDifferentPacksDoNotClobberEachOther",
+          "name": "sameNamedStepFilesFromDifferentSpecsDoNotClobberEachOther",
           "parameterTypes": [
             "java.nio.file.Path"
           ]
@@ -7286,11 +7286,11 @@
           "parameterTypes": []
         },
         {
-          "name": "allRuntimeTypesCombineBuiltinsAndPackTypes",
+          "name": "allRuntimeTypesCombineBuiltinsAndSpecTypes",
           "parameterTypes": []
         },
         {
-          "name": "mapsPackTypesToDynamicTypes",
+          "name": "mapsSpecTypesToDynamicTypes",
           "parameterTypes": []
         }
       ]
@@ -7459,7 +7459,7 @@
           "parameterTypes": []
         },
         {
-          "name": "honoursThePackManifestDefault",
+          "name": "honoursTheSpecManifestDefault",
           "parameterTypes": []
         },
         {
@@ -7467,7 +7467,7 @@
           "parameterTypes": []
         },
         {
-          "name": "runOverrideWinsOverThePackDefault",
+          "name": "runOverrideWinsOverTheSpecDefault",
           "parameterTypes": []
         }
       ]
@@ -7778,7 +7778,7 @@
           "parameterTypes": []
         },
         {
-          "name": "nullPackAndErrorSerializeAsJsonNull",
+          "name": "nullSpecAndErrorSerializeAsJsonNull",
           "parameterTypes": []
         },
         {
@@ -13954,7 +13954,7 @@
       "glob": "spring.properties"
     },
     {
-      "glob": "test-packs"
+      "glob": "test-specs"
     },
     {
       "module": "java.base",

@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The run route reaches the engine: a chat turn posted as a RunAgentInput comes back as
  * an AG-UI stream that starts with RUN_STARTED and ends once the run does — here at the
  * model, which fails at the fake endpoint rather than at source resolution. The stream's
- * answer follows the pack's presentation declaration — a declaring pack answers with the
+ * answer follows the spec's presentation declaration — a declaring spec answers with the
  * surface activity, an undeclared one with the text triple — and the declaration rides
  * the run result whatever the outcome, so the contract is observable on a failed run too.
  */
@@ -122,7 +122,7 @@ class CopilotKitRunIT {
 	}
 
 	@Test
-	void theDeclaringPackAnswersWithASurfaceEvent() throws Exception {
+	void theDeclaringSpecAnswersWithASurfaceEvent() throws Exception {
 		var events = run("surface-run", "topicBriefProduced", "quantum computing");
 		assertThat(events).anyMatch(event -> "ACTIVITY_SNAPSHOT".equals(event.path("type").asText())
 				&& "a2ui-surface".equals(event.path("activityType").asText())
@@ -131,7 +131,7 @@ class CopilotKitRunIT {
 	}
 
 	@Test
-	void theUndeclaredPackAnswersWithATextReply() throws Exception {
+	void theUndeclaredSpecAnswersWithATextReply() throws Exception {
 		var events = run("text-run", "explainerComplete", "explain quantum computing");
 		assertThat(events).anyMatch(event -> "TEXT_MESSAGE_START".equals(event.path("type").asText())
 				&& "assistant".equals(event.path("role").asText()));

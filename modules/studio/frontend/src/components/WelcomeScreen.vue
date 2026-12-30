@@ -55,8 +55,8 @@
                 <i class="material-icons">folder_open</i>
               </span>
               <span class="welcome__door-t">
-                <b>Open stored packs</b>
-                <span>{{ storeEmpty ? 'The store holds no packs yet' : `${storeCount} ${storeCount === 1 ? 'pack' : 'packs'} in the store` }}</span>
+                <b>Open stored specs</b>
+                <span>{{ storeEmpty ? 'The store holds no specs yet' : `${storeCount} ${storeCount === 1 ? 'spec' : 'specs'} in the store` }}</span>
               </span>
               <i class="material-icons welcome__door-go">arrow_forward</i>
             </button>
@@ -74,7 +74,7 @@
           </div>
 
           <div v-if="storeEmpty" class="note" data-test="welcome-empty">
-            The store holds no packs yet. Build one above, or bring agents in from this computer with
+            The store holds no specs yet. Build one above, or bring agents in from this computer with
             the upload button in the header.
           </div>
         </div>
@@ -85,9 +85,9 @@
       <q-card class="welcome__store">
         <q-card-section class="row items-center q-py-sm">
           <q-icon name="folder_open" size="20px" color="primary" />
-          <div class="q-ml-sm text-subtitle1">Stored packs</div>
+          <div class="q-ml-sm text-subtitle1">Stored specs</div>
           <q-space />
-          <q-btn flat dense round icon="close" color="negative" aria-label="Close stored packs" data-test="welcome-close" @click="storeOpen = false" />
+          <q-btn flat dense round icon="close" color="negative" aria-label="Close stored specs" data-test="welcome-close" @click="storeOpen = false" />
         </q-card-section>
         <q-separator />
 
@@ -99,13 +99,13 @@
               :key="p.name"
               class="entry welcome__row"
               data-test="welcome-spec"
-              :data-pack="p.name"
+              :data-spec="p.name"
               :data-kind="p.kind"
               :disabled="busy === 'open'"
-              @click="open(p.name, p.kind === 'agents-pack')"
+              @click="open(p.name, p.kind === 'multi-agent-spec')"
             >
-              <span class="entry__sw" :style="p.kind === 'agents-pack' ? 'background: color-mix(in srgb, var(--p-warn) 20%, transparent)' : 'background: color-mix(in srgb, var(--p-accent) 20%, transparent)'">
-                <i class="material-icons">{{ p.kind === 'agents-pack' ? 'hub' : 'inventory_2' }}</i>
+              <span class="entry__sw" :style="p.kind === 'multi-agent-spec' ? 'background: color-mix(in srgb, var(--p-warn) 20%, transparent)' : 'background: color-mix(in srgb, var(--p-accent) 20%, transparent)'">
+                <i class="material-icons">{{ p.kind === 'multi-agent-spec' ? 'hub' : 'inventory_2' }}</i>
               </span>
               <span class="entry__t">
                 <b>{{ p.name }}</b>
@@ -126,7 +126,7 @@ import { useRouter } from 'vue-router'
 
 import type { StoredSpecInfo } from '../api/types'
 import { storedSpecs } from '../composables/useStudioData'
-import { busy, openStoredAgentsPack, openStoredPack, type Report } from '../composables/usePackFiles'
+import { busy, openStoredMultiAgentSpec, openStoredAgentSpec, type Report } from '../composables/useSpecFiles'
 import { state } from '../composables/useWorkspace'
 
 const emit = defineEmits<{ opened: [report: Report] }>()
@@ -154,8 +154,8 @@ function toCanvas(): void {
 }
 
 /** An open the user asked for reports like the selector's, good or bad; only a success leaves the screen. */
-async function open(name: string, agentsPack: boolean): Promise<void> {
-  const r = await (agentsPack ? openStoredAgentsPack(name) : openStoredPack(name))
+async function open(name: string, multiAgentSpec: boolean): Promise<void> {
+  const r = await (multiAgentSpec ? openStoredMultiAgentSpec(name) : openStoredAgentSpec(name))
   storeOpen.value = false
   emit('opened', r)
   if (r.tone !== 'negative') state.view = 'canvas'

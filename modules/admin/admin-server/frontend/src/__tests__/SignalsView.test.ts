@@ -38,6 +38,15 @@ describe('SignalsView', () => {
     expect(wrapper.find('[data-test="signals-empty"]').exists()).toBe(true)
   })
 
+  it('provides a button action for each signal', async () => {
+    const wrapper = mountView([signal({ runtime: 'rt-2', runId: 'run-5' })])
+
+    const action = wrapper.find('[data-test="signal-open"]')
+    expect(action.element.tagName).toBe('BUTTON')
+    await action.trigger('click')
+    expect(wrapper.emitted('open')?.[0]).toEqual(['rt-2', 'run-5'])
+  })
+
   it('emits open with the runtime and run id of the picked row', async () => {
     const wrapper = mountView([signal({ runtime: 'rt-2', runId: 'run-5' })])
 

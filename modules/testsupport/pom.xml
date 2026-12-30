@@ -22,7 +22,7 @@
     <description>
         The fixtures surfaces share so their contract tests cannot drift apart: the
         in-process sidecar stub the remote-action clients speak to, and the canonical
-        pack library the goal-offering filters are diffed against. Published as a
+        spec library the goal-offering filters are diffed against. Published as a
         test-jar and JDK-only, so it never puts a dependency on a consumer's test
         classpath.
     </description>

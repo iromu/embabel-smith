@@ -109,7 +109,7 @@ class PlatformEndpointsGateIT {
 	@DisplayName("with the whole starter switched off")
 	class TheCollectiveSwitchOff {
 
-		private static final Path LIBRARY = A2aTestPacks.library(createTempDir("embabel-smith-platform-gate-lib-"),
+		private static final Path LIBRARY = A2aTestSpecs.library(createTempDir("embabel-smith-platform-gate-lib-"),
 				"extract", "explain");
 
 		@DynamicPropertySource

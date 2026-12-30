@@ -12,12 +12,12 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.iromu.embabel.smith.builder.core.AgentSpecGenerator;
-import org.iromu.embabel.smith.builder.core.AgentsPackDraft;
-import org.iromu.embabel.smith.builder.core.AgentsPackGenerator;
+import org.iromu.embabel.smith.builder.core.MultiAgentSpecDraft;
+import org.iromu.embabel.smith.builder.core.MultiAgentSpecGenerator;
 import org.iromu.embabel.smith.builder.core.BuilderAgent;
 import org.iromu.embabel.smith.builder.core.CandidateShape;
 import org.iromu.embabel.smith.builder.core.CompiledDraft;
-import org.iromu.embabel.smith.builder.eval.AgentsPackInvokerFactory;
+import org.iromu.embabel.smith.builder.eval.MultiAgentSpecInvokerFactory;
 import org.iromu.embabel.smith.builder.eval.EvalTask;
 import org.iromu.embabel.smith.builder.eval.InvokerFactory;
 import org.iromu.embabel.smith.builder.eval.PromptRewriter;
@@ -25,7 +25,7 @@ import org.iromu.embabel.smith.builder.publish.PublishTarget;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
-import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.MultiAgentSpec;
 import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.iromu.embabel.smith.specformat.model.PropertyDef;
@@ -47,103 +47,104 @@ class DualCandidateBuildTest {
 
 	@Test
 	void theBuildGeneratesAndScoresBothCandidatesFromOneDescription() {
-		AtomicInteger packCalls = new AtomicInteger();
+		AtomicInteger specCalls = new AtomicInteger();
 		AtomicInteger processCalls = new AtomicInteger();
-		AgentSpecGenerator packGenerator = (description) -> {
-			packCalls.incrementAndGet();
-			return new CompiledDraft("trading-pack", pack(), List.of());
+		AgentSpecGenerator specGenerator = (description) -> {
+			specCalls.incrementAndGet();
+			return new CompiledDraft("trading-spec", spec(), List.of());
 		};
-		AgentsPackGenerator agentsPackGenerator = (description) -> {
+		MultiAgentSpecGenerator multiAgentSpecGenerator = (description) -> {
 			processCalls.incrementAndGet();
-			return new AgentsPackDraft("trading", soundProcess(), List.of());
+			return new MultiAgentSpecDraft("trading", soundProcess(), List.of());
 		};
 
-		BuildResult result = service(packGenerator, agentsPackGenerator, PASS, PASS, scratch()).build("run the process",
-				PublishTarget.parse("folder:" + library()), BuildOptions.defaults());
+		BuildResult result = service(specGenerator, multiAgentSpecGenerator, PASS, PASS, scratch())
+			.build("run the process", PublishTarget.parse("folder:" + library()), BuildOptions.defaults());
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
-		assertThat(packCalls).hasValue(1);
+		assertThat(specCalls).hasValue(1);
 		assertThat(processCalls).hasValue(1);
 		assertThat(result.recommendation().single().score()).isEqualTo(1.0);
-		assertThat(result.recommendation().agentsPack().score()).isEqualTo(1.0);
+		assertThat(result.recommendation().multiAgentSpec().score()).isEqualTo(1.0);
 	}
 
 	@Test
-	void theHigherScoringProcessIsPublishedAsOneDirectoryPerPack() throws Exception {
-		BuildResult result = build(FAIL, agentsPackGenerator(DualCandidateBuildTest::soundProcess), PASS);
+	void theHigherScoringProcessIsPublishedAsOneDirectoryPerSpec() throws Exception {
+		BuildResult result = build(FAIL, multiAgentSpecGenerator(DualCandidateBuildTest::soundProcess), PASS);
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
-		assertThat(result.packName()).isEqualTo("trading");
+		assertThat(result.specName()).isEqualTo("trading");
 		assertThat(result.recommendation().shape()).isEqualTo(CandidateShape.MULTI_AGENT);
 		Path published = Path.of(result.published().location());
-		assertThat(Files.isRegularFile(published.resolve("process.yml"))).isTrue();
+		assertThat(Files.isRegularFile(published.resolve("agents.yml"))).isTrue();
 		assertThat(Files.isRegularFile(published.resolve("research/manifest.yml"))).isTrue();
 		assertThat(Files.isRegularFile(published.resolve("research/steps/analyze_market.yml"))).isTrue();
 		assertThat(Files.isRegularFile(published.resolve("decision/manifest.yml"))).isTrue();
 		assertThat(Files.isRegularFile(published.resolve("lifecycle.yml"))).isTrue();
-		assertThat(result.report()).contains("agents-pack").contains("out-scored");
+		assertThat(result.report()).contains("multi-agent specification").contains("out-scored");
 	}
 
 	@Test
 	void theSingleAgentSpecIsPublishedWhenTheProcessScoresLower() throws Exception {
-		BuildResult result = build(PASS, agentsPackGenerator(DualCandidateBuildTest::soundProcess), FAIL);
+		BuildResult result = build(PASS, multiAgentSpecGenerator(DualCandidateBuildTest::soundProcess), FAIL);
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
 		assertThat(result.recommendation().shape()).isEqualTo(CandidateShape.SINGLE_AGENT);
 		Path published = Path.of(result.published().location());
-		assertThat(published.getFileName().toString()).isEqualTo("trading-pack");
+		assertThat(published.getFileName().toString()).isEqualTo("trading-spec");
 		assertThat(Files.isRegularFile(published.resolve("manifest.yml"))).isTrue();
 		assertThat(Files.isRegularFile(published.resolve("goal.yml"))).isTrue();
 	}
 
 	@Test
 	void bothBuiltUnitsRideTheResultSoTheCallerCanPickEither() {
-		BuildResult result = build(PASS, agentsPackGenerator(DualCandidateBuildTest::soundProcess), PASS);
+		BuildResult result = build(PASS, multiAgentSpecGenerator(DualCandidateBuildTest::soundProcess), PASS);
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
 		assertThat(result.builtSpec()).isNotNull();
-		assertThat(result.builtSpec().name()).isEqualTo("trading-pack");
-		assertThat(result.builtAgentsPack()).isNotNull();
-		assertThat(result.builtAgentsPack().process()).isEqualTo("trading");
+		assertThat(result.builtSpec().name()).isEqualTo("trading-spec");
+		assertThat(result.builtMultiAgentSpec()).isNotNull();
+		assertThat(result.builtMultiAgentSpec().process()).isEqualTo("trading");
 	}
 
 	@Test
 	void bothCandidatesStayOnDiskWhateverTheBuildPublishes() throws Exception {
 		Path scratch = scratch();
-		BuildResult result = service(packGenerator(), agentsPackGenerator(() -> soundProcess()), PASS, PASS, scratch)
+		BuildResult result = service(specGenerator(), multiAgentSpecGenerator(() -> soundProcess()), PASS, PASS,
+				scratch)
 			.build("run the process", PublishTarget.parse("folder:" + library()), BuildOptions.defaults());
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
-		assertThat(scratch.resolve("trading-pack")).isDirectory();
-		assertThat(scratch.resolve("trading/process.yml")).isRegularFile();
+		assertThat(scratch.resolve("trading-spec")).isDirectory();
+		assertThat(scratch.resolve("trading/agents.yml")).isRegularFile();
 	}
 
 	@Test
 	void aCycleTheReorderSettlesIsRepairedStoredAndPublished() throws Exception {
 		Path scratch = scratch();
-		BuildResult result = service(packGenerator(), agentsPackGenerator(DualCandidateBuildTest::wrongOrderProcess),
-				FAIL, PASS, scratch)
+		BuildResult result = service(specGenerator(),
+				multiAgentSpecGenerator(DualCandidateBuildTest::wrongOrderProcess), FAIL, PASS, scratch)
 			.build("run the process", PublishTarget.parse("folder:" + library()), BuildOptions.defaults());
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
 		assertThat(result.recommendation().shape()).isEqualTo(CandidateShape.MULTI_AGENT);
 		assertThat(Files.isRegularFile(Path.of(result.published().location()).resolve("research/manifest.yml")))
 			.isTrue();
-		assertThat(scratch.resolve("trading/process.yml")).isRegularFile();
+		assertThat(scratch.resolve("trading/agents.yml")).isRegularFile();
 	}
 
 	@Test
 	void aProcessThatCannotBeMadeSoundIsNeitherStoredNorPublished() throws Exception {
 		Path scratch = scratch();
-		BuildResult result = service(packGenerator(),
-				agentsPackGenerator(DualCandidateBuildTest::mutuallyDependentProcess), PASS, PASS, scratch)
+		BuildResult result = service(specGenerator(),
+				multiAgentSpecGenerator(DualCandidateBuildTest::mutuallyDependentProcess), PASS, PASS, scratch)
 			.build("run the process", PublishTarget.parse("folder:" + library()), BuildOptions.defaults());
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
 		assertThat(result.recommendation().shape()).isEqualTo(CandidateShape.SINGLE_AGENT);
 		assertThat(result.recommendation().reason()).contains("did not validate");
 		assertThat(result.builtSpec()).isNotNull();
-		assertThat(result.builtAgentsPack()).as("an unsound process is no candidate").isNull();
+		assertThat(result.builtMultiAgentSpec()).as("an unsound process is no candidate").isNull();
 		assertThat(Path.of(result.published().location()).resolve("manifest.yml")).isRegularFile();
 		// Nothing unsound reaches the store: a stored process is one someone could
 		// ingest.
@@ -152,10 +153,10 @@ class DualCandidateBuildTest {
 
 	@Test
 	void aProcessThatFailsToGenerateStillDeliversTheSingleAgentSpec() {
-		AgentsPackGenerator failing = (description) -> {
+		MultiAgentSpecGenerator failing = (description) -> {
 			throw new IllegalStateException("the model returned no JSON");
 		};
-		BuildResult result = service(packGenerator(), failing, PASS, PASS, scratch()).build("run the process",
+		BuildResult result = service(specGenerator(), failing, PASS, PASS, scratch()).build("run the process",
 				PublishTarget.parse("folder:" + library()), BuildOptions.defaults());
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
@@ -165,19 +166,20 @@ class DualCandidateBuildTest {
 
 	@Test
 	void theScoreGateIsAppliedToTheCandidateTheBuildRecommends() throws Exception {
-		// The pack never passes its eval, but the process does — and the process is what
+		// The spec never passes its eval, but the process does — and the process is what
 		// the build ships, so the gate is what that has to clear.
-		BuildResult result = build(FAIL, agentsPackGenerator(DualCandidateBuildTest::soundProcess), PASS);
+		BuildResult result = build(FAIL, multiAgentSpecGenerator(DualCandidateBuildTest::soundProcess), PASS);
 
 		assertThat(result.isBuilt()).as(() -> result.report()).isTrue();
 		assertThat(result.recommendation().single().score()).isZero();
-		assertThat(Path.of(result.published().location()).resolve("process.yml")).isRegularFile();
+		assertThat(Path.of(result.published().location()).resolve("agents.yml")).isRegularFile();
 	}
 
 	@Test
 	void bothCandidatesBelowTheGateBlocksTheBuildAndPublishesNothing() {
 		Path library = this.tmp.resolve("library");
-		BuildResult result = service(packGenerator(), agentsPackGenerator(() -> soundProcess()), FAIL, FAIL, scratch())
+		BuildResult result = service(specGenerator(), multiAgentSpecGenerator(() -> soundProcess()), FAIL, FAIL,
+				scratch())
 			.build("run the process", PublishTarget.parse("folder:" + library), BuildOptions.defaults());
 
 		assertThat(result.isBuilt()).isFalse();
@@ -188,26 +190,27 @@ class DualCandidateBuildTest {
 
 	// --- wiring -------------------------------------------------------------
 
-	private BuildResult build(String packOutput, AgentsPackGenerator agentsPackGenerator, String processOutput) {
-		return service(packGenerator(), agentsPackGenerator, packOutput, processOutput, scratch())
+	private BuildResult build(String specOutput, MultiAgentSpecGenerator multiAgentSpecGenerator,
+			String processOutput) {
+		return service(specGenerator(), multiAgentSpecGenerator, specOutput, processOutput, scratch())
 			.build("run the process", PublishTarget.parse("folder:" + library()), BuildOptions.defaults());
 	}
 
-	private BuilderService service(AgentSpecGenerator packGenerator, AgentsPackGenerator agentsPackGenerator,
-			String packOutput, String processOutput, Path scratch) {
-		InvokerFactory invokers = (pack) -> (input) -> packOutput;
-		AgentsPackInvokerFactory agentsPackInvokers = (agentsPack) -> (input) -> processOutput;
+	private BuilderService service(AgentSpecGenerator specGenerator, MultiAgentSpecGenerator multiAgentSpecGenerator,
+			String specOutput, String processOutput, Path scratch) {
+		InvokerFactory invokers = (spec) -> (input) -> specOutput;
+		MultiAgentSpecInvokerFactory multiAgentSpecInvokers = (multiAgentSpec) -> (input) -> processOutput;
 		PromptRewriter rewriter = (current, feedback) -> current;
-		return new BuilderService(new BuilderAgent(packGenerator, scratch.toString()), invokers, agentsPackInvokers,
-				agentsPackGenerator, rewriter, TASKS);
+		return new BuilderService(new BuilderAgent(specGenerator, scratch.toString()), invokers, multiAgentSpecInvokers,
+				multiAgentSpecGenerator, rewriter, TASKS);
 	}
 
-	private static AgentSpecGenerator packGenerator() {
-		return (description) -> new CompiledDraft("trading-pack", pack(), List.of());
+	private static AgentSpecGenerator specGenerator() {
+		return (description) -> new CompiledDraft("trading-spec", spec(), List.of());
 	}
 
-	private static AgentsPackGenerator agentsPackGenerator(AgentsPackSupplier supplier) {
-		return (description) -> new AgentsPackDraft("trading", supplier.get(), List.of());
+	private static MultiAgentSpecGenerator multiAgentSpecGenerator(MultiAgentSpecSupplier supplier) {
+		return (description) -> new MultiAgentSpecDraft("trading", supplier.get(), List.of());
 	}
 
 	private Path library() {
@@ -219,23 +222,23 @@ class DualCandidateBuildTest {
 	}
 
 	@FunctionalInterface
-	private interface AgentsPackSupplier {
+	private interface MultiAgentSpecSupplier {
 
-		AgentsPack get();
+		MultiAgentSpec get();
 
 	}
 
 	// --- candidates ---------------------------------------------------------
 
-	private static AgentSpec pack() {
+	private static AgentSpec spec() {
 		GoalStepSpec goal = GoalStepSpec.exportedGoal("explain", "the explainer", "BackgroundMessage");
 		ActionStepSpec say = ActionStepSpec.action("say", "Say it", List.of("UserInput"), "BackgroundMessage",
 				"Repeat: {{userInput}}");
-		return new AgentSpec(new AgentSpecManifest("trading-pack", "1.0.0"), goal, List.of(say), List.of());
+		return new AgentSpec(new AgentSpecManifest("trading-spec", "1.0.0"), goal, List.of(say), List.of());
 	}
 
-	private static AgentsPack soundProcess() {
-		return new AgentsPack("trading",
+	private static MultiAgentSpec soundProcess() {
+		return new MultiAgentSpec("trading",
 				List.of(agent("research", "research_goal", "MarketReport", List.of("UserInput"), "analyze_market",
 						"Analyse {{userInput}}"),
 						agent("decision", "decision_goal", "FinalDecision", List.of("MarketReport"), "decide",
@@ -243,13 +246,13 @@ class DualCandidateBuildTest {
 	}
 
 	/** The same process declared the wrong way round — a reorderable cycle. */
-	private static AgentsPack wrongOrderProcess() {
-		AgentsPack sound = soundProcess();
+	private static MultiAgentSpec wrongOrderProcess() {
+		MultiAgentSpec sound = soundProcess();
 		return sound.withAgents(List.of(sound.agents().get(1), sound.agents().get(0)));
 	}
 
 	/** Two agents that each need what the other produces — no order can satisfy them. */
-	private static AgentsPack mutuallyDependentProcess() {
+	private static MultiAgentSpec mutuallyDependentProcess() {
 		AgentSpec market = new AgentSpec(new AgentSpecManifest("market", "1.0.0"),
 				GoalStepSpec.exportedGoal("market_goal", "the market view", "MarketReport"),
 				List.of(ActionStepSpec.action("analyze", "a", List.of("UserInput"), "MarketReport",
@@ -264,11 +267,11 @@ class DualCandidateBuildTest {
 						ActionStepSpec.action("check", "c", List.of("MarketReport"), "RiskReport",
 								"Check against {{marketReport}}")),
 				List.of(type("MarketReport"), type("RiskReport")));
-		return new AgentsPack("trading", List.of(market, risk));
+		return new MultiAgentSpec("trading", List.of(market, risk));
 	}
 
 	/**
-	 * An undeclared type would fail the structural validation the build holds each pack
+	 * An undeclared type would fail the structural validation the build holds each spec
 	 * to.
 	 */
 	private static AgentSpec agent(String name, String goalName, String goalOutput, List<String> stepInputs,

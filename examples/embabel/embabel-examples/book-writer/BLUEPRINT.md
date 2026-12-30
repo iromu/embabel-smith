@@ -7,7 +7,7 @@ refers to the several roles the work plays — researcher, outliner, writer — 
 roles are `RoleGoalBackstory` values on a configuration record (`BookWriter.java:88-90`) that get
 handed to a model call as prompt elements (`:132`, `:150`, `:200`, `:216`). No `Subagent` appears in
 the example and nothing invokes another agent, so this is one agent playing several roles, and one
-pack carries it.
+spec carries it.
 
 Sources: `examples-java/src/main/java/com/embabel/example/crew/bookwriter/BookWriter.java`, with
 `crew/bookwriter/README.md` and `crew/README.md` beside it. Java-only — there is no Kotlin twin
@@ -19,14 +19,14 @@ Sources: `examples-java/src/main/java/com/embabel/example/crew/bookwriter/BookWr
 the `BookRequest`, and returns `Book`, the exported goal's `outputTypeName`. Upstream the goal is the
 `@AchievesGoal` on `publishBook` (`BookWriter.java:181-184`): "Book has been written and published
 about the requested topic", with `export = @Export(remote = true)` (`:183`). The other four actions
-are ordinary `@Action`s; `askForBookRequest` carries `cost = 100.0` (`:119`), which the pack's `form`
+are ordinary `@Action`s; `askForBookRequest` carries `cost = 100.0` (`:119`), which the spec's `form`
 step — its keys carry no cost — carries nowhere.
 
 **Steps.**
 
 | step | in → out | what the prompt asks for |
 | --- | --- | --- |
-| `askForBookRequest` | — → `BookRequest` | Upstream a form: "Please provide the topic, goal, and maximum words per chapter for the book you want to write:" (`:121-123`). The pack carries it as a `form` step — the run parks and the operator's submission supplies the `BookRequest`, one control per property: topic, goal and words per chapter. Upstream the method takes no input (`:120`). |
+| `askForBookRequest` | — → `BookRequest` | Upstream a form: "Please provide the topic, goal, and maximum words per chapter for the book you want to write:" (`:121-123`). The spec carries it as a `form` step — the run parks and the operator's submission supplies the `BookRequest`, one control per property: topic, goal and words per chapter. Upstream the method takes no input (`:120`). |
 | `researchTopic` | `BookRequest` → `ResearchReport` | Research the topic for high-quality, reliable material that can be used to create a book outline (`:135-138`). Web tools (`:133`). |
 | `createOutline` | `BookRequest`, `ResearchReport` → `BookOutline` | A chaptered outline in sequential order, each chapter with a title and a brief description, with no duplicated chapters or topics (`:153-156`). Web tools (`:151`). |
 | `writeBook` | `BookRequest`, `BookOutline`, `ResearchReport` → `Book` | The chapter-writing instruction of `writeChapter` — a well-structured markdown chapter from the title, goal and outline (`:219-220`), preceded by per-chapter research of that chapter's topic (`:204-211`) — applied to every entry of the outline. Web tools come from `writeChapter`'s research call (`:201`). |
@@ -51,19 +51,19 @@ generated JSON schema carries no nested object properties: `BookOutline.chapterO
 `ResearchReport` is not a record of this example but the platform class
 `com.embabel.agent.domain.library.ResearchReport(topic, content, links)` (imported at `:20`, returned
 by `researchTopic` at `:127`); it is declared in `types/` as pure data under its simple name, the way
-the `researcher` pack declares it, so the pack's type references resolve without a compiled class.
+the `researcher` spec declares it, so the spec's type references resolve without a compiled class.
 
 **Not expressible in the spec format — loses a capability.**
 
 - `@Export(remote = true)` on the goal (`:183`) — `GoalSpec.emit` hardcodes `Export(local = true)`, so
-  the pack's goal is local-only: not published over MCP or A2A the way the source published it.
+  the spec's goal is local-only: not published over MCP or A2A the way the source published it.
 - `config.researcherLlm()` and `config.writerLlm()` (`:85-86`, used at `:131`, `:149`, `:199`,
   `:215`) — a different model per action, from one `@ConfigurationProperties("examples.book-writer")`
-  block (`:83`). The manifest's `defaultModel` is pack-wide and the step-level `llm` key is not
+  block (`:83`). The manifest's `defaultModel` is spec-wide and the step-level `llm` key is not
   emitted by the writer, so research and writing run on the same model.
 - The `RoleGoalBackstory` personas `researcher`, `outliner` and `writer` (`:88-90`), passed to the
   model calls as prompt elements (`:132`, `:150`, `:200`, `:216`) — the role, goal and backstory that
-  make the crew's three voices distinct. A step has no persona or personality key, so the pack's
+  make the crew's three voices distinct. A step has no persona or personality key, so the spec's
   steps are undifferentiated apart from their prompts. The other prompt elements those calls pass —
   `bookRequest`, `researchReport`, `bookOutline`, whose classes implement `PromptContributor`
   (`:42-50`, `:67-76`) — are carried as `{{type}}` references in the step prompts.
@@ -88,7 +88,7 @@ the `researcher` pack declares it, so the pack's type references resolve without
 - Nothing gates a step: `StepSpecAgentScopeBuilder` deploys `conditions = emptySet()` and the example
   declares no `@Condition` anyway, so no `pre` or `post` is written — those keys take *names*, and
   nothing resolves them here.
-- Upstream the chapters could be written concurrently, in an order the fan-out chose; the pack's run
+- Upstream the chapters could be written concurrently, in an order the fan-out chose; the spec's run
   writes them inside one call, so chapter order and count are whatever the model does with the
   outline rather than one call per chapter.
 

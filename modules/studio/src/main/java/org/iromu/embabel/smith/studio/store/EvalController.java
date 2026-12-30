@@ -44,10 +44,10 @@ public class EvalController {
 			return EvalResponse.noEndpoint(configError);
 		}
 		try {
-			AgentSpec pack = this.sourceService.readPack(request.source(), request.spec());
+			AgentSpec spec = this.sourceService.readSpec(request.source(), request.spec());
 			List<EvalTask> tasks = toTasks(request.tasks());
-			RefinementOutcome outcome = this.evaluator.eval(pack, tasks, request.model());
-			String revisedPrompt = (outcome.refinementCount() > 0) ? terminalPrompt(outcome.pack()) : null;
+			RefinementOutcome outcome = this.evaluator.eval(spec, tasks, request.model());
+			String revisedPrompt = (outcome.refinementCount() > 0) ? terminalPrompt(outcome.spec()) : null;
 			return EvalResponse.ok(request.spec(), outcome.score(), outcome.refinementCount(), outcome.failingTasks(),
 					outcome.passed(), revisedPrompt);
 		}
@@ -64,24 +64,24 @@ public class EvalController {
 		return tasks.stream().map((t) -> new EvalTask(t.name(), t.input(), t.expected())).toList();
 	}
 
-	private static String terminalPrompt(AgentSpec pack) {
-		String goalOutput = (pack.goal() == null) ? null : pack.goal().outputTypeName();
-		ActionStepSpec terminal = pack.steps()
+	private static String terminalPrompt(AgentSpec spec) {
+		String goalOutput = (spec.goal() == null) ? null : spec.goal().outputTypeName();
+		ActionStepSpec terminal = spec.steps()
 			.stream()
 			.filter((s) -> goalOutput != null && goalOutput.equals(s.outputTypeName()))
 			.reduce((a, b) -> b)
-			.orElseGet(() -> pack.steps().isEmpty() ? null : pack.steps().get(pack.steps().size() - 1));
+			.orElseGet(() -> spec.steps().isEmpty() ? null : spec.steps().get(spec.steps().size() - 1));
 		return (terminal != null) ? terminal.prompt() : null;
 	}
 
 	/**
-	 * The model-dependent evaluation: a pack, its tasks and a model to a refinement
+	 * The model-dependent evaluation: a spec, its tasks and a model to a refinement
 	 * outcome.
 	 */
 	@FunctionalInterface
 	public interface EvalFn {
 
-		RefinementOutcome eval(AgentSpec pack, List<EvalTask> tasks, String model);
+		RefinementOutcome eval(AgentSpec spec, List<EvalTask> tasks, String model);
 
 	}
 

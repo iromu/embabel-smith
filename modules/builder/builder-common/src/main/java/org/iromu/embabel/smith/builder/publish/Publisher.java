@@ -14,9 +14,9 @@ public interface Publisher extends AutoCloseable {
 
 	PublishResult publish(Publishable unit, boolean overwrite, boolean push) throws IOException;
 
-	default PublishResult publish(AgentSpec pack, LifecycleMetadata lifecycle, boolean overwrite, boolean push)
+	default PublishResult publish(AgentSpec spec, LifecycleMetadata lifecycle, boolean overwrite, boolean push)
 			throws IOException {
-		return publish(new AgentSpecPublishable(pack, lifecycle), overwrite, push);
+		return publish(new AgentSpecPublishable(spec, lifecycle), overwrite, push);
 	}
 
 	/** Releases any temporary resources (e.g. the git working tree). */

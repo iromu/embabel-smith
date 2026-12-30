@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 
 import org.iromu.embabel.smith.builder.BuildObserver;
 import org.iromu.embabel.smith.builder.BuildOptions;
-import org.iromu.embabel.smith.builder.core.PackName;
+import org.iromu.embabel.smith.builder.core.AgentSpecName;
 import org.iromu.embabel.smith.builder.core.SpecPromptCaller;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleStamper;
@@ -29,7 +29,7 @@ import org.iromu.embabel.smith.builder.security.ScanReport;
 import org.iromu.embabel.smith.builder.security.ScanVerdict;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
-import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.MultiAgentSpec;
 
 public class SkillBuilderService {
 
@@ -80,16 +80,17 @@ public class SkillBuilderService {
 	 * Builds one skill per stage of a process specification, through the same
 	 * {@link #build(String, PublishTarget, BuildOptions)} gates a hand-written
 	 * description meets; this method adds none of its own.
-	 * @param agentsPack the decomposition to build skills from.
+	 * @param multiAgentSpec the decomposition to build skills from.
 	 * @param target the destination each stage's skill publishes to.
 	 * @param options the per-build knobs, applied to every stage alike.
 	 * @return the first blocked stage, or the final stage's result when all of them
 	 * built.
 	 */
-	public SkillBuildResult buildFromAgentsPack(AgentsPack agentsPack, PublishTarget target, BuildOptions options) {
-		List<AgentSpec> stages = agentsPack.agents();
+	public SkillBuildResult buildFromMultiAgentSpec(MultiAgentSpec multiAgentSpec, PublishTarget target,
+			BuildOptions options) {
+		List<AgentSpec> stages = multiAgentSpec.agents();
 		if (stages.isEmpty()) {
-			return SkillBuildResult.blocked("decompose", agentsPack.process(),
+			return SkillBuildResult.blocked("decompose", multiAgentSpec.process(),
 					List.of("the process declares no stages, so there is no skill to build"), null, null);
 		}
 		SkillBuildResult result = null;
@@ -103,7 +104,7 @@ public class SkillBuilderService {
 	}
 
 	/**
-	 * The stage's description, assembled from the fields the pack already carries — no
+	 * The stage's description, assembled from the fields the spec already carries — no
 	 * model call.
 	 * @param stage the member agent to describe.
 	 * @return the stage description.
@@ -140,7 +141,7 @@ public class SkillBuilderService {
 		// with the loop's last round as an explicit break: the skill that leaves it is
 		// the one
 		// that was inspected, and no redraft is paid for after the verdict is known.
-		String skillName = PackName.slug(description);
+		String skillName = AgentSpecName.slug(description);
 		int maxInspect = Math.max(0, options.maxInspect());
 		Skill skill = null;
 		SkillInspector.Inspection inspection = null;

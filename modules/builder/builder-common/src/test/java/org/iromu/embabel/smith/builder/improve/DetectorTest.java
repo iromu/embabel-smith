@@ -21,12 +21,12 @@ class DetectorTest {
 
 	@Test
 	void failedRunQueues() {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
-		LifecycleMetadata sidecar = TestFixtures.sidecar(pack, 1.0, LifecycleState.ACTIVE);
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
+		LifecycleMetadata sidecar = TestFixtures.sidecar(spec, 1.0, LifecycleState.ACTIVE);
 		List<TraceRecord> window = List.of(TestFixtures.failedTrace("r1", "extract", "input",
 				TestFixtures.step("s1", "completed", "ok"), TestFixtures.step("s2", "failed", "bad")));
 
-		Detector.Result result = detector.detect("extract", pack, sidecar, window);
+		Detector.Result result = detector.detect("extract", spec, sidecar, window);
 
 		assertThat(result.queued()).isTrue();
 		assertThat(result.reasons()).contains("failed runs");
@@ -35,11 +35,11 @@ class DetectorTest {
 
 	@Test
 	void tierBlockDoesNotQueue() {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
-		LifecycleMetadata sidecar = TestFixtures.sidecar(pack, 1.0, LifecycleState.ACTIVE);
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
+		LifecycleMetadata sidecar = TestFixtures.sidecar(spec, 1.0, LifecycleState.ACTIVE);
 		List<TraceRecord> window = List.of(TestFixtures.tierBlockTrace("r1", "extract", "input"));
 
-		Detector.Result result = detector.detect("extract", pack, sidecar, window);
+		Detector.Result result = detector.detect("extract", spec, sidecar, window);
 
 		assertThat(result.queued()).isFalse();
 		assertThat(result.reasons()).isEmpty();
@@ -48,11 +48,11 @@ class DetectorTest {
 
 	@Test
 	void lifecycleBlockDoesNotQueue() {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
-		LifecycleMetadata sidecar = TestFixtures.sidecar(pack, 1.0, LifecycleState.ACTIVE);
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
+		LifecycleMetadata sidecar = TestFixtures.sidecar(spec, 1.0, LifecycleState.ACTIVE);
 		List<TraceRecord> window = List.of(TestFixtures.lifecycleBlockTrace("r1", "extract", "input"));
 
-		Detector.Result result = detector.detect("extract", pack, sidecar, window);
+		Detector.Result result = detector.detect("extract", spec, sidecar, window);
 
 		assertThat(result.queued()).isFalse();
 		assertThat(result.reasons()).isEmpty();
@@ -66,7 +66,7 @@ class DetectorTest {
 		// prefix is this same literal — is pinned by RuntimeCoreIT, because the builder
 		// has no dependency on the runtime to check it against from here.
 		String message = Detector.LIFECYCLE_BLOCK_PREFIX
-				+ ": goal 'briefDone' is exported only by the retired pack 'extract', which was not deployed.";
+				+ ": goal 'briefDone' is exported only by the retired agent specification 'extract', which was not deployed.";
 
 		assertThat(message).startsWith(Detector.LIFECYCLE_BLOCK_PREFIX);
 		assertThat(Detector.isLifecycleBlock(TestFixtures.lifecycleBlockTrace("r1", "extract", "input"))).isTrue();
@@ -74,11 +74,11 @@ class DetectorTest {
 
 	@Test
 	void contentDriftQueues() {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
-		// A sidecar that records a different content hash than the current pack (drift).
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
+		// A sidecar that records a different content hash than the current spec (drift).
 		LifecycleMetadata drifted = new LifecycleMetadata("some-other-hash", 1.0, LifecycleState.ACTIVE, "t");
 
-		Detector.Result result = detector.detect("extract", pack, drifted, List.of());
+		Detector.Result result = detector.detect("extract", spec, drifted, List.of());
 
 		assertThat(result.queued()).isTrue();
 		assertThat(result.reasons()).contains("content drift");
@@ -86,12 +86,12 @@ class DetectorTest {
 
 	@Test
 	void cleanWindowDoesNotQueue() {
-		AgentSpec pack = TestFixtures.pack("extract", "s1", "s2");
-		LifecycleMetadata sidecar = TestFixtures.sidecar(pack, 1.0, LifecycleState.ACTIVE);
+		AgentSpec spec = TestFixtures.spec("extract", "s1", "s2");
+		LifecycleMetadata sidecar = TestFixtures.sidecar(spec, 1.0, LifecycleState.ACTIVE);
 		List<TraceRecord> window = List.of(TestFixtures.okTrace("r1", "extract", "input",
 				TestFixtures.step("s1", "completed", "ok"), TestFixtures.step("s2", "completed", "ok")));
 
-		Detector.Result result = detector.detect("extract", pack, sidecar, window);
+		Detector.Result result = detector.detect("extract", spec, sidecar, window);
 
 		assertThat(result.queued()).isFalse();
 		assertThat(result.reasons()).isEmpty();
@@ -99,10 +99,10 @@ class DetectorTest {
 
 	@Test
 	void reevalBelowBaselineQueues() {
-		AgentSpec pack = TestFixtures.pack("extract", "s1");
-		LifecycleMetadata sidecar = TestFixtures.sidecar(pack, 0.9, LifecycleState.ACTIVE);
+		AgentSpec spec = TestFixtures.spec("extract", "s1");
+		LifecycleMetadata sidecar = TestFixtures.sidecar(spec, 0.9, LifecycleState.ACTIVE);
 
-		Detector.Result result = detector.detect("extract", pack, sidecar, List.of(), spec -> 0.5);
+		Detector.Result result = detector.detect("extract", spec, sidecar, List.of(), name -> 0.5);
 
 		assertThat(result.queued()).isTrue();
 		assertThat(result.reasons()).contains("below baseline");

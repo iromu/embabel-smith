@@ -22,11 +22,11 @@ class LifecycleStamperTest {
 
 	@Test
 	void stampsTheBaselineMetadata() {
-		AgentSpec pack = SampleAgentSpecs.explainer();
+		AgentSpec spec = SampleAgentSpecs.explainer();
 
-		LifecycleMetadata metadata = stamper.stamp(pack, 1.0);
+		LifecycleMetadata metadata = stamper.stamp(spec, 1.0);
 
-		assertThat(metadata.contentHash()).isEqualTo(SpecContentHash.of(pack));
+		assertThat(metadata.contentHash()).isEqualTo(SpecContentHash.of(spec));
 		assertThat(metadata.baselinePassRate()).isEqualTo(1.0);
 		assertThat(metadata.state()).isEqualTo(LifecycleState.INCUBATING); // builder
 																			// always
@@ -44,8 +44,8 @@ class LifecycleStamperTest {
 
 	@Test
 	void writesTheSidecarWithTheRecordedContent(@TempDir Path dir) throws Exception {
-		AgentSpec pack = SampleAgentSpecs.explainer();
-		LifecycleMetadata metadata = stamper.stamp(pack, 1.0);
+		AgentSpec spec = SampleAgentSpecs.explainer();
+		LifecycleMetadata metadata = stamper.stamp(spec, 1.0);
 
 		stamper.write(dir, metadata);
 

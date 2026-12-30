@@ -7,7 +7,7 @@ package org.iromu.embabel.smith.studio.skill;
 
 /**
  * The save-a-skill-file response: whether the file was stored, or the structured reason
- * it was refused — an unsafe path, an unknown pack, or a storage that is not configured.
+ * it was refused — an unsafe path, an unknown spec, or a storage that is not configured.
  *
  * @param ok whether the file was stored.
  * @param error the structured error (null on success).

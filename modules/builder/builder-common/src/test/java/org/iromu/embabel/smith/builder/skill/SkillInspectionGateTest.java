@@ -13,7 +13,7 @@ import java.util.List;
 import org.iromu.embabel.smith.builder.BuildOptions;
 import org.iromu.embabel.smith.builder.core.BuildTarget;
 import org.iromu.embabel.smith.builder.core.GenerationTechnique;
-import org.iromu.embabel.smith.builder.core.PackName;
+import org.iromu.embabel.smith.builder.core.AgentSpecName;
 import org.iromu.embabel.smith.builder.core.SpecPromptCaller;
 import org.iromu.embabel.smith.builder.publish.PublishTarget;
 import org.junit.jupiter.api.Test;
@@ -220,7 +220,7 @@ class SkillInspectionGateTest {
 		// that folder is the witness: the gate must neither overwrite it nor leave a
 		// second artifact of its own behind. evals.json is the file to watch, because
 		// scanning it is the other change's job and this gate must not duplicate that.
-		Path folder = Path.of(System.getProperty("java.io.tmpdir")).resolve(PackName.slug(DESCRIPTION));
+		Path folder = Path.of(System.getProperty("java.io.tmpdir")).resolve(AgentSpecName.slug(DESCRIPTION));
 		Files.createDirectories(folder);
 		Path witness = folder.resolve("evals.json");
 		String seeded = "{\"evals\": [{\"id\": 1, \"prompt\": \"receive a chilled pallet\"}]}";

@@ -37,13 +37,14 @@
         v-if="stale"
         class="topbar__stale"
         data-test="topbar-stale"
+        role="status"
         title="The last poll failed — the figures shown are the last good view"
       >
         stale
       </span>
     </header>
 
-    <nav class="viewtabs" data-test="view-tabs">
+    <nav class="viewtabs" data-test="view-tabs" aria-label="Admin workspace">
       <button
         v-for="tab in TABS"
         :key="tab.id"
@@ -51,13 +52,21 @@
         :class="{ 'viewtab--on': activeTab === tab.id }"
         data-test="view-tab"
         :data-tab="tab.id"
+        :aria-current="activeTab === tab.id ? 'page' : undefined"
         @click="selectView(tab.id)"
       >
         {{ tab.label }}
       </button>
     </nav>
 
-    <main class="view" :class="{ 'view--fill': view === 'run' }" data-test="view">
+    <main
+      class="view"
+      :class="{
+        'view--fill': view === 'run',
+        'view--tables': view === 'agents' || view === 'runs' || view === 'signals',
+      }"
+      data-test="view"
+    >
       <OverviewView
         v-if="view === 'overview'"
         :metrics="metrics"
@@ -195,8 +204,30 @@ const runtimeRuns = computed(() =>
 )
 
 let pollTimer: number | undefined
+// One cycle at a time: a refresh that lands while a cycle is in flight is coalesced into a
+// trailing one, so overlapping polls can neither multiply the request volume nor write the
+// shared refs out of completion order.
+let refreshing = false
+let refreshQueued = false
 
 async function refresh(): Promise<void> {
+  if (refreshing) {
+    refreshQueued = true
+    return
+  }
+  refreshing = true
+  try {
+    do {
+      refreshQueued = false
+      await refreshCycle()
+    } while (refreshQueued)
+  }
+  finally {
+    refreshing = false
+  }
+}
+
+async function refreshCycle(): Promise<void> {
   // A failed poll keeps the last good view and marks the surface stale; the next tick tries
   // again. The registry and the dashboard land first — every view reads them, so a parallel
   // first paint would flash the empty states before any response arrives.
@@ -340,22 +371,39 @@ async function loadTransitions(): Promise<boolean> {
   }
 }
 
+// A malformed escape must not throw: an unguarded decodeURIComponent aborts whichever call
+// reaches it — onHashChange mid-navigation, or onMounted on a cold load, which would leave
+// the surface blank and polling never started. An undecodable segment is kept verbatim.
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return segment
+  }
+}
+
 // The view and the picks ride the hash, so a refresh keeps its place and a run or a runtime
 // can be deep-linked; a hash change from the back/forward buttons applies unless it names
-// the state already on screen.
+// the state already on screen. Each segment is decoded on its own, after the raw hash has
+// been split, so an identity carrying an encoded slash survives the round trip instead of
+// breaking the [^/]+ match and snapping the drill-in back to the overview.
 function viewFromHash(): {
   view: ViewId | 'run'
   run: { identity: string; runId: string } | null
   runtime: string | null
 } {
-  const hash = decodeURIComponent(window.location.hash.replace(/^#/, ''))
+  const hash = window.location.hash.replace(/^#/, '')
   const runMatch = /^run\/([^/]+)\/([^/]+)$/.exec(hash)
   if (runMatch) {
-    return { view: 'run', run: { identity: runMatch[1], runId: runMatch[2] }, runtime: null }
+    return {
+      view: 'run',
+      run: { identity: safeDecode(runMatch[1]), runId: safeDecode(runMatch[2]) },
+      runtime: null,
+    }
   }
   const fleetMatch = /^fleet\/([^/]+)$/.exec(hash)
   if (fleetMatch) {
-    return { view: 'fleet', run: null, runtime: fleetMatch[1] }
+    return { view: 'fleet', run: null, runtime: safeDecode(fleetMatch[1]) }
   }
   const tab = TABS.find((candidate) => candidate.id === hash)
   return { view: tab ? tab.id : 'overview', run: null, runtime: null }

@@ -24,7 +24,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-// The terminal reading of a pack's response presentation mapping: text reads as a
+// The terminal reading of a spec's response presentation mapping: text reads as a
 // labelled line, code as a text area, graph as a chart inferred from the rows. The
 // browser surface renders the same declaration; the readings diverge only where the
 // terminal has no widget for it.

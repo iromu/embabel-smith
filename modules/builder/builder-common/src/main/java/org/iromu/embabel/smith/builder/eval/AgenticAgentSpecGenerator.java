@@ -14,7 +14,7 @@ import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.ToolGroupDescription;
 import org.iromu.embabel.smith.builder.core.AgentSpecGenerator;
 import org.iromu.embabel.smith.builder.core.AgentSpecNormalizer;
-import org.iromu.embabel.smith.builder.core.BuilderPackPaths;
+import org.iromu.embabel.smith.builder.core.BuilderAgentSpecPaths;
 import org.iromu.embabel.smith.builder.core.CompiledDraft;
 import org.iromu.embabel.smith.builder.security.AgentSpecSecurityScanner;
 import org.iromu.embabel.smith.builder.security.Finding;
@@ -29,8 +29,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 public class AgenticAgentSpecGenerator implements AgentSpecGenerator {
 
-	public static Path builderPack() {
-		return BuilderPackPaths.directory("builder-agentic-blueprint");
+	public static Path builderSpec() {
+		return BuilderAgentSpecPaths.directory("builder-agentic-blueprint");
 	}
 
 	/**
@@ -44,7 +44,7 @@ public class AgenticAgentSpecGenerator implements AgentSpecGenerator {
 
 	private final AgentPlatform platform;
 
-	private final Path packDir;
+	private final Path specDir;
 
 	private final AgentSpecReader reader = new AgentSpecReader();
 
@@ -58,14 +58,14 @@ public class AgenticAgentSpecGenerator implements AgentSpecGenerator {
 
 	private final String flowName;
 
-	public AgenticAgentSpecGenerator(InvokerFactory invokers, AgentPlatform platform, Path packDir) {
-		this(invokers, platform, packDir, "agentic");
+	public AgenticAgentSpecGenerator(InvokerFactory invokers, AgentPlatform platform, Path specDir) {
+		this(invokers, platform, specDir, "agentic");
 	}
 
-	AgenticAgentSpecGenerator(InvokerFactory invokers, AgentPlatform platform, Path packDir, String flowName) {
+	AgenticAgentSpecGenerator(InvokerFactory invokers, AgentPlatform platform, Path specDir, String flowName) {
 		this.invokers = invokers;
 		this.platform = platform;
-		this.packDir = packDir;
+		this.specDir = specDir;
 		this.flowName = flowName;
 	}
 
@@ -80,15 +80,15 @@ public class AgenticAgentSpecGenerator implements AgentSpecGenerator {
 
 	@Override
 	public CompiledDraft generate(String description, String model) {
-		AgentSpec pack = readPack();
-		refuse(pack);
+		AgentSpec spec = readSpec();
+		refuse(spec);
 		AgentSpec drafted = null;
 		List<String> findings = List.of();
 		String request = description;
 		for (int round = 0; round <= MAX_FORCING_ROUNDS; round++) {
-			String answer = this.invokers.invokerFor(pack, model).invoke(request);
+			String answer = this.invokers.invokerFor(spec, model).invoke(request);
 			if (answer == null || answer.isBlank()) {
-				throw new IllegalStateException(named("the goal '" + goalName(pack) + "' of the pack '" + pack.name()
+				throw new IllegalStateException(named("the goal '" + goalName(spec) + "' of the spec '" + spec.name()
 						+ "' produced no output," + " so there is no draft to check (the Java flow is not attempted)"));
 			}
 			drafted = parse(answer);
@@ -103,7 +103,7 @@ public class AgenticAgentSpecGenerator implements AgentSpecGenerator {
 
 	List<String> check(AgentSpec drafted) {
 		List<String> findings = new ArrayList<>();
-		AgentSpecValidationTool.ValidationReport validation = this.validator.validatePack(specText(drafted));
+		AgentSpecValidationTool.ValidationReport validation = this.validator.validateSpec(specText(drafted));
 		validation.issues().forEach((issue) -> findings.add("validator " + issue.code() + ": " + issue.message()));
 		ScanReport scan = this.scanner.scan(drafted);
 		for (Finding finding : scan.findings()) {
@@ -114,19 +114,19 @@ public class AgenticAgentSpecGenerator implements AgentSpecGenerator {
 
 	// An unresolvable group name deploys but silently no-ops, and TrustTierPolicy would
 	// read it as a real declaration — so refuse before any model call.
-	void refuse(AgentSpec pack) {
+	void refuse(AgentSpec spec) {
 		List<String> available = this.platform.getToolGroupResolver()
 			.availableToolGroups()
 			.stream()
 			.map(ToolGroupDescription::getRole)
 			.toList();
-		for (ActionStepSpec step : pack.steps()) {
+		for (ActionStepSpec step : spec.steps()) {
 			List<String> unreachable = step.toolGroups()
 				.stream()
 				.filter((declared) -> !available.contains(declared))
 				.toList();
 			if (!unreachable.isEmpty()) {
-				throw new IllegalStateException(named("step '" + step.name() + "' of the pack '" + pack.name()
+				throw new IllegalStateException(named("step '" + step.name() + "' of the spec '" + spec.name()
 						+ "' declares the tool groups " + unreachable + ", which this platform cannot resolve. The"
 						+ " resolvable roles are " + available
 						+ "; a step that declares a name resolving to nothing would run and silently reach nothing,"
@@ -149,13 +149,13 @@ public class AgenticAgentSpecGenerator implements AgentSpecGenerator {
 		return request.toString();
 	}
 
-	private AgentSpec readPack() {
+	private AgentSpec readSpec() {
 		try {
-			return this.reader.read(this.packDir);
+			return this.reader.read(this.specDir);
 		}
 		catch (IOException | RuntimeException ex) {
 			throw new IllegalStateException(
-					named("failed to load the builder pack at " + this.packDir + ": " + ex.getMessage()), ex);
+					named("failed to load the builder spec at " + this.specDir + ": " + ex.getMessage()), ex);
 		}
 	}
 
@@ -165,7 +165,7 @@ public class AgenticAgentSpecGenerator implements AgentSpecGenerator {
 			drafted = this.json.readValue(AgentSpecNormalizer.extractJson(answer), AgentSpec.class);
 		}
 		catch (Exception ex) {
-			throw new IllegalStateException(named("the pack's goal did not return valid agent spec JSON: "
+			throw new IllegalStateException(named("the spec's goal did not return valid agent spec JSON: "
 					+ ex.getMessage() + "; it returned " + abbreviate(answer)), ex);
 		}
 		return AgentSpecNormalizer.normalize(drafted);
@@ -181,8 +181,8 @@ public class AgenticAgentSpecGenerator implements AgentSpecGenerator {
 		}
 	}
 
-	private static String goalName(AgentSpec pack) {
-		return (pack.goal() != null) ? pack.goal().name() : "(no goal)";
+	private static String goalName(AgentSpec spec) {
+		return (spec.goal() != null) ? spec.goal().name() : "(no goal)";
 	}
 
 	private static String abbreviate(String answer) {

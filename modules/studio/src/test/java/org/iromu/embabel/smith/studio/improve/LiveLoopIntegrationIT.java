@@ -45,7 +45,7 @@ import static org.mockito.Mockito.mock;
 
 /**
  * Endpoint-gated loop integration test (task 3.2): one full loop iteration on a live
- * pack, with the real refine and re-eval, publishes an improved pack to a local folder
+ * spec, with the real refine and re-eval, publishes an improved spec to a local folder
  * source. Skipped when the model endpoint is not configured.
  */
 @SpringBootTest
@@ -60,10 +60,10 @@ class LiveLoopIntegrationIT {
 	AgentPlatform platform;
 
 	@Test
-	void oneIterationPublishesAnImprovedPack(@TempDir Path tmp) throws Exception {
-		// A live pack in a folder source, with a failing trace to trigger refinement.
+	void oneIterationPublishesAnImprovedSpec(@TempDir Path tmp) throws Exception {
+		// A live spec in a folder source, with a failing trace to trigger refinement.
 		Path sourceRoot = tmp.resolve("source");
-		AgentSpec original = livePack();
+		AgentSpec original = liveSpec();
 		new AgentSpecWriter().write(original, sourceRoot.resolve("summarize"));
 		SpecSource source = new FolderSpecSource("folder:" + sourceRoot, sourceRoot);
 
@@ -89,7 +89,7 @@ class LiveLoopIntegrationIT {
 		Path improved = sourceRoot.resolve("summarize");
 		assertThat(improved.resolve("manifest.yml")).isRegularFile();
 		assertThat(improved.resolve("lifecycle.yml")).isRegularFile();
-		// The published pack transitioned incubating -> active (a first proven
+		// The published spec transitioned incubating -> active (a first proven
 		// improvement).
 		LifecycleMetadata lifecycle = Yaml.mapper()
 			.readValue(Files.readString(improved.resolve("lifecycle.yml")), LifecycleMetadata.class);
@@ -101,7 +101,7 @@ class LiveLoopIntegrationIT {
 	 * A realistic single-step summarizer spec, deployable by the runtime (canonical FQN
 	 * types).
 	 */
-	private static AgentSpec livePack() {
+	private static AgentSpec liveSpec() {
 		return new AgentSpec(new AgentSpecManifest("summarize", "1.0.0"),
 				GoalStepSpec.exportedGoal("summarize", "Summarize an input", BACKGROUND_MESSAGE),
 				List.of(ActionStepSpec.action("summarize", "Summarize the input", List.of(USER_INPUT),

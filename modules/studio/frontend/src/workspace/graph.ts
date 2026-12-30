@@ -5,22 +5,22 @@
 
 import { ref, shallowRef } from 'vue'
 
-import { loadStoredAgentsPack, loadStoredPack } from '../api/client'
+import { loadStoredMultiAgentSpec, loadStoredAgentSpec } from '../api/client'
 import { layoutFlow } from '../compose/model'
-import type { ComposeActionSpec, ComposeAgentsPack, ComposePack } from '../compose/model'
+import type { ComposeActionSpec, ComposeMultiAgentSpec, ComposeAgentSpec } from '../compose/model'
 import { liveError } from '../composables/useStudioData'
 import { edges, nodes, state } from '../composables/useWorkspace'
 import { isFrameworkType, link, MODEL_ROLES, PLANNER_TYPES, shortTypeName } from './model'
 import type { Field, PortKind, EmbabelSmithEdge, EmbabelSmithNode } from './model'
 
-/** The pack the canvas draws, kept so a run simulates from the graph on screen rather than a re-fetch. */
-export const loadedPack = ref<ComposePack | null>(null)
+/** The spec the canvas draws, kept so a run simulates from the graph on screen rather than a re-fetch. */
+export const loadedSpec = ref<ComposeAgentSpec | null>(null)
 
 /**
- * The agents-pack the canvas draws, kept the way {@link loadedPack} keeps a single spec. The two are
+ * The multi-agent-spec the canvas draws, kept the way {@link loadedSpec} keeps a single spec. The two are
  * mutually exclusive: opening one clears the other, and a save writes whichever is held.
  */
-export const loadedAgentsPack = ref<ComposeAgentsPack | null>(null)
+export const loadedMultiAgentSpec = ref<ComposeMultiAgentSpec | null>(null)
 
 /**
  * The validation findings the last load returned, reset and refilled by both load functions so the
@@ -37,19 +37,21 @@ function stepNode(step: ComposeActionSpec, agentName?: string): EmbabelSmithNode
   const ins = step.inputTypeNames ?? []
   const groups = step.toolGroups ?? []
   const refs = step.references ?? []
+  const llm = step.llm ?? {}
   const fields: Field[] = [
-    // The model role and temperature are not pack data — they are the run's globals, so they stay
-    // bound to the workspace rather than frozen into the pack.
-    { key: 'model', label: 'model role', kind: 'select', bind: 'modelRole', options: MODEL_ROLES },
-    { key: 'temperature', label: 'temperature', kind: 'mono', bind: 'temperature' },
+    // The step's own model options, not the run's pins: each step declares the role or model it runs
+    // with, empty when it takes the deployment's default, and a save writes them back onto the spec.
+    { key: 'role', label: 'model role', kind: 'select', options: MODEL_ROLES, freeText: true, value: llm.role ?? '' },
+    { key: 'model', label: 'model', kind: 'select', optionsFrom: 'models', freeText: true, value: llm.model ?? '' },
+    { key: 'temperature', label: 'temperature', kind: 'slider', value: llm.temperature != null ? String(llm.temperature) : '' },
     { key: 'toolGroups', label: 'tool groups', kind: 'chips', value: groups.join(', '), resolvesTo: 'toolGroups' },
-    // Unbound on purpose: a bound prompt renders the request the workspace holds, and a real pack's
-    // step prompt is the pack's own text.
+    // Unbound on purpose: a bound prompt renders the request the workspace holds, and a real spec's
+    // step prompt is the spec's own text.
     { key: 'prompt', label: 'prompt', kind: 'area', value: text(step.prompt), improvable: true },
   ]
   return {
-    // Namespaced by the agent so two members of an agents-pack may share a step name without
-    // colliding; a lone pack keeps the flat `step:<name>` id.
+    // Namespaced by the agent so two members of a multi-agent-spec may share a step name without
+    // colliding; a lone spec keeps the flat `step:<name>` id.
     id: agentName !== undefined ? `step:${agentName}:${step.name}` : `step:${step.name}`,
     type: 'embabel-smith',
     position: { x: 0, y: 0 },
@@ -61,11 +63,11 @@ function stepNode(step: ComposeActionSpec, agentName?: string): EmbabelSmithNode
         ['inputs', ins.map(shortTypeName).join(', ') || '—'],
         ['output', shortTypeName(step.outputTypeName)],
       ],
-      // Handles keep the name the pack wrote — an edge stays type-compatible by its handle id —
+      // Handles keep the name the spec wrote — an edge stays type-compatible by its handle id —
       // while the label shows the short name, so an FQN does not stretch a card's row.
       in: [
-        // Every step is planned by the graph's agent node — the single pack's own agent as much as
-        // an agents-pack's members — so the dashed PLAN edge lands here on every step.
+        // Every step is planned by the graph's agent node — the single spec's own agent as much as
+        // a multi-agent-spec's members — so the dashed PLAN edge lands here on every step.
         { id: 'in:plan', label: 'plan', kind: 'PLAN' as PortKind },
         ...ins.map((t) => ({ id: `in:${t}`, label: shortTypeName(t), kind: 'TYPE' as PortKind })),
         ...(refs.length ? [{ id: 'in:refs', label: 'references', kind: 'SKILL' as PortKind }] : []),
@@ -154,7 +156,7 @@ function entryNode(name: string, description: string, consumers: string[], sampl
 }
 
 /**
- * A skill a step references, as its own node. The pack DTO carries the skill's name and nothing
+ * A skill a step references, as its own node. The spec DTO carries the skill's name and nothing
  * else — the skills directory is not part of the stored aggregate — so the description stays empty
  * and the one meta row names the steps that read it.
  */
@@ -189,7 +191,7 @@ function referencedSkills(steps: ComposeActionSpec[]): string[] {
   return names
 }
 
-function agentNode(member: ComposePack): EmbabelSmithNode {
+function agentNode(member: ComposeAgentSpec): EmbabelSmithNode {
   const name = member.manifest.name
   const steps = member.steps ?? []
   const planner = member.manifest.defaultPlanner
@@ -208,8 +210,8 @@ function agentNode(member: ComposePack): EmbabelSmithNode {
       in: [],
       out: [{ id: 'out:plan', label: 'plan', kind: 'PLAN' as PortKind }],
       fields: [
-        // The pack's declared default planner, editable here and written back on save; the run's
-        // own planner choice is the workspace's, not the pack's.
+        // The spec's declared default planner, editable here and written back on save; the run's
+        // own planner choice is the workspace's, not the spec's.
         { key: 'planner', label: 'planner', kind: 'select', options: PLANNER_TYPES, value: planner ?? '' },
       ],
       state: 'idle',
@@ -219,22 +221,22 @@ function agentNode(member: ComposePack): EmbabelSmithNode {
   }
 }
 
-function goalNode(pack: ComposePack): EmbabelSmithNode {
+function goalNode(spec: ComposeAgentSpec): EmbabelSmithNode {
   return {
-    id: `goal:${pack.goal.name}`,
+    id: `goal:${spec.goal.name}`,
     type: 'embabel-smith',
     position: { x: 0, y: 0 },
     data: {
       kind: 'goal',
-      title: pack.goal.name,
-      desc: text(pack.goal.description),
+      title: spec.goal.name,
+      desc: text(spec.goal.description),
       meta: [
-        ['output type', pack.goal.outputTypeName],
-        ['export', String(pack.goal.export)],
+        ['output type', spec.goal.outputTypeName],
+        ['export', String(spec.goal.export)],
       ],
-      in: [{ id: `in:${pack.goal.outputTypeName}`, label: pack.goal.outputTypeName, kind: 'TYPE' as PortKind }],
+      in: [{ id: `in:${spec.goal.outputTypeName}`, label: spec.goal.outputTypeName, kind: 'TYPE' as PortKind }],
       out: [],
-      fields: [{ key: 'export', label: 'export', kind: 'toggle', value: pack.goal.export }],
+      fields: [{ key: 'export', label: 'export', kind: 'toggle', value: spec.goal.export }],
       state: 'idle',
       prog: 0,
       chips: ['goal'],
@@ -243,39 +245,39 @@ function goalNode(pack: ComposePack): EmbabelSmithNode {
 }
 
 /**
- * The types the graph names. Declared types come first, in the pack's own order, then any type a
- * step mentions without declaring and the goal's own output type — a pack read from an older store
+ * The types the graph names. Declared types come first, in the spec's own order, then any type a
+ * step mentions without declaring and the goal's own output type — a spec read from an older store
  * still gets a node for it rather than a dangling edge. Framework types are kept too: they become
  * entry nodes when a step reads one, type nodes otherwise.
  */
-function domainTypes(pack: ComposePack): string[] {
+function domainTypes(spec: ComposeAgentSpec): string[] {
   const names: string[] = []
   const add = (n: string | undefined) => {
     if (n && !names.includes(n)) names.push(n)
   }
-  for (const t of pack.types ?? []) add(t.name)
-  for (const s of pack.steps ?? []) {
+  for (const t of spec.types ?? []) add(t.name)
+  for (const s of spec.steps ?? []) {
     add(s.outputTypeName)
     for (const i of s.inputTypeNames ?? []) add(i)
   }
   // The goal edge names the goal's output type, so it must be enumerated even when no step
   // produces it and no declaration names it — or the edge dangles off a node that does not exist.
-  add(pack.goal.outputTypeName)
+  add(spec.goal.outputTypeName)
   return names
 }
 
-export function packToGraph(pack: ComposePack): { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] } {
-  const steps = pack.steps ?? []
-  const types = domainTypes(pack)
+export function specToGraph(spec: ComposeAgentSpec): { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] } {
+  const steps = spec.steps ?? []
+  const types = domainTypes(spec)
   const skills = referencedSkills(steps)
-  const declared = new Map((pack.types ?? []).map((t) => [t.name, text(t.description)]))
+  const declared = new Map((spec.types ?? []).map((t) => [t.name, text(t.description)]))
   const producerOf = new Map<string, string>()
   for (const s of steps) {
     if (s.outputTypeName && !producerOf.has(s.outputTypeName)) producerOf.set(s.outputTypeName, s.name)
   }
 
-  // The pack's own agent node, the node an agents-pack gives each member: it plans the steps.
-  const graphNodes: EmbabelSmithNode[] = [agentNode(pack), ...steps.map((s) => stepNode(s))]
+  // The spec's own agent node, the node a multi-agent-spec gives each member: it plans the steps.
+  const graphNodes: EmbabelSmithNode[] = [agentNode(spec), ...steps.map((s) => stepNode(s))]
   // A framework type is an entry only when the runtime supplies it into the graph — some step reads
   // it and no step produces it. A framework type a step outputs (BackgroundMessage, the usual goal
   // output) is a type node; an entry badge would claim a start the run does not have.
@@ -286,21 +288,21 @@ export function packToGraph(pack: ComposePack): { nodes: EmbabelSmithNode[]; edg
     const entry = isFrameworkType(name) && consumed.has(name) && !produced.has(name)
     graphNodes.push(
       entry
-        ? entryNode(name, declared.get(name) ?? '', consumers, pack.manifest?.sampleInput)
-        : typeNode(name, declared.get(name) ?? '', producerOf.get(name) ?? '', consumers, name === pack.goal.outputTypeName, isFrameworkType(name)),
+        ? entryNode(name, declared.get(name) ?? '', consumers, spec.manifest?.sampleInput)
+        : typeNode(name, declared.get(name) ?? '', producerOf.get(name) ?? '', consumers, name === spec.goal.outputTypeName, isFrameworkType(name)),
     )
   }
   for (const name of skills) {
     const readers = steps.filter((s) => (s.references ?? []).includes(name)).map((s) => s.name)
     graphNodes.push(skillNode(name, readers))
   }
-  graphNodes.push(goalNode(pack))
+  graphNodes.push(goalNode(spec))
 
   const graphEdges: EmbabelSmithEdge[] = []
   // The agent plans through its steps: one dashed PLAN edge from the agent's out-port to each step,
-  // the wiring an agents-pack gives every member.
+  // the wiring a multi-agent-spec gives every member.
   for (const s of steps) {
-    graphEdges.push(link(`agent:${pack.manifest.name}`, 'out:plan', `step:${s.name}`, 'in:plan', 'PLAN', true))
+    graphEdges.push(link(`agent:${spec.manifest.name}`, 'out:plan', `step:${s.name}`, 'in:plan', 'PLAN', true))
   }
   for (const name of types) {
     const producer = producerOf.get(name)
@@ -322,7 +324,7 @@ export function packToGraph(pack: ComposePack): { nodes: EmbabelSmithNode[]; edg
   }
   // The goal hangs off the type node that carries its output type, wired by type name like every
   // other edge: the type the run returns is what achieves the goal.
-  graphEdges.push(link(`type:${pack.goal.outputTypeName}`, `out:${pack.goal.outputTypeName}`, `goal:${pack.goal.name}`, `in:${pack.goal.outputTypeName}`, 'TYPE'))
+  graphEdges.push(link(`type:${spec.goal.outputTypeName}`, `out:${spec.goal.outputTypeName}`, `goal:${spec.goal.name}`, `in:${spec.goal.outputTypeName}`, 'TYPE'))
 
   const at = layoutFlow(
     graphNodes.map((n) => ({ id: n.id })),
@@ -335,8 +337,8 @@ export function packToGraph(pack: ComposePack): { nodes: EmbabelSmithNode[]; edg
   return { nodes: graphNodes, edges: graphEdges }
 }
 
-export function agentsPackToGraph(pack: ComposeAgentsPack): { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] } {
-  const members = pack.agents ?? []
+export function multiAgentSpecToGraph(spec: ComposeMultiAgentSpec): { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] } {
+  const members = spec.agents ?? []
   const graphNodes: EmbabelSmithNode[] = []
   const graphEdges: EmbabelSmithEdge[] = []
 
@@ -374,7 +376,7 @@ export function agentsPackToGraph(pack: ComposeAgentsPack): { nodes: EmbabelSmit
       for (const i of s.inputTypeNames ?? []) addType(i)
       for (const r of s.references ?? []) addSkill(r)
     }
-    // The member's goal edge names its output type the same way the single-pack goal edge does.
+    // The member's goal edge names its output type the same way the single-spec goal edge does.
     addType(member.goal?.outputTypeName)
   }
 
@@ -384,7 +386,7 @@ export function agentsPackToGraph(pack: ComposeAgentsPack): { nodes: EmbabelSmit
   const goalOutputTypes = new Set(
     members.map((m) => m.goal?.outputTypeName).filter((n): n is string => typeof n === 'string' && n !== ''),
   )
-  // The same entry rule as the single-pack graph: a framework type is an entry only when a step
+  // The same entry rule as the single-spec graph: a framework type is an entry only when a step
   // reads it and no step produces it.
   const producedTypes = new Set(producerOf.keys())
   const consumedTypes = new Set(allSteps.flatMap((s) => s.step.inputTypeNames ?? []))
@@ -459,7 +461,7 @@ function fail(what: string, e: unknown): void {
 /**
  * The unprojected graph the last load installed, held so the toggle can give the original back: the
  * projection is a view of it, never a replacement — showing the types again restores the graph and
- * the layout exactly as they were before the contraction. Null at boot, before any pack is opened.
+ * the layout exactly as they were before the contraction. Null at boot, before any spec is opened.
  */
 export const installedGraph = shallowRef<{ nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] } | null>(null)
 /** Where the nodes sat before the projection reflowed them, so showing gives the layout back. */
@@ -475,7 +477,7 @@ function install(graph: { nodes: EmbabelSmithNode[]; edges: EmbabelSmithEdge[] }
   publish()
 }
 
-// Nodes the canvas gained on its own ride along in both projections — they are the user's, not the pack's.
+// Nodes the canvas gained on its own ride along in both projections — they are the user's, not the spec's.
 function publish(): void {
   if (installedGraph.value === null) return
   const full = installedGraph.value
@@ -564,15 +566,15 @@ export function relayout(): void {
 
 /**
  * Drops the installed graph and the saved layout, returning the module to boot: the canvas goes
- * back to whatever it holds — nothing, until a pack is opened. A caller that swaps the canvas graph
+ * back to whatever it holds — nothing, until a spec is opened. A caller that swaps the canvas graph
  * out from under the module must say so here, or the stale install would project over a canvas it
  * no longer describes.
  */
 export function forgetInstalledGraph(): void {
   installedGraph.value = null
   shownPositions = null
-  loadedPack.value = null
-  loadedAgentsPack.value = null
+  loadedSpec.value = null
+  loadedMultiAgentSpec.value = null
 }
 
 export function isProjectedOut(id: string): boolean {
@@ -580,78 +582,78 @@ export function isProjectedOut(id: string): boolean {
   return installedGraph.value.nodes.some((n) => n.id === id && n.data.kind === 'type')
 }
 
-export async function loadPackGraph(name: string): Promise<boolean> {
+export async function loadSpecGraph(name: string): Promise<boolean> {
   loadWarnings.value = []
-  let pack: ComposePack | null = null
+  let spec: ComposeAgentSpec | null = null
   try {
-    const res = await loadStoredPack(name)
+    const res = await loadStoredAgentSpec(name)
     if (res.error) {
-      liveError.value = `pack ${name}: ${res.error}`
+      liveError.value = `spec ${name}: ${res.error}`
       return false
     }
-    pack = res.pack
+    spec = res.spec
     loadWarnings.value = res.warnings ?? []
   } catch (e) {
-    fail('pack', e)
+    fail('spec', e)
     return false
   }
-  if (!pack) {
-    liveError.value = `pack ${name}: the store returned no pack`
+  if (!spec) {
+    liveError.value = `spec ${name}: the store returned no spec`
     return false
   }
-  const graph = packToGraph(pack)
+  const graph = specToGraph(spec)
   install(graph)
-  loadedPack.value = pack
-  loadedAgentsPack.value = null
-  state.pack = name
-  // The pack's own agent node, pinned the way an agents-pack pins its first member.
+  loadedSpec.value = spec
+  loadedMultiAgentSpec.value = null
+  state.spec = name
+  // The spec's own agent node, pinned the way a multi-agent-spec pins its first member.
   state.agent = graph.nodes.find((n) => n.data.kind === 'agent')?.data.title ?? ''
-  // A selection is an id, and ids are per-pack: keep it only if the node survived the reload.
+  // A selection is an id, and ids are per-spec: keep it only if the node survived the reload.
   if (state.selected !== null && !graph.nodes.some((n) => n.id === state.selected)) state.selected = null
   return true
 }
 
-// loadedPack stays null for an agents-pack — export zips a single spec, and the backend offers no
-// agents-pack export — while loadedAgentsPack carries the pack the save writes back.
-export async function loadAgentsPackGraph(name: string): Promise<boolean> {
+// loadedSpec stays null for a multi-agent-spec — export zips a single spec, and the backend offers no
+// multi-agent-spec export — while loadedMultiAgentSpec carries the spec the save writes back.
+export async function loadMultiAgentSpecGraph(name: string): Promise<boolean> {
   loadWarnings.value = []
-  let pack: ComposeAgentsPack | null = null
+  let spec: ComposeMultiAgentSpec | null = null
   try {
-    const res = await loadStoredAgentsPack(name)
+    const res = await loadStoredMultiAgentSpec(name)
     if (res.error) {
-      liveError.value = `agents-pack ${name}: ${res.error}`
+      liveError.value = `multi-agent-spec ${name}: ${res.error}`
       return false
     }
-    pack = res.pack
+    spec = res.spec
     loadWarnings.value = res.warnings ?? []
   } catch (e) {
-    fail('agents-pack', e)
+    fail('multi-agent-spec', e)
     return false
   }
-  if (!pack) {
-    liveError.value = `agents-pack ${name}: the store returned no agents-pack`
+  if (!spec) {
+    liveError.value = `multi-agent-spec ${name}: the store returned no multi-agent-spec`
     return false
   }
-  const graph = agentsPackToGraph(pack)
+  const graph = multiAgentSpecToGraph(spec)
   install(graph)
-  loadedPack.value = null
-  loadedAgentsPack.value = pack
-  state.pack = name
+  loadedSpec.value = null
+  loadedMultiAgentSpec.value = spec
+  state.spec = name
   // The first member is the agent the canvas pins until another is picked.
   state.agent = graph.nodes.find((n) => n.data.kind === 'agent')?.data.title ?? ''
-  // A selection is an id, and ids are per-pack: keep it only if the node survived the reload.
+  // A selection is an id, and ids are per-spec: keep it only if the node survived the reload.
   if (state.selected !== null && !graph.nodes.some((n) => n.id === state.selected)) state.selected = null
   return true
 }
 
 /**
- * Writes the canvas's pack-data edits back into the loaded pack before a save: each step node's
- * prompt and tool groups, and each agent node's planner, land on the pack member they were drawn
- * from. Bound fields (model, temperature, request) belong to the run, not the pack, and are left
- * alone; a node that matches no pack member — a dragged clone, say — is skipped.
+ * Writes the canvas's spec-data edits back into the loaded spec before a save: each step node's
+ * prompt, tool groups and model options, and each agent node's planner, land on the spec member they
+ * were drawn from. Bound fields (request) belong to the run, not the spec, and are left alone; a node
+ * that matches no spec member — a dragged clone, say — is skipped.
  */
-export function syncGraphToPack(): void {
-  const single = loadedPack.value
+export function syncGraphToSpec(): void {
+  const single = loadedSpec.value
   if (single) {
     for (const n of nodes.value) {
       if (n.data.kind === 'step') {
@@ -663,7 +665,7 @@ export function syncGraphToPack(): void {
     }
     return
   }
-  const agents = loadedAgentsPack.value
+  const agents = loadedMultiAgentSpec.value
   if (!agents) return
   for (const n of nodes.value) {
     if (n.data.kind === 'step') {
@@ -690,9 +692,23 @@ function writeStepEdits(step: ComposeActionSpec, node: EmbabelSmithNode): void {
       .filter(Boolean)
     step.toolGroups = groups.length ? groups : undefined
   }
+  const role = String(node.data.fields.find((f) => f.key === 'role')?.value ?? '').trim()
+  const model = String(node.data.fields.find((f) => f.key === 'model')?.value ?? '').trim()
+  const tempText = String(node.data.fields.find((f) => f.key === 'temperature')?.value ?? '').trim()
+  const temperature = tempText === '' ? undefined : Number(tempText)
+  // The llm knobs the UI does not draw ride along untouched; a managed key the field emptied is
+  // removed, and a step whose whole block emptied loses the block, so an unedited spec round-trips.
+  const llm = { ...step.llm }
+  delete llm.role
+  delete llm.model
+  delete llm.temperature
+  if (role) llm.role = role
+  if (model) llm.model = model
+  if (temperature !== undefined && Number.isFinite(temperature)) llm.temperature = temperature
+  step.llm = Object.keys(llm).length ? llm : undefined
 }
 
-function writePlanner(member: ComposePack, node: EmbabelSmithNode): void {
+function writePlanner(member: ComposeAgentSpec, node: EmbabelSmithNode): void {
   const planner = node.data.fields.find((f) => f.key === 'planner')
   if (!planner) return
   const value = String(planner.value ?? '').trim()

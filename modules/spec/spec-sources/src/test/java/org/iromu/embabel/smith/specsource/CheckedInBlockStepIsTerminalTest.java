@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class CheckedInBlockStepIsTerminalTest {
 
-	private static final String SKILL_FIRST_PACK = "skill-first-agent";
+	private static final String SKILL_FIRST_SPEC = "skill-first-agent";
 
 	/**
 	 * The type the block produces. Its spelling is the claim, so it is a literal here
@@ -47,7 +47,7 @@ class CheckedInBlockStepIsTerminalTest {
 	}
 
 	@Test
-	void noStepInThatPackConsumesWhatTheBlockProduces() {
+	void noStepInThatSpecConsumesWhatTheBlockProduces() {
 		List<String> consumers = stepsConsuming(BLOCK_OUTPUT);
 
 		assertThat(consumers)
@@ -66,12 +66,12 @@ class CheckedInBlockStepIsTerminalTest {
 
 		assertThat(consumers)
 			.as("the case above denies a consumer by name, so the reading has to be shown able to find one"
-					+ " where the pack declares it")
+					+ " where the spec declares it")
 			.isNotEmpty();
 	}
 
 	private static Set<String> ownPropertiesOf(String definition, String typeName) {
-		var node = read(skillFirstPack().resolve(definition).resolve("types").resolve(typeName + ".yml"));
+		var node = read(skillFirstSpec().resolve(definition).resolve("types").resolve(typeName + ".yml"));
 		Set<String> names = new TreeSet<>();
 		var ownProperties = node.path("ownProperties");
 		for (var property : ownProperties) {
@@ -81,12 +81,12 @@ class CheckedInBlockStepIsTerminalTest {
 	}
 
 	private static String goalOutputOf(String definition) {
-		return read(skillFirstPack().resolve(definition).resolve("goal.yml")).path("outputTypeName").asText();
+		return read(skillFirstSpec().resolve(definition).resolve("goal.yml")).path("outputTypeName").asText();
 	}
 
 	private static List<String> stepsConsuming(String typeName) {
 		List<String> found = new ArrayList<>();
-		for (Path step : stepsOf(skillFirstPack())) {
+		for (Path step : stepsOf(skillFirstSpec())) {
 			var inputs = read(step).path("inputTypeNames");
 			for (var input : inputs) {
 				if (typeName.equals(input.asText())) {
@@ -97,8 +97,8 @@ class CheckedInBlockStepIsTerminalTest {
 		return found;
 	}
 
-	private static List<Path> stepsOf(Path pack) {
-		try (Stream<Path> files = Files.walk(pack)) {
+	private static List<Path> stepsOf(Path spec) {
+		try (Stream<Path> files = Files.walk(spec)) {
 			return files.filter((file) -> file.getFileName().toString().endsWith(".yml")).filter((file) -> {
 				Path parent = file.getParent();
 				return parent != null && "steps".equals(String.valueOf(parent.getFileName()));
@@ -118,14 +118,14 @@ class CheckedInBlockStepIsTerminalTest {
 		return Yaml.mapper().readTree(file.toFile());
 	}
 
-	private static Path skillFirstPack() {
+	private static Path skillFirstSpec() {
 		for (Path dir = Path.of("").toAbsolutePath(); dir != null; dir = dir.getParent()) {
-			Path candidate = dir.resolve("agent-specs").resolve(SKILL_FIRST_PACK);
+			Path candidate = dir.resolve("agent-specs").resolve(SKILL_FIRST_SPEC);
 			if (Files.isDirectory(candidate)) {
 				return candidate;
 			}
 		}
-		throw new IllegalStateException("Could not locate the repository's agent-specs/" + SKILL_FIRST_PACK);
+		throw new IllegalStateException("Could not locate the repository's agent-specs/" + SKILL_FIRST_SPEC);
 	}
 
 }

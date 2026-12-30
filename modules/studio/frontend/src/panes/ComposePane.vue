@@ -8,7 +8,7 @@
       <PageHeader
         icon="account_tree"
         title="Compose"
-        description="Place steps, connect them with type-checked edges, and export a composite spec-pack."
+        description="Place steps, connect them with type-checked edges, and export a composite spec."
       />
 
       <!-- The flow graph is the surface: it fills this region and the pane's other content arrives as
@@ -369,7 +369,7 @@
                 {{ exportError }}
               </div>
               <div v-else-if="exportResult" class="text-positive q-mt-sm" data-test="compose-exported">
-                Exported pack '{{ exportResult.packName }}' (goal '{{ exportResult.goal }}') to
+                Exported spec '{{ exportResult.specName }}' (goal '{{ exportResult.goal }}') to
                 {{ exportResult.published?.location }}
                 {{ exportResult.published?.pushed ? '(pushed)' : '' }} — run it from the Run pane.
               </div>
@@ -408,11 +408,11 @@ import PageHeader from '../components/PageHeader.vue'
 import { compose, listSources } from '../api/client'
 import type { ComposeResponse, SourceInfo } from '../api/types'
 import {
-  assemblePack,
-  packToNodes,
+  assembleSpec,
+  specToNodes,
   validateFlow,
   type ComposeGoal,
-  type ComposePack,
+  type ComposeAgentSpec,
   type ComposeStep,
 } from '../compose/model'
 import { useDropLoad } from '../composables/useDropLoad'
@@ -578,11 +578,11 @@ function onCanvasDrop(at: { x: number; y: number }, event: DragEvent): void {
   file
     .text()
     .then((body) => {
-      const pack = JSON.parse(body) as ComposePack
-      if (!pack || !pack.manifest || !Array.isArray(pack.steps) || !pack.goal) {
-        throw new Error('not a spec-pack')
+      const spec = JSON.parse(body) as ComposeAgentSpec
+      if (!spec || !spec.manifest || !Array.isArray(spec.steps) || !spec.goal) {
+        throw new Error('not a spec')
       }
-      const flow = packToNodes(pack)
+      const flow = specToNodes(spec)
       nodes.value = flow.nodes
       edges.value = flow.edges
       selected.value = null
@@ -658,7 +658,7 @@ async function doExport() {
   try {
     exportResult.value = await compose({
       source: source.value,
-      pack: assemblePack(goal.value, steps.value),
+      spec: assembleSpec(goal.value, steps.value),
       overwrite: overwrite.value,
       push: push.value,
     })

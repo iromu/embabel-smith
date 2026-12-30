@@ -40,11 +40,11 @@ public class TraceEntity {
 	@Column(name = "resolved_at")
 	private String resolvedAt;
 
-	@Column(name = "pack_name")
-	private String packName;
+	@Column(name = "spec_name")
+	private String specName;
 
-	@Column(name = "pack_content_hash")
-	private String packContentHash;
+	@Column(name = "spec_content_hash")
+	private String specContentHash;
 
 	@Column(name = "goal")
 	private String goal;
@@ -118,20 +118,20 @@ public class TraceEntity {
 		this.resolvedAt = resolvedAt;
 	}
 
-	public String getPackName() {
-		return this.packName;
+	public String getSpecName() {
+		return this.specName;
 	}
 
-	public void setPackName(String packName) {
-		this.packName = packName;
+	public void setSpecName(String specName) {
+		this.specName = specName;
 	}
 
-	public String getPackContentHash() {
-		return this.packContentHash;
+	public String getSpecContentHash() {
+		return this.specContentHash;
 	}
 
-	public void setPackContentHash(String packContentHash) {
-		this.packContentHash = packContentHash;
+	public void setSpecContentHash(String specContentHash) {
+		this.specContentHash = specContentHash;
 	}
 
 	public String getGoal() {

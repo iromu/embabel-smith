@@ -19,7 +19,7 @@ import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.Budget;
 import com.embabel.agent.core.ProcessOptions;
 import com.sun.net.httpserver.HttpServer;
-import org.iromu.embabel.smith.runtime.TestPacks;
+import org.iromu.embabel.smith.runtime.TestSpecs;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -103,7 +103,7 @@ class RunBoundsIT {
 		RecordingPlatform recorder = new RecordingPlatform(this.platform);
 		RuntimeCore core = new RuntimeCore(recorder.proxy(), null, asked);
 
-		core.run(core.ingest(TestPacks.resolve(TestPacks.library(tmp, "unreachable"))), "ghostDone", "any input", null,
+		core.run(core.ingest(TestSpecs.resolve(TestSpecs.library(tmp, "unreachable"))), "ghostDone", "any input", null,
 				TrustTier.STANDARD);
 
 		assertThat(recorder.options).as("the run's call into the platform carries the bounds").isNotNull();
@@ -118,7 +118,7 @@ class RunBoundsIT {
 		RecordingPlatform recorder = new RecordingPlatform(this.platform);
 		RuntimeCore core = new RuntimeCore(recorder.proxy(), null, asked);
 
-		core.run(core.ingest(TestPacks.resolve(TestPacks.library(tmp, "unreachable"))), "ghostDone", "any input", null,
+		core.run(core.ingest(TestSpecs.resolve(TestSpecs.library(tmp, "unreachable"))), "ghostDone", "any input", null,
 				TrustTier.STANDARD);
 
 		assertThat(recorder.options.getProcessControl().getEarlyTerminationPolicy())
@@ -141,7 +141,7 @@ class RunBoundsIT {
 		RecordingPlatform recorder = new RecordingPlatform(this.platform);
 		RuntimeCore core = new RuntimeCore(recorder.proxy());
 
-		core.run(core.ingest(TestPacks.resolve(TestPacks.library(tmp, "unreachable"))), "ghostDone", "any input", null,
+		core.run(core.ingest(TestSpecs.resolve(TestSpecs.library(tmp, "unreachable"))), "ghostDone", "any input", null,
 				TrustTier.STANDARD);
 
 		assertThat(recorder.options).isEqualTo(ProcessOptions.DEFAULT.withPlannerType(PlannerType.GOAP));
@@ -192,12 +192,12 @@ class RunBoundsIT {
 	}
 
 	/**
-	 * The pack whose goal cannot be reached, run once, so both bound legs share the
+	 * The spec whose goal cannot be reached, run once, so both bound legs share the
 	 * fixture.
 	 */
 	private RunOutcome runUnreachable(Path tmp, Budget budget) throws Exception {
 		RuntimeCore core = new RuntimeCore(this.platform, null, budget);
-		IngestedSource ingested = core.ingest(TestPacks.resolve(TestPacks.library(tmp, "unreachable")));
+		IngestedSource ingested = core.ingest(TestSpecs.resolve(TestSpecs.library(tmp, "unreachable")));
 		return core.run(ingested, "ghostDone", "any input", null, TrustTier.STANDARD);
 	}
 

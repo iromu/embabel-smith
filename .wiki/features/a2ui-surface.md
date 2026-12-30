@@ -38,7 +38,7 @@ updated_at: "2026-12-23"
 # The A2UI surface
 
 `modules/runtime/runtime-a2ui` is the product's browser UI: it renders a run of **any** installed
-pack, composed from the pack's presentation declaration and the run's own trace record. The runtime
+specification, composed from the specification's presentation declaration and the run's own trace record. The runtime
 stays **surfaceless** — it owns no browser-facing endpoint of its own, and every browser-facing
 endpoint lives in this module (`docs/architecture/runtime.md` §A2UI surface is the durable
 statement). The page speaks the module's own **A2A leg** — `POST /a2a`, the same JSON-RPC door the
@@ -54,13 +54,13 @@ grant and no second service.
 `A2uiSurfaceApplication` boots a servlet host (web type stated as a system property, the same route
 the runtime's and the studio's launchers take). Its `application.yml` decides three things: the spec
 source (`embabel-smith.source`, default `folder:./agent-specs` — resolved against the process's
-working directory, so the committed default reads the packs only from a repo-root CWD; under
+working directory, so the committed default reads the specifications only from a repo-root CWD; under
 `spring-boot:run` or the test JVM the CWD is the module's directory, where that default fails with
 `folder source root does not exist`, which is why the source-dependent ITs pin
 `folder:../../../agent-specs`), the tier every run executes under
-(`embabel-smith.trust-tier`, default **HIGH** — because the tier gate is source-wide, sibling packs
+(`embabel-smith.trust-tier`, default **HIGH** — because the tier gate is source-wide, sibling specifications
 in the same folder such as `arithmetic`'s math or `shell-runner`'s shell block the whole run under
-STANDARD even when the pack being run declares no tool groups), and the app layout the shell
+STANDARD even when the specification being run declares no tool groups), and the app layout the shell
 renders (`embabel-smith.layout`, default `chat`). The port is **18029** by default (`SERVER_PORT`
 overrides — 18090 belongs to the A2A surface). There is no `make` target for this module; the run
 book is `spring-boot:run` on the module or its native binary. It carries **no authentication and no
@@ -115,13 +115,13 @@ a test enables it inline, so no test registers with a real admin server.
 
 ## The response renders as widgets
 
-A pack declares how its result is presented in its own `a2ui.yml` — `flow` (`detail`, `list`,
+A specification declares how its result is presented in its own `a2ui.yml` — `flow` (`detail`, `list`,
 `compare`, `form` or `timeline`), `bindings`, and `response`: a mapping from the goal output type's
 properties to widgets (`text`, `code` or `graph`, optionally with a chart `kind` and `collapsible`)
 ([[agent-spec-format]]; the full contract is `docs/concepts/presentation-declaration.md`). The
 wiring is one link long: `AgentSpecRunService` carries the declaration on the run result, the A2A
 handler hands the emitter the trace, the declaration and the **full goal output**, and
-`A2uiEmitter.emit(...)` is a **pure function** of those — no model call, no pack-specific branch.
+`A2uiEmitter.emit(...)` is a **pure function** of those — no model call, no specification-specific branch.
 The rendering machinery — the emitter, `LayoutDocuments`, the flow templates and the built-in
 `chat` layout — lives in the `a2ui` family's shared-contract module `modules/a2ui/a2ui-render`
 (package `org.iromu.embabel.smith.a2uirender`), so every surface that answers with a presentation
@@ -139,9 +139,9 @@ widget or chart kind outside its sets and a response field that is not a propert
 output type (`PRESENTATION_UNKNOWN_WIDGET`, `PRESENTATION_UNKNOWN_CHART_KIND`,
 `PRESENTATION_DANGLING_RESPONSE_FIELD` — [[validation-codes]]).
 
-Two packs declare today: `topic-brief` (the `detail` flow, no response mapping) and `auto-ontology`
+Two specifications declare today: `topic-brief` (the `detail` flow, no response mapping) and `auto-ontology`
 (all eight `OntologyAnswer` attributes mapped — the SQL as collapsible code, the rows as an inferred
-graph). `DeclaringPackSharesTheSurfacePathIT` walks a declaring pack through validation, ingest, run
+graph). `DeclaringSpecSharesTheSurfacePathIT` walks a declaring specification through validation, ingest, run
 and render beside an undeclared one, because a declaration selects a rendering, it never opens a
 second path.
 
@@ -193,13 +193,13 @@ the binding name, the submit button's required-check gating). The response rende
 the machinery they pin. The module declares the `native` opt-in
 (`imageName` `embabel-smith-runtime-a2ui`) and carries one reflection entry of its own — the
 `Presentation` record — because the image's boot proved the gap: without it the image fails to parse
-exactly the declaring packs ([[native-binary]]).
+exactly the declaring specifications ([[native-binary]]).
 
 ## What the surface deliberately is not
 
 The boundaries recorded when the change closed, now in `docs/evidence/backlog.md`: **a model composing
 layout during a run** (the declaration is a build-time artifact), **a custom component or anything
-outside the approved catalog** (per-pack renderer work by another name), **authentication or TLS on
+outside the approved catalog** (per-spec renderer work by another name), **authentication or TLS on
 the served surface** (the development posture `docs/architecture/runtime.md` states), and **an
 interactive step kind** (presentation never enters the planner's search space — a submission starts a
 new run, which is the rule the action path implements).

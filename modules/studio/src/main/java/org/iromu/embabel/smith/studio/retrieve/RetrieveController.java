@@ -17,8 +17,8 @@ import org.iromu.embabel.smith.builder.retrieval.SpecEntries;
 import org.iromu.embabel.smith.builder.retrieval.SpecEntry;
 import org.iromu.embabel.smith.builder.retrieval.SpecRanker;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
-import org.iromu.embabel.smith.studio.source.PackInfo;
 import org.iromu.embabel.smith.studio.source.SourceService;
+import org.iromu.embabel.smith.studio.source.SpecInfo;
 
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,7 +32,7 @@ public class RetrieveController {
 	 */
 	private static final String SCORER_NAME = "lexical";
 
-	/** What a pack with no lifecycle sidecar reports its state as. */
+	/** What a spec with no lifecycle sidecar reports its state as. */
 	private static final String NO_STATE = "UNKNOWN";
 
 	private final SourceService sourceService;
@@ -55,11 +55,11 @@ public class RetrieveController {
 		try {
 			List<SpecEntry> entries = new ArrayList<>();
 			Map<String, LifecycleState> states = new LinkedHashMap<>();
-			for (PackInfo pack : this.sourceService.listPacks(request.source())) {
-				AgentSpec read = readOrNull(request.source(), pack.name());
+			for (SpecInfo spec : this.sourceService.listSpecs(request.source())) {
+				AgentSpec read = readOrNull(request.source(), spec.name());
 				if (read != null) {
 					entries.add(SpecEntries.of(read));
-					states.put(pack.name(), parseState(pack.lifecycleState()));
+					states.put(spec.name(), parseState(spec.lifecycleState()));
 				}
 			}
 			List<RetrieveResult> results = this.curation
@@ -76,9 +76,9 @@ public class RetrieveController {
 		}
 	}
 
-	private AgentSpec readOrNull(String source, String packName) {
+	private AgentSpec readOrNull(String source, String specName) {
 		try {
-			return this.sourceService.readPack(source, packName);
+			return this.sourceService.readSpec(source, specName);
 		}
 		catch (RuntimeException ex) {
 			return null;

@@ -121,7 +121,7 @@ class PublishedSkillScriptToolSurfaceTest {
 			.stream()
 			.filter((tool) -> tool.getDefinition().getName().equals("activate"))
 			.findFirst()
-			.orElseThrow(() -> new IllegalStateException("the pack offers no activate tool"));
+			.orElseThrow(() -> new IllegalStateException("the spec offers no activate tool"));
 		Tool.Result result = activate.call("{\"name\": \"" + NAME + "\"}");
 		if (result instanceof Tool.Result.Error error) {
 			return "[tool error] " + error.getMessage();

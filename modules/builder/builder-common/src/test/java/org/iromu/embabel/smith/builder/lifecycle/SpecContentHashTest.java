@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SpecContentHashTest {
 
 	/**
-	 * The hash {@link SpecContentHash} produced for {@link #pack(List, List) this pack}
+	 * The hash {@link SpecContentHash} produced for {@link #spec(List, List) this spec}
 	 * with no references declared, measured from the canonicalisation before the
 	 * component was added to it.
 	 */
@@ -33,47 +33,47 @@ class SpecContentHashTest {
 	@Test
 	@DisplayName("a step that gained a reference declaration moves the hash")
 	void gainedReferenceDrifts() {
-		assertThat(SpecContentHash.of(pack(List.of("repo-map"), List.of())))
-			.isNotEqualTo(SpecContentHash.of(pack(List.of(), List.of())))
+		assertThat(SpecContentHash.of(spec(List.of("repo-map"), List.of())))
+			.isNotEqualTo(SpecContentHash.of(spec(List.of(), List.of())))
 			.isNotEqualTo(NO_REFERENCES);
 	}
 
 	@Test
 	@DisplayName("and a step that lost one moves it just the same")
 	void lostReferenceDrifts() {
-		assertThat(SpecContentHash.of(pack(List.of(), List.of())))
+		assertThat(SpecContentHash.of(spec(List.of(), List.of())))
 			.as("deleting a declaration is as much a change as writing one")
-			.isNotEqualTo(SpecContentHash.of(pack(List.of("repo-map"), List.of())));
+			.isNotEqualTo(SpecContentHash.of(spec(List.of("repo-map"), List.of())));
 	}
 
 	@Test
-	@DisplayName("a pack carrying no references hashes exactly as it did before")
-	void aPackWithoutReferencesIsUnmoved() {
-		assertThat(SpecContentHash.of(pack(List.of(), List.of()))).isEqualTo(NO_REFERENCES);
+	@DisplayName("a spec carrying no references hashes exactly as it did before")
+	void aSpecWithoutReferencesIsUnmoved() {
+		assertThat(SpecContentHash.of(spec(List.of(), List.of()))).isEqualTo(NO_REFERENCES);
 	}
 
 	@Test
 	@DisplayName("a declaration on any step counts, not only on the first")
 	void everyStepIsCanonicalisedWithItsOwnDeclaration() {
-		assertThat(SpecContentHash.of(pack(List.of(), List.of("repo-map"))))
-			.as("the second step declares it, so the pack differs from the one that declares nothing")
+		assertThat(SpecContentHash.of(spec(List.of(), List.of("repo-map"))))
+			.as("the second step declares it, so the spec differs from the one that declares nothing")
 			.isNotEqualTo(NO_REFERENCES)
-			.isNotEqualTo(SpecContentHash.of(pack(List.of("repo-map"), List.of())));
+			.isNotEqualTo(SpecContentHash.of(spec(List.of("repo-map"), List.of())));
 	}
 
 	@Test
 	@DisplayName("the loop reports the drift a reference-only edit causes")
 	void theDetectorNamesAReferenceOnlyEditAsContentDrift() {
-		// The consumer, not just the number: a sidecar recorded against the pack before a
+		// The consumer, not just the number: a sidecar recorded against the spec before a
 		// reference was added has to produce the "content drift" reason, which is the
 		// sentence the improvement loop acts on.
-		AgentSpec before = pack(List.of(), List.of());
-		AgentSpec after = pack(List.of("repo-map"), List.of());
+		AgentSpec before = spec(List.of(), List.of());
+		AgentSpec after = spec(List.of("repo-map"), List.of());
 		LifecycleMetadata sidecar = new LifecycleMetadata(SpecContentHash.of(before), 1.0, LifecycleState.ACTIVE, "t");
 		assertThat(this.detector.detect("drift-demo", after, sidecar, List.of()).reasons()).contains("content drift");
 	}
 
-	private static AgentSpec pack(List<String> firstRefs, List<String> secondRefs) {
+	private static AgentSpec spec(List<String> firstRefs, List<String> secondRefs) {
 		return new AgentSpec(new AgentSpecManifest("drift-demo", "1.0.0"),
 				GoalStepSpec.exportedGoal("drift-demo", "goal drift-demo", "BackgroundMessage"),
 				List.of(step("draft", firstRefs), step("check", secondRefs)), List.of());

@@ -1,12 +1,12 @@
 # runtime-a2ui
 
-The product's browser surface: one page that renders a run of any installed pack. The module
+The product's browser surface: one page that renders a run of any installed spec. The module
 depends on the runtime's `runtime-common` module and runs the engine in-process, so the runtime
 stays surfaceless and every browser-facing endpoint lives here. The page and its requests share
 the module's one address, so no cross-origin grant and no second service are needed; the rendering
-is composed by a deterministic emitter from the run's trace record and the pack's presentation
+is composed by a deterministic emitter from the run's trace record and the spec's presentation
 declaration, and presented by the unmodified official `@a2ui/lit` renderer — no interface code is
-written for any pack, and a pack that joins the source renders with no change to the surface.
+written for any spec, and a spec that joins the source renders with no change to the surface.
 
 ```bash
 ./mvnw -q install -DskipTests -DskipITs -pl modules/runtime/runtime-a2ui -am
@@ -16,7 +16,7 @@ EMBABEL_SMITH_SOURCE=folder:$PWD/agent-specs \
 
 The install line is what makes the module's dependencies resolvable to a single-module
 `spring-boot:run` (which cannot be given `-am`); the second line points the surface at this
-checkout's packs — the default source resolves against the forked JVM's working directory, which
+checkout's specs — the default source resolves against the forked JVM's working directory, which
 under `spring-boot:run` is the module's own. The boot binds `SERVER_PORT` — 18029 by default — and
 reads the source and the trust tier from the environment, nothing baked. The same launcher builds
 as a native image (`embabel-smith-runtime-a2ui`, the `native` profile) and runs as the
@@ -33,7 +33,7 @@ stays a deployment decision; the module does not widen it on its own.
 | --- | --- | --- |
 | `/index.html` | GET | the page — goal choice, run rendering, action dispatch |
 | `/a2a` | POST | the run traffic: JSON-RPC 2.0 — `message/send` and `message/stream` (SSE) run a goal, `tasks/get` and `tasks/cancel` read back a recorded run. One run per request; the goal names itself in the request's `params.metadata` under `goal` |
-| `/a2a/.well-known/agent.json` | GET | the agent card — one skill per goal this deployment would accept, retired packs excluded and the tier gate applied, and the A2UI extension advertised. The goals the page offers travel here; `/a2a/.well-known/agent-card.json` serves the same card |
+| `/a2a/.well-known/agent.json` | GET | the agent card — one skill per goal this deployment would accept, retired specs excluded and the tier gate applied, and the A2UI extension advertised. The goals the page offers travel here; `/a2a/.well-known/agent-card.json` serves the same card |
 | `/api/layout` | GET | the layout the shell renders — the layout spec name, the resolved layout document, and the greeting the landing shows |
 | `/api/status` | GET | readiness without raising — `UP`, the source URI, whether the source reads; what the container's healthcheck probes |
 
@@ -51,7 +51,7 @@ asks for one. The chosen run crosses the module's A2A leg as a JSON-RPC `message
 `message/stream` whose request metadata names the goal and the input, and the handler drives the
 same gated `AgentSpecRunService` every surface uses, so the tier gate, the lifecycle exclusion and
 the trace bind a browser run as they bind any run. The run's trace record, the goal's output and
-the pack's presentation declaration go to the emitter, whose wire messages ride the task's
+the spec's presentation declaration go to the emitter, whose wire messages ride the task's
 artifact as an A2A DataPart under the extension's MIME type, and the renderer mounts them as a
 surface.
 
@@ -68,12 +68,12 @@ carries its own task id.
 
 ## The emitter
 
-`A2uiEmitter` is a pure function of the run's trace record, the pack's presentation declaration and
+`A2uiEmitter` is a pure function of the run's trace record, the spec's presentation declaration and
 the goal output — no model call of its own, so rendering costs nothing beyond the run it renders,
 and one run rendered twice presents the same messages. It lives in the shared `a2ui-render` module
 (`modules/a2ui/a2ui-render`), with the Jinja flow templates it renders through
 (`src/main/resources/a2ui/flows/` there): the five flows — `detail`, `list`, `compare`, `form`,
-`timeline` — with `detail` as the default for a pack that declares nothing. A flow the format owns
+`timeline` — with `detail` as the default for a spec that declares nothing. A flow the format owns
 but the contract does not render is refused, and every component the output names is asserted
 against the approved Basic Catalog set before the messages leave the module.
 
@@ -125,7 +125,7 @@ the look means editing those sources: the next Maven build rebuilds the bundle, 
 frontend gate hashes the frontend's inputs — an edit is enough, no hand-run npm. The headless
 vitest suite under `frontend/test/` pins the shell's rendering contracts across a change.
 
-Neither knob styles a pack's answer: that is the pack's presentation declaration (`a2ui.yml`) —
+Neither knob styles a spec's answer: that is the spec's presentation declaration (`a2ui.yml`) —
 see [The emitter](#the-emitter) above and
 [`docs/concepts/presentation-declaration.md`](../../../docs/concepts/presentation-declaration.md).
 
@@ -133,8 +133,8 @@ see [The emitter](#the-emitter) above and
 
 | Variable | Property | Purpose |
 | --- | --- | --- |
-| `EMBABEL_SMITH_SOURCE` | `embabel-smith.source` | the spec source every run executes against — `folder:<path>` or `git:<url>[#ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — point it at a folder whose immediate subdirectories are the packs, as the command above does |
-| `EMBABEL_SMITH_TRUST_TIER` | `embabel-smith.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `HIGH`, because the gate is source-wide — sibling packs in the same folder (arithmetic's `math`, shell-runner's `shell`) block the whole run under `STANDARD`, even when the pack the surface runs declares no tool groups |
+| `EMBABEL_SMITH_SOURCE` | `embabel-smith.source` | the spec source every run executes against — `folder:<path>` or `git:<url>[#ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — point it at a folder whose immediate subdirectories are the specs, as the command above does |
+| `EMBABEL_SMITH_TRUST_TIER` | `embabel-smith.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `HIGH`, because the gate is source-wide — sibling specs in the same folder (arithmetic's `math`, shell-runner's `shell`) block the whole run under `STANDARD`, even when the spec the surface runs declares no tool groups |
 | `EMBABEL_SMITH_LAYOUT` | `embabel-smith.layout` | the layout `/api/layout` serves — `chat` by default, or a `file:`/`classpath:` URI naming a layout document; a document that will not load or validate falls back to the built-in. The landing's greeting list is `embabel-smith.greetings` in `application.yml` (a list, so no environment variable) |
 | `EMBABEL_SMITH_STREAM_REPLIES` | `embabel-smith.stream-replies` | whether the shell types the reply as the model produces it — on by default; the run's model tokens stream to the surface as draft text while it runs, and the run's answer replaces the draft when it lands |
 | `SERVER_PORT` | `server.port` | the port the surface binds; defaults to `18029` — a known-free port, distinct from the A2A surface's 18090 |
@@ -155,7 +155,7 @@ run is evidence for this module, not a record of the machine's runs.
 
 It is not the studio: the studio's `/api` surface belongs to the studio, and this module registers
 nothing beyond the table above and the static page. It renders no presentation of its own
-choosing — the pack's declaration decides the flow, and a pack that declares nothing renders
+choosing — the spec's declaration decides the flow, and a spec that declares nothing renders
 through the default. It resumes no finished run: a submission starts a new one, never a resume of
 the run that produced the surface. And it adds no engine of its own — the runtime stays
 surfaceless, and this module is the engine's in-process host.

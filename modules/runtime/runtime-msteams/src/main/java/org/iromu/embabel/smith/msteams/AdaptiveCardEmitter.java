@@ -14,7 +14,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-// The pack's response mapping as Adaptive Card JSON: each declared field becomes a label
+// The spec's response mapping as Adaptive Card JSON: each declared field becomes a label
 // and a widget — text as a TextBlock, code as a monospace one, graph as a FactSet, the
 // chart's fallback, the card vocabulary carrying no canvas. Teams draws the card; the
 // module never renders anything itself.

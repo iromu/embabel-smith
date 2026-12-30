@@ -22,7 +22,7 @@ source_paths:
   - "modules/studio/frontend/src/components/ImportPreviewDialog.vue"
   - "modules/studio/frontend/src/composables/useWorkspace.ts"
   - "modules/studio/frontend/src/composables/useStudioData.ts"
-  - "modules/studio/frontend/src/composables/usePackFiles.ts"
+  - "modules/studio/frontend/src/composables/useSpecFiles.ts"
   - "modules/studio/frontend/src/workspace/model.ts"
   - "modules/studio/frontend/src/workspace/graph.ts"
   - "modules/studio/frontend/src/workspace/keys.ts"
@@ -33,7 +33,7 @@ source_paths:
   - "modules/studio/frontend/src/assets/shell.css"
   - "modules/studio/frontend/scripts/layout-contract.mjs"
   - "docs/architecture/studio-ui-design-language.md"
-updated_at: "2026-12-21"
+updated_at: "2026-12-30"
 ---
 
 # The studio's workspace shell: one frame, canvas first
@@ -48,10 +48,10 @@ same screen.
 ## What changed
 
 `src/App.vue` **is** the workspace shell — `App.vue:81` mounts `<FileToolbar />` into it. It is not a
-sidebar app with a routed page inside it: the frame is fixed to the window and carries a header (pack /
+sidebar app with a routed page inside it: the frame is fixed to the window and carries a header (specification /
 agent crumbs, a Canvas ↔ Simplified segmented switch, the file cluster below, run-queue count, shortcuts),
 a status bar, an icon rail, and the canvas itself. The rail is **two groups**: three panel toggles — a
-loaded pack, run history, trust & skills — above a strong separator, and an **app-navigation foot**
+loaded specification, run history, trust & skills — above a strong separator, and an **app-navigation foot**
 below: **Build** (routes to `/author`) and **Settings**, drawn with smaller icons, a subtle zone tint
 and no glowing active indicator, because those buttons navigate rather than open panels (`5cdfc03a`).
 The rail's former **Simplified** entry is gone (`d3c660a8`): the view toggles from the header's
@@ -67,36 +67,36 @@ to open to find out whether a model endpoint is configured tells you nothing unt
 studio's own settings — model layer, storage, price per step — live in the **Settings** rail panel
 (`App.vue` — groups Model layer / Storage / Price per step, the Storage group carrying the endpoint
 form and, while a database is bound, the migrate subsection), opened through the same panel mechanism
-as the pack, runs and trust panels; its storage half replaced the old routed Storage pane
+as the specification, runs and trust panels; its storage half replaced the old routed Storage pane
 ([[embabel-smith-studio-storage]]).
 
 **The header's file cluster.** Import, open from the database, save and export sit in
 `components/FileToolbar.vue` (import `:17`, open-from-DB `:21`, save `:41`, export `:48`). The work is
-in `composables/usePackFiles.ts` (`openStoredPack:82`, `openStoredAgentsPack:102`, `saveLoadedPack:117`,
-`exportLoadedPack:146`, `importFromFolder:178`), and `workspace/upload.ts:23` (`buildUploadForm`)
+in `composables/useSpecFiles.ts` (`openStoredAgentSpec:82`, `openStoredMultiAgentSpec:102`, `saveLoadedSpec:117`,
+`exportLoadedSpec:146`, `importFromFolder:178`), and `workspace/upload.ts:23` (`buildUploadForm`)
 assembles the multipart body the upload route expects. The open menu lists the store's one
-stored-specs list — both kinds, `hub` for an agents-pack and `inventory_2` for a spec, `check_circle`
+stored-specs list — both kinds, `hub` for a multi-agent specification and `inventory_2` for a spec, `check_circle`
 on the loaded one, each row captioned with its goal, step, agent and skill counts — and routes an
-agents-pack through its own open path ([[embabel-smith-studio-web]]). The header's pack picker, by
-contrast, lists the spec kind alone: an agents-pack is navigated by the agent picker once loaded, not
-switched between like packs (`a84b6727`, `de0082e1`). The convention the cluster holds to: an action
+multi-agent specification through its own open path ([[embabel-smith-studio-web]]). The header's specification picker, by
+contrast, lists the spec kind alone: a multi-agent specification is navigated by the agent picker once loaded, not
+switched between like specifications (`a84b6727`, `de0082e1`). The convention the cluster holds to: an action
 returns what to say rather than saying it, and the toolbar renders a result rather than computing one.
 
-**An open reports what the store found wrong.** The load routes answer with the pack plus a `warnings`
+**An open reports what the store found wrong.** The load routes answer with the specification plus a `warnings`
 list — the spec-format module's validators run at the store's door ([[embabel-smith-studio-storage]]) —
-held in `workspace/graph.ts`'s `loadWarnings`. `usePackFiles.ts`'s `openReport:69` reads it: a pack with
-findings opens as a warning-tone report naming the first few, a clean pack with the positive
-"Opened from the database". The canvas draws the pack either way — a finding is a reason to look, not a
+held in `workspace/graph.ts`'s `loadWarnings`. `useSpecFiles.ts`'s `openReport:69` reads it: a specification with
+findings opens as a warning-tone report naming the first few, a clean specification with the positive
+"Opened from the database". The canvas draws the specification either way — a finding is a reason to look, not a
 block on editing.
 
 **Import opens a preview; it does not upload** (`508d3c2`, `376bf95`). Picking a folder — the same
 `webkitdirectory` input — opens `components/ImportPreviewDialog.vue`, and nothing is stored until Import
 is pressed in it. The routing the preview shows is computed by `workspace/importPreview.ts`, pure (no Vue,
-no fetch) and mirroring the upload endpoint exactly: a directory holding `process.yml` directly is an
-agents-pack; one holding `manifest.yml` directly is a single agent — unless it sits under an agents-pack,
-because a pack's members import with it and never on their own (`process.yml` wins over `manifest.yml` in
+no fetch) and mirroring the upload endpoint exactly: a directory holding `agents.yml` directly is an
+multi-agent specification; one holding `manifest.yml` directly is a single agent — unless it sits under a multi-agent specification,
+because a specification's members import with it and never on their own (`agents.yml` wins over `manifest.yml` in
 the same folder). The dialog shows the folder's tree with those two marks, and a right-hand
-**"What will be created"** panel: every agents-pack with its member list, every standalone agent wearing
+**"What will be created"** panel: every multi-agent specification with its member list, every standalone agent wearing
 its manifest's declared `name:` beside a step count (the `.yml`/`.yaml` files under `steps/`, the same
 list the backend's reader counts) and a has-skills marker. A pick whose specs are still being read when a
 newer pick lands is discarded, so the dialog can only ever describe the last pick; a folder with no agent
@@ -122,7 +122,7 @@ moved in either moves the other. Module-level rather than per-call because the v
 workspace across route changes, the way `useModelCatalog` shares a catalog.
 
 The canvas **boots empty** (`d30de68e`): `nodes`/`edges` start as empty arrays — the hand-written demo
-coding agent left the UI code entirely — so every node on screen comes from a loaded pack, and the
+coding agent left the UI code entirely — so every node on screen comes from a loaded specification, and the
 header's agent picker and the simplified view's agent segment appear only when more than one agent
 gives a choice ([[studio-compose-editor]]).
 
@@ -137,19 +137,19 @@ recomposed: the
 canvas's own dotted field left empty, with the floating card over it whose hero is a generated
 agent-graph render (`public/welcome-screen.webp`) inside the card under a scrim, the brand mark and
 heading rising out of it; three doors — **Build an agent or skill** (routes to `/author`), **Open
-stored packs** (a dialog rather than a wall of rows — the dialog reads the store's one stored-specs
+stored specifications** (a dialog rather than a wall of rows — the dialog reads the store's one stored-specs
 list, both kinds, icon-marked and counted) and **Continue on the canvas**. An open emits
 `opened` for the shell to report, and only a non-negative tone leaves the screen
 (`WelcomeScreen.vue:161`).
 
 `composables/useStudioData.ts` is the other half: every backend fetch, each behind an exported loader so
 importing the module does no I/O. Pure vocabulary (kinds, port kinds, glyphs, the planner and model-role
-lists) is in `workspace/model.ts` with no Vue and no fetch, so both the reactive half and the pack-to-graph
+lists) is in `workspace/model.ts` with no Vue and no fetch, so both the reactive half and the specification-to-graph
 mapping can build on it without pulling a store into a unit test. `workspace/graph.ts` maps the backend's
-stored-pack DTO onto nodes and edges, and classifies a type by what the pack does with it: a framework
+stored-spec DTO onto nodes and edges, and classifies a type by what the specification does with it: a framework
 type some step reads and no step produces is the run's **entry** node, while one a step outputs —
 `BackgroundMessage` as a goal's output, the common case — is an ordinary type node carrying an
-*embabel framework* origin line. The same rule runs across an agents-pack's members. `workspace/keys.ts`
+*embabel framework* origin line. The same rule runs across a multi-agent specification's members. `workspace/keys.ts`
 is the one shared keyboard guard — a letter typed into a field is text, not a shortcut.
 
 New components: `FlowCanvas.vue` (Vue Flow plus the floating chrome), `FlowNodeCard.vue` (a node drawn
@@ -189,8 +189,8 @@ What the dev box actually serves shapes the UI:
 
 | Endpoint | Supplies | State on a dev box |
 | --- | --- | --- |
-| `GET /api/store/specs` | the header's pack picker (spec kind), the open menu and the welcome dialog; the graph the canvas draws still loads via `/api/store/packs/{name}` | real |
-| `POST /api/simulate` | runs of the pack on screen — step statuses, durations, excerpts | real |
+| `GET /api/store/specs` | the header's specification picker (spec kind), the open menu and the welcome dialog; the graph the canvas draws still loads via `/api/store/agent-specs/{name}` | real |
+| `POST /api/simulate` | runs of the specification on screen — step statuses, durations, excerpts | real |
 | `POST /api/run` | a goal over a configured `folder:`/`git:` source | real when a source is configured |
 | `GET /api/sources` | the source URI `/api/run` needs | empty until one is configured |
 | `GET /api/skills` | published skills, see [[studio-process-workspace]] | empty unless `EMBABEL_SMITH_STUDIO_SKILLS_DIR` is set |
@@ -199,7 +199,7 @@ What the dev box actually serves shapes the UI:
 Nothing fabricates numbers. No DTO carries token or cost counts, so the UI omits them rather than
 inventing them — the cast at the mapping boundary exists only to let omitted fields through the type
 checker. A loader that fails records the reason in one shared `liveError` ref, so the UI shows an honest
-empty state instead of a stale fixture. Running requires either a stored pack or a configured source with
+empty state instead of a stale fixture. Running requires either a stored specification or a configured source with
 an exported goal; with neither, the run says so.
 
 Related: [[embabel-smith-studio-web]], [[studio-process-workspace]], [[studio-compose-editor]].

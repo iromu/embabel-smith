@@ -33,7 +33,7 @@ const FIXTURES = path.resolve(opt('fixtures', path.join(FRONTEND, 'test-fixtures
 const failRoutes = new Set(flags('fail').map(normalise))
 const refuseRoutes = new Set(flags('refuse').map(normalise))
 
-/** `/api/store/packs/coding/` and `/api/store/packs/coding` are one route here. */
+/** `/api/store/agent-specs/coding/` and `/api/store/agent-specs/coding` are one route here. */
 function normalise(route) {
   return route.split('?')[0].replace(/\/+$/, '') || '/'
 }
@@ -108,10 +108,10 @@ const ROUTES = {
   'GET /api/status': ['status.json'],
   'GET /api/models': ['models.json'],
   'GET /api/sources': ['sources.json'],
-  'GET /api/packs': ['packs.json'],
+  'GET /api/specs': ['agent-specs.json'],
   'GET /api/goals': ['goals.json'],
   'GET /api/skills': ['skills.json'],
-  'GET /api/store/packs': ['stored-packs.json'],
+  'GET /api/store/agent-specs': ['stored-agent-specs.json'],
   'GET /api/store/specs': ['stored-specs.json'],
   'GET /api/storage-settings': ['storage-settings.json'],
   'POST /api/simulate': ['simulate-ok.json'],
@@ -120,7 +120,7 @@ const ROUTES = {
   'POST /api/retrieve': ['retrieve-ok.json'],
   'POST /api/loop/trigger': ['improve-ok.json'],
   'GET /api/store/discoveries': ['discoveries.json'],
-  'GET /api/store/agents-packs': ['agents-packs.json'],
+  'GET /api/store/multi-agent-specs': ['multi-agent-specs.json'],
   'GET /api/improve/candidates': ['candidates.json'],
   'GET /api/remote/bridges': ['bridges.json'],
 }
@@ -156,13 +156,13 @@ function api(method, pathname, search, body) {
     const spec = search.get('spec') ?? ''
     return serve(route, `traces.${spec}.json`, 'traces.json')
   }
-  const stored = /^\/api\/store\/packs\/([^/]+)$/.exec(route)
+  const stored = /^\/api\/store\/agent-specs\/([^/]+)$/.exec(route)
   if (stored && method === 'GET') {
     const name = decodeURIComponent(stored[1])
-    return serve(route, `stored-pack.${name}.json`, 'stored-pack.json')
+    return serve(route, `stored-agent-spec.${name}.json`, 'stored-agent-spec.json')
   }
-  if (method === 'POST' && /^\/api\/store\/packs(\/import|\/upload)?$/.test(route)) {
-    return [200, { ok: true, name: body?.pack?.manifest?.name ?? null, imported: [], failed: [], error: null }]
+  if (method === 'POST' && /^\/api\/store\/agent-specs(\/import|\/upload)?$/.test(route)) {
+    return [200, { ok: true, name: body?.spec?.manifest?.name ?? null, imported: [], failed: [], error: null }]
   }
   if (method === 'POST' && /^\/api\/improve\/candidates\/[^/]+\/(approve|reject)$/.test(route)) {
     return [200, { ok: true, location: null, error: null }]
@@ -171,7 +171,7 @@ function api(method, pathname, search, body) {
   if (method === 'GET' && route === '/api/loop/status') return [200, LOOP_STATUS]
   if (method === 'PUT' && route === '/api/loop/auto-publish') return [200, { ...LOOP_STATUS, autoPublish: !!body?.autoPublish }]
   if (method === 'PUT' && route === '/api/storage-settings') {
-    return [200, { ok: true, settings: fixture('storage-settings.json') ?? { packDb: { url: body?.url ?? null, user: body?.user ?? null, password: null }, trace: { type: body?.traceType ?? 'jsonl', url: body?.traceUrl ?? null, user: null, password: null } }, error: null }]
+    return [200, { ok: true, settings: fixture('storage-settings.json') ?? { specDb: { url: body?.url ?? null, user: body?.user ?? null, password: null }, trace: { type: body?.traceType ?? 'jsonl', url: body?.traceUrl ?? null, user: null, password: null } }, error: null }]
   }
   // A POST the shell fires and ignores the answer to: succeeding it keeps a pane honest-but-empty.
   if (method === 'POST') return [200, { ok: true, error: null, errorCode: null }]

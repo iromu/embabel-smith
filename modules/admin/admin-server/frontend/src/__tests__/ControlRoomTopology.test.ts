@@ -56,6 +56,21 @@ describe('ControlRoomTopology', () => {
     wrapper.unmount()
   })
 
+  it('opens goals and focuses runtimes from the keyboard', async () => {
+    const wrapper = mountTopo()
+
+    const goal = wrapper.find('[data-test="topo-goal-node"][data-goal="briefDone"]')
+    expect(goal.attributes('role')).toBe('button')
+    await goal.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('openGoal')?.[0]).toEqual(['briefDone'])
+
+    const runtime = wrapper.find('[data-test="topo-rt-node"][data-id="rt-1"]')
+    await runtime.trigger('keydown', { key: ' ' })
+    expect(wrapper.emitted('select')?.[0]).toEqual(['rt', 'rt-1'])
+
+    wrapper.unmount()
+  })
+
   it('dims the nodes a standing selection does not touch', () => {
     const wrapper = mountTopo({ selected: { kind: 'rt', id: 'rt-1' } })
 

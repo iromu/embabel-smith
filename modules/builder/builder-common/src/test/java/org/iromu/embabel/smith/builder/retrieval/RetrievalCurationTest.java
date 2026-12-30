@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The two curation rules and the absence-of-a-sidecar case: retired is out, degraded
- * sinks, everything else — including a pack with no recorded contract at all — keeps its
+ * sinks, everything else — including a spec with no recorded contract at all — keeps its
  * own score.
  */
 class RetrievalCurationTest {
@@ -23,31 +23,31 @@ class RetrievalCurationTest {
 	private final RetrievalCuration curation = new RetrievalCuration();
 
 	@Test
-	void aRetiredPackIsNotSurfaced() {
+	void aRetiredSpecIsNotSurfaced() {
 		assertThat(this.curation.surfaced(LifecycleState.RETIRED)).isFalse();
 	}
 
 	@Test
-	void aDegradedPackIsDeRankedToHalfItsScore() {
+	void aDegradedSpecIsDeRankedToHalfItsScore() {
 		assertThat(this.curation.deRankFactor(LifecycleState.DEGRADED)).isEqualTo(0.5);
 		assertThat(this.curation.curatedScore(0.8, LifecycleState.DEGRADED)).isEqualTo(0.4);
 	}
 
 	@Test
-	void anActivePackKeepsItsScore() {
+	void anActiveSpecKeepsItsScore() {
 		assertThat(this.curation.surfaced(LifecycleState.ACTIVE)).isTrue();
 		assertThat(this.curation.curatedScore(0.8, LifecycleState.ACTIVE)).isEqualTo(0.8);
 	}
 
 	@Test
-	void anIncubatingPackIsNotDeRanked() {
-		// De-ranking incubating would hide every pack the loop has not validated yet.
+	void anIncubatingSpecIsNotDeRanked() {
+		// De-ranking incubating would hide every spec the loop has not validated yet.
 		assertThat(this.curation.surfaced(LifecycleState.INCUBATING)).isTrue();
 		assertThat(this.curation.curatedScore(0.8, LifecycleState.INCUBATING)).isEqualTo(0.8);
 	}
 
 	@Test
-	void aPackWithNoSidecarIsTreatedAsHealthy() {
+	void aSpecWithNoSidecarIsTreatedAsHealthy() {
 		assertThat(this.curation.surfaced(null)).isTrue();
 		assertThat(this.curation.curatedScore(0.8, null)).isEqualTo(0.8);
 	}
@@ -60,7 +60,7 @@ class RetrievalCurationTest {
 		List<SpecRanker.ScoredEntry> curated = this.curation.curate(ranked, RetrievalCurationTest::stateOf, 3);
 
 		// Retired is gone even though it scored highest; degraded halved to 0.45 and so
-		// now sits under the healthy pack it used to outrank.
+		// now sits under the healthy spec it used to outrank.
 		assertThat(curated).extracting((scored) -> scored.entry().id()).containsExactly("healthy", "degraded");
 		assertThat(curated.get(1).score()).isEqualTo(0.45);
 	}

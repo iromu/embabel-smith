@@ -14,7 +14,7 @@
     <artifactId>spec-sources</artifactId>
     <name>Loading, storing and publishing specs</name>
     <description>
-        Spec sources: git and folder URIs, pack discovery, ref resolution and pinning, local cache,
+        Spec sources: git and folder URIs, spec discovery, ref resolution and pinning, local cache,
         and content hashing. Read by the runtime and the studio; the builder publishes into it.
         No Embabel agent code: fully offline-testable.
     </description>

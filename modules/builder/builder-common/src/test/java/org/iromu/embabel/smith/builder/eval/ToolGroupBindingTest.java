@@ -37,7 +37,7 @@ class ToolGroupBindingTest {
 
 	private static final String MISSPELLED_GROUP = "webb";
 
-	private static AgentSpec packDeclaring(String... toolGroups) {
+	private static AgentSpec specDeclaring(String... toolGroups) {
 		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, "say", "Say the input back",
 				List.of(USER_INPUT), BACKGROUND_MESSAGE, "Answer this: {{userInput.content}}", null, null, null, null,
 				null, null, List.of(toolGroups));
@@ -46,12 +46,12 @@ class ToolGroupBindingTest {
 	}
 
 	/**
-	 * Deploys a pack through the production {@link AgentSpecInvokerFactory} and returns
+	 * Deploys a spec through the production {@link AgentSpecInvokerFactory} and returns
 	 * the actions it compiled — the artifact the platform was handed to deploy.
 	 */
-	private static List<Action> actionsDeployedBy(AgentSpec pack) {
+	private static List<Action> actionsDeployedBy(AgentSpec spec) {
 		AgentPlatform platform = mock(AgentPlatform.class);
-		// The factory widens the platform with the pack's types; a double that
+		// The factory widens the platform with the spec's types; a double that
 		// contributes no types of its own returns its argument, which is the dictionary
 		// the real path would have compiled with.
 		when(platform.plus(any(DataDictionary.class))).thenAnswer((invocation) -> invocation.getArgument(0));
@@ -60,7 +60,7 @@ class ToolGroupBindingTest {
 			deployed.addAll(invocation.getArgument(0, AgentScope.class).getActions());
 			return platform;
 		});
-		new AgentSpecInvokerFactory(platform).invokerFor(pack);
+		new AgentSpecInvokerFactory(platform).invokerFor(spec);
 		return deployed;
 	}
 
@@ -74,7 +74,7 @@ class ToolGroupBindingTest {
 
 	@Test
 	void aDeclaredToolGroupReachesTheCompiledActionAsARequirementNamedTheSame() {
-		List<Action> actions = actionsDeployedBy(packDeclaring(CoreToolGroups.WEB));
+		List<Action> actions = actionsDeployedBy(specDeclaring(CoreToolGroups.WEB));
 
 		assertThat(actions).as("the step compiled into one action").hasSize(1);
 		assertThat(rolesOf(actions)).containsExactly(CoreToolGroups.WEB);
@@ -82,25 +82,25 @@ class ToolGroupBindingTest {
 
 	@Test
 	void aStepThatDeclaresNoToolGroupCompilesToAnActionCarryingNoRequirement() {
-		assertThat(rolesOf(actionsDeployedBy(packDeclaring()))).isEmpty();
+		assertThat(rolesOf(actionsDeployedBy(specDeclaring()))).isEmpty();
 	}
 
 	@Test
 	void aMisspelledToolGroupDeploysAndIsCarriedVerbatimRatherThanRejected() {
-		AgentSpec pack = packDeclaring(MISSPELLED_GROUP);
+		AgentSpec spec = specDeclaring(MISSPELLED_GROUP);
 		assertThat(MISSPELLED_GROUP).isNotEqualTo(CoreToolGroups.WEB);
 
-		List<Action> actions = actionsDeployedBy(pack);
+		List<Action> actions = actionsDeployedBy(spec);
 
-		assertThat(actions).as("the misspelling did not stop the pack deploying").hasSize(1);
+		assertThat(actions).as("the misspelling did not stop the spec deploying").hasSize(1);
 		assertThat(rolesOf(actions)).as("nothing resolved the name away").containsExactly(MISSPELLED_GROUP);
 	}
 
 	@Test
 	void theThreeDeploysDifferOnlyInTheRoleStringsTheCompiledActionsCarry() {
-		List<Action> declared = actionsDeployedBy(packDeclaring(CoreToolGroups.WEB));
-		List<Action> undeclared = actionsDeployedBy(packDeclaring());
-		List<Action> misspelled = actionsDeployedBy(packDeclaring(MISSPELLED_GROUP));
+		List<Action> declared = actionsDeployedBy(specDeclaring(CoreToolGroups.WEB));
+		List<Action> undeclared = actionsDeployedBy(specDeclaring());
+		List<Action> misspelled = actionsDeployedBy(specDeclaring(MISSPELLED_GROUP));
 
 		// Same action, same count, same name each time: the declaration is one attribute
 		// of the compiled action and changes nothing else about it.
@@ -115,7 +115,7 @@ class ToolGroupBindingTest {
 
 	@Test
 	void agentSpecValidatorAcceptsAMisspelledToolGroupWhileRejectingADanglingType() {
-		ValidationResult typo = new AgentSpecValidator().validate(packDeclaring(MISSPELLED_GROUP));
+		ValidationResult typo = new AgentSpecValidator().validate(specDeclaring(MISSPELLED_GROUP));
 
 		assertThat(typo.isValid()).as("validator findings on a typo'd group: %s", typo.issues()).isTrue();
 		assertThat(typo.issues()).noneMatch((issue) -> String.valueOf(issue.message()).contains(MISSPELLED_GROUP));
@@ -128,7 +128,7 @@ class ToolGroupBindingTest {
 				List.of());
 
 		assertThat(new AgentSpecValidator().validate(suspect).issuesWithCode("DANGLING_TYPE_REF"))
-			.as("control: the validator does run on this pack shape")
+			.as("control: the validator does run on this spec shape")
 			.isNotEmpty();
 	}
 

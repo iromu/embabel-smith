@@ -2,14 +2,12 @@
   SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
   SPDX-License-Identifier: Apache-2.0
 
-  The overview: the fleet's health tiles and its two charts over the registered runtimes as
-  status cards — the dot, how each got here, where it lives and how many runs it carries in
-  flight. A card opens the fleet view with that runtime's registry entry focused.
+  The overview: registered runtimes as status cards first, then the fleet's health tiles and
+  two charts. Each card carries its dot, registration source, address and in-flight count.
+  A card opens the fleet view with that runtime's registry entry focused.
 -->
 <template>
   <section data-test="overview-view">
-    <FleetMetrics :metrics="metrics" />
-
     <h3 class="section-title">Runtimes</h3>
     <div class="rtgrid" data-test="runtime-cards">
       <button
@@ -37,6 +35,8 @@
         No runtimes registered
       </div>
     </div>
+
+    <FleetMetrics :metrics="metrics" />
   </section>
 </template>
 

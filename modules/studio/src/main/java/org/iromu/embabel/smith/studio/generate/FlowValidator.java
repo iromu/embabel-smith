@@ -20,25 +20,25 @@ public final class FlowValidator {
 	private FlowValidator() {
 	}
 
-	public static List<String> issues(AgentSpec pack) {
+	public static List<String> issues(AgentSpec spec) {
 		List<String> issues = new ArrayList<>();
-		if (pack.goal() == null || !pack.goal().isExported()) {
+		if (spec.goal() == null || !spec.goal().isExported()) {
 			issues.add("The flow needs an exported goal (the type the run returns).");
 		}
-		if (pack.steps().isEmpty()) {
+		if (spec.steps().isEmpty()) {
 			issues.add("The flow needs at least one action step.");
 		}
-		String goalProblem = goalOutputIssue(pack);
+		String goalProblem = goalOutputIssue(spec);
 		if (goalProblem != null) {
 			issues.add(goalProblem);
 		}
 		Set<String> produced = new HashSet<>();
-		for (ActionStepSpec s : pack.steps()) {
+		for (ActionStepSpec s : spec.steps()) {
 			if (s.outputTypeName() != null) {
 				produced.add(s.outputTypeName());
 			}
 		}
-		for (ActionStepSpec s : pack.steps()) {
+		for (ActionStepSpec s : spec.steps()) {
 			for (String input : s.inputTypeNames()) {
 				if (!produced.contains(input) && !INITIAL_TYPES.contains(input)) {
 					issues.add("Step '" + s.name() + "' needs input '" + input + "', which no step produces.");
@@ -48,17 +48,17 @@ public final class FlowValidator {
 		return issues;
 	}
 
-	public static String goalOutputIssue(AgentSpec pack) {
-		if (pack.goal() == null) {
-			// A pack with no goal at all belongs to the exported-goal check above, not to
+	public static String goalOutputIssue(AgentSpec spec) {
+		if (spec.goal() == null) {
+			// A spec with no goal at all belongs to the exported-goal check above, not to
 			// this one.
 			return null;
 		}
-		String goalOutput = pack.goal().outputTypeName();
+		String goalOutput = spec.goal().outputTypeName();
 		if (goalOutput == null || goalOutput.isBlank()) {
 			return "The goal needs an output type (the type the run returns).";
 		}
-		boolean produced = pack.steps().stream().anyMatch((s) -> goalOutput.equals(s.outputTypeName()));
+		boolean produced = spec.steps().stream().anyMatch((s) -> goalOutput.equals(s.outputTypeName()));
 		if (!produced) {
 			return "No step produces the goal's output type '" + goalOutput + "'; the goal is unreachable.";
 		}

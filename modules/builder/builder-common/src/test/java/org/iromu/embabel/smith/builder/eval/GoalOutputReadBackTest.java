@@ -17,7 +17,7 @@ import com.embabel.agent.core.AgentScope;
 import com.embabel.agent.core.DataDictionary;
 import com.embabel.agent.core.ProcessOptions;
 import com.embabel.agent.spec.model.BackgroundMessage;
-import org.iromu.embabel.smith.builder.core.BuilderPackPaths;
+import org.iromu.embabel.smith.builder.core.BuilderAgentSpecPaths;
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.junit.jupiter.api.Test;
@@ -31,17 +31,17 @@ import static org.mockito.Mockito.when;
 class GoalOutputReadBackTest {
 
 	/**
-	 * The pack {@code --flow pack} deploys, read from the classpath as the shipped
+	 * The spec {@code --flow spec} deploys, read from the classpath as the shipped
 	 * contract.
 	 */
-	private static final Path PACK_DIR = BuilderPackPaths.directory("builder-spec-one-shot");
+	private static final Path SPEC_DIR = BuilderAgentSpecPaths.directory("builder-spec-one-shot");
 
 	/** The spec text the value type's single {@code string} property carries. */
 	private static final String SPEC_TEXT = """
 			{"manifest": {"name": "drafted", "version": "1.0.0"}, "goal": null, "steps": [], "types": []}""";
 
 	private static AgentSpecInvoker invokerEndingWith(Object goalOutput) throws IOException {
-		AgentSpec pack = new AgentSpecReader().read(PACK_DIR);
+		AgentSpec spec = new AgentSpecReader().read(SPEC_DIR);
 		AgentPlatform platform = mock(AgentPlatform.class);
 		when(platform.plus(any(DataDictionary.class))).thenAnswer((invocation) -> invocation.getArgument(0));
 		when(platform.deploy(any(AgentScope.class))).thenReturn(platform);
@@ -49,14 +49,14 @@ class GoalOutputReadBackTest {
 		when(process.getStatus()).thenReturn(AgentProcessStatusCode.COMPLETED);
 		when(process.lastResult()).thenReturn(goalOutput);
 		when(platform.runAgentFrom(any(Agent.class), any(ProcessOptions.class), any())).thenReturn(process);
-		return new AgentSpecInvokerFactory(platform).invokerFor(pack);
+		return new AgentSpecInvokerFactory(platform).invokerFor(spec);
 	}
 
 	@Test
 	void theContentOfAValueTypeGoalOutputIsItsBoundStringRatherThanTheRenderedMapAroundIt() throws IOException {
 		AgentSpecInvoker invoker = invokerEndingWith(Map.of("json", SPEC_TEXT));
 
-		assertThat(invoker.invoke("Ship orders end to end")).as("what the pack flow parses as the draft")
+		assertThat(invoker.invoke("Ship orders end to end")).as("what the spec flow parses as the draft")
 			.isEqualTo(SPEC_TEXT);
 	}
 

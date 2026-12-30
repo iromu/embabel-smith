@@ -26,9 +26,9 @@ import com.embabel.agent.spec.yml.YmlStepSpecRepository;
 import org.iromu.embabel.smith.builder.BuildObserver;
 import org.iromu.embabel.smith.specformat.io.AgentSpecWriter;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
-import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.MultiAgentSpec;
 
-public class AgentSpecInvokerFactory implements InvokerFactory, AgentsPackInvokerFactory {
+public class AgentSpecInvokerFactory implements InvokerFactory, MultiAgentSpecInvokerFactory {
 
 	private final AgentPlatform platform;
 
@@ -43,46 +43,57 @@ public class AgentSpecInvokerFactory implements InvokerFactory, AgentsPackInvoke
 	}
 
 	@Override
-	public AgentSpecInvoker invokerFor(AgentSpec pack) {
-		// A lone pack exports one goal, so the deployed agent already runs the right one.
-		return invokerFor(List.of(pack), null, null, BuildObserver.NOOP);
+	public AgentSpecInvoker invokerFor(AgentSpec spec) {
+		// A lone spec exports one goal, so the deployed agent already runs the right one.
+		return invokerFor(List.of(spec), null, null, BuildObserver.NOOP);
 	}
 
 	@Override
-	public AgentSpecInvoker invokerFor(AgentSpec pack, String model) {
-		return invokerFor(List.of(pack), null, model, BuildObserver.NOOP);
+	public AgentSpecInvoker invokerFor(AgentSpec spec, String model) {
+		return invokerFor(List.of(spec), null, model, BuildObserver.NOOP);
 	}
 
 	@Override
-	public AgentSpecInvoker invokerFor(AgentSpec pack, String model, BuildObserver observer) {
-		return invokerFor(List.of(pack), null, model, observer);
+	public AgentSpecInvoker invokerFor(AgentSpec spec, String model, BuildObserver observer) {
+		return invokerFor(List.of(spec), null, model, observer);
 	}
 
 	@Override
-	public AgentSpecInvoker invokerFor(AgentsPack agentsPack) {
-		return invokerFor(agentsPack.agents(), entryGoalName(agentsPack), null, BuildObserver.NOOP);
+	public AgentSpecInvoker invokerFor(MultiAgentSpec multiAgentSpec) {
+		return invokerFor(multiAgentSpec.agents(), entryGoalName(multiAgentSpec), null, BuildObserver.NOOP);
 	}
 
 	@Override
-	public AgentSpecInvoker invokerFor(AgentsPack agentsPack, String model) {
-		return invokerFor(agentsPack.agents(), entryGoalName(agentsPack), model, BuildObserver.NOOP);
+	public AgentSpecInvoker invokerFor(MultiAgentSpec multiAgentSpec, String model) {
+		return invokerFor(multiAgentSpec.agents(), entryGoalName(multiAgentSpec), model, BuildObserver.NOOP);
 	}
 
 	@Override
-	public AgentSpecInvoker invokerFor(AgentsPack agentsPack, String model, BuildObserver observer) {
-		return invokerFor(agentsPack.agents(), entryGoalName(agentsPack), model, observer);
+	public AgentSpecInvoker invokerFor(MultiAgentSpec multiAgentSpec, String model, BuildObserver observer) {
+		return invokerFor(multiAgentSpec.agents(), entryGoalName(multiAgentSpec), model, observer);
 	}
 
-	private AgentSpecInvoker invokerFor(List<AgentSpec> packs, String goalName, String model, BuildObserver observer) {
-		List<Path> packDirs = packs.stream().map(this::writeTempPack).toList();
+	private AgentSpecInvoker invokerFor(List<AgentSpec> specs, String goalName, String model, BuildObserver observer) {
+		List<Path> specDirs = specs.stream().map(this::writeTempSpec).toList();
 		DataDictionary types = this.platform
-			.plus(DataDictionary.fromDomainTypes("builder-eval-types", this.typeMapper.allRuntimeTypes(packs)));
+			.plus(DataDictionary.fromDomainTypes("builder-eval-types", this.typeMapper.allRuntimeTypes(specs)));
 		Path stepsDir;
 		try {
-			stepsDir = this.assembler.assemble(packDirs, Files.createTempDirectory("builder-eval-steps-"), model);
+			Path staged = Files.createTempDirectory("builder-eval-steps-");
+			// The eval agent's step repository reads these files lazily for its life, and
+			// eval agents are never undeployed: StagedDirs owns the directory until the
+			// exit.
+			StagedDirs.track(staged);
+			stepsDir = this.assembler.assemble(specDirs, staged, model);
 		}
 		catch (IOException ex) {
 			throw new IllegalStateException("Failed to assemble step specs for eval: " + ex.getMessage(), ex);
+		}
+		finally {
+			// The assembler reads the staged specs eagerly and writes the assembled steps
+			// to
+			// the steps directory; once it has run they are dead weight.
+			specDirs.forEach(StagedDirs::deleteTree);
 		}
 		String suffix = Long.toHexString(System.nanoTime());
 		// The last argument is the scope's tool list, and it stays empty: a step selects
@@ -93,7 +104,7 @@ public class AgentSpecInvokerFactory implements InvokerFactory, AgentsPackInvoke
 		StepSpecAgentScopeBuilder builder = new StepSpecAgentScopeBuilder("builder-eval-scope-" + suffix, this.platform,
 				new YmlStepSpecRepository(stepsDir.toString(), List.of()), types, List.of(), List.of());
 		Agent agent = builder.deploy()
-			.createAgent("builder-eval-agent-" + suffix, "eval-spec", "Builder eval: " + packs.get(0).name());
+			.createAgent("builder-eval-agent-" + suffix, "eval-spec", "Builder eval: " + specs.get(0).name());
 		Agent goalAgent = (null != goalName) ? withGoal(agent, goalName) : agent;
 		this.platform.deploy(goalAgent);
 		// The run's own execution rides the build's observability: each notable event of
@@ -152,29 +163,29 @@ public class AgentSpecInvokerFactory implements InvokerFactory, AgentsPackInvoke
 			.stream()
 			.filter((g) -> goalName.equals(g.getName()))
 			.findFirst()
-			.orElseThrow(() -> new IllegalStateException("No pack of the candidate exports the goal '" + goalName
+			.orElseThrow(() -> new IllegalStateException("No spec of the candidate exports the goal '" + goalName
 					+ "'; goals are " + agent.getGoals().stream().map(Goal::getName).toList()));
 		return agent.withSingleGoal(goal);
 	}
 
 	// The entry goal is the last agent's: the process's final deliverable, not an
 	// intermediate hand-off.
-	private static String entryGoalName(AgentsPack agentsPack) {
-		if (agentsPack.agents().isEmpty()) {
+	private static String entryGoalName(MultiAgentSpec multiAgentSpec) {
+		if (multiAgentSpec.agents().isEmpty()) {
 			return null;
 		}
-		AgentSpec last = agentsPack.agents().get(agentsPack.agents().size() - 1);
+		AgentSpec last = multiAgentSpec.agents().get(multiAgentSpec.agents().size() - 1);
 		return (last.goal() != null) ? last.goal().name() : null;
 	}
 
-	private Path writeTempPack(AgentSpec pack) {
+	private Path writeTempSpec(AgentSpec spec) {
 		try {
-			Path dir = Files.createTempDirectory("builder-eval-pack-");
-			this.writer.write(pack, dir);
+			Path dir = Files.createTempDirectory("builder-eval-spec-");
+			this.writer.write(spec, dir);
 			return dir;
 		}
 		catch (IOException ex) {
-			throw new IllegalStateException("Failed to write pack for eval: " + ex.getMessage(), ex);
+			throw new IllegalStateException("Failed to write spec for eval: " + ex.getMessage(), ex);
 		}
 	}
 

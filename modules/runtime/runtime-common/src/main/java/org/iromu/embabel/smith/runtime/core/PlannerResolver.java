@@ -6,36 +6,37 @@
 package org.iromu.embabel.smith.runtime.core;
 
 import java.util.Arrays;
+import java.util.Locale;
 
 import com.embabel.agent.api.common.PlannerType;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 
 public class PlannerResolver {
 
-	public PlannerType resolve(String runOverride, AgentSpec goalPack) {
-		return decide(runOverride, goalPack).planner();
+	public PlannerType resolve(String runOverride, AgentSpec goalSpec) {
+		return decide(runOverride, goalSpec).planner();
 	}
 
-	public Decision decide(String runOverride, AgentSpec goalPack) {
-		String packDefault = declaredDefault(goalPack);
-		String chosen = firstNonBlank(runOverride, packDefault);
+	public Decision decide(String runOverride, AgentSpec goalSpec) {
+		String specDefault = declaredDefault(goalSpec);
+		String chosen = firstNonBlank(runOverride, specDefault);
 		if (chosen == null) {
 			return new Decision(PlannerType.GOAP, Origin.PLATFORM_DEFAULT, null);
 		}
-		Origin origin = isNotBlank(runOverride) ? Origin.RUN_CHOICE : Origin.PACK_DEFAULT;
-		return new Decision(known(chosen), origin, packDefault);
+		Origin origin = isNotBlank(runOverride) ? Origin.RUN_CHOICE : Origin.SPEC_DEFAULT;
+		return new Decision(known(chosen), origin, specDefault);
 	}
 
-	private static String declaredDefault(AgentSpec goalPack) {
-		if (goalPack == null || goalPack.manifest() == null) {
+	private static String declaredDefault(AgentSpec goalSpec) {
+		if (goalSpec == null || goalSpec.manifest() == null) {
 			return null;
 		}
-		return goalPack.manifest().defaultPlanner();
+		return goalSpec.manifest().defaultPlanner();
 	}
 
 	private static PlannerType known(String chosen) {
 		try {
-			return PlannerType.valueOf(chosen.trim().toUpperCase());
+			return PlannerType.valueOf(chosen.trim().toUpperCase(Locale.ROOT));
 		}
 		catch (IllegalArgumentException ex) {
 			throw new IllegalArgumentException("Unknown planner '" + chosen + "'. Supported: "
@@ -65,33 +66,33 @@ public class PlannerResolver {
 	 */
 	public enum Origin {
 
-		/** The per-run flag named it, whatever the pack's manifest says. */
+		/** The per-run flag named it, whatever the spec's manifest says. */
 		RUN_CHOICE,
-		/** The goal pack's manifest named it and no run flag was given. */
-		PACK_DEFAULT,
+		/** The goal spec's manifest named it and no run flag was given. */
+		SPEC_DEFAULT,
 		/** Neither said, so the platform's deterministic default applies. */
 		PLATFORM_DEFAULT
 
 	}
 
-	public record Decision(PlannerType planner, Origin origin, String packDefault) {
+	public record Decision(PlannerType planner, Origin origin, String specDefault) {
 
 		public String describe() {
 			if (this.origin == Origin.RUN_CHOICE) {
 				return describeRunChoice();
 			}
-			if (this.origin == Origin.PACK_DEFAULT) {
-				return "planner: " + strategy() + " (the pack manifest's defaultPlanner)";
+			if (this.origin == Origin.SPEC_DEFAULT) {
+				return "planner: " + strategy() + " (the spec manifest's defaultPlanner)";
 			}
-			return "planner: " + strategy() + " (neither the run nor the pack named one)";
+			return "planner: " + strategy() + " (neither the run nor the spec named one)";
 		}
 
 		private String describeRunChoice() {
-			if (isBlank(this.packDefault)) {
-				return "planner: " + strategy() + " (the run's choice; the pack named no default)";
+			if (isBlank(this.specDefault)) {
+				return "planner: " + strategy() + " (the run's choice; the spec named no default)";
 			}
-			return "planner: " + strategy() + " (the run's choice, overriding the pack's default "
-					+ this.packDefault.trim() + ")";
+			return "planner: " + strategy() + " (the run's choice, overriding the spec's default "
+					+ this.specDefault.trim() + ")";
 		}
 
 		private String strategy() {

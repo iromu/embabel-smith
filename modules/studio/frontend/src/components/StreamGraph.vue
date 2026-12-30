@@ -3,7 +3,7 @@
   SPDX-License-Identifier: Apache-2.0
 
   The model's stream as the canvas would draw it: each draft the extractor found off the stream,
-  through the canvas's own graph builders and node cards — the graph the finished pack gets,
+  through the canvas's own graph builders and node cards — the graph the finished spec gets,
   assembling as the tokens land. The Flow view above is the chain at a glance; this is the canvas.
 -->
 <template>
@@ -13,7 +13,7 @@
     </div>
     <div v-for="(draft, di) in drafts" :key="di" class="stream-graph__draft">
       <div class="stream-graph__head">
-        <i class="material-icons">{{ draft.kind === 'agents-pack' ? 'hub' : 'smart_toy' }}</i>
+        <i class="material-icons">{{ draft.kind === 'multi-agent-spec' ? 'hub' : 'smart_toy' }}</i>
         <span class="stream-graph__label">{{ draftLabel(draft) }}</span>
         <span v-if="writing && !draft.complete" class="stream-graph__writing">
           <i class="material-icons stream-graph__spin">progress_activity</i>writing…
@@ -34,7 +34,7 @@ withDefaults(
 )
 
 function draftLabel(draft: Draft): string {
-  if (draft.kind === 'agents-pack') {
+  if (draft.kind === 'multi-agent-spec') {
     return draft.name ? `multi-agent · ${draft.name}` : 'multi-agent'
   }
   return draft.name ?? 'agent'

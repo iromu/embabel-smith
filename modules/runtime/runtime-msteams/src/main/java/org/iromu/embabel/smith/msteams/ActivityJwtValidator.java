@@ -96,7 +96,12 @@ class ActivityJwtValidator {
 		}
 		var now = Instant.now();
 		var expiry = claims.getExpirationTime();
-		if ((expiry != null) && expiry.toInstant().isBefore(now.minus(CLOCK_SKEW))) {
+		if (expiry == null) {
+			// A Bot Framework token always carries exp: one that does not is not one of
+			// theirs.
+			return Optional.of("the activity token carries no expiry");
+		}
+		if (expiry.toInstant().isBefore(now.minus(CLOCK_SKEW))) {
 			return Optional.of("the activity token has expired");
 		}
 		var notBefore = claims.getNotBeforeTime();

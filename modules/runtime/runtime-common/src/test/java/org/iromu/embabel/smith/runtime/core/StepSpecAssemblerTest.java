@@ -14,7 +14,7 @@ import java.util.Map;
 import com.embabel.agent.spec.model.PromptedActionSpec;
 import com.embabel.agent.spec.model.StepSpec;
 import com.embabel.agent.spec.yml.YmlStepSpecRepository;
-import org.iromu.embabel.smith.runtime.TestPacks;
+import org.iromu.embabel.smith.runtime.TestSpecs;
 import org.iromu.embabel.smith.specformat.io.Yaml;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -27,8 +27,8 @@ class StepSpecAssemblerTest {
 	private final StepSpecAssembler assembler = new StepSpecAssembler();
 
 	@Test
-	void assemblesASinglePackWithRenamedGoalAndSteps(@TempDir Path tmp) throws IOException {
-		Path target = assembler.assemble(List.of(TestPacks.root().resolve("extract")), tmp.resolve("steps"));
+	void assemblesASingleSpecWithRenamedGoalAndSteps(@TempDir Path tmp) throws IOException {
+		Path target = assembler.assemble(List.of(TestSpecs.root().resolve("extract")), tmp.resolve("steps"));
 
 		assertThat(Files.isRegularFile(target.resolve("goal-0.yml"))).isTrue();
 		assertThat(Files.isRegularFile(target.resolve("0-extractTopic.yml"))).isTrue();
@@ -39,18 +39,18 @@ class StepSpecAssemblerTest {
 
 	@Test
 	void aPlainGoalStagesByteIdentically(@TempDir Path tmp) throws IOException {
-		Path pack = TestPacks.root().resolve("extract");
+		Path spec = TestSpecs.root().resolve("extract");
 
-		Path target = assembler.assemble(List.of(pack), tmp.resolve("steps"));
+		Path target = assembler.assemble(List.of(spec), tmp.resolve("steps"));
 
 		assertThat(Files.readAllBytes(target.resolve("goal-0.yml")))
-			.isEqualTo(Files.readAllBytes(pack.resolve("goal.yml")));
+			.isEqualTo(Files.readAllBytes(spec.resolve("goal.yml")));
 	}
 
 	@Test
 	void aGoalCarryingExportKeysStagesUnderTheSmithStepType(@TempDir Path tmp) throws IOException {
-		Path pack = Files.createDirectories(tmp.resolve("declared"));
-		Files.writeString(pack.resolve("goal.yml"), """
+		Path spec = Files.createDirectories(tmp.resolve("declared"));
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: performResearch
 				description: "The research is done"
@@ -62,7 +62,7 @@ class StepSpecAssemblerTest {
 				  - UserInput
 				""");
 
-		Path target = assembler.assemble(List.of(pack), tmp.resolve("staged"));
+		Path target = assembler.assemble(List.of(spec), tmp.resolve("staged"));
 
 		Map<String, Object> staged = stagedStep(target, "goal-0.yml");
 		assertThat(staged).containsEntry("stepType", SmithGoalSpec.class.getName())
@@ -73,8 +73,8 @@ class StepSpecAssemblerTest {
 	}
 
 	@Test
-	void sameNamedStepFilesFromDifferentPacksDoNotClobberEachOther(@TempDir Path tmp) throws IOException {
-		Path target = assembler.assemble(List.of(TestPacks.root().resolve("dup-a"), TestPacks.root().resolve("dup-b")),
+	void sameNamedStepFilesFromDifferentSpecsDoNotClobberEachOther(@TempDir Path tmp) throws IOException {
+		Path target = assembler.assemble(List.of(TestSpecs.root().resolve("dup-a"), TestSpecs.root().resolve("dup-b")),
 				tmp.resolve("steps"));
 
 		assertThat(Files.isRegularFile(target.resolve("goal-0.yml"))).isTrue();
@@ -84,40 +84,58 @@ class StepSpecAssemblerTest {
 	}
 
 	@Test
-	void aPackWithoutGoalYamlFails(@TempDir Path tmp) {
+	void aSpecWithoutGoalYamlFails(@TempDir Path tmp) {
 		assertThatThrownBy(
-				() -> assembler.assemble(List.of(TestPacks.root().resolve("dup-a/steps")), tmp.resolve("steps")))
+				() -> assembler.assemble(List.of(TestSpecs.root().resolve("dup-a/steps")), tmp.resolve("steps")))
 			.isInstanceOf(IOException.class)
 			.hasMessageContaining("no goal.yml");
 	}
 
 	@Test
 	void aPinnedModelReachesTheStepSpecEmabelLoads(@TempDir Path tmp) throws IOException {
-		Path target = assembler.assemble(List.of(TestPacks.root().resolve("extract")), tmp.resolve("steps"),
+		Path target = assembler.assemble(List.of(TestSpecs.root().resolve("extract")), tmp.resolve("steps"),
 				"claude-sonnet-4-6");
 
 		assertThat(loadActionStep(target).getLlm().getModel()).isEqualTo("claude-sonnet-4-6");
 	}
 
 	@Test
-	void noPinnedModelLeavesEveryStepAsThePackWroteIt(@TempDir Path tmp) throws IOException {
-		Path target = assembler.assemble(List.of(TestPacks.root().resolve("extract")), tmp.resolve("steps"), "");
+	void aPinnedRoleReachesTheStepSpecEmabelLoads(@TempDir Path tmp) throws IOException {
+		Path target = assembler.assemble(List.of(TestSpecs.root().resolve("extract")), tmp.resolve("steps"), null,
+				"reasoning");
+
+		assertThat(loadActionStep(target).getLlm().getRole()).isEqualTo("reasoning");
+	}
+
+	@Test
+	void pinningModelAndRoleTogetherCarriesBothOntoTheStep(@TempDir Path tmp) throws IOException {
+		Path target = assembler.assemble(List.of(TestSpecs.root().resolve("extract")), tmp.resolve("steps"), "gpt-4.1",
+				"reasoning");
+
+		PromptedActionSpec step = loadActionStep(target);
+		assertThat(step.getLlm().getModel()).isEqualTo("gpt-4.1");
+		assertThat(step.getLlm().getRole()).isEqualTo("reasoning");
+	}
+
+	@Test
+	void noPinnedModelLeavesEveryStepAsTheSpecWroteIt(@TempDir Path tmp) throws IOException {
+		Path target = assembler.assemble(List.of(TestSpecs.root().resolve("extract")), tmp.resolve("steps"), "");
 
 		assertThat(stagedStep(target, "0-extractTopic.yml")).doesNotContainKey("llm");
 	}
 
 	@Test
 	void aStepDeclaringSubagentsStagesWithTheNamesInItsToolsList(@TempDir Path tmp) throws IOException {
-		Path pack = Files.createDirectories(tmp.resolve("compose"));
-		Files.writeString(pack.resolve("goal.yml"), """
+		Path spec = Files.createDirectories(tmp.resolve("compose"));
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: composeDone
 				description: "The composing goal is done"
 				outputTypeName: BackgroundMessage
 				export: true
 				""");
-		Files.createDirectories(pack.resolve("steps"));
-		Files.writeString(pack.resolve("steps/composeWork.yml"), """
+		Files.createDirectories(spec.resolve("steps"));
+		Files.writeString(spec.resolve("steps/composeWork.yml"), """
 				stepType: action
 				name: composeWork
 				description: "Delegates to the target agent"
@@ -132,7 +150,7 @@ class StepSpecAssemblerTest {
 				  Delegate. {{userInput.content}}
 				""");
 
-		Path target = assembler.assemble(List.of(pack), tmp.resolve("staged"));
+		Path target = assembler.assemble(List.of(spec), tmp.resolve("staged"));
 
 		Map<String, Object> staged = stagedStep(target, "0-composeWork.yml");
 		// The names ride the tools list: upstream emits only the tools a step names.
@@ -144,19 +162,19 @@ class StepSpecAssemblerTest {
 
 	@Test
 	void aStepDeclaringNoSubagentsStagesWithoutAToolsListItDidNotWrite(@TempDir Path tmp) throws IOException {
-		Path target = assembler.assemble(List.of(TestPacks.root().resolve("extract")), tmp.resolve("staged"));
+		Path target = assembler.assemble(List.of(TestSpecs.root().resolve("extract")), tmp.resolve("staged"));
 
 		assertThat(stagedStep(target, "0-extractTopic.yml")).doesNotContainKey("tools");
 	}
 
 	@Test
 	void pinningAModelKeepsTheOtherSettingsOfAStepThatAlreadyNamesOne(@TempDir Path tmp) throws IOException {
-		Path pack = TestPacks.library(tmp.resolve("lib"), "extract").resolve("extract");
-		Map<String, Object> step = stagedStep(pack, "steps/extractTopic.yml");
+		Path spec = TestSpecs.library(tmp.resolve("lib"), "extract").resolve("extract");
+		Map<String, Object> step = stagedStep(spec, "steps/extractTopic.yml");
 		step.put("llm", Map.of("temperature", 0.9));
-		Yaml.mapper().writeValue(pack.resolve("steps/extractTopic.yml").toFile(), step);
+		Yaml.mapper().writeValue(spec.resolve("steps/extractTopic.yml").toFile(), step);
 
-		Path target = assembler.assemble(List.of(pack), tmp.resolve("steps"), "gpt-4.1");
+		Path target = assembler.assemble(List.of(spec), tmp.resolve("steps"), "gpt-4.1");
 
 		Map<String, Object> llm = stagedStep(target, "0-extractTopic.yml");
 		assertThat(asMap(llm.get("llm"))).containsEntry("model", "gpt-4.1").containsEntry("temperature", 0.9);

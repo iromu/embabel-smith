@@ -11,7 +11,7 @@ import org.iromu.embabel.smith.builder.BuildResult;
 import org.iromu.embabel.smith.builder.core.CandidateShape;
 import org.iromu.embabel.smith.builder.skill.SkillBuildResult;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
-import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.MultiAgentSpec;
 import org.iromu.embabel.smith.studio.compose.LifecycleInfo;
 import org.iromu.embabel.smith.studio.compose.PublishInfo;
 import org.iromu.embabel.smith.studio.security.ScanInfo;
@@ -19,22 +19,22 @@ import org.iromu.embabel.smith.studio.security.ScanInfo;
 /**
  * One build's outcome, whichever target ran: {@code score} for an agent-spec build, the
  * lift and the two pass rates for a skill build. The skill's {@code skillName} arrives as
- * {@code packName} — to the caller both are the thing that was built. A built agent-spec
- * build carries both candidates it produced — {@code spec} and {@code agentsPack}, each
- * null when the build made only one — and {@code recommended} names which the build
+ * {@code specName} — to the caller both are the thing that was built. A built agent-spec
+ * build carries both candidates it produced — {@code spec} and {@code multiAgentSpec},
+ * each null when the build made only one — and {@code recommended} names which the build
  * chose, so the caller can offer the pick rather than only the recommendation.
  */
-public record BuildResponse(String status, String stage, String packName, Double score, List<String> issues,
+public record BuildResponse(String status, String stage, String specName, Double score, List<String> issues,
 		ScanInfo scan, LifecycleInfo lifecycle, PublishInfo published, Double lift, Double withPassRate,
-		Double withoutPassRate, AgentSpec spec, AgentsPack agentsPack, String recommended, BuiltSkill skill,
+		Double withoutPassRate, AgentSpec spec, MultiAgentSpec multiAgentSpec, String recommended, BuiltSkill skill,
 		String errorCode, String error) {
 
 	public static BuildResponse of(BuildResult result) {
-		return new BuildResponse(result.status().name(), result.stage(), result.packName(), result.score(),
+		return new BuildResponse(result.status().name(), result.stage(), result.specName(), result.score(),
 				result.issues(), (result.scan() != null) ? ScanInfo.of(result.scan()) : null,
 				(result.lifecycle() != null) ? LifecycleInfo.of(result.lifecycle()) : null,
 				(result.published() != null) ? PublishInfo.of(result.published()) : null, null, null, null,
-				result.builtSpec(), result.builtAgentsPack(), recommended(result), null, null, null);
+				result.builtSpec(), result.builtMultiAgentSpec(), recommended(result), null, null, null);
 	}
 
 	public static BuildResponse of(SkillBuildResult result) {
@@ -45,8 +45,8 @@ public record BuildResponse(String status, String stage, String packName, Double
 				result.withPassRate(), result.withoutPassRate(), null, null, null, skillOf(result), null, null);
 	}
 
-	public static BuildResponse blocked(String stage, String packName, List<String> issues, String error) {
-		return new BuildResponse("BLOCKED", stage, packName, null, issues, null, null, null, null, null, null, null,
+	public static BuildResponse blocked(String stage, String specName, List<String> issues, String error) {
+		return new BuildResponse("BLOCKED", stage, specName, null, issues, null, null, null, null, null, null, null,
 				null, null, null, null, error);
 	}
 
@@ -73,11 +73,11 @@ public record BuildResponse(String status, String stage, String packName, Double
 		if (result.recommendation() == null) {
 			return null;
 		}
-		return (result.recommendation().shape() == CandidateShape.MULTI_AGENT) ? "agents-pack" : "spec";
+		return (result.recommendation().shape() == CandidateShape.MULTI_AGENT) ? "multi-agent-spec" : "spec";
 	}
 
 	/**
-	 * The built skill pack itself: the SKILL.md and every script beside it, so a skill
+	 * The built skill spec itself: the SKILL.md and every script beside it, so a skill
 	 * build answers with the artifact it produced and not only its scores. Null on every
 	 * outcome but a built skill build.
 	 */
@@ -90,7 +90,7 @@ public record BuildResponse(String status, String stage, String packName, Double
 	}
 
 	/**
-	 * One file of a built skill pack: its path within the pack folder and its content.
+	 * One file of a built skill spec: its path within the spec folder and its content.
 	 */
 	public record SkillScriptFile(String path, String content) {
 	}

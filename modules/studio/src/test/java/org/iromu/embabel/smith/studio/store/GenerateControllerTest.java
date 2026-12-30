@@ -42,7 +42,7 @@ class GenerateControllerTest {
 			.generate(new GenerateRequest("a business process", null, null, "single-shot", null));
 		assertThat(response.errorCode()).isEqualTo("MODEL_NOT_CONFIGURED");
 		assertThat(response.error()).contains("No resolvable model endpoint");
-		assertThat(response.pack()).isNull();
+		assertThat(response.spec()).isNull();
 	}
 
 	@Test
@@ -59,21 +59,21 @@ class GenerateControllerTest {
 		AtomicReference<String> seenTechnique = new AtomicReference<>();
 		GenerateController controller = new GenerateController((blueprint, technique, model) -> {
 			seenTechnique.set(technique);
-			return GenerateResponse.of(pack(), List.of());
+			return GenerateResponse.of(spec(), List.of());
 		}, configured(), loader, new BusinessProcessDiscovery());
 		controller.generate(new GenerateRequest("a business process", null, null, "embabel", null));
 		assertThat(seenTechnique.get()).isEqualTo("embabel");
 	}
 
 	@Test
-	void returnsTheGeneratedPackAndIssuesWhenConfigured() {
+	void returnsTheGeneratedSpecAndIssuesWhenConfigured() {
 		GenerateController controller = new GenerateController(
-				(blueprint, technique, model) -> GenerateResponse.of(pack(), List.of("an issue")), configured(), loader,
+				(blueprint, technique, model) -> GenerateResponse.of(spec(), List.of("an issue")), configured(), loader,
 				new BusinessProcessDiscovery());
 		GenerateResponse response = controller
 			.generate(new GenerateRequest("a business process", null, null, "single-shot", null));
-		assertThat(response.pack()).isNotNull();
-		assertThat(response.pack().name()).isEqualTo("sample");
+		assertThat(response.spec()).isNotNull();
+		assertThat(response.spec().name()).isEqualTo("sample");
 		assertThat(response.issues()).containsExactly("an issue");
 		assertThat(response.error()).isNull();
 	}
@@ -87,7 +87,7 @@ class GenerateControllerTest {
 		AtomicReference<String> seenBlueprint = new AtomicReference<>();
 		GenerateController controller = new GenerateController((blueprint, technique, model) -> {
 			seenBlueprint.set(blueprint);
-			return GenerateResponse.of(pack(), List.of());
+			return GenerateResponse.of(spec(), List.of());
 		}, configured(), loader, discovery);
 
 		GenerateResponse response = controller
@@ -97,7 +97,7 @@ class GenerateControllerTest {
 		assertThat(seenBlueprint.get()).isEqualTo("--- process.md ---\nThe intake process.");
 	}
 
-	private static AgentSpec pack() {
+	private static AgentSpec spec() {
 		return new AgentSpec(new AgentSpecManifest("sample", "1.0.0"),
 				GoalStepSpec.exportedGoal("sample", "The goal", "Result"),
 				List.of(ActionStepSpec.action("do", "Do the thing", List.of("UserInput"), "Result", "Do it")),

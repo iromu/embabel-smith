@@ -28,10 +28,10 @@ const CodeEditorStub = {
 
 const REPO_MAP = 'skills/repo-map/'
 
-function mountEditor(overrides: Partial<{ modelValue: boolean; pack: string; skill: string }> = {}) {
+function mountEditor(overrides: Partial<{ modelValue: boolean; spec: string; skill: string }> = {}) {
   return mount(SkillFileEditor, {
     attachTo: document.body,
-    props: { modelValue: true, pack: 'coding-agent', skill: 'repo-map', ...overrides },
+    props: { modelValue: true, spec: 'coding-agent', skill: 'repo-map', ...overrides },
     global: { plugins: [Quasar], stubs: { CodeEditor: CodeEditorStub } },
   })
 }
@@ -61,7 +61,7 @@ afterEach(() => {
 })
 
 describe('SkillFileEditor', () => {
-  it('loads the pack files, keeps only the selected skill, and lists SKILL.md first', async () => {
+  it('loads the spec files, keeps only the selected skill, and lists SKILL.md first', async () => {
     getSkillFiles.mockResolvedValue({
       ok: true,
       files: [
@@ -136,7 +136,7 @@ describe('SkillFileEditor', () => {
     expect(saveSkillFile).toHaveBeenCalledWith('coding-agent', `${REPO_MAP}SKILL.md`, '# Repo map, edited')
   })
 
-  it('shows an honest empty state when the pack carries no captured files', async () => {
+  it('shows an honest empty state when the spec carries no captured files', async () => {
     getSkillFiles.mockResolvedValue({ ok: true, files: [], error: null })
     mountEditor()
     await flushPromises()
@@ -145,11 +145,11 @@ describe('SkillFileEditor', () => {
     expect(editorStub()).toBeNull()
   })
 
-  it('surfaces the backend error when the pack files cannot be read', async () => {
-    getSkillFiles.mockResolvedValue({ ok: false, files: [], error: "No saved pack named 'coding-agent'." })
+  it('surfaces the backend error when the spec files cannot be read', async () => {
+    getSkillFiles.mockResolvedValue({ ok: false, files: [], error: "No saved spec named 'coding-agent'." })
     mountEditor()
     await flushPromises()
 
-    expect(document.body.textContent).toContain("No saved pack named 'coding-agent'.")
+    expect(document.body.textContent).toContain("No saved spec named 'coding-agent'.")
   })
 })

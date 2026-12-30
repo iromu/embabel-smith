@@ -31,11 +31,11 @@ vi.mock('../api/client', async (importOriginal) => {
     getStatus: vi.fn(),
     listModels: vi.fn(),
     listSources: vi.fn(),
-    listPacks: vi.fn(),
+    listSpecs: vi.fn(),
     listGoals: vi.fn(),
     listSkills: vi.fn(),
-    listStoredPacks: vi.fn(),
-    loadStoredPack: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
+    loadStoredAgentSpec: vi.fn(),
     traces: vi.fn(),
     simulate: vi.fn(),
     run: vi.fn(),
@@ -45,7 +45,7 @@ vi.mock('../api/client', async (importOriginal) => {
 
 const getStatus = api.getStatus as Mock
 const listModels = api.listModels as Mock
-const listStoredPacks = api.listStoredPacks as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
 
 // The library's wheel handler takes the pan branch whenever panOnScroll is set, so both flags together pan and never scale.
 function wheelFlags(wrapper: VueWrapper) {
@@ -84,7 +84,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   getStatus.mockResolvedValue({ configured: true })
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
-  listStoredPacks.mockResolvedValue([])
+  listStoredAgentSpecs.mockResolvedValue([])
 })
 
 afterEach(() => {

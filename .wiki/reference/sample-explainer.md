@@ -1,5 +1,5 @@
 ---
-title: "The explainer sample pack"
+title: "The explainer sample specification"
 type: "reference"
 status: "active"
 language: "default"
@@ -13,7 +13,7 @@ source_paths:
 updated_at: "2026-12-12"
 ---
 
-# The explainer sample pack
+# The explainer sample specification
 
 `agent-specs/explainer/` is the canonical, well-formed agent spec that the whole project is checked
 against. It is the on-disk twin of `SampleAgentSpecs.explainer()` in `spec-format`. See
@@ -44,7 +44,7 @@ Two actions, one intermediate type, one exported goal. Read it top to bottom:
 
 - It is the **fixture** for offline tests across `spec-format`, the builder, and the runtime, so
   every module is checked against the same sample.
-- It is the default `builder.pack-dir` for POC 1, POC 4, and POC 5, so it is the pack those run
+- It is the default `builder.specification-dir` for POC 1, POC 4, and POC 5, so it is the specification those run
   commands execute. See [[runtime-run]], [[spec-format-on-demand]], and [[eval-scoring]].
 - It is the **safe first change** in [[getting-started]]: editing `writeExplainer.yml`'s prompt
   changes data only and keeps validation green, because the referenced properties are unchanged.

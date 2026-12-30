@@ -7,11 +7,11 @@ import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import FlowNodeCard from '../components/FlowNodeCard.vue'
-import type { ComposePack } from '../compose/model'
-import { packToGraph } from '../workspace/graph'
+import type { ComposeAgentSpec } from '../compose/model'
+import { specToGraph } from '../workspace/graph'
 import { state } from '../composables/useWorkspace'
 
-const PACK: ComposePack = {
+const SPEC: ComposeAgentSpec = {
   manifest: { name: 'reporter', version: '1.0.0' },
   goal: { stepType: 'goal', name: 'reporter', description: '', outputTypeName: 'Report', export: true },
   steps: [
@@ -29,8 +29,8 @@ const PACK: ComposePack = {
 }
 
 function entryData() {
-  const node = packToGraph(PACK).nodes.find((n) => n.id === 'type:UserInput')
-  if (!node) throw new Error('the pack drew no entry node')
+  const node = specToGraph(SPEC).nodes.find((n) => n.id === 'type:UserInput')
+  if (!node) throw new Error('the spec drew no entry node')
   return node.data
 }
 

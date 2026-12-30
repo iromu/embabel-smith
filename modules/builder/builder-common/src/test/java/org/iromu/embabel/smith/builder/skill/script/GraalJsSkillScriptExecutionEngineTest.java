@@ -26,8 +26,9 @@ class GraalJsSkillScriptExecutionEngineTest {
 	private final GraalJsSkillScriptExecutionEngine engine = new GraalJsSkillScriptExecutionEngine();
 
 	private ScriptExecutionResult run(String source) {
-		Path pack = SkillScriptFixtures.skillPack("engine-case", "run.js", source);
-		return this.engine.execute(SkillScriptFixtures.script(pack, "engine-case", "run.js"), List.of(), "", List.of());
+		Path skillRoot = SkillScriptFixtures.skillDir("engine-case", "run.js", source);
+		return this.engine.execute(SkillScriptFixtures.script(skillRoot, "engine-case", "run.js"), List.of(), "",
+				List.of());
 	}
 
 	private static String stdoutOf(ScriptExecutionResult result) {
@@ -54,12 +55,12 @@ class GraalJsSkillScriptExecutionEngineTest {
 
 	@Test
 	void handsTheScriptItsArgsAndStdin() {
-		Path pack = SkillScriptFixtures.skillPack("args-case", "run.js", """
+		Path skillRoot = SkillScriptFixtures.skillDir("args-case", "run.js", """
 				const order = JSON.parse(stdin);
 				console.log(order.id + '|' + args.join(',') + '|' + args.length + '|' + Array.isArray(args));
 				""");
 
-		ScriptExecutionResult result = this.engine.execute(SkillScriptFixtures.script(pack, "args-case", "run.js"),
+		ScriptExecutionResult result = this.engine.execute(SkillScriptFixtures.script(skillRoot, "args-case", "run.js"),
 				List.of("--discount=10", "--approval=ana"), "{\"id\":\"ORD-7\"}", List.of());
 
 		assertThat(stdoutOf(result)).isEqualTo("ORD-7|--discount=10,--approval=ana|2|true\n");
@@ -153,7 +154,7 @@ class GraalJsSkillScriptExecutionEngineTest {
 
 	@Test
 	void killsASpinningScriptAtTheTimeLimit() {
-		Path pack = SkillScriptFixtures.skillPack("spin", "run.js", "let i = 0; while (true) { i++; }");
+		Path skillRoot = SkillScriptFixtures.skillDir("spin", "run.js", "let i = 0; while (true) { i++; }");
 		// Wall-clock limit only: the statement limit is off, so the watchdog is what
 		// stops
 		// it. Removing that watchdog turns this test into a hang rather than a green run.
@@ -161,8 +162,8 @@ class GraalJsSkillScriptExecutionEngineTest {
 				Path.of(System.getProperty("java.io.tmpdir")));
 
 		long started = System.nanoTime();
-		ScriptExecutionResult result = patient.execute(SkillScriptFixtures.script(pack, "spin", "run.js"), List.of(),
-				"", List.of());
+		ScriptExecutionResult result = patient.execute(SkillScriptFixtures.script(skillRoot, "spin", "run.js"),
+				List.of(), "", List.of());
 		long tookMillis = (System.nanoTime() - started) / 1_000_000L;
 
 		assertThat(result).isInstanceOf(ScriptExecutionResult.Failure.class);
@@ -174,13 +175,13 @@ class GraalJsSkillScriptExecutionEngineTest {
 
 	@Test
 	void stopsAScriptAtTheStatementLimitDeterministically() {
-		Path pack = SkillScriptFixtures.skillPack("statements", "run.js", "let i = 0; while (true) { i++; }");
+		Path skillRoot = SkillScriptFixtures.skillDir("statements", "run.js", "let i = 0; while (true) { i++; }");
 		GraalJsSkillScriptExecutionEngine bounded = new GraalJsSkillScriptExecutionEngine(30_000L, 200_000L, 10_000,
 				100_000, Path.of(System.getProperty("java.io.tmpdir")));
 
-		ScriptExecutionResult first = bounded.execute(SkillScriptFixtures.script(pack, "statements", "run.js"),
+		ScriptExecutionResult first = bounded.execute(SkillScriptFixtures.script(skillRoot, "statements", "run.js"),
 				List.of(), "", List.of());
-		ScriptExecutionResult second = bounded.execute(SkillScriptFixtures.script(pack, "statements", "run.js"),
+		ScriptExecutionResult second = bounded.execute(SkillScriptFixtures.script(skillRoot, "statements", "run.js"),
 				List.of(), "", List.of());
 
 		assertThat(first).isInstanceOf(ScriptExecutionResult.Failure.class);
@@ -208,10 +209,10 @@ class GraalJsSkillScriptExecutionEngineTest {
 	void readsAFileStagedForTheRun(@TempDir Path tempDir) throws IOException {
 		Path staged = tempDir.resolve("invoice.txt");
 		Files.writeString(staged, "net=100", StandardCharsets.UTF_8);
-		Path pack = SkillScriptFixtures.skillPack("read-case", "run.js",
+		Path skillRoot = SkillScriptFixtures.skillDir("read-case", "run.js",
 				"console.log(readFile('invoice.txt') + '/' + readFile('invoice.txt').length)");
 
-		ScriptExecutionResult result = this.engine.execute(SkillScriptFixtures.script(pack, "read-case", "run.js"),
+		ScriptExecutionResult result = this.engine.execute(SkillScriptFixtures.script(skillRoot, "read-case", "run.js"),
 				List.of(), "", List.of(staged));
 
 		assertThat(stdoutOf(result)).isEqualTo("net=100/7\n");
@@ -220,33 +221,33 @@ class GraalJsSkillScriptExecutionEngineTest {
 
 	@Test
 	void readsAFileOfTheSkillSOwnFolder() {
-		Path pack = SkillScriptFixtures.skillPack("own-folder", "run.js",
+		Path skillRoot = SkillScriptFixtures.skillDir("own-folder", "run.js",
 				"console.log(readFile('references/tax.json'))");
 		try {
-			Files.createDirectories(pack.resolve("own-folder").resolve("references"));
-			Files.writeString(pack.resolve("own-folder").resolve("references").resolve("tax.json"), "{\"rate\":0.19}",
-					StandardCharsets.UTF_8);
+			Files.createDirectories(skillRoot.resolve("own-folder").resolve("references"));
+			Files.writeString(skillRoot.resolve("own-folder").resolve("references").resolve("tax.json"),
+					"{\"rate\":0.19}", StandardCharsets.UTF_8);
 		}
 		catch (IOException ex) {
 			throw new IllegalStateException(ex);
 		}
 
-		ScriptExecutionResult result = this.engine.execute(SkillScriptFixtures.script(pack, "own-folder", "run.js"),
-				List.of(), "", List.of());
+		ScriptExecutionResult result = this.engine
+			.execute(SkillScriptFixtures.script(skillRoot, "own-folder", "run.js"), List.of(), "", List.of());
 
 		assertThat(stdoutOf(result)).isEqualTo("{\"rate\":0.19}\n");
 	}
 
 	@Test
 	void refusesAFileOutsideTheSkillFolderAndTheStagedSet() {
-		Path pack = SkillScriptFixtures.skillPack("read-deny", "run.js", "console.log(readFile('/etc/passwd'))");
+		Path skillRoot = SkillScriptFixtures.skillDir("read-deny", "run.js", "console.log(readFile('/etc/passwd'))");
 
-		ScriptExecutionResult outside = this.engine.execute(SkillScriptFixtures.script(pack, "read-deny", "run.js"),
-				List.of(), "", List.of());
+		ScriptExecutionResult outside = this.engine
+			.execute(SkillScriptFixtures.script(skillRoot, "read-deny", "run.js"), List.of(), "", List.of());
 		assertThat(outside).isInstanceOf(ScriptExecutionResult.Failure.class);
 		assertThat(((ScriptExecutionResult.Failure) outside).getError()).contains("neither staged");
 
-		Path escape = SkillScriptFixtures.skillPack("read-escape", "run.js",
+		Path escape = SkillScriptFixtures.skillDir("read-escape", "run.js",
 				"console.log(readFile('../../../../../../etc/passwd'))");
 		ScriptExecutionResult walked = this.engine.execute(SkillScriptFixtures.script(escape, "read-escape", "run.js"),
 				List.of(), "", List.of());
@@ -258,10 +259,10 @@ class GraalJsSkillScriptExecutionEngineTest {
 	void writesOnlyIntoTheRunOutputDirAndReturnsItAsArtifacts(@TempDir Path tempDir) {
 		GraalJsSkillScriptExecutionEngine engine = new GraalJsSkillScriptExecutionEngine(5_000L, 25_000_000L, 100_000,
 				512_000L, tempDir);
-		Path pack = SkillScriptFixtures.skillPack("write-case", "run.js",
+		Path skillRoot = SkillScriptFixtures.skillDir("write-case", "run.js",
 				"writeFile('summary.csv', 'a,b\\n1,2\\n'); console.log('written')");
 
-		ScriptExecutionResult result = engine.execute(SkillScriptFixtures.script(pack, "write-case", "run.js"),
+		ScriptExecutionResult result = engine.execute(SkillScriptFixtures.script(skillRoot, "write-case", "run.js"),
 				List.of(), "", List.of());
 
 		assertThat(result).isInstanceOf(ScriptExecutionResult.Success.class);
@@ -271,18 +272,18 @@ class GraalJsSkillScriptExecutionEngineTest {
 		assertThat(artifacts.get(0).getMimeType()).isEqualTo("text/csv");
 		assertThat(artifacts.get(0).getSizeBytes()).isEqualTo(8L);
 		// The script cannot write back into the skill it came from.
-		assertThat(pack.resolve("write-case").resolve("scripts").resolve("summary.csv")).doesNotExist();
+		assertThat(skillRoot.resolve("write-case").resolve("scripts").resolve("summary.csv")).doesNotExist();
 	}
 
 	@Test
 	void capsRunawayOutputSoAScriptCannotFloodThePrompt() {
 		GraalJsSkillScriptExecutionEngine capped = new GraalJsSkillScriptExecutionEngine(5_000L, 25_000_000L, 200,
 				512_000L, Path.of(System.getProperty("java.io.tmpdir")));
-		Path pack = SkillScriptFixtures.skillPack("flood", "run.js",
+		Path skillRoot = SkillScriptFixtures.skillDir("flood", "run.js",
 				"for (let i = 0; i < 5000; i++) { console.log('x'.repeat(80)); }");
 
-		ScriptExecutionResult result = capped.execute(SkillScriptFixtures.script(pack, "flood", "run.js"), List.of(),
-				"", List.of());
+		ScriptExecutionResult result = capped.execute(SkillScriptFixtures.script(skillRoot, "flood", "run.js"),
+				List.of(), "", List.of());
 
 		assertThat(result).isInstanceOf(ScriptExecutionResult.Success.class);
 		assertThat(((ScriptExecutionResult.Success) result).getStdout()).contains("output truncated at 200 chars");
@@ -290,8 +291,8 @@ class GraalJsSkillScriptExecutionEngineTest {
 
 	@Test
 	void deniesAScriptInALanguageItDoesNotRun() {
-		Path pack = SkillScriptFixtures.skillPack("py-case", "run.py", "print('hi')");
-		SkillScript python = new SkillScript("py-case", "run.py", ScriptLanguage.PYTHON, pack.resolve("py-case"));
+		Path skillRoot = SkillScriptFixtures.skillDir("py-case", "run.py", "print('hi')");
+		SkillScript python = new SkillScript("py-case", "run.py", ScriptLanguage.PYTHON, skillRoot.resolve("py-case"));
 
 		ScriptExecutionResult result = this.engine.execute(python, List.of(), "", List.of());
 
@@ -301,10 +302,10 @@ class GraalJsSkillScriptExecutionEngineTest {
 
 	@Test
 	void deniesAMissingScriptFile() {
-		Path pack = SkillScriptFixtures.skillPack("missing", "present.js", "console.log(1)");
+		Path skillRoot = SkillScriptFixtures.skillDir("missing", "present.js", "console.log(1)");
 
-		ScriptExecutionResult result = this.engine.execute(SkillScriptFixtures.script(pack, "missing", "absent.js"),
-				List.of(), "", List.of());
+		ScriptExecutionResult result = this.engine
+			.execute(SkillScriptFixtures.script(skillRoot, "missing", "absent.js"), List.of(), "", List.of());
 
 		assertThat(result).isInstanceOf(ScriptExecutionResult.Denied.class);
 		assertThat(((ScriptExecutionResult.Denied) result).getReason()).contains("Script not found");
@@ -312,12 +313,12 @@ class GraalJsSkillScriptExecutionEngineTest {
 
 	@Test
 	void deniesAScriptOverTheSizeLimit() {
-		Path pack = SkillScriptFixtures.skillPack("huge", "run.js", "console.log('" + "x".repeat(2_000) + "')");
+		Path skillRoot = SkillScriptFixtures.skillDir("huge", "run.js", "console.log('" + "x".repeat(2_000) + "')");
 		GraalJsSkillScriptExecutionEngine tiny = new GraalJsSkillScriptExecutionEngine(5_000L, 25_000_000L, 100_000,
 				500L, Path.of(System.getProperty("java.io.tmpdir")));
 
-		ScriptExecutionResult result = tiny.execute(SkillScriptFixtures.script(pack, "huge", "run.js"), List.of(), "",
-				List.of());
+		ScriptExecutionResult result = tiny.execute(SkillScriptFixtures.script(skillRoot, "huge", "run.js"), List.of(),
+				"", List.of());
 
 		assertThat(result).isInstanceOf(ScriptExecutionResult.Denied.class);
 		assertThat(((ScriptExecutionResult.Denied) result).getReason()).contains("byte limit");
@@ -325,12 +326,12 @@ class GraalJsSkillScriptExecutionEngineTest {
 
 	@Test
 	void runsAnEsModuleScriptWithTopLevelAwait() {
-		Path pack = SkillScriptFixtures.skillPack("esm-case", "run.mjs", """
+		Path skillRoot = SkillScriptFixtures.skillDir("esm-case", "run.mjs", """
 				const { value } = await Promise.resolve({ value: 42 });
 				console.log('esm value=' + value);
 				""");
 
-		ScriptExecutionResult result = this.engine.execute(SkillScriptFixtures.script(pack, "esm-case", "run.mjs"),
+		ScriptExecutionResult result = this.engine.execute(SkillScriptFixtures.script(skillRoot, "esm-case", "run.mjs"),
 				List.of(), "", List.of());
 
 		assertThat(stdoutOf(result)).isEqualTo("esm value=42\n");

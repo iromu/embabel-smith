@@ -10,7 +10,7 @@ source_paths:
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/eval/AiPromptRewriter.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/config/StudioConfiguration.java"
   - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/remote/RemoteActionBridge.java"
-  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackMcpServersAutoConfiguration.java"
+  - "modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/AgentSpecMcpServersAutoConfiguration.java"
   - "modules/skills/skill-scripts-js/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine.java"
   - "docs/architecture/modules.md"
   - "docs/architecture/model-layer.md"
@@ -52,7 +52,7 @@ endpoint needed. The builder's test additionally holds a layering rule (core dep
 package). A module that carries no such rule is asserting nothing. Three production classes import
 `java.net.http`, and none is a model call: `runtime-common`'s `remote/RemoteActionBridge` calls a
 remote-action sidecar's catalog and execute endpoints, and its
-`core/PackMcpServersAutoConfiguration` brings a pack's declared MCP servers up over transports;
+`core/AgentSpecMcpServersAutoConfiguration` brings a specification's declared MCP servers up over transports;
 `skill-scripts-js`'s `GraalJsSkillScriptExecutionEngine` serves the script `fetch` tool, restricted to
 the domains `embabel-smith.tools.scripts.fetch-domains` allows. No module carrying such an import has a
 guard. `spec-sources`, `skill-evaluator` and the `tools` addons
@@ -87,7 +87,7 @@ caller-visible outcome.
 `AiSpecPromptCaller` implements two seams: `SpecPromptCaller`, and
 `core/ReferenceAwarePromptCaller` — a `@FunctionalInterface` whose one method is
 `call(system, user, LlmReference)`. `skill/EvalRunner` uses it for the with-skill arm, where the reference
-is the skill's `Skills` and attaching it is what puts the pack's script tools in the request beside the
+is the skill's `Skills` and attaching it is what puts the specification's script tools in the request beside the
 prompt. The property the arrangement depends on is stated in the class javadoc: the reference attaches to
 the same `PromptRunner` a plain call builds, so a reference-carrying call differs by the reference and
 nothing else. That is why the seam does not weaken the rule — an `LlmReference` contributes capability

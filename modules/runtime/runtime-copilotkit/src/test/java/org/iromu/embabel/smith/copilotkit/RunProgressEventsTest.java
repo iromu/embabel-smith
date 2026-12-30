@@ -177,6 +177,21 @@ class RunProgressEventsTest {
 			assertThat(drafts.get(3)).isEqualTo("8 multiplied by 8 is 64.");
 		}
 
+		@Test
+		void theDraftTypesTheReplyFieldEvenWhenAnEarlierFieldCarriesText() {
+			var registry = new TokenDeltaRegistry();
+			when(process.getId()).thenReturn("proc-1");
+			var drafts = new ArrayList<String>();
+			var listener = new RunProgressEvents(registry, (lines, draft) -> drafts.add(draft));
+
+			listener.onProcessEvent(new ActionExecutionStartEvent(process, actionNamed("writeBrief")));
+			// A reasoning part's text field serializes before the reply's text part.
+			registry.publish("proc-1", "{\"parts\":[{\"reasoning\":{\"text\":\"still thinking");
+			registry.publish("proc-1", "\"},{\"text\":\"the reply\"}]}");
+
+			assertThat(drafts.get(2)).isEqualTo("the reply");
+		}
+
 	}
 
 	private static Action actionNamed(String name) {

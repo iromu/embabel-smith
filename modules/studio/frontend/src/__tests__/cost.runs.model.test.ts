@@ -5,9 +5,9 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { loadPrices, loadRuns, loadStatus, platformModel, prices, runGoal, savePrices, simulatePack } from '../composables/useStudioData'
+import { loadPrices, loadRuns, loadStatus, platformModel, prices, runGoal, savePrices, simulateSpec } from '../composables/useStudioData'
 import { state } from '../composables/useWorkspace'
-import type { ComposePack } from '../compose/model'
+import type { ComposeAgentSpec } from '../compose/model'
 import type { TraceInfo } from '../api/types'
 
 /** Route the studio's endpoints to their own bodies; a call to anything unlisted fails the test. */
@@ -40,7 +40,7 @@ function trace(partial: Partial<TraceInfo>): TraceInfo {
     sourceUri: null,
     sourceRef: null,
     resolvedAt: null,
-    pack: 'coding-agent',
+    spec: 'coding-agent',
     goal: null,
     input: 'add a flag',
     planner: null,
@@ -58,7 +58,7 @@ function trace(partial: Partial<TraceInfo>): TraceInfo {
   }
 }
 
-const PACK: ComposePack = {
+const SPEC: ComposeAgentSpec = {
   manifest: { name: 'pipeline', version: '1.0.0' },
   goal: { stepType: 'goal', name: 'pipeline', description: '', outputTypeName: 'Result', export: true },
   steps: [],
@@ -160,7 +160,7 @@ describe('a run the studio just performed', () => {
     stubEndpoints({ '/api/simulate': SIMULATED })
     prices.value = { 'gpt-4o': 0.015 }
 
-    const run = await simulatePack(PACK, 'do the thing')
+    const run = await simulateSpec(SPEC, 'do the thing')
 
     // /api/simulate takes no model, so with no default resolved the map has nothing to look up.
     expect(run.cost).toBeUndefined()
@@ -175,7 +175,7 @@ describe('a run the studio just performed', () => {
     await loadStatus()
     prices.value = { 'gpt-4o': 0.015 }
 
-    const run = await simulatePack(PACK, 'do the thing')
+    const run = await simulateSpec(SPEC, 'do the thing')
 
     expect(run.cost).toBeCloseTo(0.03, 10)
   })

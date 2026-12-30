@@ -80,7 +80,7 @@ Not what you got? Two common cases:
 
 Open the studio at `http://localhost:8080`. The start screen greets you with three doors; pick the first:
 
-<img src="../assets/quickstart-studio-start.png" width="100%" alt="The studio start screen: a Get started card over the graph backdrop, offering three doors — Build an agent or skill, Open stored packs, Continue on the canvas." />
+<img src="../assets/quickstart-studio-start.png" width="100%" alt="The studio start screen: a Get started card over the graph backdrop, offering three doors — Build an agent or skill, Open stored specs, Continue on the canvas." />
 
 Click **Build an agent or skill** (or go straight to `/author`). The Build pane opens empty:
 
@@ -112,20 +112,20 @@ pieces close:
 
 When the build finishes, the **Result** card fills in:
 
-<img src="../assets/quickstart-studio-result.png" width="100%" alt="The Build pane after a successful build: the Result card shows a green BUILT badge, pack plain_language_explainer, score 1.000, security SAFE at T1_COMMUNITY, and lifecycle INCUBATING." />
+<img src="../assets/quickstart-studio-result.png" width="100%" alt="The Build pane after a successful build: the Result card shows a green BUILT badge, spec plain_language_explainer, score 1.000, security SAFE at T1_COMMUNITY, and lifecycle INCUBATING." />
 
 You should see:
 
 ```text
-BUILT   pack: <a-name-derived-from-your-description>   score: 1.000
+BUILT   spec: <a-name-derived-from-your-description>   score: 1.000
 security: SAFE   (0 critical, 0 warning) at T1_COMMUNITY
 lifecycle: INCUBATING   baseline: 1.000
 ```
 
 `BUILT` means your sentence became a real agent spec: generated, structurally validated, run against its
 own eval tasks and scored, statically security-scanned, and stamped with a lifecycle state — all before
-anything was written to disk. The pack name is derived from your description, so two different sentences
-produce two different packs.
+anything was written to disk. The spec name is derived from your description, so two different sentences
+produce two different specs.
 
 Not what you got?
 

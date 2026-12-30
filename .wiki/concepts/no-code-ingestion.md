@@ -36,16 +36,16 @@ See [[agent-spec-format]] for the on-disk shape and [[agent-spec-model]] for the
 
 ## The two translation helpers
 
-- **`AgentSpecTypeMapper`** (in `poc-1-no-code-runtime`) maps the pack's pure-data
-  `DynamicTypeDef`s to Embabel `DynamicType`s, and `allRuntimeTypes(pack)` returns the full set of
-  domain types to register: the pack's intermediate types **plus** the built-in I/O types the
+- **`AgentSpecTypeMapper`** (in `poc-1-no-code-runtime`) maps the specification's pure-data
+  `DynamicTypeDef`s to Embabel `DynamicType`s, and `allRuntimeTypes(specification)` returns the full set of
+  domain types to register: the specification's intermediate types **plus** the built-in I/O types the
   steps and goal reference (`UserInput`, `BackgroundMessage`). This is the deliberate seam between
   the format owner (`spec-format`) and the Embabel runtime — the format stays a plain data model,
   only the runtime translates it. See [[architecture]].
-- **`StepSpecAssembler`** flattens the pack into a single directory that `YmlStepSpecRepository`
+- **`StepSpecAssembler`** flattens the specification into a single directory that `YmlStepSpecRepository`
   can read. An agent spec keeps `goal.yml` at its root and the actions under `steps/`, but the
   repository loads from one directory — so the assembler copies `goal.yml` and every `steps/*.yml`
-  into a fresh temp directory. The source pack is left untouched.
+  into a fresh temp directory. The source specification is left untouched.
 
 ## Why this is the keystone
 

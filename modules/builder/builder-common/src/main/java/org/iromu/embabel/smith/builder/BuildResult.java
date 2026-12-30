@@ -12,15 +12,15 @@ import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.publish.PublishResult;
 import org.iromu.embabel.smith.builder.security.ScanReport;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
-import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.MultiAgentSpec;
 
-public record BuildResult(Status status, String stage, String packName, Double score, List<String> issues,
+public record BuildResult(Status status, String stage, String specName, Double score, List<String> issues,
 		ScanReport scan, LifecycleMetadata lifecycle, PublishResult published, AgentSpec draft, AgentSpec builtSpec,
-		AgentsPack builtAgentsPack, Recommendation recommendation, BuildFlow flow) {
+		MultiAgentSpec builtMultiAgentSpec, Recommendation recommendation, BuildFlow flow) {
 
 	public enum Status {
 
-		/** The build succeeded and the pack was published. */
+		/** The build succeeded and the spec was published. */
 		BUILT,
 
 		/** The build stopped at a gate before publishing. */
@@ -32,20 +32,20 @@ public record BuildResult(Status status, String stage, String packName, Double s
 		return this.status == Status.BUILT;
 	}
 
-	public static BuildResult built(String packName, double score, ScanReport scan, LifecycleMetadata lifecycle,
+	public static BuildResult built(String specName, double score, ScanReport scan, LifecycleMetadata lifecycle,
 			PublishResult published) {
-		return built(packName, score, scan, lifecycle, published, null);
+		return built(specName, score, scan, lifecycle, published, null);
 	}
 
-	public static BuildResult built(String packName, double score, ScanReport scan, LifecycleMetadata lifecycle,
+	public static BuildResult built(String specName, double score, ScanReport scan, LifecycleMetadata lifecycle,
 			PublishResult published, Recommendation recommendation) {
-		return new BuildResult(Status.BUILT, "done", packName, score, List.of(), scan, lifecycle, published, null, null,
+		return new BuildResult(Status.BUILT, "done", specName, score, List.of(), scan, lifecycle, published, null, null,
 				null, recommendation, null);
 	}
 
-	public static BuildResult blocked(String stage, String packName, List<String> issues, Double score, ScanReport scan,
+	public static BuildResult blocked(String stage, String specName, List<String> issues, Double score, ScanReport scan,
 			AgentSpec draft) {
-		return new BuildResult(Status.BLOCKED, stage, packName, score,
+		return new BuildResult(Status.BLOCKED, stage, specName, score,
 				(issues != null) ? List.copyOf(issues) : List.of(), scan, null, null, draft, null, null, null, null);
 	}
 
@@ -54,44 +54,47 @@ public record BuildResult(Status status, String stage, String packName, Double s
 	 * flow is known.
 	 */
 	public BuildResult withFlow(BuildFlow flow) {
-		return new BuildResult(this.status, this.stage, this.packName, this.score, this.issues, this.scan,
-				this.lifecycle, this.published, this.draft, this.builtSpec, this.builtAgentsPack, this.recommendation,
-				flow);
+		return new BuildResult(this.status, this.stage, this.specName, this.score, this.issues, this.scan,
+				this.lifecycle, this.published, this.draft, this.builtSpec, this.builtMultiAgentSpec,
+				this.recommendation, flow);
 	}
 
 	/**
 	 * A copy carrying the built unit: the agent spec a single-agent build stands behind.
-	 * A dual build carries both units — the pair with {@link #withBuiltAgentsPack} — and
-	 * {@link #recommendation()} names which the build chose.
+	 * A dual build carries both units — the pair with {@link #withBuiltMultiAgentSpec} —
+	 * and {@link #recommendation()} names which the build chose.
 	 */
 	public BuildResult withBuiltSpec(AgentSpec spec) {
-		return new BuildResult(this.status, this.stage, this.packName, this.score, this.issues, this.scan,
-				this.lifecycle, this.published, this.draft, spec, this.builtAgentsPack, this.recommendation, this.flow);
+		return new BuildResult(this.status, this.stage, this.specName, this.score, this.issues, this.scan,
+				this.lifecycle, this.published, this.draft, spec, this.builtMultiAgentSpec, this.recommendation,
+				this.flow);
 	}
 
 	/**
-	 * A copy carrying the built unit: the agents-pack a multi-agent build stands behind,
-	 * present beside {@link #withBuiltSpec} when the build produced both candidates.
+	 * A copy carrying the built unit: the multi-agent-spec a multi-agent build stands
+	 * behind, present beside {@link #withBuiltSpec} when the build produced both
+	 * candidates.
 	 */
-	public BuildResult withBuiltAgentsPack(AgentsPack agentsPack) {
-		return new BuildResult(this.status, this.stage, this.packName, this.score, this.issues, this.scan,
-				this.lifecycle, this.published, this.draft, this.builtSpec, agentsPack, this.recommendation, this.flow);
+	public BuildResult withBuiltMultiAgentSpec(MultiAgentSpec multiAgentSpec) {
+		return new BuildResult(this.status, this.stage, this.specName, this.score, this.issues, this.scan,
+				this.lifecycle, this.published, this.draft, this.builtSpec, multiAgentSpec, this.recommendation,
+				this.flow);
 	}
 
 	/** A human-readable build report for stdout. */
 	public String report() {
 		StringBuilder sb = new StringBuilder();
 		if (isBuilt()) {
-			sb.append("BUILD OK: ").append(this.packName).append('\n');
+			sb.append("BUILD OK: ").append(this.specName).append('\n');
 			appendFlow(sb);
 			if (this.recommendation != null) {
 				sb.append("  candidate:   ").append(this.recommendation.reason()).append('\n');
-				Double agentsPackScore = (null != this.recommendation.agentsPack())
-						? this.recommendation.agentsPack().score() : null;
+				Double multiAgentSpecScore = (null != this.recommendation.multiAgentSpec())
+						? this.recommendation.multiAgentSpec().score() : null;
 				sb.append("  candidates:  single ")
 					.append(formatted(this.recommendation.single().score()))
-					.append(", agents-pack ")
-					.append(formatted(agentsPackScore))
+					.append(", multi-agent specification ")
+					.append(formatted(multiAgentSpecScore))
 					.append('\n');
 			}
 			sb.append("  eval score:  ").append(String.format("%.3f", this.score)).append('\n');
@@ -116,7 +119,7 @@ public record BuildResult(Status status, String stage, String packName, Double s
 			}
 		}
 		else {
-			sb.append("BUILD BLOCKED at ").append(this.stage).append(" (").append(this.packName).append(")\n");
+			sb.append("BUILD BLOCKED at ").append(this.stage).append(" (").append(this.specName).append(")\n");
 			appendFlow(sb);
 			if (this.score != null) {
 				sb.append("  eval score:  ").append(String.format("%.3f", this.score)).append('\n');

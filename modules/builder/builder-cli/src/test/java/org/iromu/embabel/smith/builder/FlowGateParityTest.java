@@ -23,7 +23,7 @@ import org.iromu.embabel.smith.builder.core.ValidatedDraft;
 import org.iromu.embabel.smith.builder.eval.EvalTask;
 import org.iromu.embabel.smith.builder.eval.HarnessAgentSpecGenerator;
 import org.iromu.embabel.smith.builder.eval.InvokerFactory;
-import org.iromu.embabel.smith.builder.eval.PackDrivenAgentSpecGenerator;
+import org.iromu.embabel.smith.builder.eval.SpecDrivenAgentSpecGenerator;
 import org.iromu.embabel.smith.builder.eval.PromptRewriter;
 import org.iromu.embabel.smith.builder.publish.PublishTarget;
 import org.iromu.embabel.smith.builder.tools.ToolGroups;
@@ -50,7 +50,7 @@ class FlowGateParityTest {
 	 */
 	private static final String DRAFTED = """
 			{
-			  "manifest": { "name": "parity-pack", "version": "1.0.0" },
+			  "manifest": { "name": "parity-spec", "version": "1.0.0" },
 			  "goal": {
 			    "stepType": "goal", "name": "explained", "outputTypeName": "BackgroundMessage",
 			    "description": "The explanation was produced", "export": true
@@ -65,7 +65,7 @@ class FlowGateParityTest {
 			}""";
 
 	/**
-	 * The same pack naming a type nothing produces, so validation is the gate that stops
+	 * The same spec naming a type nothing produces, so validation is the gate that stops
 	 * it.
 	 */
 	private static final String DANGLING = DRAFTED.replace("BackgroundMessage", "NonExistentType");
@@ -76,37 +76,37 @@ class FlowGateParityTest {
 	@Test
 	void bothFlowsRunTheSameGatesInTheSameOrderOnABuildThatFinishes() {
 		Run java = buildBy(BuildFlow.JAVA, scratch("java"), library("java"), DRAFTED, PASS);
-		Run pack = buildBy(BuildFlow.PACK, scratch("pack"), library("pack"), DRAFTED, PASS);
+		Run spec = buildBy(BuildFlow.SPEC, scratch("spec"), library("spec"), DRAFTED, PASS);
 
 		assertThat(java.gates).as("the gates the Java flow ran")
 			.containsExactly("generate", "validate", "write", "eval");
-		assertThat(pack.gates).as("the gates the pack flow ran, identical").isEqualTo(java.gates);
+		assertThat(spec.gates).as("the gates the spec flow ran, identical").isEqualTo(java.gates);
 		assertThat(java.result.isBuilt()).as(() -> java.result.report()).isTrue();
-		assertThat(pack.result.isBuilt()).as(() -> pack.result.report()).isTrue();
+		assertThat(spec.result.isBuilt()).as(() -> spec.result.report()).isTrue();
 
 		// The three gates no test can inject: the scan report, the lifecycle stamp and
 		// the publish result are only populated once their gate ran.
-		assertThat(pack.result.scan()).as("security scan ran on the pack flow as on the Java one")
+		assertThat(spec.result.scan()).as("security scan ran on the spec flow as on the Java one")
 			.isEqualTo(java.result.scan());
-		assertThat(pack.result.lifecycle().state()).isEqualTo(java.result.lifecycle().state());
-		assertThat(pack.result.published().pushed()).isEqualTo(java.result.published().pushed());
-		assertThat(Path.of(pack.result.published().location()).resolve("lifecycle.yml")).isRegularFile();
+		assertThat(spec.result.lifecycle().state()).isEqualTo(java.result.lifecycle().state());
+		assertThat(spec.result.published().pushed()).isEqualTo(java.result.published().pushed());
+		assertThat(Path.of(spec.result.published().location()).resolve("lifecycle.yml")).isRegularFile();
 		assertThat(Path.of(java.result.published().location()).resolve("lifecycle.yml")).isRegularFile();
 	}
 
 	@Test
 	void bothFlowsStopAtTheSameGateWhenTheDraftIsInvalid() {
 		Run java = buildBy(BuildFlow.JAVA, scratch("java"), library("java"), DANGLING, PASS);
-		Run pack = buildBy(BuildFlow.PACK, scratch("pack"), library("pack"), DANGLING, PASS);
+		Run spec = buildBy(BuildFlow.SPEC, scratch("spec"), library("spec"), DANGLING, PASS);
 
-		assertThat(pack.gates).as("same gates, same order")
+		assertThat(spec.gates).as("same gates, same order")
 			.isEqualTo(java.gates)
 			.containsExactly("generate", "validate");
 		assertThat(java.result.isBuilt()).isFalse();
-		assertThat(pack.result.stage()).isEqualTo(java.result.stage()).isEqualTo("build");
-		assertThat(pack.result.issues()).isEqualTo(java.result.issues());
+		assertThat(spec.result.stage()).isEqualTo(java.result.stage()).isEqualTo("build");
+		assertThat(spec.result.issues()).isEqualTo(java.result.issues());
 		assertThat(library("java")).doesNotExist();
-		assertThat(library("pack")).doesNotExist();
+		assertThat(library("spec")).doesNotExist();
 	}
 
 	/**
@@ -116,15 +116,15 @@ class FlowGateParityTest {
 	@Test
 	void bothFlowsStopAtTheSameGateBelowTheScoreGate() {
 		Run java = buildBy(BuildFlow.JAVA, scratch("java"), library("java"), DRAFTED, FAIL);
-		Run pack = buildBy(BuildFlow.PACK, scratch("pack"), library("pack"), DRAFTED, FAIL);
+		Run spec = buildBy(BuildFlow.SPEC, scratch("spec"), library("spec"), DRAFTED, FAIL);
 
 		assertThat(java.gates).as("the refinement loop ran the same rounds on both flows")
-			.isEqualTo(pack.gates)
+			.isEqualTo(spec.gates)
 			.startsWith("generate", "validate", "write", "eval");
-		assertThat(pack.result.stage()).isEqualTo(java.result.stage()).isEqualTo("eval");
-		assertThat(pack.result.score()).isEqualTo(java.result.score());
+		assertThat(spec.result.stage()).isEqualTo(java.result.stage()).isEqualTo("eval");
+		assertThat(spec.result.score()).isEqualTo(java.result.score());
 		assertThat(library("java")).doesNotExist();
-		assertThat(library("pack")).doesNotExist();
+		assertThat(library("spec")).doesNotExist();
 	}
 
 	/** The publish collision is the last gate, the one furthest from the flow flag. */
@@ -132,17 +132,17 @@ class FlowGateParityTest {
 	void bothFlowsStopAtTheSameGateOnAPublishCollision() {
 		buildBy(BuildFlow.JAVA, scratch("java"), library("java"), DRAFTED, PASS);
 		Run java = buildBy(BuildFlow.JAVA, scratch("java"), library("java"), DRAFTED, PASS);
-		buildBy(BuildFlow.PACK, scratch("pack"), library("pack"), DRAFTED, PASS);
-		Run pack = buildBy(BuildFlow.PACK, scratch("pack"), library("pack"), DRAFTED, PASS);
+		buildBy(BuildFlow.SPEC, scratch("spec"), library("spec"), DRAFTED, PASS);
+		Run spec = buildBy(BuildFlow.SPEC, scratch("spec"), library("spec"), DRAFTED, PASS);
 
-		assertThat(pack.gates).as("every gate up to publish ran again, in the same order")
+		assertThat(spec.gates).as("every gate up to publish ran again, in the same order")
 			.isEqualTo(java.gates)
 			.containsExactly("generate", "validate", "write", "eval");
 		assertThat(java.result.isBuilt()).isFalse();
-		assertThat(pack.result.stage()).isEqualTo(java.result.stage()).isEqualTo("publish");
-		// The published name is the drafted pack's, not the builder pack's: the flow does
+		assertThat(spec.result.stage()).isEqualTo(java.result.stage()).isEqualTo("publish");
+		// The published name is the drafted spec's, not the builder spec's: the flow does
 		// not get to rename what it generated.
-		assertThat(pack.result.packName()).isEqualTo(java.result.packName()).isEqualTo("parity-pack");
+		assertThat(spec.result.specName()).isEqualTo(java.result.specName()).isEqualTo("parity-spec");
 	}
 
 	// --- wiring -------------------------------------------------------------
@@ -158,7 +158,7 @@ class FlowGateParityTest {
 			.isEqualTo(java.gates)
 			.containsExactly("generate", "validate", "write", "eval");
 		assertThat(harness.result.isBuilt()).as(() -> harness.result.report()).isTrue();
-		assertThat(harness.result.packName()).isEqualTo(java.result.packName());
+		assertThat(harness.result.specName()).isEqualTo(java.result.specName());
 		assertThat(Path.of(harness.result.published().location()).resolve("lifecycle.yml")).isRegularFile();
 
 		Run javaBlocked = buildBy(BuildFlow.JAVA, scratch("java-blocked"), library("java-blocked"), DANGLING, PASS);
@@ -201,7 +201,7 @@ class FlowGateParityTest {
 		assertThat(harnessAgain.result.stage()).as("the collision is the publish gate, not the flow")
 			.isEqualTo(javaAgain.result.stage())
 			.isEqualTo("publish");
-		assertThat(harnessAgain.result.packName()).isEqualTo(javaAgain.result.packName()).isEqualTo("parity-pack");
+		assertThat(harnessAgain.result.specName()).isEqualTo(javaAgain.result.specName()).isEqualTo("parity-spec");
 	}
 
 	// --- wiring -------------------------------------------------------------
@@ -212,20 +212,20 @@ class FlowGateParityTest {
 
 	private Run buildBy(BuildFlow flow, Path scratch, Path library, String drafted, String evalAnswer) {
 		Recorder recorder = new Recorder();
-		InvokerFactory evalInvokers = (pack) -> {
+		InvokerFactory evalInvokers = (spec) -> {
 			recorder.gate("eval");
 			return (input) -> evalAnswer;
 		};
-		InvokerFactory packInvokers = (pack) -> (input) -> drafted;
+		InvokerFactory specInvokers = (spec) -> (input) -> drafted;
 		AgentSpecGenerator generator;
-		if (flow == BuildFlow.PACK) {
-			generator = new PackDrivenAgentSpecGenerator(packInvokers, PackDrivenAgentSpecGenerator.builderPack());
+		if (flow == BuildFlow.SPEC) {
+			generator = new SpecDrivenAgentSpecGenerator(specInvokers, SpecDrivenAgentSpecGenerator.builderSpec());
 		}
 		else if (flow == BuildFlow.HARNESS) {
 			// The four roles builder-harness's three steps declare, offered by a registry
 			// of the production recipe: the deploy-time role check is the only part of
 			// this flow that reads a platform, and it reads the roles, not the tools.
-			generator = new HarnessAgentSpecGenerator(packInvokers, platformOffering(HARNESS_ROLES));
+			generator = new HarnessAgentSpecGenerator(specInvokers, platformOffering(HARNESS_ROLES));
 		}
 		else {
 			generator = new SingleShotAgentSpecGenerator((system, user) -> drafted,

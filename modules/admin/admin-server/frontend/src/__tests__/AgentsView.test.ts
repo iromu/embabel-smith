@@ -88,6 +88,29 @@ describe('AgentsView', () => {
     expect((emitted?.[0]?.[0] as { goal: string }).goal).toBe('briefDone')
   })
 
+  it('labels filters and sorts from the keyboard', async () => {
+    const wrapper = mountView([agent({ goal: 'sumDone' }), agent({ goal: 'briefDone' })])
+
+    expect(wrapper.find('[data-test="agents-search"]').attributes('aria-label')).toBe('Filter agents by goal')
+    expect(wrapper.find('[data-test="agents-runtime"]').attributes('aria-label')).toBe('Filter agents by runtime')
+    const header = wrapper.find('[data-test="agents-th"][data-key="goal"]')
+    expect(header.attributes('aria-sort')).toBe('none')
+
+    await header.trigger('keydown', { key: 'Enter' })
+    expect(header.attributes('aria-sort')).toBe('ascending')
+    await header.trigger('keydown', { key: ' ' })
+    expect(header.attributes('aria-sort')).toBe('descending')
+  })
+
+  it('provides a button action for each agent', async () => {
+    const wrapper = mountView()
+
+    const action = wrapper.find('[data-test="agent-open"]')
+    expect(action.element.tagName).toBe('BUTTON')
+    await action.trigger('click')
+    expect(wrapper.emitted('inspect')).toHaveLength(1)
+  })
+
   it('says so when no agent matches the filters', async () => {
     const wrapper = mountView()
 

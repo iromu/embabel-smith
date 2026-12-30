@@ -13,8 +13,8 @@ import { a2uiActivityRenderers } from './A2uiSurfaceRenderer'
 const runtimeUrl = '/api/copilotkit'
 
 // The welcome screen's suggestions are the runtime's own offerings: one per goal a run
-// would accept, each carrying the pack's own sample input. A clicked suggestion sends
-// that input, and the engine's Ranker routes it to the goal the pack dresses — no goal
+// would accept, each carrying the spec's own sample input. A clicked suggestion sends
+// that input, and the engine's Ranker routes it to the goal the spec dresses — no goal
 // is picked anywhere.
 const suggestions = ref<{ title: string; message: string }[]>([])
 
@@ -54,7 +54,7 @@ onMounted(async () => {
 
 <template>
   <!-- The renderers are a stable module-level array: the provider warns when the prop's
-       identity changes. A run whose pack declares a presentation answers with an
+       identity changes. A run whose spec declares a presentation answers with an
        a2ui-surface activity the renderer draws beside the chat bubbles. -->
   <CopilotKitProvider :runtime-url="runtimeUrl" :render-activity-messages="a2uiActivityRenderers">
     <SuggestionsConfigurator v-if="suggestions.length > 0" :suggestions="suggestions" />

@@ -2,8 +2,8 @@
   "ok": true,
   "settings": {
     "prices": {
-      "Qwen-instruct": 0.01,
-      "Qwen-thinking": 0.004
+      "instruct": 0.01,
+      "thinking": 0.004
     }
   },
   "error": null

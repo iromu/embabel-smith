@@ -118,7 +118,7 @@
     <build>
         <plugins>
             <!-- Publishes the test fixtures builder-cli's app-booting ITs share with this
-                 module — the shipped-pack step reader, not a copy per module. -->
+                 module — the shipped-spec step reader, not a copy per module. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>

@@ -55,7 +55,7 @@ class LoopServiceTest {
 	Publisher publisher;
 
 	@Mock
-	CandidateStore packStore;
+	CandidateStore specStore;
 
 	private static ModelEndpointConfig configured() {
 		return new ModelEndpointConfig("http://localhost:4000", "key", "m1", "m1");
@@ -67,21 +67,21 @@ class LoopServiceTest {
 
 	/** The shipped default: pushing off, over a folder improve source. */
 	private LoopPublishPolicy folderPolicy() {
-		return new LoopPublishPolicy(false, "folder:/tmp/packs", this.packStore);
+		return new LoopPublishPolicy(false, "folder:/tmp/specs", this.specStore);
 	}
 
 	/** A git improve source with pushing off — a publish there could not persist. */
 	private LoopPublishPolicy gitPolicyWithoutPush() {
-		return new LoopPublishPolicy(false, "git:https://example.com/iromu/published-packs.git", this.packStore);
+		return new LoopPublishPolicy(false, "git:https://example.com/iromu/published-specs.git", this.specStore);
 	}
 
-	private static PendingCandidate candidate(String id, String spec) {
-		AgentSpec pack = new AgentSpec(new AgentSpecManifest(spec, "1.0.0"),
-				GoalStepSpec.exportedGoal(spec, "goal " + spec, "BackgroundMessage"),
+	private static PendingCandidate candidate(String id, String specName) {
+		AgentSpec spec = new AgentSpec(new AgentSpecManifest(specName, "1.0.0"),
+				GoalStepSpec.exportedGoal(specName, "goal " + specName, "BackgroundMessage"),
 				List.of(ActionStepSpec.action("s1", "step s1", List.of("UserInput"), "BackgroundMessage", "do it")),
 				List.of());
 		LifecycleMetadata lifecycle = new LifecycleMetadata("hash", 1.0, LifecycleState.ACTIVE, "2026-01-01T00:00:00Z");
-		return new PendingCandidate(id, spec, pack, lifecycle, 1.0, 0.5, null, List.of(), "rewrote s1");
+		return new PendingCandidate(id, specName, spec, lifecycle, 1.0, 0.5, null, List.of(), "rewrote s1");
 	}
 
 	@Test
@@ -137,13 +137,13 @@ class LoopServiceTest {
 																	// manual decision
 		assertThat(queue.size()).isEqualTo(1);
 		// A publish that did not happen leaves no row behind.
-		verify(this.packStore, never()).save(any());
+		verify(this.specStore, never()).save(any());
 	}
 
 	/**
 	 * The row a loop publish leaves (change: publish-keeps-versions, task 3.3). Fails if
 	 * the save-out after a successful publish is removed, and fails if the row is written
-	 * at a version other than the one the published pack declares.
+	 * at a version other than the one the published spec declares.
 	 */
 	@Test
 	void aLoopPublishRecordsTheCandidateAtItsVersion() throws IOException {
@@ -160,8 +160,8 @@ class LoopServiceTest {
 		service.trigger();
 
 		ArgumentCaptor<AgentSpec> saved = ArgumentCaptor.forClass(AgentSpec.class);
-		verify(this.packStore).save(saved.capture());
-		// The pack saved is the one handed to the publisher, so the destination and the
+		verify(this.specStore).save(saved.capture());
+		// The spec saved is the one handed to the publisher, so the destination and the
 		// row cannot disagree about its version.
 		assertThat(saved.getValue()).isSameAs(candidate.candidate());
 		assertThat(saved.getValue().version()).isEqualTo("1.0.0");
@@ -197,7 +197,7 @@ class LoopServiceTest {
 		assertThat(response.location()).isNull();
 		assertThat(service.candidates()).extracting(PendingCandidate::id).containsExactly("c1");
 		verify(publisher, never()).publish(any(), any(), anyBoolean(), anyBoolean());
-		verify(this.packStore, never()).save(any()); // nothing to
+		verify(this.specStore, never()).save(any()); // nothing to
 														// record
 	}
 

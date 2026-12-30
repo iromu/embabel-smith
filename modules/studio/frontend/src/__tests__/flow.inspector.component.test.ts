@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { QSelect, Quasar } from 'quasar'
+import { QSelect, QSlider, Quasar } from 'quasar'
 import { nextTick } from 'vue'
 
 import FlowInspector from '../components/FlowInspector.vue'
@@ -28,7 +28,7 @@ function node(id: string, kind: NodeData['kind'], title: string, over: Partial<N
 }
 
 /**
- * A two-step agent the way a loaded agents-pack draws it: the agent's PLAN edges name its steps,
+ * A two-step agent the way a loaded multi-agent-spec draws it: the agent's PLAN edges name its steps,
  * and the steps' handles carry the type names the graph wires through.
  */
 function surveyAgentGraph(): void {
@@ -108,10 +108,61 @@ describe('flow inspector', () => {
     // The select displays the planner the node carries.
     expect(select.props('modelValue')).toBe('GOAP')
     // Choosing a planner emits it; the inspector lands it on the node's field — the edit the save
-    // later carries into the pack. The camelCase name is what QSelect's v-model actually emits.
+    // later carries into the spec. The camelCase name is what QSelect's v-model actually emits.
     select.vm.$emit('update:modelValue', 'UTILITY')
     await nextTick()
     expect(nodes.value[0].data.fields[0].value).toBe('UTILITY')
+  })
+
+  function tempStep(value: string | boolean | undefined): void {
+    nodes.value.push(
+      node('step:gather', 'step', 'gather', {
+        fields: [{ key: 'temperature', label: 'temperature', kind: 'slider', value }],
+      }),
+    )
+    state.selected = 'step:gather'
+  }
+
+  it('writes the temperature the slider moves to onto the step field', async () => {
+    tempStep('0.4')
+    const wrapper = mountInspector()
+    wrapper.findComponent(QSlider).vm.$emit('update:modelValue', 0.45)
+    await nextTick()
+    expect(nodes.value[0].data.fields[0].value).toBe('0.45')
+    expect(state.dirty).toBe(true)
+  })
+
+  it('shows the guidance band the current temperature falls in', async () => {
+    tempStep('0.2')
+    let wrapper = mountInspector()
+    expect(wrapper.text()).toContain('extraction, classification, rigid formatting')
+    expect(wrapper.findComponent(QSlider).props('modelValue')).toBe(0.2)
+
+    nodes.value.splice(0, nodes.value.length)
+    tempStep('0.8')
+    wrapper = mountInspector()
+    expect(wrapper.text()).toContain('everyday chat, drafting, and balanced brainstorming')
+
+    nodes.value.splice(0, nodes.value.length)
+    tempStep('1.5')
+    wrapper = mountInspector()
+    expect(wrapper.text()).toContain('experimental creative writing or divergent ideation')
+  })
+
+  it('marks an unset temperature as the deployment default, not a pinned value', () => {
+    tempStep(undefined)
+    const wrapper = mountInspector()
+    expect(wrapper.text()).toContain('default')
+    expect(wrapper.text()).toContain('Not set')
+    // The clear button only appears once a value is pinned.
+    expect(wrapper.find('button[aria-label="Clear temperature"]').exists()).toBe(false)
+  })
+
+  it('clears a pinned temperature back to the deployment default', async () => {
+    tempStep('0.9')
+    const wrapper = mountInspector()
+    await wrapper.find('button[aria-label="Clear temperature"]').trigger('click')
+    expect(nodes.value[0].data.fields[0].value).toBe('')
   })
 
   it('moves the agent node planner badge when the planner field is edited', async () => {

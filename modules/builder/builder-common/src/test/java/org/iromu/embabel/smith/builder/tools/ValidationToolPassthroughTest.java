@@ -10,11 +10,11 @@ import java.util.List;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
-import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.MultiAgentSpec;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.iromu.embabel.smith.specformat.samples.SampleAgentSpecs;
 import org.iromu.embabel.smith.specformat.validation.AgentSpecValidator;
-import org.iromu.embabel.smith.specformat.validation.AgentsPackValidator;
+import org.iromu.embabel.smith.specformat.validation.MultiAgentSpecValidator;
 import org.iromu.embabel.smith.specformat.validation.ValidationIssue;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.ObjectMapper;
@@ -23,17 +23,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class ValidationToolPassthroughTest {
 
-	private final AgentSpecValidationTool packTool = new AgentSpecValidationTool();
+	private final AgentSpecValidationTool specTool = new AgentSpecValidationTool();
 
-	private final AgentsPackValidationTool agentsPackTool = new AgentsPackValidationTool();
+	private final MultiAgentSpecValidationTool multiAgentSpecTool = new MultiAgentSpecValidationTool();
 
 	private final AgentSpecValidator validator = new AgentSpecValidator();
 
-	private final AgentsPackValidator agentsPackValidator = new AgentsPackValidator();
+	private final MultiAgentSpecValidator multiAgentSpecValidator = new MultiAgentSpecValidator();
 
 	@Test
-	void aWellFormedPackIsReportedAsCarryingNoFindings() {
-		assertThat(this.packTool.validatePack(specJson(SampleAgentSpecs.singleStep())).issues()).as("tool findings")
+	void aWellFormedSpecIsReportedAsCarryingNoFindings() {
+		assertThat(this.specTool.validateSpec(specJson(SampleAgentSpecs.singleStep())).issues()).as("tool findings")
 			.isEmpty();
 	}
 
@@ -43,23 +43,23 @@ class ValidationToolPassthroughTest {
 	 * agent that reads them sees the service's verdict and not a paraphrase of it.
 	 */
 	@Test
-	void aRejectedPackIsReportedWithTheValidatorFindingsUnaltered() {
-		AgentSpec suspect = packWithDanglingOutputType();
+	void aRejectedSpecIsReportedWithTheValidatorFindingsUnaltered() {
+		AgentSpec suspect = specWithDanglingOutputType();
 
-		List<ValidationIssue> throughTool = this.packTool.validatePack(specJson(suspect)).issues();
+		List<ValidationIssue> throughTool = this.specTool.validateSpec(specJson(suspect)).issues();
 		List<ValidationIssue> fromService = this.validator.validate(suspect).issues();
 
 		assertThat(codes(throughTool)).as("codes reported through the tool").isEqualTo(codes(fromService));
 		assertThat(throughTool).as("findings reported through the tool").isEqualTo(fromService);
-		assertThat(throughTool).as("the pack is not sound, so the comparison is not vacuous")
+		assertThat(throughTool).as("the spec is not sound, so the comparison is not vacuous")
 			.anyMatch((issue) -> "DANGLING_TYPE_REF".equals(issue.code()) && "steps/say.yml".equals(issue.location()));
-		assertThat(this.packTool.validatePack(specJson(suspect)).isValid()).isFalse();
+		assertThat(this.specTool.validateSpec(specJson(suspect)).isValid()).isFalse();
 	}
 
 	@Test
 	void aSoundProcessIsReportedAsCarryingNoFindings() {
-		assertThat(this.agentsPackTool
-			.validateProcess(processJson(AgentsPack.single("solo", SampleAgentSpecs.explainer())))
+		assertThat(this.multiAgentSpecTool
+			.validateProcess(processJson(MultiAgentSpec.single("solo", SampleAgentSpecs.explainer())))
 			.issues()).as("tool findings").isEmpty();
 	}
 
@@ -75,10 +75,10 @@ class ValidationToolPassthroughTest {
 		AgentSpec first = SampleAgentSpecs.explainer();
 		AgentSpec second = new AgentSpec(new AgentSpecManifest("repeater", "1.0.0"), first.goal(), first.steps(),
 				first.types());
-		AgentsPack colliding = new AgentsPack("colliding", List.of(first, second));
+		MultiAgentSpec colliding = new MultiAgentSpec("colliding", List.of(first, second));
 
-		var throughTool = this.agentsPackTool.validateProcess(processJson(colliding));
-		var fromService = this.agentsPackValidator.validate(colliding);
+		var throughTool = this.multiAgentSpecTool.validateProcess(processJson(colliding));
+		var fromService = this.multiAgentSpecValidator.validate(colliding);
 
 		assertThat(throughTool.issues()).isEqualTo(fromService.issues());
 		assertThat(throughTool.issues()).as("the collision is reported, not swallowed")
@@ -90,10 +90,10 @@ class ValidationToolPassthroughTest {
 
 	/**
 	 * The {@code singleStep} shape with an output type nothing declares — a
-	 * {@code DANGLING_TYPE_REF} the validator raises on the on-disk pack.
-	 * @return a pack that fails validation
+	 * {@code DANGLING_TYPE_REF} the validator raises on the on-disk spec.
+	 * @return a spec that fails validation
 	 */
-	private static AgentSpec packWithDanglingOutputType() {
+	private static AgentSpec specWithDanglingOutputType() {
 		GoalStepSpec goal = new GoalStepSpec("goal", "done", "A single-step agent spec",
 				SampleAgentSpecs.BACKGROUND_MESSAGE, true);
 		ActionStepSpec say = ActionStepSpec.action("say", "Say the input back", List.of(SampleAgentSpecs.USER_INPUT),
@@ -102,7 +102,7 @@ class ValidationToolPassthroughTest {
 	}
 
 	/**
-	 * The spec in the form the pack tool now takes: its own JSON, the same document the
+	 * The spec in the form the spec tool now takes: its own JSON, the same document the
 	 * studio stores a spec as.
 	 * @param spec the spec to hand to the tool
 	 * @return the spec as JSON text
@@ -114,12 +114,12 @@ class ValidationToolPassthroughTest {
 	/**
 	 * The process in the form the process tool now takes: its own JSON document, which is
 	 * the aggregate as the multi-agent generator already holds it rather than as the
-	 * directory {@code io/AgentsPackReader} reads.
-	 * @param agentsPack the agents-pack to hand to the tool
+	 * directory {@code io/MultiAgentSpecReader} reads.
+	 * @param multiAgentSpec the multi-agent-spec to hand to the tool
 	 * @return the process as JSON text
 	 */
-	private static String processJson(AgentsPack agentsPack) {
-		return new ObjectMapper().writeValueAsString(agentsPack);
+	private static String processJson(MultiAgentSpec multiAgentSpec) {
+		return new ObjectMapper().writeValueAsString(multiAgentSpec);
 	}
 
 	private static List<String> codes(List<ValidationIssue> issues) {

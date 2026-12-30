@@ -2,25 +2,25 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * The canvas -> pack write-back that makes a loaded pack saveable after editing. `syncGraphToPack`
+ * The canvas -> spec write-back that makes a loaded spec saveable after editing. `syncGraphToSpec`
  * reads the node objects the canvas holds and lands each step's prompt and tool groups, and each
- * agent's planner, on the pack member it was drawn from. Without it the edits live only on the node
- * and a save would write the pack back unchanged.
+ * agent's planner, on the spec member it was drawn from. Without it the edits live only on the node
+ * and a save would write the spec back unchanged.
  */
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import type { ComposeAgentsPack, ComposePack } from '../compose/model'
+import type { ComposeMultiAgentSpec, ComposeAgentSpec } from '../compose/model'
 import { nodes } from '../composables/useWorkspace'
 import {
-  agentsPackToGraph,
-  loadedAgentsPack,
-  loadedPack,
-  packToGraph,
-  syncGraphToPack,
+  multiAgentSpecToGraph,
+  loadedMultiAgentSpec,
+  loadedSpec,
+  specToGraph,
+  syncGraphToSpec,
 } from '../workspace/graph'
 
-function singlePack(): ComposePack {
+function singleSpec(): ComposeAgentSpec {
   return {
     manifest: { name: 'reporter', version: '1.0.0' },
     goal: { stepType: 'goal', name: 'reporter', description: '', outputTypeName: 'Report', export: true },
@@ -39,8 +39,8 @@ function singlePack(): ComposePack {
   }
 }
 
-/** Two-agent pack: survey maps the repo with a declared planner, change patches it with none. */
-function twoAgentPack(): ComposeAgentsPack {
+/** Two-agent spec: survey maps the repo with a declared planner, change patches it with none. */
+function twoAgentSpec(): ComposeMultiAgentSpec {
   return {
     manifest: { process: 'coding', version: '1.0.0', agents: ['survey', 'change'] },
     agents: [
@@ -70,65 +70,122 @@ function editField(nodeId: string, key: string, value: string): void {
   if (f) f.value = value
 }
 
-describe('syncGraphToPack', () => {
+describe('syncGraphToSpec', () => {
   beforeEach(() => {
-    loadedPack.value = null
-    loadedAgentsPack.value = null
+    loadedSpec.value = null
+    loadedMultiAgentSpec.value = null
     nodes.value = []
   })
 
-  it('lands a single spec step prompt and agent planner on the pack', () => {
-    const pack = singlePack()
-    loadedPack.value = pack
-    nodes.value = packToGraph(pack).nodes
+  it('lands a single spec step prompt and agent planner on the spec', () => {
+    const spec = singleSpec()
+    loadedSpec.value = spec
+    nodes.value = specToGraph(spec).nodes
     editField('step:gather', 'prompt', 'read it carefully')
     editField('agent:reporter', 'planner', 'HYBRID')
-    syncGraphToPack()
-    expect(pack.steps[0].prompt).toBe('read it carefully')
-    expect(pack.manifest.defaultPlanner).toBe('HYBRID')
+    syncGraphToSpec()
+    expect(spec.steps[0].prompt).toBe('read it carefully')
+    expect(spec.manifest.defaultPlanner).toBe('HYBRID')
   })
 
   it('lands the tool groups a step node carries', () => {
-    const pack = singlePack()
-    loadedPack.value = pack
-    nodes.value = packToGraph(pack).nodes
+    const spec = singleSpec()
+    loadedSpec.value = spec
+    nodes.value = specToGraph(spec).nodes
     editField('step:gather', 'toolGroups', 'file, shell')
-    syncGraphToPack()
-    expect(pack.steps[0].toolGroups).toEqual(['file', 'shell'])
+    syncGraphToSpec()
+    expect(spec.steps[0].toolGroups).toEqual(['file', 'shell'])
   })
 
   it('clears the declared planner when the field is emptied', () => {
-    const pack = singlePack()
-    pack.manifest.defaultPlanner = 'GOAP'
-    loadedPack.value = pack
-    nodes.value = packToGraph(pack).nodes
+    const spec = singleSpec()
+    spec.manifest.defaultPlanner = 'GOAP'
+    loadedSpec.value = spec
+    nodes.value = specToGraph(spec).nodes
     editField('agent:reporter', 'planner', '')
-    syncGraphToPack()
-    expect(pack.manifest.defaultPlanner).toBeUndefined()
+    syncGraphToSpec()
+    expect(spec.manifest.defaultPlanner).toBeUndefined()
   })
 
-  it('lands an agents-pack member namespaced step prompt and planner on that member', () => {
-    const pack = twoAgentPack()
-    loadedAgentsPack.value = pack
-    nodes.value = agentsPackToGraph(pack).nodes
+  it('lands a multi-agent-spec member namespaced step prompt and planner on that member', () => {
+    const spec = twoAgentSpec()
+    loadedMultiAgentSpec.value = spec
+    nodes.value = multiAgentSpecToGraph(spec).nodes
     editField('step:survey:locate', 'prompt', 'map it carefully')
     editField('agent:change', 'planner', 'UTILITY')
-    syncGraphToPack()
-    expect(pack.agents[0].steps[0].prompt).toBe('map it carefully')
-    expect(pack.agents[1].manifest.defaultPlanner).toBe('UTILITY')
+    syncGraphToSpec()
+    expect(spec.agents[0].steps[0].prompt).toBe('map it carefully')
+    expect(spec.agents[1].manifest.defaultPlanner).toBe('UTILITY')
     // The member that was not touched keeps the planner it declared.
-    expect(pack.agents[0].manifest.defaultPlanner).toBe('GOAP')
+    expect(spec.agents[0].manifest.defaultPlanner).toBe('GOAP')
   })
 
-  it('skips a dragged clone whose id matches no pack member', () => {
-    const pack = singlePack()
-    loadedPack.value = pack
-    const g = packToGraph(pack)
+  it('lands the step role, model and temperature on the spec llm block', () => {
+    const spec = singleSpec()
+    loadedSpec.value = spec
+    nodes.value = specToGraph(spec).nodes
+    editField('step:gather', 'role', 'fast')
+    editField('step:gather', 'model', 'instruct')
+    editField('step:gather', 'temperature', '0.4')
+    syncGraphToSpec()
+    expect(spec.steps[0].llm).toEqual({ role: 'fast', model: 'instruct', temperature: 0.4 })
+  })
+
+  it('draws the step model fields from the spec llm block each step carries', () => {
+    const spec = singleSpec()
+    spec.steps[0].llm = { role: 'guard', model: 'thinking', temperature: 0.1 }
+    const fields = specToGraph(spec).nodes.find((n) => n.id === 'step:gather')?.data.fields
+    expect(fields?.find((f) => f.key === 'role')?.value).toBe('guard')
+    expect(fields?.find((f) => f.key === 'model')?.value).toBe('thinking')
+    expect(fields?.find((f) => f.key === 'temperature')?.value).toBe('0.1')
+  })
+
+  it('removes a managed llm key when its field is emptied and keeps the knobs the UI does not draw', () => {
+    const spec = singleSpec()
+    spec.steps[0].llm = { role: 'fast', maxTokens: 512 }
+    loadedSpec.value = spec
+    nodes.value = specToGraph(spec).nodes
+    editField('step:gather', 'role', '')
+    syncGraphToSpec()
+    expect(spec.steps[0].llm).toEqual({ maxTokens: 512 })
+  })
+
+  it('leaves a step without model options alone when nothing was edited', () => {
+    const spec = singleSpec()
+    loadedSpec.value = spec
+    nodes.value = specToGraph(spec).nodes
+    syncGraphToSpec()
+    expect(spec.steps[0].llm).toBeUndefined()
+  })
+
+  it('keeps each step model option edit on its own step', () => {
+    const spec = singleSpec()
+    spec.steps.push({
+      stepType: 'action',
+      name: 'write',
+      description: '',
+      inputTypeNames: ['Report'],
+      outputTypeName: 'Report',
+      prompt: 'write it',
+    })
+    loadedSpec.value = spec
+    nodes.value = specToGraph(spec).nodes
+    editField('step:gather', 'role', 'fast')
+    editField('step:write', 'role', 'critic')
+    syncGraphToSpec()
+    expect(spec.steps[0].llm?.role).toBe('fast')
+    expect(spec.steps[1].llm?.role).toBe('critic')
+  })
+
+  it('skips a dragged clone whose id matches no spec member', () => {
+    const spec = singleSpec()
+    loadedSpec.value = spec
+    const g = specToGraph(spec)
     const gather = g.nodes.find((n) => n.id === 'step:gather')
-    // cloneNode gives a copy an id no step in the pack carries; the sync must leave the pack alone.
+    // cloneNode gives a copy an id no step in the spec carries; the sync must leave the spec alone.
     if (gather) g.nodes.push({ ...gather, id: 'step:gather~clone' })
     nodes.value = g.nodes
-    syncGraphToPack()
-    expect(pack.steps[0].prompt).toBe('read it')
+    syncGraphToSpec()
+    expect(spec.steps[0].prompt).toBe('read it')
   })
 })

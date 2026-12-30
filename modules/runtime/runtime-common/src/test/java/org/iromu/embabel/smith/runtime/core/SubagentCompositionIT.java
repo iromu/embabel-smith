@@ -35,7 +35,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The subagent composition end to end: a two-pack source ingests, the target pack
+ * The subagent composition end to end: a two-spec source ingests, the target spec
  * registers as a named agent, the composing step's model call carries the subagent tool,
  * and a run asking the composing goal routes through the target's goal. The endpoint is
  * scripted — the first turn answers with a tool call for the subagent, the second is the
@@ -51,7 +51,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 		"embabel.agent.platform.action-qos.default.max-attempts=1" })
 class SubagentCompositionIT {
 
-	/** The name the composing step declares and the target pack registers under. */
+	/** The name the composing step declares and the target spec registers under. */
 	private static final String SUBAGENT = "target";
 
 	/**
@@ -182,7 +182,7 @@ class SubagentCompositionIT {
 	}
 
 	@Test
-	void theTargetPackDeploysAsANamedAgentAtIngest(@TempDir Path tmp) throws Exception {
+	void theTargetSpecDeploysAsANamedAgentAtIngest(@TempDir Path tmp) throws Exception {
 		ResolvedSpecSource resolved = compositionSource(tmp, SUBAGENT);
 
 		core().ingest(resolved);
@@ -232,22 +232,22 @@ class SubagentCompositionIT {
 	}
 
 	@Test
-	void aSubagentNameNoPackCarriesIsNamedInTheReport(@TempDir Path tmp) throws Exception {
+	void aSubagentNameNoSpecCarriesIsNamedInTheReport(@TempDir Path tmp) throws Exception {
 		ResolvedSpecSource resolved = compositionSource(tmp, "ghost");
 
 		IngestedSource ingested = core().ingest(resolved);
 
 		assertThat(ingested.report().lines())
-			.anyMatch((line) -> line.contains("'ghost'") && line.contains("no pack of the source carries"));
+			.anyMatch((line) -> line.contains("'ghost'") && line.contains("no spec of the source carries"));
 	}
 
 	/**
-	 * The two-pack source: {@code compose} declares the subagent, {@code target} is the
-	 * pack the name answers. Both steps leave dynamic output types, so both model calls
+	 * The two-spec source: {@code compose} declares the subagent, {@code target} is the
+	 * spec the name answers. Both steps leave dynamic output types, so both model calls
 	 * are plain generations the stub can answer.
 	 * @param tmp the test's temp directory
 	 * @param subagent the name the composing step declares
-	 * @return the resolved source over the two packs
+	 * @return the resolved source over the two specs
 	 */
 	private ResolvedSpecSource compositionSource(Path tmp, String subagent) throws IOException {
 		TOOL_ARGUMENTS = USER_INPUT_ARGUMENTS;
@@ -321,13 +321,13 @@ class SubagentCompositionIT {
 	}
 
 	/**
-	 * The two-pack source with a declared dynamic consuming type: the composing step
+	 * The two-spec source with a declared dynamic consuming type: the composing step
 	 * names the target consuming {@code TargetBrief}, and the target's own step takes
-	 * that type as its input. Both packs declare the type — the validator's vocabulary is
-	 * per pack — so the source's dictionary carries it and the delegating tool can
+	 * that type as its input. Both specs declare the type — the validator's vocabulary is
+	 * per spec — so the source's dictionary carries it and the delegating tool can
 	 * present its properties.
 	 * @param tmp the test's temp directory
-	 * @return the resolved source over the two packs
+	 * @return the resolved source over the two specs
 	 */
 	private ResolvedSpecSource dynamicConsumingSource(Path tmp) throws IOException {
 		TOOL_ARGUMENTS = BRIEF_ARGUMENTS;

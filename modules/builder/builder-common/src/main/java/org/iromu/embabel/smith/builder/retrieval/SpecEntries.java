@@ -12,7 +12,7 @@ import java.util.Set;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 
 /**
- * Builds the index entry a pack contributes to retrieval. The matched text is the pack's
+ * Builds the index entry a spec contributes to retrieval. The matched text is the spec's
  * name, its goal description, every step description, then its external input type names
  * and its goal output type — carried verbatim in shape from the POC, because it is the
  * measured thing: type names alone made natural-language queries miss, since a task is
@@ -26,20 +26,20 @@ public final class SpecEntries {
 	}
 
 	/**
-	 * The retrieval index entry for a pack. A pack with no descriptions still yields an
+	 * The retrieval index entry for a spec. A spec with no descriptions still yields an
 	 * entry, carrying its name and its type names.
-	 * @param pack the pack to index.
-	 * @return the index entry that retrieval scores the pack through.
+	 * @param spec the spec to index.
+	 * @return the index entry that retrieval scores the spec through.
 	 */
-	public static SpecEntry of(AgentSpec pack) {
-		String name = pack.name();
-		Set<String> externalInputs = externalInputTypes(pack);
-		String outputType = pack.goalOutputType();
+	public static SpecEntry of(AgentSpec spec) {
+		String name = spec.name();
+		Set<String> externalInputs = externalInputTypes(spec);
+		String outputType = spec.goalOutputType();
 		StringBuilder text = new StringBuilder((name != null) ? name : "");
-		if (pack.goal() != null && pack.goal().description() != null) {
-			text.append(' ').append(pack.goal().description());
+		if (spec.goal() != null && spec.goal().description() != null) {
+			text.append(' ').append(spec.goal().description());
 		}
-		pack.steps().forEach((step) -> {
+		spec.steps().forEach((step) -> {
 			if (step.description() != null) {
 				text.append(' ').append(step.description());
 			}
@@ -52,15 +52,15 @@ public final class SpecEntries {
 	}
 
 	/**
-	 * The types the pack consumes from outside itself: every step input type minus every
-	 * type a step in the pack produces.
-	 * @param pack the pack to read.
-	 * @return the input types the pack needs from outside itself.
+	 * The types the spec consumes from outside itself: every step input type minus every
+	 * type a step in the spec produces.
+	 * @param spec the spec to read.
+	 * @return the input types the spec needs from outside itself.
 	 */
-	private static Set<String> externalInputTypes(AgentSpec pack) {
+	private static Set<String> externalInputTypes(AgentSpec spec) {
 		Set<String> produced = new LinkedHashSet<>();
 		Set<String> inputs = new LinkedHashSet<>();
-		pack.steps().forEach((step) -> {
+		spec.steps().forEach((step) -> {
 			if (step.outputTypeName() != null) {
 				produced.add(step.outputTypeName());
 			}

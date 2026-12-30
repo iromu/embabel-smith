@@ -20,7 +20,7 @@ import com.embabel.agent.api.event.LlmRetryEvent;
 import com.embabel.agent.api.event.ReplanRequestedEvent;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.AgentProcess;
-import org.iromu.embabel.smith.runtime.TestPacks;
+import org.iromu.embabel.smith.runtime.TestSpecs;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -104,7 +104,7 @@ class RePlanEventRecordingIT {
 		this.probe.seen.clear();
 
 		RuntimeCore core = new RuntimeCore(this.platform);
-		core.run(core.ingest(TestPacks.resolve(TestPacks.library(tmp, "extract"))), "briefDone", "a topic", null,
+		core.run(core.ingest(TestSpecs.resolve(TestSpecs.library(tmp, "extract"))), "briefDone", "a topic", null,
 				TrustTier.STANDARD);
 
 		assertThat(this.probe.seen)

@@ -14,10 +14,10 @@ import java.util.Properties;
 import com.zaxxer.hikari.HikariDataSource;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
-import org.iromu.embabel.smith.studio.storage.repository.AgentsPackRepository;
+import org.iromu.embabel.smith.studio.storage.repository.AgentSpecFileRepository;
+import org.iromu.embabel.smith.studio.storage.repository.AgentSpecRepository;
 import org.iromu.embabel.smith.studio.storage.repository.DiscoveryRepository;
-import org.iromu.embabel.smith.studio.storage.repository.PackFileRepository;
-import org.iromu.embabel.smith.studio.storage.repository.PackRepository;
+import org.iromu.embabel.smith.studio.storage.repository.MultiAgentSpecRepository;
 import org.iromu.embabel.smith.studio.storage.repository.TraceRepository;
 
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
@@ -35,31 +35,31 @@ public final class StorageBinding {
 
 	private final TransactionTemplate tx;
 
-	private final PackRepository packs;
+	private final AgentSpecRepository specs;
 
-	private final PackFileRepository packFiles;
+	private final AgentSpecFileRepository specFiles;
 
-	private final AgentsPackRepository agentsPacks;
+	private final MultiAgentSpecRepository multiAgentSpecs;
 
 	private final DiscoveryRepository discoveries;
 
 	private final TraceRepository traces;
 
 	private StorageBinding(HikariDataSource dataSource, LocalContainerEntityManagerFactoryBean emf,
-			TransactionTemplate tx, PackRepository packs, PackFileRepository packFiles,
-			AgentsPackRepository agentsPacks, DiscoveryRepository discoveries, TraceRepository traces) {
+			TransactionTemplate tx, AgentSpecRepository specs, AgentSpecFileRepository specFiles,
+			MultiAgentSpecRepository multiAgentSpecs, DiscoveryRepository discoveries, TraceRepository traces) {
 		this.dataSource = dataSource;
 		this.emf = emf;
 		this.tx = tx;
-		this.packs = packs;
-		this.packFiles = packFiles;
-		this.agentsPacks = agentsPacks;
+		this.specs = specs;
+		this.specFiles = specFiles;
+		this.multiAgentSpecs = multiAgentSpecs;
 		this.discoveries = discoveries;
 		this.traces = traces;
 	}
 
 	/**
-	 * Builds and verifies a binding for the endpoint. A test query and the packs key
+	 * Builds and verifies a binding for the endpoint. A test query and the specs key
 	 * migration run before anything is returned; if the endpoint is unreachable, the
 	 * partially built resources are torn down and the caller keeps its previous binding.
 	 * @param settings the database endpoint to bind.
@@ -74,7 +74,7 @@ public final class StorageBinding {
 		ds.setPoolName("embabel-smith-studio-storage");
 		try {
 			verifyConnectivity(ds);
-			migratePacksKey(ds);
+			migrateSpecsKey(ds);
 		}
 		catch (RuntimeException ex) {
 			ds.close();
@@ -105,9 +105,10 @@ public final class StorageBinding {
 		// transaction template started, or opens a short session.
 		EntityManager sharedEm = SharedEntityManagerCreator.createSharedEntityManager(emf);
 		JpaRepositoryFactory factory = new JpaRepositoryFactory(sharedEm);
-		return new StorageBinding(ds, emfBean, tx, factory.getRepository(PackRepository.class),
-				factory.getRepository(PackFileRepository.class), factory.getRepository(AgentsPackRepository.class),
-				factory.getRepository(DiscoveryRepository.class), factory.getRepository(TraceRepository.class));
+		return new StorageBinding(ds, emfBean, tx, factory.getRepository(AgentSpecRepository.class),
+				factory.getRepository(AgentSpecFileRepository.class),
+				factory.getRepository(MultiAgentSpecRepository.class), factory.getRepository(DiscoveryRepository.class),
+				factory.getRepository(TraceRepository.class));
 	}
 
 	private static void verifyConnectivity(HikariDataSource ds) {
@@ -122,43 +123,43 @@ public final class StorageBinding {
 	}
 
 	/**
-	 * Puts an existing packs table onto the current key before Hibernate sees it. It has
+	 * Puts an existing specs table onto the current key before Hibernate sees it. It has
 	 * to happen here: {@code hbm2ddl.auto = update} would add the missing key column as
 	 * NOT NULL to a table that still has rows.
 	 * @param ds the pool of the database being bound.
 	 */
-	private static void migratePacksKey(HikariDataSource ds) {
+	private static void migrateSpecsKey(HikariDataSource ds) {
 		try (Connection c = ds.getConnection()) {
-			PacksKeyMigration.migrateIfNameKeyed(c);
+			SpecsKeyMigration.migrateIfNameKeyed(c);
 		}
 		catch (SQLException ex) {
-			throw new IllegalStateException("Cannot re-key the packs table: " + ex.getMessage(), ex);
+			throw new IllegalStateException("Cannot re-key the specs table: " + ex.getMessage(), ex);
 		}
 	}
 
 	/**
-	 * The packs repository for this binding.
-	 * @return the packs repository.
+	 * The specs repository for this binding.
+	 * @return the specs repository.
 	 */
-	public PackRepository packs() {
-		return this.packs;
+	public AgentSpecRepository specs() {
+		return this.specs;
 	}
 
 	/**
-	 * The pack-files repository for this binding — the files a pack carries in its
+	 * The spec-files repository for this binding — the files a spec carries in its
 	 * {@code skills/} folder.
-	 * @return the pack-files repository.
+	 * @return the spec-files repository.
 	 */
-	public PackFileRepository packFiles() {
-		return this.packFiles;
+	public AgentSpecFileRepository specFiles() {
+		return this.specFiles;
 	}
 
 	/**
-	 * The agents-packs repository for this binding.
-	 * @return the agents-packs repository.
+	 * The multi-agent-specs repository for this binding.
+	 * @return the multi-agent-specs repository.
 	 */
-	public AgentsPackRepository agentsPacks() {
-		return this.agentsPacks;
+	public MultiAgentSpecRepository multiAgentSpecs() {
+		return this.multiAgentSpecs;
 	}
 
 	/**

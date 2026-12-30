@@ -7535,7 +7535,7 @@
           "parameterTypes": []
         },
         {
-          "name": "theHigherScoringProcessIsPublishedAsOneDirectoryPerPack",
+          "name": "theHigherScoringProcessIsPublishedAsOneDirectoryPerSpec",
           "parameterTypes": []
         },
         {
@@ -8120,7 +8120,7 @@
           ]
         },
         {
-          "name": "askingForThePackFlowWithTheEmbabelTechniqueRefusesWithoutBuilding",
+          "name": "askingForTheSpecFlowWithTheEmbabelTechniqueRefusesWithoutBuilding",
           "parameterTypes": [
             "java.nio.file.Path"
           ]
@@ -8159,7 +8159,7 @@
           ]
         },
         {
-          "name": "theAgenticFlowWiresTheAgenticPackAlone",
+          "name": "theAgenticFlowWiresTheAgenticSpecAlone",
           "parameterTypes": []
         },
         {
@@ -8209,7 +8209,7 @@
           ]
         },
         {
-          "name": "theHarnessFlowWiresTheHarnessPackAlone",
+          "name": "theHarnessFlowWiresTheHarnessSpecAlone",
           "parameterTypes": []
         },
         {
@@ -8243,7 +8243,7 @@
           ]
         },
         {
-          "name": "thePackFlowWiresThePackAlone",
+          "name": "theSpecFlowWiresTheSpecAlone",
           "parameterTypes": []
         },
         {
@@ -8349,7 +8349,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.core.AgentsPackRepairTest",
+      "type": "org.iromu.embabel.smith.builder.core.MultiAgentSpecRepairTest",
       "methods": [
         {
           "name": "<init>",
@@ -8424,26 +8424,26 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.core.BuilderAgentSpecPackTest",
+      "type": "org.iromu.embabel.smith.builder.core.BuilderAgentSpecSpecTest",
       "methods": [
         {
           "name": "<init>",
           "parameterTypes": []
         },
         {
-          "name": "eachBuilderPackDeploysEveryStepThroughTheProductionInvokerFactory",
+          "name": "eachBuilderSpecDeploysEveryStepThroughTheProductionInvokerFactory",
           "parameterTypes": []
         },
         {
-          "name": "eachBuilderPackLoadsFromItsDirectoryAsThePackItNames",
+          "name": "eachBuilderSpecLoadsFromItsDirectoryAsTheSpecItNames",
           "parameterTypes": []
         },
         {
-          "name": "eachBuilderPackPassesTheAgentSpecValidator",
+          "name": "eachBuilderSpecPassesTheAgentSpecValidator",
           "parameterTypes": []
         },
         {
-          "name": "everyBuilderPackDeclaresItsOwnTypeForEveryStepAndGoalOutput",
+          "name": "everyBuilderSpecDeclaresItsOwnTypeForEveryStepAndGoalOutput",
           "parameterTypes": []
         },
         {
@@ -8451,20 +8451,20 @@
           "parameterTypes": []
         },
         {
-          "name": "theThreeBuilderPacksExportDistinctGoalNames",
+          "name": "theThreeBuilderSpecsExportDistinctGoalNames",
           "parameterTypes": []
         }
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.core.BuilderPackTierTest",
+      "type": "org.iromu.embabel.smith.builder.core.BuilderSpecTierTest",
       "methods": [
         {
           "name": "<init>",
           "parameterTypes": []
         },
         {
-          "name": "aBuilderPackThatDeclaresAToolGroupNoLongerScansAtTheCommunityTier",
+          "name": "aBuilderSpecThatDeclaresAToolGroupNoLongerScansAtTheCommunityTier",
           "parameterTypes": []
         },
         {
@@ -8472,24 +8472,24 @@
           "parameterTypes": []
         },
         {
-          "name": "aPackThatDeclaresNoToolGroupScansAtTheCommunityTier",
+          "name": "aSpecThatDeclaresNoToolGroupScansAtTheCommunityTier",
           "parameterTypes": []
         },
         {
-          "name": "theDraftingStepsAreTheOnlyBuilderPackStepsThatDeclareAToolGroup",
+          "name": "theDraftingStepsAreTheOnlyBuilderSpecStepsThatDeclareAToolGroup",
           "parameterTypes": []
         }
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.core.BuiltPacksMatchTheSourceTest",
+      "type": "org.iromu.embabel.smith.builder.core.BuiltSpecsMatchTheSourceTest",
       "methods": [
         {
           "name": "<init>",
           "parameterTypes": []
         },
         {
-          "name": "theBuiltPackFolderHoldsExactlyThePackSourceTree",
+          "name": "theBuiltSpecFolderHoldsExactlyTheSpecSourceTree",
           "parameterTypes": []
         }
       ]
@@ -8566,20 +8566,20 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.core.PackGlobCoversThePackTreeTest",
+      "type": "org.iromu.embabel.smith.builder.core.SpecGlobCoversTheSpecTreeTest",
       "methods": [
         {
           "name": "<init>",
           "parameterTypes": []
         },
         {
-          "name": "everyPackFileIsNamedByAResourceGlobInTheNativeHints",
+          "name": "everySpecFileIsNamedByAResourceGlobInTheNativeHints",
           "parameterTypes": []
         }
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.core.PackNameTest",
+      "type": "org.iromu.embabel.smith.builder.core.AgentSpecNameTest",
       "methods": [
         {
           "name": "<init>",
@@ -8631,7 +8631,7 @@
           "parameterTypes": []
         },
         {
-          "name": "theDraftNamesThePackAndReportsNoIssues",
+          "name": "theDraftNamesTheSpecAndReportsNoIssues",
           "parameterTypes": []
         }
       ]
@@ -8660,7 +8660,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.core.SingleShotAgentSpecGeneratorTest$TheWrittenPack",
+      "type": "org.iromu.embabel.smith.builder.core.SingleShotAgentSpecGeneratorTest$TheWrittenSpec",
       "methods": [
         {
           "name": "<init>",
@@ -8679,7 +8679,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.core.SingleShotAgentsPackGenerator$MultiPackResponse",
+      "type": "org.iromu.embabel.smith.builder.core.SingleShotMultiAgentSpecGenerator$MultiAgentSpecResponse",
       "methods": [
         {
           "name": "<init>",
@@ -8691,7 +8691,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.core.SingleShotAgentsPackGeneratorTest",
+      "type": "org.iromu.embabel.smith.builder.core.SingleShotMultiAgentSpecGeneratorTest",
       "methods": [
         {
           "name": "<init>",
@@ -8710,7 +8710,7 @@
           "parameterTypes": []
         },
         {
-          "name": "everyAgentIsNormalisedTheWayASinglePackIs",
+          "name": "everyAgentIsNormalisedTheWayASingleSpecIs",
           "parameterTypes": []
         },
         {
@@ -8718,7 +8718,7 @@
           "parameterTypes": []
         },
         {
-          "name": "parsesTheAnswerIntoAnOrderedListOfPacks",
+          "name": "parsesTheAnswerIntoAnOrderedListOfSpecs",
           "parameterTypes": []
         },
         {
@@ -8755,7 +8755,7 @@
           "parameterTypes": []
         },
         {
-          "name": "aDraftWithFindingsIsSentBackToTheSamePackWithTheFindingsAppended",
+          "name": "aDraftWithFindingsIsSentBackToTheSameSpecWithTheFindingsAppended",
           "parameterTypes": []
         },
         {
@@ -8767,7 +8767,7 @@
           "parameterTypes": []
         },
         {
-          "name": "thePackItDrivesIsTheOneOnDisk",
+          "name": "theSpecItDrivesIsTheOneOnDisk",
           "parameterTypes": []
         },
         {
@@ -8798,7 +8798,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.eval.BuilderPackToolsTest",
+      "type": "org.iromu.embabel.smith.builder.eval.BuilderAgentSpecToolsTest",
       "methods": [
         {
           "name": "<init>",
@@ -8862,19 +8862,19 @@
           "parameterTypes": []
         },
         {
-          "name": "theThreeBuilderPacksDeployAsASingleScopeHoldingEveryStepAndGoalOfAllThree",
+          "name": "theThreeBuilderSpecsDeployAsASingleScopeHoldingEveryStepAndGoalOfAllThree",
           "parameterTypes": []
         }
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.eval.DeployedBuilderPackCallsValidatePackIT"
+      "type": "org.iromu.embabel.smith.builder.eval.DeployedBuilderSpecCallsValidateSpecIT"
     },
     {
-      "type": "org.iromu.embabel.smith.builder.eval.DeployedBuilderPackCallsValidatePackIT$ToolCallRecordings"
+      "type": "org.iromu.embabel.smith.builder.eval.DeployedBuilderSpecCallsValidateSpecIT$ToolCallRecordings"
     },
     {
-      "type": "org.iromu.embabel.smith.builder.eval.DeployedBuilderPackCallsValidatePackIT$ToolCallRecordingsConfiguration",
+      "type": "org.iromu.embabel.smith.builder.eval.DeployedBuilderSpecCallsValidateSpecIT$ToolCallRecordingsConfiguration",
       "methods": [
         {
           "name": "toolCallRecordings",
@@ -8883,7 +8883,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.eval.DeployedBuilderPackCallsValidatePackIT$ToolCallRecordingsConfiguration$$SpringCGLIB$$0",
+      "type": "org.iromu.embabel.smith.builder.eval.DeployedBuilderSpecCallsValidateSpecIT$ToolCallRecordingsConfiguration$$SpringCGLIB$$0",
       "fields": [
         {
           "name": "$$beanFactory"
@@ -8909,7 +8909,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.eval.DeployedBuilderPackCallsValidatePackIT$ToolCallRecordingsConfiguration$$SpringCGLIB$$FastClass$$0",
+      "type": "org.iromu.embabel.smith.builder.eval.DeployedBuilderSpecCallsValidateSpecIT$ToolCallRecordingsConfiguration$$SpringCGLIB$$FastClass$$0",
       "methods": [
         {
           "name": "<init>",
@@ -8920,7 +8920,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.eval.DeployedBuilderPackCallsValidatePackIT$ToolCallRecordingsConfiguration$$SpringCGLIB$$FastClass$$1",
+      "type": "org.iromu.embabel.smith.builder.eval.DeployedBuilderSpecCallsValidateSpecIT$ToolCallRecordingsConfiguration$$SpringCGLIB$$FastClass$$1",
       "methods": [
         {
           "name": "<init>",
@@ -8992,7 +8992,7 @@
           "parameterTypes": []
         },
         {
-          "name": "thePackItDrivesIsTheHarnessPackOnDisk",
+          "name": "theSpecItDrivesIsTheHarnessSpecOnDisk",
           "parameterTypes": []
         },
         {
@@ -9002,7 +9002,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.eval.PackDrivenAgentSpecGeneratorTest",
+      "type": "org.iromu.embabel.smith.builder.eval.SpecDrivenAgentSpecGeneratorTest",
       "methods": [
         {
           "name": "<init>",
@@ -9013,7 +9013,7 @@
           "parameterTypes": []
         },
         {
-          "name": "aPackThatWillNotLoadNamesTheFlowAndNeverAsksForADeploy",
+          "name": "aSpecThatWillNotLoadNamesTheFlowAndNeverAsksForADeploy",
           "parameterTypes": [
             "java.nio.file.Path"
           ]
@@ -9023,11 +9023,11 @@
           "parameterTypes": []
         },
         {
-          "name": "thePackFlowDeploysThePackFromDiskAndRunsItsExportedGoalOnTheDescriptionAsGiven",
+          "name": "theSpecFlowDeploysTheSpecFromDiskAndRunsItsExportedGoalOnTheDescriptionAsGiven",
           "parameterTypes": []
         },
         {
-          "name": "thePackItDrivesIsTheOneOnDisk",
+          "name": "theSpecItDrivesIsTheOneOnDisk",
           "parameterTypes": []
         },
         {
@@ -9051,7 +9051,7 @@
           "parameterTypes": []
         },
         {
-          "name": "aRefinedPackKeepsTheVersionItWasGiven",
+          "name": "aRefinedSpecKeepsTheVersionItWasGiven",
           "parameterTypes": []
         },
         {
@@ -9144,7 +9144,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.improve.BuilderPackSurfaceTest",
+      "type": "org.iromu.embabel.smith.builder.improve.BuilderAgentSpecSurfaceTest",
       "fields": [
         {
           "name": "tmp"
@@ -9164,7 +9164,7 @@
           "parameterTypes": []
         },
         {
-          "name": "theSurfaceOfThisCheckoutIsThePackSourceTree",
+          "name": "theSurfaceOfThisCheckoutIsTheSpecSourceTree",
           "parameterTypes": []
         },
         {
@@ -9291,7 +9291,7 @@
           "parameterTypes": []
         },
         {
-          "name": "activePackBelowBaselineDegradesInPass",
+          "name": "activeSpecBelowBaselineDegradesInPass",
           "parameterTypes": []
         },
         {
@@ -9307,7 +9307,7 @@
           "parameterTypes": []
         },
         {
-          "name": "degradedPackThatRetiresInPassIsNotRefined",
+          "name": "degradedSpecThatRetiresInPassIsNotRefined",
           "parameterTypes": []
         },
         {
@@ -9331,7 +9331,7 @@
           "parameterTypes": []
         },
         {
-          "name": "retiredPackIsNotRefined",
+          "name": "retiredSpecIsNotRefined",
           "parameterTypes": []
         },
         {
@@ -9385,7 +9385,7 @@
           "parameterTypes": []
         },
         {
-          "name": "candidateIsOnePatchAboveThePackItImproves",
+          "name": "candidateIsOnePatchAboveTheSpecItImproves",
           "parameterTypes": []
         },
         {
@@ -9393,7 +9393,7 @@
           "parameterTypes": []
         },
         {
-          "name": "candidateOfAPackDeclaringNoVersionStartsAboveTheStoredDefault",
+          "name": "candidateOfASpecDeclaringNoVersionStartsAboveTheStoredDefault",
           "parameterTypes": []
         },
         {
@@ -9401,7 +9401,7 @@
           "parameterTypes": []
         },
         {
-          "name": "noFailureEvidenceLeavesPackUnchanged",
+          "name": "noFailureEvidenceLeavesSpecUnchanged",
           "parameterTypes": []
         },
         {
@@ -9487,7 +9487,7 @@
       "type": "org.iromu.embabel.smith.builder.lifecycle.LifecycleState"
     },
     {
-      "type": "org.iromu.embabel.smith.builder.lifecycle.PackHashAgreementTest",
+      "type": "org.iromu.embabel.smith.builder.lifecycle.SpecHashAgreementTest",
       "fields": [
         {
           "name": "temp"
@@ -9501,12 +9501,12 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.lifecycle.PackHashAgreementTest$TheAllowlistCoverage",
+      "type": "org.iromu.embabel.smith.builder.lifecycle.SpecHashAgreementTest$TheAllowlistCoverage",
       "methods": [
         {
           "name": "<init>",
           "parameterTypes": [
-            "org.iromu.embabel.smith.builder.lifecycle.PackHashAgreementTest"
+            "org.iromu.embabel.smith.builder.lifecycle.SpecHashAgreementTest"
           ]
         },
         {
@@ -9518,18 +9518,18 @@
           "parameterTypes": []
         },
         {
-          "name": "everyShapeInTheBuilderPackSourceIsCoveredByTheAllowlist",
+          "name": "everyShapeInTheBuilderSpecSourceIsCoveredByTheAllowlist",
           "parameterTypes": []
         }
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.lifecycle.PackHashAgreementTest$TheEditAgreement",
+      "type": "org.iromu.embabel.smith.builder.lifecycle.SpecHashAgreementTest$TheEditAgreement",
       "methods": [
         {
           "name": "<init>",
           "parameterTypes": [
-            "org.iromu.embabel.smith.builder.lifecycle.PackHashAgreementTest"
+            "org.iromu.embabel.smith.builder.lifecycle.SpecHashAgreementTest"
           ]
         },
         {
@@ -9543,12 +9543,12 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.lifecycle.PackHashAgreementTest$TheStableHashers",
+      "type": "org.iromu.embabel.smith.builder.lifecycle.SpecHashAgreementTest$TheStableHashers",
       "methods": [
         {
           "name": "<init>",
           "parameterTypes": [
-            "org.iromu.embabel.smith.builder.lifecycle.PackHashAgreementTest"
+            "org.iromu.embabel.smith.builder.lifecycle.SpecHashAgreementTest"
           ]
         },
         {
@@ -9569,7 +9569,7 @@
           "parameterTypes": []
         },
         {
-          "name": "aPackWithoutReferencesIsUnmoved",
+          "name": "aSpecWithoutReferencesIsUnmoved",
           "parameterTypes": []
         },
         {
@@ -9678,7 +9678,7 @@
           ]
         },
         {
-          "name": "folderPublishWritesThePackAndSidecar",
+          "name": "folderPublishWritesTheSpecAndSidecar",
           "parameterTypes": [
             "java.nio.file.Path"
           ]
@@ -9777,23 +9777,23 @@
           "parameterTypes": []
         },
         {
-          "name": "aDegradedPackIsDeRankedToHalfItsScore",
+          "name": "aDegradedSpecIsDeRankedToHalfItsScore",
           "parameterTypes": []
         },
         {
-          "name": "aPackWithNoSidecarIsTreatedAsHealthy",
+          "name": "aSpecWithNoSidecarIsTreatedAsHealthy",
           "parameterTypes": []
         },
         {
-          "name": "aRetiredPackIsNotSurfaced",
+          "name": "aRetiredSpecIsNotSurfaced",
           "parameterTypes": []
         },
         {
-          "name": "anActivePackKeepsItsScore",
+          "name": "anActiveSpecKeepsItsScore",
           "parameterTypes": []
         },
         {
-          "name": "anIncubatingPackIsNotDeRanked",
+          "name": "anIncubatingSpecIsNotDeRanked",
           "parameterTypes": []
         },
         {
@@ -9814,11 +9814,11 @@
           "parameterTypes": []
         },
         {
-          "name": "aPackWithBlankDescriptionsStillCarriesItsTypeNames",
+          "name": "aSpecWithBlankDescriptionsStillCarriesItsTypeNames",
           "parameterTypes": []
         },
         {
-          "name": "aQueryWordedOnlyFromAStepDescriptionMatchesThePack",
+          "name": "aQueryWordedOnlyFromAStepDescriptionMatchesTheSpec",
           "parameterTypes": []
         },
         {
@@ -9839,7 +9839,7 @@
           "parameterTypes": []
         },
         {
-          "name": "aBlankQueryRanksToNoResultsRatherThanKZeroScoredPacks",
+          "name": "aBlankQueryRanksToNoResultsRatherThanKZeroScoredSpecs",
           "parameterTypes": []
         },
         {
@@ -9864,7 +9864,7 @@
           "parameterTypes": []
         },
         {
-          "name": "aCleanPackPasses",
+          "name": "aCleanSpecPasses",
           "parameterTypes": []
         },
         {
@@ -10150,15 +10150,15 @@
           "parameterTypes": []
         },
         {
-          "name": "noBuilderPackStepPromptCarriesTheTextOfAScorerPrompt",
+          "name": "noBuilderSpecStepPromptCarriesTheTextOfAScorerPrompt",
           "parameterTypes": []
         },
         {
-          "name": "theMeasureDetectsACopyOfEachScorerPromptPlantedInThePackText",
+          "name": "theMeasureDetectsACopyOfEachScorerPromptPlantedInTheSpecText",
           "parameterTypes": []
         },
         {
-          "name": "theScanCoversEveryPromptOfEveryBuilderPack",
+          "name": "theScanCoversEveryPromptOfEveryBuilderSpec",
           "parameterTypes": []
         },
         {
@@ -10168,7 +10168,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.skill.SkillBuilderServiceFromAgentsPackTest",
+      "type": "org.iromu.embabel.smith.builder.skill.SkillBuilderServiceFromMultiAgentSpecTest",
       "methods": [
         {
           "name": "<init>",
@@ -10913,7 +10913,7 @@
       "type": "org.iromu.embabel.smith.builder.tools.AgentSpecValidationTool"
     },
     {
-      "type": "org.iromu.embabel.smith.builder.tools.AgentsPackValidationToolGroup",
+      "type": "org.iromu.embabel.smith.builder.tools.MultiAgentSpecValidationToolGroup",
       "methods": [
         {
           "name": "processChecks",
@@ -10924,7 +10924,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.tools.AgentsPackValidationToolGroup$$SpringCGLIB$$0",
+      "type": "org.iromu.embabel.smith.builder.tools.MultiAgentSpecValidationToolGroup$$SpringCGLIB$$0",
       "fields": [
         {
           "name": "$$beanFactory"
@@ -10950,7 +10950,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.tools.AgentsPackValidationToolGroup$$SpringCGLIB$$FastClass$$0",
+      "type": "org.iromu.embabel.smith.builder.tools.MultiAgentSpecValidationToolGroup$$SpringCGLIB$$FastClass$$0",
       "methods": [
         {
           "name": "<init>",
@@ -10961,7 +10961,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.tools.AgentsPackValidationToolGroup$$SpringCGLIB$$FastClass$$1",
+      "type": "org.iromu.embabel.smith.builder.tools.MultiAgentSpecValidationToolGroup$$SpringCGLIB$$FastClass$$1",
       "methods": [
         {
           "name": "<init>",
@@ -10972,7 +10972,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.tools.AgentsPackValidationToolGroupIT",
+      "type": "org.iromu.embabel.smith.builder.tools.MultiAgentSpecValidationToolGroupIT",
       "fields": [
         {
           "name": "workDir"
@@ -11018,7 +11018,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.tools.AgentsPackValidationToolGroupIT$OnABootedPlatform",
+      "type": "org.iromu.embabel.smith.builder.tools.MultiAgentSpecValidationToolGroupIT$OnABootedPlatform",
       "fields": [
         {
           "name": "platform"
@@ -11028,7 +11028,7 @@
         {
           "name": "<init>",
           "parameterTypes": [
-            "org.iromu.embabel.smith.builder.tools.AgentsPackValidationToolGroupIT"
+            "org.iromu.embabel.smith.builder.tools.MultiAgentSpecValidationToolGroupIT"
           ]
         },
         {
@@ -11157,7 +11157,7 @@
           "parameterTypes": []
         },
         {
-          "name": "theRoleIsANameTheShippedPackDeclaresAsAToolGroup",
+          "name": "theRoleIsANameTheShippedSpecDeclaresAsAToolGroup",
           "parameterTypes": []
         }
       ]
@@ -11243,7 +11243,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.tools.PackLibraryToolGroup",
+      "type": "org.iromu.embabel.smith.builder.tools.AgentSpecLibraryToolGroup",
       "methods": [
         {
           "name": "libraryTools",
@@ -11254,7 +11254,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.tools.PackLibraryToolGroup$$SpringCGLIB$$0",
+      "type": "org.iromu.embabel.smith.builder.tools.AgentSpecLibraryToolGroup$$SpringCGLIB$$0",
       "fields": [
         {
           "name": "$$beanFactory"
@@ -11280,7 +11280,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.tools.PackLibraryToolGroup$$SpringCGLIB$$FastClass$$0",
+      "type": "org.iromu.embabel.smith.builder.tools.AgentSpecLibraryToolGroup$$SpringCGLIB$$FastClass$$0",
       "methods": [
         {
           "name": "<init>",
@@ -11291,7 +11291,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.tools.PackLibraryToolGroup$$SpringCGLIB$$FastClass$$1",
+      "type": "org.iromu.embabel.smith.builder.tools.AgentSpecLibraryToolGroup$$SpringCGLIB$$FastClass$$1",
       "methods": [
         {
           "name": "<init>",
@@ -11302,7 +11302,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.tools.PackLibraryToolGroupIT",
+      "type": "org.iromu.embabel.smith.builder.tools.AgentSpecLibraryToolGroupIT",
       "fields": [
         {
           "name": "workDir"
@@ -11322,7 +11322,7 @@
           "parameterTypes": []
         },
         {
-          "name": "theListingNamesThePacksInTheLibraryTheDriverOpened",
+          "name": "theListingNamesTheSpecsInTheLibraryTheDriverOpened",
           "parameterTypes": []
         },
         {
@@ -11342,13 +11342,13 @@
           "parameterTypes": []
         },
         {
-          "name": "theRoleIsANameTheShippedPackDeclaresAsAToolGroup",
+          "name": "theRoleIsANameTheShippedSpecDeclaresAsAToolGroup",
           "parameterTypes": []
         }
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.builder.tools.PackLibraryToolGroupIT$OnABootedPlatform",
+      "type": "org.iromu.embabel.smith.builder.tools.AgentSpecLibraryToolGroupIT$OnABootedPlatform",
       "fields": [
         {
           "name": "platform"
@@ -11358,7 +11358,7 @@
         {
           "name": "<init>",
           "parameterTypes": [
-            "org.iromu.embabel.smith.builder.tools.PackLibraryToolGroupIT"
+            "org.iromu.embabel.smith.builder.tools.AgentSpecLibraryToolGroupIT"
           ]
         },
         {
@@ -11466,7 +11466,7 @@
           "parameterTypes": []
         },
         {
-          "name": "theRoleIsANameTheShippedPackDeclaresAsAToolGroup",
+          "name": "theRoleIsANameTheShippedSpecDeclaresAsAToolGroup",
           "parameterTypes": []
         },
         {
@@ -11691,11 +11691,11 @@
           "parameterTypes": []
         },
         {
-          "name": "theGroupIsRegisteredUnderTheRoleTheBuilderPacksDeclare",
+          "name": "theGroupIsRegisteredUnderTheRoleTheBuilderSpecsDeclare",
           "parameterTypes": []
         },
         {
-          "name": "theRoleIsANameTheShippedPackDeclaresAsAToolGroup",
+          "name": "theRoleIsANameTheShippedSpecDeclaresAsAToolGroup",
           "parameterTypes": []
         },
         {
@@ -11765,7 +11765,7 @@
           "parameterTypes": []
         },
         {
-          "name": "aRejectedPackIsReportedWithTheValidatorFindingsUnaltered",
+          "name": "aRejectedSpecIsReportedWithTheValidatorFindingsUnaltered",
           "parameterTypes": []
         },
         {
@@ -11773,7 +11773,7 @@
           "parameterTypes": []
         },
         {
-          "name": "aWellFormedPackIsReportedAsCarryingNoFindings",
+          "name": "aWellFormedSpecIsReportedAsCarryingNoFindings",
           "parameterTypes": []
         }
       ]
@@ -11932,12 +11932,12 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.specformat.model.AgentsPack",
+      "type": "org.iromu.embabel.smith.specformat.model.MultiAgentSpec",
       "methods": [
         {
           "name": "<init>",
           "parameterTypes": [
-            "org.iromu.embabel.smith.specformat.model.AgentsPackManifest",
+            "org.iromu.embabel.smith.specformat.model.MultiAgentSpecManifest",
             "java.util.List"
           ]
         },
@@ -11952,7 +11952,7 @@
       ]
     },
     {
-      "type": "org.iromu.embabel.smith.specformat.model.AgentsPackManifest",
+      "type": "org.iromu.embabel.smith.specformat.model.MultiAgentSpecManifest",
       "methods": [
         {
           "name": "<init>",
@@ -21442,7 +21442,7 @@
       "glob": "org/iromu/embabel/smith/builder/core/AgentSpecGenerator.class"
     },
     {
-      "glob": "org/iromu/embabel/smith/builder/core/AgentsPackGenerator.class"
+      "glob": "org/iromu/embabel/smith/builder/core/MultiAgentSpecGenerator.class"
     },
     {
       "glob": "org/iromu/embabel/smith/builder/core/ReferenceAwarePromptCaller.class"
@@ -21454,10 +21454,10 @@
       "glob": "org/iromu/embabel/smith/builder/eval/AgenticAgentSpecGenerator.class"
     },
     {
-      "glob": "org/iromu/embabel/smith/builder/eval/AgentsPackInvokerFactory.class"
+      "glob": "org/iromu/embabel/smith/builder/eval/MultiAgentSpecInvokerFactory.class"
     },
     {
-      "glob": "org/iromu/embabel/smith/builder/eval/DeployedBuilderPackCallsValidatePackIT$ToolCallRecordingsConfiguration.class"
+      "glob": "org/iromu/embabel/smith/builder/eval/DeployedBuilderSpecCallsValidateSpecIT$ToolCallRecordingsConfiguration.class"
     },
     {
       "glob": "org/iromu/embabel/smith/builder/eval/InvokerFactory.class"
@@ -21508,19 +21508,19 @@
       "glob": "org/iromu/embabel/smith/builder/tools"
     },
     {
-      "glob": "org/iromu/embabel/smith/builder/tools/AgentsPackValidationToolGroup.class"
+      "glob": "org/iromu/embabel/smith/builder/tools/MultiAgentSpecValidationToolGroup.class"
     },
     {
-      "glob": "org/iromu/embabel/smith/builder/tools/AgentsPackValidationToolGroupIT$OnABootedPlatform-context.xml"
+      "glob": "org/iromu/embabel/smith/builder/tools/MultiAgentSpecValidationToolGroupIT$OnABootedPlatform-context.xml"
     },
     {
-      "glob": "org/iromu/embabel/smith/builder/tools/AgentsPackValidationToolGroupIT$OnABootedPlatformContext.groovy"
+      "glob": "org/iromu/embabel/smith/builder/tools/MultiAgentSpecValidationToolGroupIT$OnABootedPlatformContext.groovy"
     },
     {
-      "glob": "org/iromu/embabel/smith/builder/tools/AgentsPackValidationToolGroupIT-context.xml"
+      "glob": "org/iromu/embabel/smith/builder/tools/MultiAgentSpecValidationToolGroupIT-context.xml"
     },
     {
-      "glob": "org/iromu/embabel/smith/builder/tools/AgentsPackValidationToolGroupITContext.groovy"
+      "glob": "org/iromu/embabel/smith/builder/tools/MultiAgentSpecValidationToolGroupITContext.groovy"
     },
     {
       "glob": "org/iromu/embabel/smith/builder/tools/BlueprintToolGroup.class"
@@ -21544,19 +21544,19 @@
       "glob": "org/iromu/embabel/smith/builder/tools/ExposedToolGroupsITContext.groovy"
     },
     {
-      "glob": "org/iromu/embabel/smith/builder/tools/PackLibraryToolGroup.class"
+      "glob": "org/iromu/embabel/smith/builder/tools/AgentSpecLibraryToolGroup.class"
     },
     {
-      "glob": "org/iromu/embabel/smith/builder/tools/PackLibraryToolGroupIT$OnABootedPlatform-context.xml"
+      "glob": "org/iromu/embabel/smith/builder/tools/AgentSpecLibraryToolGroupIT$OnABootedPlatform-context.xml"
     },
     {
-      "glob": "org/iromu/embabel/smith/builder/tools/PackLibraryToolGroupIT$OnABootedPlatformContext.groovy"
+      "glob": "org/iromu/embabel/smith/builder/tools/AgentSpecLibraryToolGroupIT$OnABootedPlatformContext.groovy"
     },
     {
-      "glob": "org/iromu/embabel/smith/builder/tools/PackLibraryToolGroupIT-context.xml"
+      "glob": "org/iromu/embabel/smith/builder/tools/AgentSpecLibraryToolGroupIT-context.xml"
     },
     {
-      "glob": "org/iromu/embabel/smith/builder/tools/PackLibraryToolGroupITContext.groovy"
+      "glob": "org/iromu/embabel/smith/builder/tools/AgentSpecLibraryToolGroupITContext.groovy"
     },
     {
       "glob": "org/iromu/embabel/smith/builder/tools/SecurityScanToolGroup.class"
@@ -21667,7 +21667,7 @@
       "glob": "org/iromu/embabel/smith/specformat/io/AgentSpecWriter.class"
     },
     {
-      "glob": "org/iromu/embabel/smith/specformat/io/AgentsPackWriter.class"
+      "glob": "org/iromu/embabel/smith/specformat/io/MultiAgentSpecWriter.class"
     },
     {
       "glob": "org/iromu/embabel/smith/specformat/io/SpecFolders.class"
@@ -21685,10 +21685,10 @@
       "glob": "org/iromu/embabel/smith/specformat/model/AgentSpecManifest.class"
     },
     {
-      "glob": "org/iromu/embabel/smith/specformat/model/AgentsPack.class"
+      "glob": "org/iromu/embabel/smith/specformat/model/MultiAgentSpec.class"
     },
     {
-      "glob": "org/iromu/embabel/smith/specformat/model/AgentsPackManifest.class"
+      "glob": "org/iromu/embabel/smith/specformat/model/MultiAgentSpecManifest.class"
     },
     {
       "glob": "org/iromu/embabel/smith/specformat/model/DynamicTypeDef.class"
@@ -21706,13 +21706,13 @@
       "glob": "org/iromu/embabel/smith/specformat/validation/AgentSpecValidator.class"
     },
     {
-      "glob": "org/iromu/embabel/smith/specformat/validation/AgentsPackValidationResult.class"
+      "glob": "org/iromu/embabel/smith/specformat/validation/MultiAgentSpecValidationResult.class"
     },
     {
-      "glob": "org/iromu/embabel/smith/specformat/validation/AgentsPackValidator$Flow.class"
+      "glob": "org/iromu/embabel/smith/specformat/validation/MultiAgentSpecValidator$Flow.class"
     },
     {
-      "glob": "org/iromu/embabel/smith/specformat/validation/AgentsPackValidator.class"
+      "glob": "org/iromu/embabel/smith/specformat/validation/MultiAgentSpecValidator.class"
     },
     {
       "glob": "org/iromu/embabel/smith/specformat/validation/ValidationIssue$Severity.class"
@@ -21739,7 +21739,7 @@
       "glob": "org/iromu/embabel/smith/specsource/SpecSource.class"
     },
     {
-      "glob": "org/iromu/embabel/smith/trace/TraceRecord$PackRef.class"
+      "glob": "org/iromu/embabel/smith/trace/TraceRecord$SpecRef.class"
     },
     {
       "glob": "org/iromu/embabel/smith/trace/TraceRecord$SourceRef.class"

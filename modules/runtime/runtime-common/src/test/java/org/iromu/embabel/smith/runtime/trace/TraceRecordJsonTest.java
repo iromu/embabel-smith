@@ -68,7 +68,7 @@ class TraceRecordJsonTest {
 	private static TraceRecord sampleRecord() {
 		return new TraceRecord("run-1", Instant.parse("2026-11-05T12:00:00Z"),
 				new TraceRecord.SourceRef("git:example.com/repo.git#main", "main", "abc123"),
-				new TraceRecord.PackRef("explainer", "sha256:deadbeef"), "explainerDone",
+				new TraceRecord.SpecRef("explainer", "sha256:deadbeef"), "explainerDone",
 				"Explain how a coffee machine works", "GOAP", "standard",
 				List.of(new TraceRecord.StepRecord("extractTopic", "completed", 1234, "excerpt")), true, null,
 				"output excerpt");
@@ -76,7 +76,7 @@ class TraceRecordJsonTest {
 
 	private static TraceRecord failedRecord() {
 		return new TraceRecord("run-2", Instant.parse("2026-11-05T12:00:00Z"),
-				new TraceRecord.SourceRef("folder:/tmp/packs", null, null), null, "nope", "input", null, "standard",
+				new TraceRecord.SourceRef("folder:/tmp/specs", null, null), null, "nope", "input", null, "standard",
 				List.of(), false, "the error", null);
 	}
 

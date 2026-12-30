@@ -65,7 +65,7 @@ public record Skill(String name, String description, String body, List<SkillScri
 	 * frontmatter it is written into and leave a published skill unloadable. A
 	 * double-quoted scalar with the control characters escaped keeps every accepted
 	 * description loadable. The name needs no quoting: it is a
-	 * {@link org.iromu.embabel.smith.builder.core.PackName} slug.
+	 * {@link org.iromu.embabel.smith.builder.core.AgentSpecName} slug.
 	 * @param value the description to render.
 	 * @return the value as a double-quoted YAML scalar.
 	 */

@@ -8,10 +8,10 @@
       <PageHeader
         icon="autorenew"
         title="Lifecycle"
-        description="Each pack's lifecycle state, baseline pass-rate, and content-hash drift status."
+        description="Each spec's lifecycle state, baseline pass-rate, and content-hash drift status."
       />
 
-      <SectionCard title="Packs" icon="inventory_2">
+      <SectionCard title="Specs" icon="inventory_2">
         <template #actions>
           <div class="row items-center q-gutter-sm">
             <q-select
@@ -33,28 +33,28 @@
         <EmptyState
           v-else-if="specs.length === 0"
           icon="inventory_2"
-          title="No packs in this source"
-          hint="Pick a source that contains built packs to see their lifecycle state here."
+          title="No specs in this source"
+          hint="Pick a source that contains built specs to see their lifecycle state here."
           data-test="lifecycle-empty"
         />
         <q-list dense v-else data-test="lifecycle-list">
-          <q-item v-for="pack in specs" :key="pack.name" class="q-py-sm">
+          <q-item v-for="spec in specs" :key="spec.name" class="q-py-sm">
             <q-item-section>
-              <div class="text-weight-medium">{{ pack.name }}</div>
-              <div class="text-grey-7 text-caption">hash <span class="num">{{ shortHash(pack.contentHash) }}</span></div>
+              <div class="text-weight-medium">{{ spec.name }}</div>
+              <div class="text-grey-7 text-caption">hash <span class="num">{{ shortHash(spec.contentHash) }}</span></div>
             </q-item-section>
             <q-item-section side>
               <div class="row q-gutter-x-sm items-center">
                 <q-badge
-                  :color="lifecycleColor(pack.lifecycleState)"
-                  :label="pack.lifecycleState ?? 'no baseline'"
+                  :color="lifecycleColor(spec.lifecycleState)"
+                  :label="spec.lifecycleState ?? 'no baseline'"
                 />
                 <q-badge
-                  v-if="pack.baselinePassRate !== null"
+                  v-if="spec.baselinePassRate !== null"
                   color="secondary"
-                  :label="`baseline ${pack.baselinePassRate.toFixed(3)}`"
+                  :label="`baseline ${spec.baselinePassRate.toFixed(3)}`"
                 />
-                <q-badge v-if="pack.drift" color="warning" label="drift" />
+                <q-badge v-if="spec.drift" color="warning" label="drift" />
               </div>
             </q-item-section>
           </q-item>

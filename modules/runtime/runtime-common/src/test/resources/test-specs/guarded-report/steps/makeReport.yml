@@ -1,0 +1,14 @@
+stepType: action
+name: makeReport
+description: "Produce the report from the brief"
+inputTypeNames:
+  - BriefThing
+outputTypeName: ReportThing
+prompt: |
+  Write a report from the brief below.
+  Brief: {{briefThing.summary}}
+guardrails:
+  - kind: deterministic
+    target: reply
+    concern: policy
+    severity: WARNING

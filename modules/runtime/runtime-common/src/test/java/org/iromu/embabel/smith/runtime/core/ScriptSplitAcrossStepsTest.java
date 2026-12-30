@@ -31,10 +31,10 @@ class ScriptSplitAcrossStepsTest {
 	Path tmp;
 
 	@Test
-	void onePackTwoStepsGiveTheReadingStepNoScriptToolAndTheExecutingStepOne() throws IOException {
-		Path packDir = packWithScript();
-		PackReferences refs = PackReferences.at(packDir, "survey", declarations(), Set.of(),
-				ProcessSkillScriptExecutionEngine.confinedTo(packDir.toString()));
+	void oneSpecTwoStepsGiveTheReadingStepNoScriptToolAndTheExecutingStepOne() throws IOException {
+		Path specDir = specWithScript();
+		AgentSpecReferences refs = AgentSpecReferences.at(specDir, "survey", declarations(), Set.of(),
+				ProcessSkillScriptExecutionEngine.confinedTo(specDir.toString()));
 		ReferenceAwareStepSpecRepository steps = repository(refs);
 
 		steps.findAll();
@@ -55,7 +55,7 @@ class ScriptSplitAcrossStepsTest {
 		assertThat(scriptTools(reading)).as("the entry that did not is the reading shape, engine on or not").isEmpty();
 		assertThat(plainTools(executing)).as("and the two surfaces differ by that script and nothing else")
 			.isEqualTo(plainTools(reading));
-		assertThat(skillNames(executing)).as("the same skills on both sides, not a thinner pack")
+		assertThat(skillNames(executing)).as("the same skills on both sides, not a thinner spec")
 			.isEqualTo(skillNames(reading));
 		// The one thing the split does cost: two containers, so two wire prefixes for one
 		// folder. Stated rather than left for a reader comparing tool names to discover.
@@ -68,14 +68,14 @@ class ScriptSplitAcrossStepsTest {
 
 	@Test
 	void withTheEngineSwitchedOffTheTwoStepsAgreeWhichIsWhatMakesTheOtherCaseASplit() throws IOException {
-		Path packDir = packWithScript();
-		PackReferences refs = PackReferences.at(packDir, "survey", declarations(), Set.of(),
+		Path specDir = specWithScript();
+		AgentSpecReferences refs = AgentSpecReferences.at(specDir, "survey", declarations(), Set.of(),
 				NoOpExecutionEngine.INSTANCE);
 		ReferenceAwareStepSpecRepository steps = repository(refs);
 
 		steps.findAll();
 
-		// The same pack, the same declarations, the same marking, the same two steps — so
+		// The same spec, the same declarations, the same marking, the same two steps — so
 		// the only thing that changed is the engine, and the only thing that changed in
 		// the report is that the split is gone. The reading step's line is unchanged from
 		// the case above, which is the leg that keeps that line from being an artifact of
@@ -89,29 +89,29 @@ class ScriptSplitAcrossStepsTest {
 
 	/**
 	 * The two staged steps, both answered by the one definition's references.
-	 * @param refs the references the pack's definition answers with
+	 * @param refs the references the spec's definition answers with
 	 * @return the repository the scope builder would be handed
 	 */
-	private ReferenceAwareStepSpecRepository repository(PackReferences refs) {
+	private ReferenceAwareStepSpecRepository repository(AgentSpecReferences refs) {
 		return new ReferenceAwareStepSpecRepository(new YmlStepSpecRepository(steps().toString(), List.of()),
 				Map.of("read", refs, "execute", refs));
 	}
 
-	private Path packWithScript() throws IOException {
-		Path packDir = Files.createDirectories(this.tmp.resolve("survey"));
-		Path skill = Files.createDirectories(packDir.resolve("extra/atlas"));
+	private Path specWithScript() throws IOException {
+		Path specDir = Files.createDirectories(this.tmp.resolve("survey"));
+		Path skill = Files.createDirectories(specDir.resolve("extra/atlas"));
 		Files.writeString(skill.resolve("SKILL.md"), "---\nname: atlas\ndescription: A skill for the test\n---\n\n"
 				+ "Read these paths, or run the map over them.\n");
 		Path scripts = Files.createDirectories(skill.resolve("scripts"));
 		Files.writeString(scripts.resolve("map.sh"), "#!/bin/bash\necho mapped\n");
 		scripts.resolve("map.sh").toFile().setExecutable(true);
-		Files.createDirectories(packDir.resolve("steps"));
-		Files.writeString(packDir.resolve("manifest.yml"), "name: survey\nversion: 0.1.0\n");
-		return packDir;
+		Files.createDirectories(specDir.resolve("steps"));
+		Files.writeString(specDir.resolve("manifest.yml"), "name: survey\nversion: 0.1.0\n");
+		return specDir;
 	}
 
 	/**
-	 * The two declarations the pack's steps name: one folder read as instructions, the
+	 * The two declarations the spec's steps name: one folder read as instructions, the
 	 * same folder a second time with the scripts switch on.
 	 * @return the declarations the steps' references answer against
 	 */
@@ -121,7 +121,7 @@ class ScriptSplitAcrossStepsTest {
 	}
 
 	/**
-	 * Two steps of one pack: one whose job is to read the skill's instructions, one whose
+	 * Two steps of one spec: one whose job is to read the skill's instructions, one whose
 	 * job is to run its scripts. They differ only in the entry each names.
 	 * @return the directory a {@code YmlStepSpecRepository} reads
 	 */

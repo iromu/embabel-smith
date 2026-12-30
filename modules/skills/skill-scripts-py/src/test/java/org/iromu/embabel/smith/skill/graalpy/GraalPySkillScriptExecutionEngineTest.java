@@ -37,17 +37,17 @@ class GraalPySkillScriptExecutionEngineTest {
 				GraalPySkillScriptExecutionEngine.DEFAULT_MAX_OUTPUT_CHARS,
 				GraalPySkillScriptExecutionEngine.DEFAULT_MAX_SCRIPT_BYTES,
 				Path.of(System.getProperty("java.io.tmpdir")));
-		Path pack = PySkillScriptFixtures.skillPack("warmup", "run.py", "print(1)");
+		Path skillRoot = PySkillScriptFixtures.skillDir("warmup", "run.py", "print(1)");
 
-		ScriptExecutionResult result = patient.execute(PySkillScriptFixtures.script(pack, "warmup", "run.py"),
+		ScriptExecutionResult result = patient.execute(PySkillScriptFixtures.script(skillRoot, "warmup", "run.py"),
 				List.of(), "", List.of());
 
 		assertThat(result).isInstanceOf(ScriptExecutionResult.Success.class);
 	}
 
 	private ScriptExecutionResult run(String source) {
-		Path pack = PySkillScriptFixtures.skillPack("engine-case", "run.py", source);
-		return this.engine.execute(PySkillScriptFixtures.script(pack, "engine-case", "run.py"), List.of(), "",
+		Path skillRoot = PySkillScriptFixtures.skillDir("engine-case", "run.py", source);
+		return this.engine.execute(PySkillScriptFixtures.script(skillRoot, "engine-case", "run.py"), List.of(), "",
 				List.of());
 	}
 
@@ -75,12 +75,13 @@ class GraalPySkillScriptExecutionEngineTest {
 
 	@Test
 	void handsTheScriptItsArgsAndStdin() {
-		Path pack = PySkillScriptFixtures.skillPack("args-case", "run.py", """
+		Path skillRoot = PySkillScriptFixtures.skillDir("args-case", "run.py", """
 				import sys
 				print(",".join(sys.argv[1:]) + "|" + sys.stdin.read().strip())
 				""");
 
-		ScriptExecutionResult result = this.engine.execute(PySkillScriptFixtures.script(pack, "args-case", "run.py"),
+		ScriptExecutionResult result = this.engine.execute(
+				PySkillScriptFixtures.script(skillRoot, "args-case", "run.py"),
 				List.of("--discount=10", "--approval=ana"), "hello", List.of());
 
 		assertThat(stdoutOf(result)).isEqualTo("--discount=10,--approval=ana|hello\n");
@@ -125,7 +126,7 @@ class GraalPySkillScriptExecutionEngineTest {
 	void readsAFileStagedForTheRun(@TempDir Path tempDir) throws IOException {
 		Path staged = tempDir.resolve("invoice.txt");
 		Files.writeString(staged, "net=100", StandardCharsets.UTF_8);
-		Path pack = PySkillScriptFixtures.skillPack("read-case", "run.py", """
+		Path skillRoot = PySkillScriptFixtures.skillDir("read-case", "run.py", """
 				import os
 				from pathlib import Path
 				root = Path(os.environ["INPUT_DIR"])
@@ -134,27 +135,27 @@ class GraalPySkillScriptExecutionEngineTest {
 				print((root / "invoice.txt").read_text())
 				""");
 
-		ScriptExecutionResult result = this.engine.execute(PySkillScriptFixtures.script(pack, "read-case", "run.py"),
-				List.of(), "", List.of(staged));
+		ScriptExecutionResult result = this.engine
+			.execute(PySkillScriptFixtures.script(skillRoot, "read-case", "run.py"), List.of(), "", List.of(staged));
 
 		assertThat(stdoutOf(result)).isEqualTo("invoice.txt\nnet=100\n");
 	}
 
 	@Test
 	void readsAFileOfTheSkillSOwnFolder() {
-		Path pack = PySkillScriptFixtures.skillPack("own-folder", "run.py",
+		Path skillRoot = PySkillScriptFixtures.skillDir("own-folder", "run.py",
 				"print(open('references/tax.json').read())");
 		try {
-			Files.createDirectories(pack.resolve("own-folder").resolve("references"));
-			Files.writeString(pack.resolve("own-folder").resolve("references").resolve("tax.json"), "{\"rate\":0.19}",
-					StandardCharsets.UTF_8);
+			Files.createDirectories(skillRoot.resolve("own-folder").resolve("references"));
+			Files.writeString(skillRoot.resolve("own-folder").resolve("references").resolve("tax.json"),
+					"{\"rate\":0.19}", StandardCharsets.UTF_8);
 		}
 		catch (IOException ex) {
 			throw new IllegalStateException(ex);
 		}
 
-		ScriptExecutionResult result = this.engine.execute(PySkillScriptFixtures.script(pack, "own-folder", "run.py"),
-				List.of(), "", List.of());
+		ScriptExecutionResult result = this.engine
+			.execute(PySkillScriptFixtures.script(skillRoot, "own-folder", "run.py"), List.of(), "", List.of());
 
 		assertThat(stdoutOf(result)).isEqualTo("{\"rate\":0.19}\n");
 	}
@@ -171,11 +172,11 @@ class GraalPySkillScriptExecutionEngineTest {
 	void writesOnlyIntoTheRunOutputDirAndReturnsItAsArtifacts(@TempDir Path tempDir) {
 		GraalPySkillScriptExecutionEngine engine = new GraalPySkillScriptExecutionEngine(5_000L, 25_000_000L, 100_000,
 				512_000L, tempDir);
-		Path pack = PySkillScriptFixtures.skillPack("write-case", "run.py",
+		Path skillRoot = PySkillScriptFixtures.skillDir("write-case", "run.py",
 				"import os\nfrom pathlib import Path\nout = Path(os.environ['OUTPUT_DIR'])\n"
 						+ "(out / 'summary.csv').write_text('a,b\\n1,2\\n')\nprint('written')");
 
-		ScriptExecutionResult result = engine.execute(PySkillScriptFixtures.script(pack, "write-case", "run.py"),
+		ScriptExecutionResult result = engine.execute(PySkillScriptFixtures.script(skillRoot, "write-case", "run.py"),
 				List.of(), "", List.of());
 
 		assertThat(result).isInstanceOf(ScriptExecutionResult.Success.class);
@@ -189,10 +190,11 @@ class GraalPySkillScriptExecutionEngineTest {
 	void capsRunawayOutputSoAScriptCannotFloodThePrompt() {
 		GraalPySkillScriptExecutionEngine capped = new GraalPySkillScriptExecutionEngine(5_000L, 25_000_000L, 200,
 				512_000L, Path.of(System.getProperty("java.io.tmpdir")));
-		Path pack = PySkillScriptFixtures.skillPack("flood", "run.py", "for i in range(5000):\n    print('x' * 80)");
+		Path skillRoot = PySkillScriptFixtures.skillDir("flood", "run.py",
+				"for i in range(5000):\n    print('x' * 80)");
 
-		ScriptExecutionResult result = capped.execute(PySkillScriptFixtures.script(pack, "flood", "run.py"), List.of(),
-				"", List.of());
+		ScriptExecutionResult result = capped.execute(PySkillScriptFixtures.script(skillRoot, "flood", "run.py"),
+				List.of(), "", List.of());
 
 		assertThat(result).isInstanceOf(ScriptExecutionResult.Success.class);
 		assertThat(((ScriptExecutionResult.Success) result).getStdout()).contains("output truncated at 200 chars");
@@ -200,7 +202,7 @@ class GraalPySkillScriptExecutionEngineTest {
 
 	@Test
 	void killsASpinningScriptAtTheTimeLimit() {
-		Path pack = PySkillScriptFixtures.skillPack("spin", "run.py", "i = 0\nwhile True:\n    i = i + 1");
+		Path skillRoot = PySkillScriptFixtures.skillDir("spin", "run.py", "i = 0\nwhile True:\n    i = i + 1");
 		// Wall-clock limit only: the statement limit is off, so the watchdog is what
 		// stops
 		// it. Removing that watchdog turns this test into a hang rather than a green run.
@@ -208,8 +210,8 @@ class GraalPySkillScriptExecutionEngineTest {
 				Path.of(System.getProperty("java.io.tmpdir")));
 
 		long started = System.nanoTime();
-		ScriptExecutionResult result = patient.execute(PySkillScriptFixtures.script(pack, "spin", "run.py"), List.of(),
-				"", List.of());
+		ScriptExecutionResult result = patient.execute(PySkillScriptFixtures.script(skillRoot, "spin", "run.py"),
+				List.of(), "", List.of());
 		long tookMillis = (System.nanoTime() - started) / 1_000_000L;
 
 		assertThat(result).isInstanceOf(ScriptExecutionResult.Failure.class);
@@ -221,13 +223,13 @@ class GraalPySkillScriptExecutionEngineTest {
 
 	@Test
 	void stopsAScriptAtTheStatementLimitDeterministically() {
-		Path pack = PySkillScriptFixtures.skillPack("statements", "run.py", "i = 0\nwhile True:\n    i = i + 1");
+		Path skillRoot = PySkillScriptFixtures.skillDir("statements", "run.py", "i = 0\nwhile True:\n    i = i + 1");
 		GraalPySkillScriptExecutionEngine bounded = new GraalPySkillScriptExecutionEngine(30_000L, 200_000L, 10_000,
 				100_000, Path.of(System.getProperty("java.io.tmpdir")));
 
-		ScriptExecutionResult first = bounded.execute(PySkillScriptFixtures.script(pack, "statements", "run.py"),
+		ScriptExecutionResult first = bounded.execute(PySkillScriptFixtures.script(skillRoot, "statements", "run.py"),
 				List.of(), "", List.of());
-		ScriptExecutionResult second = bounded.execute(PySkillScriptFixtures.script(pack, "statements", "run.py"),
+		ScriptExecutionResult second = bounded.execute(PySkillScriptFixtures.script(skillRoot, "statements", "run.py"),
 				List.of(), "", List.of());
 
 		assertThat(first).isInstanceOf(ScriptExecutionResult.Failure.class);
@@ -240,9 +242,9 @@ class GraalPySkillScriptExecutionEngineTest {
 
 	@Test
 	void deniesAScriptInALanguageItDoesNotRun() {
-		Path pack = PySkillScriptFixtures.skillPack("js-case", "run.js", "console.log(1)");
+		Path skillRoot = PySkillScriptFixtures.skillDir("js-case", "run.js", "console.log(1)");
 		SkillScript javascript = new SkillScript("js-case", "run.js", ScriptLanguage.JAVASCRIPT,
-				pack.resolve("js-case"));
+				skillRoot.resolve("js-case"));
 
 		ScriptExecutionResult result = this.engine.execute(javascript, List.of(), "", List.of());
 
@@ -252,10 +254,10 @@ class GraalPySkillScriptExecutionEngineTest {
 
 	@Test
 	void deniesAMissingScriptFile() {
-		Path pack = PySkillScriptFixtures.skillPack("missing", "present.py", "print(1)");
+		Path skillRoot = PySkillScriptFixtures.skillDir("missing", "present.py", "print(1)");
 
-		ScriptExecutionResult result = this.engine.execute(PySkillScriptFixtures.script(pack, "missing", "absent.py"),
-				List.of(), "", List.of());
+		ScriptExecutionResult result = this.engine
+			.execute(PySkillScriptFixtures.script(skillRoot, "missing", "absent.py"), List.of(), "", List.of());
 
 		assertThat(result).isInstanceOf(ScriptExecutionResult.Denied.class);
 		assertThat(((ScriptExecutionResult.Denied) result).getReason()).contains("Script not found");
@@ -263,12 +265,12 @@ class GraalPySkillScriptExecutionEngineTest {
 
 	@Test
 	void deniesAScriptOverTheSizeLimit() {
-		Path pack = PySkillScriptFixtures.skillPack("huge", "run.py", "print('" + "x".repeat(2_000) + "')");
+		Path skillRoot = PySkillScriptFixtures.skillDir("huge", "run.py", "print('" + "x".repeat(2_000) + "')");
 		GraalPySkillScriptExecutionEngine tiny = new GraalPySkillScriptExecutionEngine(5_000L, 25_000_000L, 100_000,
 				500L, Path.of(System.getProperty("java.io.tmpdir")));
 
-		ScriptExecutionResult result = tiny.execute(PySkillScriptFixtures.script(pack, "huge", "run.py"), List.of(), "",
-				List.of());
+		ScriptExecutionResult result = tiny.execute(PySkillScriptFixtures.script(skillRoot, "huge", "run.py"),
+				List.of(), "", List.of());
 
 		assertThat(result).isInstanceOf(ScriptExecutionResult.Denied.class);
 		assertThat(((ScriptExecutionResult.Denied) result).getReason()).contains("byte limit");

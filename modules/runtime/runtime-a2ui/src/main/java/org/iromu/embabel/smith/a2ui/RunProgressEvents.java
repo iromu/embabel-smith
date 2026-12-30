@@ -117,15 +117,22 @@ final class RunProgressEvents implements AgenticEventListener {
 		if (!raw.startsWith("{")) {
 			return raw;
 		}
+		// The reply is the envelope's last content/text field: a reasoning or metadata
+		// part serialized before it carries one of those keys too, and the first match
+		// would type that field's text instead.
 		var matcher = REPLY_FIELD.matcher(raw);
-		if (!matcher.find()) {
+		int start = -1;
+		while (matcher.find()) {
+			start = matcher.end();
+		}
+		if (start < 0) {
 			// An envelope prefix still arriving — a brace and the start of the reply
 			// field — is not the reply; the draft waits for the text.
 			return "";
 		}
 		var text = new StringBuilder();
 		var escaped = false;
-		for (var i = matcher.end(); i < raw.length(); i++) {
+		for (var i = start; i < raw.length(); i++) {
 			var c = raw.charAt(i);
 			if (escaped) {
 				// An escape sequence reads as the character it stands for; mid-stream

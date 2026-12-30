@@ -122,13 +122,13 @@ class TraceControllerTest {
 
 	private static TraceRecord trace(String runId, String spec, boolean success) {
 		return new TraceRecord(runId, Instant.now(), new TraceRecord.SourceRef("folder:/tmp", null, null),
-				new TraceRecord.PackRef(spec, "hash"), spec, "input", "GOAP", "STANDARD", List.of(), success,
+				new TraceRecord.SpecRef(spec, "hash"), spec, "input", "GOAP", "STANDARD", List.of(), success,
 				success ? null : "failed", success ? "ok" : null);
 	}
 
 	private static TraceRecord traceWithSteps(String runId, String spec, String error) {
 		return new TraceRecord(runId, Instant.now(), new TraceRecord.SourceRef("folder:/tmp", null, null),
-				new TraceRecord.PackRef(spec, "hash"), spec, "input", "GOAP", "STANDARD",
+				new TraceRecord.SpecRef(spec, "hash"), spec, "input", "GOAP", "STANDARD",
 				List.of(new TraceRecord.StepRecord("summarize", "failed", 12, "no output")), false, error, null);
 	}
 

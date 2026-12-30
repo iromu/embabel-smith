@@ -23,23 +23,23 @@ public class StepSpecAssembler {
 
 	private static final CopyOption[] COPY = { StandardCopyOption.REPLACE_EXISTING };
 
-	public Path assemble(List<Path> packDirs, Path targetDir) throws IOException {
-		return assemble(packDirs, targetDir, null);
+	public Path assemble(List<Path> specDirs, Path targetDir) throws IOException {
+		return assemble(specDirs, targetDir, null);
 	}
 
-	// The model is pinned only in the staged copy: the pack on disk keeps exactly what it
+	// The model is pinned only in the staged copy: the spec on disk keeps exactly what it
 	// had.
-	public Path assemble(List<Path> packDirs, Path targetDir, String model) throws IOException {
+	public Path assemble(List<Path> specDirs, Path targetDir, String model) throws IOException {
 		boolean pinModel = notBlank(model);
 		Files.createDirectories(targetDir);
 		int i = 0;
-		for (Path packDir : packDirs) {
-			Path goal = packDir.resolve("goal.yml");
+		for (Path specDir : specDirs) {
+			Path goal = specDir.resolve("goal.yml");
 			if (!Files.isRegularFile(goal)) {
-				throw new IOException("agent spec has no goal.yml: " + packDir);
+				throw new IOException("agent spec has no goal.yml: " + specDir);
 			}
 			Files.copy(goal, targetDir.resolve("goal-" + i + ".yml"), COPY);
-			for (Path step : yamlFiles(packDir.resolve("steps"))) {
+			for (Path step : yamlFiles(specDir.resolve("steps"))) {
 				Path target = targetDir.resolve(i + "-" + step.getFileName().toString());
 				Map<String, Object> staged = readStepMap(step);
 				boolean referencesNormalized = normalizeReferences(staged);

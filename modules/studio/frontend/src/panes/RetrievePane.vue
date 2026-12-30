@@ -8,7 +8,7 @@
       <PageHeader
         icon="travel_explore"
         title="Retrieve"
-        description="Rank a source's packs against a task; lexical scoring with lifecycle curation, offline."
+        description="Rank a source's specs against a task; lexical scoring with lifecycle curation, offline."
       />
 
       <SectionCard title="Search the library" icon="search">
@@ -41,14 +41,14 @@
         </div>
       </SectionCard>
 
-      <SectionCard :title="searched ? 'Ranked packs' : 'Packs in source'" icon="list_alt">
+      <SectionCard :title="searched ? 'Ranked specs' : 'Specs in source'" icon="list_alt">
         <div v-if="error" class="text-negative" data-test="retrieve-error">{{ error }}</div>
         <div v-else data-test="retrieve-results">
           <div v-if="searched || source !== ''" class="text-grey-7 q-mb-sm" data-test="retrieve-scorer">
             <template v-if="searched">
               Scorer: {{ scorer ?? 'unknown' }} · {{ rows.length }} match(es)
             </template>
-            <template v-else>{{ rows.length }} pack(s) in this source</template>
+            <template v-else>{{ rows.length }} spec(s) in this source</template>
           </div>
           <q-table
             v-if="rows.length > 0"
@@ -71,9 +71,9 @@
             Nothing in this source matched that task.
           </div>
           <div v-else-if="source === ''" class="text-grey-7" data-test="retrieve-none">
-            No source is configured; set EMBABEL_SMITH_SOURCE to list its packs.
+            No source is configured; set EMBABEL_SMITH_SOURCE to list its specs.
           </div>
-          <div v-else class="text-grey-7" data-test="retrieve-none">This source has no packs yet.</div>
+          <div v-else class="text-grey-7" data-test="retrieve-none">This source has no specs yet.</div>
         </div>
       </SectionCard>
     </div>
@@ -99,7 +99,7 @@ const searched = ref(false)
 const error = ref<string | null>(null)
 
 /** Unranked rows carry no score or output type, which is what the source listing can say. */
-interface PackRow {
+interface SpecRow {
   name: string
   description: string
   score: number | null
@@ -107,15 +107,15 @@ interface PackRow {
   lifecycleState: string
 }
 
-const rows = computed<PackRow[]>(() =>
+const rows = computed<SpecRow[]>(() =>
   searched.value
     ? results.value
-    : specs.value.map((pack) => ({
-        name: pack.name,
+    : specs.value.map((spec) => ({
+        name: spec.name,
         description: '',
         score: null,
         outputType: null,
-        lifecycleState: pack.lifecycleState ?? 'UNKNOWN',
+        lifecycleState: spec.lifecycleState ?? 'UNKNOWN',
       })),
 )
 
@@ -124,8 +124,8 @@ watch(source, () => {
   searched.value = false
 })
 
-const columns: QTableColumn<PackRow>[] = [
-  { name: 'name', label: 'Pack', field: 'name', align: 'left', sortable: true },
+const columns: QTableColumn<SpecRow>[] = [
+  { name: 'name', label: 'Spec', field: 'name', align: 'left', sortable: true },
   {
     name: 'score',
     label: 'Score',

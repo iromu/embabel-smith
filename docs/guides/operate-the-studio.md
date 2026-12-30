@@ -73,7 +73,7 @@ A failure to bring the container up does not kill the boot — the studio degrad
 
 ## What each route is for
 
-The studio boots onto a start screen — author a spec, open a stored pack, or continue to the canvas;
+The studio boots onto a start screen — author a spec, open a stored spec, or continue to the canvas;
 nothing opens by itself. The routes:
 
 | Route | Use it to |
@@ -81,14 +81,14 @@ nothing opens by itself. The routes:
 | `/`, `/process` | describe → generate → edit the flow → dry-run → publish |
 | `/run` | pick a source and goal, submit an input, read the goal output |
 | `/author` | build an agent spec or a skill from a description or uploaded documents, and publish it to a source |
-| `/compose` | chain packs into one flow and export the composite |
-| `/eval` | score a pack over its tasks and refine the prompt from failures |
-| `/lifecycle` | read each pack's lifecycle state and content-hash drift |
-| `/security` | run the install-time static scan against a pack |
-| `/trust` | check a pack's tool groups against a trust tier |
-| `/traces` | read a pack's recent runs, newest first, with per-step drill-down |
+| `/compose` | chain specs into one flow and export the composite |
+| `/eval` | score a spec over its tasks and refine the prompt from failures |
+| `/lifecycle` | read each spec's lifecycle state and content-hash drift |
+| `/security` | run the install-time static scan against a spec |
+| `/trust` | check a spec's tool groups against a trust tier |
+| `/traces` | read a spec's recent runs, newest first, with per-step drill-down |
 | `/improve` | run the loop, approve or reject held candidates |
-| `/retrieve` | rank a source's packs for a query |
+| `/retrieve` | rank a source's specs for a query |
 | `/remote` | probe the sidecars this installation configured and run one of their actions |
 | `/scale` | nothing — a POC-only stub with no controller behind it |
 

@@ -54,6 +54,8 @@
         <module>poc-29-graalpy-skill-script-spike</module>
         <module>poc-30-scada-control-room</module>
         <module>poc-31-hitl-form-step</module>
+        <module>poc-32-output-guardrails</module>
+        <module>poc-33-skill-alignment-probe</module>
     </modules>
 
     <dependencyManagement>

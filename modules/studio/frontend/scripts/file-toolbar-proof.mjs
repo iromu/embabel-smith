@@ -37,9 +37,9 @@ function skipAndExit(reason) {
 
 const LABELS = {
   import: 'Import agents from this computer',
-  open: 'Open a pack from the database',
-  save: 'Save the loaded pack to the database',
-  export: 'Export the loaded pack as a zip',
+  open: 'Open a spec from the database',
+  save: 'Save the loaded spec to the database',
+  export: 'Export the loaded spec as a zip',
 }
 
 // Reads the frame's geometry and where each file button sits relative to the header. One string,
@@ -200,9 +200,9 @@ async function main() {
   // 2. Save: a real POST, and a notification that says what happened.
   await click(LABELS.save)
   await sleep(1500)
-  const savedPosts = await evalJs(`window.__posts.filter(p => p.url.includes('/api/store/packs'))`)
+  const savedPosts = await evalJs(`window.__posts.filter(p => p.url.includes('/api/store/agent-specs'))`)
   const saveNote = await notes()
-  check('Save posts to the store', (savedPosts || []).some((p) => p.method === 'POST' && /\/api\/store\/packs$/.test(p.url)), JSON.stringify(savedPosts))
+  check('Save posts to the store', (savedPosts || []).some((p) => p.method === 'POST' && /\/api\/store\/agent-specs$/.test(p.url)), JSON.stringify(savedPosts))
   check('Save says so out loud', /Saved|refused|failed/i.test(saveNote), saveNote || 'no notification')
 
   // 3. Export: a zip that really lands on disk.
@@ -217,13 +217,13 @@ async function main() {
   check('Export downloads a zip', !!landed && bytes === 'PK', landed ? `${landed} (${readFileSync(join(DOWNLOADS, landed)).length} bytes, magic ${JSON.stringify(bytes)})` : 'nothing landed in the download dir')
   check('Export reports the file', /zip|failed/i.test(await notes()), await notes())
 
-  // 4. Open: the packs the database really holds, read from the endpoint the menu itself uses.
-  const real = await evalJs(`fetch('/api/store/packs').then(r => r.json()).then(p => p.map(x => x.name))`)
+  // 4. Open: the specs the database really holds, read from the endpoint the menu itself uses.
+  const real = await evalJs(`fetch('/api/store/specs').then(r => r.json()).then(p => p.map(x => x.name))`)
   await click(LABELS.open)
   await sleep(900)
   const listed = await evalJs(`[...document.querySelectorAll('.q-menu .q-item__label')].map(n => n.textContent.trim())`)
   const hit = (real || []).filter((n) => listed.includes(n))
-  check('Open lists the stored packs', hit.length > 0, `${hit.length}/${(real || []).length} of the real list rendered: ${hit.slice(0, 4).join(', ')}${hit.length > 4 ? '…' : ''}`)
+  check('Open lists the stored specs', hit.length > 0, `${hit.length}/${(real || []).length} of the real list rendered: ${hit.slice(0, 4).join(', ')}${hit.length > 4 ? '…' : ''}`)
   await evalJs(`document.documentElement.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })) && true`)
   await sleep(400)
 
@@ -233,17 +233,17 @@ async function main() {
   await evalJs(`(() => {
     const input = document.querySelector('input[type="file"]')
     const mk = (path) => { const f = new File(['x: 1\\n'], path.split('/').pop(), { type: 'text/yaml' }); Object.defineProperty(f, 'webkitRelativePath', { value: path }); return f }
-    const files = [mk('ui-verify-pack/manifest.yml'), mk('ui-verify-pack/steps/insight.yml')]
+    const files = [mk('ui-verify-spec/manifest.yml'), mk('ui-verify-spec/steps/insight.yml')]
     Object.defineProperty(input, 'files', { get: () => files, configurable: true })
     input.dispatchEvent(new Event('change', { bubbles: true }))
     return true
   })()`)
   await sleep(1500)
-  const upload = (await evalJs(`window.__posts.find(p => p.url.includes('/api/store/packs/upload'))`)) ?? null
-  const want = ['ui-verify-pack/manifest.yml', 'ui-verify-pack/steps/insight.yml']
+  const upload = (await evalJs(`window.__posts.find(p => p.url.includes('/api/store/agent-specs/upload'))`)) ?? null
+  const want = ['ui-verify-spec/manifest.yml', 'ui-verify-spec/steps/insight.yml']
   check('Import posts the picked folder to the upload endpoint', !!upload && upload.method === 'POST', JSON.stringify(upload))
   check('each part is named by its path inside the folder', !!upload?.body && JSON.stringify(upload.body.files) === JSON.stringify(want), JSON.stringify(upload?.body?.files))
-  check('the folder itself travels as prefix', upload?.body?.prefix === 'ui-verify-pack', `prefix=${JSON.stringify(upload?.body?.prefix)}`)
+  check('the folder itself travels as prefix', upload?.body?.prefix === 'ui-verify-spec', `prefix=${JSON.stringify(upload?.body?.prefix)}`)
   check('Import reports what the backend answered', /import|found|failed|loaded/i.test(await notes()), await notes())
 
   console.log('')

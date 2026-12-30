@@ -15,8 +15,9 @@ public record StorageMigrateResponse(boolean ok, String message, String error) {
 
 	public static StorageMigrateResponse of(StorageMigration.MigrationCounts counts) {
 		return new StorageMigrateResponse(true,
-				"Migrated " + counts.packs() + " packs, " + counts.packFiles() + " skill files, " + counts.agentsPacks()
-						+ " agents-packs, " + counts.discoveries() + " discoveries, " + counts.traces() + " traces.",
+				"Migrated " + counts.specs() + " agent specifications, " + counts.specFiles() + " skill files, "
+						+ counts.multiAgentSpecs() + " multi-agent specifications, " + counts.discoveries()
+						+ " discoveries, " + counts.traces() + " traces.",
 				null);
 	}
 

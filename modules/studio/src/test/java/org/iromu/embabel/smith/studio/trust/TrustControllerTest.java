@@ -16,12 +16,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Offline tests for the Trust pane: a pack's tool groups against a tier allowlist. */
+/** Offline tests for the Trust pane: a spec's tool groups against a tier allowlist. */
 class TrustControllerTest {
 
 	@Test
-	void allowsPackWithNoToolGroupsUnderStandard(@TempDir Path tmp) {
-		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("summarizer", "summarize"));
+	void allowsSpecWithNoToolGroupsUnderStandard(@TempDir Path tmp) {
+		RestTestFixtures.writeSpec(tmp, RestTestFixtures.spec("summarizer", "summarize"));
 		TrustController controller = new TrustController(
 				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null, null), ""));
 		TrustResponse response = controller.check(new TrustRequest("folder:" + tmp, "summarizer", "STANDARD"));
@@ -33,7 +33,7 @@ class TrustControllerTest {
 
 	@Test
 	void deniesShellToolGroupUnderStandard(@TempDir Path tmp) {
-		RestTestFixtures.writePack(tmp, RestTestFixtures.packWithToolGroup("shell-run", "run", "shell"));
+		RestTestFixtures.writeSpec(tmp, RestTestFixtures.specWithToolGroup("shell-run", "run", "shell"));
 		TrustController controller = new TrustController(
 				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null, null), ""));
 		TrustResponse response = controller.check(new TrustRequest("folder:" + tmp, "shell-run", "STANDARD"));
@@ -44,7 +44,7 @@ class TrustControllerTest {
 
 	@Test
 	void allowsShellToolGroupUnderHigh(@TempDir Path tmp) {
-		RestTestFixtures.writePack(tmp, RestTestFixtures.packWithToolGroup("shell-run", "run", "shell"));
+		RestTestFixtures.writeSpec(tmp, RestTestFixtures.specWithToolGroup("shell-run", "run", "shell"));
 		TrustController controller = new TrustController(
 				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null, null), ""));
 		TrustResponse response = controller.check(new TrustRequest("folder:" + tmp, "shell-run", "HIGH"));
@@ -52,13 +52,23 @@ class TrustControllerTest {
 	}
 
 	@Test
-	void defaultsToHighTierWhenUnspecified(@TempDir Path tmp) {
-		RestTestFixtures.writePack(tmp, RestTestFixtures.packWithToolGroup("shell-run", "run", "shell"));
+	void refusesAnUnspecifiedTier(@TempDir Path tmp) {
+		RestTestFixtures.writeSpec(tmp, RestTestFixtures.specWithToolGroup("shell-run", "run", "shell"));
 		TrustController controller = new TrustController(
 				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null, null), ""));
 		TrustResponse response = controller.check(new TrustRequest("folder:" + tmp, "shell-run", null));
-		assertThat(response.tier()).isEqualTo("HIGH");
-		assertThat(response.allowed()).isTrue();
+		assertThat(response.error()).contains("No trust tier");
+		assertThat(response.allowed()).isFalse();
+	}
+
+	@Test
+	void refusesAnUnknownTier(@TempDir Path tmp) {
+		RestTestFixtures.writeSpec(tmp, RestTestFixtures.specWithToolGroup("shell-run", "run", "shell"));
+		TrustController controller = new TrustController(
+				new SourceService(new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null, null), ""));
+		TrustResponse response = controller.check(new TrustRequest("folder:" + tmp, "shell-run", "mediim"));
+		assertThat(response.error()).contains("Unknown trust tier 'mediim'");
+		assertThat(response.allowed()).isFalse();
 	}
 
 	@Test

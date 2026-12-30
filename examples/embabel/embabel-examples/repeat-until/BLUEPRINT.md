@@ -10,7 +10,7 @@ Source: `examples-java/src/main/java/com/embabel/example/repeatuntil/ReviseStory
 (`@Agent` at line 34, `@AchievesGoal` and `@Action` at lines 37-38) and
 `examples-java/src/main/java/com/embabel/example/repeatuntil/GoatWriterConfig.java`. There is no
 Kotlin twin. The package holds two agents that do not collaborate, so only the first is carried as
-a pack; see the second agent below.
+a spec; see the second agent below.
 
 ## Agent: `repeat-until`
 
@@ -62,7 +62,7 @@ in an `AttemptHistory` bound to the blackboard, which the lambdas read through `
 So `canRerun` on a step is not enough to reproduce it. `canRerun` makes an action *re-runnable*; the
 decision to run it again lives in a computed condition comparing a score to a threshold and in an
 iteration counter that the format has no key for, and the loop's terminal action is a non-prompting
-action that selects the best attempt. What the pack does carry is the cycle: `writeStory` produces
+action that selects the best attempt. What the spec does carry is the cycle: `writeStory` produces
 `Story`, `reviewStory` turns a `Story` into `TextFeedback`, `reviseStory` turns that back into a
 `Story`, all three `canRerun: true`, so a planner can take the loop more than once. It cannot be
 told to stop at a score, cannot be told to stop after seven turns, and does not return the best
@@ -84,20 +84,20 @@ attempt — it returns the last one.
   `pre`/`post` would be a silent no-op, so none is written.
 - **`AttemptHistory` and its reads** — `context.lastAttempt()` (line 53) and
   `context.getResultToEvaluate()` (line 73) read a mutable blackboard object rather than a typed
-  input. The pack binds the feedback and the story as declared inputs of the steps that need them,
+  input. The spec binds the feedback and the story as declared inputs of the steps that need them,
   which fixes what the loop chose at run time.
 - **The `lastAttempt != null` conditional** (line 54) — the writer's prompt gains the feedback
   sentence only after the first attempt. A step's prompt is one template, so the branch becomes two
   steps rather than a conditional prompt.
 - **Per-action LLM options** — `LlmOptions.withModel(OpenAiModels.GPT_41_MINI)` for the writer and
   for the reviewer (lines 44-47), and the comment at lines 42-43 about the temperature that is no
-  longer accepted: an LLM-option surface per call, with no step-level `llm` key and only a pack-wide
+  longer accepted: an LLM-option surface per call, with no step-level `llm` key and only a spec-wide
   `defaultModel`. The manifest names no model.
 - **`createObject(…, Story.class)` / `createObject(…, TextFeedback.class)`** (lines 55-62, 64-75) —
-  the response type is passed to the call. The pack states it as `outputTypeName`, which is the
+  the response type is passed to the call. The spec states it as `outputTypeName`, which is the
   format's form of the same fact; the platform classes are replaced by the `types/` declarations.
 
-### Second agent in the same package: `GoatWriter` (no pack)
+### Second agent in the same package: `GoatWriter` (no spec)
 
 `GoatWriterConfig` is a `@Configuration` whose `@Bean goatWriter()` (lines 33-37) returns an
 `Agent` built by `RepeatUntilAcceptableBuilder.returning(Goat.class).withMaxIterations(3)` with its
@@ -108,8 +108,8 @@ requires the goat to have a name (lines 54-64), finished with
 (`Goat(String description)`, line 27), its own LLM options (`OpenAiModels.GPT_6_LUNA` for the
 writer, `LlmOptions.withDefaultLlm().withThinking(Effort.LOW)` for the evaluator, lines 45 and 55),
 and no score threshold, so it defaults to 0.9. It neither invokes nor feeds `ReviseStoryUntilSatisfied`,
-so it is an independent agent and would live in its own pack folder. It has none: its declaration is
+so it is an independent agent and would live in its own spec folder. It has none: its declaration is
 a bean factory method that assembles an agent scope in code — a programmatic agent, with the same
 builder, conditions and caps listed above — which the spec format has no form for. The example's
 point for that class is the bean-as-agent mechanism itself ("Show how a bean definition will be
-picked up as an agent", line 31), which is a Spring fact rather than a pack fact.
+picked up as an agent", line 31), which is a Spring fact rather than a spec fact.

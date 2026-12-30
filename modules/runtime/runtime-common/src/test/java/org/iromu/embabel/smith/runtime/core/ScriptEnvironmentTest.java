@@ -72,7 +72,7 @@ class ScriptEnvironmentTest {
 			.as("this JVM holds variables the allowlist would drop, so the claim below is not vacuous")
 			.isNotEmpty();
 
-		List<String> seen = environmentSeenBy(tool(skillsOf(scriptedPack(), engine()), "envprint_env"));
+		List<String> seen = environmentSeenBy(tool(skillsOf(scriptedSpec(), engine()), "envprint_env"));
 
 		assertThat(seen)
 			.as("the script was given a working environment, not an emptied one — an interpreter"
@@ -94,7 +94,7 @@ class ScriptEnvironmentTest {
 		Set<String> outsideTheSafeList = hostVariablesOutsideTheAllowlist();
 
 		List<String> seen = environmentSeenBy(
-				tool(skillsOf(scriptedPack(), ProcessSkillScriptExecutionEngine.confinedTo(this.tmp.toString())),
+				tool(skillsOf(scriptedSpec(), ProcessSkillScriptExecutionEngine.confinedTo(this.tmp.toString())),
 						"envprint_env"));
 
 		assertThat(seen)
@@ -105,7 +105,7 @@ class ScriptEnvironmentTest {
 
 	@Test
 	void theRunDirectoriesReachTheScriptAfterTheFilter() throws IOException {
-		List<String> seen = environmentSeenBy(tool(skillsOf(scriptedPack(), engine()), "envprint_env"));
+		List<String> seen = environmentSeenBy(tool(skillsOf(scriptedSpec(), engine()), "envprint_env"));
 
 		assertThat(seen)
 			.as("the engine writes these itself, after filtering, so withholding the host environment does not"
@@ -127,7 +127,7 @@ class ScriptEnvironmentTest {
 
 	@Test
 	void theRunThatOffersScriptsSaysWhatTheyCanBeRead() throws IOException {
-		PackSkills carried = PackSkills.at(scriptedPack(), "exec", engine());
+		AgentSpecSkills carried = AgentSpecSkills.at(scriptedSpec(), "exec", engine());
 
 		assertThat(carried.notes())
 			.as("the line that says scripts run also names the list, so the sentence cannot be read as"
@@ -137,7 +137,7 @@ class ScriptEnvironmentTest {
 
 	@Test
 	void aRunWithNoEngineSaysNothingAboutAnEnvironmentNothingReads() throws IOException {
-		PackSkills carried = PackSkills.at(scriptedPack(), "exec", NoOpExecutionEngine.INSTANCE);
+		AgentSpecSkills carried = AgentSpecSkills.at(scriptedSpec(), "exec", NoOpExecutionEngine.INSTANCE);
 
 		assertThat(carried.notes()).as("the script state is still stated, withheld rather than absent")
 			.anyMatch((line) -> line.contains("skill scripts") && line.contains("not executed"));
@@ -147,7 +147,7 @@ class ScriptEnvironmentTest {
 
 	@Test
 	void theEnvironmentLineStatesTheBoundaryTheEngineWasBuiltWith() throws IOException {
-		List<String> notes = PackSkills.at(scriptedPack(), "exec", engine()).notes();
+		List<String> notes = AgentSpecSkills.at(scriptedSpec(), "exec", engine()).notes();
 
 		assertThat(notes)
 			.as("the sentence a run prints about the environment says the allowlist reaches the child,"
@@ -187,13 +187,13 @@ class ScriptEnvironmentTest {
 			.toList();
 	}
 
-	private static Skills skillsOf(Path pack, SkillScriptExecutionEngine scriptEngine) {
-		PackSkills carried = PackSkills.at(pack, "exec", scriptEngine);
+	private static Skills skillsOf(Path spec, SkillScriptExecutionEngine scriptEngine) {
+		AgentSpecSkills carried = AgentSpecSkills.at(spec, "exec", scriptEngine);
 		return (Skills) carried.carried().values().iterator().next();
 	}
 
-	private Path scriptedPack() throws IOException {
-		Path skill = this.tmp.resolve("pack").resolve("skills").resolve("envprint");
+	private Path scriptedSpec() throws IOException {
+		Path skill = this.tmp.resolve("spec").resolve("skills").resolve("envprint");
 		Path scripts = skill.resolve("scripts");
 		Files.createDirectories(scripts);
 		Files.writeString(skill.resolve("SKILL.md"), "---\nname: envprint\ndescription: Prints its environment\n---\n\n"
@@ -201,7 +201,7 @@ class ScriptEnvironmentTest {
 		Path file = scripts.resolve("env.sh");
 		Files.writeString(file, "#!/bin/bash\nenv | sed 's/=.*//' | sort\n");
 		file.toFile().setExecutable(true);
-		return this.tmp.resolve("pack");
+		return this.tmp.resolve("spec");
 	}
 
 	private static Tool tool(Skills skills, String name) {

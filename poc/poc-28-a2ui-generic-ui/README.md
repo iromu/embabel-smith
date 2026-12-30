@@ -38,7 +38,7 @@ sequenceDiagram
     participant S as CatalogShowcase<br/>(full Basic Catalog)
     participant T as TraceRecord<br/>(embabel-smith-common)
     participant RS as AgentSpecRunService<br/>(product run service)
-    participant L as Model endpoint<br/>Qwen-instruct (live)
+    participant L as Model endpoint<br/>instruct (live)
     participant P as AgentPlatform<br/>(webmvc starter introspection)
     B ->> C: GET /api/showcase
     C ->> S: messages()
@@ -181,7 +181,7 @@ The three questions the change asks this POC to answer:
 **Honest limits.**
 
 - **The live leg records duration, not token cost.** Task 1.8 is run: a submitted topic executes
-  the `topic-brief` spec against a live Qwen-instruct endpoint and the run's real trace renders in
+  the `topic-brief` spec against a live instruct endpoint and the run's real trace renders in
   the surface (`frontend/shots/live-run.png`). The trace records the run and its step durations
   (`writeBrief` took ~10.9s; the whole submission ~19.5s), but `TraceRecord` does not capture
   token-level cost, so the run's token spend is not recorded here.

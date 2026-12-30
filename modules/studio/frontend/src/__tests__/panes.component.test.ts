@@ -29,7 +29,7 @@ vi.mock('../api/client', async (importOriginal) => {
   return {
     ...actual,
     listSources: vi.fn(),
-    listPacks: vi.fn(),
+    listSpecs: vi.fn(),
     listGoals: vi.fn(),
     listModels: vi.fn(),
     run: vi.fn(),
@@ -46,7 +46,7 @@ vi.mock('../api/client', async (importOriginal) => {
 })
 
 const listSources = api.listSources as Mock
-const listPacks = api.listPacks as Mock
+const listSpecs = api.listSpecs as Mock
 const listGoals = api.listGoals as Mock
 const listModels = api.listModels as Mock
 const run = api.run as Mock
@@ -88,7 +88,7 @@ async function selectOption(wrapper: ReturnType<typeof mountPane>, label: string
 
 function seedSources() {
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
-  listPacks.mockResolvedValue([
+  listSpecs.mockResolvedValue([
     {
       name: 'alpha',
       contentHash: 'h',
@@ -179,7 +179,7 @@ describe('AutoImprovePane', () => {
 })
 
 describe('SecurityPane', () => {
-  it('scans a pack and renders the verdict', async () => {
+  it('scans a spec and renders the verdict', async () => {
     seedSources()
     scan.mockResolvedValue({
       error: null,
@@ -204,7 +204,7 @@ describe('SecurityPane', () => {
 })
 
 describe('RetrievePane', () => {
-  it('lists the source packs before any task is entered', async () => {
+  it('lists the source specs before any task is entered', async () => {
     seedSources()
     const wrapper = mountPane(RetrievePane)
     await flushPromises()
@@ -213,12 +213,12 @@ describe('RetrievePane', () => {
     expect(table.exists()).toBe(true)
     expect(table.text()).toContain('alpha')
     // Nothing has been ranked yet, so the header says listing and the score column claims nothing.
-    expect(wrapper.find('[data-test="retrieve-scorer"]').text()).toContain('pack(s) in this source')
+    expect(wrapper.find('[data-test="retrieve-scorer"]').text()).toContain('spec(s) in this source')
     expect(table.text()).toContain('—')
     expect(retrieve).not.toHaveBeenCalled()
   })
 
-  it('ranks the curated hits, naming the scorer and each pack lifecycle state', async () => {
+  it('ranks the curated hits, naming the scorer and each spec lifecycle state', async () => {
     seedSources()
     retrieve.mockResolvedValue({
       error: null,
@@ -255,11 +255,11 @@ describe('RetrievePane', () => {
     expect(wrapper.find('[data-test="retrieve-scorer"]').text()).toContain('lexical')
   })
 
-  it('does not surface a retired pack the endpoint dropped', async () => {
-    // The source itself lists a retired pack, so if the pane ever rendered the pack list
+  it('does not surface a retired spec the endpoint dropped', async () => {
+    // The source itself lists a retired spec, so if the pane ever rendered the spec list
     // rather than the retrieval hits, the retired one would appear.
     listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
-    listPacks.mockResolvedValue([
+    listSpecs.mockResolvedValue([
       {
         name: 'keeper',
         contentHash: 'h',
@@ -269,7 +269,7 @@ describe('RetrievePane', () => {
         updatedAt: '2026-01-01T00:00:00Z',
       },
       {
-        name: 'retired-pack',
+        name: 'retired-spec',
         contentHash: 'h2',
         lifecycleState: 'RETIRED',
         baselinePassRate: 0.1,
@@ -277,7 +277,7 @@ describe('RetrievePane', () => {
         updatedAt: '2026-01-01T00:00:00Z',
       },
     ])
-    // The endpoint applies the curation rules; the retired pack is not in what it returns.
+    // The endpoint applies the curation rules; the retired spec is not in what it returns.
     retrieve.mockResolvedValue({
       error: null,
       scorer: 'lexical',
@@ -298,7 +298,7 @@ describe('RetrievePane', () => {
     await wrapper.find('[data-test="retrieve-btn"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.text()).not.toContain('retired-pack')
+    expect(wrapper.text()).not.toContain('retired-spec')
     expect(wrapper.find('[data-test="retrieve-table"]').text()).toContain('keeper')
     expect(wrapper.find('[data-test="retrieve-scorer"]').text()).toContain('1 match')
   })
@@ -521,7 +521,7 @@ describe('ComposePane (GOAP flow editor)', () => {
     listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
     compose.mockResolvedValue({
       ok: true,
-      packName: 'goal',
+      specName: 'goal',
       goal: 'goal',
       published: { location: '/s/goal', pushed: false },
       lifecycle: {
@@ -555,7 +555,7 @@ describe('ComposePane (GOAP flow editor)', () => {
     expect(compose).toHaveBeenCalledWith(
       expect.objectContaining({
         source: 'folder:/s',
-        pack: expect.objectContaining({
+        spec: expect.objectContaining({
           goal: expect.objectContaining({ outputTypeName: 'Result', export: true }),
           steps: [
             expect.objectContaining({

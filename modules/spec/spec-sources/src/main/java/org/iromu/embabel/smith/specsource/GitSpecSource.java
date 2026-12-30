@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 /**
@@ -175,20 +176,45 @@ public final class GitSpecSource implements SpecSource {
 		return command;
 	}
 
-	private static String runGit(List<String> command, boolean wantStdout) {
+	// The output rides files, not pipes: a git process stalled with a pipe open would
+	// block a reader forever, and the timeout behind it could never fire. Stderr stays a
+	// separate capture from stdout — a captured run's stdout is a value, not a log.
+	private static final int GIT_TIMEOUT_SECONDS = 180;
+
+	// Package-private for the deadlock tests, which drive the runner with flooding
+	// children no real git command produces.
+	static String runGit(List<String> command, boolean wantStdout) {
 		ProcessBuilder builder = new ProcessBuilder(command);
 		builder.environment().put("GIT_TERMINAL_PROMPT", "0");
+		Path stderrFile;
 		try {
-			Process process = builder.start();
-			String stdout = wantStdout ? new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8)
-					: "";
-			String stderr = new String(process.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
-			int exit = process.waitFor();
-			if (exit != 0) {
-				throw new SpecSourceException(
-						"git " + String.join(" ", command) + " failed (exit " + exit + "): " + stderr.trim());
+			stderrFile = Files.createTempFile("embabel-smith-git-stderr-", ".log");
+		}
+		catch (IOException ex) {
+			throw new SpecSourceException("cannot capture git stderr for " + String.join(" ", command), ex);
+		}
+		builder.redirectError(ProcessBuilder.Redirect.to(stderrFile.toFile()));
+		Path stdoutFile = null;
+		try {
+			if (wantStdout) {
+				stdoutFile = Files.createTempFile("embabel-smith-git-stdout-", ".log");
+				builder.redirectOutput(ProcessBuilder.Redirect.to(stdoutFile.toFile()));
 			}
-			return stdout;
+			else {
+				builder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+			}
+			Process process = builder.start();
+			if (!process.waitFor(GIT_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+				process.destroyForcibly();
+				throw new SpecSourceException(
+						"git " + String.join(" ", command) + " timed out after " + GIT_TIMEOUT_SECONDS + "s");
+			}
+			int exit = process.exitValue();
+			if (exit != 0) {
+				throw new SpecSourceException("git " + String.join(" ", command) + " failed (exit " + exit + "): "
+						+ Files.readString(stderrFile, StandardCharsets.UTF_8).trim());
+			}
+			return (stdoutFile != null) ? Files.readString(stdoutFile, StandardCharsets.UTF_8) : "";
 		}
 		catch (IOException ex) {
 			throw new SpecSourceException("cannot run git " + String.join(" ", command), ex);
@@ -196,6 +222,21 @@ public final class GitSpecSource implements SpecSource {
 		catch (InterruptedException ex) {
 			Thread.currentThread().interrupt();
 			throw new SpecSourceException("interrupted running git " + String.join(" ", command), ex);
+		}
+		finally {
+			deleteQuietly(stderrFile);
+			deleteQuietly(stdoutFile);
+		}
+	}
+
+	private static void deleteQuietly(Path file) {
+		if (file != null) {
+			try {
+				Files.deleteIfExists(file);
+			}
+			catch (IOException ignored) {
+				// Best-effort cleanup of a capture file.
+			}
 		}
 	}
 

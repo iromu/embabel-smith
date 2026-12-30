@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { existsSync } from 'node:fs'
-import { BASE, CHROME, CHECKS, ROUTES, launchChrome, measureRoute, openPage, probeBase, probeTarget, setViewport } from './layout-harness.mjs'
+import { BASE, CHECKS, ROUTES, launchChrome, measureRoute, openPage, probeBase, probeTarget, seedApiFixtures, setViewport } from './layout-harness.mjs'
 
 const W = Number(process.env.W ?? 1440)
 const H = Number(process.env.H ?? 900)
@@ -17,18 +16,31 @@ async function main() {
   if (blocked) skipAndExit(blocked)
 
   console.log(`layout contract @ ${W}x${H} against ${BASE}`)
+  console.log('boot reads seeded from test-fixtures/api; canvas routes open a stored spec before measuring')
 
   const chrome = await launchChrome('layout-contract')
   let cdp
   try {
     cdp = await openPage(chrome)
     await setViewport(cdp, W, H)
+    await seedApiFixtures(cdp)
 
     const vp = { w: W, h: H }
     let totalFail = 0
     const failures = []
     for (const route of ROUTES) {
-      const m = await measureRoute(cdp, route, vp)
+      let m
+      try {
+        // A canvas route is measured in the state its geometry only exists in: a stored spec
+        // opened through the welcome door. A route that cannot be established is a failure to
+        // report, not a crash that loses the remaining routes.
+        m = await measureRoute(cdp, route, vp, { spec: route.canvas !== null })
+      } catch (e) {
+        totalFail += 1
+        failures.push(`${route.path} → measurement: ${e.message}`)
+        console.log(`FAIL  ${route.path.padEnd(10)} ${e.message}`)
+        continue
+      }
       const applicable = CHECKS.filter((c) => c.when(route))
       const failed = applicable.filter((c) => !c.pass(m))
       totalFail += failed.length

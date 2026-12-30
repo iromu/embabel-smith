@@ -3,7 +3,7 @@
   SPDX-License-Identifier: Apache-2.0
 
   What a picked folder will store, before anything is stored: the folder's tree with every directory
-  the upload endpoint will read as an agents-pack or a single agent marked, the counts behind those
+  the upload endpoint will read as a multi-agent-spec or a single agent marked, the counts behind those
   marks, and the confirm the import waits on. Nothing here uploads — the toolbar acts on `confirm`.
 -->
 <template>
@@ -13,7 +13,7 @@
         <q-icon name="upload_file" size="20px" color="primary" />
         <div class="q-ml-sm text-subtitle1 row items-center q-gutter-xs">
           <span>{{ preview?.root.name ?? 'Folder' }}</span>
-          <q-badge v-if="rootAnnotation !== undefined" :color="rootAnnotation === 'agents-pack' ? 'primary' : 'secondary'" :label="kindLabel(rootAnnotation)" />
+          <q-badge v-if="rootAnnotation !== undefined" :color="rootAnnotation === 'multi-agent-spec' ? 'primary' : 'secondary'" :label="kindLabel(rootAnnotation)" />
         </div>
         <q-space />
         <q-btn flat dense round icon="close" color="negative" aria-label="Close import preview" @click="cancel" />
@@ -34,7 +34,7 @@
               <span class="import-preview__name">{{ row.node.name }}</span>
               <q-badge
                 v-if="row.node.annotation !== undefined"
-                :color="row.node.annotation === 'agents-pack' ? 'primary' : 'secondary'"
+                :color="row.node.annotation === 'multi-agent-spec' ? 'primary' : 'secondary'"
                 :label="kindLabel(row.node.annotation)"
               />
             </button>
@@ -50,11 +50,11 @@
           <div v-if="created.length > 0" class="import-preview__created-list">
             <div v-for="item in created" :key="item.path">
               <div class="import-preview__created-row">
-                <q-badge :color="item.kind === 'agents-pack' ? 'primary' : 'secondary'" :label="kindLabel(item.kind)" />
+                <q-badge :color="item.kind === 'multi-agent-spec' ? 'primary' : 'secondary'" :label="kindLabel(item.kind)" />
                 <span class="import-preview__created-name">{{ item.name }}</span>
                 <span v-if="item.kind === 'agent'" class="import-preview__created-meta">{{ metaOf(item.steps, item.hasSkills) }}</span>
               </div>
-              <template v-if="item.kind === 'agents-pack'">
+              <template v-if="item.kind === 'multi-agent-spec'">
                 <div
                   v-for="(member, index) in item.members"
                   :key="index"
@@ -125,18 +125,18 @@ const rows = computed<PreviewRow[]>(() => {
 const summary = computed(() => {
   const p = props.preview
   if (p === null) return ''
-  const packs = `${p.agentsPacks} multi-agent${p.agentsPacks === 1 ? '' : 's'}`
+  const specs = `${p.multiAgentSpecs} multi-agent${p.multiAgentSpecs === 1 ? '' : 's'}`
   const agents = `${p.agents} single agent${p.agents === 1 ? '' : 's'}`
   const total = `${p.totalAgents} agent${p.totalAgents === 1 ? '' : 's'} in total`
   const files = `${p.files} file${p.files === 1 ? '' : 's'}`
-  return `${packs} · ${agents} · ${total} · ${files}`
+  return `${specs} · ${agents} · ${total} · ${files}`
 })
 
 const created = computed(() => props.preview?.created ?? [])
 
-/** The badges and counts speak the user's words: the wire's 'agents-pack' reads as multi-agent. */
-function kindLabel(kind: 'agents-pack' | 'agent'): string {
-  return kind === 'agents-pack' ? 'multi-agent' : kind
+/** The badges and counts speak the user's words: the wire's 'multi-agent-spec' reads as multi-agent. */
+function kindLabel(kind: 'multi-agent-spec' | 'agent'): string {
+  return kind === 'multi-agent-spec' ? 'multi-agent' : kind
 }
 
 function metaOf(steps: number, hasSkills: boolean): string {
@@ -144,10 +144,10 @@ function metaOf(steps: number, hasSkills: boolean): string {
 }
 
 const nothingToImport = computed(
-  () => props.preview === null || (props.preview.agentsPacks === 0 && props.preview.agents === 0),
+  () => props.preview === null || (props.preview.multiAgentSpecs === 0 && props.preview.agents === 0),
 )
 
-// The tree lists the root's children, so when the picked folder itself is the agents-pack (or an
+// The tree lists the root's children, so when the picked folder itself is the multi-agent-spec (or an
 // agent) its mark would otherwise never render — the title carries it instead.
 const rootAnnotation = computed(() => {
   const root = props.preview?.root
@@ -227,7 +227,7 @@ watch(
   padding: 3px 12px;
 }
 
-/* Members hang under the pack's row: the badge column is the pack's, the name column is shared. */
+/* Members hang under the spec's row: the badge column is the spec's, the name column is shared. */
 .import-preview__created-row--member {
   padding-left: 30px;
 }

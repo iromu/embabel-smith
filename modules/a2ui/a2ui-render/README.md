@@ -1,6 +1,6 @@
 # a2ui-render
 
-The shared A2UI render contract: `A2uiEmitter` turns a run's `TraceRecord`, the pack's presentation
+The shared A2UI render contract: `A2uiEmitter` turns a run's `TraceRecord`, the spec's presentation
 declaration and the goal output into A2UI v1.0 wire messages, and `LayoutDocuments` resolves the
 surface's layout document. A pure library — no auto-configuration, no launcher, no model call:
 rendering costs nothing beyond the run it renders, and one run rendered twice presents
@@ -10,7 +10,7 @@ byte-identical messages.
 
 | Piece | What it is |
 | --- | --- |
-| `A2uiEmitter` | the pure function — `emit(TraceRecord, Presentation, JsonNode)` answers the operation array. The pack's declaration picks the flow; a pack that declares nothing renders through `DEFAULT_PRESENTATION` (`detail`), so every rendering surface resolves the default identically and the engine stays flow-agnostic |
+| `A2uiEmitter` | the pure function — `emit(TraceRecord, Presentation, JsonNode)` answers the operation array. The spec's declaration picks the flow; a spec that declares nothing renders through `DEFAULT_PRESENTATION` (`detail`), so every rendering surface resolves the default identically and the engine stays flow-agnostic |
 | `LayoutDocuments` | the layout resolver: the `embabel-smith.layout` property's value — a bare name resolving the built-in chat, or a `file:`/`classpath:` URI — loaded once and cached, never blanking the page: a document that will not load or validate falls back to the built-in |
 | `a2ui/flows/*.jinja` | the five flows the product renders — `detail`, `list`, `compare`, `form`, `timeline` — composed through `_macros.jinja`; a flow the format owns but this module does not render is refused |
 | `a2ui/layouts/chat.json` | the built-in chat layout — the template to copy for a deployment's own |

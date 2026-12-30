@@ -28,15 +28,15 @@ import org.iromu.embabel.smith.builder.core.AiSpecPromptCaller;
 import org.iromu.embabel.smith.builder.core.BuildTarget;
 import org.iromu.embabel.smith.builder.core.BuilderAgent;
 import org.iromu.embabel.smith.builder.core.GenerationTechnique;
-import org.iromu.embabel.smith.builder.core.SingleShotAgentsPackGenerator;
+import org.iromu.embabel.smith.builder.core.SingleShotMultiAgentSpecGenerator;
 import org.iromu.embabel.smith.builder.eval.AgentSpecInvokerFactory;
 import org.iromu.embabel.smith.builder.eval.AgenticAgentSpecGenerator;
 import org.iromu.embabel.smith.builder.eval.AiPromptRewriter;
 import org.iromu.embabel.smith.builder.eval.EvalTask;
 import org.iromu.embabel.smith.builder.eval.HarnessAgentSpecGenerator;
 import org.iromu.embabel.smith.builder.eval.InvokerFactory;
-import org.iromu.embabel.smith.builder.eval.PackDrivenAgentSpecGenerator;
 import org.iromu.embabel.smith.builder.eval.PromptRewriter;
+import org.iromu.embabel.smith.builder.eval.SpecDrivenAgentSpecGenerator;
 import org.iromu.embabel.smith.builder.publish.PublishTarget;
 import org.iromu.embabel.smith.builder.skill.SkillBuildResult;
 import org.iromu.embabel.smith.builder.skill.SkillBuilderService;
@@ -78,10 +78,12 @@ public class BuildCommand implements Callable<Integer> {
 			+ "(skillspector, gitleaks, bandit, semgrep); only useful where those tools are installed")
 	boolean fullInspection;
 
-	@Option(names = "--overwrite", description = "Overwrite an existing pack or skill of the same name")
+	@Option(names = "--overwrite", description = "Overwrite an existing spec or skill of the same name")
 	boolean overwrite;
 
-	@Option(names = "--push", description = "Push the git commit to the remote (default: local commit only)")
+	@Option(names = "--push",
+			description = "Push the git commit to the remote — a git target refuses to publish without it, "
+					+ "because a no-push commit would die with the publisher's temporary clone; folder targets ignore it")
 	boolean push;
 
 	@Option(names = "--technique", converter = TechniqueConverter.class,
@@ -91,18 +93,18 @@ public class BuildCommand implements Callable<Integer> {
 
 	@Option(names = "--flow", converter = FlowConverter.class,
 			description = "What drives the build: java "
-					+ "(default, the Java stages issue the generation call), pack (the builder's own "
-					+ "builder-spec-one-shot pack issues it; its step declares the validate tool group, which "
+					+ "(default, the Java stages issue the generation call), spec (the builder's own "
+					+ "builder-spec-one-shot spec issues it; its step declares the validate tool group, which "
 					+ "the builder registers, so the step can call the validator), agentic (the builder's "
-					+ "builder-agentic-blueprint pack issues it over two steps that read the build's documents "
+					+ "builder-agentic-blueprint spec issues it over two steps that read the build's documents "
 					+ "and library through tools, and the build runs the validator and the scanner on each "
 					+ "draft itself, re-asking with the findings when they report something), or harness (the "
-					+ "builder's own builder-harness pack issues it over three steps that decide what to read "
+					+ "builder's own builder-harness spec issues it over three steps that decide what to read "
 					+ "next from the document roots this command opened, under the same forced checks)")
 	BuildFlow flow = BuildFlow.JAVA;
 
 	@Option(names = "--target", converter = TargetConverter.class,
-			description = "Output target: agent-spec (default, an executable pack) or skill "
+			description = "Output target: agent-spec (default, an executable spec) or skill "
 					+ "(a SKILL.md validated by the with/without-skill lift)")
 	BuildTarget target = BuildTarget.AGENT_SPEC;
 
@@ -131,19 +133,19 @@ public class BuildCommand implements Callable<Integer> {
 		AgentSpecInvokerFactory invokers = new AgentSpecInvokerFactory(this.platform);
 		BuilderAgent agent = new BuilderAgent(generators(invokers), scratch.toString());
 		PromptRewriter rewriter = new AiPromptRewriter(this.ai);
-		return new BuilderService(agent, invokers, invokers, new SingleShotAgentsPackGenerator(this.ai), rewriter,
+		return new BuilderService(agent, invokers, invokers, new SingleShotMultiAgentSpecGenerator(this.ai), rewriter,
 				defaultEvalTasks());
 	}
 
 	protected Map<GenerationTechnique, AgentSpecGenerator> generators(InvokerFactory invokers) {
-		if (this.flow == BuildFlow.PACK) {
+		if (this.flow == BuildFlow.SPEC) {
 			return Map.of(GenerationTechnique.SINGLE_SHOT,
-					new PackDrivenAgentSpecGenerator(invokers, PackDrivenAgentSpecGenerator.builderPack()));
+					new SpecDrivenAgentSpecGenerator(invokers, SpecDrivenAgentSpecGenerator.builderSpec()));
 		}
 		if (this.flow == BuildFlow.AGENTIC) {
 			openToolSurface();
 			return Map.of(GenerationTechnique.SINGLE_SHOT,
-					new AgenticAgentSpecGenerator(invokers, this.platform, AgenticAgentSpecGenerator.builderPack()));
+					new AgenticAgentSpecGenerator(invokers, this.platform, AgenticAgentSpecGenerator.builderSpec()));
 		}
 		if (this.flow == BuildFlow.HARNESS) {
 			openToolSurface();
@@ -171,14 +173,14 @@ public class BuildCommand implements Callable<Integer> {
 		}
 	}
 
-	private static String packOf(BuildFlow flow) {
+	private static String specOf(BuildFlow flow) {
 		if (flow == BuildFlow.AGENTIC) {
-			return AgenticAgentSpecGenerator.builderPack().toString();
+			return AgenticAgentSpecGenerator.builderSpec().toString();
 		}
 		if (flow == BuildFlow.HARNESS) {
-			return HarnessAgentSpecGenerator.builderPack().toString();
+			return HarnessAgentSpecGenerator.builderSpec().toString();
 		}
-		return PackDrivenAgentSpecGenerator.builderPack().toString();
+		return SpecDrivenAgentSpecGenerator.builderSpec().toString();
 	}
 
 	private static List<EvalTask> defaultEvalTasks() {
@@ -219,13 +221,13 @@ public class BuildCommand implements Callable<Integer> {
 		try {
 			// Checked here, before the documents are read and before --extract spends a
 			// call: a combination with nothing to run is a refusal, not a fallback
-			// (design D4). Inside the try because naming the pack means resolving it,
-			// and a pack that cannot be resolved is then a build failure with a message
+			// (design D4). Inside the try because naming the spec means resolving it,
+			// and a spec that cannot be resolved is then a build failure with a message
 			// rather than a throwable escaping the command.
 			if (this.flow != BuildFlow.JAVA && this.technique == GenerationTechnique.EMBABEL) {
 				System.err.println("Refusing '--flow " + this.flow.id() + " --technique embabel' before any"
-						+ " model call: the " + this.flow.id() + " flow runs " + packOf(this.flow) + ", whose"
-						+ " steps are the single-shot prompt, and there is no pack for the Embabel NL compiler."
+						+ " model call: the " + this.flow.id() + " flow runs " + specOf(this.flow) + ", whose"
+						+ " steps are the single-shot prompt, and there is no spec for the Embabel NL compiler."
 						+ " Running the single-shot prompt instead would make the flow flag a lie, so nothing falls"
 						+ " back either. Use '--flow " + this.flow.id() + "' with '--technique single-shot', or"
 						+ " '--flow java --technique embabel'.");

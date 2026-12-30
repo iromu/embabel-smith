@@ -34,30 +34,24 @@ public class TrustController {
 				|| request.spec().isBlank()) {
 			return TrustResponse.error("No source or spec selected; pick one to check.");
 		}
-		TrustTier tier = parseTier(request.tier());
+		TrustTier tier;
 		try {
-			AgentSpec pack = this.sourceService.readPack(request.source(), request.spec());
-			List<TrustTierPolicy.Violation> violations = this.policy.violations(List.of(pack), tier);
+			tier = TrustTiers.parseStrict(request.tier());
+		}
+		catch (IllegalArgumentException ex) {
+			return TrustResponse.error(ex.getMessage());
+		}
+		try {
+			AgentSpec spec = this.sourceService.readSpec(request.source(), request.spec());
+			List<TrustTierPolicy.Violation> violations = this.policy.violations(List.of(spec), tier);
 			boolean allowed = violations.isEmpty();
 			List<String> disallowed = (allowed) ? List.of() : violations.get(0).disallowedGroups();
-			List<String> declared = List.copyOf(this.policy.declaredToolGroups(pack));
+			List<String> declared = List.copyOf(this.policy.declaredToolGroups(spec));
 			return TrustResponse.ok(request.spec(), tier.name(), allowed, disallowed, declared);
 		}
 		catch (Exception ex) {
 			String message = (ex.getMessage() == null) ? ex.toString() : ex.getMessage();
 			return TrustResponse.error("Trust check failed: " + message);
-		}
-	}
-
-	private static TrustTier parseTier(String tier) {
-		if (tier == null || tier.isBlank()) {
-			return TrustTier.HIGH;
-		}
-		try {
-			return TrustTier.valueOf(tier.trim().toUpperCase());
-		}
-		catch (IllegalArgumentException ex) {
-			return TrustTier.HIGH;
 		}
 	}
 

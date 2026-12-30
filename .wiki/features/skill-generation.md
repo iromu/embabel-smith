@@ -16,7 +16,7 @@ source_paths:
   - "examples/blueprints"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/SkillBuilderService.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
-  - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/skill/SkillBuilderServiceFromAgentsPackTest.java"
+  - "modules/builder/builder-common/src/test/java/org/iromu/embabel/smith/builder/skill/SkillBuilderServiceFromMultiAgentSpecTest.java"
   - "modules/builder/builder-common/src/main/resources/skills/skill-card-generator/scripts/discover_assets.js"
   - "docs/concepts/skill-scripts.md"
   - "docs/architecture/builder.md"
@@ -61,7 +61,7 @@ Output: `results/<blueprint>/<skill>/SKILL.md` + `evals.json`, and `results/comp
 (`docs/architecture/modules.md` records the mechanics); the general run book was deleted at HEAD, so
 the per-POC run commands are orphaned rather than re-homed — the module's own `README.md` is the
 surviving guide — and the per-POC write-up is `docs/research/04-poc-run-results.md` §8. All runs
-use `Qwen-instruct` at the same temperature, so the delta is the skill's presence, not the model.
+use `instruct` at the same temperature, so the delta is the skill's presence, not the model.
 
 ## What it measured
 
@@ -100,10 +100,10 @@ scenarios. Ceiling compression, not weak skills.
 ## From a built process, not from prose
 
 POC 25 asks the model how many skills a process needs (*The pipeline* above); the builder's seam asks
-nothing. `SkillBuilderService.buildFromAgentsPack(AgentsPack, PublishTarget, BuildOptions)`
-(`skill/SkillBuilderService.java:87`) takes a decomposed agents-pack and reads each member `AgentSpec` as
-one stage — the only place `AgentsPack` reaches `skill/` at all (import `:30`, signature `:87`). Each
-brief is assembled in Java at `:109` from fields the pack already declares: `Stage <name>`, then per
+nothing. `SkillBuilderService.buildFromMultiAgentSpec(MultiAgentSpec, PublishTarget, BuildOptions)`
+(`skill/SkillBuilderService.java:87`) takes a decomposed multi-agent specification and reads each member `AgentSpec` as
+one stage — the only place `MultiAgentSpec` reaches `skill/` at all (import `:30`, signature `:87`). Each
+brief is assembled in Java at `:109` from fields the specification already declares: `Stage <name>`, then per
 step its name, its description, the types it consumes and the type it produces — no model call. Each
 brief then runs the same `build(String, …)` (`:130`) that a typed description takes, so the frontmatter,
 inspection and lift gates of [[skill-output-target]] apply and the seam adds none of its own. The first
@@ -111,10 +111,10 @@ stage a gate refuses ends the run and is the report, with no aggregate.
 
 What it does **not** do: no shortlisting — every stage buys a skill (`:87`) — and no caller. The CLI's
 `--target skill` still hands `build` free text (`cli/BuildCommand.java:238,248`), so the only caller is the
-offline test with a stand-in `SpecPromptCaller` (`skill/SkillBuilderServiceFromAgentsPackTest`). The
-`builder-skill-from-process` pack named after the seam is inventory-only: no builder main source names
+offline test with a stand-in `SpecPromptCaller` (`skill/SkillBuilderServiceFromMultiAgentSpecTest`). The
+`builder-skill-from-process` specification named after the seam is inventory-only: no builder main source names
 it, no JVM code parses its `SkillBriefs`. **Status: implemented, offline-tested, unwired** —
-`docs/architecture/builder.md` §Agents-pack output — not a target records the missing half as a caller ("what is not done is a
+`docs/architecture/builder.md` §Multi-agent specification output — not a target records the missing half as a caller ("what is not done is a
 caller"), and `docs/evidence/backlog.md` carries that half as open.
 
 ## Limits to keep in view
@@ -131,7 +131,7 @@ caller"), and `docs/evidence/backlog.md` carries that half as open.
 - **A skill is a description, not an executable spec** — as measured here. It improves understanding and
   decisions, not execution. Execution came afterwards and off by default: `modules/` runs a skill's
   `scripts/*.js` in-JVM under `embabel-smith.builder.skill-scripts.enabled` ([[skill-scripts-graaljs]]), and the
-  runtime offers the same shared engines over a pack's own skill folders under its own switch,
+  runtime offers the same shared engines over a specification's own skill folders under its own switch,
   `embabel-smith.tools.scripts.engine=graaljs|graalpy` ([[skill-scripts-graalpy]]); the one
   scripted skill shipped inside the builder's own jar — `skills/skill-card-generator/`, ported off Python —
   carries three written to run under that engine and under Node alike ([[skill-script-javascript]]). No

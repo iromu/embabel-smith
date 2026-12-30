@@ -31,20 +31,20 @@ public class StorageSettingsController {
 	@GetMapping("/api/storage-settings")
 	public StorageSettings getSettings() {
 		StorageSettings loaded = this.settingsService.load();
-		return (loaded != null) ? loaded : StorageSettings.defaults();
+		return mask((loaded != null) ? loaded : StorageSettings.defaults());
 	}
 
 	@PutMapping("/api/storage-settings")
 	public StorageSettingsResponse setSettings(@RequestBody StorageSettingsRequest request) {
-		StorageSettings settings = toSettings(request);
+		StorageSettings settings = toSettings(request, this.settingsService.load());
 		try {
 			this.storageContext.bind(settings);
+			this.settingsService.save(settings);
 		}
 		catch (RuntimeException ex) {
 			return StorageSettingsResponse.failed((ex.getMessage() == null) ? ex.toString() : ex.getMessage());
 		}
-		this.settingsService.save(settings);
-		return StorageSettingsResponse.of(settings);
+		return StorageSettingsResponse.of(mask(settings));
 	}
 
 	@GetMapping("/api/storage-status")
@@ -81,11 +81,39 @@ public class StorageSettingsController {
 		}
 	}
 
-	private static StorageSettings toSettings(StorageSettingsRequest request) {
+	private static StorageSettings toSettings(StorageSettingsRequest request, StorageSettings stored) {
 		boolean separate = StorageSettings.TRACE_POSTGRES_SEPARATE.equals(request.traceType());
-		return new StorageSettings(new StorageSettings.DbSettings(request.url(), request.user(), request.password()),
+		String storedDbPassword = (stored != null) ? stored.specDb().password() : null;
+		String storedTracePassword = (stored != null) ? stored.trace().password() : null;
+		return new StorageSettings(
+				new StorageSettings.DbSettings(request.url(), request.user(),
+						unchanged(request.password(), storedDbPassword)),
 				new StorageSettings.TraceSettings(request.traceType(), (separate) ? request.traceUrl() : null,
-						(separate) ? request.traceUser() : null, (separate) ? request.tracePassword() : null));
+						(separate) ? request.traceUser() : null,
+						(separate) ? unchanged(request.tracePassword(), storedTracePassword) : null));
+	}
+
+	/**
+	 * A blank password means "unchanged" and the stored one is kept rather than wiped:
+	 * the Storage pane's form never learns the real value, so it sends a blank box on
+	 * every save that does not retype it. A blank request with nothing stored stays
+	 * blank.
+	 */
+	private static String unchanged(String requested, String stored) {
+		return (requested == null || requested.isBlank()) ? stored : requested;
+	}
+
+	/**
+	 * The wire shape never carries a password: the on-disk document is chmod-0600
+	 * precisely so the secret is not world-readable, and serving it over HTTP to anything
+	 * that can reach the studio would undo that. The pane never reads it, so nulling it
+	 * costs the UI nothing.
+	 */
+	private static StorageSettings mask(StorageSettings settings) {
+		return new StorageSettings(
+				new StorageSettings.DbSettings(settings.specDb().url(), settings.specDb().user(), null),
+				new StorageSettings.TraceSettings(settings.trace().type(), settings.trace().url(),
+						settings.trace().user(), null));
 	}
 
 }

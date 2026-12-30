@@ -33,8 +33,8 @@ class EmbabelSmithA2aLiveIT {
 
 	private static final Path TRACE_DIR = createTempDir("embabel-smith-a2a-live-trace-");
 
-	private static final Path LIBRARY = A2aTestPacks.library(createTempDir("embabel-smith-a2a-live-lib-"),
-			A2aTestPacks.EXTRACT, A2aTestPacks.EXPLAIN);
+	private static final Path LIBRARY = A2aTestSpecs.library(createTempDir("embabel-smith-a2a-live-lib-"),
+			A2aTestSpecs.EXTRACT, A2aTestSpecs.EXPLAIN);
 
 	@LocalServerPort
 	private int port;

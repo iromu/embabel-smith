@@ -3,7 +3,7 @@ title: "Wiki ingest log"
 type: "note"
 status: "active"
 language: "default"
-updated_at: "2026-12-26"
+updated_at: "2026-12-30"
 ---
 
 # Wiki ingest log
@@ -14,6 +14,78 @@ still lands somewhere; shorthand mentions the sweep could not match (`docs/05`, 
 numbering of the day they were written. They record what each ingest pass covered, what it refused to
 believe, and why it did or did not move `last_commit`. They are not current state — for that read
 [[what-is-embabel-smith]] and the pages it links.
+
+<!-- Agents.yml ingest 2026-12-30 (34aa62cf). The multi-agent specification's manifest moved from
+process.yml to agents.yml, and its agents list gained a second form: an entry is the member's bare
+specification name, or an object carrying its computedHash, version, createdAt and updatedAt beside
+the name (AgentSpecEntry — it reads either form and writes back the form it was read as, so a
+name-only manifest writes the bare names it always did and the store's stored JSON keeps parsing).
+The manifest's process / version keys were untouched — only the file moved. The five pages describing
+the wire were corrected: [[agent-spec-model]] (the writer and reader filenames, the manifest's entry
+form, the AgentSpecEntry round-trip clause), [[studio-workspace-shell]] (the import preview's
+routing filename), [[two-candidate-build]] and [[embabel-smith-builder]] (the MultiAgentSpecPublishable
+layouts), [[product-phase]] (the November paragraph's "the file is still process.yml" claim rewritten —
+the file moved on 2026-12-30, and a specification published before the rename needs its manifest
+renamed to read). The frozen poc/ tree keeps its own process.yml reader/writer pair behind the poc
+profile, as the freeze ruling holds; the historical entry below naming process.yml "not moved" stays
+untouched — it records that pass, not current state. last_commit held — this pass is scoped to the
+wire's description; a07ab093's flat-spec graph sections since the checkpoint are not covered, and a
+full ingest is still owed. -->
+
+<!-- Nomenclature ingest 2026-12-30 (400fb2fa → fc620eff). The pack-retirement wave — ruled 2026-12-30
+in ea37f2da, landed as c9a07e52, followed by 00071ffd's test-constant renames and 95897fef's audit
+corrections — propagated across the wiki. Every pack / packs / agents-pack token in page prose,
+camelCase identifiers and hyphenated compounds was renamed to the specification vocabulary (agent
+specification, multi-agent specification, spec): the builder's generator, validator, recommender and
+test names (writeMultiAgentSpec, validateSpec, checkAgentSpecReferences, builderSpec,
+SkillBuilderServiceFromMultiAgentSpecTest, …), the studio's frontend loaders and graph helpers
+(openStoredAgentSpec, syncGraphToSpec, specToGraph, …), the store wire kinds and endpoint prose, and
+the hyphenated compounds (per-spec, multi-agent, graph-to-spec). Preserved verbatim: the frozen
+poc-27 on-disk names (BuilderPacks, packsRoot, withStepPrompt, BuilderPackCandidateTest), the frozen
+POC runner parameters (CompositionRunner's packDirs, AdapterRunner's packDir), the BUILDER_PACK_DIR
+environment variable, the historical references (the 'skill-pack' rename, the 'N-pack process' jargon,
+the retired run-a-pack.md guide, the builder-executes-its-own-packs change name) and every package-sense
+token (package, repackaged, prepare-package, unpack). [[spec-references]] was renamed from
+pack-references — title, H1 and every inbound link — and the stale adversarial-bug-hunt-2026-12 page
+had its two source reports' move to the gitignored .qwen/handoff/ agent state recorded, its
+source_paths re-pointed to docs/evidence/backlog.md and its four current-behaviour pack phrases
+cleaned. [[architecture]]'s module-map reference moved off the retired graphviz SVG onto the mermaid
+block in docs/architecture/modules.md. The spec-diagram skill (18ade3b2) landed after the checkpoint
+and is noted, not given dedicated prose. Historical ingest-log links were repointed to the current
+tree per this log's standing rule — this rename's [[spec-references]], plus the pre-existing
+smith-builder / smith-runtime / smith-studio* references the iteration-6 rename (9bf3981f) had left
+dangling. Lint ran clean over all pages: 0 broken links, 0 orphans, 0 unresolved source_paths.
+`last_commit` advanced to fc620eff. -->
+
+<!-- Full ingest 2026-12-30 (2f5b13f9 → 400fb2fa, 122 commits / 345 files). The iteration-13 wave.
+New pages: [[output-guardrails]] (POC 32 — three targets × two mechanisms × six concerns, agent- and
+step-level scopes composing as a union, three run-level seams, `secrets` the only concern with
+built-in detection today, model-based rails logged not enforced, resumed runs fail closed),
+[[skill-knowledge-alignment]] (POC 33 — seven detectors, four CRITICAL fail-before-delivery, three
+WARNING log-only, prescriptions snapshotted at ingest because `skills/` is outside the pack content
+hash), [[llm-role-ontology]] (eight chat roles plus the decision/classification/embedding families,
+scaffolded into every module's `application.yml`, resolution order modelSelectionCriteria > model >
+role), [[adversarial-bug-hunt-2026-12]] (21 findings fixed 2026-12-29, each pinned by a regression
+test — path containment via `SpecPaths`/`UNSAFE_NAME`, write refusals, publisher git-push
+requirement, process-tree cancellation, script-engine budgets, strict trust-tier parsing, SSE
+timeouts, staged-directory cleanup; ten investigate-only leads stay open). Updated:
+[[agent-spec-format]] and [[agent-spec-model]] (`GuardrailSpec`, the `SpecPaths` containment rule,
+the manifest `guardrails` key, jar-extraction containment, writer stale-dir cleanup and write
+refusals), [[validation-codes]] (~40 line citations re-anchored by grep-mapping every code string
+against HEAD, six new codes, groups 12 and 13 added, and the `GUARDRAIL_UNKNOWN_KEY` documentation
+gap in `docs/reference/spec-format.md` flagged as a repo gap, not invented),
+[[embabel-smith-runtime]] (the guardrail seams and dispatch, the alignment checker, the resume
+lifecycle gate, `StagedDirs` cleanup), [[spec-lifecycle]] (resume re-reads the lifecycle gate, so
+retiring a pack revokes its parked runs), [[a2a-endpoint]] (`message/stream` dispatches on a
+virtual-thread executor so the emitter timeout can fire; the per-pack card vs source-wide gate tier
+divergence), [[spec-sources]] (git runners ride temp files, not pipes, so the bounded waits are
+live; `skills/` outside the hash allowlist), [[trust-tiers]] (source-wide `checkTier`,
+`parseStrict` on both request surfaces), [[model-endpoint]] (the eight-role work-kind vocabulary),
+[[build-tooling]] (offline verification reshaped push-only with a `~/.m2` cache), and
+[[what-the-pocs-prove]] (POC 32 and 33 rows; the wave extended to 24–33). The model-name catalog
+rename (`instruct`/`thinking`) needed no sweep — the wiki never carried the old names except as the
+rename note on [[llm-role-ontology]]. Source paths verified at HEAD (1050 across the corpus); link
+lint clean apart from the dated entries below's pre-rename names, left as history. -->
 
 <!-- Full ingest 2026-12-26 (ae470157 → 2f5b13f9, 21 commits / 487 files). The owed full ingest after
 six named teammates produced zero work over ~21h; user ruled "Do it all myself now". Executed solo
@@ -38,7 +110,7 @@ product surface). Source paths verified at HEAD; link lint clean. -->
 sidecar `references.yml` into the step files' own `references:` key: `ReferenceSpec` (name, kind,
 path, scripts, unfolding) is a component of `ActionStepSpec`, the writer emits it, a name-only entry
 round-trips byte-identically, and `REFERENCES_FILE_NOT_PRESERVED_ON_REWRITE` is retired with the
-file. Six pages corrected: [[pack-references]] (the declarations-in-the-model shape,
+file. Six pages corrected: [[spec-references]] (the declarations-in-the-model shape,
 `REFERENCE_CONFLICT`, current validator and `PackReferences` anchors), [[agent-spec-format]] (layout
 tree without the sidecar, the references section rewritten, validation group reworded),
 [[validation-codes]] (groups 6 and 8, the code table re-anchored to HEAD, the retired advisory row
@@ -252,7 +324,7 @@ is seven components (`outputJson` added ahead of `presentation`); the script-eng
 choices; [[native-binary]] re-measured (runtime-native-hints +109 lines for the wave's Tomcat/Jasper
 entries, four probes on the binary.yml runtime leg including the admin listing curl).
 Builder/spec: the wave's presentation checks shifted `AgentSpecValidator.java` ~18 lines and every
-stale anchor on [[pack-references]] and [[agent-spec-model]] was re-verified at the new lines;
+stale anchor on [[spec-references]] and [[agent-spec-model]] was re-verified at the new lines;
 [[skill-output-target]]'s false "Author pane cannot select this target" claim was corrected — the
 pane offers `skill` and BuildController routes it. Overviews: [[product-phase]]'s module table
 grown to 20 leaves, [[what-is-embabel-smith]] to 29 POCs, [[what-the-pocs-prove]] gained the POC 29
@@ -388,8 +460,8 @@ starter. The
 runtime module keeps no `<build>`, no profile, no exec jar and no launcher; `ResolvedToolGroupsIT`
 stays in it at test scope with the coding addon, and `CodingToolGroupsOnThisBootIT` moved to
 runtime-a2a with the served boot. Pages rewritten: [[a2a-endpoint]] (module identity, the Makefile's
-install target, the webmvc dependency and `PlatformEndpointsIT` all re-attributed), [[smith-runtime]]
-(intro, launcher, config-file and A2A sections), [[smith-studio-web]], [[native-binary]] (the opt-in is
+install target, the webmvc dependency and `PlatformEndpointsIT` all re-attributed), [[embabel-smith-runtime]]
+(intro, launcher, config-file and A2A sections), [[embabel-smith-studio-web]], [[native-binary]] (the opt-in is
 the surface module's now; the CI leg packages `:embabel-smith-runtime-a2a`; the traced hints count
 follows the dead `SmithRuntimeApplication` entry's removal), [[run-bounds-and-posture]] (the shutdown
 keys live in the surface's own `application.yml`; the stale `application.yml` line citations dropped),
@@ -438,7 +510,7 @@ the checkpoint — empty in both directions, so the partition covered the drift 
 not moved under the pass.
 
 Four documentation agents over disjoint page sets, the lead keeping the index, the two overview
-pages the modules land in ([[architecture]], [[product-phase]]) and the two runtime pages ([[smith-runtime]],
+pages the modules land in ([[architecture]], [[product-phase]]) and the two runtime pages ([[embabel-smith-runtime]],
 [[a2a-endpoint]]). One page added: [[a2ui-surface]], the product's browser UI — the declaration
 riding the run result, the closed component set, the parity bar against the frozen POC fixtures, and
 the native leg whose one reflection entry the image's own boot proved. Twenty-one pages corrected,
@@ -497,7 +569,7 @@ runtime declares its own `native` profile and CI boots that binary and posts a r
 studio's prototype island is deleted and its header grew the file cluster; the validator is nine groups
 with a severity split, not five; and a folder source aimed *at* a pack resolves to nothing.
 
-Four pages added — [[upstream-example-corpus]], [[pack-references]], [[run-bounds-and-posture]],
+Four pages added — [[upstream-example-corpus]], [[spec-references]], [[run-bounds-and-posture]],
 [[coding-tool-addon]] — because each is a surface with no owner page rather than a paragraph in a wrong
 one. `last_commit` moves to `152d1c5`: this is a full pass over every changed path since `e57bbbe`
 (`docs/research/**` excluded by the index's own list), not a scoped one. Left deliberately: the ~20 dangling
@@ -523,7 +595,7 @@ Honest accounting now on the
 page: `/api/store/packs` + `/api/simulate` are real, `/api/run` real with a configured source, `/api/sources`
 and `/api/skills` empty on a dev box, `/api/trust` enumerates nothing, and no DTO carries token or cost
 counts so those readouts stay blank rather than becoming estimates. New page [[studio-workspace-shell]];
-[[smith-studio-web]] (front-end section, chrome endpoints), [[studio-process-workspace]] (where the wizard
+[[embabel-smith-studio-web]] (front-end section, chrome endpoints), [[studio-process-workspace]] (where the wizard
 now renders), this page's Get Started browser bullet, module cross-refs and FAQ row, and `docs/architecture/studio.md`
 plus its `docs/index.md` summary carry it. Two corrections to the brief this ingest was handed: there is no
 repo-root `proto/` directory anywhere in history — the prototype is `modules/embabel-smith-studio/frontend/proto.html`
@@ -538,7 +610,7 @@ it as working-tree state until it lands. GitHub Pages re-publish remains OWED. -
 <!-- Targeted ingest 2026-12-02 (the studio's published-skill listing, one commit): `SkillController`
 added `GET /api/skills`, which lists published skills through the builder's `PublishedSkillHost` from
 the directory at `smith.studio.skills-dir` (`SMITH_STUDIO_SKILLS_DIR`, no default anywhere, so
-unconfigured answers empty). Two pages carry it — [[smith-studio-web]] in the endpoint list,
+unconfigured answers empty). Two pages carry it — [[embabel-smith-studio-web]] in the endpoint list,
 [[studio-process-workspace]] beside Publish, where the panel shows them. Nothing loads a skill into a
 flow, and the pack store and the skill list share no entries. `last_commit` stays at `e57bbbe`: this
 ingest covered the studio's skill surface only, not everything changed since that checkpoint. -->
@@ -567,10 +639,10 @@ runs two long-lived services — `studio` (host 8080, `SMITH_STUDIO_PORT`) and `
 whether a JSON-RPC envelope came back. `make run-a2a` boots the runtime, not the studio.
 `.github/workflows/native-image.yml` builds and boots the runtime binary and posts a `message/send`.
 Pages touched: [[a2a-endpoint]] (module identity, run instructions, the opt-in trap, and every dead
-`a2a-starter` `source_path`), [[smith-runtime]] (the CLI section rewritten as the served surface; the
+`a2a-starter` `source_path`), [[embabel-smith-runtime]] (the CLI section rewritten as the served surface; the
 "third door" section; `RunCommand`/`RunCommandTest` references; `source_paths`), [[architecture]],
-[[product-phase]], [[build-tooling]] (the `run-a2a` row), [[what-the-pocs-prove]], [[smith-studio-web]],
-[[trust-tiers]], [[skill-output-target]], [[skill-scripts-graaljs]], [[smith-builder]],
+[[product-phase]], [[build-tooling]] (the `run-a2a` row), [[what-the-pocs-prove]], [[embabel-smith-studio-web]],
+[[trust-tiers]], [[skill-output-target]], [[skill-scripts-graaljs]], [[embabel-smith-builder]],
 [[model-calls-go-through-ai]], and this page's §5, §6 and FAQ rows. The dated POC-result records and
 historical ingest notes that recall a launcher or the starter existing were left as written — they are
 evidence about the past, not drift. `last_commit` deliberately NOT advanced: the diff since `e57bbbe` is
@@ -689,7 +761,7 @@ local-development posture. Measured: 52 starter, 83 runtime and 113 studio tests
 surface, and a native image for the starter. Pages touched: [[a2a-endpoint]] (its `source_paths` named the
 old module and both launcher files, the trap that made a launcher's own `application.yml` the servlet-mode
 statement, the run instructions), [[architecture]] and [[product-phase]] (module listings with a launcher
-in them), [[build-tooling]] (the `run-a2a` row), [[smith-runtime]] (the third-door sentence),
+in them), [[build-tooling]] (the `run-a2a` row), [[embabel-smith-runtime]] (the third-door sentence),
 [[skill-scripts-graaljs]] (one dead path) and this page's §6 and FAQ row. The capability
 `runtime-a2a` keeps its name, as do the dated notes below that recall the launcher
 existing. Lint: 46 pages, 0 broken links, 0 orphans, 0 duplicate headings, and 482 `source_paths`
@@ -719,7 +791,7 @@ surface is still five operations over protocol 0.3. Measured: the enabled launch
 logs zero endpoints and both the card route and `POST /a2a` answer 404. Not measured: a live A2A run
 through the launcher, and a native image for it. Pages touched: [[a2a-endpoint]] (two `source_paths`
 naming files `d437722` deleted, and the trap that had `main()` forcing servlet mode), [[build-tooling]]
-(the `run-a2a` row's `-pl` path), [[smith-runtime]] (the third-door sentence), [[architecture]] and
+(the `run-a2a` row's `-pl` path), [[embabel-smith-runtime]] (the third-door sentence), [[architecture]] and
 [[product-phase]] (module listings with no launcher in them). Lint: 46 pages, 0 broken links over 558
 refs — the one grep hit is a regex inside a code span — and 0 dead `source_paths` across the five pages
 touched; 4 remain elsewhere, all directory entries predating this pass. `last_commit` deliberately NOT
@@ -781,7 +853,7 @@ answers the request and exits 0 with **0** `Unresolved class` lines — on `25-g
 not the CI-pinned `25.0.2`, and with no engine inside it: its own loader says `script execution is not yet
 supported`, which is the AOT freeze behaving as documented rather than a new gap. A callable script tool
 inside an image stays unmeasured. `builder-native-hints` is 76 lines.
-Pages touched: [[trust-tiers]] (the caller paragraph and the tier sentence), [[smith-builder]] (§Skill
+Pages touched: [[trust-tiers]] (the caller paragraph and the tier sentence), [[embabel-smith-builder]] (§Skill
 scripts, and the subcommand count, now two), [[native-binary]] (hint inventory and the skill-path
 paragraph), [[skill-output-target]] (its runtime sentence is still true and now says which module it
 means), [[skill-scripts-graaljs]] (three new prod test classes, and the mutation that proves the pair).
@@ -802,7 +874,7 @@ the studio; `NoA2aEndpointIT` is the guard and it passes. `8ce59c4` moved the si
 with `core/BuilderPackPaths.directory(<pack>)` over `smith-common`'s `SpecFolders.classpath`, so the launch
 directory no longer decides whether a pack loads. The classpath move was ruled *intended*, not an
 overreach: the scorer boundary survives as a directory rule (`prompts/` is the referee, `specs/` the mutable
-surface) rather than a class-membership rule, which is what [[product-phase]] and [[smith-builder]] now say.
+surface) rather than a class-membership rule, which is what [[product-phase]] and [[embabel-smith-builder]] now say.
 Three consequences stay open rather than settled, and are recorded as open in `docs/evidence/backlog.md`: the
 `smith` binary route, because a native image's flat resource set is one `SpecFolders.classpath` refuses
 rather than guesses at; the built-copy-vs-source-tree split an improvement loop now straddles; and
@@ -817,7 +889,7 @@ refreshed, none added: still 46. What the diff *falsified*, not merely added to.
 harness routes are no longer UNPROVEN for want of a run — six agentic attempts and two harness arms are on
 record, none printing a verdict line, so the 2-of-3 bar was missed as **not measured** rather than as a
 measured negative, and `--flow java` stays default *not* because a divergence was observed
-(`docs/architecture/builder.md`, [[smith-builder]]). (2) What the parity columns mean is now on the page, because each
+(`docs/architecture/builder.md`, [[embabel-smith-builder]]). (2) What the parity columns mean is now on the page, because each
 of the four was being over-read: `answered` is an action-level line, `spent` is a line count over two
 patterns, `offered` does not settle a decline, and `called` could not match a snake_case name before
 `19df658` ([[build-tooling]]). (3) `BuildCommand` takes `(platform, ai, surface)` plus a four-argument
@@ -853,7 +925,7 @@ still names its pack with `Path.of("builder-agent-specs", <pack>)`, and its java
 nothing resolves the packs against the classpath because the mutable packs deliberately live outside
 `src/main/resources`. `docs/evidence/backlog.md` describes the move only inside that same uncommitted edit. So
 the pages keep HEAD's path and the move is a watch item, not a documented behaviour: when it lands, the
-pack-address sentences in [[smith-builder]], [[generation-approaches]], [[product-phase]] and
+pack-address sentences in [[embabel-smith-builder]], [[generation-approaches]], [[product-phase]] and
 [[what-the-pocs-prove]] are the ones to repoint. Found and not touched (repo-side, outside this wiki):
 `examples/README.md:87` and `examples/parity-agentic.sh:12` still cite the `builder-executes-its-own-packs`
 change folder, now archived; `BLOCKERS.md` §1 still counts 45 pages; and
@@ -896,7 +968,7 @@ this work sits on `poc/iteration-3`, and the repo does not push by default. -->
 last two POC-only panes — `studio-retrieval-curation` and `studio-remote-bridges`. This ingest is scoped
 to what they shipped, so `last_commit` is deliberately unchanged: 30 of the 40 files changed since it
 belong to the builder's pack flow and the POC 27 work, not to these panes.
-[[smith-studio-web]] gained "Retrieve and Remote: two panes whose logic lives elsewhere" for the parts no
+[[embabel-smith-studio-web]] gained "Retrieve and Remote: two panes whose logic lives elsewhere" for the parts no
 controller shows — the curation rules are POC 18's two (`retrieval/RetrievalCuration.java` drops a
 `retired` pack and halves a `degraded` one, then re-orders, because a halved score can sink below the pack
 that had ranked under it); scoring sits behind a one-method `SpecScorer` seam with `LexicalScorer` the only
@@ -905,7 +977,7 @@ implementation that ships; the ranking, entry-shaping and curation arithmetic al
 supplying an address, which is what keeps `/remote` from being an open proxy. One backlog claim needed
 correcting against the code: `docs/evidence/backlog.md` says "every response names the active scorer", but
 `dto/RetrieveResponse.java` documents that field as null on failure, so the page says every *successful*
-response does. [[smith-runtime]] gained the four remote shape classes in its `source_paths` plus the two
+response does. [[embabel-smith-runtime]] gained the four remote shape classes in its `source_paths` plus the two
 settings that are fixed rather than configured (3 s to connect, 10 s for the request) and why a
 `ConnectException`'s own name is the reason kept. Lint after the edit: 45 pages, 0 broken cross-links, 0
 orphans, 0 stale, 0 `source_paths` that do not exist. Republish to GitHub Pages is still owed — it needs a
@@ -915,7 +987,7 @@ push, and this repo does not push. -->
 builder's own `builder-spec-one-shot` pack can issue the single generation call — `cli/BuildFlow` plus the
 one branch in `BuildCommand.generators()`, with `--flow pack --technique embabel` refused before any model
 call.
-[[smith-builder]] gained a "The pack flow" section for the three facts that are not visible from the flag:
+[[embabel-smith-builder]] gained a "The pack flow" section for the three facts that are not visible from the flag:
 the goal output arrives as a property map that `eval/AgentSpecInvokerFactory` must read the bound string
 out of (the crash class that made the pack flow build nothing on 2026-11-22), the reply envelope
 `builder-spec-one-shot/steps/draftAgentSpec.yml` states because nothing validates prose about output shape,
@@ -931,7 +1003,7 @@ GitHub Pages re-publish remains OWED and was not attempted here. -->
 change made the builder's deterministic capabilities callable and put its own pack behind a flag that runs
 them — `--flow agentic`, the `builder-agentic-blueprint` pack, and five new `ToolGroup` beans
 (`blueprint`, `library`, `security`, `traces`, `process`) beside the existing `validate`.
-[[smith-builder]] gained "The agentic flow" for the four facts not visible from the flag: the resolved role
+[[embabel-smith-builder]] gained "The agentic flow" for the four facts not visible from the flag: the resolved role
 set with the 62 upstream tool classes that reach nothing, the three load-bearing properties (the driver
 chooses what is read, every result capped, an identical repeat answered once), the rule that says what is
 excluded is a verdict, a write, a model call or the referee, and the fact that the deterministic checks are
@@ -954,9 +1026,9 @@ added the fourth build flow — `--flow harness`, the `builder-harness` pack (th
 the document roots, decide what to read next, draft) and `eval/HarnessAgentSpecGenerator`, which extends
 the agentic driver instead of restating the forcing loop, so the re-ask ceiling, the identical-call memo and
 the per-build window clearing remain one implementation. The four-flow count is corrected wherever three
-were asserted: `docs/architecture/builder.md`'s flow table gained the row, this page and `[[smith-builder]]` name all
+were asserted: `docs/architecture/builder.md`'s flow table gained the row, this page and `[[embabel-smith-builder]]` name all
 four, and `examples/` describes the arm rather than one arm; neither README names the flow list, so neither
-needed an edit. [[smith-builder]] gained "The harness flow" for the facts not visible from the flag: the
+needed an edit. [[embabel-smith-builder]] gained "The harness flow" for the facts not visible from the flag: the
 cursor-versus-corpus distinction, and the handover that did **not** move —
 `cli/BuildCommand.resolveDescription()` still assembles the corpus under this flow because the multi-agent
 candidate consumes it, so the change's spec scenario was narrowed to the claim that holds and
@@ -1054,12 +1126,12 @@ javadoc links a `SelfImprovementLoop` class that no longer exists, and `offline-
 header says four `@Tag("live")` tests where the tree has nine. -->
 
 <!-- Scoped ingest 2026-11-21: the self-improvement engine moved from `studio/improve` into
-`builder/improve`, so [[smith-studio]] and [[smith-builder]] were repointed and the module map below
+`builder/improve`, so [[embabel-smith-studio]] and [[embabel-smith-builder]] were repointed and the module map below
 corrected. `last_commit` is again deliberately NOT advanced — the full ingest is still owed, and the
 GitHub Pages re-publish this file already records as owed is still owed. -->
 
-<!-- Scoped ingests 2026-11-19: the A2A surface ([[a2a-endpoint]], [[smith-runtime]], [[build-tooling]],
-[[model-calls-go-through-ai]]) and the skill `inspect` gate ([[skill-output-target]], [[smith-builder]]).
+<!-- Scoped ingests 2026-11-19: the A2A surface ([[a2a-endpoint]], [[embabel-smith-runtime]], [[build-tooling]],
+[[model-calls-go-through-ai]]) and the skill `inspect` gate ([[skill-output-target]], [[embabel-smith-builder]]).
 `last_commit` is deliberately NOT advanced — 1083 tracked files changed since it, so a full ingest is
 still owed and the rest of these pages are unrefreshed since 2026-11-15. Lint ran clean (45 pages, 0
 broken links, 0 orphans, 0 stale). GitHub Pages re-publish is OWED: `wiki-pages.yml` fires on pushes to
@@ -1067,7 +1139,7 @@ broken links, 0 orphans, 0 stale). GitHub Pages re-publish is OWED: `wiki-pages.
 https://iromu.github.io/embabel-smith/ still shows the pre-A2A wiki (manual `gh workflow run` is the
 alternative). -->
 
-<!-- Scoped edit 2026-11-20: [[smith-studio-storage]] — the `packs` table's key is `(name, version)`,
+<!-- Scoped edit 2026-11-20: [[embabel-smith-studio-storage]] — the `packs` table's key is `(name, version)`,
 not the bare name, and `PacksKeyMigration` re-keys a deployed name-keyed table at bind time.
 `last_commit` again deliberately NOT advanced. Lint re-ran clean over all 45 pages (0 broken links, 0
 orphans, 0 stale). GitHub Pages re-publish is still OWED for the same reason. -->

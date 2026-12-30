@@ -13,13 +13,13 @@ import java.util.List;
  *
  * @author Ivan Rodriguez
  */
-public record TraceRecord(String runId, Instant timestamp, SourceRef source, PackRef pack, String goal, String input,
+public record TraceRecord(String runId, Instant timestamp, SourceRef source, SpecRef spec, String goal, String input,
 		String planner, String trustTier, List<StepRecord> steps, boolean success, String error, String outputExcerpt) {
 
 	public record SourceRef(String uri, String ref, String resolvedAt) {
 	}
 
-	public record PackRef(String name, String contentHash) {
+	public record SpecRef(String name, String contentHash) {
 	}
 
 	/**

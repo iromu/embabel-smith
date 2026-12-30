@@ -40,7 +40,7 @@ class LiveThreadScopeStreamingIT {
 		var heard = new CopyOnWriteArrayList<String>();
 		String reply;
 		try (var scope = this.registry.openThreadScope(heard::add)) {
-			reply = this.ai.withLlm("Qwen-instruct").generateText("Reply with exactly: PONG");
+			reply = this.ai.withLlm("instruct").generateText("Reply with exactly: PONG");
 		}
 		catch (Exception ex) {
 			throw new IllegalStateException(ex);

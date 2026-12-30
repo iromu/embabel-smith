@@ -115,7 +115,7 @@ Filter with `--cmp.blueprints=TradingAgents` and `--cmp.modes=multi`. The report
 
 ## Measured results
 
-Live run over `examples/blueprints/` (Aurora, Sentinel, TradingAgents), model `Qwen-instruct`.
+Live run over `examples/blueprints/` (Aurora, Sentinel, TradingAgents), model `instruct`.
 `connected` = the process flows from `UserInput` to the final goal; a `VALID` verdict requires no
 issues **and** `connected`. Full per-agent detail is in [`results/comparison.md`](results/comparison.md).
 
@@ -179,5 +179,5 @@ shared-type hand-offs across sub-agents.
 - **Raw embabel output:** the embabel specs are shown raw; the builder normally applies goal-output
   normalization (`void` → `BackgroundMessage`). The multi-agent disconnection is independent of that
   normalization.
-- **Same model:** `Qwen-instruct` at the same temperature for every run, so the difference is the
+- **Same model:** `instruct` at the same temperature for every run, so the difference is the
   mechanism, not the model.

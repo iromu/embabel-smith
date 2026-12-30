@@ -6,9 +6,12 @@
 package org.iromu.embabel.smith.a2a;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import com.embabel.agent.core.AgentPlatform;
 import io.a2a.spec.Artifact;
@@ -23,6 +26,7 @@ import io.a2a.spec.MessageSendParams;
 import io.a2a.spec.Part;
 import io.a2a.spec.SendMessageRequest;
 import io.a2a.spec.SendMessageResponse;
+import io.a2a.spec.SendStreamingMessageRequest;
 import io.a2a.spec.Task;
 import io.a2a.spec.TaskIdParams;
 import io.a2a.spec.TaskNotFoundError;
@@ -37,7 +41,10 @@ import org.iromu.embabel.smith.trace.TraceRecord;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -238,6 +245,34 @@ class RunBackedA2ARequestHandlerTest {
 		assertThat(response.getError()).isInstanceOf(TaskNotFoundError.class);
 	}
 
+	// --- message/stream: the run leaves the request thread
+
+	@Test
+	void theStreamHandlerReturnsTheEmitterWhileTheRunIsStillGoing(@TempDir Path tmp) throws Exception {
+		CountDownLatch releaseRun = new CountDownLatch(1);
+		AgentSpecRunService runService = mock(AgentSpecRunService.class);
+		when(runService.run(any(), any(), any(), any(), any())).thenAnswer((invocation) -> {
+			releaseRun.await(5, TimeUnit.SECONDS);
+			return new RunResult(true, "the summary", null, record("run-90", true, null, "the summary"));
+		});
+		RunBackedA2ARequestHandler handler = new RunBackedA2ARequestHandler(runService, store(tmp), SOURCE,
+				TrustTier.HIGH);
+		try {
+			SseEmitter emitter = assertTimeoutPreemptively(Duration.ofSeconds(5), () -> handler
+				.handleJsonRpcStream(new SendStreamingMessageRequest(1, streamParams("summarize it"))));
+			assertThat(emitter).isNotNull();
+		}
+		finally {
+			releaseRun.countDown();
+		}
+	}
+
+	private static MessageSendParams streamParams(String text) {
+		Message message = new Message(Message.Role.USER, List.of(new TextPart(text)), "msg-1", null, null, null, null,
+				null);
+		return new MessageSendParams(message, null, Map.of());
+	}
+
 	private static JsonlTraceStore store(Path tmp) {
 		return new JsonlTraceStore(tmp.resolve("traces/runs.jsonl"));
 	}
@@ -282,7 +317,7 @@ class RunBackedA2ARequestHandlerTest {
 
 	private static TraceRecord record(String runId, boolean success, String error, String outputExcerpt) {
 		return new TraceRecord(runId, Instant.parse("2026-11-19T10:00:00Z"),
-				new TraceRecord.SourceRef(SOURCE, null, null), new TraceRecord.PackRef("explain", "sha256:abc"),
+				new TraceRecord.SourceRef(SOURCE, null, null), new TraceRecord.SpecRef("explain", "sha256:abc"),
 				"explainDone", "the input", "GOAP", "standard", List.of(), success, error, outputExcerpt);
 	}
 

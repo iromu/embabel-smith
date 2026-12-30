@@ -19,7 +19,7 @@ prompt: |
   Emit the agent spec for the process below as ONE JSON object and nothing else. Match these field
   names exactly.
   {
-    "manifest": { "name": "<snake_case_pack_name>", "version": "1.0.0" },
+    "manifest": { "name": "<snake_case_spec_name>", "version": "1.0.0" },
     "goal": {
       "stepType": "goal",
       "name": "<goal_name>",
@@ -46,11 +46,11 @@ prompt: |
   `llm` — the scalar model options for the step's model call, e.g. { "model":
   "gpt-4o-mini", "temperature": 0.2, "maxTokens": 512 }; `role`, frequencyPenalty,
   presencePenalty, topK, topP and reasoningEffort are also accepted; `tools` —
-  ["<tool_name>"], the tools offered to the step's model call, which a generated pack
-  usually offers none of; `subagents` — [ { "name": "<pack_name>", "consuming":
+  ["<tool_name>"], the tools offered to the step's model call, which a generated spec
+  usually offers none of; `subagents` — [ { "name": "<spec_name>", "consuming":
   "<Type>" } ], the agents the step delegates to (discouraged: prefer composing steps;
-  `name` answers to a pack of the same source, `consuming` is optional and must be a
-  type the pack declares). Alongside `steps`, a top-level `formSteps` array — [ {
+  `name` answers to a spec of the same source, `consuming` is optional and must be a
+  type the spec declares). Alongside `steps`, a top-level `formSteps` array — [ {
   "stepType": "form", "name": "<step_name>", "description": "<what the operator
   confirms>", "instruction": "<text shown to the operator beside the form>",
   "outputTypeName": "<Type>" } ] — a human-in-the-loop gate: the run parks, the operator
@@ -59,9 +59,9 @@ prompt: |
   Include one only when a person must supply or approve a value before the run continues.
   On the goal: `remote: true` and/or `exportName: "<name>"` when the goal is published for
   remote callers or answers by a specific name; `startingInputTypeNames: ["<Type>"]` when
-  the process enters from a domain type nothing in the pack produces instead of `UserInput`
+  the process enters from a domain type nothing in the spec produces instead of `UserInput`
   — the type must be declared in `types`.
-  Use the pack name, goal output type, steps, types and wiring decided below; keep the step order the
+  Use the spec name, goal output type, steps, types and wiring decided below; keep the step order the
   plan gave. Use PascalCase type names and snake_case step and goal names.
   Each step's own prompt is a template that produces its output from its inputs. In it, reference
   each input EXACTLY by its decapitalized type name: first letter lower-cased, with no underscores
@@ -73,7 +73,7 @@ prompt: |
   List in `types` every intermediate type — every output type that is not `UserInput` —
   each with a one-line description.
   Output ONLY the JSON object: no markdown fences, no commentary before or after.
-  Pack name: {{processScope.packName}}
+  Spec name: {{processScope.specName}}
   Process being modelled: {{processScope.primaryProcess}}
   Goal output type: {{processScope.finalDeliverable}}
   Steps, in run order: {{stagePlan.steps}}

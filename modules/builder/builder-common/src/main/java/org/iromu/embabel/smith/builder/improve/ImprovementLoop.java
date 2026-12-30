@@ -33,6 +33,9 @@ import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
 import org.iromu.embabel.smith.specsource.SpecSource;
 import org.iromu.embabel.smith.trace.TraceRecord;
 import org.iromu.embabel.smith.trace.TraceStore;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import tools.jackson.core.JacksonException;
 
 /**
  * One pass over a spec source: detect the specs that are failing or drifting, refine the
@@ -43,6 +46,8 @@ import org.iromu.embabel.smith.trace.TraceStore;
  * @author Ivan Rodriguez
  */
 public final class ImprovementLoop {
+
+	private static final Logger log = LoggerFactory.getLogger(ImprovementLoop.class);
 
 	private final SpecSource source;
 
@@ -70,7 +75,7 @@ public final class ImprovementLoop {
 
 	private final AtomicLong idCounter = new AtomicLong();
 
-	private final AgentSpecReader packReader = new AgentSpecReader();
+	private final AgentSpecReader specReader = new AgentSpecReader();
 
 	private final LifecycleStamper stamper = new LifecycleStamper();
 
@@ -127,8 +132,8 @@ public final class ImprovementLoop {
 	public List<PendingCandidate> runOnce(String model) {
 		List<PendingCandidate> produced = new ArrayList<>();
 		ResolvedSpecSource resolved = this.source.resolve();
-		for (ResolvedSpec pack : resolved.packs()) {
-			String spec = pack.name();
+		for (ResolvedSpec resolvedSpec : resolved.specs()) {
+			String spec = resolvedSpec.name();
 			List<TraceRecord> window = this.traceReader.window(spec);
 			if (window.isEmpty()) {
 				continue;
@@ -137,13 +142,18 @@ public final class ImprovementLoop {
 			if (isCaughtUp(spec, latest.timestamp())) {
 				continue; // idempotent: no traces newer than the watermark
 			}
-			AgentSpec current = readPack(pack.root());
+			AgentSpec current = readSpec(resolvedSpec.root());
 			if (current == null) {
 				continue;
 			}
-			LifecycleMetadata sidecar = readSidecar(pack.root(), current);
+			LifecycleMetadata sidecar = readSidecar(resolvedSpec.root(), current);
+			if (sidecar == null) {
+				// Quarantined: the watermark is not advanced, so the next pass retries
+				// once the sidecar is fixed — the skip happens before any eval spend.
+				continue;
+			}
 			if (sidecar.state() == LifecycleState.RETIRED) {
-				// Retired packs are excluded from automatic refinement; a human revives
+				// Retired specs are excluded from automatic refinement; a human revives
 				// one with an explicit rebuild.
 				advanceWatermark(spec, latest);
 				continue;
@@ -158,9 +168,9 @@ public final class ImprovementLoop {
 				Detector.Result detection = detect(spec, current, sidecar, window, model);
 				if (detection.regressed()) {
 					sidecar = LifecycleTransitions.regressed(sidecar);
-					writeSidecar(pack.root(), sidecar);
+					writeSidecar(resolvedSpec.root(), sidecar);
 				}
-				// A degraded pack that regressed to retired in this pass is no longer
+				// A degraded spec that regressed to retired in this pass is no longer
 				// refined.
 				if (!detection.queued() || sidecar.state() == LifecycleState.RETIRED) {
 					advanceWatermark(spec, latest);
@@ -257,9 +267,9 @@ public final class ImprovementLoop {
 		return spec + "-" + this.idCounter.incrementAndGet();
 	}
 
-	private AgentSpec readPack(Path root) {
+	private AgentSpec readSpec(Path root) {
 		try {
-			return this.packReader.read(root);
+			return this.specReader.read(root);
 		}
 		catch (IOException ex) {
 			return null;
@@ -267,11 +277,14 @@ public final class ImprovementLoop {
 	}
 
 	/**
-	 * The pack's lifecycle sidecar, or a fresh {@code incubating} sidecar (at the current
-	 * content hash, no baseline) when the pack has none.
-	 * @param root the pack's root directory
-	 * @param current the pack's current content
-	 * @return the pack's lifecycle sidecar.
+	 * The spec's lifecycle sidecar, or a fresh {@code incubating} sidecar (at the current
+	 * content hash, no baseline) when the spec has none, or null when the spec has one
+	 * that cannot be read: a corrupt sidecar is quarantined, never replaced by a
+	 * fabricated baseline, because the fabricated state would be published back over the
+	 * real one.
+	 * @param root the spec's root directory
+	 * @param current the spec's current content
+	 * @return the spec's lifecycle sidecar, or null where one exists but cannot be read.
 	 */
 	private LifecycleMetadata readSidecar(Path root, AgentSpec current) {
 		Path sidecar = root.resolve("lifecycle.yml");
@@ -279,8 +292,11 @@ public final class ImprovementLoop {
 			try {
 				return Yaml.mapper().readValue(Files.readString(sidecar), LifecycleMetadata.class);
 			}
-			catch (IOException ex) {
-				// fall through to the default sidecar
+			catch (IOException | JacksonException ex) {
+				// Jackson 3 parse failures are unchecked, so the catch names both the
+				// file-read and the parse failure: either one quarantines the spec.
+				log.warn("lifecycle sidecar could not be read, the spec is quarantined this pass: {}", sidecar, ex);
+				return null;
 			}
 		}
 		return new LifecycleMetadata(SpecContentHash.of(current), 0.0, LifecycleState.INCUBATING,

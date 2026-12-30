@@ -15,10 +15,10 @@
     <div class="cr-topo__bar">
       <span class="cr-topo__status" data-test="topo-status">{{ statusText }}</span>
       <span class="cr-topo__tools">
-        <button class="cr-topo__tool" data-test="topo-zoom-out" title="zoom out" @click="zoomOut">−</button>
-        <button class="cr-topo__tool" data-test="topo-zoom-in" title="zoom in" @click="zoomIn">+</button>
-        <button class="cr-topo__tool" data-test="topo-zoom-fit" title="reset zoom" @click="zoom = 1">fit</button>
-        <button v-if="selected" class="cr-topo__tool" data-test="topo-clear" @click="$emit('clear')">clear</button>
+        <button class="cr-topo__tool" data-test="topo-zoom-out" title="zoom out" aria-label="Zoom out" @click="zoomOut">−</button>
+        <button class="cr-topo__tool" data-test="topo-zoom-in" title="zoom in" aria-label="Zoom in" @click="zoomIn">+</button>
+        <button class="cr-topo__tool" data-test="topo-zoom-fit" title="reset zoom" aria-label="Reset zoom" @click="zoom = 1">fit</button>
+        <button v-if="selected" class="cr-topo__tool" data-test="topo-clear" aria-label="Clear selection" @click="$emit('clear')">clear</button>
       </span>
     </div>
     <div class="cr-topo__chips">
@@ -35,7 +35,7 @@
       >{{ short(id, 26) }}</button>
     </div>
     <div class="cr-topo__stage">
-      <svg :viewBox="viewBox" class="cr-topo__svg" role="img" aria-label="Runtime and goal topology">
+      <svg :viewBox="viewBox" class="cr-topo__svg" role="group" aria-label="Runtime and goal topology">
         <text class="cr-topo__col" :x="RT_CX" :y="TOP - 16" text-anchor="middle">RUNTIMES</text>
         <text class="cr-topo__col" :x="GOAL_CX" :y="TOP - 16" text-anchor="middle">GOALS SERVED</text>
 
@@ -62,7 +62,12 @@
           :class="{ 'cr-topo__hit--dim': !edgeOn(edge) }"
           :d="edge.d"
           :title="edge.title"
+          role="button"
+          tabindex="0"
+          :aria-label="edge.title"
           @click="$emit('openAgent', edge.runtime, edge.goal)"
+          @keydown.enter.prevent="$emit('openAgent', edge.runtime, edge.goal)"
+          @keydown.space.prevent="$emit('openAgent', edge.runtime, edge.goal)"
         />
         <text
           v-for="edge in edges"
@@ -83,7 +88,12 @@
           :class="{ 'cr-topo__node--dim': nodeDim('rt', node.id) }"
           data-test="topo-rt-node"
           :data-id="node.id"
+          role="button"
+          tabindex="0"
+          :aria-label="`Focus runtime ${node.id}`"
           @click="$emit('select', 'rt', node.id)"
+          @keydown.enter.prevent="$emit('select', 'rt', node.id)"
+          @keydown.space.prevent="$emit('select', 'rt', node.id)"
           @mouseenter="hovered = { kind: 'rt', id: node.id }"
           @mouseleave="hovered = null"
         >
@@ -111,7 +121,12 @@
           :class="{ 'cr-topo__node--dim': nodeDim('goal', node.goal) }"
           data-test="topo-goal-node"
           :data-goal="node.goal"
+          role="button"
+          tabindex="0"
+          :aria-label="`Open step plans for ${node.goal}`"
           @click="$emit('openGoal', node.goal)"
+          @keydown.enter.prevent="$emit('openGoal', node.goal)"
+          @keydown.space.prevent="$emit('openGoal', node.goal)"
           @mouseenter="hovered = { kind: 'goal', id: node.goal }"
           @mouseleave="hovered = null"
         >

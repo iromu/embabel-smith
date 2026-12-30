@@ -24,7 +24,7 @@ import com.embabel.agent.core.ToolGroupResolution;
 import com.embabel.agent.domain.io.UserInput;
 import com.embabel.plan.common.condition.ConditionDetermination;
 import com.sun.net.httpserver.HttpServer;
-import org.iromu.embabel.smith.runtime.TestPacks;
+import org.iromu.embabel.smith.runtime.TestSpecs;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
 import org.iromu.embabel.smith.specsource.SpecSource;
@@ -108,26 +108,26 @@ class RuntimeCoreIT {
 		return new RuntimeCore(platform);
 	}
 
-	/** Stamps a pack's lifecycle state into the sidecar the runtime reads at ingest. */
-	private static void stamp(Path packDir, String state) throws IOException {
-		Files.writeString(packDir.resolve(LifecycleSidecar.FILE_NAME),
+	/** Stamps a spec's lifecycle state into the sidecar the runtime reads at ingest. */
+	private static void stamp(Path specDir, String state) throws IOException {
+		Files.writeString(specDir.resolve(LifecycleSidecar.FILE_NAME),
 				"contentHash: 0be2d86f\nbaselinePassRate: 1.0\nstate: " + state + "\nupdatedAt: now\n");
 	}
 
 	@Test
-	void multiPackIngestDeploysAllGoalsAndResolvesTheGoalPack(@TempDir Path tmp) throws Exception {
-		ResolvedSpecSource resolved = TestPacks.resolve(TestPacks.library(tmp, "extract", "explain"));
+	void multiSpecIngestDeploysAllGoalsAndResolvesTheGoalSpec(@TempDir Path tmp) throws Exception {
+		ResolvedSpecSource resolved = TestSpecs.resolve(TestSpecs.library(tmp, "extract", "explain"));
 
 		IngestedSource ingested = core().ingest(resolved);
 
 		assertThat(ingested.goalNames()).containsExactlyInAnyOrder("briefDone", "explainDone");
-		assertThat(ingested.packForGoal("explainDone").name()).isEqualTo("explain");
-		assertThat(ingested.packForGoal("briefDone").name()).isEqualTo("extract");
+		assertThat(ingested.specForGoal("explainDone").name()).isEqualTo("explain");
+		assertThat(ingested.specForGoal("briefDone").name()).isEqualTo("extract");
 	}
 
 	@Test
 	void ingestDeploysAGoalCarryingItsExportDeclaration(@TempDir Path tmp) throws Exception {
-		ResolvedSpecSource resolved = declaredExportPack(tmp);
+		ResolvedSpecSource resolved = declaredExportSpec(tmp);
 
 		IngestedSource ingested = core().ingest(resolved);
 
@@ -154,7 +154,7 @@ class RuntimeCoreIT {
 				"---\nname: counter\ndescription: A skill for the test\n---\n\nRead these paths.\n");
 
 		IngestedSource ingested = new RuntimeCore(platform, null, null, tmp.resolve("runtime-skills").toString())
-			.ingest(TestPacks.resolve(TestPacks.library(tmp, "extract")));
+			.ingest(TestSpecs.resolve(TestSpecs.library(tmp, "extract")));
 
 		assertThat(ingested.report().lines()).anyMatch((line) -> line.startsWith("runtime skills: 1 carried by")
 				&& line.contains("counter") && line.contains("offered to every step of every agent"));
@@ -167,7 +167,7 @@ class RuntimeCoreIT {
 				"---\nname: counter\ndescription: A skill for the test\n---\n\nRead these paths.\n");
 
 		IngestedSource ingested = new RuntimeCore(platform, null, null, tmp.resolve("runtime-skills").toString())
-			.ingest(TestPacks.resolve(TestPacks.library(tmp, "extract", "explain")));
+			.ingest(TestSpecs.resolve(TestSpecs.library(tmp, "extract", "explain")));
 
 		// Neither step declares a reference, so the folder is the only thing either is
 		// offered — the "every step of every agent" half, through the real ingest path.
@@ -177,7 +177,7 @@ class RuntimeCoreIT {
 
 	@Test
 	void combinedTypesDeduplicateTheSharedIntermediate() throws Exception {
-		List<DomainType> types = core().combinedTypes(List.of(TestPacks.read("extract"), TestPacks.read("explain")));
+		List<DomainType> types = core().combinedTypes(List.of(TestSpecs.read("extract"), TestSpecs.read("explain")));
 
 		assertThat(types).extracting(DomainType::getName)
 			.containsExactlyInAnyOrder("com.embabel.agent.domain.io.UserInput",
@@ -185,8 +185,8 @@ class RuntimeCoreIT {
 	}
 
 	@Test
-	void aDuplicateGoalNameFailsAtIngestNamingBothPacks(@TempDir Path tmp) throws Exception {
-		ResolvedSpecSource resolved = TestPacks.resolve(TestPacks.library(tmp, "dup-a", "dup-b"));
+	void aDuplicateGoalNameFailsAtIngestNamingBothSpecs(@TempDir Path tmp) throws Exception {
+		ResolvedSpecSource resolved = TestSpecs.resolve(TestSpecs.library(tmp, "dup-a", "dup-b"));
 
 		assertThatThrownBy(() -> core().ingest(resolved)).isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("duplicate goal name 'sameGoal'")
@@ -195,44 +195,44 @@ class RuntimeCoreIT {
 	}
 
 	@Test
-	void aRetiredPackIsNotDeployedAndIsNamedAsExcluded(@TempDir Path tmp) throws Exception {
-		Path library = TestPacks.library(tmp, "extract", "explain");
+	void aRetiredSpecIsNotDeployedAndIsNamedAsExcluded(@TempDir Path tmp) throws Exception {
+		Path library = TestSpecs.library(tmp, "extract", "explain");
 		stamp(library.resolve("explain"), "RETIRED");
 
-		IngestedSource ingested = core().ingest(TestPacks.resolve(library));
+		IngestedSource ingested = core().ingest(TestSpecs.resolve(library));
 
 		assertThat(ingested.goalNames()).containsExactly("briefDone");
-		assertThat(ingested.packs()).extracting(AgentSpec::name).containsExactly("extract");
-		assertThat(ingested.excluded()).extracting(IngestedSource.ExcludedPack::name).containsExactly("explain");
+		assertThat(ingested.specs()).extracting(AgentSpec::name).containsExactly("extract");
+		assertThat(ingested.excluded()).extracting(IngestedSource.ExcludedSpec::name).containsExactly("explain");
 	}
 
 	@Test
-	void aSourceWhoseOnlyPackIsRetiredFailsAsAnEmptySourceNamingIt(@TempDir Path tmp) throws Exception {
-		Path library = TestPacks.library(tmp, "explain");
+	void aSourceWhoseOnlySpecIsRetiredFailsAsAnEmptySourceNamingIt(@TempDir Path tmp) throws Exception {
+		Path library = TestSpecs.library(tmp, "explain");
 		stamp(library.resolve("explain"), "RETIRED");
 
-		assertThatThrownBy(() -> core().ingest(TestPacks.resolve(library))).isInstanceOf(IllegalStateException.class)
+		assertThatThrownBy(() -> core().ingest(TestSpecs.resolve(library))).isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("contains no agent specs")
 			.hasMessageContaining("explain");
 	}
 
 	@Test
 	void aRetiredTwinIsNotReportedAsADuplicateGoalCollision(@TempDir Path tmp) throws Exception {
-		Path library = TestPacks.library(tmp, "dup-a", "dup-b");
+		Path library = TestSpecs.library(tmp, "dup-a", "dup-b");
 		stamp(library.resolve("dup-b"), "RETIRED");
 
-		IngestedSource ingested = core().ingest(TestPacks.resolve(library));
+		IngestedSource ingested = core().ingest(TestSpecs.resolve(library));
 
 		assertThat(ingested.goalNames()).containsExactly("sameGoal");
-		assertThat(ingested.packs()).extracting(AgentSpec::name).containsExactly("dup-a");
-		assertThat(ingested.excluded()).extracting(IngestedSource.ExcludedPack::name).containsExactly("dup-b");
+		assertThat(ingested.specs()).extracting(AgentSpec::name).containsExactly("dup-a");
+		assertThat(ingested.excluded()).extracting(IngestedSource.ExcludedSpec::name).containsExactly("dup-b");
 	}
 
 	@Test
-	void aGoalOnlyARetiredPackExportsIsALifecycleBlockNotAGoalNotFound(@TempDir Path tmp) throws Exception {
-		Path library = TestPacks.library(tmp, "extract", "explain");
+	void aGoalOnlyARetiredSpecExportsIsALifecycleBlockNotAGoalNotFound(@TempDir Path tmp) throws Exception {
+		Path library = TestSpecs.library(tmp, "extract", "explain");
 		stamp(library.resolve("explain"), "RETIRED");
-		IngestedSource ingested = core().ingest(TestPacks.resolve(library));
+		IngestedSource ingested = core().ingest(TestSpecs.resolve(library));
 
 		assertThatThrownBy(() -> core().run(ingested, "explainDone", "input", null, TrustTier.STANDARD))
 			.isInstanceOf(LifecycleBlockedException.class)
@@ -255,25 +255,25 @@ class RuntimeCoreIT {
 
 	@Test
 	void aLiveTwinStillWinsTheGoalItsRetiredTwinAlsoExported(@TempDir Path tmp) throws Exception {
-		Path library = TestPacks.library(tmp, "dup-a", "dup-b");
+		Path library = TestSpecs.library(tmp, "dup-a", "dup-b");
 		stamp(library.resolve("dup-b"), "RETIRED");
-		IngestedSource ingested = core().ingest(TestPacks.resolve(library));
+		IngestedSource ingested = core().ingest(TestSpecs.resolve(library));
 
 		// The retired twin's exclusion is reported, but it must not block the goal the
-		// live pack still exports: the run is attempted rather than refused as
+		// live spec still exports: the run is attempted rather than refused as
 		// retired.
-		assertThat(ingested.packForGoal("sameGoal").name()).isEqualTo("dup-a");
-		assertThat(ingested.excluded()).extracting(IngestedSource.ExcludedPack::name).containsExactly("dup-b");
+		assertThat(ingested.specForGoal("sameGoal").name()).isEqualTo("dup-a");
+		assertThat(ingested.excluded()).extracting(IngestedSource.ExcludedSpec::name).containsExactly("dup-b");
 		assertThatCode(() -> core().run(ingested, "sameGoal", "input", null, TrustTier.STANDARD))
 			.doesNotThrowAnyException();
 	}
 
 	@Test
-	void aDegradedPackIsStillDeployed(@TempDir Path tmp) throws Exception {
-		Path library = TestPacks.library(tmp, "extract", "explain");
+	void aDegradedSpecIsStillDeployed(@TempDir Path tmp) throws Exception {
+		Path library = TestSpecs.library(tmp, "extract", "explain");
 		stamp(library.resolve("explain"), "DEGRADED");
 
-		IngestedSource ingested = core().ingest(TestPacks.resolve(library));
+		IngestedSource ingested = core().ingest(TestSpecs.resolve(library));
 
 		assertThat(ingested.goalNames()).containsExactlyInAnyOrder("briefDone", "explainDone");
 		assertThat(ingested.excluded()).isEmpty();
@@ -281,7 +281,7 @@ class RuntimeCoreIT {
 
 	@Test
 	void aMissingGoalFailsListingTheAvailableGoals(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = core().ingest(TestPacks.resolve(TestPacks.library(tmp, "extract", "explain")));
+		IngestedSource ingested = core().ingest(TestSpecs.resolve(TestSpecs.library(tmp, "extract", "explain")));
 
 		assertThatThrownBy(() -> core().run(ingested, "nope", "input", null, TrustTier.STANDARD))
 			.isInstanceOf(GoalNotFoundException.class)
@@ -292,7 +292,7 @@ class RuntimeCoreIT {
 
 	@Test
 	void unmetPreconditionsFailNamingTheUnmetPrecondition(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = core().ingest(TestPacks.resolve(TestPacks.library(tmp, "unreachable")));
+		IngestedSource ingested = core().ingest(TestSpecs.resolve(TestSpecs.library(tmp, "unreachable")));
 
 		RunOutcome outcome = core().run(ingested, "ghostDone", "any input", null, TrustTier.STANDARD);
 
@@ -305,18 +305,18 @@ class RuntimeCoreIT {
 
 	@Test
 	void aHighTrustStepIsBlockedUnderTheStandardTier(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = core().ingest(TestPacks.resolve(TestPacks.library(tmp, "shell")));
+		IngestedSource ingested = core().ingest(TestSpecs.resolve(TestSpecs.library(tmp, "shell")));
 
 		assertThatThrownBy(() -> core().run(ingested, "cliDone", "ls", null, TrustTier.STANDARD))
 			.isInstanceOf(TrustTierBlockedException.class)
-			.hasMessageContaining("pack 'shell'")
+			.hasMessageContaining("agent specification 'shell'")
 			.hasMessageContaining("shell")
 			.hasMessageContaining("standard");
 	}
 
 	@Test
 	void theGrantedHighTierPassesTheGate(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = core().ingest(TestPacks.resolve(TestPacks.library(tmp, "shell")));
+		IngestedSource ingested = core().ingest(TestSpecs.resolve(TestSpecs.library(tmp, "shell")));
 
 		// Under HIGH the tier gate passes; the run then fails at the offline model call,
 		// never at the tier.
@@ -328,7 +328,7 @@ class RuntimeCoreIT {
 
 	@Test
 	void aDomainTypedEntryRunsFromASuppliedValue(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = core().ingest(domainEntryPack(tmp));
+		IngestedSource ingested = core().ingest(domainEntrySpec(tmp));
 
 		// The goal declares a domain-typed starting input; the run supplies the declared
 		// type from the run's string. The run reaches the offline model call — it neither
@@ -343,7 +343,7 @@ class RuntimeCoreIT {
 
 	@Test
 	void aStepDeclaringACarriedSkillIsReportedAttachedAtIngest(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = core().ingest(skillPack(tmp, "notes", "notes", null));
+		IngestedSource ingested = core().ingest(skillDir(tmp, "notes", "notes", null));
 
 		// The report is the whole offline claim: a deployed AgentScope publishes no tool
 		// list, so the alternative to saying what was attached is saying nothing at all.
@@ -355,23 +355,23 @@ class RuntimeCoreIT {
 
 	@Test
 	void aStepDeclaringASharedSkillIsReportedAttachedUnderSharedSkills(@TempDir Path tmp) throws Exception {
-		// The skill sits in the source root's skills/, not in the pack, which is the
-		// shared route rather than the pack's own — and the container it attaches to is
+		// The skill sits in the source root's skills/, not in the spec, which is the
+		// shared route rather than the spec's own — and the container it attaches to is
 		// named for that route, which is also the prefix the callable names carry.
-		IngestedSource ingested = core().ingest(skillPack(tmp, null, "shared-notes", "shared-notes"));
+		IngestedSource ingested = core().ingest(skillDir(tmp, null, "shared-notes", "shared-notes"));
 
 		assertThat(ingested.report().lines()).anyMatch((line) -> line.contains("read -> [shared-skills]"));
 	}
 
 	@Test
 	void aStepDeclaringASkillNoFolderCarriesIsRefusedBeforeItRuns(@TempDir Path tmp) throws Exception {
-		ResolvedSpecSource source = skillPack(tmp, "notes", "no-such-skill", null);
+		ResolvedSpecSource source = skillDir(tmp, "notes", "no-such-skill", null);
 
 		// The validator is the front door and it names the mistake, so a dangling
 		// declaration does not reach a run at all. The wrapper's own dangling report is
 		// therefore the backstop for a path that bypasses validation, which
 		// ReferenceAwareStepSpecRepositoryTest pins directly.
-		assertThat(source.packs()).isEmpty();
+		assertThat(source.specs()).isEmpty();
 		assertThat(source.warnings()).anyMatch((warning) -> warning.contains("declares reference 'no-such-skill'"));
 		// And the line that ends the run carries it too: an ingest that resolves to
 		// nothing never reaches the report that would otherwise name the declaration, so
@@ -384,8 +384,8 @@ class RuntimeCoreIT {
 	@Test
 	void referencesDeclaredOrRemovedLeaveThePlannersStepSequenceUntouched(@TempDir Path declaredDir,
 			@TempDir Path bareDir) throws Exception {
-		IngestedSource declared = core().ingest(skillPack(declaredDir, "notes", "notes", null));
-		IngestedSource bare = core().ingest(skillPack(bareDir, "notes", null, null));
+		IngestedSource declared = core().ingest(skillDir(declaredDir, "notes", "notes", null));
+		IngestedSource bare = core().ingest(skillDir(bareDir, "notes", null, null));
 
 		assertThat(declared.report().lines()).anyMatch((line) -> line.contains("read -> [ask-skills]"));
 		assertThat(bare.report().lines()).noneMatch((line) -> line.contains("read ->"));
@@ -396,19 +396,19 @@ class RuntimeCoreIT {
 
 	@Test
 	void aStepDeclaringNoReferenceIsReportedAsAttachedToNothing(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = core().ingest(skillPack(tmp, "notes", null, null));
+		IngestedSource ingested = core().ingest(skillDir(tmp, "notes", null, null));
 
-		// The pack carries the skill on disk and the container has tools to offer, so the
-		// silence here is the pack's own declaration rather than an absent folder.
+		// The spec carries the skill on disk and the container has tools to offer, so the
+		// silence here is the spec's own declaration rather than an absent folder.
 		assertThat(ingested.report().lines()).noneMatch((line) -> line.contains("read ->"));
 		assertThat(ingested.report().lines()).noneMatch((line) -> line.contains("declares reference"));
 	}
 
 	@Test
 	void aStepGivenASkillAndADocumentIsAttachedToBoth(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = core().ingest(twoKindPack(tmp, "notes", "domain-guide"));
+		IngestedSource ingested = core().ingest(twoKindSpec(tmp, "notes", "domain-guide"));
 
-		assertThat(ingested.goalNames()).as("the pack deployed").contains("answered");
+		assertThat(ingested.goalNames()).as("the spec deployed").contains("answered");
 		// Two kinds, one step, one line: the container the skill folder holds and the
 		// document the step's own declaration carries. Every case above declares a
 		// single name, and a single-name step resolves whichever kind the run happens to
@@ -422,33 +422,33 @@ class RuntimeCoreIT {
 	@Test
 	void eachKindResolvesOnItsOwnThroughTheSameSeam(@TempDir Path skillDir, @TempDir Path documentDir)
 			throws Exception {
-		IngestedSource skill = core().ingest(twoKindPack(skillDir, "notes"));
-		IngestedSource document = core().ingest(twoKindPack(documentDir, "domain-guide"));
+		IngestedSource skill = core().ingest(twoKindSpec(skillDir, "notes"));
+		IngestedSource document = core().ingest(twoKindSpec(documentDir, "domain-guide"));
 
-		// The pair that keeps the test above from passing by accident: the pack is the
-		// same pack either way, so each name really is carried and each resolves alone.
+		// The pair that keeps the test above from passing by accident: the spec is the
+		// same spec either way, so each name really is carried and each resolves alone.
 		assertThat(skill.report().lines()).anyMatch((line) -> line.contains("read -> [ask-skills]"));
 		assertThat(document.report().lines()).anyMatch((line) -> line.contains("read -> [domain-guide]"));
 	}
 
 	@Test
-	void aReferenceThePackAskedToBeUnfoldedIsReportedInThatForm(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = core().ingest(formsPack(tmp, true));
+	void aReferenceTheSpecAskedToBeUnfoldedIsReportedInThatForm(@TempDir Path tmp) throws Exception {
+		IngestedSource ingested = core().ingest(formsSpec(tmp, true));
 
 		// What the step was given, in which shape, on the record rather than in the
-		// platform's internals: the pack asked for one of its two references to sit
+		// platform's internals: the spec asked for one of its two references to sit
 		// behind the unfolding facade, and the run says which of the two it did. The name
-		// is the one the step declared, so this line reads against the pack's own file
+		// is the one the step declared, so this line reads against the spec's own file
 		// and not against the container names the line above it uses.
 		assertThat(ingested.report().lines())
 			.anyMatch((line) -> line.contains("read forms [notes direct, notes-dir unfolding]"));
 	}
 
 	@Test
-	void aPackThatAskedForNothingReportsEveryReferenceItGaveAsDirect(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = core().ingest(formsPack(tmp, false));
+	void aSpecThatAskedForNothingReportsEveryReferenceItGaveAsDirect(@TempDir Path tmp) throws Exception {
+		IngestedSource ingested = core().ingest(formsSpec(tmp, false));
 
-		// The control, and the reason the test above is not a tautology: the same pack
+		// The control, and the reason the test above is not a tautology: the same spec
 		// with the switch omitted reports both names direct. A report line that printed
 		// "unfolding" whenever it saw a facade, or one that never said anything at all,
 		// reddens one of these two and not neither.
@@ -458,12 +458,12 @@ class RuntimeCoreIT {
 
 	@Test
 	void aRoleSpelledWronglyIsNamedByTheRunAsWellAsByTheResolver(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = core().ingest(rolePack(tmp, MISSPELLED_ROLE));
+		IngestedSource ingested = core().ingest(roleSpec(tmp, MISSPELLED_ROLE));
 
 		// The declaration is a pass-through. Nothing reads a tool-group name before the
-		// prompt asks the resolver for it, so the pack deploys carrying the misspelling
+		// prompt asks the resolver for it, so the spec deploys carrying the misspelling
 		// verbatim rather than being refused for it.
-		assertThat(ingested.goalNames()).as("the pack deploys").contains("roleDone");
+		assertThat(ingested.goalNames()).as("the spec deploys").contains("roleDone");
 		assertThat(roles(ingested)).as("with the misspelling intact on the deployed action").contains(MISSPELLED_ROLE);
 
 		// The platform's own answer is unchanged by anything here: a null group whose
@@ -484,8 +484,8 @@ class RuntimeCoreIT {
 	@Test
 	void aResolvedRoleIsReportedAsNoFailureAndTheMisspellingIsTheOneNamed(@TempDir Path resolvesDir,
 			@TempDir Path missesDir) throws Exception {
-		IngestedSource resolved = core().ingest(rolePack(resolvesDir, "file"));
-		IngestedSource spelledWrong = core().ingest(rolePack(missesDir, MISSPELLED_ROLE));
+		IngestedSource resolved = core().ingest(roleSpec(resolvesDir, "file"));
+		IngestedSource spelledWrong = core().ingest(roleSpec(missesDir, MISSPELLED_ROLE));
 
 		// The resolver is alive here and the two declarations genuinely differ at it, so
 		// what the reports say about them is about the reports rather than a dead
@@ -508,9 +508,9 @@ class RuntimeCoreIT {
 
 	@Test
 	void anUnresolvedRoleAndATierDenialAreTwoDifferentSentences(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = core().ingest(rolePack(tmp, MISSPELLED_ROLE, "shell"));
+		IngestedSource ingested = core().ingest(roleSpec(tmp, MISSPELLED_ROLE, "shell"));
 
-		// One pack, two failures of the same kind of declaration: a role nothing answers,
+		// One spec, two failures of the same kind of declaration: a role nothing answers,
 		// and a role that answers but the granted tier will not run. They arrive on
 		// different lines and in different words, because the fixes differ — one is a
 		// typo or a group nobody registers, the other is a tier the operator chose.
@@ -526,7 +526,7 @@ class RuntimeCoreIT {
 
 	@Test
 	void aPinnedModelIsNamedOverAStepThatDeclaresOne(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = core().ingest(modelDeclaringPack(tmp), "pinned-model");
+		IngestedSource ingested = core().ingest(modelDeclaringSpec(tmp), "pinned-model");
 
 		// The run-pin wins (the operator's knob), and the report says so per step: which
 		// of the declared and the pinned model the step runs with is never left to be
@@ -537,7 +537,7 @@ class RuntimeCoreIT {
 
 	@Test
 	void aStepThatDeclaresAModelIsSilentWhenTheRunPinsNone(@TempDir Path tmp) throws Exception {
-		IngestedSource ingested = core().ingest(modelDeclaringPack(tmp));
+		IngestedSource ingested = core().ingest(modelDeclaringSpec(tmp));
 
 		// With no pin there is no overwrite: the step's declared model stands, and the
 		// report has nothing to say about it.
@@ -545,19 +545,19 @@ class RuntimeCoreIT {
 			.noneMatch((line) -> line.contains("withModel") && line.contains("declared-model"));
 	}
 
-	private ResolvedSpecSource modelDeclaringPack(Path tmp) throws IOException {
-		Path pack = Files.createDirectories(tmp.resolve("models"));
-		Files.writeString(pack.resolve("manifest.yml"), "name: models\nversion: 0.1.0\n");
-		Files.createDirectories(pack.resolve("types"));
-		Files.writeString(pack.resolve("goal.yml"), """
+	private ResolvedSpecSource modelDeclaringSpec(Path tmp) throws IOException {
+		Path spec = Files.createDirectories(tmp.resolve("models"));
+		Files.writeString(spec.resolve("manifest.yml"), "name: models\nversion: 0.1.0\n");
+		Files.createDirectories(spec.resolve("types"));
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: modelDone
 				description: "Reached from a step that declares a model"
 				outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
 				export: true
 				""");
-		Files.createDirectories(pack.resolve("steps"));
-		Files.writeString(pack.resolve("steps/withModel.yml"), """
+		Files.createDirectories(spec.resolve("steps"));
+		Files.writeString(spec.resolve("steps/withModel.yml"), """
 				stepType: action
 				name: withModel
 				description: "Declares its model options"
@@ -570,7 +570,7 @@ class RuntimeCoreIT {
 				prompt: |
 				  Use what you were given. {{userInput.content}}
 				""");
-		return SpecSource.parse("folder:" + pack.toAbsolutePath().getParent()).resolve();
+		return SpecSource.parse("folder:" + spec.toAbsolutePath().getParent()).resolve();
 	}
 
 	@SpringBootTest(properties = { "OPENAI_CUSTOM_API_KEY=test", "OPENAI_CUSTOM_MODELS=test-model",
@@ -589,7 +589,7 @@ class RuntimeCoreIT {
 				.resolveToolGroup(new ToolGroupRequirement("file", Set.of(), null))
 				.getResolvedToolGroup()).as("the role resolves, through the shadowing group").isNotNull();
 
-			IngestedSource ingested = new RuntimeCore(this.shadowed).ingest(rolePack(tmp, "file"));
+			IngestedSource ingested = new RuntimeCore(this.shadowed).ingest(roleSpec(tmp, "file"));
 
 			assertThat(ingested.report().lines()).as("so the run does not call it a role that registered nothing")
 				.noneMatch((line) -> line.contains("registered nothing"));
@@ -617,7 +617,7 @@ class RuntimeCoreIT {
 
 		@Test
 		void theRunNamesTheGapAndTheAddonNamesTheDecision(@TempDir Path tmp) throws Exception {
-			IngestedSource ingested = new RuntimeCore(this.switched).ingest(rolePack(tmp, "file"));
+			IngestedSource ingested = new RuntimeCore(this.switched).ingest(roleSpec(tmp, "file"));
 
 			// What the runtime is entitled to say, and no more: the name is there and
 			// nothing answers it. It does not claim a typo it cannot see.
@@ -632,19 +632,19 @@ class RuntimeCoreIT {
 
 	}
 
-	private ResolvedSpecSource rolePack(Path tmp, String... roles) throws IOException {
-		Path pack = Files.createDirectories(tmp.resolve("roles"));
-		Files.writeString(pack.resolve("manifest.yml"), "name: roles\nversion: 0.1.0\n");
-		Files.createDirectories(pack.resolve("types"));
-		Files.writeString(pack.resolve("goal.yml"), """
+	private ResolvedSpecSource roleSpec(Path tmp, String... roles) throws IOException {
+		Path spec = Files.createDirectories(tmp.resolve("roles"));
+		Files.writeString(spec.resolve("manifest.yml"), "name: roles\nversion: 0.1.0\n");
+		Files.createDirectories(spec.resolve("types"));
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: roleDone
 				description: "Reached from a step that declares one tool group"
 				outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
 				export: true
 				""");
-		Files.createDirectories(pack.resolve("steps"));
-		Files.writeString(pack.resolve("steps/declared.yml"), """
+		Files.createDirectories(spec.resolve("steps"));
+		Files.writeString(spec.resolve("steps/declared.yml"), """
 				stepType: action
 				name: declared
 				description: "Declares one tool group and answers"
@@ -656,7 +656,7 @@ class RuntimeCoreIT {
 				prompt: |
 				  Use what you were given. {{userInput.content}}
 				""".formatted(String.join("\n  - ", roles)));
-		Files.writeString(pack.resolve("steps/undeclared.yml"), """
+		Files.writeString(spec.resolve("steps/undeclared.yml"), """
 				stepType: action
 				name: undeclared
 				description: "Declares no tool group"
@@ -666,9 +666,9 @@ class RuntimeCoreIT {
 				prompt: |
 				  Summarise the answer. {{userInput.content}}
 				""");
-		writeSkill(Files.createDirectories(pack.resolve("skills/notes")), "notes",
+		writeSkill(Files.createDirectories(spec.resolve("skills/notes")), "notes",
 				"carried so the ingest has a line to print");
-		return SpecSource.parse("folder:" + pack.toAbsolutePath().getParent()).resolve();
+		return SpecSource.parse("folder:" + spec.toAbsolutePath().getParent()).resolve();
 	}
 
 	/**
@@ -696,22 +696,22 @@ class RuntimeCoreIT {
 	 */
 	private static final String MISSPELLED_ROLE = "shelll";
 
-	private ResolvedSpecSource skillPack(Path tmp, String ownSkill, String declared, String sharedSkill)
+	private ResolvedSpecSource skillDir(Path tmp, String ownSkill, String declared, String sharedSkill)
 			throws IOException {
-		Path pack = Files.createDirectories(tmp.resolve("ask"));
-		Files.writeString(pack.resolve("manifest.yml"), "name: ask\nversion: 0.1.0\n");
-		// A pack is only well-formed with its types directory present, even empty —
+		Path spec = Files.createDirectories(tmp.resolve("ask"));
+		Files.writeString(spec.resolve("manifest.yml"), "name: ask\nversion: 0.1.0\n");
+		// A spec is only well-formed with its types directory present, even empty —
 		// validation refuses one without it.
-		Files.createDirectories(pack.resolve("types"));
-		Files.writeString(pack.resolve("goal.yml"), """
+		Files.createDirectories(spec.resolve("types"));
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: answered
 				description: "Answered from the working directory"
 				outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
 				export: true
 				""");
-		Files.createDirectories(pack.resolve("steps"));
-		Files.writeString(pack.resolve("steps/read.yml"), """
+		Files.createDirectories(spec.resolve("steps"));
+		Files.writeString(spec.resolve("steps/read.yml"), """
 				stepType: action
 				name: read
 				description: "Read one file and answer"
@@ -725,8 +725,8 @@ class RuntimeCoreIT {
 				""".formatted(declared == null ? "" : "references:\n  - " + declared + "\n"));
 		// A second step, so the two ingests are compared on a sequence rather than on one
 		// name. It declares nothing in either variant — the reference declaration is the
-		// only difference between the two packs this feeds.
-		Files.writeString(pack.resolve("steps/answer.yml"), """
+		// only difference between the two specs this feeds.
+		Files.writeString(spec.resolve("steps/answer.yml"), """
 				stepType: action
 				name: answer
 				description: "Answer from the request"
@@ -737,7 +737,7 @@ class RuntimeCoreIT {
 				  Summarise the reading. {{userInput.content}}
 				""");
 		if (ownSkill != null) {
-			writeSkill(Files.createDirectories(pack.resolve("skills/" + ownSkill)), ownSkill, "carried by the pack");
+			writeSkill(Files.createDirectories(spec.resolve("skills/" + ownSkill)), ownSkill, "carried by the spec");
 		}
 		if (sharedSkill != null) {
 			writeSkill(Files.createDirectories(tmp.resolve("skills/" + sharedSkill)), sharedSkill,
@@ -746,22 +746,22 @@ class RuntimeCoreIT {
 		return SpecSource.parse("folder:" + tmp.toAbsolutePath()).resolve();
 	}
 
-	private ResolvedSpecSource twoKindPack(Path tmp, String... declared) throws IOException {
-		Path pack = Files.createDirectories(tmp.resolve("ask"));
-		Files.writeString(pack.resolve("manifest.yml"), "name: ask\nversion: 0.1.0\n");
-		Files.createDirectories(pack.resolve("types"));
-		Files.writeString(pack.resolve("goal.yml"), """
+	private ResolvedSpecSource twoKindSpec(Path tmp, String... declared) throws IOException {
+		Path spec = Files.createDirectories(tmp.resolve("ask"));
+		Files.writeString(spec.resolve("manifest.yml"), "name: ask\nversion: 0.1.0\n");
+		Files.createDirectories(spec.resolve("types"));
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: answered
-				description: "Answered with the pack's own document"
+				description: "Answered with the spec's own document"
 				outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
 				export: true
 				""");
-		Files.createDirectories(pack.resolve("steps"));
+		Files.createDirectories(spec.resolve("steps"));
 		StringBuilder references = new StringBuilder();
 		for (String name : declared) {
-			// The document name is the pack's own declaration, carried inline in the
-			// step; the other names are the pack's skills, asked for as bare entries.
+			// The document name is the spec's own declaration, carried inline in the
+			// step; the other names are the spec's skills, asked for as bare entries.
 			if ("domain-guide".equals(name)) {
 				references.append("  - name: domain-guide\n")
 					.append("    kind: document\n")
@@ -771,7 +771,7 @@ class RuntimeCoreIT {
 				references.append("  - ").append(name).append('\n');
 			}
 		}
-		Files.writeString(pack.resolve("steps/read.yml"), """
+		Files.writeString(spec.resolve("steps/read.yml"), """
 				stepType: action
 				name: read
 				description: "Read the document and answer"
@@ -782,7 +782,7 @@ class RuntimeCoreIT {
 				%sprompt: |
 				  Name one file. {{userInput.content}}
 				""".formatted(references));
-		Files.writeString(pack.resolve("steps/answer.yml"), """
+		Files.writeString(spec.resolve("steps/answer.yml"), """
 				stepType: action
 				name: answer
 				description: "Answer from the request"
@@ -792,25 +792,25 @@ class RuntimeCoreIT {
 				prompt: |
 				  Summarise the reading. {{userInput.content}}
 				""");
-		writeSkill(Files.createDirectories(pack.resolve("skills/notes")), "notes", "carried by the pack");
-		Files.createDirectories(pack.resolve("docs"));
-		Files.writeString(pack.resolve("docs/domain.md"), "The domain of the ask pack, carried by the pack.\n");
+		writeSkill(Files.createDirectories(spec.resolve("skills/notes")), "notes", "carried by the spec");
+		Files.createDirectories(spec.resolve("docs"));
+		Files.writeString(spec.resolve("docs/domain.md"), "The domain of the ask spec, carried by the spec.\n");
 		return SpecSource.parse("folder:" + tmp.toAbsolutePath()).resolve();
 	}
 
-	private ResolvedSpecSource formsPack(Path tmp, boolean asks) throws IOException {
-		Path pack = Files.createDirectories(tmp.resolve("ask"));
-		Files.writeString(pack.resolve("manifest.yml"), "name: ask\nversion: 0.1.0\n");
-		Files.createDirectories(pack.resolve("types"));
-		Files.writeString(pack.resolve("goal.yml"), """
+	private ResolvedSpecSource formsSpec(Path tmp, boolean asks) throws IOException {
+		Path spec = Files.createDirectories(tmp.resolve("ask"));
+		Files.writeString(spec.resolve("manifest.yml"), "name: ask\nversion: 0.1.0\n");
+		Files.createDirectories(spec.resolve("types"));
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: answered
-				description: "Answered from the pack's folder"
+				description: "Answered from the spec's folder"
 				outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
 				export: true
 				""");
-		Files.createDirectories(pack.resolve("steps"));
-		Files.writeString(pack.resolve("steps/read.yml"), """
+		Files.createDirectories(spec.resolve("steps"));
+		Files.writeString(spec.resolve("steps/read.yml"), """
 				stepType: action
 				name: read
 				description: "Read the folder and answer"
@@ -825,20 +825,20 @@ class RuntimeCoreIT {
 				%sprompt: |
 				  Name one file. {{userInput.content}}
 				""".formatted(asks ? "    unfolding: true\n" : ""));
-		writeSkill(Files.createDirectories(pack.resolve("skills/notes")), "notes", "carried by the pack");
-		Files.createDirectories(pack.resolve("docs"));
-		Files.writeString(pack.resolve("docs/one.md"), "One file in the folder.\n");
+		writeSkill(Files.createDirectories(spec.resolve("skills/notes")), "notes", "carried by the spec");
+		Files.createDirectories(spec.resolve("docs"));
+		Files.writeString(spec.resolve("docs/one.md"), "One file in the folder.\n");
 		return SpecSource.parse("folder:" + tmp.toAbsolutePath()).resolve();
 	}
 
-	/** A pack whose goal declares its export scope, name and a starting input type. */
-	private ResolvedSpecSource declaredExportPack(Path tmp) throws IOException {
-		Path pack = Files.createDirectories(tmp.resolve("research"));
-		Files.writeString(pack.resolve("manifest.yml"), "name: research\nversion: 0.1.0\n");
-		// A pack is only well-formed with its types directory present, even empty —
+	/** A spec whose goal declares its export scope, name and a starting input type. */
+	private ResolvedSpecSource declaredExportSpec(Path tmp) throws IOException {
+		Path spec = Files.createDirectories(tmp.resolve("research"));
+		Files.writeString(spec.resolve("manifest.yml"), "name: research\nversion: 0.1.0\n");
+		// A spec is only well-formed with its types directory present, even empty —
 		// validation refuses one without it.
-		Files.createDirectories(pack.resolve("types"));
-		Files.writeString(pack.resolve("goal.yml"), """
+		Files.createDirectories(spec.resolve("types"));
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: performResearch
 				description: "The research is done"
@@ -849,8 +849,8 @@ class RuntimeCoreIT {
 				startingInputTypeNames:
 				  - com.embabel.agent.domain.io.UserInput
 				""");
-		Files.createDirectories(pack.resolve("steps"));
-		Files.writeString(pack.resolve("steps/research.yml"), """
+		Files.createDirectories(spec.resolve("steps"));
+		Files.writeString(spec.resolve("steps/research.yml"), """
 				stepType: action
 				name: research
 				description: "Do the research"
@@ -867,11 +867,11 @@ class RuntimeCoreIT {
 	// type and produces the goal's output, so the run must supply a value of that type
 	// rather than raw user text. The type is declared in types/ so the validator resolves
 	// it; the run resolves the same name to the JVM class behind it.
-	private ResolvedSpecSource domainEntryPack(Path tmp) throws IOException {
-		Path pack = Files.createDirectories(tmp.resolve("research"));
-		Files.writeString(pack.resolve("manifest.yml"), "name: research\nversion: 0.1.0\n");
-		Files.createDirectories(pack.resolve("types"));
-		Files.writeString(pack.resolve("types/ResearchSubject.yml"), """
+	private ResolvedSpecSource domainEntrySpec(Path tmp) throws IOException {
+		Path spec = Files.createDirectories(tmp.resolve("research"));
+		Files.writeString(spec.resolve("manifest.yml"), "name: research\nversion: 0.1.0\n");
+		Files.createDirectories(spec.resolve("types"));
+		Files.writeString(spec.resolve("types/ResearchSubject.yml"), """
 				name: ResearchSubject
 				description: "the subject of the research"
 				ownProperties:
@@ -881,7 +881,7 @@ class RuntimeCoreIT {
 				parents: []
 				creationPermitted: true
 				""");
-		Files.writeString(pack.resolve("goal.yml"), """
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: performResearch
 				description: "The research is done"
@@ -890,8 +890,8 @@ class RuntimeCoreIT {
 				startingInputTypeNames:
 				  - org.iromu.embabel.smith.runtime.core.ResearchSubject
 				""");
-		Files.createDirectories(pack.resolve("steps"));
-		Files.writeString(pack.resolve("steps/research.yml"), """
+		Files.createDirectories(spec.resolve("steps"));
+		Files.writeString(spec.resolve("steps/research.yml"), """
 				stepType: action
 				name: research
 				description: "Do the research"

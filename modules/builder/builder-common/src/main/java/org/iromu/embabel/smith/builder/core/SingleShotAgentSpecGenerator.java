@@ -75,20 +75,20 @@ public class SingleShotAgentSpecGenerator implements AgentSpecGenerator {
 	public CompiledDraft generate(String description, String model) {
 		String user = PromptTemplates.render(USER_PROMPT_RESOURCE, Map.of("document", description));
 		String raw = this.caller.call(this.template, user, model);
-		AgentSpec pack = parse(raw);
-		return new CompiledDraft(pack.name(), pack, List.of());
+		AgentSpec spec = parse(raw);
+		return new CompiledDraft(spec.name(), spec, List.of());
 	}
 
 	private AgentSpec parse(String raw) {
-		String packed = AgentSpecNormalizer.extractJson(raw);
-		AgentSpec pack;
+		String extracted = AgentSpecNormalizer.extractJson(raw);
+		AgentSpec spec;
 		try {
-			pack = this.json.readValue(packed, AgentSpec.class);
+			spec = this.json.readValue(extracted, AgentSpec.class);
 		}
 		catch (Exception ex) {
 			throw new IllegalStateException("The model did not return a valid agent spec JSON: " + ex.getMessage(), ex);
 		}
-		return AgentSpecNormalizer.normalize(pack);
+		return AgentSpecNormalizer.normalize(spec);
 	}
 
 }

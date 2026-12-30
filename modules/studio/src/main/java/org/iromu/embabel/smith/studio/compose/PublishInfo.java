@@ -8,9 +8,9 @@ package org.iromu.embabel.smith.studio.compose;
 import org.iromu.embabel.smith.builder.publish.PublishResult;
 
 /**
- * Where a pack was published (mirrors {@code PublishResult}).
+ * Where a spec was published (mirrors {@code PublishResult}).
  *
- * @param location where the pack was published.
+ * @param location where the spec was published.
  * @param pushed whether it was pushed to a remote.
  * @author Ivan Rodriguez
  */

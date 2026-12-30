@@ -122,6 +122,20 @@ class ActivityJwtValidatorTest {
 		}
 
 		@Test
+		void refusesATokenThatCarriesNoExpiry() throws Exception {
+			var claims = new JWTClaimsSet.Builder().issuer(ISSUER)
+				.audience(AUDIENCE)
+				.claim("serviceUrl", SERVICE_URL)
+				.build();
+			var header = new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(KID).build();
+			var jws = new JWSObject(header, new Payload(claims.toJSONObject()));
+			jws.sign(new RSASSASigner(keyPair.getPrivate()));
+
+			assertThat(validator.rejection(bearer(jws.serialize()), activity()))
+				.hasValueSatisfying(reason -> assertThat(reason).contains("expiry"));
+		}
+
+		@Test
 		void refusesATokenThatIsNotYetValid() throws Exception {
 			var rejection = validator.rejection(bearer(token(KID, ISSUER, AUDIENCE, Instant.now().plusSeconds(3600),
 					SERVICE_URL, keyPair.getPrivate(), Instant.now().plusSeconds(3600))), activity());

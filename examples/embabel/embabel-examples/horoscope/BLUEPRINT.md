@@ -23,7 +23,7 @@ Sources:
 - `examples-common/src/main/kotlin/com/embabel/example/common/Effort.kt` — the thinking budget used per
   call (`:29-36`)
 
-One agent, so one pack: `star-news-finder/`.
+One agent, so one spec: `star-news-finder/`.
 
 ## Star news finder — `star-news-finder/`
 
@@ -36,7 +36,7 @@ Both sources put `@AchievesGoal` on the writeup action and nowhere else: Java `:
 `writeup`, exported as `starNewsWriteupJava`) and Kotlin `:258-265` (on `starNewsWriteup`, exported as
 `StarNewsWriteup`). The goal description is taken from Java `:141`; Kotlin `:259` differs only in the
 opening verb. That is the entry point the example's own shell command and its MCP tool name
-(`find_horoscope_news`, `README.md:768`) both ask for, so it is the goal the pack exports.
+(`find_horoscope_news`, `README.md:768`) both ask for, so it is the goal the spec exports.
 
 `extractStarPerson` is a `form` step producing `StarPerson` — the operator supplies the name and
 sign at the form gate — but the goal does not plan: `writeup` needs `RelevantNewsStories` and
@@ -47,7 +47,7 @@ bullet under **Not expressible**.
 
 | Step | In → out | What the prompt asks for |
 | --- | --- | --- |
-| `extractStarPerson` | — → `StarPerson` | Upstream a prompt: "Create a person from this user input, extracting their name and star sign" followed by the request text (Java `:94-96`, Kotlin `:181-184`). The pack carries it as a `form` step — the run parks and the operator submits the `StarPerson`, one control per property; the extraction prompt is not carried. |
+| `extractStarPerson` | — → `StarPerson` | Upstream a prompt: "Create a person from this user input, extracting their name and star sign" followed by the request text (Java `:94-96`, Kotlin `:181-184`). The spec carries it as a `form` step — the run parks and the operator submits the `StarPerson`, one control per property; the extraction prompt is not carried. |
 | `findNewsStories` | `StarPerson`, `Horoscope` → `RelevantNewsStories` | Names the person and sign, quotes today's reading, then asks for web-tool search queries that turn up five relevant stories with URLs, steering away from astrology results. Kotlin `:224-240`. |
 | `writeup` | `StarPerson`, `RelevantNewsStories`, `Horoscope` → `Writeup` | Summarise the horoscope amusingly, then the news, end with a surprising signoff, 100 words, Markdown with links. Kotlin `:276-290`. |
 
@@ -83,14 +83,14 @@ Not declared: `Starry` (Java `Starry.java:22`, Kotlin `StarNewsFinder.kt:45-49`)
 - **The horoscope lookup.** `retrieveHoroscope` calls
   `horoscopeService.dailyHoroscope(starPerson.sign())` with no prompt (Java `:101-104`, Kotlin
   `:196-198`; the service is `HoroscopeService.kt:26-28`, HTTP-backed at `:47-57`). Every spec step is
-  prompt-backed, so it has no form. What the pack does instead: `Horoscope` stays a declared input of
+  prompt-backed, so it has no form. What the spec does instead: `Horoscope` stays a declared input of
   `findNewsStories` and `writeup` with no producer, so those prompts stay verbatim and a run has to
   supply a `Horoscope` for the planner to satisfy them. Rewriting either prompt to tell the model to
-  fetch the reading would change the source text, which the pack does not do.
+  fetch the reading would change the source text, which the spec does not do.
 - **The star-sign form.** `makeStarry` interrupts for a form submission — `WaitFor.formSubmission`
   (Java `:75-79`, call at `:77`) and `fromForm` (Kotlin `:141-145`, call at `:145`) — with `Starry`
   typed as a form field (`@Text(label = "Star sign")`, `Starry.java:22`, `StarNewsFinder.kt:46`). The
-  pack's HITL leg is now the `extractStarPerson` `form` step, which always parks and asks for the name
+  spec's HITL leg is now the `extractStarPerson` `form` step, which always parks and asks for the name
   and sign — but that is the extraction path turned into a form, not `makeStarry`'s fallback: a run
   whose request already named the person is asked anyway, and the `cost = 100.0` that priced
   `makeStarry` (Java `:75`, Kotlin `:141`) is carried nowhere.
@@ -105,7 +105,7 @@ Not declared: `Starry` (Java `Starry.java:22`, Kotlin `StarNewsFinder.kt:45-49`)
   `:171-203`), builds an indexed catalog in code (`:112-114`), asks the model only for zero-based
   indices into it (`:118-126`, into the private record `NewsSelection` at `:135`), rejects invalid
   indices in code (`:127-130`) and indexes the list itself (`:131-132`). A step is one prompt producing
-  its output type, so this shape has no form; the pack carries the Kotlin prompt instead, which asks for
+  its output type, so this shape has no form; the spec carries the Kotlin prompt instead, which asks for
   the stories from web tools.
 - **Per-call LLM options.** `withLlmByRole("best")` (Java `:92`), `withDefaultLlm()` (Java `:66`) and
   `LlmOptions.withDefaultLlm().withThinking(Effort.LOW)` (Kotlin `:124`),
@@ -113,29 +113,29 @@ Not declared: `Starry` (Java `Starry.java:22`, Kotlin `StarNewsFinder.kt:45-49`)
   (Java `:116`), `withFirstAvailableLlmOf(CLAUDE_SONNET_5_5, GPT_41_MINI, defaultLlm).withTimeout(3 min)`
   (Java `:173-175`), `withLlm(model)` (Kotlin `:220`) and `.withTemperature(0.9)` (Kotlin `:273-274`).
   `Effort.LOW`/`MEDIUM` are thinking token budgets (`Effort.kt:32-35`). The step-level `llm` key now
-  carries scalar model options, but `withLlmByRole("best")` sat on `extractStarPerson`, which the pack
+  carries scalar model options, but `withLlmByRole("best")` sat on `extractStarPerson`, which the spec
   now carries as a `form` step whose keys carry no `llm`, so it is carried nowhere either; the
   thinking effort, the timeout, the first-available criteria and the configuration-read models have no
-  scalar form and are not carried. The pack declares no
+  scalar form and are not carried. The spec declares no
   `defaultModel` either, because the sources read theirs from configuration
   (`embabel.models.default-llm`, Java `:56`; `star-news-finder.model`, default `gpt-4.1-mini`, Kotlin
   `:101`).
 - **Configuration values inside prompts.** `storyCount` (`${star-news-finder.story.count:5}`, Java `:56`,
   Kotlin `:105`) and `wordCount` (`${star-news-finder.word.count:100}`, Kotlin `:107`) are interpolated
   into the prompts at Kotlin `:229` and `:278`. A `{{var}}` binds only to a declared input type, so the
-  pack writes the sources' defaults — 5 and 100 — as literals.
+  spec writes the sources' defaults — 5 and 100 — as literals.
 - **Remote publication and starting inputs.** `@Export(remote = true, name = "starNewsWriteupJava",
   startingInputTypes = {StarPerson.class, UserInput.class})` (Java `:142-145`) and
   `Export(remote = true, name = "StarNewsWriteup", startingInputTypes = [StarPerson::class])` (Kotlin
   `:260-264`). The format now carries these declarations — `remote`, `exportName` and
   `startingInputTypeNames` on the goal — but the two sources disagree (a different export name, one
-  starting type against two), so the pack declares no single export; putting it over MCP or A2A
-  would in any case be a host-side leg, not a pack key.
+  starting type against two), so the spec declares no single export; putting it over MCP or A2A
+  would in any case be a host-side leg, not a spec key.
 - **Call ids.** `withId("select_news_stories")` (Java `:117`) and
   `withId("StarNewsFinder.FindNewsStories")` (Kotlin `:221`).
 - **The writeup's sources block.** The Java version appends a `### Sources` section it builds in code,
   escaping `[`/`]` in titles and percent-encoding parentheses in URLs (Java `:177-181`). The Kotlin
-  version appends nothing and lets the prompt ask for links. The pack carries the prompt; that appended
+  version appends nothing and lets the prompt ask for links. The spec carries the prompt; that appended
   block is not carried.
 - **Spring wiring and agent metadata.** Constructor injection of the two services plus the two `@Value`
   properties (Java `:52-61`, Kotlin `:99-109`), `beanName` (Java `:44`, Kotlin `:97`) and `scan = true`
@@ -148,4 +148,4 @@ Not declared: `Starry` (Java `Starry.java:22`, Kotlin `StarNewsFinder.kt:45-49`)
 
 None. Each source declares exactly one `@AchievesGoal` (Java `:140`, Kotlin `:258`) and both describe the
 same writeup, so nothing is dropped on that axis. The two `@Agent` declarations are the same agent, not
-two, so the example yields one pack.
+two, so the example yields one spec.

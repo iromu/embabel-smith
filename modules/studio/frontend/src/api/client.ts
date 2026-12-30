@@ -35,15 +35,15 @@ import type {
   ExtractResponse,
   GenerateRequest,
   GenerateResponse,
-  ImportPackRequest,
-  ImportPackResponse,
+  ImportAgentSpecRequest,
+  ImportAgentSpecResponse,
   ImproveTextRequest,
   ImproveTextResponse,
   IterationInfo,
   LoopStatus,
   LoopTriggerRequest,
   ModelCatalog,
-  PackInfo,
+  SpecInfo,
   RejectResponse,
   RemoteExecuteRequest,
   RemoteExecuteResponse,
@@ -51,10 +51,10 @@ import type {
   RetrieveResponse,
   RunRequest,
   RunResponse,
-  SaveAgentsPackRequest,
-  SaveAgentsPackResponse,
-  SavePackRequest,
-  SavePackResponse,
+  SaveMultiAgentSpecRequest,
+  SaveMultiAgentSpecResponse,
+  SaveAgentSpecRequest,
+  SaveAgentSpecResponse,
   SaveSkillFileResponse,
   SecurityRequest,
   SecurityResponse,
@@ -64,10 +64,10 @@ import type {
   SkillInfo,
   SourceInfo,
   StatusInfo,
-  StoredAgentsPackInfo,
-  StoredAgentsPackResponse,
-  StoredPackInfo,
-  StoredPackResponse,
+  StoredMultiAgentSpecInfo,
+  StoredMultiAgentSpecResponse,
+  StoredAgentSpecInfo,
+  StoredAgentSpecResponse,
   StoredSpecInfo,
   StorageMigrateRequest,
   StorageMigrateResponse,
@@ -78,7 +78,7 @@ import type {
   TraceInfo,
   TrustRequest,
   TrustResponse,
-  UploadPackResponse,
+  UploadSpecsResponse,
 } from './types'
 
 /** A non-2xx response is a hard failure; the pane surfaces the thrown message. */
@@ -114,12 +114,19 @@ function put<T>(path: string, body: unknown): Promise<T> {
  * POSTs a JSON body and reads the response as a server-sent stream: each `data:` frame's
  * JSON goes to `onEvent` as it arrives, and the `done` frame's response resolves the
  * promise. A stream that ends without one is a failure — the build's answer never landed.
+ * An aborted signal rejects the call: the fetch refuses before the response lands, and the
+ * reader loop exits with the abort once the stream is already open.
  */
-async function streamBuild(body: BuildRequest, onEvent: (event: BuildStreamEvent) => void): Promise<BuildResponse> {
+async function streamBuild(
+  body: BuildRequest,
+  onEvent: (event: BuildStreamEvent) => void,
+  signal?: AbortSignal,
+): Promise<BuildResponse> {
   const res = await fetch('/api/build/stream', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    signal,
   })
   if (!res.ok || !res.body) {
     throw new Error(`POST /api/build/stream failed with status ${res.status}`)
@@ -220,6 +227,10 @@ export const modelTimer: ModelRunTimer = {
 
 let tick: ReturnType<typeof setInterval> | undefined
 let startedAt = 0
+// The widget tracks the latest call: one that settles after a newer one started must not clear
+// the newer call's interval or record its elapsed — the newer call owns the display until it
+// settles itself.
+let generation = 0
 
 /**
  * Measures one model call. The settle runs in a `finally` so a call that throws — including a
@@ -228,6 +239,7 @@ let startedAt = 0
  */
 async function withModelTimer<T>(label: string, call: () => Promise<T>): Promise<T> {
   if (tick !== undefined) clearInterval(tick)
+  const token = ++generation
   startedAt = Date.now()
   modelTimer.running.value = true
   modelTimer.label.value = label
@@ -243,13 +255,15 @@ async function withModelTimer<T>(label: string, call: () => Promise<T>): Promise
     failed = true
     throw e
   } finally {
-    clearInterval(tick)
-    tick = undefined
-    const elapsed = Date.now() - startedAt
-    modelTimer.elapsedMs.value = elapsed
-    modelTimer.lastElapsedMs.value = elapsed
-    modelTimer.running.value = false
-    modelTimer.lastFailed.value = failed
+    if (token === generation) {
+      clearInterval(tick)
+      tick = undefined
+      const elapsed = Date.now() - startedAt
+      modelTimer.elapsedMs.value = elapsed
+      modelTimer.lastElapsedMs.value = elapsed
+      modelTimer.running.value = false
+      modelTimer.lastFailed.value = failed
+    }
   }
 }
 
@@ -260,9 +274,9 @@ export const getStatus = (): Promise<StatusInfo> => get<StatusInfo>('/api/status
 export const listModels = (): Promise<ModelCatalog> => get<ModelCatalog>('/api/models')
 
 export const listSources = (): Promise<SourceInfo[]> => get<SourceInfo[]>('/api/sources')
-export const listPacks = (source: string): Promise<PackInfo[]> =>
-  get<PackInfo[]>(`/api/packs?source=${encodeURIComponent(source)}`)
-/** The goal names a source's packs export — the Run pane runs a goal, not a pack name. */
+export const listSpecs = (source: string): Promise<SpecInfo[]> =>
+  get<SpecInfo[]>(`/api/specs?source=${encodeURIComponent(source)}`)
+/** The goal names a source's specs export — the Run pane runs a goal, not a spec name. */
 export const listGoals = (source: string): Promise<string[]> =>
   get<string[]>(`/api/goals?source=${encodeURIComponent(source)}`)
 
@@ -288,7 +302,11 @@ export interface BuildStreamHandlers {
  * promise resolves with the build's answer — the same BuildResponse the plain endpoint
  * returns — once the stream lands.
  */
-export const buildStream = (req: BuildRequest, handlers: BuildStreamHandlers): Promise<BuildResponse> =>
+export const buildStream = (
+  req: BuildRequest,
+  handlers: BuildStreamHandlers,
+  signal?: AbortSignal,
+): Promise<BuildResponse> =>
   withModelTimer('Build', () =>
     streamBuild(req, (event) => {
       if (event.type === 'delta') {
@@ -300,7 +318,7 @@ export const buildStream = (req: BuildRequest, handlers: BuildStreamHandlers): P
       else if (event.type === 'event') {
         handlers.onEvent?.(event.kind, event.message)
       }
-    }))
+    }, signal))
 
 export const compose = (req: ComposeRequest): Promise<ComposeResponse> =>
   post<ComposeResponse>('/api/compose', req)
@@ -315,44 +333,44 @@ export const discover = (req: DiscoverRequest): Promise<DiscoverResponse> =>
 export const extract = (req: ExtractRequest): Promise<ExtractResponse> =>
   withModelTimer('Extract', () => post<ExtractResponse>('/api/extract', req))
 
-export const listStoredPacks = (): Promise<StoredPackInfo[]> =>
-  get<StoredPackInfo[]>('/api/store/packs')
-/** The saved specs — agent specs and agents-packs in one list — with the counts the selectors show. */
+export const listStoredAgentSpecs = (): Promise<StoredAgentSpecInfo[]> =>
+  get<StoredAgentSpecInfo[]>('/api/store/agent-specs')
+/** The saved specs — agent specs and multi-agent-specs in one list — with the counts the selectors show. */
 export const listStoredSpecs = (): Promise<StoredSpecInfo[]> =>
   get<StoredSpecInfo[]>('/api/store/specs')
-export const loadStoredPack = (name: string): Promise<StoredPackResponse> =>
-  get<StoredPackResponse>(`/api/store/packs/${encodeURIComponent(name)}`)
-/** The saved agents-packs, most recently saved first; a name held at several versions is listed once. */
-export const listStoredAgentsPacks = (): Promise<StoredAgentsPackInfo[]> =>
-  get<StoredAgentsPackInfo[]>('/api/store/agents-packs')
-/** The saved agents-pack stored under `name`, resolving the name to its highest version. */
-export const loadStoredAgentsPack = (name: string): Promise<StoredAgentsPackResponse> =>
-  get<StoredAgentsPackResponse>(`/api/store/agents-packs/${encodeURIComponent(name)}`)
-export const savePack = (req: SavePackRequest): Promise<SavePackResponse> =>
-  post<SavePackResponse>('/api/store/packs', req)
-/** Store an edited agents-pack back under the name its manifest declares. */
-export const saveAgentsPack = (req: SaveAgentsPackRequest): Promise<SaveAgentsPackResponse> =>
-  post<SaveAgentsPackResponse>('/api/store/agents-packs', req)
+export const loadStoredAgentSpec = (name: string): Promise<StoredAgentSpecResponse> =>
+  get<StoredAgentSpecResponse>(`/api/store/agent-specs/${encodeURIComponent(name)}`)
+/** The saved multi-agent-specs, most recently saved first; a name held at several versions is listed once. */
+export const listStoredMultiAgentSpecs = (): Promise<StoredMultiAgentSpecInfo[]> =>
+  get<StoredMultiAgentSpecInfo[]>('/api/store/multi-agent-specs')
+/** The saved multi-agent-spec stored under `name`, resolving the name to its highest version. */
+export const loadStoredMultiAgentSpec = (name: string): Promise<StoredMultiAgentSpecResponse> =>
+  get<StoredMultiAgentSpecResponse>(`/api/store/multi-agent-specs/${encodeURIComponent(name)}`)
+export const saveAgentSpec = (req: SaveAgentSpecRequest): Promise<SaveAgentSpecResponse> =>
+  post<SaveAgentSpecResponse>('/api/store/agent-specs', req)
+/** Store an edited multi-agent-spec back under the name its manifest declares. */
+export const saveMultiAgentSpec = (req: SaveMultiAgentSpecRequest): Promise<SaveMultiAgentSpecResponse> =>
+  post<SaveMultiAgentSpecResponse>('/api/store/multi-agent-specs', req)
 /**
- * The skill files a saved pack carries in its `skills/` folders, so the SKILL box can show and edit
+ * The skill files a saved spec carries in its `skills/` folders, so the SKILL box can show and edit
  * them. An empty `files` list is the honest "nothing captured" state, not an error.
  */
-export const getSkillFiles = (pack: string): Promise<SkillFilesResponse> =>
-  get<SkillFilesResponse>(`/api/store/packs/${encodeURIComponent(pack)}/skill-files`)
-/** Store one edited skill file back to the pack; a refused path comes back as `ok: false`. */
-export const saveSkillFile = (pack: string, path: string, content: string): Promise<SaveSkillFileResponse> =>
-  put<SaveSkillFileResponse>(`/api/store/packs/${encodeURIComponent(pack)}/skill-files`, { path, content })
+export const getSkillFiles = (spec: string): Promise<SkillFilesResponse> =>
+  get<SkillFilesResponse>(`/api/store/agent-specs/${encodeURIComponent(spec)}/skill-files`)
+/** Store one edited skill file back to the spec; a refused path comes back as `ok: false`. */
+export const saveSkillFile = (spec: string, path: string, content: string): Promise<SaveSkillFileResponse> =>
+  put<SaveSkillFileResponse>(`/api/store/agent-specs/${encodeURIComponent(spec)}/skill-files`, { path, content })
 export const listDiscoveries = (): Promise<DiscoveryRecord[]> =>
   get<DiscoveryRecord[]>('/api/store/discoveries')
-/** The stored pack as a downloadable zip (binary blob). */
-export const downloadPackZip = (name: string): Promise<Blob> =>
-  download(`/api/store/packs/${encodeURIComponent(name)}/download`)
+/** The stored spec as a downloadable zip (binary blob). */
+export const downloadAgentSpecZip = (name: string): Promise<Blob> =>
+  download(`/api/store/agent-specs/${encodeURIComponent(name)}/download`)
 /** Import a valid agent-spec directory from the server filesystem into the database. */
-export const importPack = (req: ImportPackRequest): Promise<ImportPackResponse> =>
-  post<ImportPackResponse>('/api/store/packs/import', req)
+export const importAgentSpec = (req: ImportAgentSpecRequest): Promise<ImportAgentSpecResponse> =>
+  post<ImportAgentSpecResponse>('/api/store/agent-specs/import', req)
 // No Content-Type is set — the multipart boundary belongs to the browser.
-export const uploadPackFiles = (form: FormData): Promise<UploadPackResponse> =>
-  request<UploadPackResponse>('/api/store/packs/upload', { method: 'POST', body: form })
+export const uploadSpecFiles = (form: FormData): Promise<UploadSpecsResponse> =>
+  request<UploadSpecsResponse>('/api/store/agent-specs/upload', { method: 'POST', body: form })
 // The document half of the builder's input: picked files become a server-side docs directory the
 // discover, extract, generate and build endpoints read from.
 export const uploadDocs = (form: FormData): Promise<DocsUploadResponse> =>
@@ -390,7 +408,7 @@ export const scan = (req: SecurityRequest): Promise<SecurityResponse> =>
 export const checkTrust = (req: TrustRequest): Promise<TrustResponse> =>
   post<TrustResponse>('/api/trust', req)
 
-/** Rank a source's packs against a task. No model call, so no timer wrapper. */
+/** Rank a source's specs against a task. No model call, so no timer wrapper. */
 export const retrieve = (req: RetrieveRequest): Promise<RetrieveResponse> =>
   post<RetrieveResponse>('/api/retrieve', req)
 

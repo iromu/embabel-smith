@@ -29,27 +29,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AgentSpecWriterGoldenTest {
 
 	@Nested
-	class AFullyDeclaredPack {
+	class AFullyDeclaredSpec {
 
 		@Test
 		void outputMatchesTheGoldenFixtureByteForByte(@TempDir Path dir) throws Exception {
-			assertGoldenMatches(fullPack(), "full", dir);
+			assertGoldenMatches(fullSpec(), "full", dir);
 		}
 
 	}
 
 	@Nested
-	class AMinimallyDeclaredPack {
+	class AMinimallyDeclaredSpec {
 
 		@Test
 		void outputMatchesTheGoldenFixtureByteForByte(@TempDir Path dir) throws Exception {
-			assertGoldenMatches(minimalPack(), "minimal", dir);
+			assertGoldenMatches(minimalSpec(), "minimal", dir);
 		}
 
 	}
 
-	private static void assertGoldenMatches(AgentSpec pack, String goldenName, Path dir) throws Exception {
-		new AgentSpecWriter().write(pack, dir);
+	private static void assertGoldenMatches(AgentSpec spec, String goldenName, Path dir) throws Exception {
+		new AgentSpecWriter().write(spec, dir);
 		Path golden = Path.of(AgentSpecWriterGoldenTest.class.getResource("/golden/" + goldenName).toURI());
 
 		assertThat(relativeFiles(dir)).containsExactlyInAnyOrderElementsOf(relativeFiles(golden));
@@ -66,7 +66,7 @@ class AgentSpecWriterGoldenTest {
 
 	// A presentation with two bindings would pin Map.copyOf's iteration order, which is
 	// not part of the writer's contract — one binding keeps the fixture deterministic.
-	static AgentSpec fullPack() {
+	static AgentSpec fullSpec() {
 		AgentSpecManifest manifest = new AgentSpecManifest("golden-reporter", "2.1.0", "GOAP", "gpt-4o-mini",
 				"Summarise this quarter's incidents.");
 		GoalStepSpec goal = GoalStepSpec.exportedGoal("reportReady",
@@ -92,7 +92,7 @@ class AgentSpecWriterGoldenTest {
 		return new AgentSpec(manifest, goal, presentation, List.of(gather, write), List.of(notes, report));
 	}
 
-	static AgentSpec minimalPack() {
+	static AgentSpec minimalSpec() {
 		AgentSpecManifest manifest = new AgentSpecManifest("golden-minimal", "0.1.0");
 		GoalStepSpec goal = GoalStepSpec.exportedGoal("done", "A single-step agent spec",
 				SampleAgentSpecs.BACKGROUND_MESSAGE);

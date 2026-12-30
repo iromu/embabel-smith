@@ -3,7 +3,7 @@
 
 import { spawn } from 'node:child_process'
 import net from 'node:net'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 export const CHROME = process.env.CHROME ?? '/usr/bin/google-chrome-stable'
 
@@ -129,7 +129,7 @@ export const MEASURE = `(() => {
   const canvas = rect('.canvas-wrap') || rect('.pw-canvas') || rect('.compose-canvas')
   const heroBand = !!document.querySelector('.pane-head')
   // Pane identity must survive in chrome (crumb or status bar), per the app-shell spec. The shell
-  // carries it as the pack/agent crumbs and the status bar's view name.
+  // carries it as the spec/agent crumbs and the status bar's view name.
   const crumb = document.querySelector('[data-test="crumb-current"]')
   const statusRoute = document.querySelector('[data-test="status-route"]')
   const shellCrumb = document.querySelector('.crumb__here')
@@ -396,12 +396,94 @@ export async function hoverIn(cdp, sel) {
   return { ok: true, x: centre.x, y: centre.y }
 }
 
+// The reads the boot, the splash and the welcome-to-canvas open make, answered from
+// test-fixtures/api — the same files the fixture journey serves. Order matters: the one-spec route
+// is listed before the spec list, whose URL is a prefix of it.
+const API_FIXTURES = [
+  { match: '/api/store/agent-specs/', file: 'stored-agent-spec.coding.json' },
+  { match: '/api/store/agent-specs', file: 'stored-agent-specs.json' },
+  { match: '/api/store/specs', file: 'stored-specs.json' },
+  { match: '/api/store/multi-agent-specs', file: 'multi-agent-specs.json' },
+  { match: '/api/traces', file: 'traces.coding.json' },
+  { match: '/api/status', file: 'status.json' },
+  { match: '/api/models', file: 'models.json' },
+  { match: '/api/skills', file: 'skills.json' },
+  { match: '/api/sources', file: 'sources.json' },
+  { match: '/api/cost-settings', file: 'cost-settings-get.json' },
+]
+
+/**
+ * Answer the boot's reads inside the page, from the fixtures — the pattern layout-overlays
+ * established. Without it the base's /api proxy decides what the app sees: an unreachable or wrong
+ * backend hangs the splash, and the run would measure a screen that never settled. Registered
+ * before the first navigation; every read not listed falls through to the real network.
+ */
+export async function seedApiFixtures(cdp) {
+  const rules = API_FIXTURES.map(({ match, file }) => ({
+    match,
+    body: readFileSync(new URL(`../test-fixtures/api/${file}`, import.meta.url), 'utf8'),
+  }))
+  // The storage status has no fixture — the journey's backend answers it with a 404 too, which is
+  // the state the app handles gracefully ("status unknown"). Answering it here keeps the splash
+  // from waiting on whatever the proxy does with an unknown path.
+  rules.push({ match: '/api/storage-status', body: '{"error":"no storage status fixture"}', status: 404 })
+  const source = `(() => {
+  const rules = ${JSON.stringify(rules)}
+  const real = window.fetch.bind(window)
+  window.fetch = (input, init) => {
+    const url = typeof input === 'string' ? input : (input && input.url) || ''
+    const hit = rules.find((r) => url.includes(r.match))
+    if (hit) return Promise.resolve(new Response(hit.body, { status: hit.status ?? 200, headers: { 'content-type': 'application/json' } }))
+    return real(input, init)
+  }
+})()`
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source })
+}
+
+async function pollIn(cdp, expression, ms) {
+  const t0 = Date.now()
+  while (Date.now() - t0 < ms) {
+    if (await evalIn(cdp, expression)) return true
+    await sleep(150)
+  }
+  return false
+}
+
+/**
+ * The journey's route into the workspace: the boot lands on the welcome screen, and the canvas only
+ * exists after a stored spec is opened through the welcome screen's door. Selectors and steps
+ * follow e2e-journey.mjs's openCodingSpec — the door, the dialog's row for the spec, the rail as
+ * the canvas view's own proof — with JS clicks instead of pointer taps: this establishes the state
+ * a measurement needs, it is not testing the click.
+ */
+export async function openSpec(cdp, { spec = 'coding' } = {}) {
+  if (await evalIn(cdp, `!!document.querySelector('.rail')`)) return { ok: true, detail: 'the canvas view is already open' }
+  const welcomed = await pollIn(cdp, `!!document.querySelector('[data-test="welcome-screen"]')`, 30000)
+  if (!welcomed) return { ok: false, why: 'the boot never reached the welcome screen' }
+  // The door stays disabled until the boot's catalog read lands; a click before that is swallowed.
+  const door = await pollIn(cdp, `(() => { const d = document.querySelector('[data-test="welcome-open"]'); return !!d && !d.disabled })()`, 15000)
+  if (!door) return { ok: false, why: 'the open-stored-specs door never enabled — the store listed no specs' }
+  await clickIn(cdp, '[data-test="welcome-open"]')
+  const listed = await pollIn(cdp, `!!document.querySelector('[data-test="welcome-spec"]')`, 8000)
+  if (!listed) return { ok: false, why: 'the stored-specs dialog opened but listed no rows' }
+  const wanted = await pollIn(cdp, `!!document.querySelector('[data-test="welcome-spec"][data-spec=${JSON.stringify(spec)}]')`, 3000)
+  await clickIn(cdp, wanted ? `[data-test="welcome-spec"][data-spec="${spec}"]` : '[data-test="welcome-spec"]')
+  // The rail is the canvas view's own chrome and appears only once the open has switched to it.
+  const canvas = await pollIn(cdp, `!!document.querySelector('.rail')`, 10000)
+  if (!canvas) return { ok: false, why: 'pressing the spec row never switched the view to the canvas' }
+  // The dialog leaves on a transition; wait the backdrop out so a later click is not read as covered.
+  await pollIn(cdp, `!document.querySelector('.q-dialog__backdrop')`, 4000)
+  await sleep(400)
+  return { ok: true, detail: `opened ${spec}` }
+}
+
 /**
  * Navigate to a route at one viewport and measure it. The settle is not decoration: Vue mounts
  * asynchronously and VueFlow renders the graph a frame later, so a measure taken at
- * readyState==='complete' sees an empty stage.
+ * readyState==='complete' sees an empty stage. `spec` opens a stored spec first — the state a
+ * canvas route's geometry only exists in, the boot otherwise landing on the welcome screen.
  */
-export async function measureRoute(cdp, route, vp, { shrink = SHRINK } = {}) {
+export async function measureRoute(cdp, route, vp, { shrink = SHRINK, spec = false } = {}) {
   await setViewport(cdp, vp.w, vp.h)
   await cdp.send('Page.navigate', { url: `${BASE}${route.path}` })
   for (let i = 0; i < 40; i++) {
@@ -410,6 +492,10 @@ export async function measureRoute(cdp, route, vp, { shrink = SHRINK } = {}) {
     await sleep(150)
   }
   await sleep(vp.settle ?? 900)
+  if (spec) {
+    const opened = await openSpec(cdp)
+    if (!opened.ok) throw new Error(`cannot establish the spec-open state on ${route.path}: ${opened.why}`)
+  }
   const value = await evalIn(cdp, MEASURE)
   if (!value || typeof value !== 'object') throw new Error(`measure failed on ${route.path}: ${JSON.stringify(value)}`)
 

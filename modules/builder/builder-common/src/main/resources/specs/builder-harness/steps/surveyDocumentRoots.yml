@@ -28,7 +28,7 @@ prompt: |
   `assemble_corpus` is available and you should not call it. This flow exists because a
   build that receives the whole corpus at once cannot say which document a stage came from;
   taking the corpus here would make the next step's plan a guess about text it was handed.
-  Call `list_packs`, and `rank_packs` with the task in your own words, so the plan also
+  Call `list_specs`, and `rank_specs` with the task in your own words, so the plan also
   knows what the library already does.
   In `listing`, one line per document the listing printed: its name, its size, whether you
   read it, and in one clause what it turned out to cover — the documents' own names for

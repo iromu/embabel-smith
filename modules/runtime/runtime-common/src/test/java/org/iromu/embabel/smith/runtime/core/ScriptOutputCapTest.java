@@ -125,13 +125,13 @@ class ScriptOutputCapTest {
 	}
 
 	private List<String> notesWith(SkillScriptExecutionEngine engine) throws IOException {
-		packWithScripts();
-		return PackSkills.at(this.tmp.resolve("pack"), "cap", engine).notes();
+		specWithScripts();
+		return AgentSpecSkills.at(this.tmp.resolve("spec"), "cap", engine).notes();
 	}
 
 	private Skills skillsOf(SkillScriptExecutionEngine engine) throws IOException {
-		packWithScripts();
-		PackSkills carried = PackSkills.at(this.tmp.resolve("pack"), "cap", engine);
+		specWithScripts();
+		AgentSpecSkills carried = AgentSpecSkills.at(this.tmp.resolve("spec"), "cap", engine);
 		return (Skills) carried.carried().values().iterator().next();
 	}
 
@@ -146,8 +146,8 @@ class ScriptOutputCapTest {
 		return found.get();
 	}
 
-	private void packWithScripts() throws IOException {
-		Path skill = this.tmp.resolve("pack").resolve("skills").resolve("counter");
+	private void specWithScripts() throws IOException {
+		Path skill = this.tmp.resolve("spec").resolve("skills").resolve("counter");
 		Path scripts = skill.resolve("scripts");
 		Files.createDirectories(scripts);
 		Files.writeString(skill.resolve("SKILL.md"), "---\nname: counter\ndescription: Prints things\n---\n\n"
@@ -159,8 +159,8 @@ class ScriptOutputCapTest {
 		run_on.append("echo tailmarker\n");
 		script(scripts, "big.sh", run_on.toString());
 		script(scripts, "small.sh", "#!/bin/bash\necho headmarker\necho tailmarker\n");
-		Files.createDirectories(this.tmp.resolve("pack/steps"));
-		Files.writeString(this.tmp.resolve("pack/manifest.yml"), "name: cap\nversion: 0.1.0\n");
+		Files.createDirectories(this.tmp.resolve("spec/steps"));
+		Files.writeString(this.tmp.resolve("spec/manifest.yml"), "name: cap\nversion: 0.1.0\n");
 	}
 
 	private static void script(Path scripts, String name, String body) throws IOException {

@@ -26,7 +26,7 @@ class AgentSpecSkillReferenceTest {
 
 	private final AgentSpecValidator validator = new AgentSpecValidator();
 
-	/** The skill the packs below carry, spelled as its front matter declares it. */
+	/** The skill the specs below carry, spelled as its front matter declares it. */
 	private static final String SKILL = "repo-notes";
 
 	/** The same skill misspelled with an underscore, as a step's author might type it. */
@@ -35,18 +35,18 @@ class AgentSpecSkillReferenceTest {
 	// --- the four layout cases ------------------------------------------------
 
 	@Test
-	void acceptsAPackThatCarriesNoSkillsDirectory(@TempDir Path dir) throws Exception {
-		// The "unchanged from today" case: a pack that neither carries skills nor asks
+	void acceptsASpecThatCarriesNoSkillsDirectory(@TempDir Path dir) throws Exception {
+		// The "unchanged from today" case: a spec that neither carries skills nor asks
 		// for any validates exactly as it did before the directory existed.
-		write(packDeclaring(List.of()), dir);
+		write(specDeclaring(List.of()), dir);
 
 		assertThat(validator.validate(dir).isValid()).isTrue();
 		assertThat(validator.carriedSkills(dir)).isEmpty();
 	}
 
 	@Test
-	void acceptsAPackCarryingTheSkillItReferences(@TempDir Path dir) throws Exception {
-		write(packDeclaring(List.of(SKILL)), dir);
+	void acceptsASpecCarryingTheSkillItReferences(@TempDir Path dir) throws Exception {
+		write(specDeclaring(List.of(SKILL)), dir);
 		skill(dir.resolve("skills"), SKILL);
 
 		assertThat(validator.validate(dir).isValid()).isTrue();
@@ -55,37 +55,37 @@ class AgentSpecSkillReferenceTest {
 	}
 
 	@Test
-	void acceptsASkillSharedByTheFolderThePackSitsIn(@TempDir Path root) throws Exception {
+	void acceptsASkillSharedByTheFolderTheSpecSitsIn(@TempDir Path root) throws Exception {
 		// Several agent definitions side by side with one skills/ beside them: the shared
-		// set is the pack's immediate parent, so an agent carrying nothing of its own
+		// set is the spec's immediate parent, so an agent carrying nothing of its own
 		// resolves.
-		Path packDir = root.resolve("an-agent");
-		write(packDeclaring(List.of(SKILL)), packDir);
+		Path specDir = root.resolve("an-agent");
+		write(specDeclaring(List.of(SKILL)), specDir);
 		skill(root.resolve("skills"), SKILL);
 
-		assertThat(validator.validate(packDir).isValid()).isTrue();
-		assertThat(validator.carriedSkills(packDir).get(SKILL)).isEqualTo(root.resolve("skills/" + SKILL));
+		assertThat(validator.validate(specDir).isValid()).isTrue();
+		assertThat(validator.carriedSkills(specDir).get(SKILL)).isEqualTo(root.resolve("skills/" + SKILL));
 	}
 
 	@Test
-	void prefersThePackOwnCopyOverASharedName(@TempDir Path root) throws Exception {
-		Path packDir = root.resolve("an-agent");
-		write(packDeclaring(List.of(SKILL)), packDir);
+	void prefersTheSpecOwnCopyOverASharedName(@TempDir Path root) throws Exception {
+		Path specDir = root.resolve("an-agent");
+		write(specDeclaring(List.of(SKILL)), specDir);
 		Path shared = skill(root.resolve("skills"), SKILL);
-		Path own = skill(packDir.resolve("skills"), SKILL);
+		Path own = skill(specDir.resolve("skills"), SKILL);
 
-		assertThat(validator.validate(packDir).isValid()).isTrue();
+		assertThat(validator.validate(specDir).isValid()).isTrue();
 		// The report says which folder answered, which is the only way a reader can tell
 		// a shadow from a fallback.
-		assertThat(validator.carriedSkills(packDir).get(SKILL)).isEqualTo(own);
-		assertThat(validator.carriedSkills(packDir).get(SKILL)).isNotEqualTo(shared);
+		assertThat(validator.carriedSkills(specDir).get(SKILL)).isEqualTo(own);
+		assertThat(validator.carriedSkills(specDir).get(SKILL)).isNotEqualTo(shared);
 	}
 
 	// --- a folder that is not a skill ------------------------------------------
 
 	@Test
 	void reportsASkillsFolderThatCarriesNoSkillDefinition(@TempDir Path dir) throws Exception {
-		write(packDeclaring(List.of()), dir);
+		write(specDeclaring(List.of()), dir);
 		Files.createDirectories(dir.resolve("skills/" + SKILL));
 
 		ValidationResult result = validator.validate(dir);
@@ -101,7 +101,7 @@ class AgentSpecSkillReferenceTest {
 
 	@Test
 	void ignoresARegularFileSittingInsideSkills(@TempDir Path dir) throws Exception {
-		write(packDeclaring(List.of()), dir);
+		write(specDeclaring(List.of()), dir);
 		Files.createDirectories(dir.resolve("skills"));
 		Files.writeString(dir.resolve("skills/loose-note.txt"), "not a skill folder");
 
@@ -115,7 +115,7 @@ class AgentSpecSkillReferenceTest {
 	void carriesASkillByTheNameItsFrontMatterDeclares(@TempDir Path dir) throws Exception {
 		// A step names the declared skill rather than the folder, so the declared name is
 		// what has to resolve.
-		write(packDeclaring(List.of(SKILL)), dir);
+		write(specDeclaring(List.of(SKILL)), dir);
 		Path folder = dir.resolve("skills/repo_notes_folder");
 		Files.createDirectories(folder);
 		Files.writeString(folder.resolve("SKILL.md"),
@@ -132,7 +132,7 @@ class AgentSpecSkillReferenceTest {
 		// The declaration survives the read even though nothing carries it, so it is
 		// reported rather than dropped: a dropped declaration reads as a capability
 		// that never existed.
-		write(packDeclaring(List.of(SKILL)), dir);
+		write(specDeclaring(List.of(SKILL)), dir);
 
 		ValidationResult result = validator.validate(dir);
 
@@ -144,8 +144,8 @@ class AgentSpecSkillReferenceTest {
 	}
 
 	@Test
-	void rejectsAReferenceToASkillThePackDoesNotCarry(@TempDir Path dir) throws Exception {
-		write(packDeclaring(List.of("another-skill")), dir);
+	void rejectsAReferenceToASkillTheSpecDoesNotCarry(@TempDir Path dir) throws Exception {
+		write(specDeclaring(List.of("another-skill")), dir);
 		skill(dir.resolve("skills"), SKILL);
 
 		ValidationResult result = validator.validate(dir);
@@ -153,7 +153,7 @@ class AgentSpecSkillReferenceTest {
 		assertThat(result.isValid()).isFalse();
 		List<ValidationIssue> issues = result.issuesWithCode("DANGLING_REFERENCE");
 		assertThat(issues).hasSize(2);
-		// The carried name is named too, so the reader sees what the pack does answer to.
+		// The carried name is named too, so the reader sees what the spec does answer to.
 		assertThat(issues)
 			.allMatch((issue) -> issue.message().contains("another-skill") && issue.message().contains(SKILL));
 	}
@@ -161,7 +161,7 @@ class AgentSpecSkillReferenceTest {
 	@Test
 	void reportsOnlyTheStepWhoseSpellingIsWrong(@TempDir Path dir) throws Exception {
 		// One step spells the shared skill right, one spells it with an underscore.
-		write(pack(List.of(SKILL), List.of(MISSPELLED_SKILL)), dir);
+		write(spec(List.of(SKILL), List.of(MISSPELLED_SKILL)), dir);
 		skill(dir.resolve("skills"), SKILL);
 
 		ValidationResult result = validator.validate(dir);
@@ -177,13 +177,13 @@ class AgentSpecSkillReferenceTest {
 	@Test
 	void stopsTheSharedSetAtTheImmediateParent(@TempDir Path root) throws Exception {
 		// Two levels up is not shared: the immediate parent is also the source root when
-		// a source points at a folder of packs, so consulting ancestors would make one
-		// stray skills/ global to every pack under it.
-		Path packDir = root.resolve("group/an-agent");
-		write(packDeclaring(List.of(SKILL)), packDir);
+		// a source points at a folder of specs, so consulting ancestors would make one
+		// stray skills/ global to every spec under it.
+		Path specDir = root.resolve("group/an-agent");
+		write(specDeclaring(List.of(SKILL)), specDir);
 		skill(root.resolve("skills"), SKILL);
 
-		ValidationResult result = validator.validate(packDir);
+		ValidationResult result = validator.validate(specDir);
 
 		assertThat(result.isValid()).isFalse();
 		List<ValidationIssue> issues = result.issuesWithCode("DANGLING_REFERENCE");
@@ -194,10 +194,10 @@ class AgentSpecSkillReferenceTest {
 	@Test
 	void ignoresAReferencesKeyOnTheGoalFile(@TempDir Path dir) throws Exception {
 		// Upstream's GoalSpec carries no references field, and a goal contributes no
-		// model call of its own, so the key is inert rather than an error: the pack still
+		// model call of its own, so the key is inert rather than an error: the spec still
 		// validates. Written into the one document the writer emits, so the key really is
 		// the one the runtime's verbatim staging hands to the reader.
-		write(packDeclaring(List.of()), dir);
+		write(specDeclaring(List.of()), dir);
 		Files.writeString(dir.resolve("goal.yml"),
 				Files.readString(dir.resolve("goal.yml")) + "references:\n  - " + SKILL + "\n");
 
@@ -205,14 +205,14 @@ class AgentSpecSkillReferenceTest {
 
 		assertThat(result.isValid()).as(() -> result.issues().toString()).isTrue();
 		// Reported under its own code rather than dropped: the author learns the
-		// declaration does nothing without the pack being refused for it.
+		// declaration does nothing without the spec being refused for it.
 		assertThat(result.issuesWithCode("REFERENCES_INERT_ON_GOAL")).hasSize(1);
 	}
 
 	// --- fixtures --------------------------------------------------------------
 
-	private static void write(AgentSpec pack, Path dir) throws IOException {
-		new AgentSpecWriter().write(pack, dir);
+	private static void write(AgentSpec spec, Path dir) throws IOException {
+		new AgentSpecWriter().write(spec, dir);
 	}
 
 	private static Path skill(Path skillsDir, String name) throws IOException {
@@ -223,13 +223,13 @@ class AgentSpecSkillReferenceTest {
 		return folder;
 	}
 
-	/** A pack whose two steps both declare the same references. */
-	private static AgentSpec packDeclaring(List<String> references) {
-		return pack(references, references);
+	/** A spec whose two steps both declare the same references. */
+	private static AgentSpec specDeclaring(List<String> references) {
+		return spec(references, references);
 	}
 
-	/** A pack whose steps declare their own reference lists. */
-	private static AgentSpec pack(List<String> noteReferences, List<String> spellReferences) {
+	/** A spec whose steps declare their own reference lists. */
+	private static AgentSpec spec(List<String> noteReferences, List<String> spellReferences) {
 		GoalStepSpec goal = new GoalStepSpec("goal", "notesTaken", "Notes have been taken",
 				SampleAgentSpecs.BACKGROUND_MESSAGE, true);
 		ActionStepSpec note = step("noteItDown", "Take notes down", noteReferences);

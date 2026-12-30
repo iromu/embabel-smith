@@ -2,7 +2,7 @@ name: Deploy docs site to Pages
 
 # The repo's Pages publishing source must be set to "GitHub Actions", not a branch.
 # One site built from docs/ by docs/site/build-site.mjs in the studio design
-# language; the product guide (docs/assets/guide.html) is promoted to the root
+# language; the product guide (docs/site/guide.html) is promoted to the root
 # landing page. The wiki section is retired — .wiki/ stays in the repo as
 # ingestion context only and is no longer published.
 on:
@@ -38,7 +38,8 @@ jobs:
           node-version: 24
 
       - name: Install the site builder's dependencies
-        run: npm install --no-save --no-audit --no-fund marked gray-matter marked-highlight highlight.js
+        working-directory: docs/site
+        run: npm ci
 
       - name: Build the docs site
         run: node docs/site/build-site.mjs dist

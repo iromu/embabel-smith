@@ -1,7 +1,7 @@
 {#
     SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
     SPDX-License-Identifier: Apache-2.0
-    Purpose:  system prompt of the single-shot multi-agent pack generator
+    Purpose:  system prompt of the single-shot multi-agent specification generator
     Changed:  2026-12-23 — carries the format's optional keys: step llm/tools/subagents,
                 formSteps, and the goal's export declarations
 #}
@@ -65,12 +65,12 @@ On an action step:
   deployment resolves), frequencyPenalty, presencePenalty, topK, topP and reasoningEffort
   are also accepted. Include only when the description names a model, a role or a tuning
   need.
-- `tools`: ["<tool_name>"] — tools offered to that step's model call. A generated pack
+- `tools`: ["<tool_name>"] — tools offered to that step's model call. A generated spec
   usually offers none; include only when the description names concrete tools.
-- `subagents`: [ { "name": "<pack_name>", "consuming": "<Type>" } ] — agents this step
-  delegates to; `name` answers to a pack of the same source, including another agent of
+- `subagents`: [ { "name": "<spec_name>", "consuming": "<Type>" } ] — agents this step
+  delegates to; `name` answers to a spec of the same source, including another agent of
   this process. Discouraged: prefer composing steps unless the process genuinely has one
-  role driving another. `consuming` is optional and must be a type the pack declares.
+  role driving another. `consuming` is optional and must be a type the spec declares.
 Alongside `steps`, at the agent's top level:
 - `formSteps`: [ { "stepType": "form", "name": "<step_name>",
   "description": "<what the operator confirms>",
@@ -83,7 +83,7 @@ On the agent's goal:
 - `remote: true` and/or `exportName: "<name>"` — the goal is published for remote callers
   or answers by a specific name. Include only when the description says so.
 - `startingInputTypeNames: ["<Type>"]` — the types a run may start from, for an agent that
-  enters from a domain type nothing in its pack produces instead of `UserInput`. The type
+  enters from a domain type nothing in its spec produces instead of `UserInput`. The type
   must be declared in that agent's `types`.
 
 ## Rules

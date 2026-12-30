@@ -26,7 +26,7 @@ class EvalControllerTest {
 
 	@Test
 	void returnsStructuredErrorWhenNoEndpoint() {
-		EvalController controller = new EvalController((pack, tasks, model) -> {
+		EvalController controller = new EvalController((spec, tasks, model) -> {
 			throw new AssertionError("must not evaluate without an endpoint");
 		}, new SourceService(new EmbabelSmithProperties(null, null, null, null, null), ""),
 				new ModelEndpointConfig("", "", "", ""));
@@ -37,7 +37,7 @@ class EvalControllerTest {
 
 	@Test
 	void returnsErrorWhenNoSourceOrSpec() {
-		EvalController controller = new EvalController((pack, tasks, model) -> {
+		EvalController controller = new EvalController((spec, tasks, model) -> {
 			throw new AssertionError("must not evaluate without a source/spec");
 		}, new SourceService(new EmbabelSmithProperties(null, null, null, null, null), ""), configured());
 		EvalResponse response = controller.eval(new EvalRequest("", "", null, null));
@@ -45,12 +45,12 @@ class EvalControllerTest {
 	}
 
 	@Test
-	void evaluatesPackFromSourceWhenConfigured(@TempDir Path tmp) {
-		RestTestFixtures.writePack(tmp, RestTestFixtures.pack("summarizer", "summarize"));
+	void evaluatesSpecFromSourceWhenConfigured(@TempDir Path tmp) {
+		RestTestFixtures.writeSpec(tmp, RestTestFixtures.spec("summarizer", "summarize"));
 		SourceService sourceService = new SourceService(
 				new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null, null), "");
 		EvalController controller = new EvalController(
-				(pack, tasks, model) -> new RefinementOutcome(pack, 0.5, 1, List.of("task1"), false), sourceService,
+				(spec, tasks, model) -> new RefinementOutcome(spec, 0.5, 1, List.of("task1"), false), sourceService,
 				configured());
 		EvalResponse response = controller.eval(new EvalRequest("folder:" + tmp, "summarizer", null, null));
 		assertThat(response.spec()).isEqualTo("summarizer");
@@ -64,7 +64,7 @@ class EvalControllerTest {
 	void returnsErrorForUnknownSpec(@TempDir Path tmp) {
 		SourceService sourceService = new SourceService(
 				new EmbabelSmithProperties(List.of("folder:" + tmp), null, null, null, null), "");
-		EvalController controller = new EvalController((pack, tasks, model) -> {
+		EvalController controller = new EvalController((spec, tasks, model) -> {
 			throw new AssertionError("must not evaluate an unknown spec");
 		}, sourceService, configured());
 		EvalResponse response = controller.eval(new EvalRequest("folder:" + tmp, "nope", null, null));

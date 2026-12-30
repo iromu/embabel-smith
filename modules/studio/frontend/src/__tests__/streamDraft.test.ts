@@ -31,7 +31,7 @@ const SPEC = JSON.stringify({
   types: [{ name: 'GreetingMessage', description: 'A friendly greeting message.' }],
 })
 
-const AGENTS_PACK = JSON.stringify({
+const MULTI_AGENT_SPEC = JSON.stringify({
   process: 'greeting_agent',
   agents: [
     {
@@ -82,11 +82,11 @@ describe('extractDrafts', () => {
     expect(agent.goal?.export).toBe(true)
   })
 
-  it('reads a whole agents-pack into its members, in order', () => {
-    const drafts = extractDrafts(AGENTS_PACK)
+  it('reads a whole multi-agent-spec into its members, in order', () => {
+    const drafts = extractDrafts(MULTI_AGENT_SPEC)
     expect(drafts).toHaveLength(1)
     const draft = drafts[0]
-    expect(draft.kind).toBe('agents-pack')
+    expect(draft.kind).toBe('multi-agent-spec')
     expect(draft.complete).toBe(true)
     expect(draft.name).toBe('greeting_agent')
     expect(draft.agents.map((a) => a.name)).toEqual(['greeter_agent', 'reviewer_agent'])
@@ -94,8 +94,8 @@ describe('extractDrafts', () => {
     expect(draft.agents[1].goal?.name).toBe('approve_greeting')
   })
 
-  it('reads the pack members the same way, wiring and all', () => {
-    const drafts = extractDrafts(AGENTS_PACK)
+  it('reads the spec members the same way, wiring and all', () => {
+    const drafts = extractDrafts(MULTI_AGENT_SPEC)
     const [greeter, reviewer] = drafts[0].agents
     expect(greeter.version).toBe('1.0.0')
     expect(greeter.steps[0].inputTypeNames).toEqual(['UserInput'])
@@ -158,8 +158,8 @@ describe('extractDrafts', () => {
   })
 
   it('reads several documents the model wrote in sequence, in order', () => {
-    const drafts = extractDrafts(SPEC + AGENTS_PACK)
-    expect(drafts.map((d) => d.kind)).toEqual(['spec', 'agents-pack'])
+    const drafts = extractDrafts(SPEC + MULTI_AGENT_SPEC)
+    expect(drafts.map((d) => d.kind)).toEqual(['spec', 'multi-agent-spec'])
     expect(drafts[0].complete).toBe(true)
     expect(drafts[1].complete).toBe(true)
   })
@@ -170,12 +170,12 @@ describe('extractDrafts', () => {
     expect(drafts[0].name).toBe('greeting_agent')
   })
 
-  it('reads a spec then a still-writing agents-pack beside it', () => {
-    const partialPack = '{"process":"greeting_agent","agents":[{"manifest":{"name":"greeter_agent"},"goal":{"stepType":"goal","name":"deliver_greeting","outputTypeName":"GreetingMessage"},"steps":[{"stepType":"action","name":"compose","description":"c","outputTypeName":"GreetingMessage"}]},{"manifest":{"name":"revi'
-    const drafts = extractDrafts(SPEC + partialPack)
+  it('reads a spec then a still-writing multi-agent-spec beside it', () => {
+    const partialSpec = '{"process":"greeting_agent","agents":[{"manifest":{"name":"greeter_agent"},"goal":{"stepType":"goal","name":"deliver_greeting","outputTypeName":"GreetingMessage"},"steps":[{"stepType":"action","name":"compose","description":"c","outputTypeName":"GreetingMessage"}]},{"manifest":{"name":"revi'
+    const drafts = extractDrafts(SPEC + partialSpec)
     expect(drafts).toHaveLength(2)
     expect(drafts[0].kind).toBe('spec')
-    expect(drafts[1].kind).toBe('agents-pack')
+    expect(drafts[1].kind).toBe('multi-agent-spec')
     expect(drafts[1].complete).toBe(false)
     expect(drafts[1].agents.map((a) => a.name)).toEqual(['greeter_agent'])
   })

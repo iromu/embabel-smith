@@ -2,8 +2,9 @@
 
 The product. The modules here do what the project claims: generate an agent spec from a
 description, publish it into a spec source, ingest that source with zero compilation and run a GOAP
-plan to an exported goal, and operate the trace-driven loop that improves the pack — with a browser UI,
-an A2UI surface, two terminal surfaces and an A2A endpoint as the surfaces over all of it.
+plan to an exported goal, and operate the trace-driven loop that improves the spec — with a browser UI,
+an A2UI surface, two terminal surfaces, an MS Teams surface, a CopilotKit chat surface and an A2A
+endpoint as the surfaces over all of it.
 
 `modules/` is an aggregator POM (`modules`) with nested aggregators — `spec/` for the agent-spec
 contract (the format and its sources), `skills/` for the skill machinery, `builder/` for the builder
@@ -17,7 +18,7 @@ model and validator that both the producer and the consumer depend on.
 
 | Module | What it is | Its own page | The detail |
 | --- | --- | --- | --- |
-| `spec-format` | the agent-spec format contract: data model, YAML I/O, validation, sample packs — framework-free and fully offline-testable | [README](spec/spec-format/README.md) | [`docs/reference/spec-format.md`](../docs/reference/spec-format.md) |
+| `spec-format` | the agent-spec format contract: data model, YAML I/O, validation, sample specs — framework-free and fully offline-testable | [README](spec/spec-format/README.md) | [`docs/reference/spec-format.md`](../docs/reference/spec-format.md) |
 | `spec-sources` | `folder:` and `git:` spec sources — discovery, ref pinning, local cache, content hashes | [README](spec/spec-sources/README.md) | [`docs/reference/spec-sources.md`](../docs/reference/spec-sources.md) |
 | `trace` | the run-trace contract — `TraceRecord` and `TraceStore`, the shared type that keeps the runtime and the builder siblings instead of an edge between them | [README](trace/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Where a shared type goes |
 | `model-endpoints` | the env-driven endpoint gate — `ModelEndpointConfig` detects the provider from the environment; no artifact hardcodes an endpoint | [README](model-endpoints/README.md) | [`docs/architecture/model-layer.md`](../docs/architecture/model-layer.md) §Provider detection |
@@ -27,10 +28,12 @@ model and validator that both the producer and the consumer depend on.
 | `skill-evaluator` | the Tier 1 static skill validator — a port of a Python `tier1` pipeline; no model call, and SnakeYAML and Jackson are its only dependencies | [README](skills/skill-evaluator/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
 | `runtime-common` | the no-code engine: ingest a source, deploy its step definitions, plan, execute, write a JSONL trace. It is a library, not an application — every served surface runs it in-process | [README](runtime/runtime-common/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) |
 | `runtime-a2a` | the runtime's served surface: it runs the engine in-process and serves the runs it performs over A2A 0.3 at `/a2a` and over the platform's own webmvc endpoints. A long-lived web application whose own launcher sets `embabel-smith.a2a.enabled` | [README](runtime/runtime-a2a/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §Served surface |
-| `runtime-a2ui` | the runtime's browser surface: it runs the engine in-process and renders a run of any installed pack as a generated UI | [README](runtime/runtime-a2ui/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §A2UI surface |
-| `a2ui-render` | the shared A2UI render contract: the emitter that turns a run's trace record and the pack's presentation declaration into A2UI v1.0 wire messages, the layout resolver, the flow templates and the golden fixtures — the surfaces that render depend on it, the engine does not | [README](a2ui/a2ui-render/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §A2UI surface |
+| `runtime-a2ui` | the runtime's browser surface: it runs the engine in-process and renders a run of any installed spec as a generated UI | [README](runtime/runtime-a2ui/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §A2UI surface |
+| `a2ui-render` | the shared A2UI render contract: the emitter that turns a run's trace record and the spec's presentation declaration into A2UI v1.0 wire messages, the layout resolver, the flow templates and the golden fixtures — the surfaces that render depend on it, the engine does not | [README](a2ui/a2ui-render/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §A2UI surface |
 | `runtime-cli` | the runtime's terminal surface: it runs the engine in-process and puts its goals at a person's command line — bare text routes itself to the goal that fits, with `run` and `goals` commands beside it. It has no web layer and binds no port | [README](runtime/runtime-cli/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
 | `runtime-tui` | the runtime's full-screen terminal surface: it runs the engine in-process and shows the same goals in a TUI | [README](runtime/runtime-tui/README.md) | [`docs/architecture/modules.md`](../docs/architecture/modules.md) §Module map |
+| `runtime-msteams` | the MS Teams surface: runs the engine in-process and serves its runs to Microsoft Teams as Bot Framework activities at a single `POST /api/messages` endpoint — a message activity becomes a run of `AgentSpecRunService` and its report rides back as text or an Adaptive Card 1.5 attachment; it speaks the Bot Framework HTTP contract directly because Microsoft ships no maintained Java SDK line | [README](runtime/runtime-msteams/README.md) | [`docs/architecture/runtime.md`](../docs/architecture/runtime.md) §MS Teams surface |
+| `runtime-copilotkit` | the chat surface: a Vue chat plus the `/api/copilotkit` endpoint surface the `@copilotkit/vue` client speaks, from one process running the engine in-process; a spec that declares a presentation answers with its widget, a spec that declares none with the engine's text reply | [README](runtime/runtime-copilotkit/README.md) | [`docs/concepts/presentation-declaration.md`](../docs/concepts/presentation-declaration.md) |
 | `builder-common` | the builder machinery as a library: two candidates, validate, eval and refine, security scan, lifecycle stamp, publish — hosted by the CLI and the studio alike | [README](builder/builder-common/README.md) | [`docs/architecture/builder.md`](../docs/architecture/builder.md) |
 | `builder-cli` | the builder's CLI surface: the launcher, the picocli commands and the native binary over that library | [README](builder/builder-cli/README.md) | [`docs/architecture/builder.md`](../docs/architecture/builder.md) |
 | `studio` | one Spring Boot app and a Vue 3 + Quasar SPA: run, build, inspect, govern, operate, configure | [README](studio/README.md) | [`docs/architecture/studio.md`](../docs/architecture/studio.md) |

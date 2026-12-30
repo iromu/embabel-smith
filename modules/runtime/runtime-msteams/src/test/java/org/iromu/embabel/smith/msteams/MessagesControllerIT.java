@@ -37,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * The messaging endpoint reaches the engine: a message activity posted to /api/messages
  * comes back as an echoed reply activity — the run's report carried in the Adaptive Card
  * the surface renders — and the run itself fails at the fake model endpoint rather than
- * anywhere before it. The single-pack source is the repo's arithmetic pack copied into
+ * anywhere before it. The single-spec source is the repo's arithmetic spec copied into
  * this module's target, so a goal-less message has exactly one goal to run and reaches
  * the model.
  */
@@ -52,7 +52,7 @@ class MessagesControllerIT {
 
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
-	private static final Path SINGLE_PACK_SOURCE = Path.of("target", "msteams-it-specs");
+	private static final Path SINGLE_SPEC_SOURCE = Path.of("target", "msteams-it-specs");
 
 	/** Serves 404 on a random port so model calls fail fast without SDK retry backoff. */
 	private static volatile HttpServer fakeEndpoint;
@@ -75,7 +75,7 @@ class MessagesControllerIT {
 	}
 
 	static {
-		copyArithmeticPack();
+		copyArithmeticSpec();
 	}
 
 	@AfterAll
@@ -85,7 +85,7 @@ class MessagesControllerIT {
 		}
 	}
 
-	/** Points the model endpoint at the fake server and the source at the copied pack. */
+	/** Points the model endpoint at the fake server and the source at the copied spec. */
 	@DynamicPropertySource
 	static void testWiring(DynamicPropertyRegistry registry) {
 		registry.add("OPENAI_CUSTOM_BASE_URL", () -> {
@@ -96,7 +96,7 @@ class MessagesControllerIT {
 				throw new IllegalStateException(e);
 			}
 		});
-		registry.add("embabel-smith.source", () -> "folder:" + SINGLE_PACK_SOURCE.toAbsolutePath());
+		registry.add("embabel-smith.source", () -> "folder:" + SINGLE_SPEC_SOURCE.toAbsolutePath());
 		registry.add("embabel-smith.trace-dir",
 				() -> Path.of("target", "msteams-it-traces").toAbsolutePath().toString());
 	}
@@ -178,19 +178,19 @@ class MessagesControllerIT {
 		return replies;
 	}
 
-	// The repo's arithmetic pack, copied whole into this module's target under its own
-	// name: the folder source reads immediate subdirectories as packs, so the copy lands
-	// as one pack holding one goal, and a goal-less message has exactly one goal to run.
-	private static void copyArithmeticPack() {
+	// The repo's arithmetic spec, copied whole into this module's target under its own
+	// name: the folder source reads immediate subdirectories as specs, so the copy lands
+	// as one spec holding one goal, and a goal-less message has exactly one goal to run.
+	private static void copyArithmeticSpec() {
 		try {
-			var pack = Path.of("..", "..", "..", "agent-specs", "arithmetic");
-			if (!Files.isDirectory(pack)) {
-				throw new IllegalStateException("the arithmetic pack is not at " + pack.toAbsolutePath());
+			var spec = Path.of("..", "..", "..", "agent-specs", "arithmetic");
+			if (!Files.isDirectory(spec)) {
+				throw new IllegalStateException("the arithmetic spec is not at " + spec.toAbsolutePath());
 			}
-			deleteRecursively(SINGLE_PACK_SOURCE);
-			try (var paths = Files.walk(pack)) {
+			deleteRecursively(SINGLE_SPEC_SOURCE);
+			try (var paths = Files.walk(spec)) {
 				for (var path : paths.toList()) {
-					var target = SINGLE_PACK_SOURCE.resolve("arithmetic").resolve(pack.relativize(path).toString());
+					var target = SINGLE_SPEC_SOURCE.resolve("arithmetic").resolve(spec.relativize(path).toString());
 					if (Files.isDirectory(path)) {
 						Files.createDirectories(target);
 					}
@@ -202,7 +202,7 @@ class MessagesControllerIT {
 			}
 		}
 		catch (IOException ex) {
-			throw new IllegalStateException("the arithmetic pack could not be copied for the IT", ex);
+			throw new IllegalStateException("the arithmetic spec could not be copied for the IT", ex);
 		}
 	}
 

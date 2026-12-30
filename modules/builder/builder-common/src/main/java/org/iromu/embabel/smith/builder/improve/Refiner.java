@@ -11,16 +11,16 @@ import java.util.List;
 import java.util.Set;
 
 import org.iromu.embabel.smith.builder.eval.PromptRewriter;
-import org.iromu.embabel.smith.builder.publish.PackVersion;
+import org.iromu.embabel.smith.builder.publish.PublishableVersion;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
 import org.iromu.embabel.smith.trace.TraceRecord;
 
 /**
- * Builds a candidate pack by rewriting the prompts of the steps implicated in the
+ * Builds a candidate spec by rewriting the prompts of the steps implicated in the
  * failures, using the failure traces as evidence. Steps without failure evidence are left
- * unchanged, so the candidate differs from the current pack only in the failing steps'
+ * unchanged, so the candidate differs from the current spec only in the failing steps'
  * prompts, in the version it is published at, and in the lifecycle metadata the loop adds
  * later.
  *
@@ -41,7 +41,7 @@ public class Refiner {
 	/**
 	 * As {@link #refine(AgentSpec, List)}, asking the rewriter to do the work on one
 	 * named LLM.
-	 * @param current the pack to refine
+	 * @param current the spec to refine
 	 * @param failureTraces the failure traces driving the rewrite
 	 * @param model the LLM to rewrite with, or empty for the configured default
 	 * @return the refinement outcome
@@ -64,7 +64,7 @@ public class Refiner {
 			changed.add(step.name());
 		}
 		AgentSpec candidate = new AgentSpec(nextVersion(current.manifest()), current.goal(), current.presentation(),
-				steps, current.types());
+				steps, current.formSteps(), current.types(), current.guardrails());
 		return new Refinement(candidate, List.copyOf(changed));
 	}
 
@@ -74,7 +74,7 @@ public class Refiner {
 			return null;
 		}
 		return new AgentSpecManifest(manifest.name(), nextPatch(manifest.version()), manifest.defaultPlanner(),
-				manifest.defaultModel(), manifest.sampleInput());
+				manifest.defaultModel(), manifest.sampleInput(), manifest.guardrails());
 	}
 
 	/**
@@ -85,7 +85,7 @@ public class Refiner {
 	 * is not a number.
 	 */
 	private static String nextPatch(String version) {
-		String declared = (version == null || version.isBlank()) ? PackVersion.DEFAULT : version.trim();
+		String declared = (version == null || version.isBlank()) ? PublishableVersion.DEFAULT : version.trim();
 		int lastDot = declared.lastIndexOf('.');
 		String lastSegment = (lastDot < 0) ? declared : declared.substring(lastDot + 1);
 		int patch;
@@ -141,14 +141,15 @@ public class Refiner {
 	private static ActionStepSpec withPrompt(ActionStepSpec step, String prompt) {
 		return new ActionStepSpec(step.stepType(), step.name(), step.description(), step.inputTypeNames(),
 				step.outputTypeName(), prompt, step.pre(), step.post(), step.cost(), step.value(), step.canRerun(),
-				step.nullable(), step.toolGroups(), step.references());
+				step.nullable(), step.toolGroups(), step.references(), step.llm(), step.tools(), step.subagents(),
+				step.guardrails());
 	}
 
 	/**
-	 * The outcome of a refinement: the candidate pack and the names of the steps whose
+	 * The outcome of a refinement: the candidate spec and the names of the steps whose
 	 * prompts were rewritten (empty when nothing needed refining).
 	 *
-	 * @param candidate the refined candidate pack
+	 * @param candidate the refined candidate spec
 	 * @param changedSteps the names of the steps whose prompts were rewritten
 	 */
 	public record Refinement(AgentSpec candidate, List<String> changedSteps) {

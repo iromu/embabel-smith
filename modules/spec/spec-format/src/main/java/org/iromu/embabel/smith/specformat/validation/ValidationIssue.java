@@ -13,14 +13,14 @@ package org.iromu.embabel.smith.specformat.validation;
 public record ValidationIssue(String code, String message, String location, Severity severity) {
 
 	/**
-	 * Whether a finding makes a pack undeployable, or only reports something about it.
+	 * Whether a finding makes a spec undeployable, or only reports something about it.
 	 */
 	public enum Severity {
 
-		/** The pack is not deployable while this issue stands. */
+		/** The spec is not deployable while this issue stands. */
 		ERROR,
 		/**
-		 * The pack deploys unchanged; this is a statement about it that a reader needs.
+		 * The spec deploys unchanged; this is a statement about it that a reader needs.
 		 */
 		ADVISORY
 
@@ -48,7 +48,7 @@ public record ValidationIssue(String code, String message, String location, Seve
 	}
 
 	/**
-	 * A finding that reports without refusing: the pack stays deployable, and the
+	 * A finding that reports without refusing: the spec stays deployable, and the
 	 * statement is there for the run report and for a reader asking why something did not
 	 * happen.
 	 * @param code the issue code
@@ -61,7 +61,7 @@ public record ValidationIssue(String code, String message, String location, Seve
 	}
 
 	/**
-	 * Whether this finding stops the pack being deployable.
+	 * Whether this finding stops the spec being deployable.
 	 * @return true unless the finding is advisory only
 	 */
 	public boolean isError() {

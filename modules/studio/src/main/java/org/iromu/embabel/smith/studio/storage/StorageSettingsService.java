@@ -9,11 +9,14 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.EnumSet;
 import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,6 +37,8 @@ import tools.jackson.databind.json.JsonMapper;
  * @author Ivan Rodriguez
  */
 public class StorageSettingsService {
+
+	private static final Logger log = LoggerFactory.getLogger(StorageSettingsService.class);
 
 	private static final String FILE_NAME = "storage.json";
 
@@ -75,30 +80,50 @@ public class StorageSettingsService {
 
 	/**
 	 * Writes the settings document, creating the parent directory and setting mode 0600.
+	 * Writes to a temp file with restricted permissions first, then atomically moves it
+	 * into place so the document is never world-readable.
 	 * @param settings the settings to persist.
 	 */
 	public void save(StorageSettings settings) {
 		try {
 			Files.createDirectories(this.file.getParent());
-			Files.writeString(this.file, this.json.writeValueAsString(settings));
-			setOwnerOnlyPermissions(this.file);
+			Path tmp = Files.createTempFile(this.file.getParent(), "storage", ".tmp");
+			try {
+				setOwnerOnlyPermissions(tmp);
+				Files.writeString(tmp, this.json.writeValueAsString(settings));
+				Files.move(tmp, this.file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			}
+			catch (IOException | RuntimeException ex) {
+				bestEffortDelete(tmp);
+				throw ex;
+			}
 		}
 		catch (IOException ex) {
 			throw new UncheckedIOException("Failed to save storage settings to " + this.file, ex);
 		}
 	}
 
-	private void setOwnerOnlyPermissions(Path path) {
+	private void setOwnerOnlyPermissions(Path path) throws IOException {
 		try {
 			Set<PosixFilePermission> perms = EnumSet.of(PosixFilePermission.OWNER_READ,
 					PosixFilePermission.OWNER_WRITE);
 			Files.setPosixFilePermissions(path, perms);
 		}
-		catch (UnsupportedOperationException ignored) {
-			// Non-POSIX filesystem: the owner-only mode cannot be applied.
+		catch (UnsupportedOperationException ex) {
+			log.warn("Non-POSIX filesystem: cannot set owner-only permissions on {}", path);
+		}
+		catch (IOException ex) {
+			log.warn("Failed to set owner-only permissions on {}; the settings document may be world-readable", path,
+					ex);
+		}
+	}
+
+	private static void bestEffortDelete(Path path) {
+		try {
+			Files.deleteIfExists(path);
 		}
 		catch (IOException ignored) {
-			// Best-effort: the document is still written.
+			// Best-effort cleanup.
 		}
 	}
 

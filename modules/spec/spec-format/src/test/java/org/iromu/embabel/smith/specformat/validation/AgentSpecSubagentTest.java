@@ -30,7 +30,7 @@ class AgentSpecSubagentTest {
 
 	@Test
 	void refusesADanglingSubagentNameNamingTheStep(@TempDir Path dir) throws Exception {
-		write(pack(step(List.of(new SubagentSpec("ghost", null)), null)), dir);
+		write(spec(step(List.of(new SubagentSpec("ghost", null)), null)), dir);
 
 		ValidationResult result = validatorWithDeployed().validate(dir);
 
@@ -43,7 +43,7 @@ class AgentSpecSubagentTest {
 
 	@Test
 	void acceptsASubagentNameTheDeployAnswers(@TempDir Path dir) throws Exception {
-		write(pack(step(List.of(new SubagentSpec("star-news-finder", "UserInput")), null)), dir);
+		write(spec(step(List.of(new SubagentSpec("star-news-finder", "UserInput")), null)), dir);
 
 		ValidationResult result = validatorWithDeployed().validate(dir);
 
@@ -53,7 +53,7 @@ class AgentSpecSubagentTest {
 
 	@Test
 	void refusesASubagentWithNoName(@TempDir Path dir) throws Exception {
-		write(pack(step(List.of(new SubagentSpec(null, null)), null)), dir);
+		write(spec(step(List.of(new SubagentSpec(null, null)), null)), dir);
 
 		ValidationResult result = validatorWithDeployed().validate(dir);
 
@@ -65,7 +65,7 @@ class AgentSpecSubagentTest {
 
 	@Test
 	void refusesASubagentConsumingTypeNothingDeclares(@TempDir Path dir) throws Exception {
-		write(pack(step(List.of(new SubagentSpec("star-news-finder", "GhostType")), null)), dir);
+		write(spec(step(List.of(new SubagentSpec("star-news-finder", "GhostType")), null)), dir);
 
 		ValidationResult result = validatorWithDeployed().validate(dir);
 
@@ -76,12 +76,12 @@ class AgentSpecSubagentTest {
 	}
 
 	@Test
-	void acceptsASubagentConsumingTypeThePackDeclares(@TempDir Path dir) throws Exception {
+	void acceptsASubagentConsumingTypeTheSpecDeclares(@TempDir Path dir) throws Exception {
 		DynamicTypeDef starPerson = new DynamicTypeDef("StarPerson", "the person and their sign",
 				List.of(new PropertyDef("name", "string", "who"), new PropertyDef("sign", "string", "their sign")),
 				List.of(), true);
-		AgentSpec pack = pack(step(List.of(new SubagentSpec("star-news-finder", "StarPerson")), null));
-		write(new AgentSpec(pack.manifest(), pack.goal(), pack.steps(), List.of(starPerson)), dir);
+		AgentSpec spec = spec(step(List.of(new SubagentSpec("star-news-finder", "StarPerson")), null));
+		write(new AgentSpec(spec.manifest(), spec.goal(), spec.steps(), List.of(starPerson)), dir);
 
 		ValidationResult result = validatorWithDeployed().validate(dir);
 
@@ -91,7 +91,7 @@ class AgentSpecSubagentTest {
 
 	@Test
 	void refusesADanglingToolsNameNamingTheStep(@TempDir Path dir) throws Exception {
-		write(pack(step(null, List.of("search_web"))), dir);
+		write(spec(step(null, List.of("search_web"))), dir);
 
 		ValidationResult result = validatorWithDeployed().validate(dir);
 
@@ -104,7 +104,7 @@ class AgentSpecSubagentTest {
 
 	@Test
 	void acceptsAToolsNameTheDeployAnswers(@TempDir Path dir) throws Exception {
-		write(pack(step(null, List.of("star-news-finder"))), dir);
+		write(spec(step(null, List.of("star-news-finder"))), dir);
 
 		ValidationResult result = validatorWithDeployed().validate(dir);
 
@@ -114,7 +114,7 @@ class AgentSpecSubagentTest {
 
 	@Test
 	void keepsTheDanglingChecksSilentWhereNoVocabularyWasGiven(@TempDir Path dir) throws Exception {
-		write(pack(step(List.of(new SubagentSpec("ghost", null)), List.of("search_web"))), dir);
+		write(spec(step(List.of(new SubagentSpec("ghost", null)), List.of("search_web"))), dir);
 
 		ValidationResult result = new AgentSpecValidator().validate(dir);
 
@@ -124,7 +124,7 @@ class AgentSpecSubagentTest {
 
 	@Test
 	void stillChecksTheDeclarationShapeWithoutAVocabulary(@TempDir Path dir) throws Exception {
-		write(pack(step(List.of(new SubagentSpec(" ", "StarPerson")), null)), dir);
+		write(spec(step(List.of(new SubagentSpec(" ", "StarPerson")), null)), dir);
 
 		ValidationResult result = new AgentSpecValidator().validate(dir);
 
@@ -138,21 +138,22 @@ class AgentSpecSubagentTest {
 		return new AgentSpecValidator(AgentSpecValidator.defaultFrameworkTypes(), DEPLOYED);
 	}
 
-	private static void write(AgentSpec pack, Path dir) throws IOException {
-		new AgentSpecWriter().write(pack, dir);
+	private static void write(AgentSpec spec, Path dir) throws IOException {
+		new AgentSpecWriter().write(spec, dir);
 	}
 
 	private static ActionStepSpec step(List<SubagentSpec> subagents, List<String> tools) {
 		return new ActionStepSpec(ActionStepSpec.STEP_TYPE, "actOnIt", "Do the thing",
 				List.of(SampleAgentSpecs.USER_INPUT), SampleAgentSpecs.BACKGROUND_MESSAGE,
 				"Work on: {{userInput.content}}", null, null, null, null, null, null, null, null, null, tools,
-				subagents);
+				subagents, null);
 	}
 
-	private static AgentSpec pack(ActionStepSpec step) {
+	private static AgentSpec spec(ActionStepSpec step) {
 		GoalStepSpec goal = new GoalStepSpec("goal", "workDone", "The work is done",
 				SampleAgentSpecs.BACKGROUND_MESSAGE, true);
-		return new AgentSpec(new AgentSpecManifest("subagents", "1.0.0"), goal, List.of(step), List.of());
+		return new AgentSpec(new AgentSpecManifest("subagents", "1.0.0"), goal, null, List.of(step), List.of(),
+				List.of(), null);
 	}
 
 }

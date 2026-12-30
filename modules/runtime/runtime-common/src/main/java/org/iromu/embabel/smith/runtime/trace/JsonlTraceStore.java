@@ -11,8 +11,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
@@ -91,6 +93,42 @@ public class JsonlTraceStore implements TraceStore {
 			throw new UncheckedIOException("cannot read trace store " + this.file, ex);
 		}
 		return new ReadResult(List.copyOf(records), List.copyOf(warnings));
+	}
+
+	/**
+	 * The record for the run id, in completion order, or empty. A line that does not
+	 * carry the id cannot hold its record, so only candidate lines are deserialized: a
+	 * status poll parses the candidates, not the whole store.
+	 * @param runId the run id to find
+	 * @return the record for the run id, or empty
+	 */
+	@Override
+	public Optional<TraceRecord> findRun(String runId) {
+		if (!Files.isRegularFile(this.file)) {
+			return Optional.empty();
+		}
+		try (Stream<String> lines = Files.lines(this.file)) {
+			Iterator<String> it = lines.iterator();
+			while (it.hasNext()) {
+				String line = it.next();
+				if (!line.contains(runId)) {
+					continue;
+				}
+				try {
+					TraceRecord record = this.codec.deserialize(line);
+					if (runId.equals(record.runId())) {
+						return Optional.of(record);
+					}
+				}
+				catch (IllegalArgumentException corrupt) {
+					// A corrupt candidate line reads as no match, as read() skips it.
+				}
+			}
+		}
+		catch (IOException ex) {
+			throw new UncheckedIOException("cannot read trace store " + this.file, ex);
+		}
+		return Optional.empty();
 	}
 
 }

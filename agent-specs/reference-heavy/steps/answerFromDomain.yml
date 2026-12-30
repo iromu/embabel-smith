@@ -10,7 +10,7 @@ references:
     path: references
 prompt: |
   Answer the user's question about coffee brewing.
-  The pack carries a domain guide as reference material named domain-guide. Use its tools to list
+  The spec carries a domain guide as reference material named domain-guide. Use its tools to list
   what it holds and read only the part you need — do not read all of it, and do not paste it.
   Then answer in two or three plain-language sentences.
 

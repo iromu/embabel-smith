@@ -8,10 +8,10 @@
       <PageHeader
         icon="security"
         title="Security"
-        description="Scan a spec-pack at install time; pure static analysis, offline."
+        description="Scan a spec at install time; pure static analysis, offline."
       />
 
-      <SectionCard title="Scan a pack" icon="security">
+      <SectionCard title="Scan a spec" icon="security">
         <div class="row q-col-gutter-md items-start">
           <div class="col-auto">
             <q-select
@@ -64,7 +64,7 @@
           v-else
           icon="verified_user"
           title="No scan yet"
-          hint="Pick a source and a spec, then scan its pack to see any findings here."
+          hint="Pick a source and a spec, then scan its spec to see any findings here."
           data-test="security-empty"
         />
       </SectionCard>

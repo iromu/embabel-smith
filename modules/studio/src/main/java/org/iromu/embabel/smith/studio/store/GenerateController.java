@@ -74,7 +74,7 @@ public class GenerateController {
 
 	/**
 	 * The model-dependent generation: a blueprint, a generation technique and a model to
-	 * a generated pack (plus flow issues).
+	 * a generated spec (plus flow issues).
 	 */
 	@FunctionalInterface
 	public interface GenerateFn {

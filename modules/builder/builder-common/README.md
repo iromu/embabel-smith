@@ -14,6 +14,6 @@ The pipeline, the two candidates, the output targets and the publish semantics:
 [`docs/architecture/builder.md`](../../../docs/architecture/builder.md), with the CLI's usage in
 the builder-cli README.
 
-The six AgentSpec packs the builder ships live under `src/main/resources/specs/`, and the
-self-improvement loop's surface is their source tree (`improve/BuilderPackSurface`), never the
-built copy — the loop edits the packs in place, and the next build would recopy it.
+The six AgentSpec specs the builder ships live under `src/main/resources/specs/`, and the
+self-improvement loop's surface is their source tree (`improve/BuilderAgentSpecSurface`), never the
+built copy — the loop edits the specs in place, and the next build would recopy it.

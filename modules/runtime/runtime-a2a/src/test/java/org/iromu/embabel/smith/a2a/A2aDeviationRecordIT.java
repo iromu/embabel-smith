@@ -27,8 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 				"OPENAI_CUSTOM_MODELS=a2a-test-model", "embabel.models.default-llm=a2a-test-model", })
 class A2aDeviationRecordIT {
 
-	private static final Path LIBRARY = A2aTestPacks.library(createTempDir("embabel-smith-a2a-deviation-lib-"),
-			A2aTestPacks.EXTRACT);
+	private static final Path LIBRARY = A2aTestSpecs.library(createTempDir("embabel-smith-a2a-deviation-lib-"),
+			A2aTestSpecs.EXTRACT);
 
 	@LocalServerPort
 	private int port;

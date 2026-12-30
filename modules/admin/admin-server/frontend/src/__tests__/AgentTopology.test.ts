@@ -101,6 +101,17 @@ describe('AgentTopology', () => {
     expect(edges[0]!.classes()).toContain('topology__edge--dead')
   })
 
+  it('opens a goal from the keyboard', async () => {
+    const wrapper = mount(AgentTopology, {
+      props: { dashboard: dashboard([agent()]), runtimes: [runtime()] },
+    })
+
+    const goal = wrapper.find('[data-test="topology-goal"]')
+    expect(goal.attributes('role')).toBe('button')
+    await goal.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('select')).toHaveLength(1)
+  })
+
   it('emits the agent the dashboard carries for the picked goal, preferring one in flight', async () => {
     const wrapper = mount(AgentTopology, {
       props: {

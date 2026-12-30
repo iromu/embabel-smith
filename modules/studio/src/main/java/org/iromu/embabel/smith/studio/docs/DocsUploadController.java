@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
 
 import jakarta.annotation.PreDestroy;
@@ -38,7 +39,7 @@ public class DocsUploadController {
 
 	private static final Logger log = LoggerFactory.getLogger(DocsUploadController.class);
 
-	// Below the connector's 450-part cap and the same order of magnitude as the pack
+	// Below the connector's 450-part cap and the same order of magnitude as the spec
 	// upload's guard:
 	// a document folder holds a handful of files, and the guard — not the connector — is
 	// what refuses
@@ -57,7 +58,7 @@ public class DocsUploadController {
 	// An upload outlives its request: discover, extract, generate and build each read the
 	// directory by path in later requests. The directories go at shutdown, and with them
 	// whatever the OS clears from the temp root after an ungraceful stop.
-	private final List<Path> uploads = new ArrayList<>();
+	private final List<Path> uploads = new CopyOnWriteArrayList<>();
 
 	@PostMapping("/api/docs/upload")
 	public UploadDocsResponse upload(@RequestParam("files") MultipartFile[] files) {

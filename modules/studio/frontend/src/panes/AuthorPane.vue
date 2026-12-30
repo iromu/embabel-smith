@@ -207,7 +207,7 @@
         <div v-else-if="report" data-test="build-result">
           <div class="row q-gutter-sm items-center">
             <q-badge :color="report.status === 'BUILT' ? 'positive' : 'negative'" :label="report.status" />
-            <q-badge v-if="report.packName" color="secondary" :label="`pack: ${report.packName}`" />
+            <q-badge v-if="report.specName" color="secondary" :label="`spec: ${report.specName}`" />
             <q-badge v-if="report.stage && report.status === 'BLOCKED'" color="warning" :label="`blocked at ${report.stage}`" />
             <q-badge v-if="report.score !== null" color="primary" :label="`score: ${report.score.toFixed(3)}`" />
           </div>
@@ -232,31 +232,31 @@
           <div v-if="report.published" class="text-positive q-mt-sm">
             published: {{ report.published.location }}{{ report.published.pushed ? ' (pushed)' : '' }}
           </div>
-          <!-- The built skill pack itself: the SKILL.md and every script beside it, so a
+          <!-- The built skill itself: the SKILL.md and every script beside it, so a
                skill build shows the artifact it produced — scripts included — and not
                only its scores. An all-judgement skill reads its empty list here as the
                answer it is, not as a missing piece. -->
-          <div v-if="report.skill" class="q-mt-md" data-test="build-skill-pack">
+          <div v-if="report.skill" class="q-mt-md" data-test="build-skill-spec">
             <div class="row items-center q-mb-xs">
-              <span class="text-subtitle2">Skill pack</span>
-              <span class="q-ml-sm text-caption text-grey-7" data-test="build-skill-pack-count">
+              <span class="text-subtitle2">Skill</span>
+              <span class="q-ml-sm text-caption text-grey-7" data-test="build-skill-spec-count">
                 {{ report.skill.scripts.length }} {{ report.skill.scripts.length === 1 ? 'script' : 'scripts' }}
               </span>
             </div>
-            <div class="skill-pack">
-              <div class="skill-pack__list" data-test="build-skill-pack-files">
+            <div class="skill-spec">
+              <div class="skill-spec__list" data-test="build-skill-spec-files">
                 <button
-                  v-for="f in skillPackFiles"
+                  v-for="f in skillSpecFiles"
                   :key="f.path"
-                  class="skill-pack__file"
-                  :class="{ 'skill-pack__file--active': f.path === selectedPackFile }"
-                  :data-test="'skill-pack-file:' + f.path"
-                  @click="selectedPackFile = f.path"
+                  class="skill-spec__file"
+                  :class="{ 'skill-spec__file--active': f.path === selectedSpecFile }"
+                  :data-test="'skill-spec-file:' + f.path"
+                  @click="selectedSpecFile = f.path"
                 >
                   {{ f.path }}
                 </button>
               </div>
-              <pre class="skill-pack__code bg-grey-1" data-test="build-skill-pack-file">{{ selectedPackFileContent }}</pre>
+              <pre class="skill-spec__code bg-grey-1" data-test="build-skill-spec-file">{{ selectedSpecFileContent }}</pre>
             </div>
           </div>
           <!-- When the build produced both candidates it recommends one, but the pick is the
@@ -318,7 +318,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 
 import EmptyState from '../components/EmptyState.vue'
@@ -329,12 +329,12 @@ import SectionCard from '../components/SectionCard.vue'
 import StreamFlow from '../components/StreamFlow.vue'
 import StreamGraph from '../components/StreamGraph.vue'
 import { extractDrafts } from '../build/streamDraft'
-import { buildStream, saveAgentsPack, savePack, uploadDocs } from '../api/client'
+import { buildStream, saveMultiAgentSpec, saveAgentSpec, uploadDocs } from '../api/client'
 import { isModelNotConfigured } from '../api/types'
 import type { BuildResponse, BuildTargetKind, RejectedDoc, SkillFile } from '../api/types'
-import { openStoredAgentsPack, openStoredPack } from '../composables/usePackFiles'
+import { openStoredMultiAgentSpec, openStoredAgentSpec } from '../composables/useSpecFiles'
 import { state } from '../composables/useWorkspace'
-import type { ComposePack } from '../compose/model'
+import type { ComposeAgentSpec } from '../compose/model'
 import { lifecycleColor } from '../improve/model'
 import { buildDocsUploadForm } from '../workspace/docsUpload'
 import { KIND_COLOR, NODE_GLYPH } from '../workspace/model'
@@ -356,15 +356,15 @@ const folderRef = useTemplateRef<HTMLInputElement>('folderRef')
 const report = ref<BuildResponse | null>(null)
 const error = ref<string | null>(null)
 const last = ref<BuildResponse | null>(null)
-/** The built skill pack's open file; SKILL.md leads the list and opens with it. */
-const selectedPackFile = ref('SKILL.md')
-const skillPackFiles = computed<SkillFile[]>(() => {
+/** The built skill's open file; SKILL.md leads the list and opens with it. */
+const selectedSpecFile = ref('SKILL.md')
+const skillSpecFiles = computed<SkillFile[]>(() => {
   const skill = report.value?.skill
   if (!skill) return []
   return [{ path: 'SKILL.md', content: skill.skillMd }, ...skill.scripts]
 })
-const selectedPackFileContent = computed(
-  () => skillPackFiles.value.find((f) => f.path === selectedPackFile.value)?.content ?? '',
+const selectedSpecFileContent = computed(
+  () => skillSpecFiles.value.find((f) => f.path === selectedSpecFile.value)?.content ?? '',
 )
 const streamText = ref('')
 const buildInFlight = ref(false)
@@ -411,6 +411,10 @@ const progressPct = computed(() => {
 const elapsedMillis = ref(0)
 let elapsedTimer: ReturnType<typeof setInterval> | undefined
 let buildStartTs = 0
+// The build's stream is aborted at unmount: the pane mounts bare, so navigating away mid-build
+// would otherwise leave the connection, the reader loop and the elapsed timer running against
+// an orphaned component — indefinitely if the stream hangs.
+let buildAbort: AbortController | undefined
 
 const openingCanvas = ref(false)
 const canvasError = ref<string | null>(null)
@@ -420,45 +424,45 @@ const noEndpoint = computed(() => isModelNotConfigured(last.value))
 
 // The build produces up to two candidates and recommends one; the pane offers both and
 // starts on the recommendation, so the pick is the user's, not the build's alone.
-const chosen = ref<'spec' | 'agents-pack'>('spec')
+const chosen = ref<'spec' | 'multi-agent-spec'>('spec')
 const hasBothCandidates = computed(
-  () => report.value !== null && report.value.spec !== null && report.value.agentsPack !== null)
+  () => report.value !== null && report.value.spec !== null && report.value.multiAgentSpec !== null)
 const candidateOptions = computed(() => {
   const res = report.value
   if (res === null) return []
-  const options: { label: string; value: 'spec' | 'agents-pack' }[] = []
+  const options: { label: string; value: 'spec' | 'multi-agent-spec' }[] = []
   if (res.spec !== null) {
     options.push({
       label: `agent · ${res.spec.manifest.name}${res.recommended === 'spec' ? ' · recommended' : ''}`,
       value: 'spec',
     })
   }
-  if (res.agentsPack !== null) {
+  if (res.multiAgentSpec !== null) {
     options.push({
-      label: `multi-agent · ${res.agentsPack.manifest.process}${res.recommended === 'agents-pack' ? ' · recommended' : ''}`,
-      value: 'agents-pack',
+      label: `multi-agent · ${res.multiAgentSpec.manifest.process}${res.recommended === 'multi-agent-spec' ? ' · recommended' : ''}`,
+      value: 'multi-agent-spec',
     })
   }
   return options
 })
 
 /** The starting pick: the recommendation when it is one of the units that exists, else either unit. */
-function pickDefault(res: BuildResponse): 'spec' | 'agents-pack' {
-  if (res.recommended === 'agents-pack' && res.agentsPack !== null) return 'agents-pack'
+function pickDefault(res: BuildResponse): 'spec' | 'multi-agent-spec' {
+  if (res.recommended === 'multi-agent-spec' && res.multiAgentSpec !== null) return 'multi-agent-spec'
   if (res.recommended === 'spec' && res.spec !== null) return 'spec'
-  return (res.agentsPack !== null) ? 'agents-pack' : 'spec'
+  return (res.multiAgentSpec !== null) ? 'multi-agent-spec' : 'spec'
 }
 
 /** The built unit as the store's save takes it: the chosen candidate, falling back to either. */
 const builtUnit = computed(() => {
   const res = report.value
   if (res === null) return null
-  if (chosen.value === 'spec' && res.spec !== null) return { kind: 'spec' as const, pack: res.spec }
-  if (chosen.value === 'agents-pack' && res.agentsPack !== null) {
-    return { kind: 'agents-pack' as const, pack: res.agentsPack }
+  if (chosen.value === 'spec' && res.spec !== null) return { kind: 'spec' as const, spec: res.spec }
+  if (chosen.value === 'multi-agent-spec' && res.multiAgentSpec !== null) {
+    return { kind: 'multi-agent-spec' as const, spec: res.multiAgentSpec }
   }
-  if (res.spec !== null) return { kind: 'spec' as const, pack: res.spec }
-  if (res.agentsPack !== null) return { kind: 'agents-pack' as const, pack: res.agentsPack }
+  if (res.spec !== null) return { kind: 'spec' as const, spec: res.spec }
+  if (res.multiAgentSpec !== null) return { kind: 'multi-agent-spec' as const, spec: res.multiAgentSpec }
   return null
 })
 
@@ -474,21 +478,21 @@ interface BuiltNodeRow {
 const builtNodes = computed<BuiltNodeRow[]>(() => {
   const unit = builtUnit.value
   if (unit === null) return []
-  if (unit.kind === 'spec') return specNodeRows(unit.pack)
-  const members = unit.pack.agents ?? []
+  if (unit.kind === 'spec') return specNodeRows(unit.spec)
+  const members = unit.spec.agents ?? []
   return members.flatMap((member, i) => memberNodeRows(member, i, members.length))
 })
 
-function specNodeRows(pack: ComposePack): BuiltNodeRow[] {
+function specNodeRows(spec: ComposeAgentSpec): BuiltNodeRow[] {
   return [
-    nodeRow(`agent:${pack.manifest.name}`, pack.manifest.name,
-      `${pack.manifest.version} · ${pack.steps.length} steps`, 'agent'),
-    ...pack.steps.map((s, i) => nodeRow(`step:${i}`, s.name, s.description, 'step')),
-    nodeRow('goal', pack.goal.name, pack.goal.description, 'goal'),
+    nodeRow(`agent:${spec.manifest.name}`, spec.manifest.name,
+      `${spec.manifest.version} · ${spec.steps.length} steps`, 'agent'),
+    ...spec.steps.map((s, i) => nodeRow(`step:${i}`, s.name, s.description, 'step')),
+    nodeRow('goal', spec.goal.name, spec.goal.description, 'goal'),
   ]
 }
 
-function memberNodeRows(member: ComposePack, index: number, total: number): BuiltNodeRow[] {
+function memberNodeRows(member: ComposeAgentSpec, index: number, total: number): BuiltNodeRow[] {
   return [
     nodeRow(`agent:${member.manifest.name}`, member.manifest.name, `member ${index + 1} of ${total}`, 'agent'),
     ...member.steps.map((s, i) => nodeRow(`step:${index}:${i}`, s.name, s.description, 'step')),
@@ -554,7 +558,7 @@ async function doBuild() {
   error.value = null
   report.value = null
   streamText.value = ''
-  selectedPackFile.value = 'SKILL.md'
+  selectedSpecFile.value = 'SKILL.md'
   stages.value = []
   events.value = []
   canvasError.value = null
@@ -567,6 +571,7 @@ async function doBuild() {
   elapsedTimer = setInterval(() => {
     elapsedMillis.value = Date.now() - buildStartTs
   }, 100)
+  buildAbort = new AbortController()
   try {
     const res = await buildStream(
       {
@@ -599,6 +604,7 @@ async function doBuild() {
           rewritingStep.value = /rewriting step '([^']+)'/.exec(message)?.[1] ?? null
         },
       },
+      buildAbort.signal,
     )
     last.value = res
     report.value = res
@@ -617,6 +623,12 @@ async function doBuild() {
     elapsedMillis.value = Date.now() - buildStartTs
   }
 }
+
+// The abort rejects the pending buildStream, whose own finally clears the elapsed timer —
+// nothing of the build outlives the pane.
+onBeforeUnmount(() => {
+  buildAbort?.abort()
+})
 
 /** The console follows the model's output: the view stays at the bottom while tokens land. */
 function scrollStreamToEnd(): void {
@@ -658,14 +670,14 @@ async function editOnCanvas(): Promise<void> {
   openingCanvas.value = true
   canvasError.value = null
   try {
-    const saved = (unit.kind === 'spec') ? await savePack({ pack: unit.pack })
-      : await saveAgentsPack({ pack: unit.pack })
+    const saved = (unit.kind === 'spec') ? await saveAgentSpec({ spec: unit.spec })
+      : await saveMultiAgentSpec({ spec: unit.spec })
     if (!saved.ok || (saved.name === null)) {
       canvasError.value = saved.error ?? 'The database refused the save.'
       return
     }
-    const opened = (unit.kind === 'spec') ? await openStoredPack(saved.name)
-      : await openStoredAgentsPack(saved.name)
+    const opened = (unit.kind === 'spec') ? await openStoredAgentSpec(saved.name)
+      : await openStoredMultiAgentSpec(saved.name)
     if (opened.tone === 'negative') {
       canvasError.value = `${opened.message} — ${opened.caption}`
       return
@@ -781,14 +793,14 @@ async function editOnCanvas(): Promise<void> {
   word-break: break-word;
 }
 
-/* The built skill pack: the file list beside the open file's content, both scrolling in
+/* The built skill: the file list beside the open file's content, both scrolling in
    place so a long script does not push the report off the pane. */
-.skill-pack {
+.skill-spec {
   display: flex;
   gap: 10px;
   align-items: stretch;
 }
-.skill-pack__list {
+.skill-spec__list {
   width: 200px;
   flex: none;
   display: flex;
@@ -797,7 +809,7 @@ async function editOnCanvas(): Promise<void> {
   overflow-y: auto;
   max-height: 320px;
 }
-.skill-pack__file {
+.skill-spec__file {
   display: block;
   width: 100%;
   padding: 6px 10px;
@@ -813,14 +825,14 @@ async function editOnCanvas(): Promise<void> {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.skill-pack__file:hover {
+.skill-spec__file:hover {
   background: var(--tint-soft);
 }
-.skill-pack__file--active {
+.skill-spec__file--active {
   background: var(--tint-soft);
   color: var(--tint-text);
 }
-.skill-pack__code {
+.skill-spec__code {
   margin: 0;
   padding: 10px 12px;
   flex: 1;
@@ -845,7 +857,7 @@ async function editOnCanvas(): Promise<void> {
 }
 
 /* The built unit's nodes, read-only: a glyph tile per kind over the name and the note, the
-   rail's pack-panel entry shape shrunk to the pane's width. */
+   rail's spec-panel entry shape shrunk to the pane's width. */
 .build-node {
   display: flex;
   align-items: center;

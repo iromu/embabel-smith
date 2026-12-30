@@ -6,6 +6,7 @@
 package org.iromu.embabel.smith.runtime.core;
 
 import java.util.List;
+import java.util.Locale;
 
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
@@ -18,7 +19,7 @@ class TrustTierPolicyTest {
 
 	private final TrustTierPolicy policy = new TrustTierPolicy();
 
-	private static AgentSpec pack(String name, String... toolGroups) {
+	private static AgentSpec spec(String name, String... toolGroups) {
 		ActionStepSpec step = new ActionStepSpec(ActionStepSpec.STEP_TYPE, name + "Step", "step",
 				List.of("com.embabel.agent.domain.io.UserInput"), "com.embabel.agent.spec.model.BackgroundMessage",
 				"prompt", null, null, null, null, null, null, List.of(toolGroups));
@@ -27,36 +28,52 @@ class TrustTierPolicyTest {
 
 	@Test
 	void shellIsBlockedUnderStandardAndAllowedUnderHigh() {
-		AgentSpec shell = pack("shell", "shell");
+		AgentSpec shell = spec("shell", "shell");
 
 		List<TrustTierPolicy.Violation> blocked = policy.violations(List.of(shell), TrustTier.STANDARD);
 		assertThat(blocked).hasSize(1);
-		assertThat(blocked.get(0).packName()).isEqualTo("shell");
+		assertThat(blocked.get(0).specName()).isEqualTo("shell");
 		assertThat(blocked.get(0).disallowedGroups()).containsExactly("shell");
 
 		assertThat(policy.violations(List.of(shell), TrustTier.HIGH)).isEmpty();
 	}
 
 	@Test
-	void aCleanPackIsAllowedUnderEveryTier() {
-		AgentSpec clean = pack("clean");
+	void aCleanSpecIsAllowedUnderEveryTier() {
+		AgentSpec clean = spec("clean");
 
 		assertThat(policy.violations(List.of(clean), TrustTier.STANDARD)).isEmpty();
 		assertThat(policy.violations(List.of(clean), TrustTier.HIGH)).isEmpty();
 	}
 
 	@Test
-	void reportsEveryOffendingPack() {
+	void reportsEveryOffendingSpec() {
 		List<TrustTierPolicy.Violation> violations = policy
-			.violations(List.of(pack("a", "shell"), pack("clean"), pack("b", "shell")), TrustTier.STANDARD);
+			.violations(List.of(spec("a", "shell"), spec("clean"), spec("b", "shell")), TrustTier.STANDARD);
 
-		assertThat(violations).extracting(TrustTierPolicy.Violation::packName).containsExactly("a", "b");
+		assertThat(violations).extracting(TrustTierPolicy.Violation::specName).containsExactly("a", "b");
 	}
 
 	@Test
 	void declaredToolGroupsAreTheDistinctGroupsAcrossSteps() {
-		AgentSpec pack = pack("p", "shell");
-		assertThat(policy.declaredToolGroups(pack)).containsExactly("shell");
+		AgentSpec spec = spec("p", "shell");
+		assertThat(policy.declaredToolGroups(spec)).containsExactly("shell");
+	}
+
+	@Test
+	void theGrantedTierInABlockMessageIsLowercasedLocaleIndependently() {
+		TrustTierPolicy.Violation violation = new TrustTierPolicy.Violation("shell", List.of("shell"));
+		Locale original = Locale.getDefault();
+		try {
+			Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+
+			TrustTierBlockedException blocked = new TrustTierBlockedException(TrustTier.HIGH, List.of(violation));
+
+			assertThat(blocked.getMessage()).contains("granted: high");
+		}
+		finally {
+			Locale.setDefault(original);
+		}
 	}
 
 }

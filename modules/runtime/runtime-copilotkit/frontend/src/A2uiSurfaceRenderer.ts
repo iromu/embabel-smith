@@ -1,4 +1,4 @@
-// The renderer for the `a2ui-surface` activity: a run whose pack declares a presentation
+// The renderer for the `a2ui-surface` activity: a run whose spec declares a presentation
 // answers with an ACTIVITY_SNAPSHOT event carrying A2UI v1.0 messages under a2ui_operations.
 // The component feeds those messages through a v1.0 MessageProcessor — the root processor of
 // @a2ui/web_core, which reads the v1.0 wire the built-in CopilotKit A2UI renderer (v0.9) does

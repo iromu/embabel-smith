@@ -19,28 +19,33 @@ import java.util.stream.Stream;
 
 import org.iromu.embabel.smith.specformat.io.Yaml;
 
-// Per-pack prefixes keep same-named files from clobbering in the one flat directory the repository reads.
+// Per-spec prefixes keep same-named files from clobbering in the one flat directory the repository reads.
 public class StepSpecAssembler {
 
 	private static final CopyOption[] COPY = { StandardCopyOption.REPLACE_EXISTING };
 
-	public Path assemble(List<Path> packDirs, Path targetDir) throws IOException {
-		return assemble(packDirs, targetDir, null);
+	public Path assemble(List<Path> specDirs, Path targetDir) throws IOException {
+		return assemble(specDirs, targetDir, null);
 	}
 
-	// The model is a property of the run, not the pack: only the staged copy carries
-	// llm.model.
-	public Path assemble(List<Path> packDirs, Path targetDir, String model) throws IOException {
+	// The model and the role are properties of the run, not the spec: only the staged
+	// copy carries llm.model and llm.role.
+	public Path assemble(List<Path> specDirs, Path targetDir, String model) throws IOException {
+		return assemble(specDirs, targetDir, model, null);
+	}
+
+	public Path assemble(List<Path> specDirs, Path targetDir, String model, String role) throws IOException {
 		boolean pinModel = notBlank(model);
+		boolean pinRole = notBlank(role);
 		Files.createDirectories(targetDir);
 		int i = 0;
-		for (Path packDir : packDirs) {
-			Path goal = packDir.resolve("goal.yml");
+		for (Path specDir : specDirs) {
+			Path goal = specDir.resolve("goal.yml");
 			if (!Files.isRegularFile(goal)) {
-				throw new IOException("agent spec has no goal.yml: " + packDir);
+				throw new IOException("agent spec has no goal.yml: " + specDir);
 			}
 			stageGoal(goal, targetDir.resolve("goal-" + i + ".yml"));
-			for (Path step : yamlFiles(packDir.resolve("steps"))) {
+			for (Path step : yamlFiles(specDir.resolve("steps"))) {
 				Path target = targetDir.resolve(i + "-" + step.getFileName().toString());
 				Map<String, Object> staged = readStepMap(step);
 				// A form step stages under the smith step type whose emit builds the
@@ -53,9 +58,9 @@ public class StepSpecAssembler {
 				}
 				List<String> subagentNames = subagentNamesOf(staged);
 				boolean referencesNormalized = normalizeReferences(staged);
-				if (pinModel || !subagentNames.isEmpty() || referencesNormalized) {
-					if (pinModel) {
-						applyModel(staged, model);
+				if (pinModel || pinRole || !subagentNames.isEmpty() || referencesNormalized) {
+					if (pinModel || pinRole) {
+						applyLlmPin(staged, model, role);
 					}
 					if (!subagentNames.isEmpty()) {
 						// The subagent names ride the staged step's tools list: upstream
@@ -91,13 +96,18 @@ public class StepSpecAssembler {
 				|| (goal.get("startingInputTypeNames") != null);
 	}
 
-	private static void applyModel(Map<String, Object> step, String model) {
+	private static void applyLlmPin(Map<String, Object> step, String model, String role) {
 		Object current = step.get("llm");
 		Map<String, Object> llm = new LinkedHashMap<>();
 		if (current instanceof Map<?, ?> currentLlm) {
 			currentLlm.forEach((key, value) -> llm.put(String.valueOf(key), value));
 		}
-		llm.put("model", model);
+		if (notBlank(model)) {
+			llm.put("model", model);
+		}
+		if (notBlank(role)) {
+			llm.put("role", role);
+		}
 		step.put("llm", llm);
 	}
 
@@ -118,7 +128,7 @@ public class StepSpecAssembler {
 
 	// Upstream's step model reads references as bare names, so a declaration object is
 	// reduced to the name it asks for: the runtime constructs the reference from the
-	// pack's own model, never from the staged file.
+	// spec's own model, never from the staged file.
 	private static boolean normalizeReferences(Map<String, Object> step) {
 		if (!(step.get("references") instanceof List<?> entries)) {
 			return false;

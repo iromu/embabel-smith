@@ -49,7 +49,7 @@ class ModelNotConfiguredIT {
 
 	@Test
 	void runReportsModelNotConfiguredWhenNoEndpoint() {
-		RunResponse response = runController.run(new RunRequest("folder:/tmp", "g", "x", null, null, null));
+		RunResponse response = runController.run(new RunRequest("folder:/tmp", "g", "x", null, null, null, null));
 		assertThat(response.errorCode()).isEqualTo("MODEL_NOT_CONFIGURED");
 		assertThat(response.error()).contains("No resolvable model endpoint");
 		assertThat(response.success()).isFalse();

@@ -19,7 +19,7 @@ public record ValidationResult(List<ValidationIssue> issues) {
 	}
 
 	/**
-	 * Whether the pack is deployable: true when nothing found rises to an error.
+	 * Whether the spec is deployable: true when nothing found rises to an error.
 	 * @return true when no error-severity finding stands
 	 */
 	public boolean isValid() {
@@ -31,7 +31,7 @@ public record ValidationResult(List<ValidationIssue> issues) {
 	}
 
 	/**
-	 * The findings that stop the pack being deployable.
+	 * The findings that stop the spec being deployable.
 	 * @return the error-severity findings
 	 */
 	public List<ValidationIssue> errors() {
@@ -39,7 +39,7 @@ public record ValidationResult(List<ValidationIssue> issues) {
 	}
 
 	/**
-	 * The findings that report about a pack without refusing it.
+	 * The findings that report about a spec without refusing it.
 	 * @return the advisory-severity findings
 	 */
 	public List<ValidationIssue> advisories() {

@@ -81,10 +81,10 @@ public class RefinementLoop {
 		return new RefinementOutcome(current, score, refinements, failures, score >= this.scoreGate);
 	}
 
-	private AgentSpec rewriteTerminalPrompt(AgentSpec pack, List<String> failures) {
-		ActionStepSpec terminal = terminalAction(pack);
+	private AgentSpec rewriteTerminalPrompt(AgentSpec spec, List<String> failures) {
+		ActionStepSpec terminal = terminalAction(spec);
 		if (terminal == null) {
-			return pack;
+			return spec;
 		}
 		// Ahead of the rewrite on purpose: the studio pulses this step while the new
 		// prompt streams,
@@ -96,13 +96,14 @@ public class RefinementLoop {
 		ActionStepSpec revised = new ActionStepSpec(terminal.stepType(), terminal.name(), terminal.description(),
 				terminal.inputTypeNames(), terminal.outputTypeName(), newPrompt, terminal.pre(), terminal.post(),
 				terminal.cost(), terminal.value(), terminal.canRerun(), terminal.nullable(), terminal.toolGroups(),
-				terminal.references());
-		List<ActionStepSpec> steps = pack.steps()
+				terminal.references(), terminal.llm(), terminal.tools(), terminal.subagents(), terminal.guardrails());
+		List<ActionStepSpec> steps = spec.steps()
 			.stream()
 			.map((s) -> (s.name().equals(terminal.name())) ? revised : s)
 			.toList();
-		AgentSpec candidate = new AgentSpec(pack.manifest(), pack.goal(), pack.presentation(), steps, pack.types());
-		return this.validator.validate(candidate).isValid() ? candidate : pack;
+		AgentSpec candidate = new AgentSpec(spec.manifest(), spec.goal(), spec.presentation(), steps, spec.formSteps(),
+				spec.types(), spec.guardrails());
+		return this.validator.validate(candidate).isValid() ? candidate : spec;
 	}
 
 	private String describeFailures(List<String> failingTaskNames) {
@@ -120,16 +121,16 @@ public class RefinementLoop {
 		return String.join("; ", lines);
 	}
 
-	private ActionStepSpec terminalAction(AgentSpec pack) {
-		if (pack.steps().isEmpty()) {
+	private ActionStepSpec terminalAction(AgentSpec spec) {
+		if (spec.steps().isEmpty()) {
 			return null;
 		}
-		String goalOutput = (pack.goal() != null) ? pack.goal().outputTypeName() : null;
-		return pack.steps()
+		String goalOutput = (spec.goal() != null) ? spec.goal().outputTypeName() : null;
+		return spec.steps()
 			.stream()
 			.filter((s) -> goalOutput != null && goalOutput.equals(s.outputTypeName()))
 			.reduce((a, b) -> b)
-			.orElseGet(() -> pack.steps().get(pack.steps().size() - 1));
+			.orElseGet(() -> spec.steps().get(spec.steps().size() - 1));
 	}
 
 }

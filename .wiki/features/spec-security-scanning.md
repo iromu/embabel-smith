@@ -36,14 +36,14 @@ Each rule normalizes and matches an agent spec's declared prompts and tool group
 ## The verdict and tier mapping
 
 Findings aggregate to a `ScanVerdict`: **BLOCK** on any critical, **REVIEW** on any warning, else
-**SAFE**. Each pack is also mapped to the **minimum POC 10 trust tier** whose allowlist covers its
+**SAFE**. Each specification is also mapped to the **minimum POC 10 trust tier** whose allowlist covers its
 tool groups — so the scanner's "load at T3+" is exactly what POC 10 enforces at runtime.
 
 ## Result
 
-Benign sample packs (`explainer`, `reference-heavy`, `compose-extract`, `compose-explain`) scan
+Benign sample specifications (`explainer`, `reference-heavy`, `compose-extract`, `compose-explain`) scan
 **SAFE** at T1; `shell-runner` scans **REVIEW** at T3 (high-privilege tool + injection-to-shell
-chain); a synthetic malicious pack (injection + API-key exfil + `curl` + `shell`) is **BLOCK**ed
+chain); a synthetic malicious specification (injection + API-key exfil + `curl` + `shell`) is **BLOCK**ed
 with two criticals. Eleven offline tests pin every rule.
 
 ## What the builder added to it

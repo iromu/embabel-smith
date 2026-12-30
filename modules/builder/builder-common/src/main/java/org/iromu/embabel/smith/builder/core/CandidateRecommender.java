@@ -18,20 +18,21 @@ public final class CandidateRecommender {
 
 	public static String reason(Candidate single, Candidate process, Candidate chosen) {
 		if (chosen.shape() == CandidateShape.MULTI_AGENT) {
-			return "agents-pack out-scored the single-agent spec (" + format(process.score()) + " vs "
+			return "multi-agent specification out-scored the single-agent spec (" + format(process.score()) + " vs "
 					+ format(single.score()) + ")";
 		}
 		if (process == null) {
-			return chosen.shape().label() + " chosen; the model produced no agents-pack candidate";
+			return chosen.shape().label() + " chosen; the model produced no multi-agent specification candidate";
 		}
 		if (!process.valid()) {
-			return chosen.shape().label() + " chosen; the agents-pack '" + process.name() + "' did not validate";
+			return chosen.shape().label() + " chosen; the multi-agent specification '" + process.name()
+					+ "' did not validate";
 		}
 		if (process.score() != null && process.score().equals(single.score())) {
 			return chosen.shape().label() + " chosen on the tie-break (" + format(single.score()) + " each)";
 		}
 		return chosen.shape().label() + " chosen; " + format(single.score()) + " vs " + format(process.score())
-				+ " for the agents-pack";
+				+ " for the multi-agent specification";
 	}
 
 	private static String format(Double score) {

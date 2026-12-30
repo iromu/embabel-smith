@@ -7,13 +7,13 @@ analysis, a competitive landscape, five key trends and a four-sentence executive
 
 Sources: `examples-java/src/main/java/com/embabel/example/secured/MarketIntelligenceAgent.java`
 (Java) and `examples-kotlin/src/main/kotlin/com/embabel/example/secured/MarketIntelligenceAgent.kt`
-(Kotlin) — one agent in two languages, one pack. Its domain types are declared once, for both
+(Kotlin) — one agent in two languages, one spec. Its domain types are declared once, for both
 languages, in `examples-common/src/main/kotlin/com/embabel/example/secured/MarketIntelligenceTypes.kt`.
 
 `NewsDigestAgent` sits in the same `secured` package because the secured MCP server app deploys
 both (`README.md` §Secured MCP Server Mode, lines 785-790, lists the two agents and their
 authorities). Neither agent references the other, so the package is a deployment grouping, not a
-collaboration, and each agent gets its own folder rather than one shared agents-pack.
+collaboration, and each agent gets its own folder rather than one shared multi-agent specification.
 
 ## Entry point and goal
 
@@ -74,9 +74,9 @@ them as an input or output, because the lists that carry them are flattened.
 
 - **`@SecureAgentTool("hasAuthority('market:admin')")`** — `.java:55`, `.kt:51`. A Spring Security
   SpEL gate on every action in the class, enforced by the MCP server module. The format has no
-  security key, and the pack's goal is local-only, so there is no MCP tool to gate.
+  security key, and the spec's goal is local-only, so there is no MCP tool to gate.
 - **`@Export(remote = true, name = "marketIntelligenceReport")`** — `.java:140-141`, `.kt:134-135`.
-  `GoalSpec.emit` hardcodes `local = true` with a null name, so the pack's goal is not published
+  `GoalSpec.emit` hardcodes `local = true` with a null name, so the spec's goal is not published
   over MCP or A2A and loses its tool name.
 - **`@Agent(description = …)`** — `.java:51-54`, `.kt:47-50`. `manifest.yml` carries `name`,
   `version` and optional planner and model; there is no agent-level description field, so that
@@ -86,13 +86,13 @@ them as an input or output, because the lists that carry them are flattened.
   (`.java:96`, `.kt:92-94`) and `synthesiseReport` takes a `String rawIntelligence` parameter
   (`.java:146-149`, `.kt:140-144`). A step's input and output types must be framework I/O types or
   files in `types/`, and `String` is neither — `AgentSpecValidator.defaultFrameworkTypes()` names
-  only `UserInput`, `SystemInput`, `BackgroundMessage` and `AssistantMessage`. The pack names that
+  only `UserInput`, `SystemInput`, `BackgroundMessage` and `AssistantMessage`. The spec names that
   value `RawIntelligence` (`types/RawIntelligence.yml`, one `content` string) so the gathering step
   and its three consumers keep their prompts word for word. `BackgroundMessage` is the other
   nameable option — it is a framework type and it carries text in `content` — but it is the
   framework's conversational message type rather than this pipeline's artifact, so a step that
   outputs it names a type the run may already hold from the conversation, which is exactly the state
-  in which a planner stops needing the search step. A name the pack owns cannot be pre-satisfied.
+  in which a planner stops needing the search step. A name the spec owns cannot be pre-satisfied.
 - **Four model calls inside one `@Action`** — `.java:152-205`, `.kt:146-196`. Every spec step is
   prompt-backed with one prompt, so the method is split into four steps, one per `createObject`.
   `swotAnalysis`, `competitorInsights` and `keyTrends` are names for those calls, not method names;
@@ -106,14 +106,14 @@ them as an input or output, because the lists that carry them are flattened.
   by no model call — and it is kept so the competitor step feeds the goal rather than dead-ending.
 - **The list joins inside the summary prompt** — `.java:200-204` maps each SWOT entry to
   `"category: description"` and joins with `"; "`, and joins the trends the same way (`.kt:193-194`).
-  Those expressions are code between the model call and its inputs; the pack binds the lists
+  Those expressions are code between the model call and its inputs; the spec binds the lists
   directly as `{{swotEntryList.items}}` and `{{keyTrendList.items}}`.
 - **Per-call LLM options** — `.withLlm(LlmOptions.withDefaultLlm().withThinking(Effort.LOW))` on
   all six calls (`.java:71`, `:98`, `:152`, `:166`, `:180`, `:194`; `.kt:69`, `:96`, `:146`, `:159`,
   `:172`, `:185`). The step-level `llm` key is not emitted, and the manifest's `defaultModel` is
-  pack-wide, so the thinking-effort setting is lost.
+  spec-wide, so the thinking-effort setting is lost.
 
 ## Goals not carried
 
 None. The agent declares exactly one `@AchievesGoal`, on `synthesiseReport`, and that is the
-goal the pack exports.
+goal the spec exports.

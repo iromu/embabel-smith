@@ -33,8 +33,8 @@ public class SecurityController {
 			return SecurityResponse.error("No source or spec selected; pick one to scan.");
 		}
 		try {
-			AgentSpec pack = this.sourceService.readPack(request.source(), request.spec());
-			ScanReport report = this.scanner.scan(pack);
+			AgentSpec spec = this.sourceService.readSpec(request.source(), request.spec());
+			ScanReport report = this.scanner.scan(spec);
 			return SecurityResponse.ok(ScanInfo.of(report));
 		}
 		catch (Exception ex) {

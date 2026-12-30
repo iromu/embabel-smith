@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" id="rtx" viewBox="0 0 1560 700" role="img" aria-labelledby="rtu-title rtu-desc">
+  <title id="rtu-title">Embabel Smith runtime: a run answers as a generated surface</title>
+  <desc id="rtu-desc">The runtime's A2UI surface mid-run. The landing greets with a configured sentence over starter prompts; the person's first prompt lands as a dark ink bubble on the right, the composer turns violet while the run is in flight, and monospace progress lines arrive cumulative. The reply types into a violet-edged draft card behind a blinking caret, then the run's answer lands as a generated surface - a heading, plain text and a follow-up button under an operations chip - while the writes pane beside the conversation fills with the A2UI operations JSON the run wrote.</desc>
+
+  <!-- Synthetised from the runtime-a2ui frontend rendering vocabulary (ShellLayout.vue,
+       WritesPane.vue, catalog.js, App.vue), not a raster capture. One 28s master timeline;
+       every beat below is a percentage of it. The surface is light - the runtime's own
+       theme - against the dark studio palette of studio-build-stream.svg. -->
+
+  <style>
+    #rtx text { font-family: Inter, ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif; }
+    #rtx .mono { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace; }
+
+    /* the landing leaves as the first prompt lands */
+    #rtx .rt-ld { animation: rt-ld 28s infinite; }
+    @keyframes rt-ld { 0%, 7% { opacity: 1; } 9%, 100% { opacity: 0; } }
+
+    /* the person's turn lands */
+    #rtx .rt-ub { animation: rt-ub 28s infinite; }
+    @keyframes rt-ub { 0%, 9% { opacity: 0; transform: translateY(8px); } 12%, 100% { opacity: 1; transform: translateY(0); } }
+
+    /* composer running: violet edge and glow while the run is in flight */
+    #rtx .rt-cr { animation: rt-cr 28s infinite; }
+    #rtx .rt-cg { animation: rt-cg 28s infinite; }
+    @keyframes rt-cr { 0%, 13% { stroke: #e4e4e7; } 15%, 31% { stroke: rgba(124,58,237,0.5); } 33%, 100% { stroke: #e4e4e7; } }
+    @keyframes rt-cg { 0%, 13% { opacity: 0; } 15%, 31% { opacity: 0.45; } 33%, 100% { opacity: 0; } }
+
+    /* the run's own progress lines, as the stream carries them */
+    #rtx .rt-pb { animation: rt-pb 28s infinite; }
+    #rtx .rt-p1 { animation: rt-p1 28s infinite; }
+    #rtx .rt-p2 { animation: rt-p2 28s infinite; }
+    #rtx .rt-p3 { animation: rt-p3 28s infinite; }
+    @keyframes rt-pb { 0%, 14% { opacity: 0; } 16%, 31% { opacity: 1; } 33%, 100% { opacity: 0; } }
+    @keyframes rt-p1 { 0%, 15% { opacity: 0; } 17%, 100% { opacity: 1; } }
+    @keyframes rt-p2 { 0%, 19% { opacity: 0; } 21%, 100% { opacity: 1; } }
+    @keyframes rt-p3 { 0%, 23% { opacity: 0; } 25%, 100% { opacity: 1; } }
+
+    /* the draft types into a violet-edged card, caret blinking at its end */
+    #rtx .rt-db { animation: rt-db 28s infinite; }
+    /* the wipe window grows with the caret; a static clip rect would show the tail of the line.
+       The keyframes carry no fill-mode, so the attribute width is the pre-start value - without
+       it Chrome parks an animated clipPath rect at zero and the draft never shows. */
+    #rtx .rt-dw { animation: rt-dw 28s infinite; }
+    /* the caret rides the wipe edge; its own blink was removed - a transform-animated
+       element inside the clipped group broke the clip rect's width animation in Chrome */
+    #rtx .rt-dc { animation: rt-dc 28s infinite; }
+    @keyframes rt-db { 0%, 16% { opacity: 0; } 18%, 33% { opacity: 1; } 35%, 100% { opacity: 0; } }
+    @keyframes rt-dw { 0%, 18% { width: 0px; } 30%, 100% { width: 520px; } }
+    @keyframes rt-dc {
+      0%, 18% { transform: translateX(0); opacity: 0; }
+      19%     { opacity: 1; }
+      30%     { transform: translateX(470px); opacity: 1; }
+      32%, 100% { transform: translateX(470px); opacity: 0; }
+    }
+
+    /* the answer lands as a generated surface */
+    #rtx .rt-su { animation: rt-su 28s infinite; }
+    @keyframes rt-su { 0%, 34% { opacity: 0; transform: translateY(6px); } 37%, 100% { opacity: 1; transform: translateY(0); } }
+
+    /* the writes pane: opens with the first prompt, its operations land when the run answers */
+    #rtx .rt-pn { animation: rt-pn 28s infinite; }
+    #rtx .rt-ps { animation: rt-ps 28s infinite; }
+    #rtx .rt-t1 { animation: rt-t1 28s infinite; }
+    #rtx .rt-t2 { animation: rt-t2 28s infinite; }
+    #rtx .rt-j1 { animation: rt-j1 28s infinite; }
+    #rtx .rt-j2 { animation: rt-j2 28s infinite; }
+    #rtx .rt-j3 { animation: rt-j3 28s infinite; }
+    #rtx .rt-pm { animation: rt-pm 28s infinite; }
+    @keyframes rt-pn { 0%, 9% { opacity: 0; } 11%, 100% { opacity: 1; } }
+    @keyframes rt-ps { 0%, 11% { opacity: 0; } 13%, 33% { opacity: 1; } 35%, 100% { opacity: 0; } }
+    @keyframes rt-t1 { 0%, 35% { opacity: 1; } 37%, 100% { opacity: 0; } }
+    @keyframes rt-t2 { 0%, 35% { opacity: 0; } 37%, 100% { opacity: 1; } }
+    @keyframes rt-j1 { 0%, 37% { opacity: 0; } 40%, 100% { opacity: 1; } }
+    @keyframes rt-j2 { 0%, 43% { opacity: 0; } 46%, 100% { opacity: 1; } }
+    @keyframes rt-j3 { 0%, 49% { opacity: 0; } 52%, 100% { opacity: 1; } }
+    @keyframes rt-pm { 0%, 51% { opacity: 0; } 53%, 100% { opacity: 1; } }
+
+    /* the loop breathes: everything fades out, the landing greets again */
+    #rtx .rt-bf { animation: rt-bf 28s infinite; }
+    @keyframes rt-bf { 0%, 93% { opacity: 1; } 96%, 100% { opacity: 0; } }
+
+    /* reduced motion keeps the final composed state but stops every moving part */
+    @media (prefers-reduced-motion: reduce) {
+      #rtx .rt-ld { opacity: 0; }
+      #rtx .rt-ub, #rtx .rt-su, #rtx .rt-pn { opacity: 1; transform: none; }
+      #rtx .rt-pb, #rtx .rt-p1, #rtx .rt-p2, #rtx .rt-p3 { opacity: 0; }
+      #rtx .rt-db { opacity: 0; }
+      #rtx .rt-dw { width: 520px; }
+      #rtx .rt-dc { opacity: 0; }
+      #rtx .rt-cr { stroke: #e4e4e7; }
+      #rtx .rt-cg { opacity: 0; }
+      #rtx .rt-ps { opacity: 0; }
+      #rtx .rt-t1 { opacity: 0; }
+      #rtx .rt-t2 { opacity: 1; }
+      #rtx .rt-j1, #rtx .rt-j2, #rtx .rt-j3, #rtx .rt-pm { opacity: 1; }
+      #rtx .rt-bf { opacity: 1; }
+    }
+  </style>
+
+  <defs>
+    <filter id="rt-blur" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4"/>
+    </filter>
+    <clipPath id="rt-dclip"><rect class="rt-dw" x="34" y="122" width="0" height="60"/></clipPath>
+  </defs>
+  <rect width="1560" height="700" fill="#fafafa"/>
+
+  <g class="rt-bf">
+    <!-- landing: the configured greeting over starter prompts -->
+    <g class="rt-ld">
+      <text x="560" y="252" text-anchor="middle" font-size="26" font-weight="600" letter-spacing="-0.5" fill="#18181b">What's on your mind today?</text>
+      <rect x="340" y="298" width="440" height="44" rx="10" fill="#fff" stroke="#e4e4e7"/>
+      <text x="358" y="325" font-size="13.5" fill="#3f3f46">Explain what GOAP planning does</text>
+      <rect x="340" y="350" width="440" height="44" rx="10" fill="#fff" stroke="#e4e4e7"/>
+      <text x="358" y="377" font-size="13.5" fill="#3f3f46">What can this agent do?</text>
+    </g>
+
+    <!-- the person's turn: right-aligned in ink -->
+    <g class="rt-ub">
+      <rect x="816" y="36" width="280" height="44" rx="12" fill="#18181b"/>
+      <text x="834" y="63" font-size="14" fill="#fff">Explain what GOAP planning does</text>
+    </g>
+
+    <!-- the draft: the reply typing into a violet-edged card while the run is in flight -->
+    <g class="rt-db">
+      <rect x="24" y="112" width="580" height="80" rx="12" fill="#fff" stroke="#7c3aed" stroke-opacity="0.35"/>
+      <g clip-path="url(#rt-dclip)">
+        <text x="40" y="146" font-size="13.5" fill="#18181b">GOAP planning chains the spec's steps through their types at run time:</text>
+        <text x="40" y="167" font-size="13.5" fill="#18181b">the planner picks the next action by what it must produce.</text>
+      </g>
+      <g class="rt-dc">
+        <rect class="rt-dk" x="40" y="133" width="7" height="15" fill="#7c3aed" fill-opacity="0.75"/>
+      </g>
+    </g>
+
+    <!-- the answer: the run's surface - chip, then the floor the surface is drawn on -->
+    <g class="rt-su">
+      <rect x="24" y="112" width="104" height="27" rx="13.5" fill="none" stroke="#e4e4e7"/>
+      <text x="76" y="130" text-anchor="middle" class="mono" font-size="12" fill="#71717a">4 operations</text>
+      <rect x="24" y="147" width="1072" height="168" rx="14" fill="#fff" stroke="#e4e4e7"/>
+      <text x="42" y="180" font-size="16" font-weight="600" fill="#18181b">In plain terms</text>
+      <text x="42" y="204" font-size="13.5" fill="#3f3f46">The planner reads what the goal must produce and picks the next</text>
+      <text x="42" y="225" font-size="13.5" fill="#3f3f46">step that can deliver it, chaining the spec's actions through</text>
+      <text x="42" y="246" font-size="13.5" fill="#3f3f46">their types - no fixed order, no compiled wiring.</text>
+      <rect x="42" y="264" width="148" height="34" rx="8" fill="#f5f3ff" stroke="#ddd6fe"/>
+      <text x="116" y="286" text-anchor="middle" font-size="13" font-weight="500" fill="#7c3aed">Ask a follow-up</text>
+    </g>
+
+    <!-- the run's live lines: machine text, mono and muted -->
+    <g class="rt-pb">
+      <rect x="24" y="506" width="1072" height="80" rx="10" fill="#fff" stroke="#e4e4e7"/>
+      <g class="rt-p1"><text x="40" y="531" class="mono" font-size="12" fill="#71717a">goal   TopicExplained</text></g>
+      <g class="rt-p2"><text x="40" y="551" class="mono" font-size="12" fill="#71717a">step   extractTopic: done</text></g>
+      <g class="rt-p3"><text x="40" y="571" class="mono" font-size="12" fill="#71717a">step   writeExplainer: done</text></g>
+    </g>
+
+    <!-- one composer for the landing and the conversation: violet means a run is in flight -->
+    <rect class="rt-cg" x="20" y="602" width="1080" height="86" rx="14" fill="none" stroke="#7c3aed" stroke-width="3" filter="url(#rt-blur)"/>
+    <rect class="rt-cr" x="24" y="606" width="1072" height="78" rx="12" fill="#fff" stroke="#e4e4e7"/>
+    <rect x="36" y="628" width="160" height="34" rx="8" fill="#fff" stroke="#e4e4e7"/>
+    <text x="48" y="650" font-size="13" fill="#18181b">Any agent</text>
+    <path d="M172,643 l6,6 l6,-6" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="204" y="622" width="764" height="46" rx="8" fill="#fff" stroke="#e4e4e7"/>
+    <text x="216" y="649" font-size="13.5" fill="#a1a1aa">Write to the runtime...</text>
+    <rect x="976" y="628" width="108" height="34" rx="8" fill="#18181b" fill-opacity="0.5"/>
+    <text x="1030" y="650" text-anchor="middle" font-size="13" fill="#fff">Send</text>
+    <!-- the writes pane: what a run wrote, per turn - the operations as the JSON it received -->
+    <g class="rt-pn">
+      <rect x="1120" y="0" width="440" height="700" fill="#fff"/>
+      <line x1="1120.5" y1="0" x2="1120.5" y2="700" stroke="#e4e4e7"/>
+      <line x1="1120" y1="52" x2="1560" y2="52" stroke="#e4e4e7"/>
+      <text class="rt-t1" x="1140" y="33" font-size="14" font-weight="600" fill="#18181b">The runtime is writing</text>
+      <text class="rt-t2" x="1140" y="33" font-size="14" font-weight="600" fill="#18181b">The runtime wrote</text>
+      <text class="rt-pm mono" x="1494" y="32" text-anchor="end" font-size="12" fill="#71717a">A2UI JSON - 4 operations</text>
+      <path d="M1516,20 l7,7 l-7,7" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <g class="rt-ps">
+        <text x="1140" y="78" font-size="13.5" fill="#71717a">The run is in flight; its operations arrive</text>
+        <text x="1140" y="99" font-size="13.5" fill="#71717a">when it answers.</text>
+      </g>
+      <g class="rt-j1">
+        <text x="1140" y="78" class="mono" font-size="11.5" fill="#3f3f46">[</text>
+        <text x="1140" y="97" class="mono" font-size="11.5" fill="#3f3f46">  { "createSurface": { "surfaceId": "run-4f2a" } },</text>
+        <text x="1140" y="116" class="mono" font-size="11.5" fill="#3f3f46">  { "updateComponents": { "surfaceId": "run-4f2a",</text>
+      </g>
+      <g class="rt-j2">
+        <text x="1140" y="135" class="mono" font-size="11.5" fill="#3f3f46">    "components": [ "Heading", "Text", "Button" ] } },</text>
+        <text x="1140" y="154" class="mono" font-size="11.5" fill="#3f3f46">  { "updateDataModel": { "surfaceId": "run-4f2a",</text>
+        <text x="1140" y="173" class="mono" font-size="11.5" fill="#3f3f46">    "value": { "title": "In plain terms" } } },</text>
+      </g>
+      <g class="rt-j3">
+        <text x="1140" y="192" class="mono" font-size="11.5" fill="#3f3f46">  { "beginRendering": { "surfaceId": "run-4f2a" } }</text>
+        <text x="1140" y="211" class="mono" font-size="11.5" fill="#3f3f46">]</text>
+      </g>
+    </g>
+  </g>
+</svg>

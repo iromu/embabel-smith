@@ -224,7 +224,7 @@ builder's runtime classpath (`mvn -pl modules/builder/builder-cli dependency:bui
 `java --class-path … Harness.java <script>` whose fifteen lines mirror the engine's `Context` builder and
 `PROLOGUE`; copying both rather than reinventing them is what stops the arm measuring the harness). Neither
 command is committed as a script in this repository. What *is* committed is the engine half for the shipped
-pack: `skill/script/SkillCardGeneratorScriptsTest` unpacks `skills/skill-card-generator/` whole out of the
+specification: `skill/script/SkillCardGeneratorScriptsTest` unpacks `skills/skill-card-generator/` whole out of the
 classpath and runs all three scripts through `GraalJsSkillScriptExecutionEngine` offline, pinning exit codes,
 stderr markers, the written artifact and that no run hit a budget. Diff stdout and exit code rather than
 pass/fail heuristics — the divergences that bite (completion values, big integers, `Math.sumPrecise`) all
@@ -249,7 +249,7 @@ switched on, and without it they are listed as text and never run.
 | the engine | `skill/script/GraalJsSkillScriptExecutionEngine` in `modules/skills/skill-scripts` — the shared module the builder and the runtime both depend on |
 | enablement | builder: `builder/skill/script/SkillScriptEngineConfiguration`, `embabel-smith.builder.skill-scripts.enabled`, off by default, set as a JVM system property (`EMBABEL_SMITH_JAVA_OPTS`); runtime: `core/ScriptEngineConfig`, `embabel-smith.tools.scripts.engine`, unset means `none`, `graaljs` selects this engine, `embabel-smith.tools.scripts.fetch-domains` is its fetch allowlist |
 | installed via | Embabel's `Skills.withScriptExecutionEngine(engine)` |
-| call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/PackSkills` and `core/PackReferences` over a pack's own skill folders, when `embabel-smith.tools.scripts.engine` selects one |
+| call sites | builder: `cli/BuildCommand` → `skill/SkillScriptHost` (build-internal, with-skill eval arm); `cli/SkillRunCommand --skill-dir` → `skill/PublishedSkillHost`. runtime: `core/AgentSpecSkills` and `core/AgentSpecReferences` over a specification's own skill folders, when `embabel-smith.tools.scripts.engine` selects one |
 | what the generator is told | `prompts/generate_skill.jinja` — the surface, *"Write plain ECMAScript against that surface: it runs in the reader's own JVM, not in Node and not in a browser"*, and the `{"path": "scripts/<name>.js"}` contract |
 | the rules around the surface | `docs/architecture/builder.md` states them in prose — a published folder has a host (`skill/PublishedSkillHost`, reached by `cli/SkillRunCommand`), the engine is off by default, a script's reach is stated by the scanner and the sandbox rather than by a tier, and a folder the loader refuses is *named* by `loading()`; `docs/evidence/backlog.md` §Builder — skill scripts carries what still stays open |
 | GraalJS version | root `graalvm.version` (25.6.5.1) manages the `polyglot`/`js` pair for every shipped module, which declare it versionless; the `poc/` reactor pins 25.4.4.1.1 — the pair poc-26 measured — in its own `dependencyManagement` |
@@ -258,7 +258,7 @@ switched on, and without it they are listed as text and never run.
 | the evidence | `poc/poc-26-graaljs-skill-scripts`, `docs/research/04-poc-run-results.md` §7.4 |
 
 The tier row needs a qualifier so it is not read as a gate: it is a **report**. A trust tier is a set of
-tool-group roles a pack declares and a script declares none, so no loader consults a tier about a `.js` file
+tool-group roles a specification declares and a script declares none, so no loader consults a tier about a `.js` file
 ([[trust-tiers]]). Nothing in the tier machinery stops, or permits, the engine. Two ways of turning the tier
 into a gate were tried and refused (`docs/concepts/skill-scripts.md`): making the loader refuse an
 executable skill is empty, because the check would be a predicate that never sees its subject; and

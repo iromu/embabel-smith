@@ -9,12 +9,12 @@ source_paths:
   - modules/runtime/runtime-a2a/pom.xml
   - modules/runtime/runtime-common/src/test/java/org/iromu/embabel/smith/runtime/core/ResolvedToolGroupsIT.java
   - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/ScriptEngineConfig.java
-  - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/PackToolGroupsAutoConfiguration.java
+  - modules/runtime/runtime-common/src/main/java/org/iromu/embabel/smith/runtime/core/AgentSpecToolGroupsAutoConfiguration.java
 updated_at: "2026-12-18"
 ---
 # The coding tool addon
 
-A pack step can ask for a tool group by role name rather than carrying code, and this module is what
+A specification step can ask for a tool group by role name rather than carrying code, and this module is what
 makes two of those roles real: `file` (`FILE_ROLE`, `CodingToolGroups.java:30`) and `shell`
 (`SHELL_ROLE`, `:36` — the role a step declares to reach the command tool). Reading
 a file and running a command are the deterministic half of what an agent otherwise pays a model to
@@ -34,19 +34,19 @@ classpath registers it. `ResolvedToolGroupsIT` pins the default picture: `file` 
 `traces`, `validate`, `security`, `blueprint`, `library`, AppleScript — is unresolved.
 
 That is the practical consequence of `provided`: the coding roles are there, and the riskier ones are
-not. A pack that asks for `shell` does not quietly gain a shell.
+not. A specification that asks for `shell` does not quietly gain a shell.
 
-## A pack can declare its own groups
+## A specification can declare its own groups
 
-The addon is one route to a registered role; the others are the boot's properties and the pack
-itself. A pack can carry `tool-groups.yml`, and at boot `core/PackToolGroupsAutoConfiguration`
+The addon is one route to a registered role; the others are the boot's properties and the specification
+itself. A specification can carry `tool-groups.yml`, and at boot `core/AgentSpecToolGroupsAutoConfiguration`
 registers each declared role on the platform resolver's `List<ToolGroup>` provider channel — the
 same channel upstream's properties travel ([[agent-spec-format]]). The declared role joins what the
 boot already answers and never displaces it: the platform takes the first role match, ToolGroup
 beans before `List<ToolGroup>` providers, so the addon still wins a role it already holds. The
 declared group's tools are the boot's MCP clients' names ending in a declared suffix, which is why
 the same wave added `mcp.json` for the servers behind them. `ResolvedToolGroupsIT`'s
-`ADeclaredPackGroup` pins the picture: a pack-declared role joins the resolver and resolves, while
+`ADeclaredSpecGroup` pins the picture: a specification-declared role joins the resolver and resolves, while
 the boot's own `file` and `math` keep answering theirs.
 
 ## Presets are shorthand, not a second gate
@@ -79,4 +79,4 @@ is the same reasoning behind the trust-tier gate rather than a packaging prefere
 - [[trust-tiers]] — the role-name sets that decide what resolves.
 - [[run-bounds-and-posture]] — the confinement and bounds around a run that uses these.
 - [[runtime-adapter]] — the earlier case of a spec calling a CLI.
-- [[pack-references]] — how a step names a capability it does not own.
+- [[spec-references]] — how a step names a capability it does not own.

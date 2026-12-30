@@ -24,7 +24,7 @@ import java.util.jar.JarFile;
 import java.util.stream.Stream;
 
 /**
- * Addresses a pack directory that ships on the classpath as a directory {@link Path}.
+ * Addresses a spec directory that ships on the classpath as a directory {@link Path}.
  *
  * @author Ivan Rodriguez
  */
@@ -52,7 +52,7 @@ public final class SpecFolders {
 	private static final Set<Path> EXTRACT_ROOTS = ConcurrentHashMap.newKeySet();
 
 	static {
-		// Safe to delete at exit: such a tree only stands in for a pack still in the jar,
+		// Safe to delete at exit: such a tree only stands in for a spec still in the jar,
 		// so nothing writes
 		// into it. A hook rather than deleteOnExit because it takes the whole tree,
 		// directories included.
@@ -130,7 +130,7 @@ public final class SpecFolders {
 		return dir;
 	}
 
-	// Where the native build ships the pack folder beside the image. Inert on a JVM by
+	// Where the native build ships the spec folder beside the image. Inert on a JVM by
 	// construction: there
 	// the program is the java binary.
 	private static Path fromRunningProgram(String location, List<String> tried) {
@@ -148,7 +148,7 @@ public final class SpecFolders {
 	// The one substitution this class makes unasked: the loader found something, could
 	// not list it, and a
 	// named directory now answers in its place. Silence here is what let a run read a
-	// pack other than the
+	// spec other than the
 	// one that shipped. The loader is asked again rather than carrying the answer down,
 	// since this is only
 	// reached after that route failed.
@@ -156,12 +156,12 @@ public final class SpecFolders {
 		URL located = classLoader().getResource(location);
 		if (located != null) {
 			LOG.log(System.Logger.Level.WARNING, "The class loader located " + located + " but could not list it"
-					+ " as a directory, so this run reads the pack from " + used + " instead.");
+					+ " as a directory, so this run reads the spec from " + used + " instead.");
 		}
 		return used;
 	}
 
-	// Cached so fifty loads of one pack pay one copy, and a second loader seeing a
+	// Cached so fifty loads of one spec pay one copy, and a second loader seeing a
 	// different jar under the
 	// same resource path is not handed the first loader's copy.
 	private static Path extracted(String location, ClassLoader loader) {
@@ -194,7 +194,7 @@ public final class SpecFolders {
 		String prefix = prefixOf(connection.getEntryName());
 		Path temp = Files.createTempDirectory("smith-spec-");
 		EXTRACT_ROOTS.add(temp);
-		Path root = temp.resolve(location);
+		Path root = temp.resolve(location).normalize();
 		Files.createDirectories(root);
 		try (JarFile jar = connection.getJarFile()) {
 			for (JarEntry entry : Collections.list(jar.entries())) {
@@ -202,7 +202,14 @@ public final class SpecFolders {
 				if (entry.isDirectory() || !name.startsWith(prefix)) {
 					continue;
 				}
-				Path target = root.resolve(name.substring(prefix.length()));
+				// The entry name is archive-controlled: one carrying ".." segments or an
+				// absolute path must not write outside the extraction root, and the whole
+				// extraction is refused rather than the single entry skipped.
+				Path target = root.resolve(name.substring(prefix.length())).normalize();
+				if (!target.startsWith(root)) {
+					throw new IOException(
+							"jar entry '" + name + "' escapes the extraction directory for '" + location + "'");
+				}
 				Files.createDirectories(target.getParent());
 				try (InputStream content = jar.getInputStream(entry)) {
 					Files.copy(content, target);
@@ -212,7 +219,7 @@ public final class SpecFolders {
 		return root;
 	}
 
-	// What the shutdown hook runs. Safe because such a tree only stands in for a pack
+	// What the shutdown hook runs. Safe because such a tree only stands in for a spec
 	// still in the jar, so
 	// a run that ends leaves nothing behind anyone still needed.
 	private static void reclaimExtracted() {

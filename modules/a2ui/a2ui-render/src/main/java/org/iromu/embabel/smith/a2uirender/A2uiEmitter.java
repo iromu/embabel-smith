@@ -26,7 +26,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 
-// Pure: no model call; pack data enters only through the data model, never the component graph.
+// Pure: no model call; spec data enters only through the data model, never the component graph.
 public final class A2uiEmitter {
 
 	/** The Basic Catalog's id, as the official renderers resolve it. */
@@ -48,7 +48,7 @@ public final class A2uiEmitter {
 	static final Set<String> RENDERED_FLOWS = Set.of("detail", "list", "compare", "form", "timeline");
 
 	/**
-	 * The presentation a pack that declares nothing renders through: the surface's own
+	 * The presentation a spec that declares nothing renders through: the surface's own
 	 * default.
 	 */
 	static final Presentation DEFAULT_PRESENTATION = new Presentation("detail", Map.of());
@@ -96,7 +96,7 @@ public final class A2uiEmitter {
 
 	// The mapping renders through the data model: every declared field becomes a label
 	// and
-	// a widget bound to /fields/<name>, so the pack's data never rides the component
+	// a widget bound to /fields/<name>, so the spec's data never rides the component
 	// graph.
 	// The return is the component ids the root column gains, in declaration order.
 	private static List<String> applyResponse(Map<String, Object> context, Presentation declaration, TraceRecord record,
@@ -297,9 +297,12 @@ public final class A2uiEmitter {
 		return Character.toUpperCase(binding.charAt(0)) + binding.substring(1);
 	}
 
-	private static String renderTemplate(String flow, Map<String, Object> context) {
+	static String renderTemplate(String flow, Map<String, Object> context) {
 		var path = "a2ui/flows/" + flow + ".jinja";
 		try (var stream = A2uiEmitter.class.getClassLoader().getResourceAsStream(path)) {
+			if (stream == null) {
+				throw new IllegalStateException("the " + flow + " flow template is absent from the classpath");
+			}
 			return JINJA.render(new String(stream.readAllBytes(), StandardCharsets.UTF_8), context);
 		}
 		catch (IOException ex) {

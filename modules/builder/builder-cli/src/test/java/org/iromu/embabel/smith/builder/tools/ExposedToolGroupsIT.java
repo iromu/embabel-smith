@@ -41,7 +41,7 @@ class ExposedToolGroupsIT {
 		// Literals, deliberately: a set stated through the ROLE constants would move with
 		// a rename and stop being a pin. This is the assertion that makes a widened or
 		// narrowed surface someone's decision.
-		assertThat(roles).as("every role a builder pack's toolGroups entry could resolve to")
+		assertThat(roles).as("every role a builder spec's toolGroups entry could resolve to")
 			.containsExactlyInAnyOrder("validate", "blueprint", "library", "security", "traces", "process", "math");
 	}
 
@@ -74,7 +74,7 @@ class ExposedToolGroupsIT {
 
 	@Test
 	void theRolesShippedStepsDeclareAreFourOfTheSixBuilderGroups() throws IOException {
-		List<Path> stepFiles = PackStepFiles.all();
+		List<Path> stepFiles = AgentSpecStepFiles.all();
 		assertThat(stepFiles).as("shipped builder step files scanned").isNotEmpty();
 
 		List<String> declared = stepFiles.stream()
@@ -92,7 +92,7 @@ class ExposedToolGroupsIT {
 
 	private List<String> declaredRoles(Path stepFile) {
 		try {
-			return PackStepFiles.roles(stepFile);
+			return AgentSpecStepFiles.roles(stepFile);
 		}
 		catch (IOException ex) {
 			throw new IllegalStateException("Unreadable step file " + stepFile, ex);

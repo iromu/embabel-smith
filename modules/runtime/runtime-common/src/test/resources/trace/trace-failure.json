@@ -2,11 +2,11 @@
   "runId": "run-2",
   "timestamp": "2026-11-05T12:00:00Z",
   "source": {
-    "uri": "folder:/tmp/packs",
+    "uri": "folder:/tmp/specs",
     "ref": null,
     "resolvedAt": null
   },
-  "pack": null,
+  "spec": null,
   "goal": "nope",
   "input": "input",
   "planner": null,

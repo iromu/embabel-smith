@@ -7,6 +7,7 @@ package org.iromu.embabel.smith.runtime.core;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +39,12 @@ import com.embabel.ux.form.TextField;
  * @author Ivan Rodriguez
  */
 public class FormAwaitable extends AbstractAwaitable<Form, FormResponse> {
+
+	// The numeric property types the form coerces to a JVM number, and the full-match
+	// pattern each control carries so malformed text fails validation before the parse.
+	private static final String DECIMAL_PATTERN = "[-+]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)";
+
+	private static final String WHOLE_PATTERN = "[-+]?[0-9]+";
 
 	private final DomainType type;
 
@@ -76,14 +83,19 @@ public class FormAwaitable extends AbstractAwaitable<Form, FormResponse> {
 		FormSubmission submission = response.getFormSubmission();
 		FormSubmissionResult result = new DefaultFormProcessor().processSubmission(this.getPayload(), submission);
 		if (!result.getValid()) {
-			throw new IllegalStateException("Form submission is invalid: " + result.getValidationErrors());
+			throw new FormValidationException(result.getValidationErrors());
 		}
-		Map<String, Object> carrier = taggedMap(submission.getValues());
+		Map<String, String> conversionErrors = new LinkedHashMap<>();
+		Map<String, Object> carrier = taggedMap(submission.getValues(), conversionErrors);
+		if (!conversionErrors.isEmpty()) {
+			throw new FormValidationException(conversionErrors);
+		}
 		// The same two calls FormBindingRequest.bind makes on resume: the named binding
 		// satisfies the goal's data-binding condition, the added object is the run's
 		// output. addObject, not plusAssign: from Java the carrier's Map type resolves
 		// plusAssign to the bindAll overload, which spreads the carrier's entries into
-		// individual bindings instead of adding it as one object.
+		// individual bindings instead of adding it as one object. Both happen only after
+		// the submission validates, so an invalid submission never reaches the process.
 		agentProcess.set(this.bindingName, carrier);
 		agentProcess.addObject(carrier);
 		return ResponseImpact.UPDATED;
@@ -101,10 +113,18 @@ public class FormAwaitable extends AbstractAwaitable<Form, FormResponse> {
 	private static Control controlFor(PropertyDefinition property) {
 		String name = property.getName();
 		String label = labelFor(name);
-		if ((property instanceof ValuePropertyDefinition value) && "boolean".equals(value.getType())) {
-			return new Checkbox(label, false, true, false, name);
+		String placeholder = "Enter " + label.toLowerCase(Locale.ROOT);
+		if (property instanceof ValuePropertyDefinition value) {
+			String type = value.getType();
+			if ("boolean".equals(type)) {
+				return new Checkbox(label, false, true, false, name);
+			}
+			if (isDecimal(type) || isWhole(type)) {
+				return new TextField(label, placeholder, "", null, true, false,
+						isDecimal(type) ? DECIMAL_PATTERN : WHOLE_PATTERN, numberMessage(property), name);
+			}
 		}
-		return new TextField(label, "Enter " + label.toLowerCase(Locale.ROOT), "", null, true, false, null, null, name);
+		return new TextField(label, placeholder, "", null, true, false, null, null, name);
 	}
 
 	// SimpleFormGenerator's label rule: split camelCase, sentence-case the first word.
@@ -120,14 +140,21 @@ public class FormAwaitable extends AbstractAwaitable<Form, FormResponse> {
 		return label.toString();
 	}
 
-	private Map<String, Object> taggedMap(Map<String, Object> values) {
+	private Map<String, Object> taggedMap(Map<String, Object> values, Map<String, String> conversionErrors) {
 		Map<String, Object> carrier = new LinkedHashMap<>();
 		carrier.put(DomainInstanceKt.TYPE_NAME_KEY, this.type.getName());
 		carrier.put(DomainInstanceKt.TYPE_LABELS_KEY, List.of(this.type.getName()));
 		for (PropertyDefinition property : this.type.getProperties()) {
 			Object raw = values.get(property.getName());
 			if (raw != null) {
-				carrier.put(property.getName(), coerce(raw, property));
+				try {
+					carrier.put(property.getName(), coerce(raw, property));
+				}
+				catch (NumberFormatException ex) {
+					// A pattern that let a numeric text through — an overflowing whole
+					// number, say: name the field instead of leaking the parse error.
+					conversionErrors.put(property.getName(), numberMessage(property));
+				}
 			}
 		}
 		return carrier;
@@ -144,6 +171,49 @@ public class FormAwaitable extends AbstractAwaitable<Form, FormResponse> {
 			};
 		}
 		return raw;
+	}
+
+	private static boolean isDecimal(String type) {
+		return "number".equals(type) || "double".equals(type) || "float".equals(type);
+	}
+
+	private static boolean isWhole(String type) {
+		return "integer".equals(type) || "int".equals(type) || "long".equals(type);
+	}
+
+	private static String numberMessage(PropertyDefinition property) {
+		String label = labelFor(property.getName());
+		String type = (property instanceof ValuePropertyDefinition value) ? value.getType() : "";
+		if (isDecimal(type)) {
+			return label + " must be a decimal number";
+		}
+		if (isWhole(type)) {
+			return label + " must be a whole number";
+		}
+		return label + " must be a valid number";
+	}
+
+	/**
+	 * A submission the form rejected: each failed control is named with its message, so
+	 * the caller reports field errors rather than a raw parse failure.
+	 */
+	public static final class FormValidationException extends RuntimeException {
+
+		private final Map<String, String> fieldErrors;
+
+		FormValidationException(Map<String, String> fieldErrors) {
+			super("Form submission is invalid: " + fieldErrors);
+			this.fieldErrors = Collections.unmodifiableMap(new LinkedHashMap<>(fieldErrors));
+		}
+
+		/**
+		 * The failed control ids (the property names) with their validation messages.
+		 * @return the field errors, in submission order.
+		 */
+		public Map<String, String> fieldErrors() {
+			return this.fieldErrors;
+		}
+
 	}
 
 }

@@ -55,7 +55,7 @@ class BuildStreamControllerTest {
 		assertThat(done.get("type")).isEqualTo("done");
 		var response = (BuildResponse) done.get("response");
 		assertThat(response.status()).isEqualTo("BUILT");
-		assertThat(response.packName()).isEqualTo("summarizer");
+		assertThat(response.specName()).isEqualTo("summarizer");
 	}
 
 	@Test

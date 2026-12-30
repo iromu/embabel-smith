@@ -30,8 +30,8 @@ vi.mock('../api/client', async (importOriginal) => {
     listModels: vi.fn(),
     listSources: vi.fn(),
     listSkills: vi.fn(),
-    listStoredPacks: vi.fn(),
-    loadStoredPack: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
+    loadStoredAgentSpec: vi.fn(),
     getCostSettings: vi.fn(),
     getStorageSettings: vi.fn(),
     saveStorageSettings: vi.fn(),
@@ -45,8 +45,8 @@ const getStatus = api.getStatus as Mock
 const listModels = api.listModels as Mock
 const listSources = api.listSources as Mock
 const listSkills = api.listSkills as Mock
-const listStoredPacks = api.listStoredPacks as Mock
-const loadStoredPack = api.loadStoredPack as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
+const loadStoredAgentSpec = api.loadStoredAgentSpec as Mock
 const getStorageSettings = api.getStorageSettings as Mock
 const saveStorageSettings = api.saveStorageSettings as Mock
 const getStorageStatus = api.getStorageStatus as Mock
@@ -65,7 +65,7 @@ async function mountShell() {
   mounted.push(wrapper)
   await flushPromises()
   state.view = 'canvas'
-  state.rail = 'pack'
+  state.rail = 'spec'
   state.panelOpen = false
   await flushPromises()
   return wrapper
@@ -94,16 +94,16 @@ beforeEach(() => {
   listModels.mockResolvedValue({ models: ['gpt-4.1', 'gpt-4o'], defaultModel: 'gpt-4o' })
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listSkills.mockResolvedValue([])
-  listStoredPacks.mockResolvedValue([])
-  loadStoredPack.mockResolvedValue({ pack: null, error: 'none' })
+  listStoredAgentSpecs.mockResolvedValue([])
+  loadStoredAgentSpec.mockResolvedValue({ spec: null, error: 'none' })
   getCostSettings.mockResolvedValue({ prices: {} })
   getStorageSettings.mockResolvedValue({
-    packDb: { url: null, user: null, password: null },
+    specDb: { url: null, user: null, password: null },
     trace: { type: 'jsonl', url: null, user: null, password: null },
   })
   saveStorageSettings.mockResolvedValue({ ok: true, settings: null, error: null })
   getStorageStatus.mockResolvedValue({ mode: 'external', endpoint: 'jdbc:postgresql://localhost:5432/db', error: null })
-  migrateStorage.mockResolvedValue({ ok: true, message: 'Migrated 0 packs, 0 skill files.', error: null })
+  migrateStorage.mockResolvedValue({ ok: true, message: 'Migrated 0 specs, 0 skill files.', error: null })
   liveError.value = null
   state.queue = []
   state.running = false
@@ -117,7 +117,7 @@ afterEach(() => {
 describe('the settings rail: storage', () => {
   it('loads the stored settings into the form and saves the form back', async () => {
     getStorageSettings.mockResolvedValue({
-      packDb: { url: 'jdbc:postgresql://localhost:5432/embabel_smith', user: 'embabel_smith', password: null },
+      specDb: { url: 'jdbc:postgresql://localhost:5432/embabel_smith', user: 'embabel_smith', password: null },
       trace: { type: 'jsonl', url: null, user: null, password: null },
     })
     const wrapper = await mountShell()
@@ -135,7 +135,7 @@ describe('the settings rail: storage', () => {
 
   it('never echoes the stored password back into the form', async () => {
     getStorageSettings.mockResolvedValue({
-      packDb: { url: 'jdbc:postgresql://localhost:5432/embabel_smith', user: 'embabel_smith', password: 'secret-echo' },
+      specDb: { url: 'jdbc:postgresql://localhost:5432/embabel_smith', user: 'embabel_smith', password: 'secret-echo' },
       trace: { type: 'jsonl', url: null, user: null, password: null },
     })
     const wrapper = await mountShell()
@@ -203,7 +203,7 @@ describe('the H2 fallback warning and the migration', () => {
     )
     migrateStorage.mockImplementation(async () => {
       mode = 'external'
-      return { ok: true, message: 'Migrated 1 packs, 0 skill files.', error: null }
+      return { ok: true, message: 'Migrated 1 specs, 0 skill files.', error: null }
     })
     const wrapper = await mountShell()
     expect(wrapper.find('[data-test="storage-fallback-banner"]').exists()).toBe(true)
@@ -215,7 +215,7 @@ describe('the H2 fallback warning and the migration', () => {
     await flushPromises()
 
     expect(migrateStorage).toHaveBeenCalledWith({ url: 'jdbc:postgresql://localhost:5432/db', user: 'smith', password: '' })
-    expect(wrapper.find('[data-test="migrate-message"]').text()).toContain('Migrated 1 packs')
+    expect(wrapper.find('[data-test="migrate-message"]').text()).toContain('Migrated 1 specs')
     expect(wrapper.find('[data-test="storage-fallback-banner"]').exists()).toBe(false)
   })
 

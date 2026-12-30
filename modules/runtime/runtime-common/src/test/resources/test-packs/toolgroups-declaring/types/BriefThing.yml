@@ -1,8 +1,0 @@
-name: BriefThing
-description: "The gathered answer the declaring pack's goal returns"
-ownProperties:
-  - name: summary
-    type: string
-    description: "The gathered answer"
-parents: []
-creationPermitted: true

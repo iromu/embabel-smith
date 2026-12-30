@@ -28,7 +28,7 @@ import org.iromu.embabel.smith.builder.core.GenerationTechnique;
 import org.iromu.embabel.smith.builder.core.SingleShotAgentSpecGenerator;
 import org.iromu.embabel.smith.builder.eval.AgenticAgentSpecGenerator;
 import org.iromu.embabel.smith.builder.eval.HarnessAgentSpecGenerator;
-import org.iromu.embabel.smith.builder.eval.PackDrivenAgentSpecGenerator;
+import org.iromu.embabel.smith.builder.eval.SpecDrivenAgentSpecGenerator;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleStamper;
 import org.iromu.embabel.smith.builder.publish.PublishResult;
 import org.iromu.embabel.smith.builder.publish.PublishTarget;
@@ -103,17 +103,17 @@ class BuildCommandTest {
 	}
 
 	@Test
-	void thePackFlowWiresThePackAlone() {
-		Map<GenerationTechnique, AgentSpecGenerator> generators = generatorsFor("--flow", "pack");
+	void theSpecFlowWiresTheSpecAlone() {
+		Map<GenerationTechnique, AgentSpecGenerator> generators = generatorsFor("--flow", "spec");
 
 		assertThat(generators).hasSize(1);
-		assertThat(generators.get(GenerationTechnique.SINGLE_SHOT)).isInstanceOf(PackDrivenAgentSpecGenerator.class);
+		assertThat(generators.get(GenerationTechnique.SINGLE_SHOT)).isInstanceOf(SpecDrivenAgentSpecGenerator.class);
 		assertThat(generators).as("nothing to fall back to on the Java flow")
 			.doesNotContainKey(GenerationTechnique.EMBABEL);
 	}
 
 	@Test
-	void theAgenticFlowWiresTheAgenticPackAlone() {
+	void theAgenticFlowWiresTheAgenticSpecAlone() {
 		Map<GenerationTechnique, AgentSpecGenerator> generators = generatorsFor("--flow", "agentic");
 
 		assertThat(generators).hasSize(1);
@@ -136,7 +136,7 @@ class BuildCommandTest {
 	// Refused before the service is built, so nothing is quietly generated with the
 	// single-shot prompt instead.
 	@Test
-	void askingForThePackFlowWithTheEmbabelTechniqueRefusesWithoutBuilding(@TempDir Path out) {
+	void askingForTheSpecFlowWithTheEmbabelTechniqueRefusesWithoutBuilding(@TempDir Path out) {
 		AtomicReference<BuildOptions> seen = new AtomicReference<>();
 		PrintStream err = System.err;
 		ByteArrayOutputStream captured = new ByteArrayOutputStream();
@@ -144,7 +144,7 @@ class BuildCommandTest {
 		int exit;
 		try {
 			exit = new CommandLine(new RecordingBuildCommand(seen)).execute("a description", "--out", "folder:" + out,
-					"--flow", "pack", "--technique", "embabel");
+					"--flow", "spec", "--technique", "embabel");
 		}
 		finally {
 			System.setErr(err);
@@ -153,7 +153,7 @@ class BuildCommandTest {
 		assertThat(exit).isEqualTo(1);
 		assertThat(seen.get()).as("the build was never entered").isNull();
 		assertThat(captured.toString(StandardCharsets.UTF_8)).contains("Refusing")
-			.contains("--flow pack")
+			.contains("--flow spec")
 			.contains("builder-spec-one-shot");
 	}
 
@@ -181,11 +181,11 @@ class BuildCommandTest {
 
 	/**
 	 * The fourth flow, and the same rule as the two before it: {@code --flow harness} has
-	 * a pack of its own ({@code builder-harness}), it wires nothing for the Embabel
+	 * a spec of its own ({@code builder-harness}), it wires nothing for the Embabel
 	 * technique, and there is no Java generator left in the build for it to fall back to.
 	 */
 	@Test
-	void theHarnessFlowWiresTheHarnessPackAlone() {
+	void theHarnessFlowWiresTheHarnessSpecAlone() {
 		Map<GenerationTechnique, AgentSpecGenerator> generators = generatorsFor("--flow", "harness");
 
 		assertThat(generators).hasSize(1);
@@ -195,8 +195,8 @@ class BuildCommandTest {
 	}
 
 	/**
-	 * The same rule as the pack and agentic flows: {@code --flow harness} has a pack, and
-	 * it is not a pack for the Embabel NL compiler. The refusal names the pack the flow
+	 * The same rule as the spec and agentic flows: {@code --flow harness} has a spec, and
+	 * it is not a spec for the Embabel NL compiler. The refusal names the spec the flow
 	 * runs, so it reads as a refusal of the combination rather than of the flag.
 	 */
 	@Test
@@ -324,7 +324,7 @@ class BuildCommandTest {
 		assertThat(skillSeen.get()).isNotNull();
 		assertThat(skillSeen.get().target()).isEqualTo(BuildTarget.SKILL);
 		assertThat(skillSeen.get().minLift()).isEqualTo(BuildOptions.DEFAULT_MIN_LIFT);
-		// The pack pipeline is never entered for a skill build.
+		// The spec pipeline is never entered for a skill build.
 		assertThat(specSeen.get()).isNull();
 	}
 

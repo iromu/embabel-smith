@@ -18,8 +18,8 @@ import org.iromu.embabel.smith.specsource.ResolvedSpec;
 import org.iromu.embabel.smith.specsource.ResolvedSpecSource;
 import org.iromu.embabel.smith.specsource.SpecSource;
 
-// Mirrors the run's admission checks: retired packs are excluded, and the tier gate is
-// source-wide — one tier-refused pack refuses every run of the source, so no goal is offered.
+// Mirrors the run's admission checks: retired specs are excluded, and the tier gate is
+// source-wide — one tier-refused spec refuses every run of the source, so no goal is offered.
 final class TuiGoalListing {
 
 	private static final TrustTierPolicy TIER_POLICY = new TrustTierPolicy();
@@ -29,11 +29,11 @@ final class TuiGoalListing {
 		try {
 			ResolvedSpecSource source = SpecSource.parse(sourceUri).resolve();
 			List<AgentSpec> specs = new ArrayList<>();
-			for (ResolvedSpec pack : source.packs()) {
-				if (LifecycleSidecar.retired(pack.root())) {
+			for (ResolvedSpec spec : source.specs()) {
+				if (LifecycleSidecar.retired(spec.root())) {
 					continue;
 				}
-				specs.add(reader.read(pack.root()));
+				specs.add(reader.read(spec.root()));
 			}
 			if (!TIER_POLICY.violations(specs, tier).isEmpty()) {
 				return List.of();

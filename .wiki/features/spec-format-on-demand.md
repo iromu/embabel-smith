@@ -20,9 +20,9 @@ exposed as a callable goal at all. See [[exported-goal-as-spec]].
 
 `SpecSurface` (in `poc-4-agent-spec-format`) does two things:
 
-- **`callableSpec(pack)`** — returns the pack's exported goal, or `null` when the goal is not
+- **`callableSpec(specification)`** — returns the specification's exported goal, or `null` when the goal is not
   exported (in which case "no callable goal is exposed").
-- **`actionChain(pack)`** — traces the **ordered action chain** the planner will walk, from the
+- **`actionChain(specification)`** — traces the **ordered action chain** the planner will walk, from the
   goal's output type back through the steps that produce each needed type, until it reaches a type
   no step produces (the entry, e.g. `UserInput`). It assumes a single-input chain, which is the
   common case for POC agent specs.
@@ -30,14 +30,14 @@ exposed as a callable goal at all. See [[exported-goal-as-spec]].
 ## Loading only the referenced steps
 
 `OnDemandAssembler` copies the goal and **only** the action steps in the resolved chain (not the
-whole pack) into a flat temp directory for `YmlStepSpecRepository`. This is the "progressive
+whole specification) into a flat temp directory for `YmlStepSpecRepository`. This is the "progressive
 disclosure" the exported-goal primitive enables — only the referenced steps are ingested. Compare
 with POC 1's `StepSpecAssembler`, which copies *all* steps; see [[no-code-ingestion]] and
 [[runtime-run]].
 
 ## The run
 
-`SpecFormatApp` (endpoint-gated) reads and validates the pack, resolves the spec and chain,
+`SpecFormatApp` (endpoint-gated) reads and validates the specification, resolves the spec and chain,
 registers the runtime types, assembles the on-demand steps, deploys via
 `StepSpecAgentScopeBuilder`, and runs a GOAP plan over the input. It expects the plan to resolve to
 the goal's output type (`BackgroundMessage`) and prints the result; otherwise it throws with the

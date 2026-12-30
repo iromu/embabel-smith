@@ -52,20 +52,20 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 @Import(PlannerReachInvarianceIT.PlanRecordingsConfiguration.class)
 class PlannerReachInvarianceIT {
 
-	/** The goal the generic pack exports at the end of its progression. */
+	/** The goal the generic spec exports at the end of its progression. */
 	private static final String GOAL = "taskReported";
 
 	/** From the platform's enum, so a new strategy joins the comparison by existing. */
 	private static final List<String> STRATEGIES = Arrays.stream(PlannerType.values()).map(Enum::name).toList();
 
 	/** The definition that exports the goal, retired in the lifecycle leg. */
-	private static final String GOAL_PACK = "verify";
+	private static final String GOAL_SPEC = "verify";
 
 	/**
 	 * The name {@code verify}'s own manifest declares, which is what a block names — not
 	 * the folder, and not something the runtime prepends.
 	 */
-	private static final String GOAL_PACK_NAME = "skill-first-verify";
+	private static final String GOAL_SPEC_NAME = "skill-first-verify";
 
 	@TempDir
 	Path tmp;
@@ -115,7 +115,7 @@ class PlannerReachInvarianceIT {
 		// Printed because the docs quote the reach as a measured table.
 		System.out.println("[reach] " + STRATEGIES + " all give " + first);
 
-		assertThat(first.roles()).as("the pack declares roles, or there is no reach to hold constant")
+		assertThat(first.roles()).as("the spec declares roles, or there is no reach to hold constant")
 			.contains("file", "shell");
 		assertThat(first.resolution().values())
 			.as("and the platform answers each of them the same way it would under any planner")
@@ -123,12 +123,12 @@ class PlannerReachInvarianceIT {
 	}
 
 	@Test
-	void aRetiredPackIsHeldOutUnderEveryStrategy() throws IOException {
+	void aRetiredSpecIsHeldOutUnderEveryStrategy() throws IOException {
 		Map<String, String> blocked = new LinkedHashMap<>();
 
 		for (String strategy : STRATEGIES) {
 			Path source = shipped(this.tmp, strategy + "-retired");
-			Files.writeString(source.resolve(GOAL_PACK).resolve("lifecycle.yml"), "state: \"RETIRED\"\n");
+			Files.writeString(source.resolve(GOAL_SPEC).resolve("lifecycle.yml"), "state: \"RETIRED\"\n");
 
 			RuntimeCore core = new RuntimeCore(this.platform);
 			IngestedSource ingested = core.ingest(SpecSource.parse("folder:" + source).resolve());
@@ -138,8 +138,8 @@ class PlannerReachInvarianceIT {
 				.isThrownBy(() -> core.run(ingested, GOAL, "carry the task through", strategy, TrustTier.HIGH))
 				.satisfies((block) -> {
 					// Equality, not a substring: the folder name is a suffix of the
-					// deployed name, so a substring match passes for any pack.
-					assertThat(block.packName()).isEqualTo(GOAL_PACK_NAME);
+					// deployed name, so a substring match passes for any spec.
+					assertThat(block.specName()).isEqualTo(GOAL_SPEC_NAME);
 					blocked.put(strategy, block.getMessage());
 				});
 		}
@@ -151,7 +151,7 @@ class PlannerReachInvarianceIT {
 			assertThat(leg.getValue()).as("%s is blocked in the same words as %s", leg.getKey(), STRATEGIES.get(0))
 				.isEqualTo(first);
 		}
-		assertThat(first).contains(GOAL_PACK_NAME, GOAL, LifecycleBlockedException.PREFIX);
+		assertThat(first).contains(GOAL_SPEC_NAME, GOAL, LifecycleBlockedException.PREFIX);
 	}
 
 	@Test
@@ -192,7 +192,7 @@ class PlannerReachInvarianceIT {
 
 	/**
 	 * Measure the reach of an ingest under one tier.
-	 * @param ingested the packs as ingested
+	 * @param ingested the specs as ingested
 	 * @param tier the tier to ask the verdicts under
 	 * @return the reach, in a form that can be compared leg to leg
 	 */
@@ -233,19 +233,19 @@ class PlannerReachInvarianceIT {
 	}
 
 	/**
-	 * Copy the shipped generic pack into the run's own directory, so a leg that edits the
-	 * copy cannot reach the pack the next leg reads.
+	 * Copy the shipped generic spec into the run's own directory, so a leg that edits the
+	 * copy cannot reach the spec the next leg reads.
 	 * @param into the directory to copy into
 	 * @param name the leg's own subdirectory, kept distinct across legs
-	 * @return the directory holding the copied pack
-	 * @throws IOException if the pack cannot be copied
+	 * @return the directory holding the copied spec
+	 * @throws IOException if the spec cannot be copied
 	 */
 	private static Path shipped(Path into, String name) throws IOException {
 		Path destination = into.resolve(name);
-		Path pack = agentSpecs().resolve("skill-first-agent");
-		try (Stream<Path> walk = Files.walk(pack)) {
+		Path spec = agentSpecs().resolve("skill-first-agent");
+		try (Stream<Path> walk = Files.walk(spec)) {
 			for (Path path : walk.toList()) {
-				Path target = destination.resolve(pack.relativize(path).toString());
+				Path target = destination.resolve(spec.relativize(path).toString());
 				if (Files.isDirectory(path)) {
 					Files.createDirectories(target);
 				}
@@ -261,7 +261,7 @@ class PlannerReachInvarianceIT {
 	/**
 	 * Locates the repository's {@code agent-specs/} by walking up from the working
 	 * directory, which is the module directory under Maven — the same route the other
-	 * offline pack tests take to the checked-in packs.
+	 * offline spec tests take to the checked-in specs.
 	 * @return the directory holding the shipped definitions
 	 */
 	private static Path agentSpecs() {
@@ -319,7 +319,7 @@ class PlannerReachInvarianceIT {
 	 * SUPERVISOR plan the whole chain, UTILITY and HYBRID publish none — so the two
 	 * readings are set against each other: plan differs, reach does not. A planner
 	 * ignored end to end collapses the first and the leg fails.
-	 * @throws IOException if the pack cannot be copied into the leg's own directory
+	 * @throws IOException if the spec cannot be copied into the leg's own directory
 	 */
 	@Test
 	void thePlannerReachesThePlatformAndAnswersDifferentlyWhileTheReachDoesNot() throws IOException {

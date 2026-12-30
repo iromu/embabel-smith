@@ -96,7 +96,7 @@
       "input" : "input",
       "steps" : [ ],
       "output" : "",
-      "error" : "Run blocked by trust tier: pack 'shell-runner' declares tool group(s) [shell] that require a higher trust tier (granted: standard). Re-run with the higher tier to allow these steps."
+      "error" : "Run blocked by trust tier: agent specification 'shell-runner' declares tool group(s) [shell] that require a higher trust tier (granted: standard). Re-run with the higher tier to allow these steps."
     }
   }
 } ]

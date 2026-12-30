@@ -1,5 +1,5 @@
 ---
-title: "The studio's Compose pane and canvas: the visual flow editor and the loaded-pack graph"
+title: "The studio's Compose pane and canvas: the visual flow editor and the loaded-spec graph"
 type: "feature"
 status: "active"
 language: "default"
@@ -11,7 +11,7 @@ source_paths:
   - "modules/studio/frontend/src/workspace/graph.ts"
   - "modules/studio/frontend/src/workspace/model.ts"
   - "modules/studio/frontend/src/composables/useWorkspace.ts"
-  - "modules/studio/frontend/src/composables/usePackFiles.ts"
+  - "modules/studio/frontend/src/composables/useSpecFiles.ts"
   - "modules/studio/frontend/src/components/FlowCanvas.vue"
   - "modules/studio/frontend/src/components/FlowInspector.vue"
   - "modules/studio/frontend/src/components/SimplifiedPanel.vue"
@@ -33,13 +33,13 @@ to a goal by **type name**, and export the result as a publishable agent spec
 ([[spec-composer]]) — same idea, wired to the production publishers instead of a POC launcher.
 
 The studio carries **two canvases**, and this page describes both: the Compose pane assembles a flow
-from nothing, while the shell's canvas ([[studio-workspace-shell]]) draws a pack the store already
+from nothing, while the shell's canvas ([[studio-workspace-shell]]) draws a specification the store already
 holds — the surface where edits are saved back into the stored artifact.
 
 ## No model in the loop
 
 This is the pane to reach for when you already know the shape of the flow. `POST /api/compose`
-(`compose/ComposeController.java:27`) never calls an LLM: the browser assembles the pack and the server
+(`compose/ComposeController.java:27`) never calls an LLM: the browser assembles the specification and the server
 validates, stamps, and publishes it. That makes it the only authoring path in the studio that works
 with no model endpoint configured.
 
@@ -61,60 +61,60 @@ without a browser:
 - `INITIAL_TYPES = ['UserInput']` (`:32`) — the types available before any step runs.
 - `isValidConnection` (`:38`) — handle ids are `in:<Type>` / `out:<Type>`.
 - `validateFlow` (`:49`) — every step input must be produced upstream or be an initial type.
-- `assemblePack` (`:138`) — turns the graph into the pack JSON the server expects.
-- `packToNodes` (`:227`) — a layered layout, used when loading an existing pack back in.
+- `assembleSpec` (`:138`) — turns the graph into the specification JSON the server expects.
+- `specToNodes` (`:227`) — a layered layout, used when loading an existing specification back in.
 
 ## What the server will refuse
 
-The controller repeats the shape check server-side (`:53-73`) — never trust the canvas alone. A pack
+The controller repeats the shape check server-side (`:53-73`) — never trust the canvas alone. A specification
 is rejected unless it names a **source**, carries an **exported goal**, has **at least one step**, and
 the goal's output type is **produced by some step**. That last rule is the interesting one: a flow
 that can never reach its goal is not exportable, which is the same reachability question the GOAP
 planner would otherwise discover at run time. It is one shared function —
 `generate/FlowValidator.goalOutputIssue` (`FlowValidator.java:51`) — and the store calls it too when
-saving, importing, or uploading a pack ([[embabel-smith-studio-storage]]), so an unreachable goal is refused
+saving, importing, or uploading a specification ([[embabel-smith-studio-storage]]), so an unreachable goal is refused
 wherever it arrives, not only on this canvas.
 
-A pack that passes is stamped `INCUBATING` with a **0.0** eval baseline
-(`LifecycleStamper.stamp(pack, 0.0)`, `:36`) — it is a new spec that has never been evaluated, so the
+A specification that passes is stamped `INCUBATING` with a **0.0** eval baseline
+(`LifecycleStamper.stamp(specification, 0.0)`, `:36`) — it is a new spec that has never been evaluated, so the
 lifecycle machinery starts it at the bottom ([[spec-lifecycle]]). It then publishes through the
 builder's `FolderPublisher` / `GitPublisher` to a `folder:` or `git:` source ([[spec-sources]]).
 
-## The studio canvas: a loaded pack, drawn
+## The studio canvas: a loaded specification, drawn
 
 The shell's canvas (`components/FlowCanvas.vue` + `workspace/graph.ts`) draws a **loaded stored
-pack** — single spec or agents-pack — and boots empty: no demo graph ships, every node derives from the
-pack ([[studio-workspace-shell]]). Three behaviours make it a live editor of the stored artifact
+specification** — single spec or multi-agent specification — and boots empty: no demo graph ships, every node derives from the
+specification ([[studio-workspace-shell]]). Three behaviours make it a live editor of the stored artifact
 rather than a viewer:
 
-- **Every pack carries its agent node** (`4b361547`). `packToGraph` gives a single pack's own agent
-  the node an agents-pack gives each member, wired to every step by a dashed **PLAN** edge — so the
-  plan highlight, the inspector's run section and the pinned agent behave as in a multi-agent pack.
+- **Every specification carries its agent node** (`4b361547`). `specToGraph` gives a single specification's own agent
+  the node a multi-agent specification gives each member, wired to every step by a dashed **PLAN** edge — so the
+  plan highlight, the inspector's run section and the pinned agent behave as in a multi-agent specification.
   The two agent selectors (the header picker, the simplified view's segment) stay multi-agent-only,
   appearing when more than one agent gives a choice.
 - **The planner is a choice, not a display** (`c8a0865b`). The agent node carries a `planner` field
-  seeded from the member's declared `defaultPlanner`, so a reopened pack shows the planner it was
+  seeded from the member's declared `defaultPlanner`, so a reopened specification shows the planner it was
   saved with (`b8a18ecf`). Three surfaces read and write that same field through
   `plannerValue()`/`setPlanner()` (`composables/useWorkspace.ts`): the node's inspector
   (`components/FlowInspector.vue`), the run panel (`components/SimplifiedPanel.vue`) and the settings
   rail (`App.vue`). An edit lands on the node and moves its badge the moment it is made (`1995e879`);
-  only **Save** carries it into the pack. The transient workspace planner (`state.planner`, default
-  GOAP) is the fallback for the no-pack source path alone. The round-trips are regression-tested
+  only **Save** carries it into the specification. The transient workspace planner (`state.planner`, default
+  GOAP) is the fallback for the no-spec source path alone. The round-trips are regression-tested
   (`c37abad2`, `c3b54879`).
-- **Save syncs the graph into the pack** (`c8a0865b`). `syncGraphToPack` (`workspace/graph.ts`)
-  writes the canvas's pack-data edits — each step's prompt and tool groups, each agent's planner —
-  back onto the loaded pack member before the save posts (`composables/usePackFiles.ts`'s
-  `saveLoadedPack`). Bound fields belong to the run, not the pack, and are left alone; a node matching
+- **Save syncs the graph into the specification** (`c8a0865b`). `syncGraphToSpec` (`workspace/graph.ts`)
+  writes the canvas's specification-data edits — each step's prompt and tool groups, each agent's planner —
+  back onto the loaded specification member before the save posts (`composables/useSpecFiles.ts`'s
+  `saveLoadedSpec`). Bound fields belong to the run, not the specification, and are left alone; a node matching
   no member — a dragged clone — is skipped. Pinned by `__tests__/graph.sync.test.ts`.
 
 **Improve revises the text in place.** The inspector's Improve button beside a step's prompt, and the
 skill editor's beside a stored skill's document or script (`components/SkillFileEditor.vue`), open
 `components/ImproveDialog.vue` — a preview dialog that revises on a chosen model and Accepts into the
-field; the sync on save carries the edit into the pack (the backend surface is on
+field; the sync on save carries the edit into the specification (the backend surface is on
 [[embabel-smith-studio-web]]).
 
 **Tests:** `compose.model.test.ts` (connection rules, flow validation, assembly),
-`graph.sync.test.ts` (the graph-to-pack sync — step prompts, tool groups and planner carried back
-onto the pack; run-bound fields left alone), and `ComposeControllerTest` (the server-side shape
+`graph.sync.test.ts` (the graph-to-spec sync — step prompts, tool groups and planner carried back
+onto the specification; run-bound fields left alone), and `ComposeControllerTest` (the server-side shape
 gate). Related: [[studio-process-workspace]] — the wizard that generates a flow with a model, which
 you can then open here to adjust by hand.

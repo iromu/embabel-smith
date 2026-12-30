@@ -29,14 +29,14 @@ import org.iromu.embabel.smith.studio.models.ModelCatalog;
 import org.iromu.embabel.smith.studio.run.RunResponse;
 import org.iromu.embabel.smith.studio.settings.CostSettingsResponse;
 import org.iromu.embabel.smith.studio.skill.SkillInfo;
-import org.iromu.embabel.smith.studio.source.PackInfo;
+import org.iromu.embabel.smith.studio.source.SpecInfo;
 import org.iromu.embabel.smith.studio.source.SourceInfo;
 import org.iromu.embabel.smith.studio.status.StatusResponse;
 import org.iromu.embabel.smith.studio.storage.CostSettings;
 import org.iromu.embabel.smith.studio.storage.StorageSettings;
 import org.iromu.embabel.smith.studio.store.SimulateResponse;
-import org.iromu.embabel.smith.studio.store.StoredPackInfo;
-import org.iromu.embabel.smith.studio.store.StoredPackResponse;
+import org.iromu.embabel.smith.studio.store.StoredAgentSpecInfo;
+import org.iromu.embabel.smith.studio.store.StoredAgentSpecResponse;
 import org.iromu.embabel.smith.studio.store.StoredSpecInfo;
 import org.iromu.embabel.smith.studio.trace.StepInfo;
 import org.iromu.embabel.smith.studio.trace.TraceInfo;
@@ -56,7 +56,7 @@ import static org.assertj.core.api.Assertions.fail;
 
 class DtoFixtureTest {
 
-	private static final String MODEL = "Qwen-instruct";
+	private static final String MODEL = "instruct";
 
 	private static final ObjectMapper MAPPER = JsonMapper.builder()
 		.enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
@@ -71,16 +71,15 @@ class DtoFixtureTest {
 	private static Stream<Case> contractCases() {
 		var prices = prices();
 		return Stream.of(new Case("status.json", StatusResponse.class, new StatusResponse(true, MODEL, null), false),
-				new Case("models.json", ModelCatalog.class, new ModelCatalog(List.of(MODEL, "Qwen-thinking"), MODEL),
-						false),
+				new Case("models.json", ModelCatalog.class, new ModelCatalog(List.of(MODEL, "thinking"), MODEL), false),
 				new Case("sources.json", SourceInfo.class,
 						List.of(new SourceInfo("folder:/srv/embabel/agent-specs", "folder"),
 								new SourceInfo("git:https://github.com/embabel/agent-specs.git", "git")),
 						true),
-				new Case("packs.json", PackInfo.class, List.of(
-						new PackInfo("coding", "9f2c1a7d4b8e6f03a5d7c1e9b3f60842cd17ae59f0b26d8e3c4a7f01be95d2c6",
+				new Case("agent-specs.json", SpecInfo.class, List.of(
+						new SpecInfo("coding", "9f2c1a7d4b8e6f03a5d7c1e9b3f60842cd17ae59f0b26d8e3c4a7f01be95d2c6",
 								"CANDIDATE", 0.86, false, "2026-12-03T18:04:12Z"),
-						new PackInfo("compose-explain",
+						new SpecInfo("compose-explain",
 								"41ab77c0e5d9f2a80c3f6b9d27e4a18c5db0f7e396a2c4d81f0b7ea5dc83946f", "PUBLISHED", 0.93,
 								true, "2026-11-29T07:41:05Z")),
 						true),
@@ -89,15 +88,15 @@ class DtoFixtureTest {
 								2),
 								new SkillInfo("patch-notes", "How to edit a file without breaking its neighbours", 1)),
 						true),
-				new Case("stored-packs.json", StoredPackInfo.class,
-						List.of(new StoredPackInfo("coding", "change", 3, "2026-12-03T18:04:12Z")), true),
+				new Case("stored-agent-specs.json", StoredAgentSpecInfo.class,
+						List.of(new StoredAgentSpecInfo("coding", "change", 3, "2026-12-03T18:04:12Z")), true),
 				new Case("stored-specs.json", StoredSpecInfo.class,
 						List.of(new StoredSpecInfo("coding", "spec", "change", 3, 1, 2, "2026-12-03T18:04:12Z"),
-								new StoredSpecInfo("loan-intake", "agents-pack", "decision", 5, 3, 1,
+								new StoredSpecInfo("loan-intake", "multi-agent-spec", "decision", 5, 3, 1,
 										"2026-12-04T09:17:04Z")),
 						true),
-				new Case("stored-pack.coding.json", StoredPackResponse.class, StoredPackResponse.of(codingSpec()),
-						false),
+				new Case("stored-agent-spec.coding.json", StoredAgentSpecResponse.class,
+						StoredAgentSpecResponse.of(codingSpec()), false),
 				new Case("traces.coding.json", TraceInfo.class, traces(), true),
 				new Case("simulate-ok.json", SimulateResponse.class, simulateOk(), false),
 				new Case("run-ok.json", RunResponse.class, RunResponse.ok(
@@ -122,7 +121,7 @@ class DtoFixtureTest {
 	private static Map<String, Double> prices() {
 		var prices = new LinkedHashMap<String, Double>();
 		prices.put(MODEL, 0.01);
-		prices.put("Qwen-thinking", 0.004);
+		prices.put("thinking", 0.004);
 		return prices;
 	}
 
@@ -225,7 +224,7 @@ class DtoFixtureTest {
 	class GoldenSnapshotsOfTheFullResponse {
 
 		// The storage-settings golden carries one key its fixture does not:
-		// packDb/configured — DbSettings.isConfigured() is a derived accessor Jackson
+		// specDb/configured — DbSettings.isConfigured() is a derived accessor Jackson
 		// writes beside the components, so it reaches the wire although no record
 		// component and no frontend field carries it.
 		@ParameterizedTest(name = "{0}")

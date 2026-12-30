@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Verifies the presentation declaration: it lives in the pack's {@code a2ui.yml} and not
+ * Verifies the presentation declaration: it lives in the spec's {@code a2ui.yml} and not
  * in the goal file, it survives a rewrite, the flow must be one the set the surface
  * renders contains, every binding must resolve to a declared or framework type, the
  * response mapping must name widgets the system owns and fields the goal's output type
@@ -47,9 +47,9 @@ class AgentSpecPresentationTest {
 
 	@Test
 	void roundTripsAPresentationDeclaration(@TempDir Path dir) throws Exception {
-		AgentSpec pack = packWith(new Presentation("list", Map.of("topic", "TopicBrief")));
+		AgentSpec spec = specWith(new Presentation("list", Map.of("topic", "TopicBrief")));
 
-		Path written = new AgentSpecWriter().write(pack, dir);
+		Path written = new AgentSpecWriter().write(spec, dir);
 
 		assertThat(Files.readString(dir.resolve("a2ui.yml"))).contains("flow").contains("list");
 		assertThat(Files.readString(dir.resolve("goal.yml"))).doesNotContain("presentation");
@@ -58,18 +58,18 @@ class AgentSpecPresentationTest {
 	}
 
 	@Test
-	void roundTripsAPackWithNoPresentation(@TempDir Path dir) throws Exception {
-		new AgentSpecWriter().write(packWith(null), dir);
+	void roundTripsASpecWithNoPresentation(@TempDir Path dir) throws Exception {
+		new AgentSpecWriter().write(specWith(null), dir);
 
 		assertThat(Files.exists(dir.resolve("a2ui.yml"))).isFalse();
 		assertThat(new AgentSpecReader().read(dir).presentation()).isNull();
 	}
 
 	@Test
-	void aRewriteDropsTheDeclarationThePackNoLongerCarries(@TempDir Path dir) throws Exception {
-		new AgentSpecWriter().write(packWith(new Presentation("list", Map.of("topic", "TopicBrief"))), dir);
+	void aRewriteDropsTheDeclarationTheSpecNoLongerCarries(@TempDir Path dir) throws Exception {
+		new AgentSpecWriter().write(specWith(new Presentation("list", Map.of("topic", "TopicBrief"))), dir);
 
-		new AgentSpecWriter().write(packWith(null), dir);
+		new AgentSpecWriter().write(specWith(null), dir);
 
 		assertThat(Files.exists(dir.resolve("a2ui.yml"))).isFalse();
 		assertThat(new AgentSpecReader().read(dir).presentation()).isNull();
@@ -79,7 +79,7 @@ class AgentSpecPresentationTest {
 
 	@Test
 	void refusesAFlowTheSystemDoesNotImplement() {
-		ValidationResult result = validator.validate(packWith(new Presentation("holograph", Map.of())));
+		ValidationResult result = validator.validate(specWith(new Presentation("holograph", Map.of())));
 
 		assertThat(result.isValid()).isFalse();
 		assertThat(result.issuesWithCode("PRESENTATION_UNKNOWN_FLOW")).hasSize(1);
@@ -87,7 +87,7 @@ class AgentSpecPresentationTest {
 
 	@Test
 	void acceptsACompareFlow() {
-		ValidationResult result = validator.validate(packWith(new Presentation("compare", Map.of())));
+		ValidationResult result = validator.validate(specWith(new Presentation("compare", Map.of())));
 
 		assertThat(result.isValid()).isTrue();
 		assertThat(result.issuesWithCode("PRESENTATION_UNKNOWN_FLOW")).isEmpty();
@@ -95,7 +95,7 @@ class AgentSpecPresentationTest {
 
 	@Test
 	void acceptsATimelineFlow() {
-		ValidationResult result = validator.validate(packWith(new Presentation("timeline", Map.of())));
+		ValidationResult result = validator.validate(specWith(new Presentation("timeline", Map.of())));
 
 		assertThat(result.isValid()).isTrue();
 		assertThat(result.issuesWithCode("PRESENTATION_UNKNOWN_FLOW")).isEmpty();
@@ -103,7 +103,7 @@ class AgentSpecPresentationTest {
 
 	@Test
 	void refusesAPresentationThatCarriesNoFlow(@TempDir Path dir) throws Exception {
-		new AgentSpecWriter().write(packWith(new Presentation(null, Map.of("topic", "TopicBrief"))), dir);
+		new AgentSpecWriter().write(specWith(new Presentation(null, Map.of("topic", "TopicBrief"))), dir);
 
 		ValidationResult result = validator.validate(dir);
 
@@ -116,8 +116,8 @@ class AgentSpecPresentationTest {
 	// --- every binding must resolve -----------------------------------------
 
 	@Test
-	void refusesABindingToATypeThePackDoesNotDeclare() {
-		ValidationResult result = validator.validate(packWith(new Presentation("detail", Map.of("field", "Ghost"))));
+	void refusesABindingToATypeTheSpecDoesNotDeclare() {
+		ValidationResult result = validator.validate(specWith(new Presentation("detail", Map.of("field", "Ghost"))));
 
 		assertThat(result.isValid()).isFalse();
 		assertThat(result.issuesWithCode("PRESENTATION_DANGLING_BINDING")).hasSize(1);
@@ -125,18 +125,18 @@ class AgentSpecPresentationTest {
 
 	@Test
 	void acceptsABindingToADeclaredTypeAndAFrameworkType() {
-		AgentSpec pack = new AgentSpec(new AgentSpecManifest("p", "1"), goal(),
+		AgentSpec spec = new AgentSpec(new AgentSpecManifest("p", "1"), goal(),
 				new Presentation("detail", Map.of("topic", "TopicBrief", "asked", USER_INPUT)), List.of(),
 				List.of(topicBrief()));
 
-		assertThat(validator.validate(pack).isValid()).isTrue();
+		assertThat(validator.validate(spec).isValid()).isTrue();
 	}
 
 	// --- the file carries only flow and bindings ------------------------------
 
 	@Test
 	void refusesAKeyWrittenInA2uiYmlBeyondFlowAndBindings(@TempDir Path dir) throws Exception {
-		new AgentSpecWriter().write(packWith(new Presentation("detail", Map.of())), dir);
+		new AgentSpecWriter().write(specWith(new Presentation("detail", Map.of())), dir);
 		Files.writeString(dir.resolve("a2ui.yml"), "components:\n  - MyCard\n", StandardOpenOption.APPEND);
 
 		ValidationResult result = validator.validate(dir);
@@ -150,7 +150,7 @@ class AgentSpecPresentationTest {
 
 	@Test
 	void acceptsFlowAndBindingsAsTheOnlyKeysA2uiYmlMayCarry(@TempDir Path dir) throws Exception {
-		new AgentSpecWriter().write(packWith(new Presentation("list", Map.of("topic", "TopicBrief"))), dir);
+		new AgentSpecWriter().write(specWith(new Presentation("list", Map.of("topic", "TopicBrief"))), dir);
 
 		ValidationResult result = validator.validate(dir);
 
@@ -162,7 +162,7 @@ class AgentSpecPresentationTest {
 
 	@Test
 	void refusesAPresentationLeftInGoalYml(@TempDir Path dir) throws Exception {
-		new AgentSpecWriter().write(packWith(null), dir);
+		new AgentSpecWriter().write(specWith(null), dir);
 		Files.writeString(dir.resolve("goal.yml"), "presentation:\n  flow: detail\n", StandardOpenOption.APPEND);
 
 		ValidationResult result = validator.validate(dir);
@@ -176,7 +176,7 @@ class AgentSpecPresentationTest {
 
 	@Test
 	void refusesAPresentationWrittenOnAStep(@TempDir Path dir) throws Exception {
-		new AgentSpecWriter().write(packWith(null), dir);
+		new AgentSpecWriter().write(specWith(null), dir);
 		Files.writeString(dir.resolve("steps/actOnIt.yml"), "presentation:\n  flow: detail\n",
 				StandardOpenOption.APPEND);
 
@@ -197,7 +197,7 @@ class AgentSpecPresentationTest {
 				new ResponseWidget("graph", "bar", true));
 		var presentation = new Presentation("form", Map.of("topic", "TopicBrief"), response);
 
-		new AgentSpecWriter().write(packWith(presentation), dir);
+		new AgentSpecWriter().write(specWith(presentation), dir);
 
 		assertThat(Files.readString(dir.resolve("a2ui.yml"))).contains("response");
 		AgentSpec readBack = new AgentSpecReader().read(dir);
@@ -206,7 +206,7 @@ class AgentSpecPresentationTest {
 
 	@Test
 	void readsBothResponseFormsABareStringAndAnObject(@TempDir Path dir) throws Exception {
-		new AgentSpecWriter().write(packWith(new Presentation("detail", Map.of())), dir);
+		new AgentSpecWriter().write(specWith(new Presentation("detail", Map.of())), dir);
 		Files.writeString(dir.resolve("a2ui.yml"), """
 				flow: detail
 				response:
@@ -224,7 +224,7 @@ class AgentSpecPresentationTest {
 
 	@Test
 	void refusesAResponseObjectCarryingAnUnknownKey(@TempDir Path dir) throws Exception {
-		new AgentSpecWriter().write(packWith(new Presentation("detail", Map.of())), dir);
+		new AgentSpecWriter().write(specWith(new Presentation("detail", Map.of())), dir);
 		Files.writeString(dir.resolve("a2ui.yml"), """
 				flow: detail
 				response:
@@ -238,7 +238,7 @@ class AgentSpecPresentationTest {
 
 	@Test
 	void aDeclarationWithoutResponseWritesNoResponseKey(@TempDir Path dir) throws Exception {
-		new AgentSpecWriter().write(packWith(new Presentation("list", Map.of("topic", "TopicBrief"))), dir);
+		new AgentSpecWriter().write(specWith(new Presentation("list", Map.of("topic", "TopicBrief"))), dir);
 
 		String written = Files.readString(dir.resolve("a2ui.yml"));
 		assertThat(written).doesNotContain("response");
@@ -252,7 +252,7 @@ class AgentSpecPresentationTest {
 		var presentation = new Presentation("detail", Map.of(),
 				Map.of("topic", new ResponseWidget("hologram", null, null)));
 
-		ValidationResult result = validator.validate(packWith(presentation));
+		ValidationResult result = validator.validate(specWith(presentation));
 
 		assertThat(result.isValid()).isFalse();
 		assertThat(result.issuesWithCode("PRESENTATION_UNKNOWN_WIDGET")).hasSize(1);
@@ -263,7 +263,7 @@ class AgentSpecPresentationTest {
 		var presentation = new Presentation("detail", Map.of(),
 				Map.of("topic", new ResponseWidget("graph", "sankey", null)));
 
-		ValidationResult result = validator.validate(packWith(presentation));
+		ValidationResult result = validator.validate(specWith(presentation));
 
 		assertThat(result.isValid()).isFalse();
 		assertThat(result.issuesWithCode("PRESENTATION_UNKNOWN_CHART_KIND")).hasSize(1);
@@ -274,7 +274,7 @@ class AgentSpecPresentationTest {
 		var presentation = new Presentation("detail", Map.of(),
 				Map.of("topic", new ResponseWidget("text", "bar", null)));
 
-		ValidationResult result = validator.validate(packWith(presentation));
+		ValidationResult result = validator.validate(specWith(presentation));
 
 		assertThat(result.isValid()).isFalse();
 		assertThat(result.issuesWithCode("PRESENTATION_UNKNOWN_CHART_KIND")).hasSize(1);
@@ -287,7 +287,7 @@ class AgentSpecPresentationTest {
 		var presentation = new Presentation("detail", Map.of(),
 				Map.of("topic", new ResponseWidget("text", null, null)));
 
-		ValidationResult result = validator.validate(packWithTopicBriefGoal(presentation));
+		ValidationResult result = validator.validate(specWithTopicBriefGoal(presentation));
 
 		assertThat(result.isValid()).isTrue();
 		assertThat(result.issuesWithCode("PRESENTATION_DANGLING_RESPONSE_FIELD")).isEmpty();
@@ -298,7 +298,7 @@ class AgentSpecPresentationTest {
 		var presentation = new Presentation("detail", Map.of(),
 				Map.of("ghost", new ResponseWidget("text", null, null)));
 
-		ValidationResult result = validator.validate(packWithTopicBriefGoal(presentation));
+		ValidationResult result = validator.validate(specWithTopicBriefGoal(presentation));
 
 		assertThat(result.isValid()).isFalse();
 		assertThat(result.issuesWithCode("PRESENTATION_DANGLING_RESPONSE_FIELD")).hasSize(1);
@@ -311,11 +311,11 @@ class AgentSpecPresentationTest {
 		// unresolved type would let the dangling field pass unreported.
 		var presentation = new Presentation("detail", Map.of(),
 				Map.of("ghost", new ResponseWidget("text", null, null)));
-		var pack = new AgentSpec(new AgentSpecManifest("present", "1.0.0"),
+		var spec = new AgentSpec(new AgentSpecManifest("present", "1.0.0"),
 				new GoalStepSpec("goal", "workDone", "The work is done", "com.example.TopicBrief", true), presentation,
 				List.of(actOnIt()), List.of(topicBrief()));
 
-		ValidationResult result = validator.validate(pack);
+		ValidationResult result = validator.validate(spec);
 
 		assertThat(result.isValid()).isFalse();
 		assertThat(result.issuesWithCode("PRESENTATION_DANGLING_RESPONSE_FIELD")).hasSize(1);
@@ -323,24 +323,24 @@ class AgentSpecPresentationTest {
 
 	@Test
 	void skipsTheResponseFieldCheckWhenTheGoalOutputIsAFrameworkType() {
-		// The fixture pack's goal outputs BackgroundMessage, a framework type with no
+		// The fixture spec's goal outputs BackgroundMessage, a framework type with no
 		// own-property list, so an unmatched response key raises no dangling finding.
 		var presentation = new Presentation("detail", Map.of(),
 				Map.of("ghost", new ResponseWidget("text", null, null)));
 
-		ValidationResult result = validator.validate(packWith(presentation));
+		ValidationResult result = validator.validate(specWith(presentation));
 
 		assertThat(result.issuesWithCode("PRESENTATION_DANGLING_RESPONSE_FIELD")).isEmpty();
 	}
 
 	// --- fixtures ------------------------------------------------------------
 
-	private static AgentSpec packWith(Presentation presentation) {
+	private static AgentSpec specWith(Presentation presentation) {
 		return new AgentSpec(new AgentSpecManifest("present", "1.0.0"), goal(), presentation, List.of(actOnIt()),
 				List.of(topicBrief()));
 	}
 
-	private static AgentSpec packWithTopicBriefGoal(Presentation presentation) {
+	private static AgentSpec specWithTopicBriefGoal(Presentation presentation) {
 		return new AgentSpec(new AgentSpecManifest("present", "1.0.0"),
 				new GoalStepSpec("goal", "workDone", "The work is done", "TopicBrief", true), presentation,
 				List.of(actOnIt()), List.of(topicBrief()));

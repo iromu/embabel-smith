@@ -25,7 +25,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class BlueprintToolGroup {
 
-	/** The tool-group role a pack step declares to read the build's documents. */
+	/** The tool-group role a spec step declares to read the build's documents. */
 	public static final String ROLE = "blueprint";
 
 	/** Lists the documents the driver opened. */

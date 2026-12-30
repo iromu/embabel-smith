@@ -8,8 +8,8 @@ cd "$(dirname "$0")"
 timeout_s="${EMBABEL_SMITH_PARITY_TIMEOUT:-2700}"
 flow="${EMBABEL_SMITH_PARITY_FLOW:-agentic}"
 case "$flow" in
-  agentic) flow_pack="builder-agentic-blueprint, two steps, host-side checks" ;;
-  harness) flow_pack="builder-harness, three steps: survey, decide what to read next, draft" ;;
+  agentic) flow_spec="builder-agentic-blueprint, two steps, host-side checks" ;;
+  harness) flow_spec="builder-harness, three steps: survey, decide what to read next, draft" ;;
   *)
     echo "EMBABEL_SMITH_PARITY_FLOW must be agentic or harness, not '$flow'" >&2
     exit 2 ;;
@@ -32,7 +32,7 @@ parity_dir() {
   esac
 }
 
-echo "flow      : ${flow} (${flow_pack})"
+echo "flow      : ${flow} (${flow_spec})"
 echo "timeout   : ${timeout_s}s per build (EMBABEL_SMITH_PARITY_TIMEOUT)"
 echo "endpoint  : ${OPENAI_CUSTOM_BASE_URL:-unset} / model ${EMBABEL_MODELS_DEFAULT_LLM:-default-llm}"
 echo "bar       : 2 of 3 built, from the java arm of the prior parity record"
@@ -64,11 +64,10 @@ for slug in "${inputs[@]}"; do
   # the builder, because a build that the endpoint has stalled can sit there indefinitely and an
   # untimed batch is how an afternoon disappears.
   #
-  # Pack loading does not depend on where the build starts: each pack generator addresses its pack through
-  # core/BuilderPackPaths, which resolves it as a classpath resource under the module's
+  # Spec loading does not depend on where the build starts: each spec generator addresses its spec through
+  # core/BuilderAgentSpecPaths, which resolves it as a classpath resource under the module's
   # src/main/resources/specs. The cd into the module is the harness's standing convention, not a
-  # requirement — --docs, --out and the classpath are all absolute — so a "failed to load the builder
-  # pack" line here now means the build failed, not that the harness was standing in the wrong directory.
+  # requirement — --docs, --out and the classpath are all absolute — so a "failed to load the builder spec" line here now means the build failed, not that the harness was standing in the wrong directory.
   set +e
   (cd "$EMBABEL_SMITH_ROOT/$BUILDER_MODULE" && timeout -k 30 "$timeout_s" \
     java -cp "$EMBABEL_SMITH_JCP" "$BUILDER_MAIN" build --docs "$docs" \
@@ -96,8 +95,8 @@ for slug in "${inputs[@]}"; do
   spent=$(grep -cE 'Retry attempt|timed out after' "$out_dir/build.log" 2>/dev/null || true)
   # Underscores included, deliberately, and this column is not comparable with the prior record's.
   # The pattern here used to be 'calling tool [A-Za-z]+\(', which cannot match a snake_case name —
-  # and every tool a build actually reaches is snake_case (read_doc, list_docs, list_packs,
-  # rank_packs, assemble_corpus, scan_spec, and the derived <skill>_<file> names). It printed 0
+  # and every tool a build actually reaches is snake_case (read_doc, list_docs, list_specs,
+  # rank_specs, assemble_corpus, scan_spec, and the derived <skill>_<file> names). It printed 0
   # against logs holding 386, 183, 50 and 13 calls, so a zero in this column in any earlier run
   # said nothing about whether the step used its tools.
   tool_calls=$(grep -cE 'calling tool [A-Za-z_][A-Za-z0-9_]*\(' "$out_dir/build.log" 2>/dev/null || true)

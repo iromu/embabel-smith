@@ -27,9 +27,9 @@ final class PySkillScriptFixtures {
 	 * @param skillName the skill name, which must equal its folder name
 	 * @param fileName the script file name, e.g. {@code run.py}
 	 * @param source the script source
-	 * @return the pack root the skill folder sits in
+	 * @return the skills root the skill folder sits in
 	 */
-	static Path skillPack(String skillName, String fileName, String source) {
+	static Path skillDir(String skillName, String fileName, String source) {
 		try {
 			Path root = Files.createTempDirectory("embabel-smith-skill-script-py-");
 			Path skill = root.resolve(skillName);
@@ -45,13 +45,13 @@ final class PySkillScriptFixtures {
 
 	/**
 	 * Address a script inside a fixture skill, the way Embabel's loader would.
-	 * @param packRoot the directory {@link #skillPack} returned
+	 * @param skillsRoot the directory {@link #skillDir} returned
 	 * @param skillName the skill folder name
 	 * @param fileName the script file name
 	 * @return the script handle to hand an engine
 	 */
-	static SkillScript script(Path packRoot, String skillName, String fileName) {
-		return new SkillScript(skillName, fileName, ScriptLanguage.PYTHON, packRoot.resolve(skillName));
+	static SkillScript script(Path skillsRoot, String skillName, String fileName) {
+		return new SkillScript(skillName, fileName, ScriptLanguage.PYTHON, skillsRoot.resolve(skillName));
 	}
 
 }

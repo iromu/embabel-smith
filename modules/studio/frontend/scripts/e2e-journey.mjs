@@ -243,16 +243,16 @@ async function scenario(kind, route) {
   return res.json()
 }
 
-const MODEL = 'Qwen-instruct'
+const MODEL = 'instruct'
 const PRICE_BOX = `input[aria-label="Price per step for ${MODEL}"]`
 const RUNS_RAIL = `[...document.querySelectorAll('.rail .rail__b')][1]`
 
 /**
  * The welcome screen's stored-specs door: open the dialog, press the coding row, and the studio
- * draws the pack on the canvas. This is the journey's route into the workspace — the boot no longer
- * auto-opens a pack, it lands on the welcome screen, so every step that needs a canvas opens one.
+ * draws the spec on the canvas. This is the journey's route into the workspace — the boot no longer
+ * auto-opens a spec, it lands on the welcome screen, so every step that needs a canvas opens one.
  */
-async function openCodingPack() {
+async function openCodingSpec() {
   const door = await tap(`document.querySelector('[data-test="welcome-open"]')`)
   if (!door.ok) return { ok: false, detail: `door ${door.why}` }
   const dialog = await until(`!!document.querySelector('[data-test="welcome-spec"]')`, 5000)
@@ -260,16 +260,16 @@ async function openCodingPack() {
   // card scales. Poll until the row's rect stops changing, so the press lands where the row settles
   // rather than on a zero rect mid-transition.
   const laid = await until(`(() => {
-    const el = document.querySelector('[data-test="welcome-spec"][data-pack="coding"]')
+    const el = document.querySelector('[data-test="welcome-spec"][data-spec="coding"]')
     if (!el) return false
     const r = el.getBoundingClientRect()
     if (r.height < 1) return false
     const key = [r.x, r.y, r.width, r.height].map((v) => Math.round(v)).join(',')
-    const settled = window.__packRowRect === key
-    window.__packRowRect = key
+    const settled = window.__specRowRect === key
+    window.__specRowRect = key
     return settled
   })()`, 5000)
-  const row = await tap(`document.querySelector('[data-test="welcome-spec"][data-pack="coding"]')`)
+  const row = await tap(`document.querySelector('[data-test="welcome-spec"][data-spec="coding"]')`)
   // The canvas always holds the default graph, so "a node exists" proves nothing; the rail is the
   // canvas view's own chrome and appears only once the open has switched the view to it.
   const canvas = await until(`!!document.querySelector('.rail')`, 8000)
@@ -306,8 +306,8 @@ await step(
       ['GET', '/api/models'],
       ['GET', '/api/skills'],
       ['GET', '/api/sources'],
-      ['GET', '/api/store/packs'],
-      ['GET', '/api/store/agents-packs'],
+      ['GET', '/api/store/agent-specs'],
+      ['GET', '/api/store/multi-agent-specs'],
       ['GET', '/api/store/specs'],
       ['GET', '/api/cost-settings'],
     ])
@@ -322,22 +322,22 @@ await step(
   },
 )
 
-await step('open stored pack', 'the welcome door opens a stored pack onto the canvas, and the header menu reads the same store', async () => {
-  const opened = await openCodingPack()
-  // Opening the pack fetches its graph and, behind it, its run history — the traces call is what the
+await step('open stored spec', 'the welcome door opens a stored spec onto the canvas, and the header menu reads the same store', async () => {
+  const opened = await openCodingSpec()
+  // Opening the spec fetches its graph and, behind it, its run history — the traces call is what the
   // run-history step later reads, so it is proved here rather than assumed.
-  const packCall = await waitLog('GET', '/api/store/packs/coding', 0, 6000)
+  const specCall = await waitLog('GET', '/api/store/agent-specs/coding', 0, 6000)
   const tracesCall = await waitLog('GET', '/api/traces', 0, 6000)
-  // The header's own door: the same store behind a menu instead of a dialog. It lists the pack that
+  // The header's own door: the same store behind a menu instead of a dialog. It lists the spec that
   // just opened, so the menu reads the store rather than a stale list.
-  const menuBtn = await tap(`document.querySelector('button[aria-label="Open a pack from the database"]')`)
+  const menuBtn = await tap(`document.querySelector('button[aria-label="Open a spec from the database"]')`)
   const menu = await until(`!!document.querySelector('.q-menu .q-item')`, 4000)
   const listed = await evalIn(`[...document.querySelectorAll('.q-menu .q-item')].some((el) => el.textContent.includes('coding'))`)
   await pressKey('Escape', 'Escape', 27)
   await until(`!document.querySelector('.q-menu')`, 2000)
   return {
-    ok: opened.ok && packCall && tracesCall && menuBtn.ok && menu && listed,
-    detail: `${opened.detail} pack=${packCall} traces=${tracesCall} header menu=${menuBtn.ok ? 'ok' : menuBtn.why} lists coding=${listed}`,
+    ok: opened.ok && specCall && tracesCall && menuBtn.ok && menu && listed,
+    detail: `${opened.detail} spec=${specCall} traces=${tracesCall} header menu=${menuBtn.ok ? 'ok' : menuBtn.why} lists coding=${listed}`,
   }
 })
 
@@ -372,7 +372,7 @@ await step('zoom + inspector', 'zoom changes the viewport and a node click opens
   await sleep(600)
   const after = await scale()
   // Only a node whose centre resolves to itself (or its own contents) can be clicked honestly; the
-  // pack panel floats over the left of the canvas, and a click there would hit the panel's list.
+  // spec panel floats over the left of the canvas, and a click there would hit the panel's list.
   const node = await tap(
     `[...document.querySelectorAll('.vue-flow__node')].find((n) => { const r = n.getBoundingClientRect(); const h = document.elementFromPoint(Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)); return h && (n.contains(h) || h === n) })`,
   )
@@ -384,7 +384,7 @@ await step('zoom + inspector', 'zoom changes the viewport and a node click opens
   }
 })
 
-await step('simplified run', 'the simplified view runs the pack and reports a verdict', async () => {
+await step('simplified run', 'the simplified view runs the spec and reports a verdict', async () => {
   const tab = await tap(`[...document.querySelectorAll('.seg [role="tab"]')].find((b) => /Simplified/i.test(b.textContent))`)
   if (!tab.ok) return { ok: false, detail: `simplified tab ${tab.why}` }
   await sleep(400)
@@ -430,7 +430,7 @@ await step('price save', 'the settings panel edits the price map and PUTs it to 
   const boxNow = await evalIn(`(() => { const el = document.querySelector(${JSON.stringify(PRICE_BOX)}); return el ? el.value : null })()`)
   // costLog is what the mock actually took in per PUT, unlike the request log's body field.
   const cost = ((await mockLog()).costLog ?? []).pop()
-  const sent = cost?.prices?.['Qwen-instruct'] ?? 'none'
+  const sent = cost?.prices?.['instruct'] ?? 'none'
   return {
     ok: rail.ok && box && shown === '0.01' && typed.ok && save.ok && arrived && sent === 0.02 && heldOk && boxSettled,
     detail: `box showed ${shown} typed ${typed.now ?? typed.why} save=${save.ok ? 'clicked' : save.why} put arrived=${arrived} says ${sent} backend holds ${held} box now ${boxNow}`,
@@ -439,10 +439,10 @@ await step('price save', 'the settings panel edits the price map and PUTs it to 
 
 await step('reprice reload', 'after a reload the welcome screen stands again, and the run rows are priced from the backend', async () => {
   await go('/')
-  // A reload is a fresh boot: it lands on the welcome screen, not on a pre-loaded canvas. The pack
+  // A reload is a fresh boot: it lands on the welcome screen, not on a pre-loaded canvas. The spec
   // is opened through the door again, and the run rows are then priced from the backend's map.
   const backAtWelcome = await until(`!!document.querySelector('[data-test="welcome-screen"]')`, 30000)
-  const opened = await openCodingPack()
+  const opened = await openCodingSpec()
   await tap(RUNS_RAIL)
   const rows = await count('.hist')
   const first = (await txt('.hist')) ?? ''
@@ -526,11 +526,11 @@ await step('500 handling', 'a failing run shows the backend message and leaves t
 
 await step('traces failure', 'a failed /api/traces reads as an honest empty, not a broken table', async () => {
   await scenario('fail', '/api/traces')
-  // The run list is read when a pack opens, so opening one against a failing /api/traces is exactly
+  // The run list is read when a spec opens, so opening one against a failing /api/traces is exactly
   // the case where the rail must say "no runs" instead of showing rows it never received.
   await go('/')
   await until(`!!document.querySelector('[data-test="welcome-screen"]')`, 30000)
-  const opened = await openCodingPack()
+  const opened = await openCodingSpec()
   const failed = (await mockLog()).log.filter((e) => e.method === 'GET' && e.path.startsWith('/api/traces')).length
   await tap(RUNS_RAIL)
   const rows = await count('.hist')
@@ -550,9 +550,9 @@ await step('traces failure', 'a failed /api/traces reads as an honest empty, not
 await step('refusal', 'a 200 carrying ok:false changes no prices and shows the backend reason', async () => {
   await go('/')
   // The settings rail lives on the canvas, and a fresh boot lands on the welcome screen, so the
-  // pack is opened through the door before the rail can be reached.
+  // spec is opened through the door before the rail can be reached.
   await until(`!!document.querySelector('[data-test="welcome-screen"]')`, 30000)
-  const opened = await openCodingPack()
+  const opened = await openCodingSpec()
   await scenario('refuse', '/api/cost-settings')
   await tap(`document.querySelector('.rail__b[aria-label="Settings"]')`)
   // Same late-draft race as the price-save step: let the rail's own GET land before typing.
@@ -579,8 +579,8 @@ await step('refusal', 'a 200 carrying ok:false changes no prices and shows the b
   )
   await scenario('refuse', 'none')
   return {
-    ok: opened.ok && box && typed.ok && save.ok && heldOk && reseeded && state.prices['Qwen-instruct'] === 0.02 && /non-negative price/.test(note),
-    detail: `${opened.detail} typed ${typed.now} save=${save.ok} backend still ${state.prices['Qwen-instruct']} reseeded=${reseeded} held=${heldOk} reason seen=${/non-negative price/.test(note)}`,
+    ok: opened.ok && box && typed.ok && save.ok && heldOk && reseeded && state.prices['instruct'] === 0.02 && /non-negative price/.test(note),
+    detail: `${opened.detail} typed ${typed.now} save=${save.ok} backend still ${state.prices['instruct']} reseeded=${reseeded} held=${heldOk} reason seen=${/non-negative price/.test(note)}`,
   }
 })
 

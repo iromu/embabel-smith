@@ -21,6 +21,10 @@ const LABEL = opt('label', new Date().toISOString().slice(0, 10))
 const W = Number(opt('width', 1600))
 const H = Number(opt('height', 1000))
 
+// The shell's own chrome every route must carry — App.vue's workspace frame with its head and foot.
+// The rail is canvas-view markup (v-if state.view === 'canvas'), so it is not expected here.
+const SHELL_CHROME = ['.frame', '.shell__head', '.shell__foot']
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const freePort = () =>
   new Promise((res, rej) => {
@@ -100,6 +104,8 @@ async function goto(url) {
   await sleep(2600)
 }
 
+const missingChrome = []
+
 async function shot(name) {
   const slug = name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'root'
   const file = `${dir}/${slug}.png`
@@ -107,40 +113,48 @@ async function shot(name) {
   writeFileSync(file, Buffer.from(data, 'base64'))
   const box = await evalJs(`(() => {
     const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height)].join('x') }
-    return JSON.stringify({ nodes: document.querySelectorAll('.vue-flow__node').length, edges: document.querySelectorAll('.vue-flow__edge').length, nav: r('.q-drawer'), head: r('.q-header'), foot: r('.q-footer'), toolbar: r('.q-toolbar'), docScroll: document.scrollingElement.scrollHeight - innerHeight })
+    const missing = ${JSON.stringify(SHELL_CHROME)}.filter((s) => !document.querySelector(s))
+    return JSON.stringify({ nodes: document.querySelectorAll('.vue-flow__node').length, edges: document.querySelectorAll('.vue-flow__edge').length, nav: r('.rail'), head: r('.shell__head'), foot: r('.shell__foot'), toolbar: r('.filetools'), docScroll: document.scrollingElement.scrollHeight - innerHeight, missing })
   })()`)
+  const report = JSON.parse(box ?? '{}')
+  if (report.missing?.length) missingChrome.push(`${slug}: ${report.missing.join(', ')}`)
   console.log(`shot ${slug.padEnd(22)} -> ${file.replace(process.cwd() + '/', '')}  ${box}`)
   return slug
 }
 
-// The nav is the source of truth for what a user can reach; the router table covers the rest.
+// The router table is the enumeration of what a user can reach: the shell renders no nav links, so
+// scraping the DOM finds nothing on the welcome screen and the run would silently capture one route.
+// The app mounts at #app with the router installed, so the table is there whenever the shell mounted.
 await goto(BASE)
-const navLinks = await evalJs(`JSON.stringify([...document.querySelectorAll('a[href^="#/"], a[href^="/"], .q-item')].map(a => a.getAttribute('href') || a.textContent.trim()).filter(Boolean))`)
 const routerRoutes = await evalJs(`(() => {
-  const app = document.querySelector('#q-app')?.__vue_app__
+  const app = document.querySelector('#app')?.__vue_app__
   const router = app?.config?.globalProperties?.$router
   return router ? JSON.stringify(router.getRoutes().map(r => r.path)) : null
 })()`)
 
-const routes = [
-  ...new Set(
-    [
-      ...(navLinks ? JSON.parse(navLinks) : []),
-      ...(routerRoutes ? JSON.parse(routerRoutes) : []),
-    ]
-      .map((r) => (r.startsWith('/') ? r : `/${r}`))
-      .filter((r) => !r.startsWith('http')),
-  ),
-]
+if (!routerRoutes) {
+  console.error('route discovery failed: #app carries no Vue router — the shell did not mount')
+  writeFileSync(`${dir}/console.json`, JSON.stringify([...new Set(console_)], null, 2))
+  stop()
+  process.exit(1)
+}
 
-if (!routes.length) routes.push('/')
+const routes = [...new Set(JSON.parse(routerRoutes))].filter((r) => r.startsWith('/'))
+if (!routes.length) {
+  console.error('route discovery failed: the router table holds no routes')
+  writeFileSync(`${dir}/console.json`, JSON.stringify([...new Set(console_)], null, 2))
+  stop()
+  process.exit(1)
+}
+
 const taken = []
+const missed = []
 for (const route of routes) {
-  const url = route.startsWith('http') ? route : `${BASE}${route}`
   try {
-    await goto(url)
+    await goto(`${BASE}${route}`)
     taken.push(await shot(route === '/' ? 'root' : route))
   } catch (e) {
+    missed.push(route)
     console.log(`shot ${route.padEnd(22)} -> FAILED ${String(e).slice(0, 120)}`)
   }
 }
@@ -148,6 +162,8 @@ for (const route of routes) {
 writeFileSync(`${dir}/console.json`, JSON.stringify([...new Set(console_)], null, 2))
 const bad = console_.filter((l) => l.startsWith('[error]') || l.startsWith('[exception]'))
 console.log(`\n${taken.length} shot(s) in ${dir}`)
+if (missed.length) console.log(`incomplete captures:\n${missed.map((r) => `  - ${r} not captured`).join('\n')}`)
+if (missingChrome.length) console.log(`missing chrome:\n${missingChrome.map((m) => `  - ${m}`).join('\n')}`)
 console.log(bad.length ? `console errors:\n${[...new Set(bad)].join('\n')}` : 'console clean')
 stop()
-process.exit(bad.length ? 1 : 0)
+process.exit(bad.length || missed.length || missingChrome.length ? 1 : 0)

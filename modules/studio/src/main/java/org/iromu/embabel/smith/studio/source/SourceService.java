@@ -50,56 +50,56 @@ public class SourceService {
 	}
 
 	/**
-	 * The packs of a source, each with its lifecycle state, baseline, and drift status.
-	 * @param sourceUri the source URI to list packs from.
-	 * @return the packs of the source.
+	 * The specs of a source, each with its lifecycle state, baseline, and drift status.
+	 * @param sourceUri the source URI to list specs from.
+	 * @return the specs of the source.
 	 */
-	public List<PackInfo> listPacks(String sourceUri) {
+	public List<SpecInfo> listSpecs(String sourceUri) {
 		ResolvedSpecSource resolved = resolve(sourceUri);
-		List<PackInfo> packs = new ArrayList<>();
-		for (ResolvedSpec pack : resolved.packs()) {
-			LifecycleMetadata sidecar = readSidecar(pack.root());
-			// The sidecar records the pack's semantic content hash (SpecContentHash) —
+		List<SpecInfo> specs = new ArrayList<>();
+		for (ResolvedSpec spec : resolved.specs()) {
+			LifecycleMetadata sidecar = readSidecar(spec.root());
+			// The sidecar records the spec's semantic content hash (SpecContentHash) —
 			// the same scheme the builder stamps and the loop compares — so both the
 			// displayed hash and the drift flag are assessed on that, not on
 			// ResolvedSpec's raw file-bytes hash, which never matches the sidecar.
-			String hash = contentHashOf(pack.root());
+			String hash = contentHashOf(spec.root());
 			boolean drift = sidecar != null && sidecar.contentHash() != null && hash != null
 					&& !hash.equals(sidecar.contentHash());
-			packs.add(new PackInfo(pack.name(), (hash != null) ? hash : pack.contentHash(),
+			specs.add(new SpecInfo(spec.name(), (hash != null) ? hash : spec.contentHash(),
 					(sidecar != null) ? sidecar.state().name() : null,
 					(sidecar != null) ? sidecar.baselinePassRate() : null, drift,
 					(sidecar != null) ? sidecar.updatedAt() : null));
 		}
-		return packs;
+		return specs;
 	}
 
 	public List<String> listGoals(String sourceUri) {
 		ResolvedSpecSource resolved = resolve(sourceUri);
 		List<String> goals = new ArrayList<>();
-		for (ResolvedSpec pack : resolved.packs()) {
+		for (ResolvedSpec spec : resolved.specs()) {
 			try {
-				AgentSpec read = this.reader.read(pack.root());
+				AgentSpec read = this.reader.read(spec.root());
 				if (read.goal() != null) {
 					goals.add(read.goal().name());
 				}
 			}
 			catch (IOException ex) {
-				// an unreadable pack exports no goal to offer
+				// an unreadable spec exports no goal to offer
 			}
 		}
 		return goals;
 	}
 
-	public AgentSpec readPack(String sourceUri, String specName) {
+	public AgentSpec readSpec(String sourceUri, String specName) {
 		ResolvedSpecSource resolved = resolve(sourceUri);
-		for (ResolvedSpec pack : resolved.packs()) {
-			if (pack.name().equals(specName)) {
+		for (ResolvedSpec spec : resolved.specs()) {
+			if (spec.name().equals(specName)) {
 				try {
-					return this.reader.read(pack.root());
+					return this.reader.read(spec.root());
 				}
 				catch (IOException ex) {
-					throw new UncheckedIOException("cannot read pack '" + specName + "'", ex);
+					throw new UncheckedIOException("cannot read spec '" + specName + "'", ex);
 				}
 			}
 		}
@@ -115,9 +115,9 @@ public class SourceService {
 	}
 
 	/**
-	 * The pack's semantic content hash, or {@code null} when the pack cannot be read.
-	 * @param root the pack root directory to hash.
-	 * @return the pack's semantic content hash, or {@code null} when it cannot be read.
+	 * The spec's semantic content hash, or {@code null} when the spec cannot be read.
+	 * @param root the spec root directory to hash.
+	 * @return the spec's semantic content hash, or {@code null} when it cannot be read.
 	 */
 	private String contentHashOf(Path root) {
 		try {
@@ -129,9 +129,9 @@ public class SourceService {
 	}
 
 	/**
-	 * The pack's lifecycle sidecar, or {@code null} when it has none.
-	 * @param root the pack root directory to read the sidecar from.
-	 * @return the pack's lifecycle sidecar, or {@code null} when it has none.
+	 * The spec's lifecycle sidecar, or {@code null} when it has none.
+	 * @param root the spec root directory to read the sidecar from.
+	 * @return the spec's lifecycle sidecar, or {@code null} when it has none.
 	 */
 	private LifecycleMetadata readSidecar(Path root) {
 		Path sidecar = root.resolve("lifecycle.yml");

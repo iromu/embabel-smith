@@ -219,7 +219,7 @@ A recommended structure is:
     │   ├── admin/                  the admin client + server
     │   └── studio/
     │
-    ├── agent-specs/                the pack catalog
+    ├── agent-specs/                the spec catalog
     ├── examples/
     ├── poc/                        frozen POC evidence, behind the poc profile
     ├── docs/

@@ -57,7 +57,7 @@ public class ToolSurface {
 	}
 
 	/**
-	 * Opens the pack library a step may list and rank.
+	 * Opens the spec library a step may list and rank.
 	 * @param root the directory the driver treats as the library, or {@code null} for
 	 * none
 	 */
@@ -66,7 +66,7 @@ public class ToolSurface {
 	}
 
 	/**
-	 * The library a pack-listing tool may read.
+	 * The library a spec-listing tool may read.
 	 * @return the library directory, or {@code null} when the driver opened none
 	 */
 	public Path libraryRoot() {

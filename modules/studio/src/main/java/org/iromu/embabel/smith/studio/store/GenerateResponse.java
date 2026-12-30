@@ -9,10 +9,10 @@ import java.util.List;
 
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 
-public record GenerateResponse(AgentSpec pack, List<String> issues, String error, String errorCode) {
+public record GenerateResponse(AgentSpec spec, List<String> issues, String error, String errorCode) {
 
-	public static GenerateResponse of(AgentSpec pack, List<String> issues) {
-		return new GenerateResponse(pack, issues, null, null);
+	public static GenerateResponse of(AgentSpec spec, List<String> issues) {
+		return new GenerateResponse(spec, issues, null, null);
 	}
 
 	public static GenerateResponse noEndpoint(String message) {

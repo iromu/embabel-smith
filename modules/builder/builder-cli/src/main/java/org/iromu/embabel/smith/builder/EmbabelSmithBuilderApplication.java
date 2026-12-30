@@ -12,6 +12,7 @@ import org.iromu.embabel.smith.builder.cli.BlueprintCommand;
 import org.iromu.embabel.smith.builder.cli.BuildCommand;
 import org.iromu.embabel.smith.builder.cli.EmbabelSmithBuilderCommand;
 import org.iromu.embabel.smith.builder.cli.SkillRunCommand;
+import org.iromu.embabel.smith.builder.cli.SpecDiagramCommand;
 import org.iromu.embabel.smith.builder.core.BuilderAgent;
 import org.iromu.embabel.smith.builder.tools.ToolSurface;
 import picocli.CommandLine;
@@ -49,6 +50,7 @@ public class EmbabelSmithBuilderApplication {
 				.addSubcommand(new BuildCommand(platform, ai, context.getBean(ToolSurface.class), scriptEngine));
 			embabelSmith.addSubcommand(new SkillRunCommand(ai, scriptEngine));
 			embabelSmith.addSubcommand(new BlueprintCommand(ai));
+			embabelSmith.addSubcommand(new SpecDiagramCommand());
 			exitCode = embabelSmith.execute(args);
 		}
 		catch (Exception ex) {

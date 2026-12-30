@@ -25,35 +25,35 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ClasspathSpecReadTest {
 
-	private static final String PACK = "specs/acme-explainer";
+	private static final String SPEC = "specs/acme-explainer";
 
 	private final AgentSpecReader reader = new AgentSpecReader();
 
 	@Test
-	void readsAPackFromExplodedClassesOnTheClasspath() throws Exception {
-		AgentSpec pack = this.reader.readResource(PACK);
+	void readsASpecFromExplodedClassesOnTheClasspath() throws Exception {
+		AgentSpec spec = this.reader.readResource(SPEC);
 
-		assertThat(pack.name()).isEqualTo("acme-explainer");
-		assertThat(pack.steps().stream().map(step -> step.name())).containsExactly("extractTopic", "writeExplainer");
-		assertThat(pack.types().stream().map(type -> type.name())).containsExactly("ExplainerText", "TopicBrief");
-		assertThat(pack.goalOutputType()).isEqualTo("ExplainerText");
+		assertThat(spec.name()).isEqualTo("acme-explainer");
+		assertThat(spec.steps().stream().map(step -> step.name())).containsExactly("extractTopic", "writeExplainer");
+		assertThat(spec.types().stream().map(type -> type.name())).containsExactly("ExplainerText", "TopicBrief");
+		assertThat(spec.goalOutputType()).isEqualTo("ExplainerText");
 	}
 
 	@Test
-	void readsTheSamePackFromInsideAJarWhereThereIsNoDirectoryToRead(@TempDir Path dir) throws Exception {
-		AgentSpec exploded = this.reader.readResource(PACK);
-		Path jar = jarOfExplodedPack(dir);
+	void readsTheSameSpecFromInsideAJarWhereThereIsNoDirectoryToRead(@TempDir Path dir) throws Exception {
+		AgentSpec exploded = this.reader.readResource(SPEC);
+		Path jar = jarOfExplodedSpec(dir);
 
-		AgentSpec fromJar = readWithClassLoaderOver(jar, () -> this.reader.readResource(PACK));
+		AgentSpec fromJar = readWithClassLoaderOver(jar, () -> this.reader.readResource(SPEC));
 
 		assertThat(fromJar).isEqualTo(exploded);
 	}
 
 	@Test
-	void refusesToInventWhereAPackOnTheClasspathIs() {
-		assertThatThrownBy(() -> this.reader.readResource("specs/no-such-pack"))
+	void refusesToInventWhereASpecOnTheClasspathIs() {
+		assertThatThrownBy(() -> this.reader.readResource("specs/no-such-spec"))
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("specs/no-such-pack");
+			.hasMessageContaining("specs/no-such-spec");
 	}
 
 	/**
@@ -69,15 +69,15 @@ class ClasspathSpecReadTest {
 		Path first = jarWithStep(dir.resolve("first.jar"), "stepFromFirstJar");
 		Path second = jarWithStep(dir.resolve("second.jar"), "stepFromSecondJar");
 
-		AgentSpec fromFirst = readWithClassLoaderOver(first, () -> this.reader.readResource(PACK));
-		AgentSpec fromSecond = readWithClassLoaderOver(second, () -> this.reader.readResource(PACK));
+		AgentSpec fromFirst = readWithClassLoaderOver(first, () -> this.reader.readResource(SPEC));
+		AgentSpec fromSecond = readWithClassLoaderOver(second, () -> this.reader.readResource(SPEC));
 
 		assertThat(fromFirst.steps().stream().map(step -> step.name())).containsExactly("stepFromFirstJar");
 		assertThat(fromSecond.steps().stream().map(step -> step.name())).containsExactly("stepFromSecondJar");
 	}
 
 	/**
-	 * A jar holding the same pack path twice over, in content only: the manifest, goal
+	 * A jar holding the same spec path twice over, in content only: the manifest, goal
 	 * and single step are the shape the fixture on disk has, and the step is the one
 	 * thing that says which jar the bytes came from. Directory entries are written as an
 	 * archiver writes them, because a loader only answers for a directory it can see as
@@ -85,25 +85,25 @@ class ClasspathSpecReadTest {
 	 */
 	private static Path jarWithStep(Path jar, String stepName) throws Exception {
 		try (OutputStream bytes = Files.newOutputStream(jar); JarOutputStream out = new JarOutputStream(bytes)) {
-			putEntry(out, PACK, null);
-			putEntry(out, PACK + "/steps", null);
-			putEntry(out, PACK + "/manifest.yml", """
+			putEntry(out, SPEC, null);
+			putEntry(out, SPEC + "/steps", null);
+			putEntry(out, SPEC + "/manifest.yml", """
 					name: acme-explainer
 					version: 1.0.0
 					defaultPlanner: GOAP
 					defaultModel: null
 					""");
-			putEntry(out, PACK + "/goal.yml", """
+			putEntry(out, SPEC + "/goal.yml", """
 					stepType: goal
 					name: goalReached
-					description: "The goal of the acme-explainer pack has been reached"
+					description: "The goal of the acme-explainer spec has been reached"
 					outputTypeName: Outcome
 					export: true
 					""");
-			putEntry(out, PACK + "/steps/" + stepName + ".yml", """
+			putEntry(out, SPEC + "/steps/" + stepName + ".yml", """
 					stepType: action
 					name: %s
-					description: "The one step this pack declares"
+					description: "The one step this spec declares"
 					inputTypeNames:
 					  - UserInput
 					outputTypeName: Outcome
@@ -126,17 +126,17 @@ class ClasspathSpecReadTest {
 	}
 
 	/**
-	 * The fixture pack as a jar, with the same resource paths it has on disk, and
+	 * The fixture spec as a jar, with the same resource paths it has on disk, and
 	 * directory entries included the way an archiver writes them.
 	 */
-	private static Path jarOfExplodedPack(Path dir) throws Exception {
-		Path exploded = SpecFolders.classpath(PACK);
-		Path jar = dir.resolve("pack.jar");
+	private static Path jarOfExplodedSpec(Path dir) throws Exception {
+		Path exploded = SpecFolders.classpath(SPEC);
+		Path jar = dir.resolve("spec.jar");
 		try (OutputStream bytes = Files.newOutputStream(jar); JarOutputStream out = new JarOutputStream(bytes)) {
 			try (Stream<Path> files = Files.walk(exploded)) {
 				for (Path file : files.sorted().toList()) {
 					String relative = exploded.relativize(file).toString().replace('\\', '/');
-					String entry = relative.isEmpty() ? PACK : PACK + "/" + relative;
+					String entry = relative.isEmpty() ? SPEC : SPEC + "/" + relative;
 					out.putNextEntry(new ZipEntry(Files.isDirectory(file) ? entry + "/" : entry));
 					if (Files.isRegularFile(file)) {
 						Files.copy(file, out);

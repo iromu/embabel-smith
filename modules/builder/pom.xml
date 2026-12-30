@@ -20,7 +20,7 @@
     </description>
 
     <modules>
-        <!-- The builder machinery as a library: the pipeline, the gates, the packs. -->
+        <!-- The builder machinery as a library: the pipeline, the gates, the specs. -->
         <module>builder-common</module>
         <!-- The CLI surface over that library, and the native binary. -->
         <module>builder-cli</module>

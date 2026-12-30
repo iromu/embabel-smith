@@ -21,7 +21,7 @@ import org.iromu.embabel.smith.specsource.SpecSource;
 // Derived from the configured source, not the platform's goals — empty until the first run, then only past runs.
 public class SpecSourceSkills {
 
-	/** The only content mode a no-code pack declares, and the one the library passes. */
+	/** The only content mode a no-code spec declares, and the one the library passes. */
 	private static final String JSON_MODE = "application/json";
 
 	private final TrustTierPolicy tierPolicy = new TrustTierPolicy();
@@ -53,8 +53,8 @@ public class SpecSourceSkills {
 		List<AgentSkill> skills = new ArrayList<>();
 		try {
 			ResolvedSpecSource source = SpecSource.parse(this.sourceUri).resolve();
-			for (ResolvedSpec pack : source.packs()) {
-				AgentSpec spec = reader.read(pack.root());
+			for (ResolvedSpec resolvedSpec : source.specs()) {
+				AgentSpec spec = reader.read(resolvedSpec.root());
 				if (this.tierAllows(spec)) {
 					skills.add(skill(spec));
 				}
@@ -69,15 +69,15 @@ public class SpecSourceSkills {
 
 	// Same predicate RuntimeCore applies before a run, so the card and the gate cannot
 	// disagree.
-	boolean tierAllows(AgentSpec pack) {
-		return this.tierPolicy.declaredToolGroups(pack).stream().allMatch(this.tier::allows);
+	boolean tierAllows(AgentSpec spec) {
+		return this.tierPolicy.declaredToolGroups(spec).stream().allMatch(this.tier::allows);
 	}
 
 	// tags and examples stay empty: goal.yml declares neither, and the SDK asserts
 	// non-null, not non-empty.
-	private static AgentSkill skill(AgentSpec pack) {
-		String goal = pack.goal().name();
-		return new AgentSkill(goal, goal, pack.goal().description(), List.of(), List.of(), List.of(JSON_MODE),
+	private static AgentSkill skill(AgentSpec spec) {
+		String goal = spec.goal().name();
+		return new AgentSkill(goal, goal, spec.goal().description(), List.of(), List.of(), List.of(JSON_MODE),
 				List.of(JSON_MODE), null);
 	}
 

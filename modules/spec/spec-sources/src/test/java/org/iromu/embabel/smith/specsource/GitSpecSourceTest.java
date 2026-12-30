@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import org.iromu.embabel.smith.specformat.io.AgentSpecWriter;
@@ -16,6 +18,7 @@ import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.samples.SampleAgentSpecs;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,13 +52,13 @@ class GitSpecSourceTest {
 	}
 
 	@Test
-	void firstResolutionClonesAndDiscoversPacks() throws IOException {
-		pushPack("explainer", SampleAgentSpecs.explainer());
+	void firstResolutionClonesAndDiscoversSpecs() throws IOException {
+		pushSpec("explainer", SampleAgentSpecs.explainer());
 
 		ResolvedSpecSource resolved = source("main").resolve();
 
-		assertThat(resolved.packs()).hasSize(1);
-		assertThat(resolved.packs().get(0).name()).isEqualTo("explainer");
+		assertThat(resolved.specs()).hasSize(1);
+		assertThat(resolved.specs().get(0).name()).isEqualTo("explainer");
 		assertThat(resolved.origin().root()).isEqualTo(cacheRoot.resolve(cacheKeyOf("git:" + bare + "#main")));
 		assertThat(Files.isRegularFile(resolved.origin().root().resolve("explainer").resolve("manifest.yml"))).isTrue();
 		assertThat(resolved.warnings()).isEmpty();
@@ -63,61 +66,61 @@ class GitSpecSourceTest {
 
 	@Test
 	void reResolutionFetchesInsteadOfRecloning() throws IOException {
-		pushPack("explainer", SampleAgentSpecs.explainer());
+		pushSpec("explainer", SampleAgentSpecs.explainer());
 		ResolvedSpecSource first = source("main").resolve();
 		// an untracked marker survives a fetch; a fresh clone into this directory would
 		// not
 		Files.writeString(first.origin().root().resolve("marker.txt"), "keep");
 
-		pushPack("trivial", SampleAgentSpecs.singleStep());
+		pushSpec("trivial", SampleAgentSpecs.singleStep());
 		ResolvedSpecSource second = source("main").resolve();
 
-		assertThat(second.packs()).extracting(ResolvedSpec::name).containsExactlyInAnyOrder("explainer", "trivial");
+		assertThat(second.specs()).extracting(ResolvedSpec::name).containsExactlyInAnyOrder("explainer", "trivial");
 		assertThat(Files.exists(second.origin().root().resolve("marker.txt"))).isTrue();
 	}
 
 	@Test
 	void pinnedShaIsImmutableWhenTheRepoGainsCommits() throws IOException {
-		pushPack("explainer", SampleAgentSpecs.explainer());
+		pushSpec("explainer", SampleAgentSpecs.explainer());
 		String sha = run("git", "-C", work.toString(), "rev-parse", "main").trim();
 
 		ResolvedSpecSource first = source(sha).resolve();
-		pushPack("trivial", SampleAgentSpecs.singleStep());
+		pushSpec("trivial", SampleAgentSpecs.singleStep());
 		ResolvedSpecSource second = source(sha).resolve();
 
-		assertThat(second.packs()).extracting(ResolvedSpec::name).containsExactly("explainer");
-		assertThat(second.packs().get(0).contentHash()).isEqualTo(first.packs().get(0).contentHash());
+		assertThat(second.specs()).extracting(ResolvedSpec::name).containsExactly("explainer");
+		assertThat(second.specs().get(0).contentHash()).isEqualTo(first.specs().get(0).contentHash());
 	}
 
 	@Test
 	void pinnedTagIsStableWhenTheBranchAdvances() throws IOException {
-		pushPack("explainer", SampleAgentSpecs.explainer());
+		pushSpec("explainer", SampleAgentSpecs.explainer());
 		run("git", "-C", work.toString(), "tag", "v1");
 		run("git", "-C", work.toString(), "push", "origin", "v1");
 
 		ResolvedSpecSource atTag = source("v1").resolve();
-		pushPack("trivial", SampleAgentSpecs.singleStep());
+		pushSpec("trivial", SampleAgentSpecs.singleStep());
 		ResolvedSpecSource reResolved = source("v1").resolve();
 
-		assertThat(atTag.packs()).extracting(ResolvedSpec::name).containsExactly("explainer");
-		assertThat(reResolved.packs()).extracting(ResolvedSpec::name).containsExactly("explainer");
+		assertThat(atTag.specs()).extracting(ResolvedSpec::name).containsExactly("explainer");
+		assertThat(reResolved.specs()).extracting(ResolvedSpec::name).containsExactly("explainer");
 	}
 
 	@Test
 	void unpinnedSourceFollowsTheDefaultBranchTip() throws IOException {
-		pushPack("explainer", SampleAgentSpecs.explainer());
+		pushSpec("explainer", SampleAgentSpecs.explainer());
 		ResolvedSpecSource first = source(null).resolve();
-		assertThat(first.packs()).extracting(ResolvedSpec::name).containsExactly("explainer");
+		assertThat(first.specs()).extracting(ResolvedSpec::name).containsExactly("explainer");
 
-		pushPack("trivial", SampleAgentSpecs.singleStep());
+		pushSpec("trivial", SampleAgentSpecs.singleStep());
 		ResolvedSpecSource second = source(null).resolve();
 
-		assertThat(second.packs()).extracting(ResolvedSpec::name).containsExactlyInAnyOrder("explainer", "trivial");
+		assertThat(second.specs()).extracting(ResolvedSpec::name).containsExactlyInAnyOrder("explainer", "trivial");
 	}
 
 	@Test
 	void unknownRefFailsNamingTheMissingRef() throws IOException {
-		pushPack("explainer", SampleAgentSpecs.explainer());
+		pushSpec("explainer", SampleAgentSpecs.explainer());
 
 		assertThatThrownBy(() -> source("no-such-ref").resolve()).isInstanceOf(SpecSourceException.class)
 			.hasMessageContaining("no-such-ref");
@@ -143,14 +146,14 @@ class GitSpecSourceTest {
 
 	@Test
 	void corruptCacheIsReplacedByAFreshClone() throws IOException {
-		pushPack("explainer", SampleAgentSpecs.explainer());
+		pushSpec("explainer", SampleAgentSpecs.explainer());
 		ResolvedSpecSource first = source("main").resolve();
 		Path cache = first.origin().root();
 		deleteTree(cache.resolve(".git"));
 
 		ResolvedSpecSource second = source("main").resolve();
 
-		assertThat(second.packs()).extracting(ResolvedSpec::name).containsExactly("explainer");
+		assertThat(second.specs()).extracting(ResolvedSpec::name).containsExactly("explainer");
 		assertThat(Files.isRegularFile(cache.resolve("explainer").resolve("manifest.yml"))).isTrue();
 	}
 
@@ -160,6 +163,27 @@ class GitSpecSourceTest {
 			.isEqualTo(Path.of(System.getProperty("user.home"), ".embabel-smith", "spec-sources"));
 		assertThat(new GitSpecSource("git:example", "example", null).cacheRoot())
 			.isEqualTo(GitSpecSource.defaultCacheRoot());
+	}
+
+	@Timeout(value = 30, unit = TimeUnit.SECONDS)
+	@Test
+	void aFloodedStdoutUnderTheIgnoreShapeDoesNotDeadlock() {
+		// A child writing past the pipe buffer while its stdout is ignored: the old shape
+		// drained stderr first, so a child blocked on the unread stdout pipe stalled the
+		// reader forever and the resolve path never returned.
+		String out = GitSpecSource.runGit(List.of("sh", "-c", "yes x | head -c 200000"), false);
+
+		assertThat(out).isEmpty();
+	}
+
+	@Timeout(value = 30, unit = TimeUnit.SECONDS)
+	@Test
+	void aFloodedStderrUnderTheCaptureShapeDoesNotDeadlock() {
+		// The mirror shape: a child flooding stderr while its stdout stays open stalled
+		// the old shape's stdout drain before stderr was ever touched.
+		String out = GitSpecSource.runGit(List.of("sh", "-c", "yes x | head -c 200000 >&2; echo captured"), true);
+
+		assertThat(out.trim()).isEqualTo("captured");
 	}
 
 	// --- helpers --------------------------------------------------------------
@@ -172,8 +196,8 @@ class GitSpecSourceTest {
 		return new GitSpecSource("git:" + url + (ref == null ? "" : "#" + ref), url, ref, cacheRoot);
 	}
 
-	private void pushPack(String dirName, AgentSpec pack) throws IOException {
-		writer.write(pack, work.resolve(dirName));
+	private void pushSpec(String dirName, AgentSpec spec) throws IOException {
+		writer.write(spec, work.resolve(dirName));
 		run("git", "-C", work.toString(), "add", "-A");
 		run("git", "-C", work.toString(), "-c", "user.email=test@example.com", "-c", "user.name=test", "commit", "-m",
 				"add " + dirName);

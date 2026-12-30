@@ -64,20 +64,20 @@ over the booted platform, handing it the boot's skills folder (`embabel-smith.sk
 skills (15c282a0).
 
 `goals --source …` lists the goal names a source exports that **this deployment would accept**,
-filtered by the same per-pack checks a run applies: the lifecycle exclusion `RuntimeCore.ingest` makes
-before a pack is ever read, and the trust-tier predicate on declared tool groups
+filtered by the same per-spec checks a run applies: the lifecycle exclusion `RuntimeCore.ingest` makes
+before a specification is ever read, and the trust-tier predicate on declared tool groups
 ([[trust-tiers]]). The shell therefore cannot offer a goal whose run it would refuse. The source is
 read per call, not cached — a shell session outlives the moment a source arrives — and an unreadable
 source raises naming it (`EmbabelSmithCliCommandsTest` pins both commands offline: the run command through a
 stub of the run service, its stdout compared whole against golden fixtures under
-`src/test/resources/golden/`; the offering through fixture packs, retired and tier-forbidden ones beside
+`src/test/resources/golden/`; the offering through fixture specifications, retired and tier-forbidden ones beside
 healthy controls — and `OfferingAgreementTest` diffs the same offering against the canonical
 `OfferingContract` library in `testsupport`'s test-jar at both tiers, so this surface cannot
 drift into disagreeing with [[a2ui-surface]] about what a run would accept).
 
-The tier default is **HIGH** for the same source-wide reason the A2UI surface's is: sibling packs in
+The tier default is **HIGH** for the same source-wide reason the A2UI surface's is: sibling specifications in
 the same folder (arithmetic's math, shell-runner's shell) block the whole run under STANDARD, even
-when the pack the shell runs declares no tool groups.
+when the specification the shell runs declares no tool groups.
 
 ## Bare text routes itself to the goal that fits
 
@@ -116,7 +116,7 @@ runtime's pre-run announce rides raw stderr, and the commands' own output is the
 
 ## What the surface deliberately is not
 
-It renders no presentation: a pack's `a2ui.yml` declaration is the browser surface's concern, and the
+It renders no presentation: a specification's `a2ui.yml` declaration is the browser surface's concern, and the
 shell prints the goal's output as text ([[a2ui-surface]] owns the flows). It resumes no finished run —
 every `run` is one fresh run through the engine — and it carries no streaming surface: the run is one
 command that returns when the goal's output is in hand. The module declares no `native` opt-in and no

@@ -20,7 +20,7 @@ const TRACE: TraceInfo = {
   sourceUri: null,
   sourceRef: null,
   resolvedAt: null,
-  pack: 'coding-agent',
+  spec: 'coding-agent',
   goal: null,
   input: 'add a flag',
   planner: null,

@@ -19,24 +19,33 @@ import com.fasterxml.jackson.annotation.JsonInclude.Include;
  */
 
 public record AgentSpec(AgentSpecManifest manifest, GoalStepSpec goal, Presentation presentation,
-		List<ActionStepSpec> steps, List<FormStepSpec> formSteps, List<DynamicTypeDef> types) {
+		List<ActionStepSpec> steps, List<FormStepSpec> formSteps, List<DynamicTypeDef> types,
+		List<GuardrailSpec> guardrails) {
 
 	public AgentSpec {
 		steps = (steps != null) ? List.copyOf(steps) : List.of();
 		formSteps = (formSteps != null) ? List.copyOf(formSteps) : List.of();
 		types = (types != null) ? List.copyOf(types) : List.of();
+		// The manifest carries the agent-level list on disk (the reader copies it in),
+		// so a spec built without one answers the manifest's declarations instead of
+		// dropping them; the writer then states the spec list into the manifest it
+		// writes.
+		if ((guardrails == null) && (manifest != null) && (manifest.guardrails() != null)) {
+			guardrails = manifest.guardrails();
+		}
+		guardrails = (guardrails != null) ? List.copyOf(guardrails) : null;
 	}
 
-	/** A pack that declares no presentation, which renders through the default. */
+	/** A spec that declares no presentation, which renders through the default. */
 	public AgentSpec(AgentSpecManifest manifest, GoalStepSpec goal, Presentation presentation,
 			List<ActionStepSpec> steps, List<DynamicTypeDef> types) {
-		this(manifest, goal, presentation, steps, List.of(), types);
+		this(manifest, goal, presentation, steps, List.of(), types, null);
 	}
 
-	/** A pack that declares no presentation and no form steps. */
+	/** A spec that declares no presentation and no form steps. */
 	public AgentSpec(AgentSpecManifest manifest, GoalStepSpec goal, List<ActionStepSpec> steps,
 			List<DynamicTypeDef> types) {
-		this(manifest, goal, null, steps, List.of(), types);
+		this(manifest, goal, null, steps, List.of(), types, null);
 	}
 
 	public String name() {

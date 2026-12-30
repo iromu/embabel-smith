@@ -53,8 +53,8 @@ public class GateChain {
 	/**
 	 * Runs the gate without triggering failures (a drift-only pass: no failure-fix
 	 * fallback).
-	 * @param candidate the candidate pack to gate
-	 * @param baseline the pack's baseline pass-rate
+	 * @param candidate the candidate spec to gate
+	 * @param baseline the spec's baseline pass-rate
 	 * @return the gate outcome.
 	 */
 	public GateResult gate(AgentSpec candidate, double baseline) {
@@ -68,8 +68,8 @@ public class GateChain {
 	/**
 	 * As {@link #gate(AgentSpec, double, List)}, running the re-eval and the failure-fix
 	 * re-run through one named LLM.
-	 * @param candidate the candidate pack to gate
-	 * @param baseline the pack's baseline pass-rate
+	 * @param candidate the candidate spec to gate
+	 * @param baseline the spec's baseline pass-rate
 	 * @param failedInputs the triggering production failures, or null for a drift-only
 	 * pass
 	 * @param model the LLM the gated re-eval runs on, or empty for the configured default
@@ -102,7 +102,7 @@ public class GateChain {
 			return GateResult.pass(score, scan);
 		}
 
-		// e. failure-fix fallback (the ceiling case): a built pack is stamped at its
+		// e. failure-fix fallback (the ceiling case): a built spec is stamped at its
 		// build-time score, so a candidate already at the ceiling cannot beat it and is
 		// proven instead by re-running the triggering failures. A candidate below the
 		// ceiling is failing its own eval tasks — broken, not at the ceiling — so the
@@ -128,7 +128,7 @@ public class GateChain {
 	 * (blank) output, or output that merely reproduces the recorded failure (the same
 	 * truncated output excerpt, so the candidate is repeating the defect rather than
 	 * correcting it).
-	 * @param candidate the candidate pack to test
+	 * @param candidate the candidate spec to test
 	 * @param failedInputs the triggering production failures
 	 * @param model the LLM the re-run uses, or empty for the configured default
 	 * @return the triggering inputs the candidate has not fixed.
@@ -151,24 +151,24 @@ public class GateChain {
 	}
 
 	/**
-	 * Deploys the pack and runs it against the eval tasks, returning its pass-rate.
+	 * Deploys the spec and runs it against the eval tasks, returning its pass-rate.
 	 * Exposed so the loop can do the "live re-eval &lt; baseline" regression check on a
-	 * pack's current content.
-	 * @param pack the pack to re-evaluate
-	 * @return the pack's pass-rate against the eval tasks.
+	 * spec's current content.
+	 * @param spec the spec to re-evaluate
+	 * @return the spec's pass-rate against the eval tasks.
 	 */
-	public double reeval(AgentSpec pack) {
-		return reeval(pack, null);
+	public double reeval(AgentSpec spec) {
+		return reeval(spec, null);
 	}
 
 	/**
-	 * As {@link #reeval(AgentSpec)}, running the pack's steps through one named LLM.
-	 * @param pack the pack to re-evaluate
+	 * As {@link #reeval(AgentSpec)}, running the spec's steps through one named LLM.
+	 * @param spec the spec to re-evaluate
 	 * @param model the LLM the re-eval runs on, or empty for the configured default
-	 * @return the pack's pass-rate against the eval tasks.
+	 * @return the spec's pass-rate against the eval tasks.
 	 */
-	public double reeval(AgentSpec pack, String model) {
-		var invoker = this.invokerFactory.invokerFor(pack, model);
+	public double reeval(AgentSpec spec, String model) {
+		var invoker = this.invokerFactory.invokerFor(spec, model);
 		List<String> outputs = new ArrayList<>();
 		for (EvalTask task : this.evalTasks) {
 			outputs.add(invoker.invoke(task.input()));

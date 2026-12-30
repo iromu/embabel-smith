@@ -71,7 +71,16 @@
               :data-run-id="run.runId"
               @click="$emit('open', run)"
             >
-              <td class="mono">{{ run.runId }}</td>
+              <td class="mono">
+                <button
+                  type="button"
+                  class="table__action"
+                  data-test="runtime-run-open"
+                  @click.stop="$emit('open', run)"
+                >
+                  {{ run.runId }}
+                </button>
+              </td>
               <td class="table__strong">{{ run.goal ?? '—' }}</td>
               <td><span class="status" :class="'status--' + run.status">{{ run.status }}</span></td>
               <td class="num">{{ run.startedAt ? formatTime(run.startedAt) : '—' }}</td>

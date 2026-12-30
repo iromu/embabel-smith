@@ -98,7 +98,7 @@ apart.
 
 | Variable | Property | Purpose |
 | --- | --- | --- |
-| `EMBABEL_SMITH_SOURCE` | `embabel-smith.source` | the spec source every run executes against — `folder:<path>` or `git:<url>[#ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — launch from the repository root, or point it at a folder whose immediate subdirectories are the packs |
+| `EMBABEL_SMITH_SOURCE` | `embabel-smith.source` | the spec source every run executes against — `folder:<path>` or `git:<url>[#ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — launch from the repository root, or point it at a folder whose immediate subdirectories are the specs |
 | `EMBABEL_SMITH_TRUST_TIER` | `embabel-smith.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `HIGH`. The tier is configured once for the endpoint because the protocol request carries no caller identity to select one from |
 | `EMBABEL_SMITH_A2A_ENABLED` | `embabel-smith.a2a.enabled` | on by default on this boot: the launcher sets it as a system property before the context reads its config — and before the native build evaluates the surface's conditions — passing the environment's answer through where it has one. Set it `false` to boot without the surface |
 | `SERVER_PORT` | `server.port` | the module's post-processor contributes `18090` at the lowest precedence when the surface is enabled, so a host's own config, `SERVER_PORT` and `SPRING_APPLICATION_JSON` all outrank it; `make run-a2a` sets it explicitly |
@@ -127,15 +127,17 @@ would have run the goal through Embabel Autonomy and skipped both the tier gate 
 
 One skill per goal exported by the **configured source**, read lazily on the first card
 request and never at boot. A source that cannot be read **fails the card** rather than serving
-an empty skill list; a *readable* source that holds no packs still yields `skills: []` — a
+an empty skill list; a *readable* source that holds no specs still yields `skills: []` — a
 `folder:` source reads the immediate subdirectories of the path it names, so pointing it at
-one pack rather than at a directory of packs is a correct read of nothing, not a failure.
+one spec rather than at a directory of specs is a correct read of nothing, not a failure.
 `tags` and `examples` are empty because a `goal.yml` declares neither.
 
-**The agreement is tier-only.** `SpecSourceSkills.tierAllows` makes the same per-pack
-tool-group check (declared groups × tier) the run gate makes — but the card's filter never
+**The agreement is tier-only.** `SpecSourceSkills.tierAllows` makes the same per-spec
+tool-group check (declared groups × tier) the run gate makes, with one difference in scope: the gate
+applies it source-wide, so one tier-refused spec refuses every run of the source and the card can
+offer a compliant goal whose run is refused by the spec beside it. The card's filter never
 consults `lifecycle.yml`: nothing in this module reads it. A goal exported only by a retired
-pack therefore stays on the card, and `message/send` for it returns a `FAILED` task reading
+spec therefore stays on the card, and `message/send` for it returns a `FAILED` task reading
 `Run blocked by lifecycle state`. The card can advertise a goal the endpoint refuses.
 
 ## What the surface deliberately is not
@@ -144,7 +146,7 @@ It serves no endpoint beyond the three groups above: the studio's `/api` surface
 the studio, and the module's three starters — `embabel-agent-starter-a2a` for the protocol,
 `embabel-agent-starter-webmvc` and `spring-boot-starter-web` for the rest — plus one
 controller of the module's own, the root page, are what the tables are built from.
-It renders no presentation beyond that root page — a pack's `a2ui.yml` declaration is the
+It renders no presentation beyond that root page — a spec's `a2ui.yml` declaration is the
 browser surface's concern. It offers no run-and-exit mode: one AOT-frozen artifact cannot both run-and-exit and
 serve-and-stay-up, so the one-shot run is the CLI surface's (`runtime-cli`). And
 the exclusion that keeps the library's own Autonomy-backed A2A auto-configuration out of the

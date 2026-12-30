@@ -19,7 +19,7 @@ import org.iromu.embabel.smith.specformat.validation.ValidationIssue;
 import org.iromu.embabel.smith.specformat.validation.ValidationResult;
 
 /**
- * The root is a pack library — its own manifest.yml is never consulted.
+ * The root is a spec library — its own manifest.yml is never consulted.
  *
  * @author Ivan Rodriguez
  */
@@ -52,7 +52,7 @@ public final class FolderSpecSource implements SpecSource {
 			throw new SpecSourceException("folder source root does not exist or is not a directory: " + this.root
 					+ " (uri: " + this.uri + ")");
 		}
-		List<ResolvedSpec> packs = new ArrayList<>();
+		List<ResolvedSpec> specs = new ArrayList<>();
 		List<String> warnings = new ArrayList<>();
 		for (Path candidate : subdirectories(this.root)) {
 			if (!Files.isRegularFile(candidate.resolve("manifest.yml"))) {
@@ -60,17 +60,18 @@ public final class FolderSpecSource implements SpecSource {
 			}
 			ValidationResult result = this.validator.validate(candidate);
 			if (result.isValid()) {
-				packs.add(new ResolvedSpec(candidate, readName(candidate), PackContentHasher.hash(candidate), true));
+				specs.add(
+						new ResolvedSpec(candidate, readName(candidate), AgentSpecContentHasher.hash(candidate), true));
 			}
 			else {
-				warnings.add("pack '" + candidate.getFileName() + "' failed validation: "
+				warnings.add("agent specification '" + candidate.getFileName() + "' failed validation: "
 						+ result.issues().stream().map(ValidationIssue::message).toList());
 			}
 		}
-		if (packs.isEmpty()) {
+		if (specs.isEmpty()) {
 			warnings.add("no valid agent specs found in folder source " + this.root);
 		}
-		return new ResolvedSpecSource(new ResolvedSpecSource.Origin(this.uri, this.root), packs, warnings);
+		return new ResolvedSpecSource(new ResolvedSpecSource.Origin(this.uri, this.root), specs, warnings);
 	}
 
 	private List<Path> subdirectories(Path dir) {
@@ -87,7 +88,7 @@ public final class FolderSpecSource implements SpecSource {
 			return this.reader.read(candidate).manifest().name();
 		}
 		catch (IOException ex) {
-			throw new UncheckedIOException("cannot read manifest of validated pack " + candidate, ex);
+			throw new UncheckedIOException("cannot read manifest of validated spec " + candidate, ex);
 		}
 	}
 

@@ -173,7 +173,7 @@ public class ScriptEngineConfig {
 				confinedIn(containers::podmanAvailable, PODMAN, root, PodmanSkillScriptExecutionEngine::confinedTo);
 			case GRAALJS -> graaljsEngine(root, fetchDomains);
 			case GRAALPY -> graalpyEngine(root);
-			default -> throw new IllegalStateException(PackSkills.SCRIPT_ENGINE_PROPERTY + "='" + choice
+			default -> throw new IllegalStateException(AgentSpecSkills.SCRIPT_ENGINE_PROPERTY + "='" + choice
 					+ "' names no script engine. The choices are " + CHOICES
 					+ ". Nothing was installed, and an unrecognised value is refused rather than read as '" + NONE
 					+ "', because a typo that fell through would look like a run that was never asked to execute anything.");
@@ -193,7 +193,8 @@ public class ScriptEngineConfig {
 					ProcessSkillScriptExecutionEngine.Companion.getSAFE_ENV_ALLOWLIST(), FileTools.readWrite(root));
 		}
 		catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
-			throw new IllegalStateException(PackSkills.SCRIPT_ENGINE_PROPERTY + "='" + PROCESS + "' asks for scripts"
+			throw new IllegalStateException(AgentSpecSkills.SCRIPT_ENGINE_PROPERTY + "='" + PROCESS
+					+ "' asks for scripts"
 					+ " to run on the host with the host's environment withheld, and this platform version offers no"
 					+ " constructor that takes a root and that switch together. Refusing rather than falling back to"
 					+ " the platform's own factory: that one leaves inheritance on, and a script that ran with every"
@@ -211,7 +212,8 @@ public class ScriptEngineConfig {
 
 	static SkillScriptExecutionEngine graalpyEngine(String root) {
 		if (ImageInfo.inImageCode()) {
-			throw new IllegalStateException(PackSkills.SCRIPT_ENGINE_PROPERTY + "='" + GRAALPY + "' asks for scripts"
+			throw new IllegalStateException(AgentSpecSkills.SCRIPT_ENGINE_PROPERTY + "='" + GRAALPY
+					+ "' asks for scripts"
 					+ " to run in the embedded GraalPy interpreter, and GraalPy has no native-image support: this is"
 					+ " a native binary, so no Python language was ever compiled into it. Refusing rather than"
 					+ " installing an engine whose first script would fail.");
@@ -228,7 +230,7 @@ public class ScriptEngineConfig {
 	 * @return the trimmed, lower-cased value
 	 */
 	private static String choice(Environment environment) {
-		return environment.getProperty(PackSkills.SCRIPT_ENGINE_PROPERTY, NONE).trim().toLowerCase(Locale.ROOT);
+		return environment.getProperty(AgentSpecSkills.SCRIPT_ENGINE_PROPERTY, NONE).trim().toLowerCase(Locale.ROOT);
 	}
 
 	static String scriptRoot(Environment environment) {
@@ -240,7 +242,7 @@ public class ScriptEngineConfig {
 	private static SkillScriptExecutionEngine confinedIn(BooleanSupplier available, String engine, String root,
 			Function<String, SkillScriptExecutionEngine> factory) {
 		if (!available.getAsBoolean()) {
-			throw new IllegalStateException(PackSkills.SCRIPT_ENGINE_PROPERTY + "='" + engine
+			throw new IllegalStateException(AgentSpecSkills.SCRIPT_ENGINE_PROPERTY + "='" + engine
 					+ "' asks for skill scripts" + " to run in " + engine
 					+ ", and this host cannot run containers. Refusing rather than falling back"
 					+ " to the host: the isolation is the reason the choice was made, and a script that ran here after"

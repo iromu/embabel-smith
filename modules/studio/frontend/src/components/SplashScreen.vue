@@ -45,7 +45,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 
-import { getStorageStatus, getStatus, listStoredAgentsPacks, listStoredPacks } from '../api/client'
+import { getStorageStatus, getStatus, listStoredMultiAgentSpecs, listStoredAgentSpecs } from '../api/client'
 import { state } from '../composables/useWorkspace'
 
 type CheckState = 'pending' | 'ok' | 'fail'
@@ -65,7 +65,7 @@ const checks = reactive([
 
 const leaving = ref(false)
 let disposed = false
-let packCount = 0
+let specCount = 0
 let storedAgentCount = 0
 
 function settle(key: string, result: CheckState, detail: string): void {
@@ -95,10 +95,10 @@ onMounted(async () => {
     if (!disposed) settle('model', 'fail', 'unreachable')
   })
 
-  const dbP = listStoredPacks().then(async (ps) => {
+  const dbP = listStoredAgentSpecs().then(async (ps) => {
     await delay(REVEAL_MS * 2)
     if (!disposed) {
-      packCount = ps.length
+      specCount = ps.length
       // The line says which database answered: "connected" alone would hide the fallback.
       const status = await getStorageStatus().catch(() => null)
       settle('database', 'ok', status?.mode === 'fallback-h2' ? 'H2 fallback — configured database unreachable' : 'connected')
@@ -108,7 +108,7 @@ onMounted(async () => {
     if (!disposed) settle('database', 'fail', 'unreachable')
   })
 
-  const agentsP = listStoredAgentsPacks().then(async (aps) => {
+  const agentsP = listStoredMultiAgentSpecs().then(async (aps) => {
     await delay(REVEAL_MS * 3)
     if (!disposed) storedAgentCount = aps.reduce((n, p) => n + p.agentCount, 0)
   }, async () => {
@@ -119,7 +119,7 @@ onMounted(async () => {
 
   // The agents line settles after the database line is already visible.
   if (!disposed) {
-    const total = packCount + storedAgentCount
+    const total = specCount + storedAgentCount
     if (byState('database') === 'ok') {
       settle('agents', 'ok', total ? `${total} ${total === 1 ? 'agent' : 'agents'}` : 'none yet')
     } else {

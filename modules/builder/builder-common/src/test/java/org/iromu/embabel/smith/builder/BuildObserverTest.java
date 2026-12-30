@@ -11,11 +11,11 @@ import java.util.List;
 import java.util.Locale;
 
 import org.iromu.embabel.smith.builder.core.AgentSpecGenerator;
-import org.iromu.embabel.smith.builder.core.AgentsPackDraft;
-import org.iromu.embabel.smith.builder.core.AgentsPackGenerator;
+import org.iromu.embabel.smith.builder.core.MultiAgentSpecDraft;
+import org.iromu.embabel.smith.builder.core.MultiAgentSpecGenerator;
 import org.iromu.embabel.smith.builder.core.BuilderAgent;
 import org.iromu.embabel.smith.builder.core.CompiledDraft;
-import org.iromu.embabel.smith.builder.eval.AgentsPackInvokerFactory;
+import org.iromu.embabel.smith.builder.eval.MultiAgentSpecInvokerFactory;
 import org.iromu.embabel.smith.builder.eval.EvalTask;
 import org.iromu.embabel.smith.builder.eval.InvokerFactory;
 import org.iromu.embabel.smith.builder.eval.PromptRewriter;
@@ -23,7 +23,7 @@ import org.iromu.embabel.smith.builder.publish.PublishTarget;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
-import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.MultiAgentSpec;
 import org.iromu.embabel.smith.specformat.model.DynamicTypeDef;
 import org.iromu.embabel.smith.specformat.model.GoalStepSpec;
 import org.iromu.embabel.smith.specformat.model.PropertyDef;
@@ -58,7 +58,7 @@ class BuildObserverTest {
 				"generate-process done", "evaluate started", "evaluate done", "score started", "score done",
 				"security started", "security done", "stamp started", "stamp done", "publish started", "publish done");
 		assertThat(recording.events).anyMatch(
-				(e) -> e.contains("draft 'trading-pack'") && e.contains("goal 'explain'") && e.contains("steps: say"));
+				(e) -> e.contains("draft 'trading-spec'") && e.contains("goal 'explain'") && e.contains("steps: say"));
 		assertThat(recording.events).anyMatch((e) -> e.contains("process 'trading': agents research, decision"));
 		assertThat(recording.events).anyMatch((e) -> e.contains("round 1: score"));
 		assertThat(recording.events).anyMatch((e) -> e.contains("recommending"));
@@ -69,7 +69,7 @@ class BuildObserverTest {
 	@Test
 	void aDescriptionWithIssuesBlocksBeforeTheDraftIsShaped() {
 		var recording = new RecordingObserver();
-		AgentSpecGenerator troubled = (description) -> new CompiledDraft("trading-pack", pack(),
+		AgentSpecGenerator troubled = (description) -> new CompiledDraft("trading-spec", spec(),
 				List.of("the description is ambiguous"));
 		BuildResult result = serviceWith(troubled, PASS, scratch()).build("run the process",
 				PublishTarget.parse("folder:" + library()), BuildOptions.defaults(), recording);
@@ -93,18 +93,18 @@ class BuildObserverTest {
 
 	// --- wiring -------------------------------------------------------------
 
-	private BuilderService service(String packOutput, String processOutput, Path scratch) {
-		return serviceWith((description) -> new CompiledDraft("trading-pack", pack(), List.of()), packOutput, scratch);
+	private BuilderService service(String specOutput, String processOutput, Path scratch) {
+		return serviceWith((description) -> new CompiledDraft("trading-spec", spec(), List.of()), specOutput, scratch);
 	}
 
-	private BuilderService serviceWith(AgentSpecGenerator packGenerator, String processOutput, Path scratch) {
-		InvokerFactory invokers = (pack) -> (input) -> processOutput;
-		AgentsPackInvokerFactory agentsPackInvokers = (agentsPack) -> (input) -> processOutput;
+	private BuilderService serviceWith(AgentSpecGenerator specGenerator, String processOutput, Path scratch) {
+		InvokerFactory invokers = (spec) -> (input) -> processOutput;
+		MultiAgentSpecInvokerFactory multiAgentSpecInvokers = (multiAgentSpec) -> (input) -> processOutput;
 		PromptRewriter rewriter = (current, feedback) -> current;
-		AgentsPackGenerator agentsPackGenerator = (description) -> new AgentsPackDraft("trading", soundProcess(),
-				List.of());
-		return new BuilderService(new BuilderAgent(packGenerator, scratch.toString()), invokers, agentsPackInvokers,
-				agentsPackGenerator, rewriter, TASKS);
+		MultiAgentSpecGenerator multiAgentSpecGenerator = (description) -> new MultiAgentSpecDraft("trading",
+				soundProcess(), List.of());
+		return new BuilderService(new BuilderAgent(specGenerator, scratch.toString()), invokers, multiAgentSpecInvokers,
+				multiAgentSpecGenerator, rewriter, TASKS);
 	}
 
 	private Path library() {
@@ -117,15 +117,15 @@ class BuildObserverTest {
 
 	// --- candidates ---------------------------------------------------------
 
-	private static AgentSpec pack() {
+	private static AgentSpec spec() {
 		GoalStepSpec goal = GoalStepSpec.exportedGoal("explain", "the explainer", "BackgroundMessage");
 		ActionStepSpec say = ActionStepSpec.action("say", "Say it", List.of("UserInput"), "BackgroundMessage",
 				"Repeat: {{userInput}}");
-		return new AgentSpec(new AgentSpecManifest("trading-pack", "1.0.0"), goal, List.of(say), List.of());
+		return new AgentSpec(new AgentSpecManifest("trading-spec", "1.0.0"), goal, List.of(say), List.of());
 	}
 
-	private static AgentsPack soundProcess() {
-		return new AgentsPack("trading",
+	private static MultiAgentSpec soundProcess() {
+		return new MultiAgentSpec("trading",
 				List.of(agent("research", "research_goal", "MarketReport", List.of("UserInput"), "analyze_market",
 						"Analyse {{userInput}}"),
 						agent("decision", "decision_goal", "FinalDecision", List.of("MarketReport"), "decide",

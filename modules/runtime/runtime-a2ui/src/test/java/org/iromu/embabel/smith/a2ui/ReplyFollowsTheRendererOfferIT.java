@@ -31,9 +31,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 // The A2A reply contract: the extension's scoping rule — a turn whose message offers
 // renderer capabilities for the version answers with the run's A2UI surface as the task's
-// DataPart artifact, a turn that offers none answers with plain text. The pack's
-// presentation declaration rides inside the surface: the declaring pack renders its
-// declared flow, an undeclared pack renders the surface's default. Unlike the sibling ITs,
+// DataPart artifact, a turn that offers none answers with plain text. The spec's
+// presentation declaration rides inside the surface: the declaring spec renders its
+// declared flow, an undeclared spec renders the surface's default. Unlike the sibling ITs,
 // the fake endpoint answers, so these runs succeed and the answer artifacts exist.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = { "spring.main.web-application-type=SERVLET", "OPENAI_CUSTOM_API_KEY=test",
@@ -155,7 +155,7 @@ class ReplyFollowsTheRendererOfferIT {
 	}
 
 	@Test
-	void theUndeclaredPackRendersThroughTheDefaultFlow() throws Exception {
+	void theUndeclaredSpecRendersThroughTheDefaultFlow() throws Exception {
 		var mvc = MockMvcBuilders.webAppContextSetup(this.context).build();
 		// The undeclared control travels the same offer: the surface answers through the
 		// surface's default flow, with its own goal in the data model.

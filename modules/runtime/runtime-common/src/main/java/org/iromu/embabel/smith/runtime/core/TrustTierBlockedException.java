@@ -7,6 +7,7 @@ package org.iromu.embabel.smith.runtime.core;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class TrustTierBlockedException extends RuntimeException {
 
@@ -23,8 +24,9 @@ public class TrustTierBlockedException extends RuntimeException {
 	private static String message(TrustTier grantedTier, List<TrustTierPolicy.Violation> violations) {
 		List<String> parts = new ArrayList<>();
 		for (TrustTierPolicy.Violation violation : violations) {
-			parts.add("pack '" + violation.packName() + "' declares tool group(s) " + violation.disallowedGroups()
-					+ " that require a higher trust tier (granted: " + grantedTier.name().toLowerCase() + ")");
+			parts.add("agent specification '" + violation.specName() + "' declares tool group(s) "
+					+ violation.disallowedGroups() + " that require a higher trust tier (granted: "
+					+ grantedTier.name().toLowerCase(Locale.ROOT) + ")");
 		}
 		return "Run blocked by trust tier: " + String.join("; ", parts)
 				+ ". Re-run with the higher tier to allow these steps.";

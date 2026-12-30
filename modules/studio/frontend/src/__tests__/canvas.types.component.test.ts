@@ -4,7 +4,7 @@
 /**
  * The canvas's domain-type toggle: what the press contracts a loaded graph into — the types off, the
  * paths through them reconnected, the remainder reflowed — what it gives back, and the places the
- * state must outlive the click: the selection and a pack switch.
+ * state must outlive the click: the selection and a spec switch.
  */
 
 import { flushPromises, mount } from '@vue/test-utils'
@@ -16,9 +16,9 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import App from '../App.vue'
 import * as api from '../api/client'
-import { forgetInstalledGraph, loadedPack, loadPackGraph } from '../workspace/graph'
+import { forgetInstalledGraph, loadedSpec, loadSpecGraph } from '../workspace/graph'
 import { edges, nodes, state } from '../composables/useWorkspace'
-import type { ComposePack } from '../compose/model'
+import type { ComposeAgentSpec } from '../compose/model'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver and Vue Flow both need it to render.
 vi.stubGlobal(
@@ -38,11 +38,11 @@ vi.mock('../api/client', async (importOriginal) => {
     getStatus: vi.fn(),
     listModels: vi.fn(),
     listSources: vi.fn(),
-    listPacks: vi.fn(),
+    listSpecs: vi.fn(),
     listGoals: vi.fn(),
     listSkills: vi.fn(),
-    listStoredPacks: vi.fn(),
-    loadStoredPack: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
+    loadStoredAgentSpec: vi.fn(),
     traces: vi.fn(),
     simulate: vi.fn(),
     run: vi.fn(),
@@ -52,17 +52,17 @@ vi.mock('../api/client', async (importOriginal) => {
 
 const getStatus = api.getStatus as Mock
 const listModels = api.listModels as Mock
-const listStoredPacks = api.listStoredPacks as Mock
-const loadStoredPack = api.loadStoredPack as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
+const loadStoredAgentSpec = api.loadStoredAgentSpec as Mock
 
 const mounted: VueWrapper[] = []
 
 /**
- * The pack the canvas draws for these tests: two steps handing a Draft type over, a framework entry
+ * The spec the canvas draws for these tests: two steps handing a Draft type over, a framework entry
  * the first step reads, and a skill the first step references — one node of every kind the
  * projection cares about.
  */
-const PIPELINE: ComposePack = {
+const PIPELINE: ComposeAgentSpec = {
   manifest: { name: 'pipeline', version: '1.0.0' },
   goal: { stepType: 'goal', name: 'pipeline', description: '', outputTypeName: 'Result', export: true },
   steps: [
@@ -104,10 +104,10 @@ async function mountShell() {
   return wrapper
 }
 
-/** The store answers with the pipeline pack and the canvas draws it. */
+/** The store answers with the pipeline spec and the canvas draws it. */
 async function loadPipeline(): Promise<void> {
-  loadStoredPack.mockResolvedValue({ pack: PIPELINE, error: null })
-  expect(await loadPackGraph('pipeline')).toBe(true)
+  loadStoredAgentSpec.mockResolvedValue({ spec: PIPELINE, error: null })
+  expect(await loadSpecGraph('pipeline')).toBe(true)
 }
 
 const typesToggle = (wrapper: VueWrapper) => wrapper.find('[data-test="canvas-types"]')
@@ -116,17 +116,17 @@ beforeEach(() => {
   vi.clearAllMocks()
   getStatus.mockResolvedValue({ configured: true })
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
-  listStoredPacks.mockResolvedValue([])
+  listStoredAgentSpecs.mockResolvedValue([])
   // The workspace state is module-level and outlives one mount; every test starts from the boot —
-  // an empty canvas, no pack named, no install standing.
+  // an empty canvas, no spec named, no install standing.
   state.hideTypes = false
   state.selected = null
-  state.rail = 'pack'
+  state.rail = 'spec'
   state.panelOpen = false
-  state.pack = ''
+  state.spec = ''
   state.agent = ''
   forgetInstalledGraph()
-  loadedPack.value = null
+  loadedSpec.value = null
   nodes.value.splice(0, nodes.value.length)
   edges.value.splice(0, edges.value.length)
 })
@@ -154,7 +154,7 @@ describe('the domain-type toggle on the workspace canvas', () => {
   it('contracts the graph: types off, their paths reconnected, the remainder kept', async () => {
     await loadPipeline()
     const wrapper = await mountShell()
-    // The edges that run through the pack's own types, named outright — the entry type's edges are
+    // The edges that run through the spec's own types, named outright — the entry type's edges are
     // not among them, because the entry type is not a domain type and stays on the canvas.
     const throughTypes = [
       'step:draft.out:Draft->type:Draft.in:Draft',
@@ -211,17 +211,17 @@ describe('the domain-type toggle on the workspace canvas', () => {
     expect(state.selected).toBe(null)
   })
 
-  it('lifts the toggle when the pack panel focuses a type the projection took off', async () => {
+  it('lifts the toggle when the spec panel focuses a type the projection took off', async () => {
     await loadPipeline()
     const wrapper = await mountShell()
-    state.rail = 'pack'
+    state.rail = 'spec'
     state.panelOpen = true
     await flushPromises()
     await typesToggle(wrapper).trigger('click')
     await flushPromises()
     expect(wrapper.find('.vue-flow__node[data-id="type:Draft"]').exists()).toBe(false)
 
-    // The panel lists the loaded pack's types even while the toggle hides them; picking one must
+    // The panel lists the loaded spec's types even while the toggle hides them; picking one must
     // bring the graph back rather than centre a node that is not there. The title is the type's own
     // word — a step's note can name the same type without being the type.
     const entry = wrapper.findAll('.entry').find((e) => e.find('b').text() === 'Draft')
@@ -234,7 +234,7 @@ describe('the domain-type toggle on the workspace canvas', () => {
     expect(state.selected).toBe('type:Draft')
   })
 
-  it('lets a pack loaded under the toggle arrive with its types already contracted out', async () => {
+  it('lets a spec loaded under the toggle arrive with its types already contracted out', async () => {
     const wrapper = await mountShell()
     await typesToggle(wrapper).trigger('click')
     await flushPromises()
@@ -242,7 +242,7 @@ describe('the domain-type toggle on the workspace canvas', () => {
     await loadPipeline()
     await flushPromises()
 
-    // The pack's own domain types are contracted out; the framework entry type is not a domain
+    // The spec's own domain types are contracted out; the framework entry type is not a domain
     // type and stays.
     expect(wrapper.find('.vue-flow__node[data-id="type:Draft"]').exists()).toBe(false)
     expect(wrapper.find('.vue-flow__node[data-id="type:Result"]').exists()).toBe(false)

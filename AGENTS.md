@@ -52,10 +52,6 @@ Do not introduce delegation overhead for simple, focused tasks.
    (architecture, spec format, sources, runtime, builder, studio, improvement loop,
    POC evidence, backlog, and the run commands). Read the README for orientation, then here:
    the README is an overview and deliberately holds no detail.
-4. The OpenSpec planning trees are retired — `openspec/` holds only `config.yaml` and two
-   placeholders, and every folded capability lives in `docs/`. Plain `openspec archive` refills the
-   trees by design, so a purge recurs; the account and the check are in `docs/evidence/backlog.md`
-   §Re-creating a planning change.
 
 ---
 

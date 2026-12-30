@@ -8,7 +8,7 @@
       <PageHeader
         icon="account_tree"
         title="Author a process"
-        description="Describe a business process (or point at its documents), generate the GOAP flow, edit it, simulate a run, and publish a pack."
+        description="Describe a business process (or point at its documents), generate the GOAP flow, edit it, simulate a run, and publish a spec."
       />
 
       <!-- The flow graph is the surface: it fills this region and everything else opens over it,
@@ -597,7 +597,7 @@
              and where the model and trust settings live. The pane's own forms stay mounted beside the
              shell and keep their hooks, so nothing reachable before is unreachable now. -->
         <div class="pw-rail-body">
-          <template v-if="shellRail === 'pack'">
+          <template v-if="shellRail === 'spec'">
             <div class="grp">
               <div class="grp__h">Source</div>
               <div class="kv">
@@ -844,7 +844,7 @@
           </div>
           <div class="col-auto">
             <q-btn
-              label="Publish pack"
+              label="Publish spec"
               icon="upload"
               color="positive"
               :disable="nodes.length === 0"
@@ -857,26 +857,26 @@
           {{ publishError }}
         </div>
         <div v-else-if="publishResult" class="text-positive text-caption q-mt-sm" data-test="pw-published">
-          Published pack '{{ publishResult.packName }}' (goal '{{ publishResult.goal }}') to
+          Published spec '{{ publishResult.specName }}' (goal '{{ publishResult.goal }}') to
           {{ publishResult.published?.location }}
         </div>
         <div v-if="saveError" class="text-negative text-caption q-mt-sm" data-test="pw-save-error">
           {{ saveError }}
         </div>
         <div v-else-if="saveResult" class="text-positive text-caption q-mt-sm" data-test="pw-saved">
-          Saved pack '{{ saveResult }}' to the studio library.
+          Saved spec '{{ saveResult }}' to the studio library.
         </div>
 
         <div class="section-label q-mt-md">Library</div>
         <div class="row q-col-gutter-lg" data-test="pw-library">
           <div class="col">
-            <div class="text-caption text-grey-7 q-mb-xs">Saved packs</div>
-            <div v-if="storedPacks.length === 0" class="text-grey-6 text-caption">No saved packs yet.</div>
+            <div class="text-caption text-grey-7 q-mb-xs">Saved specs</div>
+            <div v-if="storedAgentSpecs.length === 0" class="text-grey-6 text-caption">No saved specs yet.</div>
             <div
-              v-for="p in storedPacks"
+              v-for="p in storedAgentSpecs"
               :key="p.name"
               class="row items-center no-wrap q-py-xs pw-lib-row"
-              data-test="pw-saved-pack"
+              data-test="pw-saved-spec"
             >
               <q-icon name="inventory_2" size="16px" class="q-mr-sm text-grey-6" />
               <div class="col">
@@ -938,7 +938,7 @@
           <div class="col" style="min-width: 280px; flex: 1">
             <q-input
               v-model="importPath"
-              label="Pack directory path"
+              label="Spec directory path"
               outlined
               data-test="pw-import-path"
             />
@@ -953,7 +953,7 @@
           {{ importError }}
         </div>
         <div v-else-if="importResult" class="text-positive text-caption q-mt-sm" data-test="pw-imported">
-          Imported pack '{{ importResult }}'.
+          Imported spec '{{ importResult }}'.
         </div>
       </SectionCard>
 
@@ -992,16 +992,16 @@ import WorkspaceShell, { type RailId } from '../components/WorkspaceShell.vue'
 import {
   compose,
   discover,
-  downloadPackZip,
+  downloadAgentSpecZip,
   extract,
   generate,
-  importPack,
+  importAgentSpec,
   listDiscoveries,
   listSkills,
   listSources,
-  listStoredPacks,
-  loadStoredPack,
-  savePack,
+  listStoredAgentSpecs,
+  loadStoredAgentSpec,
+  saveAgentSpec,
   simulate,
   uploadDocs,
 } from '../api/client'
@@ -1016,13 +1016,13 @@ import type {
   SimulateResponse,
   SkillInfo,
   SourceInfo,
-  StoredPackInfo,
+  StoredAgentSpecInfo,
 } from '../api/types'
 import { buildDocsUploadForm } from '../workspace/docsUpload'
 import {
-  assemblePack,
+  assembleSpec,
   layoutFlow,
-  packToNodes,
+  specToNodes,
   type ComposeGoal,
   type ComposeStep,
 } from '../compose/model'
@@ -1032,7 +1032,7 @@ import {
   useComposeCanvas,
   useSurfacePanels,
 } from '../composables/useComposeCanvas'
-import { saveToDisk } from '../composables/usePackFiles'
+import { saveToDisk } from '../composables/useSpecFiles'
 import { errorMessage } from '../workspace/errors'
 
 const sourceKinds = [
@@ -1098,7 +1098,7 @@ const surfacePanels = [
  * its own Escape closes. The shell answers an Escape that reaches its root; a focused node is the
  * innermost thing and answers the key first, which is why the pane keeps its own listener too.
  */
-const shellRail = ref<RailId>('pack')
+const shellRail = ref<RailId>('spec')
 const shellOpen = ref(false)
 
 function setRail(rail: RailId): void {
@@ -1342,7 +1342,7 @@ function removeInputType(t: string) {
 const simulating = ref(false)
 const simResult = ref<SimulateResponse | null>(null)
 const simInput = ref('')
-/** The ghost for the sim input: the loaded or generated pack's declared sample UserInput, when it has one. */
+/** The ghost for the sim input: the loaded or generated spec's declared sample UserInput, when it has one. */
 const simPlaceholder = ref<string | undefined>(undefined)
 function simStatus(name: string): string {
   if (!simResult.value) return ''
@@ -1386,7 +1386,7 @@ const publishResult = ref<ComposeResponse | null>(null)
 const publishError = ref<string | null>(null)
 const saveError = ref<string | null>(null)
 const saveResult = ref<string | null>(null)
-const storedPacks = ref<StoredPackInfo[]>([])
+const storedAgentSpecs = ref<StoredAgentSpecInfo[]>([])
 const discoveries = ref<DiscoveryRecord[]>([])
 const skills = ref<SkillInfo[]>([])
 const importPath = ref('')
@@ -1510,14 +1510,14 @@ async function doGenerate() {
     } as GenerateRequest)
     if (res.errorCode === 'MODEL_NOT_CONFIGURED') {
       genError.value = 'Model not configured: ' + res.error
-    } else if (res.error || !res.pack) {
-      genError.value = res.error ?? 'Generation returned no pack.'
+    } else if (res.error || !res.spec) {
+      genError.value = res.error ?? 'Generation returned no spec.'
     } else {
-      const { nodes: n, edges: e } = packToNodes(res.pack)
+      const { nodes: n, edges: e } = specToNodes(res.spec)
       nodes.value = n
       edges.value = e
       selected.value = null
-      simPlaceholder.value = res.pack.manifest?.sampleInput
+      simPlaceholder.value = res.spec.manifest?.sampleInput
       fitWhenMeasured()
     }
   } catch (e) {
@@ -1533,7 +1533,7 @@ async function doSimulate() {
   simulating.value = true
   try {
     const res = await simulate({
-      pack: assemblePack(goal.value, steps.value),
+      spec: assembleSpec(goal.value, steps.value),
       input: simInput.value,
       model: selectedModel.value,
     })
@@ -1558,7 +1558,7 @@ async function doPublish() {
   try {
     const res = await compose({
       source: publishSource.value,
-      pack: assemblePack(goal.value, steps.value),
+      spec: assembleSpec(goal.value, steps.value),
       overwrite: overwrite.value,
     })
     if (res.error) {
@@ -1576,7 +1576,7 @@ async function doSave() {
   saveError.value = null
   saveResult.value = null
   try {
-    const res = await savePack({ pack: assemblePack(goal.value, steps.value) })
+    const res = await saveAgentSpec({ spec: assembleSpec(goal.value, steps.value) })
     if (res.error) {
       saveError.value = res.error
     } else {
@@ -1591,27 +1591,27 @@ async function doSave() {
 async function doLoadStored(name: string) {
   saveError.value = null
   try {
-    const res = await loadStoredPack(name)
-    if (res.error || !res.pack) {
-      saveError.value = res.error ?? 'Failed to load pack.'
+    const res = await loadStoredAgentSpec(name)
+    if (res.error || !res.spec) {
+      saveError.value = res.error ?? 'Failed to load spec.'
       return
     }
-    const { nodes: n, edges: e } = packToNodes(res.pack)
+    const { nodes: n, edges: e } = specToNodes(res.spec)
     nodes.value = n
     edges.value = e
     selected.value = null
-    simPlaceholder.value = res.pack.manifest?.sampleInput
+    simPlaceholder.value = res.spec.manifest?.sampleInput
     fitWhenMeasured()
   } catch (e) {
     saveError.value = errorMessage(e)
   }
 }
 
-/** Fetches the stored pack as a zip and triggers a browser download. */
+/** Fetches the stored spec as a zip and triggers a browser download. */
 async function doDownload(name: string) {
   saveError.value = null
   try {
-    const blob = await downloadPackZip(name)
+    const blob = await downloadAgentSpecZip(name)
     saveToDisk(`${name}.zip`, blob)
   } catch (e) {
     saveError.value = errorMessage(e)
@@ -1655,7 +1655,7 @@ function onCanvasDrop(at: { x: number; y: number }, event: DragEvent): void {
   const path = droppedPath(event)
   if (!path) return
   importPath.value = path
-  noteDrop(`Pack directory set to ${path}`)
+  noteDrop(`Spec directory set to ${path}`)
 }
 
 const { onDragOver, onDrop } = useDropLoad(onCanvasDrop)
@@ -1667,7 +1667,7 @@ async function doImport() {
   if (!path) return
   importing.value = true
   try {
-    const res = await importPack({ path })
+    const res = await importAgentSpec({ path })
     if (res.error || !res.name) {
       importError.value = res.error ?? 'Import failed.'
     } else {
@@ -1683,9 +1683,9 @@ async function doImport() {
 
 async function refreshLibrary() {
   try {
-    storedPacks.value = await listStoredPacks()
+    storedAgentSpecs.value = await listStoredAgentSpecs()
   } catch {
-    storedPacks.value = []
+    storedAgentSpecs.value = []
   }
   try {
     discoveries.value = await listDiscoveries()

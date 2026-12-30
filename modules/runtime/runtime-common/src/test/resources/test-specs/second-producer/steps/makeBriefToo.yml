@@ -1,0 +1,9 @@
+stepType: action
+name: makeBriefToo
+description: "Produce the brief from another spec, so its retirement is not the cause of a gap"
+inputTypeNames:
+  - UserInput
+outputTypeName: BriefThing
+prompt: |
+  Write a brief from the request below.
+  Request: {{userInput.content}}

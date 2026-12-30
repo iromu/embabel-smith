@@ -31,69 +31,69 @@ class ScriptSurfaceTest {
 
 	@Test
 	void theTwoSurfacesDifferByTheScriptToolAndNothingElse() throws IOException {
-		PackSkills pack = PackSkills.at(scriptBearingPack(), "surface",
+		AgentSpecSkills spec = AgentSpecSkills.at(scriptBearingSpec(), "surface",
 				ProcessSkillScriptExecutionEngine.confinedTo(this.tmp.toString()));
 
-		assertThat(names(executing(pack))).as("the surface a step meant to run scripts is given")
+		assertThat(names(executing(spec))).as("the surface a step meant to run scripts is given")
 			.contains("counter_count");
-		assertThat(names(reading(pack))).as("the surface that offers the skill without its scripts")
+		assertThat(names(reading(spec))).as("the surface that offers the skill without its scripts")
 			.containsExactlyInAnyOrderElementsOf(READING_TOOLS);
-		assertThat(skillNames(reading(pack))).as("the same skills, not a thinner pack")
-			.isEqualTo(skillNames(executing(pack)));
-		assertThat(referenceName(reading(pack))).as("one reference name, so one wire prefix for one skill")
-			.isEqualTo(referenceName(executing(pack)));
-		assertThat(reading(pack)).as("and two objects, since the difference is what they offer")
-			.isNotSameAs(executing(pack));
+		assertThat(skillNames(reading(spec))).as("the same skills, not a thinner spec")
+			.isEqualTo(skillNames(executing(spec)));
+		assertThat(referenceName(reading(spec))).as("one reference name, so one wire prefix for one skill")
+			.isEqualTo(referenceName(executing(spec)));
+		assertThat(reading(spec)).as("and two objects, since the difference is what they offer")
+			.isNotSameAs(executing(spec));
 	}
 
 	@Test
 	void aSkillCarryingNoScriptOffersNoScriptToolOnEitherSurface() throws IOException {
-		PackSkills pack = PackSkills.at(scriptlessPack(), "surface",
+		AgentSpecSkills spec = AgentSpecSkills.at(scriptlessSpec(), "surface",
 				ProcessSkillScriptExecutionEngine.confinedTo(this.tmp.toString()));
 
-		assertThat(skillNames(executing(pack))).as("the fixture loaded").containsExactly("counter");
-		assertThat(executing(pack).getSkills().get(0).hasScripts()).as("and carries no script").isFalse();
-		assertThat(names(executing(pack))).containsExactlyInAnyOrderElementsOf(READING_TOOLS);
-		assertThat(names(reading(pack))).containsExactlyInAnyOrderElementsOf(READING_TOOLS);
+		assertThat(skillNames(executing(spec))).as("the fixture loaded").containsExactly("counter");
+		assertThat(executing(spec).getSkills().get(0).hasScripts()).as("and carries no script").isFalse();
+		assertThat(names(executing(spec))).containsExactlyInAnyOrderElementsOf(READING_TOOLS);
+		assertThat(names(reading(spec))).containsExactlyInAnyOrderElementsOf(READING_TOOLS);
 	}
 
 	@Test
 	void withNoEngineSelectedThereIsNoSecondSurfaceToChoose() throws IOException {
-		PackSkills pack = PackSkills.at(scriptBearingPack(), "surface");
+		AgentSpecSkills spec = AgentSpecSkills.at(scriptBearingSpec(), "surface");
 
-		assertThat(reading(pack)).as("nothing was ever offered, so nothing was split off").isSameAs(executing(pack));
-		assertThat(names(reading(pack))).containsExactlyInAnyOrderElementsOf(READING_TOOLS);
+		assertThat(reading(spec)).as("nothing was ever offered, so nothing was split off").isSameAs(executing(spec));
+		assertThat(names(reading(spec))).containsExactlyInAnyOrderElementsOf(READING_TOOLS);
 	}
 
-	private static Skills executing(PackSkills pack) {
-		return (Skills) pack.carried().values().iterator().next();
+	private static Skills executing(AgentSpecSkills spec) {
+		return (Skills) spec.carried().values().iterator().next();
 	}
 
-	private static Skills reading(PackSkills pack) {
-		return (Skills) pack.scriptFree().values().iterator().next();
+	private static Skills reading(AgentSpecSkills spec) {
+		return (Skills) spec.scriptFree().values().iterator().next();
 	}
 
-	private Path scriptBearingPack() throws IOException {
-		Path skill = pack().resolve("skills").resolve("counter");
+	private Path scriptBearingSpec() throws IOException {
+		Path skill = spec().resolve("skills").resolve("counter");
 		Files.createDirectories(skill.resolve("scripts"));
 		Files.writeString(skill.resolve("SKILL.md"), "---\nname: counter\ndescription: Counts things\n---\n\n"
 				+ "Run the counter over the paths you were given.\n");
 		Files.writeString(skill.resolve("scripts").resolve("count.sh"), "echo 1\n");
-		return pack();
+		return spec();
 	}
 
 	// The same shape with the script left out.
-	private Path scriptlessPack() throws IOException {
-		Path skill = pack().resolve("skills").resolve("counter");
+	private Path scriptlessSpec() throws IOException {
+		Path skill = spec().resolve("skills").resolve("counter");
 		Files.createDirectories(skill);
 		Files.writeString(skill.resolve("SKILL.md"),
 				"---\nname: counter\ndescription: Counts things\n---\n\n" + "Read the paths you were given.\n");
-		return pack();
+		return spec();
 	}
 
 	// A child of the temp folder, so the shared folder above it does not exist.
-	private Path pack() {
-		return this.tmp.resolve("pack");
+	private Path spec() {
+		return this.tmp.resolve("spec");
 	}
 
 	private static List<String> names(Skills skills) {

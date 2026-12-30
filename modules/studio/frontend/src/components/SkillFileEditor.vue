@@ -2,7 +2,7 @@
   SPDX-FileCopyrightText: Copyright (c) 2026 Ivan Rodriguez. All rights reserved.
   SPDX-License-Identifier: Apache-2.0
 
-  The SKILL box's editor: every file a stored pack carries for one skill — its SKILL.md, the other
+  The SKILL box's editor: every file a stored spec carries for one skill — its SKILL.md, the other
   markdown documents, the JavaScript scripts — listed with SKILL.md first and edited in a
   syntax-highlighted CodeMirror. The inspector is far too narrow to type code in, so this opens as a
   wide dialog. Files come from the database (captured at import), and Save writes one file back.
@@ -14,7 +14,7 @@
         <q-icon name="menu_book" size="20px" color="primary" />
         <div class="q-ml-sm">
           <div class="text-subtitle1">{{ skill }}</div>
-          <div class="text-caption text-grey">skill files · {{ pack }}</div>
+          <div class="text-caption text-grey">skill files · {{ spec }}</div>
         </div>
         <q-space />
         <q-badge v-if="dirty" color="warning" label="unsaved" />
@@ -28,7 +28,7 @@
             <EmptyState
               icon="folder_off"
               title="No files stored"
-              hint="This pack carries no captured skill files. Re-import the pack from its folder to capture its skills/ directory."
+              hint="This spec carries no captured skill files. Re-import the spec from its folder to capture its skills/ directory."
             />
           </div>
           <template v-else>
@@ -119,7 +119,7 @@ import ImproveDialog from './ImproveDialog.vue'
 
 const props = defineProps<{
   modelValue: boolean
-  pack: string
+  spec: string
   skill: string
 }>()
 
@@ -149,7 +149,7 @@ const active = computed(() => files.value.find((f) => f.path === activePath.valu
 const storedContent = computed(() => active.value?.content ?? '')
 const dirty = computed(() => activePath.value !== null && draft.value !== storedContent.value)
 const lang = computed<EditorLang>(() => (activePath.value === null ? 'text' : langForPath(activePath.value)))
-// A pack with nothing captured is one centered message, not an empty list beside an empty editor.
+// A spec with nothing captured is one centered message, not an empty list beside an empty editor.
 const showEmptyState = computed(() => !loading.value && !loadError.value && sortedFiles.value.length === 0)
 // JavaScript files are improved as scripts; markdown and plain text as skill documents.
 const improveKind = computed<ImproveKind>(() => (lang.value === 'javascript' ? 'script' : 'skill'))
@@ -207,9 +207,9 @@ async function load(): Promise<void> {
   savedFlash.value = ''
   confirmDiscard.value = false
   try {
-    const res = await getSkillFiles(props.pack)
+    const res = await getSkillFiles(props.spec)
     if (!res.ok) {
-      loadError.value = res.error ?? "The pack's skill files could not be read."
+      loadError.value = res.error ?? "The spec's skill files could not be read."
       files.value = []
       activePath.value = null
       draft.value = ''
@@ -239,7 +239,7 @@ async function save(): Promise<void> {
   saveError.value = null
   const path = activePath.value
   try {
-    const res = await saveSkillFile(props.pack, path, draft.value)
+    const res = await saveSkillFile(props.spec, path, draft.value)
     if (!res.ok) {
       saveError.value = res.error ?? 'The file could not be stored.'
       return
@@ -285,7 +285,7 @@ watch(
 )
 
 watch(
-  () => `${props.pack}|${props.skill}`,
+  () => `${props.spec}|${props.skill}`,
   () => {
     if (props.modelValue) void load()
   },

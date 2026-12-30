@@ -1,14 +1,14 @@
 # The presentation declaration
 
-A pack declares how its goal's result is presented to a person — which flow renders the run, and which of
-the pack's data the flow presents — in the pack itself, in `a2ui.yml`, the file beside `goal.yml`. The
+A spec declares how its goal's result is presented to a person — which flow renders the run, and which of
+the spec's data the flow presents — in the spec itself, in `a2ui.yml`, the file beside `goal.yml`. The
 declaration is not a step kind, and it does not ride the goal file: a submission starts a new run, so
 presentation never enters the planner's search space, produces no type, and never participates in
 connectivity.
 
 `spec-format` owns the declaration: `Presentation` is the record, `AgentSpec` carries it as an optional
-component read from the pack's `a2ui.yml`, and `AgentSpecValidator` refuses what the system does not
-implement. The set of flows is fixed by the system — a pack names one and never defines one — and a pack
+component read from the spec's `a2ui.yml`, and `AgentSpecValidator` refuses what the system does not
+implement. The set of flows is fixed by the system — a spec names one and never defines one — and a spec
 that declares none is valid: the surface renders it through its own default, the `detail` flow,
 which presents the exported goal, the executed steps and the goal output.
 
@@ -23,7 +23,7 @@ bindings:
 
 | Field | Type | Allowed values | Default | Refused by | Writer preserves |
 | --- | --- | --- | --- | --- | --- |
-| `flow` | string | `detail`, `list`, `compare`, `form`, `timeline` | `detail` — the surface's own default; a pack without the file is valid | `PRESENTATION_UNKNOWN_FLOW` | yes |
+| `flow` | string | `detail`, `list`, `compare`, `form`, `timeline` | `detail` — the surface's own default; a spec without the file is valid | `PRESENTATION_UNKNOWN_FLOW` | yes |
 | `bindings` | map of string to string | binding name to a type reference, framework-provided or declared in `types/` | empty | `PRESENTATION_DANGLING_BINDING` | yes |
 | `response` | map of field name to widget declaration | a bare widget kind (`text`, `code`, `graph`), or an object carrying `widget` (required), `kind` (`auto`, `bar`, `line`, `pie`, on a `graph` widget only) and `collapsible` (boolean) | none — a declaration without `response` writes no such key | `PRESENTATION_UNKNOWN_WIDGET`, `PRESENTATION_UNKNOWN_CHART_KIND`, `PRESENTATION_DANGLING_RESPONSE_FIELD` | yes |
 
@@ -39,14 +39,14 @@ the set the design named. Each flow renders one shape of a run:
 - `timeline` — the run as a sequence of step cards, each carrying the step's output excerpt.
 
 A flow the emitter does not render is refused at validation rather than failing at run time. A new flow
-is added to the interpreter once, centrally, rather than per pack; a pack that names a flow outside the
+is added to the interpreter once, centrally, rather than per spec; a spec that names a flow outside the
 set is refused.
 
 ## The rules
 
-- **One declaration per pack, and the file is the declaration.** A pack carries at most one
+- **One declaration per spec, and the file is the declaration.** A spec carries at most one
   `a2ui.yml`, and it is the whole declaration — there is no second declaration to collide with, so no
-  count is checked. The file is optional: a pack without it declares nothing, and the surface renders
+  count is checked. The file is optional: a spec without it declares nothing, and the surface renders
   it through its own default, `detail`.
 - **The file carries `flow`, `bindings`, `response` and nothing else.** A top-level key of `a2ui.yml`
   the format does not implement is refused with `PRESENTATION_UNKNOWN_KEY`; the databind layer drops an
@@ -85,22 +85,22 @@ set is refused.
 ## The version floor
 
 `a2ui.yml` is a file, not a goal key: upstream's reader opens `goal.yml`, `steps/` and `types/` and never
-the file, so a declaring pack deploys through `YmlStepSpecRepository` on any runtime, old or new, and an
-implementation that does not know the file simply renders such a pack through the default presentation.
-There is no key for an older runtime to refuse, so a declaring pack stays portable.
+the file, so a declaring spec deploys through `YmlStepSpecRepository` on any runtime, old or new, and an
+implementation that does not know the file simply renders such a spec through the default presentation.
+There is no key for an older runtime to refuse, so a declaring spec stays portable.
 
 ## The writer
 
-`AgentSpecWriter` owns `a2ui.yml` the way it owns `steps/`: it writes the file whenever the pack carries
-a declaration and deletes it when the pack carries none, so a rewrite states what the model carries — a
-studio save or a builder repair of a pack whose declaration was removed does not leave the file behind to
+`AgentSpecWriter` owns `a2ui.yml` the way it owns `steps/`: it writes the file whenever the spec carries
+a declaration and deletes it when the spec carries none, so a rewrite states what the model carries — a
+studio save or a builder repair of a spec whose declaration was removed does not leave the file behind to
 resurrect it on the next read. The builder's reconstruct paths (normalization, refinement, repair) carry
-the declaration through, so a rewrite of a declaring pack preserves it. A pack carrying a declaration
-reads back unchanged; a pack carrying none writes no file.
+the declaration through, so a rewrite of a declaring spec preserves it. A spec carrying a declaration
+reads back unchanged; a spec carrying none writes no file.
 
 ## Evidence
 
-- The declaration record and the pack field — `Presentation`, `AgentSpec`.
+- The declaration record and the spec field — `Presentation`, `AgentSpec`.
 - Flow ownership, binding resolution, the unknown-key refusal and the refusal of a stray `presentation`
   key — `AgentSpecValidator`, pinned by `AgentSpecPresentationTest`: the round-trip with and without a
   declaration, the rewrite dropping a removed declaration, the refusals each with its own code.
@@ -108,6 +108,6 @@ reads back unchanged; a pack carrying none writes no file.
   the emitter's rendering — pinned by `AgentSpecPresentationTest`, the a2ui-render emitter suite with
   its golden fixture `response-detail.json`, and the headless surface test that renders the
   auto-ontology answer shape as labels, text, a collapsible code block and a chart. The first
-  declaring pack is `agent-specs/auto-ontology`.
+  declaring spec is `agent-specs/auto-ontology`.
 - Writer preservation — `AgentSpecWriter`, pinned by the round-trip tests above.
 - The flow set and what the POC rendered — [`poc-28-a2ui-generic-ui`](../../poc/poc-28-a2ui-generic-ui/README.md).

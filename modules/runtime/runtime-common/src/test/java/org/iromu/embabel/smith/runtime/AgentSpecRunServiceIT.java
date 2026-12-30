@@ -31,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Offline tests of the service's result contract: every run attempt emits a trace record,
  * a trace-write failure never changes the run's result but is logged rather than
- * swallowed in silence, and a run carries the presentation its pack declared — a property
+ * swallowed in silence, and a run carries the presentation its spec declared — a property
  * of the declaration rather than of the outcome, so a failed run carries it too (the
  * success path is covered by the endpoint-gated integration test).
  */
@@ -59,7 +59,7 @@ class AgentSpecRunServiceIT {
 		assertThat(result.error()).isNotBlank();
 		assertThat(store.read().records()).satisfiesExactly(record -> {
 			assertThat(record.success()).isFalse();
-			assertThat(record.pack()).isNull();
+			assertThat(record.spec()).isNull();
 			assertThat(record.steps()).isEmpty();
 			assertThat(record.source().uri()).isEqualTo(uri);
 		});
@@ -69,7 +69,7 @@ class AgentSpecRunServiceIT {
 	void anIngestFailureEmitsATraceRecord(@TempDir Path tmp) throws Exception {
 		JsonlTraceStore store = new JsonlTraceStore(tmp.resolve("traces/runs.jsonl"));
 		AgentSpecRunService service = new AgentSpecRunService(platform, store.file());
-		Path library = TestPacks.library(tmp, "dup-a", "dup-b");
+		Path library = TestSpecs.library(tmp, "dup-a", "dup-b");
 
 		AgentSpecRunService.RunResult result = service.run("folder:" + library, null, null, null, TrustTier.STANDARD);
 
@@ -77,7 +77,7 @@ class AgentSpecRunServiceIT {
 		assertThat(result.error()).contains("duplicate goal name");
 		assertThat(store.read().records()).satisfiesExactly(record -> {
 			assertThat(record.success()).isFalse();
-			assertThat(record.pack()).isNull();
+			assertThat(record.spec()).isNull();
 			assertThat(record.steps()).isEmpty();
 		});
 	}
@@ -86,7 +86,7 @@ class AgentSpecRunServiceIT {
 	void aLifecycleBlockIsAFailedRunThatStillEmitsATraceRecord(@TempDir Path tmp) throws Exception {
 		JsonlTraceStore store = new JsonlTraceStore(tmp.resolve("traces/runs.jsonl"));
 		AgentSpecRunService service = new AgentSpecRunService(platform, store.file());
-		Path library = TestPacks.library(tmp, "extract", "explain");
+		Path library = TestSpecs.library(tmp, "extract", "explain");
 		Files.writeString(library.resolve("explain").resolve(LifecycleSidecar.FILE_NAME), "state: RETIRED\n");
 
 		AgentSpecRunService.RunResult result = service.run("folder:" + library, "explainDone", "input", null,
@@ -94,11 +94,11 @@ class AgentSpecRunServiceIT {
 
 		assertThat(result.success()).isFalse();
 		assertThat(result.error()).startsWith("Run blocked by lifecycle state").contains("explain");
-		// The never-executed-run shape: no steps, no pack, the reason in error
+		// The never-executed-run shape: no steps, no spec, the reason in error
 		// (docs/architecture/runtime.md §Traces).
 		assertThat(store.read().records()).satisfiesExactly(record -> {
 			assertThat(record.success()).isFalse();
-			assertThat(record.pack()).isNull();
+			assertThat(record.spec()).isNull();
 			assertThat(record.steps()).isEmpty();
 			assertThat(record.error()).startsWith("Run blocked by lifecycle state");
 		});
@@ -148,14 +148,14 @@ class AgentSpecRunServiceIT {
 	}
 
 	@Test
-	void theResultCarriesTheRunsPacksPresentationDeclaration(@TempDir Path tmp) throws Exception {
+	void theResultCarriesTheRunsSpecsPresentationDeclaration(@TempDir Path tmp) throws Exception {
 		JsonlTraceStore store = new JsonlTraceStore(tmp.resolve("traces/runs.jsonl"));
 		AgentSpecRunService service = new AgentSpecRunService(platform, store.file());
-		Path library = TestPacks.library(tmp, "brief-producer");
+		Path library = TestSpecs.library(tmp, "brief-producer");
 
 		// The model endpoint is dead, so the run fails — and the declaration rides the
-		// result anyway: it is a property of the pack, not of the outcome, and a
-		// declaring pack's surface renders its flow for a failed run too. The resolve
+		// result anyway: it is a property of the spec, not of the outcome, and a
+		// declaring spec's surface renders its flow for a failed run too. The resolve
 		// validates the declaration on the way, so the run also proves the declaration
 		// survives validation and ingest through the real source path.
 		AgentSpecRunService.RunResult result = service.run("folder:" + library, "briefProduced", "a topic", null,
@@ -166,10 +166,10 @@ class AgentSpecRunServiceIT {
 	}
 
 	@Test
-	void anUndeclaredPacksResultCarriesNoPresentation(@TempDir Path tmp) throws Exception {
+	void anUndeclaredSpecsResultCarriesNoPresentation(@TempDir Path tmp) throws Exception {
 		JsonlTraceStore store = new JsonlTraceStore(tmp.resolve("traces/runs.jsonl"));
 		AgentSpecRunService service = new AgentSpecRunService(platform, store.file());
-		Path library = TestPacks.library(tmp, "extract");
+		Path library = TestSpecs.library(tmp, "extract");
 
 		AgentSpecRunService.RunResult result = service.run("folder:" + library, "briefDone", "a topic", null,
 				TrustTier.STANDARD);

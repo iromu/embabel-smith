@@ -9,7 +9,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.iromu.embabel.smith.builder.blueprint.BusinessProcessDiscovery;
 import org.junit.jupiter.api.AfterEach;
@@ -172,6 +176,33 @@ class DocsUploadControllerTest {
 
 			assertThat(firstRoot).doesNotExist();
 			assertThat(secondRoot).doesNotExist();
+		}
+
+		@Test
+		void concurrentUploadsAreAllTrackedAndReleased() throws Exception {
+			List<UploadDocsResponse> responses = Collections.synchronizedList(new ArrayList<>());
+			try (ExecutorService pool = Executors.newFixedThreadPool(8)) {
+				List<Future<?>> futures = new ArrayList<>();
+				for (int t = 0; t < 8; t++) {
+					futures.add(pool.submit(() -> {
+						for (int i = 0; i < 5; i++) {
+							responses.add(upload(controller, raw("doc-" + i + ".md", "Body.")));
+						}
+					}));
+				}
+				for (Future<?> future : futures) {
+					future.get();
+				}
+			}
+			// Every concurrent upload is tracked — a lost entry is a temp directory the
+			// shutdown never deletes.
+			assertThat(responses).hasSize(40).allMatch(UploadDocsResponse::ok);
+			List<Path> roots = responses.stream().map((r) -> Path.of(r.path())).toList();
+			assertThat(roots).allMatch((p) -> Files.exists(p));
+
+			controller.deleteUploads();
+
+			assertThat(roots).noneMatch((p) -> Files.exists(p));
 		}
 
 	}

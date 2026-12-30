@@ -10,7 +10,7 @@ import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 /**
  * The lifecycle state of a agent spec (mirrors {@code LifecycleMetadata}).
  *
- * @param contentHash the pack's content hash.
+ * @param contentHash the spec's content hash.
  * @param baselinePassRate the baseline eval pass rate.
  * @param state the lifecycle state name.
  * @param updatedAt the last update time (ISO-8601).

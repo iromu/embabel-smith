@@ -14,7 +14,7 @@ import org.iromu.embabel.smith.trace.TraceStore;
  * Reads a rolling window of the most recent traces per spec from the trace store (change
  * 03). The store is a single append-only sequence across all specs (a JSONL file by
  * default, or a database — see the {@link TraceStore} SPI); this reader filters it by the
- * pack that exported each run's goal and keeps only the most recent {@code windowSize}
+ * spec that exported each run's goal and keeps only the most recent {@code windowSize}
  * per spec. Corrupt lines are already skipped (and reported) by the file store, so the
  * window is built from well-formed records only.
  *
@@ -51,7 +51,7 @@ public class TraceWindowReader {
 		List<TraceRecord> all = this.store.read()
 			.records()
 			.stream()
-			.filter((record) -> spec.equals(packName(record)))
+			.filter((record) -> spec.equals(specName(record)))
 			.toList();
 		int from = Math.max(0, all.size() - this.windowSize);
 		return List.copyOf(all.subList(from, all.size()));
@@ -65,15 +65,15 @@ public class TraceWindowReader {
 		return this.store.read()
 			.records()
 			.stream()
-			.map(TraceWindowReader::packName)
+			.map(TraceWindowReader::specName)
 			.filter((name) -> name != null)
 			.distinct()
 			.sorted()
 			.toList();
 	}
 
-	private static String packName(TraceRecord record) {
-		return (record.pack() != null) ? record.pack().name() : null;
+	private static String specName(TraceRecord record) {
+		return (record.spec() != null) ? record.spec().name() : null;
 	}
 
 }

@@ -17,12 +17,13 @@ import com.embabel.agent.api.common.PlannerType;
 import com.embabel.agent.domain.io.UserInput;
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
 import org.iromu.embabel.smith.specformat.io.AgentSpecWriter;
-import org.iromu.embabel.smith.specformat.io.AgentsPackWriter;
+import org.iromu.embabel.smith.specformat.io.MultiAgentSpecWriter;
+import org.iromu.embabel.smith.specformat.io.SpecPaths;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
-import org.iromu.embabel.smith.specformat.model.AgentsPack;
+import org.iromu.embabel.smith.specformat.model.MultiAgentSpec;
 import org.iromu.embabel.smith.specformat.validation.AgentSpecValidator;
-import org.iromu.embabel.smith.specformat.validation.AgentsPackValidationResult;
-import org.iromu.embabel.smith.specformat.validation.AgentsPackValidator;
+import org.iromu.embabel.smith.specformat.validation.MultiAgentSpecValidationResult;
+import org.iromu.embabel.smith.specformat.validation.MultiAgentSpecValidator;
 import org.iromu.embabel.smith.specformat.validation.ValidationIssue;
 
 @Agent(planner = PlannerType.GOAP, description = "Builds a validated agent spec from a natural-language description")
@@ -38,9 +39,9 @@ public class BuilderAgent {
 
 	private final AgentSpecReader reader = new AgentSpecReader();
 
-	private final AgentsPackWriter agentsPackWriter = new AgentsPackWriter();
+	private final MultiAgentSpecWriter multiAgentSpecWriter = new MultiAgentSpecWriter();
 
-	private final AgentsPackValidator agentsPackValidator = new AgentsPackValidator();
+	private final MultiAgentSpecValidator multiAgentSpecValidator = new MultiAgentSpecValidator();
 
 	public BuilderAgent(Map<GenerationTechnique, AgentSpecGenerator> generators, String outputDir) {
 		this.generators = Map.copyOf(generators);
@@ -72,8 +73,8 @@ public class BuilderAgent {
 
 	@Action(description = "Validate the draft's type bindings and prompt references")
 	public ValidatedDraft validateDraft(CompiledDraft draft) {
-		List<String> issues = toMessages(this.validator.validate(draft.pack()).issues());
-		return new ValidatedDraft(draft.pack(), issues.isEmpty(), issues);
+		List<String> issues = toMessages(this.validator.validate(draft.spec()).issues());
+		return new ValidatedDraft(draft.spec(), issues.isEmpty(), issues);
 	}
 
 	@Action(description = "Write the validated agent spec to disk")
@@ -82,10 +83,10 @@ public class BuilderAgent {
 		if (!draft.valid()) {
 			throw new IllegalStateException("Refusing to write an invalid draft: " + draft.issues());
 		}
-		Path dir = this.outputDir.resolve(draft.pack().name());
+		Path dir = SpecPaths.resolveUnder(this.outputDir, draft.spec().name());
 		AgentSpec readBack;
 		try {
-			this.writer.write(draft.pack(), dir);
+			this.writer.write(draft.spec(), dir);
 			readBack = this.reader.read(dir);
 		}
 		catch (IOException ex) {
@@ -95,7 +96,7 @@ public class BuilderAgent {
 		// defect in the writer is caught (design D5).
 		List<String> issues = toMessages(this.validator.validate(dir).issues());
 		if (!issues.isEmpty()) {
-			throw new IllegalStateException("Written pack failed re-validation: " + issues);
+			throw new IllegalStateException("Written spec failed re-validation: " + issues);
 		}
 		return new AgentSpecRef(dir, readBack.name(), readBack.version());
 	}
@@ -104,14 +105,14 @@ public class BuilderAgent {
 		return issues.stream().map((issue) -> issue.code() + " — " + issue.message()).toList();
 	}
 
-	public Path writeAgentsPack(AgentsPack agentsPack) {
-		AgentsPackValidationResult result = this.agentsPackValidator.validate(agentsPack);
+	public Path writeMultiAgentSpec(MultiAgentSpec multiAgentSpec) {
+		MultiAgentSpecValidationResult result = this.multiAgentSpecValidator.validate(multiAgentSpec);
 		if (!result.isValid()) {
 			throw new IllegalStateException("Refusing to write an invalid process: " + result.issues());
 		}
-		Path dir = this.outputDir.resolve(agentsPack.process());
+		Path dir = SpecPaths.resolveUnder(this.outputDir, multiAgentSpec.process());
 		try {
-			this.agentsPackWriter.write(agentsPack, dir);
+			this.multiAgentSpecWriter.write(multiAgentSpec, dir);
 		}
 		catch (IOException ex) {
 			throw new IllegalStateException("Failed to write the process at " + dir, ex);

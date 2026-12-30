@@ -16,7 +16,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import App from '../App.vue'
 import * as api from '../api/client'
-import { loadedPack } from '../workspace/graph'
+import { loadedSpec } from '../workspace/graph'
 import { state } from '../composables/useWorkspace'
 
 // jsdom has no ResizeObserver; Quasar's QResizeObserver and Vue Flow both need it to render.
@@ -36,12 +36,12 @@ vi.mock('../api/client', async (importOriginal) => {
     getStatus: vi.fn(),
     listModels: vi.fn(),
     listSources: vi.fn(),
-    listPacks: vi.fn(),
+    listSpecs: vi.fn(),
     listGoals: vi.fn(),
     listSkills: vi.fn(),
-    listStoredPacks: vi.fn(),
-    listStoredAgentsPacks: vi.fn(),
-    loadStoredPack: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
+    listStoredMultiAgentSpecs: vi.fn(),
+    loadStoredAgentSpec: vi.fn(),
     traces: vi.fn(),
     simulate: vi.fn(),
     run: vi.fn(),
@@ -54,8 +54,8 @@ const getStatus = api.getStatus as Mock
 const listModels = api.listModels as Mock
 const listSources = api.listSources as Mock
 const listSkills = api.listSkills as Mock
-const listStoredPacks = api.listStoredPacks as Mock
-const listStoredAgentsPacks = api.listStoredAgentsPacks as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
+const listStoredMultiAgentSpecs = api.listStoredMultiAgentSpecs as Mock
 const traces = api.traces as Mock
 const getStorageStatus = api.getStorageStatus as Mock
 
@@ -94,11 +94,11 @@ beforeEach(() => {
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listSkills.mockResolvedValue([])
-  listStoredPacks.mockResolvedValue([{ name: 'pipeline', goal: 'Ship it', steps: 2 }])
-  listStoredAgentsPacks.mockResolvedValue([])
+  listStoredAgentSpecs.mockResolvedValue([{ name: 'pipeline', goal: 'Ship it', steps: 2 }])
+  listStoredMultiAgentSpecs.mockResolvedValue([])
   traces.mockResolvedValue([])
   getStorageStatus.mockResolvedValue({ mode: 'external', endpoint: null, error: null })
-  loadedPack.value = null
+  loadedSpec.value = null
   state.queue = []
   state.running = false
   state.view = 'splash'
@@ -123,8 +123,8 @@ describe('the boot curtain', () => {
     expect(line(wrapper, 'splash-database').text).toContain('connected')
   })
 
-  it('counts the agents the store holds, packs and agents-packs together', async () => {
-    listStoredAgentsPacks.mockResolvedValue([{ name: 'fleet', agentCount: 3 }])
+  it('counts the agents the store holds, specs and multi-agent-specs together', async () => {
+    listStoredMultiAgentSpecs.mockResolvedValue([{ name: 'fleet', agentCount: 3 }])
     const wrapper = await mountShell()
 
     await vi.waitFor(() => expect(line(wrapper, 'splash-agents').state).toBe('ok'))
@@ -141,7 +141,7 @@ describe('the boot curtain', () => {
   })
 
   it('reports an unreachable database on both lines and never holds the door', async () => {
-    listStoredPacks.mockRejectedValue(new Error('connection refused'))
+    listStoredAgentSpecs.mockRejectedValue(new Error('connection refused'))
     const wrapper = await mountShell()
 
     // Wait for all checks to settle (agents settles last due to the stagger).

@@ -39,7 +39,7 @@ source_paths:
   - "docs/evidence/backlog.md"
   - "docs/evidence/blockers.md"
   - "Makefile"
-updated_at: "2026-12-26"
+updated_at: "2026-12-30"
 ---
 
 # The A2A endpoint (`make run-a2a`)
@@ -181,22 +181,33 @@ have run the goal through Embabel Autonomy and skipped both the tier gate and th
 - **Nothing stops a run.** The trace record is written after the run returns, so every stored task is
   already terminal: `tasks/cancel` refuses and says so, and `message/stream` emits the task, its
   artifact and a terminal status, with no invented progress.
+- **A streamed run leaves the request thread.** `message/stream` dispatches the run on a
+  virtual-thread executor, as the a2ui sibling handler does: ran inline it pinned a container worker
+  for the run's whole life and no SSE byte went out until it finished, so the emitter's timeout could
+  never fire and a hung run plus a client that never disconnects accumulated forever. The streaming
+  error path logs the failure's detail and puts a stable message on the wire — this surface is
+  unauthenticated, so internals do not ride the client ([[adversarial-bug-hunt-2026-12]]).
 
 ## The agent card
 
 One skill per goal exported by the **configured source**, filtered by `SpecSourceSkills.tierAllows` —
-the same per-pack tool-group check (declared groups × tier) the run gate makes. `tags` and
+the same per-spec tool-group check (declared groups × tier) the run gate makes. `tags` and
 `examples` are empty because a `goal.yml` declares neither. The source is read lazily, on the first
 card request, never at boot; a source that cannot be read **fails the card** rather than serving an
-empty skill list. A *readable* source that simply holds no packs still yields `skills: []`, and it
+empty skill list. A *readable* source that simply holds no specifications still yields `skills: []`, and it
 should: a `folder:` source reads the immediate subdirectories of the path it names, so pointing it at
-one pack (`folder:…/agent-specs/explainer`) rather than at a directory of packs is a correct read of
+one specification (`folder:…/agent-specs/explainer`) rather than at a directory of specifications is a correct read of
 nothing, not a failure.
 
-**The agreement is tier-only.** The card's filter never consults `lifecycle.yml` — nothing in this
-module reads it — so a goal exported only by a retired pack stays on the card, and `message/send` for
-it returns a `FAILED` task reading `Run blocked by lifecycle state` ([[spec-lifecycle]]). The card can
-advertise a goal the endpoint refuses.
+**The agreement is tier-only, and the tier check diverges in scope.** The card's filter never
+consults `lifecycle.yml` — nothing in this module reads it — so a goal exported only by a retired
+specification stays on the card, and `message/send` for it returns a `FAILED` task reading `Run blocked by
+lifecycle state` ([[spec-lifecycle]]). The card can advertise a goal the endpoint refuses. The tier
+check diverges the same way but differently: the card filters **per specification** with the same tool-group
+check the run gate makes, but the gate applies it **source-wide** — one tier-refused specification refuses
+every run of the source — so a source holding one compliant and one shell-declaring specification advertises
+the compliant goal and fails every run naming the other. Whether the filter and the gate must agree
+is a pending owner ruling (`docs/architecture/runtime.md` §A2A surface, the module README).
 
 The live IT now proves the card against the surface it describes: `EmbabelSmithA2aLiveIT` asserts the
 card's capability claims (streaming on; push notifications and state-transition history off) and that

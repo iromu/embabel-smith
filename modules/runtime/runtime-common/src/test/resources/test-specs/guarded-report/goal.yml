@@ -1,0 +1,5 @@
+stepType: goal
+name: reportGuarded
+description: "A guarded report has been produced"
+outputTypeName: ReportThing
+export: true

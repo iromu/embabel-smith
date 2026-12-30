@@ -73,7 +73,7 @@ class EvalRunnerScriptArmTest {
 
 		// The switch-off state is an absence, and it is the arm's own request that shows
 		// it: both arms were made, in the order the runner makes them, and neither
-		// reached the call that attaches something. Not "carries an inert pack" —
+		// reached the call that attaches something. Not "carries an inert skill" —
 		// nothing to inspect.
 		assertThat(model.systems()).containsExactly(withSystem(), BASELINE_PROMPT);
 		assertThat(model.referenceArms()).as("neither arm used the reference-carrying call").isEmpty();
@@ -96,7 +96,7 @@ class EvalRunnerScriptArmTest {
 		assertThat(withSkill).as("the with-skill arm carries the skill as a reference").isNotNull();
 		// The folder behind it really loaded: the skill activates and its body comes
 		// back, so the missing-or-present tool below is a decision and not an unloaded
-		// pack. Both are read after the run finished, which is also the assertion that
+		// skill. Both are read after the run finished, which is also the assertion that
 		// the host's scratch folder outlived the call: Embabel lists a skill's scripts
 		// from disk when it builds a request, so a host that deleted its folder at the
 		// end of the run would report this list empty while the skill still activated.
@@ -132,7 +132,7 @@ class EvalRunnerScriptArmTest {
 
 	/**
 	 * What the platform gets when the model activates the skill by name — the control
-	 * that the reference holds a loaded skill rather than an empty pack.
+	 * that the reference holds a loaded skill rather than an empty skill.
 	 * @param reference the reference the arm carried.
 	 * @return the activation text, or the not-found answer.
 	 */

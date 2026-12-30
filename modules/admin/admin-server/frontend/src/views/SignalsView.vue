@@ -35,7 +35,16 @@
               <span v-if="entry.at" class="num--muted">{{ formatAgo(entry.at) }}</span>
             </td>
             <td><span class="rt-badge" :title="entry.runtime">{{ entry.runtime }}</span></td>
-            <td class="mono">{{ entry.runId }}</td>
+            <td class="mono">
+              <button
+                type="button"
+                class="table__action"
+                data-test="signal-open"
+                @click.stop="$emit('open', entry.runtime, entry.runId)"
+              >
+                {{ entry.runId }}
+              </button>
+            </td>
             <td class="table__strong">{{ entry.goal ?? '—' }}</td>
             <td>
               <span class="sigkind" :class="'sigkind--' + entry.kind.toLowerCase()">{{ kindLabel(entry.kind) }}</span>

@@ -13,7 +13,7 @@ public interface SpecScorer {
 	/**
 	 * A relevance score for {@code entry} against {@code query}; higher is more relevant.
 	 * @param query the task query.
-	 * @param entry the pack entry to score.
+	 * @param entry the spec entry to score.
 	 * @return the relevance score; higher is more relevant.
 	 */
 	double score(String query, SpecEntry entry);

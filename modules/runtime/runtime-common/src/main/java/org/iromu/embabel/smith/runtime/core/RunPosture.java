@@ -71,7 +71,7 @@ public final class RunPosture {
 	public static List<String> lines(IngestedSource ingested, TrustTier tier, Budget budget, Configured configured) {
 		List<String> lines = new ArrayList<>();
 		lines.add("Posture: tier " + tier + ", whose tool-group allowlist is " + allowed(tier) + ".");
-		lines.add(declared(ingested.packs(), tier));
+		lines.add(declared(ingested.specs(), tier));
 		lines.add(exclusions(ingested));
 		lines.add(guardrails(configured));
 		lines.add(budget(budget));
@@ -79,31 +79,31 @@ public final class RunPosture {
 		return List.copyOf(lines);
 	}
 
-	private static String declared(List<AgentSpec> packs, TrustTier tier) {
+	private static String declared(List<AgentSpec> specs, TrustTier tier) {
 		Set<String> declared = new TreeSet<>();
-		packs.forEach((pack) -> declared.addAll(POLICY.declaredToolGroups(pack)));
+		specs.forEach((spec) -> declared.addAll(POLICY.declaredToolGroups(spec)));
 		if (declared.isEmpty()) {
-			return "Posture: these packs declare no tool groups, so the tier gates nothing in them;"
+			return "Posture: these specs declare no tool groups, so the tier gates nothing in them;"
 					+ " the run's reach is the platform's own default set.";
 		}
 		Set<String> refused = new TreeSet<>();
 		declared.stream().filter((role) -> !tier.allows(role)).forEach(refused::add);
 		Set<String> admitted = new TreeSet<>(declared);
 		admitted.removeAll(refused);
-		return "Posture: these packs declare tool groups " + declared + "; this tier admits " + admitted
+		return "Posture: these specs declare tool groups " + declared + "; this tier admits " + admitted
 				+ (refused.isEmpty() ? " and refuses nothing."
-						: " and refuses " + refused + ", which no step" + " in these packs may run under this tier.");
+						: " and refuses " + refused + ", which no step" + " in these specs may run under this tier.");
 	}
 
 	private static String exclusions(IngestedSource ingested) {
 		if (ingested.excluded().isEmpty()) {
-			return "Posture: no pack was read from the source and left out.";
+			return "Posture: no spec was read from the source and left out.";
 		}
 		List<String> named = ingested.excluded()
 			.stream()
-			.map((pack) -> pack.name() + " (goal " + pack.goalName() + ")")
+			.map((spec) -> spec.name() + " (goal " + spec.goalName() + ")")
 			.toList();
-		return "Posture: " + named.size() + " pack(s) read from the source but not deployed: " + named
+		return "Posture: " + named.size() + " spec(s) read from the source but not deployed: " + named
 				+ " — a goal they would have exported is unreachable for a reason that is not the plan.";
 	}
 

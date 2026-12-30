@@ -20,7 +20,7 @@ translation of the other's structure:
   out over two `LlmOptions` (`:87-90`) and merges the results, plus a `@Configuration`/`@Bean` that
   supplies the list (`:79-93`)
 
-One agent, so one pack: `fact-checker/`.
+One agent, so one spec: `fact-checker/`.
 
 ## Fact checker — `fact-checker/`
 
@@ -66,7 +66,7 @@ must register those roles for the steps to be handed tools.
 Not declared: `FactCheck` as its own type (the per-assertion record the fan-out produced, now folded into
 `FactChecks.checks`), and the Kotlin declaration's names for the same stages — `FactualAssertion`
 (`factChecker.kt:37`), `FactualAssertions` (`:39`), `RationalizedFactualAssertions` (`:41-45`) and
-`AssertionCheck` (`:47-55`). `RationalizedFactualAssertions.numberMerged` has no counterpart in the pack,
+`AssertionCheck` (`:47-55`). `RationalizedFactualAssertions.numberMerged` has no counterpart in the spec,
 and `AssertionCheck.confidence` is typed `ZeroToOne` there, which maps to `number`.
 
 ### Not expressible in the spec format
@@ -76,7 +76,7 @@ and `AssertionCheck.confidence` is typed `ZeroToOne` there, which maps to `numbe
   (`factChecker.kt:108-141`) runs the same extraction once per `LlmOptions` in the injected list
   (`:87-90`: Claude Sonnet at thinking `LOW` and at `MEDIUM`) and then merges the several lists in a
   second call (`:126-139`, whose prompt asks it to merge duplicates, condense a negation into one
-  assertion and count the merges). A spec step is one prompt producing one output value, so the pack has
+  assertion and count the merges). A spec step is one prompt producing one output value, so the spec has
   a single extraction step; that merge prompt is not carried.
 - **The consensus sub-process.** `ConsensusBuilder.returning(DistinctFactualAssertions.class)
   .sourcedFrom(factualAssertionExtractors(…)).withConsensusBy(this::consolidateFactualAssertions)
@@ -89,7 +89,7 @@ and `AssertionCheck.confidence` is typed `ZeroToOne` there, which maps to `numbe
 - **The per-assertion fan-out.** `context.parallelMap(distinctFactualAssertions.assertions(),
   properties.maxConcurrency(), assertion -> …)` (`FactChecker.java:152-173`) and
   `operationContext.input.factualAssertions.parallelMap(operationContext) { … }` (`factChecker.kt:149-162`).
-  The pack's check step therefore takes the whole `DistinctFactualAssertions` and returns `FactChecks` in
+  The spec's check step therefore takes the whole `DistinctFactualAssertions` and returns `FactChecks` in
   one call, and its prompt says "the following assertion" while receiving the list.
 - **The model list and the per-call model choice.** `properties.models().stream().flatMap(model ->
   factCheckWithSingleLlm(model, …))` (`FactChecker.java:134-135`) with
@@ -100,7 +100,7 @@ and `AssertionCheck.confidence` is typed `ZeroToOne` there, which maps to `numbe
   `withAutoLlm()` (`factChecker.kt:145`) and the two `LlmOptions(AnthropicModels.CLAUDE_SONNET_5_5)`
   entries with thinking `LOW`/`MEDIUM` (`:88-89`, `:128`). `Effort.LOW`/`MEDIUM` are thinking token
   budgets (`examples-common/src/main/kotlin/com/embabel/example/common/Effort.kt:32-35`). The manifest's
-  `defaultModel` is pack-wide and the step-level `llm` key is not emitted, so the pack names no model and
+  `defaultModel` is spec-wide and the step-level `llm` key is not emitted, so the spec names no model and
   no per-step choice survives.
 - **`@ConfigurationProperties("embabel.fact-checker")`.** `reasoningWordCount`, `trustedSources`,
   `untrustedSources`, `models`, `extractionModels`, `deduplicationModel`, `maxConcurrency`
@@ -109,7 +109,7 @@ and `AssertionCheck.confidence` is typed `ZeroToOne` there, which maps to `numbe
   trusted/untrusted lists (`factChecker.kt:64-76`). Everything else supplied by that record has no form.
 - **The prompt contributor.** `PromptContributor.fixed(...)` appends the trusted/untrusted source lines to
   every call (`FactChecker.java:91-102`, attached at `:155` and `:248`). A contributor is code, not a step
-  key. The same two lines sit inline in the Kotlin prompt (`factChecker.kt:156-158`), and the pack carries
+  key. The same two lines sit inline in the Kotlin prompt (`factChecker.kt:156-158`), and the spec carries
   that text.
 - **The classpath template.** `.rendering("factchecker/consolidate_assertions")` with
   `createObject(DistinctFactualAssertions.class, Map.of("reasoningWordCount", …, "assertions",
@@ -125,7 +125,7 @@ and `AssertionCheck.confidence` is typed `ZeroToOne` there, which maps to `numbe
   `@JsonPropertyDescription("Source of the fact checks, typically a LLM model")` asks (`:61-62`).
 - **Remote publication and starting inputs.** `@Export(remote = true, startingInputTypes =
   {UserInput.class})` (`FactChecker.java:129`). `GoalSpec.emit` hardcodes `Export(local = true)`, so the
-  pack's goal is local-only; `startingInputTypes` has no key.
+  spec's goal is local-only; `startingInputTypes` has no key.
 - **The programmatic declaration.** `fun factCheckerAgent(llms, properties) = agent(name = "FactChecker",
   description = "Check content for factual accuracy") { flow { … }; transformation<…>; goal(…) }`
   (`factChecker.kt:100-172`) and the `@Configuration`/`@Bean` that builds it (`:79-93`). The declaration

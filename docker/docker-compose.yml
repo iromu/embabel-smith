@@ -19,7 +19,7 @@ services:
       EMBABEL_SMITH_SOURCE: "folder:/opt/smith/specs"
       EMBABEL_SMITH_TRACE_DIR: /home/smith/.embabel-smith/traces
     volumes:
-      # Mounting the whole source means shell-runner is in it, and the gate checks every pack in a source:
+      # Mounting the whole source means shell-runner is in it, and the gate checks every spec in a source:
       # a standard-tier run against it is refused before any model call. Browsing is unaffected.
       - ../agent-specs:/opt/smith/specs:ro
       - smith-home:/home/smith/.embabel-smith
@@ -76,7 +76,7 @@ services:
   # its page offline — /api/status answers 200 and names whether the spec source reads — and only a run
   # needs the model keys, which pass through as they do on the runtime.
   # The tier defaults to HIGH because the gate is source-wide: the mounted source holds shell-runner,
-  # and every run in a source is checked against its packs before any model call.
+  # and every run in a source is checked against its specs before any model call.
   a2ui:
     build:
       context: ..

@@ -54,7 +54,7 @@ class PublishedSkillHostModelCallIT {
 	private static final String SCRIPT_TOOL = "cold-store-goods-receipt_check-temperature";
 
 	/**
-	 * The name the model is actually offered. {@code withReference} applies the pack's
+	 * The name the model is actually offered. {@code withReference} applies the spec's
 	 * naming strategy, which prefixes every tool with the reference's own name — the
 	 * host's reference is {@code embabel-smith-published-skills}, so the script's
 	 * unsanitized name reaches the wire behind {@code embabel_smith_published_skills_}.

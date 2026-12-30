@@ -148,7 +148,7 @@ public record SkillBuildResult(BuildResult.Status status, String stage, String s
 	}
 
 	/**
-	 * The pack's script count and paths, so a build answers plainly whether it carried
+	 * The spec's script count and paths, so a build answers plainly whether it carried
 	 * scripts — an empty list is a legitimate answer for an all-judgement skill, and the
 	 * report has to say so rather than leave the absence to be guessed at.
 	 * @return the count with the script paths, or {@code none}

@@ -15,7 +15,7 @@ public enum BuildFlow {
 	 */
 	JAVA("java"),
 
-	PACK("pack"),
+	SPEC("spec"),
 
 	AGENTIC("agentic"),
 

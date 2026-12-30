@@ -24,7 +24,7 @@
       "type": "java.lang.Boolean",
       "sourceType": "org.iromu.embabel.smith.tools.coding.CodingToolsAutoConfiguration",
       "defaultValue": false,
-      "description": "Register the 'shell' tool group (run a command inside the run root, with its exit code and captured output). Off by default: 'shell' is a role of the trust vocabulary's highest band, so an addon arriving by itself must not start offering a process-spawning tool. Setting it true registers the group; the pack declaring it still has to pass the tier gate."
+      "description": "Register the 'shell' tool group (run a command inside the run root, with its exit code and captured output). Off by default: 'shell' is a role of the trust vocabulary's highest band, so an addon arriving by itself must not start offering a process-spawning tool. Setting it true registers the group; the spec declaring it still has to pass the tier gate."
     },
     {
       "name": "embabel-smith.tools.coding.root",
@@ -49,7 +49,7 @@
       "name": "embabel-smith.tools.expose",
       "type": "java.util.Map<java.lang.String,java.util.List<java.lang.String>>",
       "sourceType": "org.iromu.embabel.smith.tools.coding.CodingToolsProperties",
-      "description": "Roles this addon composes for a deployment, one entry per role: 'embabel-smith.tools.expose.<role>=<capabilities>'. Each key becomes a tool-group role a pack's step can name, and each value is built from a closed vocabulary - file-read, file-write, search, command - so a role is a curated set of tools this addon knows how to confine to the run root, and nothing else. Empty by default, and empty is the documented state: nothing registers a role nobody named. An entry outside that vocabulary refuses the boot rather than registering a group that answers with no tools, and a fully-qualified class name is refused like any other unknown entry - this map is a closed vocabulary, not a class loader, so it never instantiates a class a property names."
+      "description": "Roles this addon composes for a deployment, one entry per role: 'embabel-smith.tools.expose.<role>=<capabilities>'. Each key becomes a tool-group role a spec's step can name, and each value is built from a closed vocabulary - file-read, file-write, search, command - so a role is a curated set of tools this addon knows how to confine to the run root, and nothing else. Empty by default, and empty is the documented state: nothing registers a role nobody named. An entry outside that vocabulary refuses the boot rather than registering a group that answers with no tools, and a fully-qualified class name is refused like any other unknown entry - this map is a closed vocabulary, not a class loader, so it never instantiates a class a property names."
     },
     {
       "name": "embabel-smith.tools.coding.command-timeout",

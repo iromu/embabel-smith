@@ -215,8 +215,11 @@ public final class GraalJsSkillScriptExecutionEngine implements SkillScriptExecu
 		}
 
 		Path outputDir = createOutputDir(script);
-		CappedOutputStream stdout = new CappedOutputStream(this.maxOutputChars);
-		CappedOutputStream stderr = new CappedOutputStream(this.maxOutputChars);
+		// One budget across both streams: the documented cap is on the combined
+		// captured output, so two independent caps would each retain the full amount.
+		OutputBudget budget = new OutputBudget(this.maxOutputChars);
+		CappedOutputStream stdout = new CappedOutputStream(budget);
+		CappedOutputStream stderr = new CappedOutputStream(budget);
 		Bridge bridge = new Bridge(script.getBasePath(), inputFiles, outputDir);
 		AtomicBoolean timedOut = new AtomicBoolean();
 
@@ -502,8 +505,15 @@ public final class GraalJsSkillScriptExecutionEngine implements SkillScriptExecu
 		 */
 		private int requestedExitCode = -1;
 
+		/**
+		 * The skill folder with symlinks resolved; containment decides on the resolved
+		 * path, or a link inside the folder reads the file it points at.
+		 */
+		private final Path realSkillFolder;
+
 		Bridge(Path skillFolder, List<? extends Path> inputFiles, Path outputDir) {
 			this.skillFolder = skillFolder.toAbsolutePath().normalize();
+			this.realSkillFolder = realPath(this.skillFolder);
 			this.inputFiles = (inputFiles != null) ? inputFiles : List.of();
 			this.outputDir = outputDir;
 		}
@@ -617,7 +627,26 @@ public final class GraalJsSkillScriptExecutionEngine implements SkillScriptExecu
 
 		private Path contained(String name) {
 			Path resolved = this.skillFolder.resolve(name).normalize();
-			return ((resolved.startsWith(this.skillFolder)) && Files.isRegularFile(resolved)) ? resolved : null;
+			if (!resolved.startsWith(this.skillFolder) || !Files.isRegularFile(resolved)) {
+				return null;
+			}
+			// A link inside the folder is checked where it lands, not where it is
+			// spelled: the resolved path decides, the way CodebaseCorpus.staysInside
+			// does.
+			Path real = realPath(resolved);
+			if ((real == null) || (this.realSkillFolder == null) || !real.startsWith(this.realSkillFolder)) {
+				return null;
+			}
+			return real;
+		}
+
+		private static Path realPath(Path path) {
+			try {
+				return path.toRealPath();
+			}
+			catch (IOException ex) {
+				return null;
+			}
 		}
 
 		private String read(Path file, String name) {
@@ -684,7 +713,40 @@ public final class GraalJsSkillScriptExecutionEngine implements SkillScriptExecu
 	}
 
 	/**
-	 * Stops accepting bytes past the cap so a script cannot flood the prompt.
+	 * The combined output budget: stdout and stderr draw from one pool, so the retained
+	 * payload is bounded by {@code maxChars} together, the way the cap is documented.
+	 *
+	 * @author Ivan Rodriguez
+	 */
+	static final class OutputBudget {
+
+		private final int maxChars;
+
+		private int retained;
+
+		OutputBudget(int maxChars) {
+			this.maxChars = maxChars;
+		}
+
+		/**
+		 * Claims as much of the remaining budget as the caller asks for.
+		 * @return how many bytes the caller may keep from {@code wanted}
+		 */
+		synchronized int claim(int wanted) {
+			int accepted = Math.min(wanted, Math.max(this.maxChars - this.retained, 0));
+			this.retained += accepted;
+			return accepted;
+		}
+
+		int maxChars() {
+			return this.maxChars;
+		}
+
+	}
+
+	/**
+	 * Stops accepting bytes once the shared budget is spent so a script cannot flood the
+	 * prompt.
 	 *
 	 * @author Ivan Rodriguez
 	 */
@@ -692,17 +754,17 @@ public final class GraalJsSkillScriptExecutionEngine implements SkillScriptExecu
 
 		private final ByteArrayOutputStream buffer = new ByteArrayOutputStream();
 
-		private final int maxChars;
+		private final OutputBudget budget;
 
 		private boolean truncated;
 
-		CappedOutputStream(int maxChars) {
-			this.maxChars = maxChars;
+		CappedOutputStream(OutputBudget budget) {
+			this.budget = budget;
 		}
 
 		@Override
-		public void write(int b) {
-			if (this.buffer.size() < this.maxChars) {
+		public synchronized void write(int b) {
+			if (this.budget.claim(1) > 0) {
 				this.buffer.write(b);
 			}
 			else {
@@ -711,20 +773,19 @@ public final class GraalJsSkillScriptExecutionEngine implements SkillScriptExecu
 		}
 
 		@Override
-		public void write(byte[] bytes, int offset, int length) {
-			int room = this.maxChars - this.buffer.size();
-			if (length > room) {
-				this.buffer.write(bytes, offset, Math.max(room, 0));
-				this.truncated = true;
+		public synchronized void write(byte[] bytes, int offset, int length) {
+			int accepted = this.budget.claim(length);
+			if (accepted > 0) {
+				this.buffer.write(bytes, offset, accepted);
 			}
-			else {
-				this.buffer.write(bytes, offset, length);
+			if (accepted < length) {
+				this.truncated = true;
 			}
 		}
 
 		String text() {
 			String text = this.buffer.toString(StandardCharsets.UTF_8);
-			return this.truncated ? text + "\n... [output truncated at " + this.maxChars + " chars]" : text;
+			return this.truncated ? text + "\n... [output truncated at " + this.budget.maxChars() + " chars]" : text;
 		}
 
 		void closeQuietly() {

@@ -48,8 +48,8 @@ class AdminRunsListingIT {
 
 	private static final Path TRACE_DIR = createTempDir("embabel-smith-admin-listing-trace-");
 
-	private static final Path LIBRARY = A2aTestPacks.library(createTempDir("embabel-smith-admin-listing-lib-"),
-			A2aTestPacks.EXPLAIN, A2aTestPacks.SHELL);
+	private static final Path LIBRARY = A2aTestSpecs.library(createTempDir("embabel-smith-admin-listing-lib-"),
+			A2aTestSpecs.EXPLAIN, A2aTestSpecs.SHELL);
 
 	/**
 	 * Delays every model call, so a run is observably in flight while the listing is

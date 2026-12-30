@@ -41,8 +41,8 @@ export interface DraftAgent {
 
 export interface Draft {
   /** A single-agent spec, or the multi-agent unit the model attempted. */
-  kind: 'spec' | 'agents-pack'
-  /** The spec's agent name, or the agents-pack's process name; null until it has been written. */
+  kind: 'spec' | 'multi-agent-spec'
+  /** The spec's agent name, or the multi-agent-spec's process name; null until it has been written. */
   name: string | null
   agents: DraftAgent[]
   /** True once the whole document parsed; false while the model is still writing it. */
@@ -254,7 +254,7 @@ function agentFromText(text: string): DraftAgent {
   }
 }
 
-/** One agents-pack member, read the way a whole spec is read — the helpers are shape-agnostic. */
+/** One multi-agent-spec member, read the way a whole spec is read — the helpers are shape-agnostic. */
 function memberFromElement(element: string): DraftAgent | null {
   const agent = agentFromText(element)
   if (agent.name === null && agent.steps.length === 0 && agent.goal === null) return null
@@ -267,7 +267,7 @@ function draftFromObject(obj: Record<string, unknown>, complete: boolean): Draft
     const members = agents.map(memberFromObject).filter((a): a is DraftAgent => a !== null)
     if (members.length === 0 && !complete) return null
     return {
-      kind: 'agents-pack',
+      kind: 'multi-agent-spec',
       name: str(obj['process']) ?? str((obj['manifest'] as Record<string, unknown> | undefined)?.['name']) ?? null,
       agents: members,
       complete,
@@ -325,7 +325,7 @@ function lenientDraft(text: string): Draft | null {
     }
     const name = fieldString(text, 'process')
     if (name === null && members.length === 0) return null
-    return { kind: 'agents-pack', name, agents: members, complete: false }
+    return { kind: 'multi-agent-spec', name, agents: members, complete: false }
   }
   const agent = agentFromText(text)
   if (agent.name === null && agent.steps.length === 0 && agent.goal === null) return null

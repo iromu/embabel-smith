@@ -7,11 +7,11 @@ package org.iromu.embabel.smith.studio.retrieve;
 
 /**
  * A retrieval query (the Retrieve pane): which source to search, the natural-language
- * task, and how many packs to return.
+ * task, and how many specs to return.
  *
- * @param source the source URI to rank the packs of.
+ * @param source the source URI to rank the specs of.
  * @param query the natural-language task, or blank for no results.
- * @param k how many packs to return, or {@code null} for the default.
+ * @param k how many specs to return, or {@code null} for the default.
  * @author Ivan Rodriguez
  */
 public record RetrieveRequest(String source, String query, Integer k) {

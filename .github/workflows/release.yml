@@ -1,0 +1,82 @@
+name: Release version
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  autoincrement:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up JDK 25
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: 'maven'
+          server-id: central
+          server-username: MAVEN_USERNAME
+          server-password: MAVEN_PASSWORD
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+
+      - name: Configure Git user
+        run: |
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+
+      # No revision property and no flatten plugin in this repo: every pom carries the
+      # version literally (project version + parent version), so a release rewrites
+      # all tracked poms in place, including the poc modules.
+      - name: Close version
+        run: |
+          set -euo pipefail
+          CURRENT_VERSION=$(awk '/<\/parent>/{p=1} !p && /<version>/{sub(/.*<version>/,""); sub(/<\/version>.*/,""); print; exit}' pom.xml)
+          BASE_VERSION=${CURRENT_VERSION%-SNAPSHOT}
+          git ls-files -z | grep -z 'pom\.xml$' | xargs -0 sed -i \
+            "s|<version>${CURRENT_VERSION}</version>|<version>${BASE_VERSION}</version>|"
+          # Fail loudly if any pom still pins the old version.
+          if git ls-files | grep -z 'pom\.xml$' | xargs -0 grep -l "${CURRENT_VERSION}"; then
+            echo "Rewrote versions incompletely"; exit 1
+          fi
+          echo "VERSION=${BASE_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Commit changed and create Git tag
+        run: |
+          set -euo pipefail
+          git add $(git ls-files | grep 'pom\.xml$')
+          git commit -m "Tagged version v${VERSION} [skip-ci]"
+          git push
+          git tag v"${VERSION}"
+          git push origin "v${VERSION}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish version to the Maven Central Repository
+        run: ./mvnw -B --no-transfer-progress deploy -Ppublish -DskipTests
+        env:
+          MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
+          MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+
+      - name: Increment version and append -SNAPSHOT
+        run: |
+          set -euo pipefail
+          NEXT_SNAPSHOT=$(echo "${VERSION}" | awk -F. -v OFS=. '{$NF += 1 ; print}')-SNAPSHOT
+          git ls-files -z | grep -z 'pom\.xml$' | xargs -0 sed -i \
+            "s|<version>${VERSION}</version>|<version>${NEXT_SNAPSHOT}</version>|"
+          if git ls-files -z | grep -z 'pom\.xml$' | xargs -0 grep -l ">${VERSION}<"; then
+            echo "Bumped versions incompletely"; exit 1
+          fi
+          git add $(git ls-files | grep 'pom\.xml$')
+          git commit -m "Increment version to ${NEXT_SNAPSHOT} [skip-ci]"
+          git push origin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -34,7 +34,7 @@ class ReferenceAwareStepSpecRepositoryTest {
 
 	@Test
 	void theContextHandedToTheStepCarriesTheReferenceThatHoldsItsDeclaration() throws IOException {
-		PackSkills skills = PackSkills.at(pack("repo-map"), "survey");
+		AgentSpecSkills skills = AgentSpecSkills.at(spec("repo-map"), "survey");
 		ReferenceAwareStepSpecRepository repository = repository("repo-map");
 
 		assertThat(repository.findAll()).isNotEmpty();
@@ -62,19 +62,20 @@ class ReferenceAwareStepSpecRepositoryTest {
 	void theDelegateIsAskedForEveryReadAndNothingIsDroppedOnTheWayOut() throws IOException {
 		RecordingDelegate delegate = new RecordingDelegate(
 				new YmlStepSpecRepository(steps(names("repo-map")).toString(), List.of()));
-		new ReferenceAwareStepSpecRepository(delegate, Map.of("locate", PackReferences.at(pack("repo-map"), "survey")))
+		new ReferenceAwareStepSpecRepository(delegate,
+				Map.of("locate", AgentSpecReferences.at(spec("repo-map"), "survey")))
 			.findAll();
 
 		assertThat(delegate.findAllCalls).isEqualTo(1);
 	}
 
 	@Test
-	void aDeclarationThePackDoesNotCarryIsNamedRatherThanSkipped() throws IOException {
+	void aDeclarationTheSpecDoesNotCarryIsNamedRatherThanSkipped() throws IOException {
 		ReferenceAwareStepSpecRepository repository = repository("typo-map");
 		repository.findAll();
 
 		assertThat(repository.unresolved())
-			.containsExactly("step 'locate' declares reference 'typo-map' that the pack carries nowhere: no skill"
+			.containsExactly("step 'locate' declares reference 'typo-map' that the spec carries nowhere: no skill"
 					+ " and no step declares it");
 		// Nothing attached, so the step is emitted as authored rather than rewritten to
 		// name a container that holds nothing.
@@ -94,7 +95,7 @@ class ReferenceAwareStepSpecRepositoryTest {
 	void aStepDeclaringNoReferenceIsNeitherRewrittenNorReported() throws IOException {
 		ReferenceAwareStepSpecRepository repository = new ReferenceAwareStepSpecRepository(
 				new YmlStepSpecRepository(steps(List.of()).toString(), List.of()),
-				Map.of("locate", PackReferences.at(pack("repo-map"), "survey")));
+				Map.of("locate", AgentSpecReferences.at(spec("repo-map"), "survey")));
 		repository.findAll();
 
 		assertThat(repository.attached()).isEmpty();
@@ -151,27 +152,27 @@ class ReferenceAwareStepSpecRepositoryTest {
 	}
 
 	@Test
-	void theSameStepOnAPackWithoutTheDeclarationAttachesTheSkillAndNamesTheOther() throws IOException {
+	void theSameStepOnASpecWithoutTheDeclarationAttachesTheSkillAndNamesTheOther() throws IOException {
 		ReferenceAwareStepSpecRepository repository = twoKindRepository(List.of("repo-map", "domain-guide"), false);
 		repository.findAll();
 
 		// The pair to the test above, and the shape of the mistake it rules out: a run
-		// that read only skill folders would present this pack's step exactly as it
+		// that read only skill folders would present this spec's step exactly as it
 		// presents the other one. Here the skill still attaches, so the line is not
 		// vacuous, and the name that went missing is stated rather than left to the
 		// upstream skip.
 		assertThat(repository.attached()).containsExactly("locate -> [survey-skills]");
 		assertThat(repository.unresolved()).containsExactly("step 'locate' declares reference 'domain-guide' that"
-				+ " the pack carries nowhere: no skill and no step declares it");
+				+ " the spec carries nowhere: no skill and no step declares it");
 	}
 
 	@Test
-	void aReferenceThePackAskedToBeUnfoldedIsReportedInTheFormItWasGiven() throws IOException {
+	void aReferenceTheSpecAskedToBeUnfoldedIsReportedInTheFormItWasGiven() throws IOException {
 		ReferenceAwareStepSpecRepository repository = formsRepository(true);
 		repository.findAll();
 
 		// The pair to the test below, and the one that makes the other non-vacuous: a
-		// line that always said "direct" would pass a pack that asked for nothing. The
+		// line that always said "direct" would pass a spec that asked for nothing. The
 		// names here are the ones the step declared, not the containers they resolved to
 		// — the skill is asked about as `repo-map` even though it is attached as
 		// `survey-skills`, because the shape is a property of the declaration.
@@ -179,7 +180,7 @@ class ReferenceAwareStepSpecRepositoryTest {
 	}
 
 	@Test
-	void aPackThatAskedForNothingReportsEveryReferenceItGaveAsDirect() throws IOException {
+	void aSpecThatAskedForNothingReportsEveryReferenceItGaveAsDirect() throws IOException {
 		ReferenceAwareStepSpecRepository repository = formsRepository(false);
 		repository.findAll();
 
@@ -193,7 +194,7 @@ class ReferenceAwareStepSpecRepositoryTest {
 
 	@Test
 	void bothHoldersReachTheCallUnderTheirOwnPrefixesWithTheirOwnDescriptions() throws IOException {
-		PackReferences refs = PackReferences.at(twoKindPack(), "survey",
+		AgentSpecReferences refs = AgentSpecReferences.at(twoKindSpec(), "survey",
 				List.of(new ReferenceSpec("domain-guide", "document", "docs/domain.md", null, null)), Set.of(), null);
 		StepSpecContext context = context();
 
@@ -220,7 +221,7 @@ class ReferenceAwareStepSpecRepositoryTest {
 	private ReferenceAwareStepSpecRepository repository(String declared) throws IOException {
 		return new ReferenceAwareStepSpecRepository(
 				new YmlStepSpecRepository(steps(names(declared)).toString(), List.of()),
-				Map.of("locate", PackReferences.at(pack("repo-map"), "survey")));
+				Map.of("locate", AgentSpecReferences.at(spec("repo-map"), "survey")));
 	}
 
 	/**
@@ -228,7 +229,7 @@ class ReferenceAwareStepSpecRepositoryTest {
 	 * carries one of them as a skill and the other as a document.
 	 * @param declared the names the step declares, in order
 	 * @param documentDeclared whether the run carries a declaration for the document —
-	 * the variant without one is the pack that can only ever attach the skill
+	 * the variant without one is the spec that can only ever attach the skill
 	 * @return the wrapper
 	 */
 	private ReferenceAwareStepSpecRepository twoKindRepository(List<String> declared, boolean documentDeclared)
@@ -236,7 +237,7 @@ class ReferenceAwareStepSpecRepositoryTest {
 		List<ReferenceSpec> declarations = documentDeclared
 				? List.of(new ReferenceSpec("domain-guide", "document", "docs/domain.md", null, null)) : List.of();
 		return new ReferenceAwareStepSpecRepository(new YmlStepSpecRepository(steps(declared).toString(), List.of()),
-				Map.of("locate", PackReferences.at(twoKindPack(), "survey", declarations, Set.of(), null)));
+				Map.of("locate", AgentSpecReferences.at(twoKindSpec(), "survey", declarations, Set.of(), null)));
 	}
 
 	private static List<String> names(String declared) {
@@ -273,32 +274,32 @@ class ReferenceAwareStepSpecRepositoryTest {
 	}
 
 	/**
-	 * The pack of {@link #pack(String)}, additionally carrying the folder and the file a
+	 * The spec of {@link #spec(String)}, additionally carrying the folder and the file a
 	 * document reference resolves against.
-	 * @return the pack directory
+	 * @return the spec directory
 	 */
-	private Path twoKindPack() throws IOException {
-		Path packDir = pack("repo-map");
-		Files.createDirectories(packDir.resolve("docs"));
-		Files.writeString(packDir.resolve("docs/domain.md"), "The domain of the survey pack.\n");
-		return packDir;
+	private Path twoKindSpec() throws IOException {
+		Path specDir = spec("repo-map");
+		Files.createDirectories(specDir.resolve("docs"));
+		Files.writeString(specDir.resolve("docs/domain.md"), "The domain of the survey spec.\n");
+		return specDir;
 	}
 
 	/**
-	 * The pack of {@link #pack(String)}, additionally carrying a folder that a directory
+	 * The spec of {@link #spec(String)}, additionally carrying a folder that a directory
 	 * reference resolves against — the kind that lists tools, and so the kind a shape
 	 * question can actually be asked about.
-	 * @return the pack directory
+	 * @return the spec directory
 	 */
-	private Path formsPack() throws IOException {
-		Path packDir = pack("repo-map");
-		Files.createDirectories(packDir.resolve("notes"));
-		Files.writeString(packDir.resolve("notes/one.md"), "One note.\n");
-		return packDir;
+	private Path formsSpec() throws IOException {
+		Path specDir = spec("repo-map");
+		Files.createDirectories(specDir.resolve("notes"));
+		Files.writeString(specDir.resolve("notes/one.md"), "One note.\n");
+		return specDir;
 	}
 
 	/**
-	 * The wrapper over one step declaring both kinds, over a pack that either asks for
+	 * The wrapper over one step declaring both kinds, over a spec that either asks for
 	 * the folder to be unfolded or asks for nothing at all.
 	 * @param asks whether the folder's declaration carries {@code unfolding: true}
 	 * @return the wrapper
@@ -308,15 +309,15 @@ class ReferenceAwareStepSpecRepositoryTest {
 			.of(new ReferenceSpec("notes-dir", "directory", "notes", null, asks ? Boolean.TRUE : null));
 		return new ReferenceAwareStepSpecRepository(
 				new YmlStepSpecRepository(steps(List.of("repo-map", "notes-dir")).toString(), List.of()),
-				Map.of("locate", PackReferences.at(formsPack(), "survey", declarations, Set.of(), null)));
+				Map.of("locate", AgentSpecReferences.at(formsSpec(), "survey", declarations, Set.of(), null)));
 	}
 
 	/**
 	 * A definition directory carrying one skill of the given name and nothing else.
 	 * @param skillName the name the skill declares
-	 * @return the pack directory
+	 * @return the spec directory
 	 */
-	private Path pack(String skillName) throws IOException {
+	private Path spec(String skillName) throws IOException {
 		Path skill = this.tmp.resolve("survey/skills/" + skillName);
 		Files.createDirectories(skill);
 		Files.writeString(skill.resolve("SKILL.md"),
@@ -336,7 +337,7 @@ class ReferenceAwareStepSpecRepositoryTest {
 	private ReferenceAwareStepSpecRepository runtimeRepository(List<String> declared, Path skillsFolder)
 			throws IOException {
 		return new ReferenceAwareStepSpecRepository(new YmlStepSpecRepository(steps(declared).toString(), List.of()),
-				declared.isEmpty() ? Map.of() : Map.of("locate", PackReferences.at(pack("repo-map"), "survey")),
+				declared.isEmpty() ? Map.of() : Map.of("locate", AgentSpecReferences.at(spec("repo-map"), "survey")),
 				RuntimeSkills.at(skillsFolder.toString(), null).reference());
 	}
 

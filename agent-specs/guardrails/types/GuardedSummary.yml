@@ -1,0 +1,8 @@
+name: GuardedSummary
+description: "The summary the spec's guardrails check before delivery"
+ownProperties:
+  - name: body
+    type: string
+    description: "The summary body"
+parents: []
+creationPermitted: true

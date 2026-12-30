@@ -72,14 +72,14 @@ const EXCEPTIONS = [
 ]
 
 const FIXTURES = [
-  // Ordered: the one-pack endpoint before the pack list, whose URL is a prefix of it.
-  { match: '/api/store/packs/', file: 'stored-pack.coding.json' },
-  { match: '/api/store/packs', file: 'stored-packs.json' },
+  // Ordered: the one-spec endpoint before the spec list, whose URL is a prefix of it.
+  { match: '/api/store/agent-specs/', file: 'stored-agent-spec.coding.json' },
+  { match: '/api/store/agent-specs', file: 'stored-agent-specs.json' },
   { match: '/api/store/specs', file: 'stored-specs.json' },
   { match: '/api/traces', file: 'traces.coding.json' },
   // The boot's own four. They are not decoration: vite proxies /api to :8080, which is not the
   // studio, and an unanswered request there hangs instead of failing, so App.vue's onMounted never
-  // reaches the openStoredPack call that fills the run list. Answering them is what makes the boot
+  // reaches the openStoredAgentSpec call that fills the run list. Answering them is what makes the boot
   // finish inside the measurement window.
   { match: '/api/status', file: 'status.json' },
   { match: '/api/models', file: 'models.json' },
@@ -105,7 +105,7 @@ async function seedFixtures(cdp) {
 
 /**
  * Poll until a selector exists. The run rows are not put here — they arrive from the boot's own
- * chain (open the pack, list its traces, render) — so clicking at once would race the app.
+ * chain (open the spec, list its traces, render) — so clicking at once would race the app.
  */
 async function waitFor(cdp, sel, capMs = 8000) {
   for (let waited = 0; waited <= capMs; waited += 200) {

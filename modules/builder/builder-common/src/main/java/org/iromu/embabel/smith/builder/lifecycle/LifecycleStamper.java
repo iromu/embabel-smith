@@ -23,14 +23,14 @@ import org.iromu.embabel.smith.specformat.model.AgentSpec;
 public class LifecycleStamper {
 
 	/**
-	 * Stamps a pack at its recorded baseline pass-rate, which does not drive the initial
+	 * Stamps a spec at its recorded baseline pass-rate, which does not drive the initial
 	 * state.
-	 * @param pack the agent spec whose content hash is stamped.
+	 * @param spec the agent spec whose content hash is stamped.
 	 * @param baselinePassRate the eval pass-rate recorded at baseline.
 	 * @return the lifecycle metadata with the initial state.
 	 */
-	public LifecycleMetadata stamp(AgentSpec pack, double baselinePassRate) {
-		return stamp(SpecContentHash.of(pack), baselinePassRate);
+	public LifecycleMetadata stamp(AgentSpec spec, double baselinePassRate) {
+		return stamp(SpecContentHash.of(spec), baselinePassRate);
 	}
 
 	/**
@@ -47,13 +47,13 @@ public class LifecycleStamper {
 	}
 
 	/**
-	 * Writes the {@code lifecycle.yml} sidecar into the pack directory.
-	 * @param packDir the pack directory the sidecar is written into.
+	 * Writes the {@code lifecycle.yml} sidecar into the spec directory.
+	 * @param specDir the spec directory the sidecar is written into.
 	 * @param metadata the lifecycle metadata to serialize.
 	 */
-	public void write(Path packDir, LifecycleMetadata metadata) throws IOException {
+	public void write(Path specDir, LifecycleMetadata metadata) throws IOException {
 		String yaml = Yaml.mapper().writerWithDefaultPrettyPrinter().writeValueAsString(metadata);
-		Files.writeString(packDir.resolve("lifecycle.yml"), yaml);
+		Files.writeString(specDir.resolve("lifecycle.yml"), yaml);
 	}
 
 }

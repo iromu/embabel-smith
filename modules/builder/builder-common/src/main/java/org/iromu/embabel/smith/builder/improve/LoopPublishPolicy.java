@@ -25,7 +25,7 @@ public final class LoopPublishPolicy {
 
 	private final boolean gitSource;
 
-	private final CandidateStore packStore;
+	private final CandidateStore specStore;
 
 	/**
 	 * Creates the policy for one improve source.
@@ -33,14 +33,14 @@ public final class LoopPublishPolicy {
 	 * value of {@code embabel-smith.studio.loop.push}
 	 * @param improveSourceUri the configured improve-source URI, or empty when no source
 	 * is configured (then there is no git target to refuse)
-	 * @param packStore the store a published candidate is recorded in; it records nothing
+	 * @param specStore the store a published candidate is recorded in; it records nothing
 	 * while no database is bound
 	 */
-	public LoopPublishPolicy(boolean push, String improveSourceUri, CandidateStore packStore) {
+	public LoopPublishPolicy(boolean push, String improveSourceUri, CandidateStore specStore) {
 		this.push = push;
 		this.gitSource = (improveSourceUri != null && !improveSourceUri.isBlank())
 				&& PublishTarget.parse(improveSourceUri).type() == PublishTarget.Type.GIT;
-		this.packStore = packStore;
+		this.specStore = specStore;
 	}
 
 	/**
@@ -62,7 +62,7 @@ public final class LoopPublishPolicy {
 
 	/**
 	 * Publishes a candidate under this policy, with the loop's existing forced
-	 * {@code overwrite}, and records the pack that was written in the studio store at the
+	 * {@code overwrite}, and records the spec that was written in the studio store at the
 	 * version it carries.
 	 * @param publisher the publisher writing to the improve source
 	 * @param candidate the approved candidate to publish
@@ -83,11 +83,11 @@ public final class LoopPublishPolicy {
 		boolean overwrite = true;
 		PublishResult result = publisher.publish(candidate.candidate(), candidate.proposedLifecycle(), overwrite,
 				this.push);
-		// Recorded after the write, so a publish that failed leaves no row. The pack
+		// Recorded after the write, so a publish that failed leaves no row. The spec
 		// saved
 		// is the one just handed to the publisher, so the destination and the row cannot
 		// report success at two different versions.
-		this.packStore.save(candidate.candidate());
+		this.specStore.save(candidate.candidate());
 		return result;
 	}
 

@@ -15,7 +15,8 @@ source_paths:
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/PublishedSkillHost.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/SkillRunCommand.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/skill/script/SkillScriptEngineConfiguration.java"
-updated_at: "2026-12-26"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/trust/TrustTiers.java"
+updated_at: "2026-12-30"
 ---
 
 # Trust tiers and guardrails (POC 10)
@@ -70,9 +71,9 @@ punctuation, other phrases, clean pass). The live run is in `docs/research/04-po
 
 In `modules/` the tier model is two-valued — `standard` or `high` (default), chosen by the
 runtime's `EMBABEL_SMITH_TRUST_TIER` environment (or the studio) — and it bounds *names*, not capabilities. `core/TrustTierPolicy` collects the
-tool-group strings a pack's steps declare and keeps the ones the granted tier does not allow
+tool-group strings a specification's steps declare and keeps the ones the granted tier does not allow
 (`tier.allows(group)`); it resolves a name against nothing. So an unbacked name — a typo included — has
-to be absent from the allowlist to be refused, and the permissive tier allows `*`, which means a pack can
+to be absent from the allowlist to be refused, and the permissive tier allows `*`, which means a specification can
 land at the maximally privileged tier while reaching no extra capability whatsoever.
 
 Nothing in Embabel 1.5.6 maps a declared group to a service by itself: `@LlmTool` carries no group member,
@@ -86,13 +87,13 @@ step's `toolGroups:` line resolves where a group is registered and resolves
 to nothing where none is, and either way it remains exactly what the security scanner reads
 ([[spec-security-scanning]]). The builder's two drafting steps — `builder-spec-one-shot/steps/draftAgentSpec.yml`
 and `builder-single-spec/steps/assembleAgentSpec.yml` — declare `validate`, and the validator is now
-*offered* to them (`starting tool loop [validatePack]`), where the same run previously logged
+*offered* to them (`starting tool loop [validateSpec]`), where the same run previously logged
 `starting tool loop []` behind an unresolved-role warning; `builder-agentic-blueprint`'s two steps declare
 `blueprint`, `library`, `validate` and `security`, and `builder-harness`'s three declare the same four
 between them (`surveyDocumentRoots` `blueprint` and `library`, `planWhatToReadNext` `blueprint`,
 `draftAgentSpecFromRoots` `blueprint`, `validate` and `security`), so the fourth flow added a deciding act
-rather than a name the tier had not seen. It is *called* on the `--flow pack` path and not
-called on the test-seam deploy, so `called=0` is a fact about that seam rather than about packs. What a call
+rather than a name the tier had not seen. It is *called* on the `--flow specification` path and not
+called on the test-seam deploy, so `called=0` is a fact about that seam rather than about specifications. What a call
 bought turned on the tool's argument: until `99f9cc0` that was a directory no drafting step could name, so
 the counts recorded then — 2, 3 and 116 calls across three inputs — belong to that argument, not to the
 current one, which takes the spec the step is about to return (`docs/evidence/backlog.md`). A misspelled name
@@ -100,13 +101,31 @@ still resolves to nothing with
 only that warning under `AgentSpecValidator`, which inspects no `toolGroups` at all; on the agentic deploy
 the same typo is refused before any model call, against the resolver that deploy is about to use
 (`eval/AgenticAgentSpecGenerator#refuse`). What the registrations moved is reach, not the tier: none of the
-six names is in an allowlist, so every builder pack still reads `T4_PLATFORM` through T4's `*`, and the tier
+six names is in an allowlist, so every builder specification still reads `T4_PLATFORM` through T4's `*`, and the tier
 test is untouched ([[embabel-smith-builder]]). Leaving them out was the choice, not an omission — a permissive entry
-for a new role would lower the tier that pack needs on a reach argument the tier cannot make, and
-`BuilderPackTierTest`'s control says the stronger version of the point: the roles a builder pack really
+for a new role would lower the tier that specification needs on a reach argument the tier cannot make, and
+`BuilderSpecTierTest`'s control says the stronger version of the point: the roles a builder specification really
 resolves to report the same tier as a name that resolves to nothing. The containment argument
 therefore rests on the scorer-out guard rather than on the tier — and no longer on reach living wholly
-outside the mutable packs.
+outside the mutable specifications.
+
+## How far the gate reaches, and how strictly the tier is read
+
+The runtime's tier check is **source-wide**: `RuntimeCore.checkTier` runs over every specification of the
+source, and one tier-refused specification refuses every run of that source — while the served surfaces' card
+filters are per-spec, so a source holding one compliant and one shell-declaring specification can advertise a
+compliant goal whose run is refused by the specification beside it. Whether the filter and the gate must
+agree is a pending owner ruling ([[a2a-endpoint]], `docs/architecture/runtime.md`).
+
+The tier is read **strictly where it arrives from a request**: the studio's two request surfaces
+trust-check and run share one `TrustTiers.parseStrict`, which refuses blank and unknown tiers with
+an error naming the supported ones and converts case with `Locale.ROOT`. Both used to fail open — a
+mistyped trust check (`mediim`) evaluated the specification against the most permissive policy, and a run
+with no tier named silently ran under it. The studio frontend's tier vocabulary
+(guarded/standard/open) does not match the backend enum (STANDARD/HIGH): `guarded` and `open` were
+silently fail-open to HIGH before and are refused now — aligning the frontend vocabulary is a
+separate decision ([[embabel-smith-studio-web]],
+[[adversarial-bug-hunt-2026-12]]).
 
 ## The part of a skill that runs
 
@@ -114,7 +133,7 @@ A published skill can now carry `scripts/*.js`, and a script is the one part of 
 reader's agent runs it, in the builder's own JVM through
 `modules/skills/skill-scripts-js/src/main/java/org/iromu/embabel/smith/skill/script/GraalJsSkillScriptExecutionEngine`
 — the shared module both builder and runtime depend on — where that build has the engine switched on;
-the runtime reaches the same engine over a pack's own skill folders under
+the runtime reaches the same engine over a specification's own skill folders under
 `embabel-smith.tools.scripts.engine=graaljs` ([[skill-scripts-graaljs]]). Neither half of the POC 10 model bounds
 that on its own — the
 tier bounds declared names rather than capabilities (above), and the install-time scan was a pattern matcher
@@ -140,7 +159,7 @@ nothing in `modules/` handed the engine to a `Skills` at all. The docs put it mo
 absence "is half-filled as of `2b16c27`" (`docs/evidence/backlog.md` §Builder — skill scripts, "A published script executes in `modules/`, on one route"), and the change
 `builder-skill-script-host` filled the reader's half of it too, one route deep
 (`docs/architecture/builder.md:389-404`). Two callers of that seam exist in the builder's main sources —
-the runtime has two of its own over a pack's folders ([[skill-scripts-graaljs]]), which are not callers
+the runtime has two of its own over a specification's folders ([[skill-scripts-graaljs]]), which are not callers
 of this seam. The build-internal one is
 `skill/SkillScriptHost.skillsFor`, which writes the skill *under build* out as an Agent Skill folder and
 attaches the engine
@@ -169,13 +188,13 @@ reads `T1_COMMUNITY` (`security/AgentSpecSecurityScanner.java:132,151-153`). Tha
 folder contains rather than a gate on what runs: a trust tier is a set of tool-group role names, a script
 declares no role, so neither host consults a tier on the way to executing a script, and the test that holds
 that is a type check with the scan report as its control case. The allowlists are unchanged, so every
-builder pack still lands at `T4_PLATFORM` through T4's `*`, and backed-ness is proved against a booted
+builder specification still lands at `T4_PLATFORM` through T4's `*`, and backed-ness is proved against a booted
 registry rather than by a tier ([[embabel-smith-builder]], [[spec-security-scanning]]).
 
 ## The install-time complement (POC 21)
 
 POC 21 ([[spec-security-scanning]]) is the **install-time** half of the same security hypothesis:
-a static scanner vets a pack's declared prompts and tool groups *before* it is loaded, and maps
-each pack to the minimum POC 10 trust tier. The scanner's "load at T3+" is exactly what POC 10
+a static scanner vets a specification's declared prompts and tool groups *before* it is loaded, and maps
+each specification to the minimum POC 10 trust tier. The scanner's "load at T3+" is exactly what POC 10
 enforces at runtime. Both halves share the same honest limit — a normalized pattern matcher over
 declared content, not a semantic detector. See `docs/research/04-poc-run-results.md` §7.3.

@@ -11,3 +11,22 @@ embabel-smith:
       url: jdbc:postgresql://localhost:5433/embabel_smith
       user: embabel_smith
       password: embabel_smith
+embabel:
+  models:
+    default-llm: reasoning
+    llms:
+      fast: instruct
+      reasoning: thinking
+      critic: thinking
+      planner: thinking
+      router: instruct
+      ranker: instruct
+      extractor: instruct
+      guard: instruct
+    # Prompted decisions and category routing reuse the no-thinking model.
+    decision:
+      roles:
+        selector: instruct
+    classification:
+      roles:
+        triage: instruct

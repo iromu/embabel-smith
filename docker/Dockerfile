@@ -167,6 +167,7 @@ RUN apk add --no-cache curl \
     && chown -R smith:smith /opt/smith /home/smith
 
 COPY --from=build --chown=smith:smith /staging/studio/bin/studio /opt/smith/bin/studio
+COPY --chown=smith:smith NOTICE LICENSE /opt/smith/
 
 WORKDIR /opt/smith
 USER smith
@@ -214,6 +215,7 @@ RUN apk add --no-cache curl \
     && chown -R smith:smith /opt/smith /home/smith
 
 COPY --from=build --chown=smith:smith /staging/runtime-a2a/bin/runtime-a2a /opt/smith/bin/runtime-a2a
+COPY --chown=smith:smith NOTICE LICENSE /opt/smith/
 
 WORKDIR /opt/smith
 USER smith
@@ -248,7 +250,7 @@ LABEL org.opencontainers.image.title="$OCI_TITLE" \
       org.opencontainers.image.source="$OCI_SOURCE" \
       org.opencontainers.image.revision="$OCI_REVISION" \
       org.opencontainers.image.version="$OCI_VERSION" \
-      org.opencontainers.image.description="Embabel Smith runtime-a2ui surface: one browser surface over the runtime engine, rendering a run of any installed pack" \
+      org.opencontainers.image.description="Embabel Smith runtime-a2ui surface: one browser surface over the runtime engine, rendering a run of any installed agent specification" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 RUN apk add --no-cache curl \
@@ -258,12 +260,13 @@ RUN apk add --no-cache curl \
     && chown -R smith:smith /opt/smith /home/smith
 
 COPY --from=build --chown=smith:smith /staging/runtime-a2ui/bin/runtime-a2ui /opt/smith/bin/runtime-a2ui
+COPY --chown=smith:smith NOTICE LICENSE /opt/smith/
 
 WORKDIR /opt/smith
 USER smith
 
 # The trust tier defaults to high because the gate is source-wide: a mounted source containing the
-# shell-runner pack blocks every run at standard.
+# shell-runner spec blocks every run at standard.
 ENV SERVER_PORT=8080 \
     SPRING_PROFILES_ACTIVE=container \
     EMBABEL_SMITH_SOURCE="folder:/opt/smith/specs"

@@ -13,7 +13,7 @@ import com.embabel.agent.api.event.AgenticEventListener;
 import com.embabel.agent.api.event.LlmRetryEvent;
 import com.embabel.agent.api.event.ReplanRequestedEvent;
 
-// The platform raises both events, not a pack — without this listener a re-plan reads like a run that never asked.
+// The platform raises both events, not a spec — without this listener a re-plan reads like a run that never asked.
 public class RePlanEvents implements AgenticEventListener {
 
 	private final List<String> lines = new CopyOnWriteArrayList<>();

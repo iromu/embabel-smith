@@ -16,7 +16,7 @@ import tools.jackson.databind.ValueDeserializer;
 import tools.jackson.databind.annotation.JsonDeserialize;
 
 /**
- * One entry of a pack's {@code response} presentation mapping: how a single attribute of
+ * One entry of a spec's {@code response} presentation mapping: how a single attribute of
  * the goal's output renders. A bare string in the declaration names the widget kind
  * alone; the object form adds the chart {@code kind} (graph only) and
  * {@code collapsible}.

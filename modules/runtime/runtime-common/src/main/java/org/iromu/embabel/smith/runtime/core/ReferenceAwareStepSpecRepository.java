@@ -25,11 +25,14 @@ public final class ReferenceAwareStepSpecRepository implements StepSpecRepositor
 
 	private final StepSpecRepository delegate;
 
-	private final Map<String, PackReferences> byStepName;
+	private final Map<String, AgentSpecReferences> byStepName;
 
 	/** Null where the boot's skills folder carries nothing to offer to every step. */
 	private final LlmReference runtimeSkills;
 
+	// Mutated while the platform deploys the scope and read for the report afterwards;
+	// the monitor on wrap() and the accessors keeps a reader from seeing a half-built
+	// set.
 	private final Set<String> unresolved = new LinkedHashSet<>();
 
 	private final Set<String> attached = new LinkedHashSet<>();
@@ -38,11 +41,11 @@ public final class ReferenceAwareStepSpecRepository implements StepSpecRepositor
 
 	private final Set<String> formOffer = new LinkedHashSet<>();
 
-	public ReferenceAwareStepSpecRepository(StepSpecRepository delegate, Map<String, PackReferences> byStepName) {
+	public ReferenceAwareStepSpecRepository(StepSpecRepository delegate, Map<String, AgentSpecReferences> byStepName) {
 		this(delegate, byStepName, null);
 	}
 
-	public ReferenceAwareStepSpecRepository(StepSpecRepository delegate, Map<String, PackReferences> byStepName,
+	public ReferenceAwareStepSpecRepository(StepSpecRepository delegate, Map<String, AgentSpecReferences> byStepName,
 			LlmReference runtimeSkills) {
 		this.delegate = delegate;
 		this.byStepName = Map.copyOf(byStepName);
@@ -72,31 +75,31 @@ public final class ReferenceAwareStepSpecRepository implements StepSpecRepositor
 		return found;
 	}
 
-	public List<String> unresolved() {
+	public synchronized List<String> unresolved() {
 		return List.copyOf(this.unresolved);
 	}
 
 	// A deployed AgentScope publishes no tool list; this is the only offline record of
 	// what a step was attached to.
-	public List<String> attached() {
+	public synchronized List<String> attached() {
 		return List.copyOf(this.attached);
 	}
 
 	// Asked of the reference, not inferred from the engine, so a refused script is not
 	// counted as offered.
-	public List<String> scriptsOffered() {
+	public synchronized List<String> scriptsOffered() {
 		return List.copyOf(this.scriptOffer);
 	}
 
-	public List<String> formsOffered() {
+	public synchronized List<String> formsOffered() {
 		return List.copyOf(this.formOffer);
 	}
 
-	private StepSpec<?> wrap(StepSpec<?> stepSpec) {
+	private synchronized StepSpec<?> wrap(StepSpec<?> stepSpec) {
 		if (!(stepSpec instanceof PromptedActionSpec action)) {
 			return stepSpec;
 		}
-		PackReferences carried = this.byStepName.get(action.getName());
+		AgentSpecReferences carried = this.byStepName.get(action.getName());
 		List<LlmReference> attached = new ArrayList<>();
 		List<String> containers = new ArrayList<>();
 		List<String> forms = new ArrayList<>();
@@ -104,7 +107,7 @@ public final class ReferenceAwareStepSpecRepository implements StepSpecRepositor
 			LlmReference holder = (carried != null) ? carried.carried().get(declared) : null;
 			if (holder == null) {
 				this.unresolved.add("step '" + action.getName() + "' declares reference '" + declared
-						+ "' that the pack carries nowhere: no skill and no step declares it");
+						+ "' that the spec carries nowhere: no skill and no step declares it");
 				continue;
 			}
 			if (!attached.contains(holder)) {
@@ -113,13 +116,13 @@ public final class ReferenceAwareStepSpecRepository implements StepSpecRepositor
 				forms.add(declared + " " + carried.forms().get(declared));
 			}
 		}
-		// The runtime's own folder rides every step, declared or not — unless a pack
-		// already carries the name, where the pack's copy wins.
+		// The runtime's own folder rides every step, declared or not — unless a spec
+		// already carries the name, where the spec's copy wins.
 		if ((this.runtimeSkills != null)
 				&& attached.stream().noneMatch((held) -> held.getName().equals(this.runtimeSkills.getName()))) {
 			attached.add(this.runtimeSkills);
 			containers.add(this.runtimeSkills.getName());
-			forms.add(this.runtimeSkills.getName() + " " + PackReferences.DIRECT);
+			forms.add(this.runtimeSkills.getName() + " " + AgentSpecReferences.DIRECT);
 		}
 		if (containers.isEmpty()) {
 			return stepSpec;

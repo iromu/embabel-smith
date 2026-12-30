@@ -8,9 +8,14 @@ package org.iromu.embabel.smith.runtime.core;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.embabel.agent.api.reference.LlmReference;
 import org.junit.jupiter.api.Test;
@@ -156,6 +161,44 @@ class RuntimeSkillsTest {
 		assertThat(scanned.notes()).isEmpty();
 	}
 
+	@Test
+	void aLockWhoseFetchFailsLeavesNoCacheForTheNextRun() throws Exception {
+		Path lock = Files.writeString(this.tmp.resolve("failing-lock.json"), """
+				{
+				  "version": 2,
+				  "skills": {
+				    "ghost": {
+				      "source": "iromu/no-such-repo-embabel-smith-test",
+				      "commit": "03069337fe4bdec82366f3d659919c02a3823c51",
+				      "skillPath": "skills/ghost/SKILL.md"
+				    }
+				  }
+				}
+				""");
+		Path cache = Path.of(System.getProperty("java.io.tmpdir"), "embabel-smith-skills", "lock-" + sha256Of(lock));
+
+		List<String> first = new ArrayList<>();
+		assertThat(RemoteSkills.lockFolderOf(lock.toString(), first)).isNull();
+		assertThat(String.join("\n", first)).contains("could not be fetched");
+		assertThat(cache).doesNotExist();
+
+		List<String> second = new ArrayList<>();
+		assertThat(RemoteSkills.lockFolderOf(lock.toString(), second)).isNull();
+		assertThat(cache).doesNotExist();
+	}
+
+	@Test
+	void aFailedRemoteCloneLeavesNoStagedDirectoryBehind() throws IOException {
+		Set<Path> before = stagedCloneDirs();
+
+		List<String> notes = new ArrayList<>();
+		Path folder = RemoteSkills.remoteFolderOf("http://127.0.0.1:1/skills.git", notes);
+
+		assertThat(folder).isNull();
+		assertThat(String.join("\n", notes)).contains("could not be fetched");
+		assertThat(stagedCloneDirs()).isEqualTo(before);
+	}
+
 	/**
 	 * A folder carrying one skill folder per name, each with the file the platform's
 	 * loader reads.
@@ -171,6 +214,22 @@ class RuntimeSkillsTest {
 					"---\nname: " + name + "\ndescription: A skill for the test\n---\n\nRead these paths.\n");
 		}
 		return folder;
+	}
+
+	/**
+	 * Mirrors the cache-path convention of {@link RemoteSkills}: the first 16 hex chars
+	 * of the file's SHA-256.
+	 */
+	private static String sha256Of(Path file) throws Exception {
+		byte[] digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file));
+		return HexFormat.of().formatHex(digest).substring(0, 16);
+	}
+
+	private static Set<Path> stagedCloneDirs() throws IOException {
+		try (Stream<Path> entries = Files.list(Path.of(System.getProperty("java.io.tmpdir")))) {
+			return entries.filter((entry) -> entry.getFileName().toString().startsWith("embabel-smith-skills-"))
+				.collect(Collectors.toSet());
+		}
 	}
 
 	private static List<String> listed(LlmReference reference) {

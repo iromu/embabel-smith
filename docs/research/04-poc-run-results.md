@@ -98,7 +98,7 @@ The POCs were scoped to the feasibility core, not the full spec-first product.
 | Install-time security scan (C18) | Five normalized static rules — prompt-injection in the spec's own prompt (CRITICAL), secret/credential exfiltration (CRITICAL), network reference (WARN), high-privilege tool group (WARN), untrusted-input→shell chain (WARN) — → `SAFE`/`REVIEW`/`BLOCK` + minimum POC 10 tier; benign packs SAFE@T1, `shell-runner` REVIEW@T3, synthetic malicious pack BLOCK (2 criticals); 11 tests | PROVEN | POC 21 |
 | Remote `EmbeddingService` + scaling (C10) | `nomic-embed-text-v2` over the OpenAI-compatible `POST /embeddings` endpoint (llama.cpp proxied by LiteLLM on another machine): 100% P@1 to 1000 specs, per-query 0.48→1.27 ms, zero per-query model calls; under shadowing ties lexical at 17%; gate probes `{baseUrl}/models` | PROVEN | POC 23 |
 | Shipped CLI runs a pack folder | `smith run --source folder:…/coding-agent --goal codebaseMapped`: achieved in 45.97 s at `--trust-tier high` (7× `readFile`, 1× `findFile`, answers from actual bytes — `src/main.py` as the entry script whose `main()` prints `hello`, `notes/todo.txt` as a single todo line; boot line names the tool attribution `[smith-tools] coding addon: ours by default [file] … ours off by default [shell]`); attribution lines `[smith] locate -> [shared-skills]`, `[smith] patch -> [shared-skills, coding-agent-change-skills]` | PROVEN (refusal-routing open — backlog) | 2026-11-28 |
-| A generic renderer presents an arbitrary pack (A2UI) | A deterministic emitter turns a `TraceRecord` + presentation declaration into A2UI v1.0 wire messages the unmodified official renderer (`@a2ui/lit`/`@a2ui/web_core` 0.17.0) presents: two real packs (`explainer`, `arithmetic`) render through one code path with zero per-pack branch and no pack provenance in the wire (absence check with a control); the full Basic Catalog — all 18 components — mounts with no renderer change; three fixed patterns (`detail`, `list`, `form`) suffice for the shapes shown; the rendering is model-free (the emitter is a pure function, renderer-side required check, submission dispatched as an action carrying the resolved value); 33 Java + 17 headless-renderer tests offline, and the live end-to-end leg runs a real agent against a live Qwen-instruct endpoint; live screenshots in `frontend/shots/` | PROVEN (live leg run — task 1.8) | POC 28 — §7.7 |
+| A generic renderer presents an arbitrary pack (A2UI) | A deterministic emitter turns a `TraceRecord` + presentation declaration into A2UI v1.0 wire messages the unmodified official renderer (`@a2ui/lit`/`@a2ui/web_core` 0.17.0) presents: two real packs (`explainer`, `arithmetic`) render through one code path with zero per-pack branch and no pack provenance in the wire (absence check with a control); the full Basic Catalog — all 18 components — mounts with no renderer change; three fixed patterns (`detail`, `list`, `form`) suffice for the shapes shown; the rendering is model-free (the emitter is a pure function, renderer-side required check, submission dispatched as an action carrying the resolved value); 33 Java + 17 headless-renderer tests offline, and the live end-to-end leg runs a real agent against a live instruct endpoint; live screenshots in `frontend/shots/` | PROVEN (live leg run — task 1.8) | POC 28 — §7.7 |
 | GraalPy runs a skill's `.py` in-JVM (C11 follow-up) | The hardened bare builder (`Context.newBuilder("python")` + the GraalJS engine's full hardening set) evaluates Python 3.13 with no venv on plain Zulu OpenJDK 25 — the documented `GraalPyResources` entry points are broken at 25.6.5.1 (vfs metadata missing from the Maven artifacts); median cold cost 286 ms per fresh context against a 5 000 ms budget, warm re-run 0 ms, cold-JVM first context ~2.4 s; statement limit and watchdog classify and return exactly as the GraalJS engine expects; `INPUT_DIR` and staged-directory IO are emulatable under hardening, so the catalog's `.py` scripts run unmodified; 6 probe tests; **native-image gap open** (upstream #720/#898 unmerged at verdict time) — native binaries must refuse a `graalpy` choice | PROVEN (JVM path; native gap open) | POC 29 — §7.8 |
 
 ## Not proven, caveated, or blocked
@@ -131,7 +131,7 @@ The POCs were scoped to the feasibility core, not the full spec-first product.
   `PT13.72S` on the 2026-11-03 re-run, ~30 s on the 2026-11-02 run, `PT32.7S` on the second 2026-11-03
   re-run (one LLM parse retry), `PT11.5S` on 2026-11-04. Endpoint-LLM-bound.
 - Re-run status: the suite was re-run twice on 2026-11-03 and again 2026-11-04, all green, with every
-  gate available (LiteLLM endpoint serving `Qwen-instruct`, Docker daemon up, the GLiNER2 INT8 bundle,
+  gate available (LiteLLM endpoint serving `instruct`, Docker daemon up, the GLiNER2 INT8 bundle,
   the MiniLM ONNX, the Q8_0 GGUF and the `llama.cpp` image present, port 18080 free), so nothing was
   skipped. Offline POCs (8, 11, 12, 14, 21) reproduce to the last digit; the transformer/embedding/
   small-LLM tables (POC 17 83%/100%, POC 20 100% core / 17%-0%-33% full, POC 19's five-method table)
@@ -152,7 +152,7 @@ The POCs were scoped to the feasibility core, not the full spec-first product.
   `Could not find artifact poc-1-no-code-runtime` (build ordering — fixed by `mvn install`, then eval
   composite 1.0), POC 9 `MismatchedInputException: No content to map due to end-of-input` (empty LLM
   completion; clean on retry at 0% → 100%).
-- Environment: LiteLLM proxy at `http://spark.local:4000/v1`, model `Qwen-instruct` (the `35b-a3b`
+- Environment: LiteLLM proxy at `http://spark.local:4000/v1`, model `instruct` (the `35b-a3b`
   backend was down; proxy key is the machine's `OPENAI_API_KEY`). The POC 15/13 web servers run on a
   moved port because 8080 is held by an unrelated local service.
 - Defects found and fixed during the run (all with regression tests):
@@ -451,7 +451,7 @@ outer-loop launchers are **endpoint-gated**. Shared section:
 
 POC 26 proved the engine seam in a JVM harness; the product question is narrower: does a deployed run
 offer a pack's skill script as a tool, call it, and report what it did — with the switch off by
-default. Measured 2026-11-28 against the configured endpoint (`spark.local:4000`, `Qwen-instruct`):
+default. Measured 2026-11-28 against the configured endpoint (`spark.local:4000`, `instruct`):
 one run of the generic skill-first pack's `script` definition (`--goal figuresFromScript`,
 `EMBABEL_SMITH_TOOLS_SCRIPTS_ENGINE=process`, `--trust-tier high`) from a scratch directory holding five `.md`
 files with known figures (347 bytes, 16 lines, `c.md`≡`d.md`).
@@ -523,10 +523,10 @@ leg is run against a real endpoint as well.
 | are fixed patterns enough? | three patterns (`detail`, `list`, `form`) cover a successful run, a list of results, a refusal stating its reason, and a submission starting a new run | no pattern needed a model to lay out |
 | what did the interactive leg cost? | the required-field check runs in the renderer with no request leaving the page (network spy + control); the submission dispatches an action carrying the resolved value | the form is **zero**; the submission is now a real run — one LLM call (`writeBrief`) |
 | do refusals render their reason? | `RefusalStatesTest` uses the exact tier-block and lifecycle-block strings a recorded blocked run leaves in the trace | reason rendered, not an empty surface |
-| does the live leg render a real run? | `ShowcaseLiveRunIT` POSTs a topic to the running app; the response is a real run — goal, submitted input, `writeBrief completed`, a non-blank model-generated brief | a genuine Qwen-instruct brief renders; the trace records the run |
+| does the live leg render a real run? | `ShowcaseLiveRunIT` POSTs a topic to the running app; the response is a real run — goal, submitted input, `writeBrief completed`, a non-blank model-generated brief | a genuine instruct brief renders; the trace records the run |
 
 Status: **PROVEN** against the unmodified renderer, and the live end-to-end leg (task 1.8) is now run: a
-submitted topic executes the `topic-brief` spec through `AgentSpecRunService` against a live Qwen-instruct
+submitted topic executes the `topic-brief` spec through `AgentSpecRunService` against a live instruct
 endpoint and the run's real trace renders in the surface (`frontend/shots/live-run.png`). The trace records
 the run and its step durations (`writeBrief` ~10.9s; the whole submission ~19.5s), though `TraceRecord` does
 not capture token-level cost. The design's open pattern-set question is answered against what was rendered: three fixed

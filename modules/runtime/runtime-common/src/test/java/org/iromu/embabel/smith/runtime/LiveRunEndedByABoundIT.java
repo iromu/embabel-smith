@@ -30,7 +30,7 @@ class LiveRunEndedByABoundIT {
 
 	@Test
 	void aRunStoppedByItsActionBoundNamesTheBoundItMet(@TempDir Path tmp) throws Exception {
-		Path library = TestPacks.library(tmp, "extract", "explain");
+		Path library = TestSpecs.library(tmp, "extract", "explain");
 		// The bound under test is actions; the other two sit beyond what a two-step run
 		// spends, so a
 		// message naming a bound has to mean this one.

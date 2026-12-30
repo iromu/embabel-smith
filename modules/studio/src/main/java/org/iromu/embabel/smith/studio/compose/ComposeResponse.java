@@ -5,12 +5,12 @@
 
 package org.iromu.embabel.smith.studio.compose;
 
-public record ComposeResponse(boolean ok, String packName, String goal, PublishInfo published, LifecycleInfo lifecycle,
+public record ComposeResponse(boolean ok, String specName, String goal, PublishInfo published, LifecycleInfo lifecycle,
 		String error) {
 
-	public static ComposeResponse published(String packName, String goal, PublishInfo published,
+	public static ComposeResponse published(String specName, String goal, PublishInfo published,
 			LifecycleInfo lifecycle) {
-		return new ComposeResponse(true, packName, goal, published, lifecycle, null);
+		return new ComposeResponse(true, specName, goal, published, lifecycle, null);
 	}
 
 	public static ComposeResponse failed(String error) {

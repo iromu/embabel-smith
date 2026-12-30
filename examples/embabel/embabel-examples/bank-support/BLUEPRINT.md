@@ -7,7 +7,7 @@ contract: the agent's only tool reads the balance, so `blockCard` is a recommend
 tells the customer how to block the card themselves". A customer id and a query come in, and the run
 returns advice, a card-blocking recommendation and a risk level. `SupportAgent` is one `@Agent`
 (`SupportAgent.java:54`) with one `@Action` that is also the `@AchievesGoal` (`:57-59`), plus one
-`@Tool` declared on the domain record (`:31`). One pack carries it.
+`@Tool` declared on the domain record (`:31`). One spec carries it.
 
 Sources: `examples-java/src/main/java/com/embabel/example/pydantic/banksupport/SupportAgent.java`,
 `InMemoryCustomerRepository.java`, `SupportAgentShellCommands.java`, with `pydantic/README.md` and
@@ -19,10 +19,10 @@ Sources: `examples-java/src/main/java/com/embabel/example/pydantic/banksupport/S
 (`SupportAgentShellCommands.java:31-37`), which builds `new SupportInput(id, query)` from `--id`
 (default 123) and `--query` and invokes `AgentInvocation…build(SupportOutput.class)` — the README's
 `bank-support --id 123 --query "What's my balance?"`. The goal is the `@AchievesGoal` on
-`supportCustomer`: "Help bank customer with their query" (`SupportAgent.java:57`). The pack exports
+`supportCustomer`: "Help bank customer with their query" (`SupportAgent.java:57`). The spec exports
 that goal with `outputTypeName: SupportOutput`, which is the type the shell asked the invocation to
 return. The source's `@AchievesGoal` carries **no** `export` block, so upstream this goal was not
-exported at all; `export: true` in the pack is required by format invariant 2 (an agent spec's one goal
+exported at all; `export: true` in the spec is required by format invariant 2 (an agent spec's one goal
 must be callable) and is a gain rather than something the source declared.
 
 **Steps.**
@@ -33,7 +33,7 @@ must be callable) and is a gain rather than something the source declared.
 
 The step declares `Customer` alongside `SupportInput` because the prompt interpolates
 `customer.name()` (`:75`) and a prompt reference must be bound by a declared input type. That is the
-pack's whole treatment of the lookup: the customer's row is data on the blackboard rather than
+spec's whole treatment of the lookup: the customer's row is data on the blackboard rather than
 something the run fetches.
 
 **Types.** `SupportInput(Long customerId, String query)` (`SupportAgent.java:43-46`) and
@@ -51,7 +51,7 @@ or a list of records.
   role the deployment registers — in the 1.5.4 platform the core roles are `web`, `math`, `maps`,
   `github` and `browser_automation` — and no such role resolves to a method on a record; `tools:` is a
   key upstream's step model has but `AgentSpecWriter` never emits, so writing it would be lost at the
-  next save. What the pack loses is the call: the numbers stop being something the model asks for and
+  next save. What the spec loses is the call: the numbers stop being something the model asks for and
   become fields of the record it is handed, with `balance` and `pendingAmount` sitting there already
   and nothing left to add them the way `includePending` did. The step's prompt still says "You can
   only look up their balance" (`:71`), transcribed as the source wrote it, which now describes a tool
@@ -62,18 +62,18 @@ or a list of records.
 - `customerRepository.findById(supportInput.customerId())` (`:60`) and its implementations — the Spring
   Data `CustomerRepository` interface (`:37-41`) and `InMemoryCustomerRepository`, a `@Service`
   pre-populated with customer 123 "John" (`InMemoryCustomerRepository.java:23-38`). A deterministic
-  service call is not a step, so the pack has **no producer for `Customer`**, and `SupportInput` has
+  service call is not a step, so the spec has **no producer for `Customer`**, and `SupportInput` has
   none either: upstream both came from code (the repository, and the shell command at
   `SupportAgentShellCommands.java:36`). This is a **named finding**: the format now carries a goal's
   entry declaration (`startingInputTypeNames`, supplied by the run), but these entries are produced
   by services — a repository-loaded customer has no producer the format can write and nothing a run
   can supply it from. The chain still does not start from `UserInput`; a run needs both records on
-  the blackboard from outside the pack.
+  the blackboard from outside the spec.
 - The `customer == null` early return of "Customer not found with this id" (`:61-63`) — a computed
   answer with no model call. The deployed step always prompts.
 - `withLlm(OpenAiModels.GPT_41_MINI)` (`:65`) — the model for this action. The manifest's
-  `defaultModel` is pack-wide and the step-level `llm` key is not preserved, so naming one would pin a
-  pack to OpenAI's model naming; the pack names none.
+  `defaultModel` is spec-wide and the step-level `llm` key is not preserved, so naming one would pin a
+  spec to OpenAI's model naming; the spec names none.
 - `@Command(name = "bank-support", …)` with its `--id` and `--query` defaults
   (`SupportAgentShellCommands.java:31-35`), `AgentInvocation.builder(agentPlatform)…build(SupportOutput.class)`
   (`:38-42`), and `ProcessOptions.DEFAULT.withVerbosity(… withShowPrompts(true))` (`:40`) — a named
@@ -90,7 +90,7 @@ or a list of records.
   resolves them here.
 - The run's only source of account truth changes from a tool call against the repository to whatever
   `Customer` happens to be on the blackboard, so the README's "honest action contract" — one tool,
-  reads the balance, nothing else — is no longer enforced by the pack at all. The prompt's instructions
+  reads the balance, nothing else — is no longer enforced by the spec at all. The prompt's instructions
   about what the agent may not do are now the only thing standing between the model and a claim it was
   told not to make.
 

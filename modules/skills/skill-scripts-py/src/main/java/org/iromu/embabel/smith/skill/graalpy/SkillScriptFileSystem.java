@@ -18,6 +18,8 @@ import java.nio.file.OpenOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.FileAttribute;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -39,10 +41,19 @@ final class SkillScriptFileSystem implements FileSystem {
 
 	private final Path outputDir;
 
+	private final Path realSkillFolder;
+
+	private final Path realStagedDir;
+
+	private final Path realOutputDir;
+
 	SkillScriptFileSystem(Path skillFolder, Path stagedDir, Path outputDir) {
 		this.skillFolder = skillFolder.toAbsolutePath().normalize();
 		this.stagedDir = stagedDir.toAbsolutePath().normalize();
 		this.outputDir = outputDir.toAbsolutePath().normalize();
+		this.realSkillFolder = realPath(this.skillFolder);
+		this.realStagedDir = realPath(this.stagedDir);
+		this.realOutputDir = realPath(this.outputDir);
 	}
 
 	@Override
@@ -119,25 +130,89 @@ final class SkillScriptFileSystem implements FileSystem {
 	// Traversal (EXECUTE) is granted wherever a read is, so a script can walk into a
 	// readable directory; only writing is held to the output directory.
 	private boolean permitted(Path path, AccessMode mode) {
-		boolean readable = under(path, this.stagedDir) || under(path, this.skillFolder) || under(path, this.outputDir);
 		return switch (mode) {
-			case READ, EXECUTE -> readable;
-			case WRITE -> under(path, this.outputDir);
+			case READ, EXECUTE -> readableUnder(path);
+			case WRITE -> writableUnder(path);
 		};
 	}
 
 	private void requireRead(Path path) throws IOException {
 		Path resolved = toAbsolutePath(path);
-		if (!under(resolved, this.stagedDir) && !under(resolved, this.skillFolder)
-				&& !under(resolved, this.outputDir)) {
+		if (!readableUnder(resolved)) {
 			throw new AccessDeniedException(resolved.toString());
 		}
 	}
 
 	private void requireWrite(Path path) throws IOException {
 		Path resolved = toAbsolutePath(path);
-		if (!under(resolved, this.outputDir)) {
+		if (!writableUnder(resolved)) {
 			throw new AccessDeniedException(resolved.toString());
+		}
+	}
+
+	private boolean readableUnder(Path resolved) {
+		return underAnyRoot(resolved) && staysInsideAnyRoot(resolved);
+	}
+
+	private boolean writableUnder(Path resolved) {
+		return under(resolved, this.outputDir) && staysInside(resolved, this.realOutputDir);
+	}
+
+	private boolean underAnyRoot(Path path) {
+		return under(path, this.stagedDir) || under(path, this.skillFolder) || under(path, this.outputDir);
+	}
+
+	private boolean staysInsideAnyRoot(Path path) {
+		return staysInside(path, this.realSkillFolder) || staysInside(path, this.realStagedDir)
+				|| staysInside(path, this.realOutputDir);
+	}
+
+	// The guest's file API follows links, so containment decides on the resolved path,
+	// the way CodebaseCorpus.staysInside does. A write target that does not exist yet
+	// has no real path of its own: the nearest existing ancestor is resolved and the
+	// remaining segments are checked against the real root instead.
+	private static boolean staysInside(Path path, Path realRoot) {
+		try {
+			return path.toRealPath().startsWith(realRoot);
+		}
+		catch (NoSuchFileException ex) {
+			return insideByNearestExistingAncestor(path, realRoot);
+		}
+		catch (IOException ex) {
+			return false;
+		}
+	}
+
+	private static boolean insideByNearestExistingAncestor(Path path, Path realRoot) {
+		Path existing = path;
+		List<String> tail = new ArrayList<>();
+		while (Files.notExists(existing, LinkOption.NOFOLLOW_LINKS)) {
+			Path parent = existing.getParent();
+			if (parent == null) {
+				return false;
+			}
+			tail.add(0, existing.getFileName().toString());
+			existing = parent;
+		}
+		try {
+			Path rebuilt = existing.toRealPath();
+			for (String segment : tail) {
+				rebuilt = rebuilt.resolve(segment);
+			}
+			return rebuilt.startsWith(realRoot);
+		}
+		catch (IOException ex) {
+			return false;
+		}
+	}
+
+	private static Path realPath(Path path) {
+		try {
+			return path.toRealPath();
+		}
+		catch (IOException ex) {
+			throw new IllegalStateException("Could not resolve the skill script root " + path + ": " + ex.getMessage(),
+					ex);
 		}
 	}
 

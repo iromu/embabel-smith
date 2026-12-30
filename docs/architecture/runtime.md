@@ -14,29 +14,82 @@ module map and ports in [`modules.md`](modules.md), the trust and lifecycle gate
 
 ## How a run happens
 
-![Run flow — the surfaces driving AgentSpecRunService through RuntimeCore's resolve, ingest, lifecycle and trust gates, goal selection, plan and execute, to the trace record](../assets/diagrams/run-flow.svg)
+```mermaid
+graph TB
+    subgraph surfaces["the surfaces — each runs runtime-common in-process"]
+        a2a("runtime-a2a\nA2A + webmvc :18090")
+        a2ui("runtime-a2ui\nA2UI page :18029")
+        copilotkit("runtime-copilotkit\nCopilotKit chat :18030")
+        shell("runtime-cli\nShell REPL")
+        tui("runtime-tui\nfull-screen TUI")
+        studio("studio\ndrives runs in-process")
+        embedder("an embedder\ncalling the service in-process")
+    end
+
+    entry("AgentSpecRunService\nthe gated entry point")
+    a2a --> entry
+    a2ui --> entry
+    copilotkit --> entry
+    shell --> entry
+    tui --> entry
+    studio --> entry
+    embedder --> entry
+
+    entry --> r1
+
+    subgraph core["core/RuntimeCore"]
+        r1("resolve the source\nfile:/git: — spec sources")
+        r2("ingest every spec\ninto one platform")
+        r3("the requested goal\nlifecycle check")
+        r4("trust tier\nevery spec, once")
+        r5("select the goal")
+        r6("plan — GOAP by default")
+        r7("execute the plan")
+        r8("emit the trace record")
+        r1 --> r2 --> r3 --> r4 --> r5 --> r6 --> r7 --> r8
+    end
+
+    b3("LifecycleBlockedException\na retirement is a named block")
+    r3 -.-> b3
+    b4("TrustTierBlockedException\none disallowed spec aborts the run")
+    r4 -.-> b4
+
+    store("TraceStore SPI\nJsonl default — Jpa in the studio")
+    r8 --> store
+
+    classDef surface fill:#153236,stroke:#58cfe0,color:#e8edf6
+    classDef engine fill:#2b233d,stroke:#b493ff,color:#e8edf6
+    classDef step fill:#19293d,stroke:#6aa9ff,color:#e8edf6
+    classDef block fill:#3d161c,stroke:#ff5d73,color:#e8edf6
+    classDef data fill:#3d2a18,stroke:#ffb066,color:#e8edf6
+    class a2a,a2ui,copilotkit,shell,tui,studio,embedder surface
+    class entry engine
+    class r1,r2,r3,r4,r5,r6,r7,r8 step
+    class b3,b4 block
+    class store data
+```
 
 `AgentSpecRunService` is the entry point; `core/RuntimeCore` does the work. A run resolves a source, ingests
-every pack into one platform, selects the goal, and executes a plan.
+every spec into one platform, selects the goal, and executes a plan.
 
-- **Multi-pack ingest.** All packs from a source land in one platform, so the planner can chain an action
-  from one pack into another through a shared intermediate type.
-- **Duplicate exported goals fail at ingest, not at plan time.** Two packs exporting the same goal name is a
-  source-library bug; the error names *both* packs.
+- **Multi-spec ingest.** All specs from a source land in one platform, so the planner can chain an action
+  from one spec into another through a shared intermediate type.
+- **Duplicate exported goals fail at ingest, not at plan time.** Two specs exporting the same goal name is a
+  source-library bug; the error names *both* specs.
 - **A missing goal is not a stack trace.** `GoalNotFoundException` lists the goals that *are* available.
 - **An ingest that resolves to nothing says why.** A `folder:` source resolves the *children* of the directory
-  it names, so pointing it at one pack rather than at a directory of packs yields
+  it names, so pointing it at one spec rather than at a directory of specs yields
   `spec source '…' contains no agent specs` — a correct read of nothing, not a failure
   ([`spec-sources.md`](../reference/spec-sources.md) §Discovery). An ingest that resolves to nothing appends the warnings
-  the source reported to the message that ends the run, so a pack the validator turned away is named together
-  with the rule that refused it: `refused by the source: pack '…' failed validation: [action '…' declares
+  the source reported to the message that ends the run, so a spec the validator turned away is named together
+  with the rule that refused it: `refused by the source: agent specification '…' failed validation: [action '…' declares
   reference 'repo-map' …]`. A root holding no candidate at all leaves only
-  `no valid agent specs found in folder source …`, which names the root rather than a pack. The run report that
-  names unresolved references applies to a deployed pack's steps, so it does not fire for a pack that never
+  `no valid agent specs found in folder source …`, which names the root rather than a spec. The run report that
+  names unresolved references applies to a deployed spec's steps, so it does not fire for a spec that never
   arrived; the note on the exception that ends the run is what names that.
-- **Plan structure is deterministic.** The planner is not a model, so the same pack and goal produce the same
+- **Plan structure is deterministic.** The planner is not a model, so the same spec and goal produce the same
   step sequence every time. Only the action bodies vary, because those are model calls.
-- **One step kind pauses for a human; the rest do not.** The skill-first pack's `escalate` step declares
+- **One step kind pauses for a human; the rest do not.** The skill-first spec's `escalate` step declares
   `OpenQuestion` as its output, and a run that reaches it finishes rather than waiting: the question travels
   out with the run, and the continuation is a *new* run carrying the answer as its input. A
   blocked-for-decision run is a completed run whose report carries what it could not decide. A `form`
@@ -49,10 +102,10 @@ every pack into one platform, selects the goal, and executes a plan.
 
 ## Planner selection
 
-- The planner is selectable per run — `core/PlannerResolver` — defaulting to GOAP. A pack's `defaultPlanner`
+- The planner is selectable per run — `core/PlannerResolver` — defaulting to GOAP. A spec's `defaultPlanner`
   and the request's `planner` metadata are both live settings; the run's choice wins.
 - The run's notes carry one line naming which of the two won:
-  `planner: <NAME> (the run's choice, overriding the pack's default <X>)`, or the pack-manifest or
+  `planner: <NAME> (the run's choice, overriding the spec's default <X>)`, or the spec-manifest or
   neither-named form. `PlannerResolver.Decision.describe()` produces it and `AgentSpecRunService` appends it
   to the notes returned on `RunResult.notes()`.
 - `SUPERVISOR` is routed by the platform to the GOAP algorithm and behaves like GOAP.
@@ -72,14 +125,14 @@ every pack into one platform, selects the goal, and executes a plan.
 
 The spec format has no loop construct — [`spec-format.md`](../reference/spec-format.md) lists a step's fields and none of
 them iterate — so a step appearing twice in one run comes from the planner being asked to plan again, not
-from anything the pack wrote.
+from anything the spec wrote.
 
 - The machinery is the platform's: `ReplanRequestedEvent`, `ConditionalReplanningTool`, `ReplanContext`,
   `ReplanDecider` and `ReplanDecision` are `embabel-agent-api` types, and no declaration in `agent-specs/`
   asks for any of them. What this module does is listen — the only `replan` names in `modules/` are
   `core/RePlanEvents` and the wiring that puts it in the context, which record the platform's event rather
   than request one.
-- A step's `canRerun` field decides whether it is eligible to run a second time at all. No checked-in pack
+- A step's `canRerun` field decides whether it is eligible to run a second time at all. No checked-in spec
   sets it on any step, so nothing repeats by permission.
 - A re-plan request is its own line in the run's notes:
   `re-plan requested: <reason> — the step that asked is blacklisted from the plan built next, and a step
@@ -105,8 +158,8 @@ from anything the pack wrote.
 finished still states what it stood on. The line carries:
 
 - the tier, and the tool-group roles its allowlist contains;
-- the roles the packs actually declare, split by whether that tier admits them;
-- any pack the source read and did not deploy, with the goal that cost;
+- the roles the specs actually declare, split by whether that tier admits them;
+- any spec the source read and did not deploy, with the goal that cost;
 - the guardrail classes the platform's registry says it instantiated, beside the names the boot's environment
   was given — the registry's own list is what is checking the run, so a class that failed to instantiate
   shows as absent rather than as a guardrail, which is the case the platform's `fail-on-error` exists to turn
@@ -148,20 +201,20 @@ the addon's `role: reason` shape); and the script state in force.
   `step forms [name direct, name unfolding]`. A reference can sit behind the platform's unfolding facade —
   one tool listed where its whole surface would be listed — and from outside a deployed scope the two shapes
   are the same silence. The names on this line are the ones the step *declared* rather than the containers
-  the line above names, because the shape is a property of a declaration: a pack's `notes` skill is attached
-  as `ask-skills` and asked to unfold as `notes`. A pack that asked for nothing says `direct` for every name
+  the line above names, because the shape is a property of a declaration: a spec's `notes` skill is attached
+  as `ask-skills` and asked to unfold as `notes`. A spec that asked for nothing says `direct` for every name
   it gave.
 
 ## References and skills
 
 A step's `references:` entry names something its definition carries — a skill of its folders, or a reference
-the pack declares inline. Kinds and format: [`spec-format.md`](../reference/spec-format.md).
+the spec declares inline. Kinds and format: [`spec-format.md`](../reference/spec-format.md).
 
-- `core/PackReferences` reads both kinds for one definition, and `core/RuntimeCore` hands the scope builder a
+- `core/AgentSpecReferences` reads both kinds for one definition, and `core/RuntimeCore` hands the scope builder a
   `core/ReferenceAwareStepSpecRepository` over the step repository. The scope builder takes tool groups and
   tools but no references, so the context a step is emitted against would otherwise carry none; and upstream
   resolves a declared name against that list with a plain map lookup whose miss is silent.
-- **One container per definition.** `core/PackSkills` builds a `Skills` reference named `<agent>-skills` from
+- **One container per definition.** `core/AgentSpecSkills` builds a `Skills` reference named `<agent>-skills` from
   the definition's own `skills/`, and `shared-skills` from the `skills/` of its **immediate parent**.
   Ancestors higher up are never consulted.
 - **Own shadows shared.** A name the agent's own folder carries is served by that copy, and the run names the
@@ -179,22 +232,22 @@ the pack declares inline. Kinds and format: [`spec-format.md`](../reference/spec
   skill's activation tool reaches the model as `ask_skills_notes_activate_skill`, not `notes_activate_skill`.
   Skill text points at paths inside the folder rather than at tool names for that reason.
 - **Resolution is per definition.** A name carried only by a sibling definition, or by an unrelated folder,
-  does not resolve; it is reported as dangling. Ahead of that, the pack validator refuses a step that declares
-  a reference neither a folder its pack can reach nor a declaration any of the pack's steps carries — naming
-  the step, the declared name and the names actually carried — so the pack is dropped at the source and never
+  does not resolve; it is reported as dangling. Ahead of that, the spec validator refuses a step that declares
+  a reference neither a folder its spec can reach nor a declaration any of the spec's steps carries — naming
+  the step, the declared name and the names actually carried — so the spec is dropped at the source and never
   reaches a run. The wrapper's dangling line is the backstop for a path that bypasses validation, not the
   ordinary route.
 - **A reference never changes the plan.** It alters what a selected step's model call can reach, not which
   steps the planner selects.
 - **Unfolding is asked for in the reference's declaration** (`unfolding: true`), not on a step's name-form
   entry. The shape is fixed when the references are constructed, before any step runs, and nothing later can
-  set it. The constructor unions the pack's declarations into the set its caller passes rather than weighing
+  set it. The constructor unions the spec's declarations into the set its caller passes rather than weighing
   them, so a declared ask survives whatever the caller passes; the runtime passes an empty set, so the
   declaration's switch is the only ask on this path.
 
 ## Scripts
 
-- **Off by default.** A pack whose skill ships a `scripts/` folder offers no script tool, and the run says so
+- **Off by default.** A spec whose skill ships a `scripts/` folder offers no script tool, and the run says so
   and names the switch — `embabel-smith.tools.scripts.engine` — rather than leaving the absence to be mistaken for a
   tier refusal. Installing `embabel-agent-skills` changes none of this: the jar ships no auto-configuration,
   so a `Skills` reference exists only where this module constructs one. Surface and authoring rules:
@@ -202,7 +255,7 @@ the pack declares inline. Kinds and format: [`spec-format.md`](../reference/spec
 - **Marking, not filtering, decides which step gets the script-bearing surface.** `SkillFilter.WITHOUT_SCRIPTS`
   filters nothing on 1.5.5 — `Skills.tools()` never calls `SkillFilter.accept`, it walks every loaded skill and
   asks each for its script tools, which is also why scripts of a skill nobody activated are in the list. What
-  narrows a step is which container the name it declared resolves to, and the pack says that in its own step
+  narrows a step is which container the name it declared resolves to, and the spec says that in its own step
   declarations: an entry marked `scripts: true` is built with the engine and hands its scripts out as calls;
   every other entry — including a second entry naming the very same skills folder — is built with no engine, the
   reading shape. A run tells its reading step from its executing step by the name each one declared.
@@ -225,10 +278,10 @@ the pack declares inline. Kinds and format: [`spec-format.md`](../reference/spec
   what a script call unavoidably passes through is the engine, which the boot hands wrapped. One line per call —
   the skill it came from, the callable the model reached for, the engine that answered, the exit status, how long
   it took. `none` is left unwrapped: a boot that runs nothing still hands out the platform's own object, identity
-  intact. Two lines say the same before anything runs: the pack-level one names which skills carry scripts, the
+  intact. Two lines say the same before anything runs: the spec-level one names which skills carry scripts, the
   per-step one whether the step in front of the model was handed a script it could call, asked of the reference
-  it was given — so a refused script is not counted as offered. A pack carrying no scripts names none and no
-  skill; a pack whose scripts are switched off names the skill and the switch.
+  it was given — so a refused script is not counted as offered. A spec carrying no scripts names none and no
+  skill; a spec whose scripts are switched off names the skill and the switch.
 - **Two limits, from different places.** A script that runs too long is stopped by the engine and the step is told
   it timed out, not that it failed. A script that prints too much is not stopped by the platform at all — it
   returns the captured output whole, with no cap and no marker — so the ceiling is this project's:
@@ -252,7 +305,7 @@ the goal output. The run's `input` is stored **verbatim** — only outputs are e
 - The trust tier is recorded so the loop can distinguish "failed because the tier blocked it" from "failed
   because the spec is wrong". A refinement must never try to fix a policy outcome.
 - A run that never executed still has a record, with `steps` empty and the reason in `error`: a trust-tier
-  block, a lifecycle block, a goal no pack exports, or no plan reachable. The loop matches the first two by
+  block, a lifecycle block, a goal no spec exports, or no plan reachable. The loop matches the first two by
   message prefix and drops them from the failures it refines from.
 - v1 is single-process per host, with no locking beyond append-and-sync. Concurrent writers are a known
   limitation.
@@ -293,7 +346,7 @@ this module for the engine and runs it in-process — a long-lived web applicati
 | Endpoint | What it answers |
 | --- | --- |
 | `GET /` | the agent card as a human-readable page — this module's own controller, the one path the library registers nothing on |
-| `GET /a2a/.well-known/agent.json` | the agent card: one skill per goal the configured source exports, minus the goals whose pack the configured tier cannot run |
+| `GET /a2a/.well-known/agent.json` | the agent card: one skill per goal the configured source exports, minus the goals whose spec the configured tier cannot run |
 | `POST /a2a` | JSON-RPC `message/send` and `message/stream` — one run per request, A2A protocol 0.3 |
 | `GET /api/v1/platform-info`, with its `/agents`, `/goals`, `/actions`, `/conditions`, `/models` and `/tool-groups` | what the booted platform has deployed |
 | `GET /api/v1/process/{id}`, `DELETE /api/v1/process/{id}`, `GET /events/process/{id}` | the platform's own process status, kill and event stream, each gated by its `embabel.agent.platform.rest.process-*-enabled` property and present unless one is turned off |
@@ -384,14 +437,16 @@ trace file directly, which is what both operations are built on.
   and an unresolvable source are runs the service already reports, not HTTP errors.
 - **The tier is configured once for the endpoint** (`embabel-smith.trust-tier`, default `HIGH` on this surface) because the
   protocol request carries no caller identity to select one from; `embabel-smith.source` configures the spec source
-  the same way. The goal and the planner *are* per-request. The card's skill list is filtered by the same
-  per-pack tool-group check the run gate makes, so the two cannot disagree about which packs are the problem.
+  the same way. The goal and the planner *are* per-request. The card's skill list filters per-spec with the same
+  tool-group check the run gate makes, but the gate applies it source-wide: one tier-refused spec refuses every
+  run of the source, so the card can offer a compliant goal whose run is refused by the spec beside it. Whether
+  the filter and the gate must agree is a pending owner ruling.
 - **The card's skills come from that configured source**, one per exported goal, read once on the first card
   request and never at boot. Its `tags` and `examples` are empty because a `goal.yml` declares neither — those
   lists belong to `@Agent` on a Java class. A source that cannot be read fails the card request rather than
-  serving an empty skill list. **A readable source that contains no packs still yields `skills: []`**, and it
-  should: a `folder:` source reads the immediate subdirectories of the path it names, so pointing it at one pack
-  (`folder:…/agent-specs/explainer`) rather than at a directory of packs is a correct read of nothing, not a
+  serving an empty skill list. **A readable source that contains no specs still yields `skills: []`**, and it
+  should: a `folder:` source reads the immediate subdirectories of the path it names, so pointing it at one spec
+  (`folder:…/agent-specs/explainer`) rather than at a directory of specs is a correct read of nothing, not a
   failure.
 - **Nothing here stops a run.** The trace record is written after the run returns, so every task the store holds
   is already terminal: `tasks/get` never reports a `WORKING` task, and `tasks/cancel` refuses with a status
@@ -421,10 +476,11 @@ a recorded run back, the agent card at `/a2a/.well-known/agent.json` (and
 `GET /api/layout` and `GET /api/status`, from a single origin, so the page and its requests are
 same-origin and need no cross-origin configuration and no second service; the module's own code
 registers exactly those endpoints plus the `admin-client` run listing the host enables, pinned by
-`ServesNothingBeyondTheSurfaceIT`. The card's skill list offers only the goals this deployment
-would accept: each pack passes the same lifecycle and tier checks a run applies, so the surface
-never offers a goal its own run would refuse, and the list and the run gate read the one source,
-so they cannot disagree.
+`ServesNothingBeyondTheSurfaceIT`. The card's skill list filters per-spec with the same lifecycle and tier
+checks a run applies, and the list and the run gate read the one source. The tier check is the one that diverges:
+the gate applies it source-wide, so one tier-refused spec refuses every run of the source and the card can offer
+a compliant goal whose run is refused by the spec beside it. Whether the filter and the gate must agree is a
+pending owner ruling.
 
 - It binds port **18029** by default (`SERVER_PORT` overrides) — a known-free port, distinct from the A2A
   surface's 18090.
@@ -444,12 +500,12 @@ so they cannot disagree.
   answers as plain text, per the extension's scoping rule; a renderer's dispatched action arrives as an
   A2UI DataPart on the message and starts a new run, never a resume.
 - Rendering a run adds no model call of its own: the emitter is a pure function of the run's trace record
-  and the pack's presentation declaration, so the surface costs nothing beyond the run it renders — and one
+  and the spec's presentation declaration, so the surface costs nothing beyond the run it renders — and one
   run rendered twice presents byte-identical messages. The emitter and the flow templates live in the
   shared `a2ui-render` contract module, so the engine stays flow-agnostic and every rendering surface
   renders identically.
-- One surface renders a run of **any** installed pack: no pack contributes interface code of its own, and a
-  pack that joins the source renders with no change to the surface. A rendering is built from the approved
+- One surface renders a run of **any** installed spec: no spec contributes interface code of its own, and a
+  spec that joins the source renders with no change to the surface. A rendering is built from the approved
   component set alone — the v1.0 basic catalog's eighteen components plus `Code` and `Chart`, which the
   response widgets need — so the emitter never names a component the surface's catalog does not render;
   content the set cannot express is presented with an approved component rather than by naming one outside
@@ -528,6 +584,43 @@ delivery loops live in the module's own
 - **What the surface is not:** no SSO or token exchange — a sign-in invoke is acknowledged, not
   answered; no tabs, message extensions or meetings; no native-image profile yet.
 
+## CopilotKit surface
+
+The CopilotKit surface is `runtime-copilotkit`, the sibling that puts the same goals in front of a
+person as a chat page: it depends on this module, runs the engine in-process, and serves the Vue
+chat plus the endpoint surface the `@copilotkit/vue` client speaks — the `/api/copilotkit` info
+handshake and the agent's AG-UI run route — from one process, so the page needs no cross-origin
+grant and no second service. The endpoints, the configuration and the chat's behavior live in the
+module's own
+[README](../../modules/runtime/runtime-copilotkit/README.md), and the first run in
+[`quickstart-copilotkit.md`](../guides/quickstart-copilotkit.md); what this page states is the
+contract.
+
+- **A chat turn is a run.** `POST /api/copilotkit/agent/{agentId}/run` takes a `RunAgentInput` and
+  answers it as an SSE stream of AG-UI events — `RUN_STARTED`, live `STATE_SNAPSHOT` progress
+  lines, the reply, `RUN_FINISHED` / `RUN_ERROR`. The goal is pinned by the run's
+  `forwardedProps.goal`; a welcome-screen suggestion sends its message and the engine's `Ranker`
+  matches it to the goal the spec dresses, and a boot without the ranker bean keeps the multi-goal
+  refusal.
+- **The reply follows the presentation declaration.** A spec that declares one answers with its
+  widget — the emitter's operations ride an `ACTIVITY_SNAPSHOT` the page draws as a generated
+  interface beside the chat bubbles — and a spec that declares none answers with the engine's text
+  reply as one assistant message. The rendering machinery is the shared `a2ui-render` contract's,
+  not the engine's: `runtime-common` carries neither the dependency nor jinjava, so the engine
+  stays flow-agnostic exactly as on the A2UI surface.
+- **The chat types the reply as the model produces it.** `embabel-smith.stream-replies` (on by
+  default) streams the run's model tokens to the surface as draft text while it runs, and the run's
+  answer replaces the draft when it lands.
+- **The deployment defaults mirror the other served surfaces** — the spec source
+  (`embabel-smith.source`, default `folder:./agent-specs`) and the tier every run executes under
+  (`embabel-smith.trust-tier`, default **HIGH**) — and its traces land at the shared default, the
+  machine's runs. It binds port `18030` by default, overridable with `SERVER_PORT`, and carries no
+  authentication and no TLS: anyone who can reach the port can start a real run and pay for its
+  model calls, so it is a local development surface until a deployment says otherwise.
+- **What the surface is not:** no engine of its own and no agent redefined here, and no model is
+  called from this module; the Vue frontend is bundled into `src/main/resources/static` at build
+  time, so the same process serves the page and the protocol.
+
 ## Terminal surface
 
 The terminal surface is `runtime-tui`, the engine's fourth sibling and the shell
@@ -540,7 +633,7 @@ launch command live in the module's own
   property, the way the shell's does, and `TuiBootsWithoutAWebLayerIT` proves the booted context holds
   no `WebServer`.
 - **It offers only the goals it can run.** The listing mirrors the run's admission checks — retired
-  packs excluded, and the tier gate applied source-wide, since one tier-refused pack refuses every run
+  specs excluded, and the tier gate applied source-wide, since one tier-refused spec refuses every run
   of the source — so a goal the surface would refuse never appears (`tui/TuiGoalListing`). The same
   admission logic the shell's `goals` command carries is duplicated here; lifting a shared
   runnable-goals query into the runtime waits for a third consumer,
@@ -553,7 +646,7 @@ launch command live in the module's own
   lands in it on completion: the output or the error, the ingest's notes, success or failure, and
   whether a trace was recorded. Nothing shows step-by-step content the engine has not produced, and
   a run in flight refuses the next submit: there is no cancellation seam.
-- **The result rides the pack's declared response.** When the pack's presentation declares a `response`
+- **The result rides the spec's declared response.** When the spec's presentation declares a `response`
   mapping, a completed turn reads the result through it instead of drawing the raw output: each declared
   field draws as its widget, in the declared order — `text` as a labelled line, `code` as a text area,
   `graph` as a chart whose kind the rows infer and whose axes the data scales. The readings diverge
@@ -598,9 +691,9 @@ value. The model-touching cases are endpoint-gated.
 
 ## Evidence
 
-- Unmet preconditions, bounds, and the offline pack cases — `RuntimeCoreIT`
-  (`unmetPreconditionsFailNamingTheUnmetPrecondition`, with the `unreachable` pack), `RunBoundsIT`,
-  `SkillFirstPackOfflineIT`. No test is named in the source for the duplicate-exported-goal error or for
+- Unmet preconditions, bounds, and the offline spec cases — `RuntimeCoreIT`
+  (`unmetPreconditionsFailNamingTheUnmetPrecondition`, with the `unreachable` spec), `RunBoundsIT`,
+  `SkillFirstSpecOfflineIT`. No test is named in the source for the duplicate-exported-goal error or for
   `GoalNotFoundException`; both are named by the classes that throw them.
 - Planner report line — `core/PlannerReportIT`. Reach invariance across the four `PlannerType` values, and
   the `.withPlannerType` mutation control — `core/PlannerReachInvarianceIT`.
@@ -659,7 +752,7 @@ value. The model-touching cases are endpoint-gated.
   the default tier refusing and running nothing; `arithmeticAnswered` at the high tier in PT2.8S with no tool
   property set, and the default tier refusing first. Commands and expected output:
   [`../guides/quickstart-runtime.md`](../guides/quickstart-runtime.md) §Walk the two tier paths.
-- **Live-only, one leg each, 2026-11-28:** the four-planner sweep on the staged generic pack — `GOAP` and
+- **Live-only, one leg each, 2026-11-28:** the four-planner sweep on the staged generic spec — `GOAP` and
   `SUPERVISOR` selected `orient` then `select` and were killed at a 420s cap after 419 s wall, at 101 model calls
   (44 `listResources`, 32 `activate`, 24 `readResource`, 1 `listFiles`) and 77 (42 / 18 / 16 / 1) respectively;
   `UTILITY` and `HYBRID` selected nothing and ended `STUCK` in 3s and 4s at 0 calls. The line `carries scripts,
@@ -669,12 +762,12 @@ value. The model-touching cases are endpoint-gated.
   `--planner HYBRID` leg against a source whose manifest named a `defaultPlanner` behaved like the `STUCK` legs
   and said nothing about the override — so read them as runs whose strategy came from the flag, not as runs
   whose report named one.
-- **Live-only, unresolved:** the generic pack's `taskReported` ends inside `select`'s tool loop at a 420s cap:
+- **Live-only, unresolved:** the generic spec's `taskReported` ends inside `select`'s tool loop at a 420s cap:
   `executing orient` once, `executing select` once, nothing after, and all 104 skill-tool calls sit inside
   `select`'s loop (44 `shared_skills_listResources`, 36 `shared_skills_activate`, 24
   `shared_skills_readResource`); the leg ended with `LLM action:select: attempt 6 timed out after 60,000ms` on
   retry 6 of 10, never terminating, so it reported nothing about the skill being unusable. The staged skill was
-  `release-notes`, a name appearing in none of the pack's prompts, and the reads include that skill's own
+  `release-notes`, a name appearing in none of the spec's prompts, and the reads include that skill's own
   `references/severity-rules.md`, so both kinds of content it carries reached the model; its
   `scripts/changes.py` reached the model as text through `readResource`, not as a callable tool — with
   `embabel-smith.tools.scripts.engine` unset the run says `select offers no script tool`, so the script channel is
@@ -683,9 +776,9 @@ value. The model-touching cases are endpoint-gated.
   `references: [workspace-inventory]` — after one 60 s timeout that its first retry recovered from, which is
   that prompt failing to converge on this endpoint rather than a property of the channel. Tracked in
   [`../evidence/backlog.md`](../evidence/backlog.md). That the reach of a step is the container rather than
-  the declared name is settled offline: `PackSkills.at()` builds two `Skills` containers for a definition, and
+  the declared name is settled offline: `AgentSpecSkills.at()` builds two `Skills` containers for a definition, and
   a step is attached to the container that answers what it declared, so a skill added to the folder's `skills/`
-  is an addition to the source, not an edit to the pack.
+  is an addition to the source, not an edit to the spec.
 - **Live-only:** a group switched off achieves its goal anyway — one leg, 2026-11-28,
   `goal codebaseMapped achieved in PT2M16.1S`, with 34 activation calls, 9 `listResources`, 9 `readResource`
   and no `listFiles`. The rule it demonstrates is in
@@ -693,37 +786,37 @@ value. The model-touching cases are endpoint-gated.
 - **Unproven offline:** that no shipped route prints an `offered=` line — that surface exists only in the
   runtime module's live test, so what a run shows instead is `calling tool math` and `multiply` beside the
   boot's `2 tool groups: file, math`.
-- The two example packs the run behaviour above is demonstrated against: `agent-specs/coding-agent` is the
+- The two example specs the run behaviour above is demonstrated against: `agent-specs/coding-agent` is the
   **concrete instance** — three definitions, each naming a subject matter (locate files, patch files, check a
   build), two steps sharing one folder skill and one carrying a definition-local skill beside it, so its claims
   are about resolution (which container answered, own copy shadowing a shared one, a reference never changing
-  the plan). `agent-specs/skill-first-agent` is the **generic pack** — seven definitions (`orient`, `select`,
+  the plan). `agent-specs/skill-first-agent` is the **generic spec** — seven definitions (`orient`, `select`,
   `plan`, `act`, `script`, `verify`, `escalate`), every hand-off a named type (`RunBrief`, `SkillDirective`,
   `ActionPlan`, `WorkLog`, `ScriptEvidence`, `Verification`, `OpenQuestion`, `TaskReport`), and no step prompt
   naming a subject matter: a grep for domain nouns across those prompts is empty once word boundaries are used
   (a boundary-free grep chases ghosts — `folder` contains `order`, `reported` contains `repo`). The named types
   are what make the chain typed rather than merely ordered, since the format has no ordering to test. The folder
   shipped as `skill-interpreter` and was renamed on 2026-11-29, so dated receipts older than that name the old
-  path. **Attribution rule:** a failure in one pack is not a failure of the channel — a poor generic-pack report
-  is that pack's prompt quality, and the concrete instance passing is no evidence the channel generalises,
-  because that pack was written around the skills it carries. Generality is demonstrated only by running the
-  generic pack against a skill nobody wrote it for, so those results belong to the pack rather than to the
+  path. **Attribution rule:** a failure in one spec is not a failure of the channel — a poor generic-spec report
+  is that spec's prompt quality, and the concrete instance passing is no evidence the channel generalises,
+  because that spec was written around the skills it carries. Generality is demonstrated only by running the
+  generic spec against a skill nobody wrote it for, so those results belong to the spec rather than to the
   runtime.
-- A pack needs a `types/` directory to survive validation at all, even an empty one, which is why
+- A spec needs a `types/` directory to survive validation at all, even an empty one, which is why
   `agent-specs/arithmetic` carries a `types/.gitkeep` no step reads — the rule is `spec-format`'s
   `LAYOUT_MISSING_TYPES` ([`spec-format.md`](../reference/spec-format.md) §Validation), measured 2026-11-28 against two
-  staging directories differing in that one directory alone: the one with `types/` deployed the pack, the one
+  staging directories differing in that one directory alone: the one with `types/` deployed the spec, the one
   without printed the empty-source line.
 - Whether the tier gate should consider only the planned steps — open,
   [`../evidence/backlog.md`](../evidence/backlog.md).
-- The A2UI surface's contracts — one surface over any pack, the refusal renderings, the byte-identical
+- The A2UI surface's contracts — one surface over any spec, the refusal renderings, the byte-identical
   re-render, the no-model-call emitter, the approved-catalog check, the offering filter and the same-origin
   serving — pinned by `A2uiEmitterTest`, `ActionStartsANewRunIT`,
   `SurfaceOffersOnlyWhatARunWouldAcceptTest`, `SurfaceIsServedSameOriginIT` and
   `ServesNothingBeyondTheSurfaceIT` in `modules/runtime/runtime-a2ui`. The A2A reply contract — the
-  renderer's offer decides surface versus text, the declaring pack's flow rides the one endpoint, the
+  renderer's offer decides surface versus text, the declaring spec's flow rides the one endpoint, the
   card offers exactly the goals the endpoint runs — pinned by `ReplyFollowsTheRendererOfferIT` and
-  `DeclaringPackSharesTheSurfacePathIT`.
+  `DeclaringSpecSharesTheSurfacePathIT`.
 - The reply-streaming chain — the run's own model call reaching the endpoint as a stream with the boot
   probe excluded, the draft projecting the reply text out of the structured envelope, and the sink's
   register-and-detach lifecycle — pinned by `RunStreamCarriesTheReplyIT` (offline, against a fake streaming
@@ -735,10 +828,17 @@ value. The model-touching cases are endpoint-gated.
   the stream's answer, the boot without the switch — by `BuildStreamControllerTest` in
   `modules/studio`; the shell's draft bubble — typed
   in flight, gone when the run ends — by `shell-layout.test.js` in the surface's frontend suite.
-- The terminal surface's contracts — the source-wide tier gate in the listing, the retired-pack
+- The terminal surface's contracts — the source-wide tier gate in the listing, the retired-spec
   exclusion, the goal-and-input gate, the pending-turn-until-completion presentation, the
   declared-response rendering with its collapsible fields and transcript-held scroll, the transcript
   as the session's history, the async run and its trace record — pinned by `TuiGoalListingTest`,
   `TuiSessionTest`, `TuiRunExecutorTest`, `TuiRenderTest` (the chat view against the
   `golden/chat-response.txt` fixture) and `TuiBootsWithoutAWebLayerIT` in
   `modules/runtime/runtime-tui`.
+- The CopilotKit surface's contracts — the chat turn reaching the engine and the stream ending once
+  the run does, the declaring spec's widget riding an `ACTIVITY_SNAPSHOT` while an undeclared spec
+  gets the text triple — pinned by `CopilotKitRunIT`
+  (`aChatTurnComesBackAsAnAgUiStreamThatEnds`, `theDeclaringSpecAnswersWithASurfaceEvent`,
+  `theUndeclaredSpecAnswersWithATextReply`) and the controller suite (`CopilotKitControllerTest`,
+  `GoalsControllerTest`, `GreetingControllerTest`, `RunProgressEventsTest`) in
+  `modules/runtime/runtime-copilotkit`.

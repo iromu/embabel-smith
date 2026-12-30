@@ -13,17 +13,17 @@ import com.embabel.agent.core.ToolGroup;
 import com.embabel.agent.core.ToolGroupDescription;
 import com.embabel.agent.core.ToolGroupMetadata;
 import com.embabel.agent.core.ToolGroupPermission;
-import org.iromu.embabel.smith.builder.eval.BuilderPackTools;
+import org.iromu.embabel.smith.builder.eval.BuilderAgentSpecTools;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 // A step's toolGroups entry resolves only against ToolGroup beans in the context: a tool
-// wired through the deploy's tools channel is unselectable by a pack and reaches no model.
+// wired through the deploy's tools channel is unselectable by a spec and reaches no model.
 @Configuration
 public class ValidationToolGroup {
 
-	/** The tool-group role a pack step declares to reach the validator. */
+	/** The tool-group role a spec step declares to reach the validator. */
 	public static final String ROLE = "validate";
 
 	/** The vendor recorded in the group's asset coordinates. */
@@ -34,7 +34,7 @@ public class ValidationToolGroup {
 
 	/**
 	 * The group the platform registers under {@link #ROLE}, holding exactly the tool
-	 * {@code eval.BuilderPackTools.validationTool()} authors.
+	 * {@code eval.BuilderAgentSpecTools.validationTool()} authors.
 	 * @param surface what the driver opened for this build; of it this tool uses only the
 	 * memo, which answers an identical repeat of the same call from the first one
 	 * @return the {@code validate} tool group
@@ -44,7 +44,8 @@ public class ValidationToolGroup {
 		ToolGroupDescription description = ToolGroupDescription
 			.create("Validates the agent spec a drafting step is about to return with the builder's own "
 					+ "validator and reports its findings, so the step can re-draft against them.", ROLE);
-		return ToolGroup.Companion.ofTools(metadata(description), List.of(BuilderPackTools.validationTool(surface)));
+		return ToolGroup.Companion.ofTools(metadata(description),
+				List.of(BuilderAgentSpecTools.validationTool(surface)));
 	}
 
 	/**

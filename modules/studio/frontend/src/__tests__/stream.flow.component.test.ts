@@ -104,9 +104,9 @@ describe('StreamFlow', () => {
     expect(wrapper.findAll('.stream-node--writing')).toHaveLength(0)
   })
 
-  it('labels each member of a multi-agent pack and draws its own chain', () => {
-    const pack: Draft = {
-      kind: 'agents-pack',
+  it('labels each member of a multi-agent spec and draws its own chain', () => {
+    const spec: Draft = {
+      kind: 'multi-agent-spec',
       name: 'greeting_agent',
       agents: [
         { name: 'greeter_agent', steps: [{ name: 'compose', description: '' }], goal: { name: 'deliver_greeting' } },
@@ -114,7 +114,7 @@ describe('StreamFlow', () => {
       ],
       complete: true,
     }
-    const wrapper = mount(StreamFlow, { props: { drafts: [pack] } })
+    const wrapper = mount(StreamFlow, { props: { drafts: [spec] } })
     expect(wrapper.text()).toContain('multi-agent · greeting_agent')
     expect(wrapper.text()).toContain('greeter_agent')
     expect(wrapper.text()).toContain('reviewer_agent')

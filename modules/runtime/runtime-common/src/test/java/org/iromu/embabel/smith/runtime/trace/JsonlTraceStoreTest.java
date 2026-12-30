@@ -26,7 +26,7 @@ class JsonlTraceStoreTest {
 
 	private static TraceRecord record(String runId) {
 		return new TraceRecord(runId, Instant.parse("2026-11-05T12:00:00Z"),
-				new TraceRecord.SourceRef("folder:/tmp/packs", null, null), new TraceRecord.PackRef("pack", "sha256:x"),
+				new TraceRecord.SourceRef("folder:/tmp/specs", null, null), new TraceRecord.SpecRef("spec", "sha256:x"),
 				"goal", "input", "GOAP", "standard", List.of(), true, null, "output");
 	}
 
@@ -74,6 +74,36 @@ class JsonlTraceStoreTest {
 
 		assertThatThrownBy(() -> store.append(null)).isInstanceOf(NullPointerException.class)
 			.hasMessageContaining("a trace record cannot be null");
+	}
+
+	@Test
+	void findRunReturnsTheRecordForTheRunIdAndEmptyForAnAbsentOne(@TempDir Path dir) {
+		JsonlTraceStore store = new JsonlTraceStore(dir.resolve("runs.jsonl"));
+		store.append(record("r1"));
+		store.append(record("r2"));
+
+		assertThat(store.findRun("r2")).get().extracting(TraceRecord::runId).isEqualTo("r2");
+		assertThat(store.findRun("absent")).isEmpty();
+	}
+
+	@Test
+	void findRunDoesNotMatchAnIdThatOnlyAppearsInAnotherFieldsText(@TempDir Path dir) {
+		JsonlTraceStore store = new JsonlTraceStore(dir.resolve("runs.jsonl"));
+		store.append(new TraceRecord("r1", Instant.parse("2026-11-05T12:00:00Z"),
+				new TraceRecord.SourceRef("folder:/tmp/specs", null, null), new TraceRecord.SpecRef("spec", "sha256:x"),
+				"goal", "the input mentions r2", "GOAP", "standard", List.of(), true, null, "output"));
+
+		assertThat(store.findRun("r2")).isEmpty();
+	}
+
+	@Test
+	void findRunSkipsACorruptLineThatCarriesTheId(@TempDir Path dir) throws Exception {
+		JsonlTraceStore store = new JsonlTraceStore(dir.resolve("runs.jsonl"));
+		store.append(record("r1"));
+		Files.writeString(store.file(), "{\"runId\":\"r2\", corrupt\n", StandardOpenOption.APPEND);
+		store.append(record("r2"));
+
+		assertThat(store.findRun("r2")).get().extracting(TraceRecord::runId).isEqualTo("r2");
 	}
 
 }

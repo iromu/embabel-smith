@@ -10,11 +10,13 @@ import java.nio.file.Path;
 
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleMetadata;
 import org.iromu.embabel.smith.builder.lifecycle.LifecycleStamper;
+import org.iromu.embabel.smith.builder.specdiagram.SpecDiagramReadme;
+import org.iromu.embabel.smith.builder.specdiagram.SpecDiagramRenderer;
 import org.iromu.embabel.smith.specformat.io.AgentSpecWriter;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 
 /**
- * The agent-spec pack as a {@link Publishable}: the pack directory (manifest, goal,
+ * The agent-spec spec as a {@link Publishable}: the spec directory (manifest, goal,
  * steps, types) plus its {@code lifecycle.yml} sidecar, written by the shared
  * {@link AgentSpecWriter} and {@link LifecycleStamper}.
  *
@@ -22,7 +24,7 @@ import org.iromu.embabel.smith.specformat.model.AgentSpec;
  */
 public class AgentSpecPublishable implements Publishable {
 
-	private final AgentSpec pack;
+	private final AgentSpec spec;
 
 	private final LifecycleMetadata lifecycle;
 
@@ -30,14 +32,16 @@ public class AgentSpecPublishable implements Publishable {
 
 	private final LifecycleStamper stamper = new LifecycleStamper();
 
-	public AgentSpecPublishable(AgentSpec pack, LifecycleMetadata lifecycle) {
-		this.pack = pack;
+	private final SpecDiagramRenderer diagramRenderer = new SpecDiagramRenderer();
+
+	public AgentSpecPublishable(AgentSpec spec, LifecycleMetadata lifecycle) {
+		this.spec = spec;
 		this.lifecycle = lifecycle;
 	}
 
 	@Override
 	public String name() {
-		return this.pack.name();
+		return this.spec.name();
 	}
 
 	@Override
@@ -47,8 +51,9 @@ public class AgentSpecPublishable implements Publishable {
 
 	@Override
 	public void writeTo(Path directory) throws IOException {
-		this.writer.write(this.pack, directory);
+		this.writer.write(this.spec, directory);
 		this.stamper.write(directory, this.lifecycle);
+		SpecDiagramReadme.refreshOrCreate(directory, this.spec.name(), this.diagramRenderer.render(this.spec));
 	}
 
 }

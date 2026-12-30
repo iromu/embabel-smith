@@ -19,7 +19,7 @@ import com.embabel.agent.core.DataDictionary;
 import com.embabel.agent.core.ProcessOptions;
 import com.embabel.agent.spec.model.BackgroundMessage;
 import org.iromu.embabel.smith.builder.BuildObserver;
-import org.iromu.embabel.smith.builder.core.BuilderPackPaths;
+import org.iromu.embabel.smith.builder.core.BuilderAgentSpecPaths;
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 import org.junit.jupiter.api.Test;
@@ -34,11 +34,11 @@ import static org.mockito.Mockito.when;
 // "this eval task produced no output", not let the run's exception become the build's.
 class EvalRunFailureTest {
 
-	private static final Path PACK_DIR = BuilderPackPaths.directory("builder-spec-one-shot");
+	private static final Path SPEC_DIR = BuilderAgentSpecPaths.directory("builder-spec-one-shot");
 
 	@Test
 	void aRunThePlatformRefusesLeavesTheEvalTaskWithoutOutputAndSaysWhy() throws IOException {
-		AgentSpec pack = new AgentSpecReader().read(PACK_DIR);
+		AgentSpec spec = new AgentSpecReader().read(SPEC_DIR);
 		AgentPlatform platform = mock(AgentPlatform.class);
 		when(platform.plus(any(DataDictionary.class))).thenAnswer((invocation) -> invocation.getArgument(0));
 		when(platform.deploy(any(AgentScope.class))).thenReturn(platform);
@@ -57,7 +57,7 @@ class EvalRunFailureTest {
 			}
 		};
 
-		AgentSpecInvoker invoker = new AgentSpecInvokerFactory(platform).invokerFor(pack, null, observer);
+		AgentSpecInvoker invoker = new AgentSpecInvokerFactory(platform).invokerFor(spec, null, observer);
 
 		assertThat(invoker.invoke("Ship orders end to end")).as("a refused run is no output").isNull();
 		assertThat(events).anyMatch((e) -> e.startsWith("eval: the eval run failed:"))
@@ -66,7 +66,7 @@ class EvalRunFailureTest {
 
 	@Test
 	void aRunThatCompletesStillYieldsItsGoalOutput() throws IOException {
-		AgentSpec pack = new AgentSpecReader().read(PACK_DIR);
+		AgentSpec spec = new AgentSpecReader().read(SPEC_DIR);
 		AgentPlatform platform = mock(AgentPlatform.class);
 		when(platform.plus(any(DataDictionary.class))).thenAnswer((invocation) -> invocation.getArgument(0));
 		when(platform.deploy(any(AgentScope.class))).thenReturn(platform);
@@ -75,7 +75,7 @@ class EvalRunFailureTest {
 		when(process.lastResult()).thenReturn(new BackgroundMessage("the answer"));
 		when(platform.runAgentFrom(any(Agent.class), any(ProcessOptions.class), any())).thenReturn(process);
 
-		AgentSpecInvoker invoker = new AgentSpecInvokerFactory(platform).invokerFor(pack);
+		AgentSpecInvoker invoker = new AgentSpecInvokerFactory(platform).invokerFor(spec);
 
 		assertThat(invoker.invoke("Ship orders end to end")).isEqualTo("the answer");
 	}

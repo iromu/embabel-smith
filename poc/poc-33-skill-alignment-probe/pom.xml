@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.iromu.embabel.smith</groupId>
+        <artifactId>embabel-smith-poc</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>poc-33-skill-alignment-probe</artifactId>
+    <name>poc-33-skill-alignment-probe</name>
+    <description>
+        POC 33: Skill/knowledge alignment probe. Two probes settle the open points of the
+        skill-knowledge-alignment-guardrail change before production implementation: P1 settles
+        where the runtime-wired checker resolves the prescribed skill text from and how that text
+        is pinned against post-run edits (contentHash-pinned re-read versus an ingest-time
+        registry); P2 validates that an alignment check produces CRITICAL for a figure absent
+        from script evidence against the real skill-first-agent prescription, and records what
+        the landed post-run seam does with it.
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.iromu.embabel.smith</groupId>
+            <artifactId>poc-support</artifactId>
+            <exclusions>
+                <!-- The probe runs on the openai-custom endpoint only; the Anthropic
+                     auto-config demands ANTHROPIC_API_KEY at boot, which this machine's
+                     llm.env does not carry (it carries ANTHROPIC_AUTH_TOKEN). -->
+                <exclusion>
+                    <groupId>com.embabel.agent</groupId>
+                    <artifactId>embabel-agent-starter-anthropic</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>com.embabel.agent</groupId>
+            <artifactId>embabel-agent-api</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

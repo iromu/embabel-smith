@@ -96,9 +96,9 @@ class ImproveControllerTest {
 	}
 
 	private static PendingCandidate candidate() {
-		AgentSpec pack = RestTestFixtures.pack("summarizer", "summarize");
+		AgentSpec spec = RestTestFixtures.spec("summarizer", "summarize");
 		LifecycleMetadata proposed = new LifecycleMetadata("hash", 1.0, LifecycleState.ACTIVE, "now");
-		return new PendingCandidate("summarizer-1", "summarizer", pack, proposed, 1.0, 0.5, null, List.of(),
+		return new PendingCandidate("summarizer-1", "summarizer", spec, proposed, 1.0, 0.5, null, List.of(),
 				"rewrote prompts of: summarize");
 	}
 

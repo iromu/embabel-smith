@@ -9,6 +9,6 @@ import java.util.List;
 
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 
-public record RefinementOutcome(AgentSpec pack, double score, int refinementCount, List<String> failingTasks,
+public record RefinementOutcome(AgentSpec spec, double score, int refinementCount, List<String> failingTasks,
 		boolean passed) {
 }

@@ -10,7 +10,7 @@ ownProperties:
   - name: roles
     type: string
     description: "The roles that act in the process, one per line, in the order the process runs"
-  - name: packName
+  - name: specName
     type: string
     description: "snake_case name chosen for the agent spec"
 parents: []

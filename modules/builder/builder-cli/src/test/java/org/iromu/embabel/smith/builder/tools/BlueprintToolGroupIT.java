@@ -14,7 +14,7 @@ import com.embabel.agent.api.tool.Tool;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.ToolGroup;
 import com.embabel.agent.core.ToolGroupDescription;
-import org.iromu.embabel.smith.builder.core.BuilderPackPaths;
+import org.iromu.embabel.smith.builder.core.BuilderAgentSpecPaths;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -27,14 +27,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BlueprintToolGroupIT {
 
 	/**
-	 * The shipped agentic pack's steps, whose {@code toolGroups} blocks this bean makes
+	 * The shipped agentic spec's steps, whose {@code toolGroups} blocks this bean makes
 	 * true — the coupling {@code ValidationToolGroupIT} asserts for {@code validate}.
 	 */
-	private static final Path SURVEY_STEP = BuilderPackPaths.directory("builder-agentic-blueprint")
+	private static final Path SURVEY_STEP = BuilderAgentSpecPaths.directory("builder-agentic-blueprint")
 		.resolve("steps")
 		.resolve("surveyBlueprint.yml");
 
-	private static final Path DRAFTING_STEP = BuilderPackPaths.directory("builder-agentic-blueprint")
+	private static final Path DRAFTING_STEP = BuilderAgentSpecPaths.directory("builder-agentic-blueprint")
 		.resolve("steps")
 		.resolve("draftAgentSpecFromBlueprint.yml");
 
@@ -200,12 +200,12 @@ class BlueprintToolGroupIT {
 	 * entry rather than as the word anywhere in the file, because these prompts discuss
 	 * documents and libraries in prose and prose would make this pass without the
 	 * declaration.
-	 * @throws IOException when the pack is not where the other pack tests read it
+	 * @throws IOException when the spec is not where the other spec tests read it
 	 */
 	@Test
-	void theRoleIsANameTheShippedPackDeclaresAsAToolGroup() throws IOException {
+	void theRoleIsANameTheShippedSpecDeclaresAsAToolGroup() throws IOException {
 		for (Path stepFile : List.of(SURVEY_STEP, DRAFTING_STEP)) {
-			assertThat(PackStepFiles.declares(stepFile, BlueprintToolGroup.ROLE))
+			assertThat(AgentSpecStepFiles.declares(stepFile, BlueprintToolGroup.ROLE))
 				.as("step file %s declares '%s' as a tool group", stepFile, BlueprintToolGroup.ROLE)
 				.isTrue();
 		}

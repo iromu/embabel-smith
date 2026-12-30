@@ -10,8 +10,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
 
-// The canonical pack library the surfaces' goal-offering filters are diffed against: one
-// healthy pack, one the lifecycle sidecar retired, one declaring the shell tool group. Each
+// The canonical spec library the surfaces' goal-offering filters are diffed against: one
+// healthy spec, one the lifecycle sidecar retired, one declaring the shell tool group. Each
 // surface builds this library into a fresh directory and compares its offering with the
 // expected set below, so the surfaces cannot drift into disagreeing about what a run would
 // accept. JDK-only and Spring-free: the test-jar rides on every surface's test classpath,
@@ -22,16 +22,16 @@ public final class OfferingContract {
 
 	public static final String HIGH = "HIGH";
 
-	public static final String HEALTHY_GOAL = "healthyPackGoal";
+	public static final String HEALTHY_GOAL = "healthySpecGoal";
 
-	public static final String RETIRED_GOAL = "retiredPackGoal";
+	public static final String RETIRED_GOAL = "retiredSpecGoal";
 
-	public static final String SHELL_GOAL = "shellPackGoal";
+	public static final String SHELL_GOAL = "shellSpecGoal";
 
 	private OfferingContract() {
 	}
 
-	// Builds the three-pack library under the target directory and returns it. Callers
+	// Builds the three-spec library under the target directory and returns it. Callers
 	// give
 	// a fresh directory per reading: a surface that caches the source read once would
 	// never
@@ -40,12 +40,12 @@ public final class OfferingContract {
 	public static Path buildLibrary(Path target) {
 		try {
 			Files.createDirectories(target);
-			writePack(target.resolve("healthy"), "healthy-pack", HEALTHY_GOAL, null);
-			Path retired = writePack(target.resolve("retired"), "retired-pack", RETIRED_GOAL, null);
+			writeSpec(target.resolve("healthy"), "healthy-spec", HEALTHY_GOAL, null);
+			Path retired = writeSpec(target.resolve("retired"), "retired-spec", RETIRED_GOAL, null);
 			// The file name and content mirror the runtime's LifecycleSidecar, which the
 			// test-jar cannot name: common must not depend on the runtime, in any scope.
 			Files.writeString(retired.resolve("lifecycle.yml"), "state: retired\n");
-			writePack(target.resolve("shell"), "shell-pack", SHELL_GOAL, "shell");
+			writeSpec(target.resolve("shell"), "shell-spec", SHELL_GOAL, "shell");
 			return target;
 		}
 		catch (IOException ex) {
@@ -54,9 +54,9 @@ public final class OfferingContract {
 	}
 
 	// The goal names a surface may offer under the named tier: STANDARD keeps only the
-	// healthy pack — the retired one is out of the library and the shell pack's tool
+	// healthy spec — the retired one is out of the library and the shell spec's tool
 	// group
-	// is beyond the tier — and HIGH admits the shell pack beside the healthy one.
+	// is beyond the tier — and HIGH admits the shell spec beside the healthy one.
 	public static Set<String> offeredUnder(String tier) {
 		return switch (tier) {
 			case STANDARD -> Set.of(HEALTHY_GOAL);
@@ -65,16 +65,16 @@ public final class OfferingContract {
 		};
 	}
 
-	// A pack in the shape the surfaces' own fixture tests carry: manifest, goal, one
+	// A spec in the shape the surfaces' own fixture tests carry: manifest, goal, one
 	// action
 	// step over UserInput. The tool group is optional — null declares none.
-	private static Path writePack(Path pack, String name, String goal, String toolGroup) throws IOException {
-		Files.createDirectories(pack.resolve("steps"));
+	private static Path writeSpec(Path spec, String name, String goal, String toolGroup) throws IOException {
+		Files.createDirectories(spec.resolve("steps"));
 		// The validator requires the types/ directory to exist even when it stays empty —
-		// a pack without it is refused before its steps are ever read.
-		Files.createDirectories(pack.resolve("types"));
-		Files.writeString(pack.resolve("manifest.yml"), "name: " + name + "\nversion: 1.0.0\n");
-		Files.writeString(pack.resolve("goal.yml"), """
+		// a spec without it is refused before its steps are ever read.
+		Files.createDirectories(spec.resolve("types"));
+		Files.writeString(spec.resolve("manifest.yml"), "name: " + name + "\nversion: 1.0.0\n");
+		Files.writeString(spec.resolve("goal.yml"), """
 				stepType: goal
 				name: %s
 				description: "A goal the offering contract reads"
@@ -83,8 +83,8 @@ public final class OfferingContract {
 				""".formatted(goal));
 		var groups = (toolGroup == null) ? "" : "toolGroups:\n  - " + toolGroup + "\n";
 		// The prompt interpolates the declared input: a step whose prompt never names its
-		// input is refused by the validator, and a refused pack is no pack at all.
-		Files.writeString(pack.resolve("steps/do.yml"), """
+		// input is refused by the validator, and a refused spec is no spec at all.
+		Files.writeString(spec.resolve("steps/do.yml"), """
 				stepType: action
 				name: do
 				description: "A step the offering contract reads"
@@ -96,7 +96,7 @@ public final class OfferingContract {
 				  Do the thing the user asked for.
 				  User request: {{userInput.content}}
 				""");
-		return pack;
+		return spec;
 	}
 
 }

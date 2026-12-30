@@ -10,17 +10,17 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-import org.iromu.embabel.smith.builder.core.BuilderPackPaths;
+import org.iromu.embabel.smith.builder.core.BuilderAgentSpecPaths;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// The reach test's point is the refusal: a step may only name a file one of the driver's listings printed, which is what the validatePack directory argument got wrong.
+// The reach test's point is the refusal: a step may only name a file one of the driver's listings printed, which is what the validateSpec directory argument got wrong.
 class HarnessDocumentCursorTest {
 
 	/** The three steps {@code builder-harness} ships, in the order the flow runs them. */
-	private static final Path STEPS = BuilderPackPaths.directory("builder-harness").resolve("steps");
+	private static final Path STEPS = BuilderAgentSpecPaths.directory("builder-harness").resolve("steps");
 
 	private static final List<String> STEP_FILES = List.of("surveyDocumentRoots.yml", "planWhatToReadNext.yml",
 			"draftAgentSpecFromRoots.yml");
@@ -29,11 +29,11 @@ class HarnessDocumentCursorTest {
 	Path workDir;
 
 	/**
-	 * The pack's steps ask for the cursor and nothing that could widen it: every step
+	 * The spec's steps ask for the cursor and nothing that could widen it: every step
 	 * declares {@code blueprint}, the survey step also declares {@code library}, and no
 	 * step declares a name the builder cannot resolve. {@code tools/ExposedToolGroupsIT}
 	 * pins the resolvable set from a booted context; what is new here is that a shipped
-	 * step of the harness pack would fail this module's deploy if one of its roles
+	 * step of the harness spec would fail this module's deploy if one of its roles
 	 * stopped resolving.
 	 */
 	@Test
@@ -42,12 +42,12 @@ class HarnessDocumentCursorTest {
 			Path step = STEPS.resolve(stepFile);
 			assertThat(step).as("the step the flow runs").isRegularFile();
 
-			List<String> declared = PackStepFiles.roles(step);
+			List<String> declared = AgentSpecStepFiles.roles(step);
 			assertThat(declared).as("roles declared by %s", stepFile).contains("blueprint");
 			assertThat(declared).as("roles declared by %s, all of them builder groups", stepFile)
 				.isSubsetOf(List.of("blueprint", "library", "validate", "security"));
 		}
-		assertThat(PackStepFiles.roles(STEPS.resolve("surveyDocumentRoots.yml")))
+		assertThat(AgentSpecStepFiles.roles(STEPS.resolve("surveyDocumentRoots.yml")))
 			.as("the surveying step also sees the library")
 			.contains("library");
 	}

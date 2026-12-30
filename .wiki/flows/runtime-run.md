@@ -26,21 +26,21 @@ compilation and runs a plan over its exported goal. `NoCodeRuntime` is the Sprin
 1. **Check the endpoint.** `NoCodeRuntime.run()` first calls
    `ModelEndpointConfig.configError()` and throws if unresolvable — the clear-configuration-error
    contract. See [[model-endpoint]].
-2. **Load and validate.** `SpecRunner.run()` reads the pack with `AgentSpecReader` and validates
-   it with `AgentSpecValidator`. An invalid pack throws before anything runs. See
+2. **Load and validate.** `SpecRunner.run()` reads the specification with `AgentSpecReader` and validates
+   it with `AgentSpecValidator`. An invalid specification throws before anything runs. See
    [[agent-spec-format]] and [[validation-codes]].
-3. **Register the types.** `AgentSpecTypeMapper.allRuntimeTypes(pack)` maps the pack's
+3. **Register the types.** `AgentSpecTypeMapper.allRuntimeTypes(specification)` maps the specification's
    `DynamicTypeDef`s to Embabel `DynamicType`s (plus the built-in `UserInput` /
    `BackgroundMessage`), registered via `DataDictionary.fromDomainTypes("spec-types", …)`. See
    [[no-code-ingestion]].
 4. **Assemble the flat step directory.** `StepSpecAssembler` copies `goal.yml` and every
    `steps/*.yml` into a fresh temp directory so `YmlStepSpecRepository` can load the goal and its
-   action chain together. The source pack is untouched.
+   action chain together. The source specification is untouched.
 5. **Deploy.** `StepSpecAgentScopeBuilder(...).deploy()` ingests the YAML (no compilation) and
    produces an `AgentScope`; `scope.createAgent(...)` + `platform.deploy(agent)` register the
    agent on the `AgentPlatform`.
 6. **Resolve the planner.** `PlannerResolver` picks the planner with precedence:
-   per-run override (e.g. `-Dbuilder.planner`) → the pack's `manifest.defaultPlanner` →
+   per-run override (e.g. `-Dbuilder.planner`) → the specification's `manifest.defaultPlanner` →
    **`GOAP`** (the deterministic default). Unknown names throw with the supported list.
 7. **Run the plan.** `platform.runAgentFrom(agent, options, Map.of("userInput", new UserInput(input)))`
    plans from `UserInput` to the goal's output type and executes it. **Only the action bodies call
@@ -63,13 +63,13 @@ The product's flow is the same eight steps behind `modules/runtime/runtime-commo
 `AgentSpecRunService` (see [[embabel-smith-runtime]]), and five of its properties are worth knowing before
 you read a run result or a surface:
 
-- **The result carries the declaring pack's presentation.** `RunResult`'s last component is
+- **The result carries the declaring specification's presentation.** `RunResult`'s last component is
   `presentation` — seventh since the iteration-8 wave added `outputJson` ahead of it: the run service
-  resolves the goal's pack from the ingested source and carries that
-  pack's presentation declaration — read from the pack's `a2ui.yml` — `null` when no installed pack
-  exports the goal or the pack declares none. That is the whole wiring from a pack's `a2ui.yml` to a
+  resolves the goal's specification from the ingested source and carries that
+  specification's presentation declaration — read from the specification's `a2ui.yml` — `null` when no installed specification
+  exports the goal or the specification declares none. That is the whole wiring from a specification's `a2ui.yml` to a
   rendered flow: the browser surface renders the flow the declaration names ([[a2ui-surface]]), pinned by
-  `AgentSpecRunServiceIT.theResultCarriesTheRunsPacksPresentationDeclaration` and its undeclared
+  `AgentSpecRunServiceIT.theResultCarriesTheRunsSpecsPresentationDeclaration` and its undeclared
   control.
 - **The engine chooses the goal of a message that names none.** `run(...)` resolves the goal through
   `chooseGoal`: a named goal always wins, a source exporting one goal runs it, and a source exporting

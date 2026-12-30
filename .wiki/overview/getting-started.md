@@ -17,19 +17,19 @@ source_paths:
   - "docs/guides/quickstart.md"
   - "docs/guides/quickstart-studio.md"
   - "docs/architecture/self-improvement-loop.md"
-updated_at: "2026-12-26"
+updated_at: "2026-12-30"
 ---
 
 # Get started
 
-A smart newcomer's first ten minutes. `README.md` is an overview — two diagrams, the sample pack, and
-pointers to `docs/index.md` and `.wiki/index.md` — and holds no command reference, so the run book this
-page summarizes lives in [`docs/guides/`](../../docs/guides/) — six task-shaped guides:
+A smart newcomer's first ten minutes. `README.md` is the front door — the pipeline diagram, the sample
+specification, the surfaces, the run commands, and pointers to the published site and `docs/index.md` — and holds
+no command reference, so the run book this page summarizes lives in [`docs/guides/`](../../docs/guides/) — six task-shaped guides:
 [`quickstart.md`](../../docs/guides/quickstart.md) for the build, test and live-opt-in commands,
 [`quickstart-studio.md`](../../docs/guides/quickstart-studio.md) for the studio's first run,
 [`quickstart-runtime.md`](../../docs/guides/quickstart-runtime.md) for the runtime engine,
 [`quickstart-copilotkit.md`](../../docs/guides/quickstart-copilotkit.md) for the CopilotKit chat surface,
-[`build-a-pack.md`](../../docs/guides/build-a-pack.md) for the builder, and
+[`build-a-spec.md`](../../docs/guides/build-a-spec.md) for the builder, and
 [`operate-the-studio.md`](../../docs/guides/operate-the-studio.md). Two guides of the old set were retired with the iteration-10 wave:
 `run-the-loop.md` and `rerun-a-poc.md` no longer exist — the improvement loop's mechanism is carried by
 [`docs/architecture/self-improvement-loop.md`](../../docs/architecture/self-improvement-loop.md), and
@@ -65,8 +65,8 @@ differ from the bare command in that they interpolate `$(POC_FLAG)` and, for `te
 `native-image` on `PATH` — `scripts/native.sh` is the sdkman variant, which prefers the **25.6.5.1** patch
 CI pins and warns when it falls back to a rolling candidate. The same build puts a `specs/` folder beside
 the binary, at `modules/builder/builder-cli/target/specs`: an image carries its resources as a flat named
-set with no directory entries, so a pack flow reads that folder from disk rather than from inside the
-image, and a `embabel-smith` with nothing beside it refuses on its first pack flow. What that
+set with no directory entries, so a specification flow reads that folder from disk rather than from inside the
+image, and a `embabel-smith` with nothing beside it refuses on its first specification flow. What that
 binary is for is on [[native-binary]]. The README names no target but `make build`, `make test` and
 `make help`, so `native` is a fact about the `Makefile`, not about the README.
 
@@ -132,7 +132,7 @@ does not resolve from the module's working directory).
    orphaned, and the `-Ppoc` reactor rules they need are in `docs/architecture/modules.md`, which also
    says what makes the commands behave that way.
 2. `docs/reference/spec-format.md` — the on-disk contract. See [[agent-spec-format]].
-3. `agent-specs/explainer/` — the concrete sample pack (manifest, goal, two steps, one type).
+3. `agent-specs/explainer/` — the concrete sample specification (manifest, goal, two steps, one type).
 4. `poc/poc-1-no-code-runtime/src/main/java/org/iromu/embabel/smith/runtime/SpecRunner.java` — the
    keystone run path. See [[runtime-run]].
 

@@ -25,8 +25,7 @@ and the product under a `modules/` aggregator (`modules/pom.xml`) — **21 leaf 
 families (`spec/`, `builder/`, `skills/`, `runtime/`, `tools/`, `admin/`, `a2ui/`) wrapping seventeen of them
 and three standalones (`trace`, `model-endpoints`, `studio`), extracting
 proven POC logic (see [[product-phase]] for the six changes that built the first six). The durable module map is
-[`docs/architecture/modules.md`](../../docs/architecture/modules.md), which opens with a graphviz module map
-(`docs/assets/diagrams/modules.svg`); `modules/README.md` carries the module table, and each family now
+[`docs/architecture/modules.md`](../../docs/architecture/modules.md), which opens with a mermaid module map; `modules/README.md` carries the module table, and each family now
 carries its own README (`spec/`, `builder/`, `skills/`, `runtime/`, `tools/`, `admin/`), while the root
 `README.md` carries only prose about what ships, no table.
 
@@ -55,7 +54,7 @@ embabel-smith/            parent POM (pom packaging; default reactor = modules)
 │   ├── runtime/                nested aggregator: the runtime tree
 │   │   ├── runtime-common      the runtime engine: run service, JSONL trace, remote-action bridge (change 03)
 │   │   ├── runtime-a2a         the A2A surface: serves runs over JSON-RPC + platform introspection
-│   │   ├── runtime-a2ui        the A2UI surface: renders a pack's declared presentation — and its response as widgets — into a browser surface (:18029)
+│   │   ├── runtime-a2ui        the A2UI surface: renders a specification's declared presentation — and its response as widgets — into a browser surface (:18029)
 │   │   ├── runtime-cli         the CLI surface: a Spring Shell REPL over the engine
 │   │   ├── runtime-tui         the TUI surface: a Tamboui full-screen terminal UI over the engine
 │   │   ├── runtime-copilotkit  the CopilotKit surface: the Vue chat plus the /api/copilotkit endpoint surface in one process, running the engine in-process (:18030)
@@ -67,12 +66,12 @@ embabel-smith/            parent POM (pom packaging; default reactor = modules)
 │   │   └── admin-server        the read-only fleet window: registers, probes and follows runtimes (:18091)
 │   └── studio                  the self-improving studio (changes 05–06; the loop engine now lives in the builder)
 └── poc/                  aggregator for the POC modules — built only with -Ppoc; they consume poc-support's repackaged copies, never a product module
-    ├── poc-1-no-code-runtime          POC 1 — keystone: ingest a pack, run a plan
+    ├── poc-1-no-code-runtime          POC 1 — keystone: ingest a specification, run a plan
     ├── poc-2-nl-compile               POC 2 — description → draft
     ├── poc-3-builder-agent            POC 3 — the builder @Agent
     ├── poc-4-agent-spec-format             POC 4 — on-demand load of one exported goal
     ├── poc-5-eval                     POC 5 — score a goal-type spec
-    ├── poc-6-agent-spec-composition        POC 6 — GOAP chains two independent packs
+    ├── poc-6-agent-spec-composition        POC 6 — GOAP chains two independent specifications
     ├── poc-7-runtime-adapter          POC 7 — a spec invokes a CLI (shell tool group)
     ├── poc-8-retrieval                POC 8 — lexical retriever over same-typed specs
     ├── poc-9-quality-refinement       POC 9 — eval-guided prompt rewrite
@@ -94,7 +93,7 @@ embabel-smith/            parent POM (pom packaging; default reactor = modules)
     ├── poc-25-skill-generation        POC 25 — blueprint → Agent Skills, with/without-skill eval
     ├── poc-26-graaljs-skill-scripts   POC 26 — Agent Skill scripts run in-JVM on GraalJS
     ├── poc-27-recursive-self-improvement  POC 27 — can the builder improve its own building process?
-    ├── poc-28-a2ui-generic-ui        POC 28 — a generic A2UI renderer presents arbitrary packs; the live leg runs a real agent
+    ├── poc-28-a2ui-generic-ui        POC 28 — a generic A2UI renderer presents arbitrary specifications; the live leg runs a real agent
     ├── poc-29-graalpy-skill-script-spike  POC 29 — GraalPy as the second script engine: build the engine, JVM-only
     ├── poc-30-scada-control-room     POC 30 — an observation-only control room assembles from what admin-server serves
     └── poc-31-hitl-form-step         POC 31 — a HITL form step parks, survives restart, resumes on submission
@@ -143,7 +142,7 @@ Anthropic `SKILL.md` instead of a YAML spec ([[skill-generation]]), whether a sk
 execute inside the agent's JVM without breaking the no-compilation rule
 ([[skill-scripts-graaljs]]), and whether the builder can improve the process it builds with — the
 verdict there is *not proven* ([[what-the-pocs-prove]]). POC 28 goes on to the product's own surface:
-one generic renderer presenting arbitrary packs through an unmodified official renderer, its live leg
+one generic renderer presenting arbitrary specifications through an unmodified official renderer, its live leg
 running a real agent ([[a2ui-surface]]). See [[what-the-pocs-prove]] for the per-POC verdicts.
 
 **The product modules** (`modules/`) are a *second* set of consumers of the same format, but with a
@@ -163,13 +162,13 @@ See [[product-phase]] for the six changes that build them.
 Two classes are the deliberate boundaries between the format and the framework:
 
 - `poc/poc-1-no-code-runtime/.../AgentSpecTypeMapper.java` — maps pure-data `DynamicTypeDef`s to
-  Embabel `DynamicType`s so the platform's data dictionary knows the pack's intermediate types.
+  Embabel `DynamicType`s so the platform's data dictionary knows the specification's intermediate types.
 - `poc/poc-3-builder-agent/.../DraftToAgentSpec.java` — maps Embabel's NL-compiler output
   (`AgentCompilationResult`) back into the format's `AgentSpec`, so the builder's downstream steps
   operate on the format's own types.
 
 POCs 6, 7, 9, and 10 repeat the same `DynamicTypeDef → DynamicType` mapping inline (a small
-`runtimeTypes(pack)` helper each) rather than centralizing it — the seam *pattern* is reused, not
+`runtimeTypes(specification)` helper each) rather than centralizing it — the seam *pattern* is reused, not
 the class. Keeping Embabel-specific types confined to these helpers (and the endpoint-gated
 compile step) is what preserves the "format is pure data" invariant. See [[agent-spec-model]] and
 [[no-code-ingestion]].

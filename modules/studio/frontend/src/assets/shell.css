@@ -460,6 +460,8 @@ kbd { font-family: var(--mono); font-size: 10px; background: rgba(255, 255, 255,
 /* An improvable text field carries its Improve button beneath the editor, right-aligned. */
 .insp__area { display: grid; gap: 3px; }
 .insp__area > .q-btn { justify-self: end; }
+/* A slider field stacks its readout row, the knob and the band tip in one column. */
+.insp__slider { display: grid; gap: 3px; }
 
 /* ── simplified app view ───────────────────────────────────────────────── */
 .gen { position: absolute; inset: 0; }

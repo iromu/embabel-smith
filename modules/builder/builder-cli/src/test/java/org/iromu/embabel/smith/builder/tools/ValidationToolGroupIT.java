@@ -14,8 +14,8 @@ import com.embabel.agent.api.tool.Tool;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.ToolGroup;
 import com.embabel.agent.core.ToolGroupDescription;
-import org.iromu.embabel.smith.builder.core.BuilderPackPaths;
-import org.iromu.embabel.smith.builder.eval.BuilderPackTools;
+import org.iromu.embabel.smith.builder.core.BuilderAgentSpecPaths;
+import org.iromu.embabel.smith.builder.eval.BuilderAgentSpecTools;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -27,8 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 // The argument name is the key the call binds: a group whose tool publishes javac's arg0 would resolve the role and still mis-call the validator.
 class ValidationToolGroupIT {
 
-	/** The shipped pack's step, whose {@code toolGroups} block this bean makes true. */
-	private static final Path SHIPPED_STEP = BuilderPackPaths.directory("builder-spec-one-shot")
+	/** The shipped spec's step, whose {@code toolGroups} block this bean makes true. */
+	private static final Path SHIPPED_STEP = BuilderAgentSpecPaths.directory("builder-spec-one-shot")
 		.resolve("steps")
 		.resolve("draftAgentSpec.yml");
 
@@ -41,7 +41,7 @@ class ValidationToolGroupIT {
 	}
 
 	@Test
-	void theGroupIsRegisteredUnderTheRoleTheBuilderPacksDeclare() {
+	void theGroupIsRegisteredUnderTheRoleTheBuilderSpecsDeclare() {
 		assertThat(group().getMetadata().getRole())
 			.as("the role a step's toolGroups entry resolves against, and the constant the bean states")
 			.isEqualTo(ValidationToolGroup.ROLE)
@@ -49,14 +49,14 @@ class ValidationToolGroupIT {
 	}
 
 	/**
-	 * The coupling the bean exists for: the registered role is a name some pack really
+	 * The coupling the bean exists for: the registered role is a name some spec really
 	 * declares, not a name invented here. Matched as a {@code toolGroups} list entry
 	 * rather than as the word anywhere in the file, because the step prompt discusses
 	 * validating in prose and prose would make this pass without the declaration.
-	 * @throws IOException when the pack is not where the other pack tests read it
+	 * @throws IOException when the spec is not where the other spec tests read it
 	 */
 	@Test
-	void theRoleIsANameTheShippedPackDeclaresAsAToolGroup() throws IOException {
+	void theRoleIsANameTheShippedSpecDeclaresAsAToolGroup() throws IOException {
 		String step = Files.readString(SHIPPED_STEP);
 
 		assertThat(step).as("step file %s", SHIPPED_STEP)
@@ -69,7 +69,7 @@ class ValidationToolGroupIT {
 
 		assertThat(tools).as("the validator alone").hasSize(1);
 		assertThat(tools.get(0).getDefinition().getName()).as("tool name offered to a model")
-			.isEqualTo(BuilderPackTools.VALIDATE_PACK);
+			.isEqualTo(BuilderAgentSpecTools.VALIDATE_SPEC);
 	}
 
 	@Test
@@ -78,8 +78,8 @@ class ValidationToolGroupIT {
 		List<Tool.Parameter> parameters = tool.getDefinition().getInputSchema().getParameters();
 
 		assertThat(parameters).as("one argument, as the adapter declares").hasSize(1);
-		assertThat(parameters.get(0).getName()).isEqualTo(BuilderPackTools.SPEC_JSON);
-		assertThat(tool.getDefinition().getInputSchema().toJsonSchema()).contains(BuilderPackTools.SPEC_JSON)
+		assertThat(parameters.get(0).getName()).isEqualTo(BuilderAgentSpecTools.SPEC_JSON);
+		assertThat(tool.getDefinition().getInputSchema().toJsonSchema()).contains(BuilderAgentSpecTools.SPEC_JSON)
 			.doesNotContain("arg0");
 	}
 
@@ -101,7 +101,7 @@ class ValidationToolGroupIT {
 		String repeat = text(tool.call(arguments));
 
 		assertThat(first).as("the first call runs the body")
-			.contains(BuilderPackTools.SPEC_JSON)
+			.contains(BuilderAgentSpecTools.SPEC_JSON)
 			.doesNotContain("identical to an earlier call");
 		assertThat(repeat).as("the same call with the same arguments, in one run")
 			.startsWith("[identical to an earlier call in this run");

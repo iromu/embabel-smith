@@ -16,7 +16,7 @@ source_paths:
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/SpecPromptCaller.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/PromptTemplates.java"
   - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/generate/FlowValidator.java"
-  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/PackSkillFiles.java"
+  - "modules/studio/src/main/java/org/iromu/embabel/smith/studio/store/AgentSpecSkillFiles.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/blueprint/ProcessExtractor.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/blueprint/BusinessProcessDiscovery.java"
   - "modules/builder/builder-common/src/main/resources/prompts/business_process_discovery.jinja"
@@ -37,7 +37,7 @@ re-pointed at the production cores ([[embabel-smith-builder]], [[embabel-smith-r
 
 The wizard does not own the frame it renders in: `App.vue` is the workspace shell, and this stage flow
 sits inside it with its own canvas and corner controls ([[studio-workspace-shell]]). It keeps its own
-**Download** and **import** for the pack on screen (`ProcessWorkspace.vue:885,932,1607,1659`) — those now sit
+**Download** and **import** for the specification on screen (`ProcessWorkspace.vue:885,932,1607,1659`) — those now sit
 beside the header's file cluster rather than replacing it, which is the difference a pane makes to a
 wizard that used to draw the whole page. (Its import field takes a **filesystem path** — the shell's
 toolbar Import is a different route: a browser folder pick with a preview first,
@@ -83,7 +83,7 @@ and, like Generate, returns the structured `MODEL_NOT_CONFIGURED` error with no 
 offline-testable.
 
 The pipeline: `builder/blueprint/BlueprintLoader.java` reads the blueprint documents, the builder's
-generator for the chosen technique asks the model for the pack, and `generate/FlowValidator.java`
+generator for the chosen technique asks the model for the specification, and `generate/FlowValidator.java`
 checks the produced flow before the UI ever renders it (`config/StudioConfiguration.java`
 `generateFn`). The generators' prompts are classpath jinja rendered through the same `PromptTemplates`
 utility — `process_to_flow.jinja` with `process_to_flow_user.jinja` for single-shot,
@@ -99,27 +99,27 @@ techniques are what POC 24 measured head to head; see [[generation-approaches]].
 ## Simulate and Publish
 
 `POST /api/simulate` (`store/SimulateController.java:27`, a `SimulateFn` seam) dry-runs the flow so
-you see the plan before committing it. The seam (`config/StudioConfiguration.java`) writes the pack to
+you see the plan before committing it. The seam (`config/StudioConfiguration.java`) writes the specification to
 a fresh named subdirectory of a throwaway temp dir — the folder source scans immediate subdirectories —
 and runs it through the run service. One thing it does before the run that is easy to miss
-(`b210e58`): the in-memory model carries no skills, so a pack whose steps `reference` skills would, as a
+(`b210e58`): the in-memory model carries no skills, so a specification whose steps `reference` skills would, as a
 throwaway copy, declare references it carries nothing for and the folder source would refuse it. The
-skill files the studio stored for the pack therefore go back under the copy first
-(`store/PackSkillFiles.java`'s `restore`, from the store's `pack_files` rows — see
+skill files the studio stored for the specification therefore go back under the copy first
+(`store/AgentSpecSkillFiles.java`'s `restore`, from the store's `spec_files` rows — see
 [[embabel-smith-studio-storage]]); unbound storage restores nothing and lets the source's own message explain
-the refusal. Pinned by `StudioConfigurationSimulateFnTest` and `PackSkillFilesTest`.
+the refusal. Pinned by `StudioConfigurationSimulateFnTest` and `AgentSpecSkillFilesTest`.
 
-`Publish` sends the pack to a chosen source
+`Publish` sends the specification to a chosen source
 (`folder:` or `git:`) through the builder's publishers — the same `builder.publish.*` classes the CLI
-uses ([[embabel-smith-builder]], [[spec-sources]]). Saving a pack to the durable store goes through
-`POST /api/store/packs` ([[embabel-smith-studio-storage]]).
+uses ([[embabel-smith-builder]], [[spec-sources]]). Saving a specification to the durable store goes through
+`POST /api/store/agent-specs` ([[embabel-smith-studio-storage]]).
 
 The publish panel also lists **published skills** (`skill/SkillController.java` → the builder's
 `skill/PublishedSkillHost.java`), read from the directory at `embabel-smith.studio.skills-dir` and listed only
 as name, description and script count — the flow model knows steps and a goal, so a skill is never a
-node. The two catalogs share no entries: `builder-skill-from-process` is a spec-pack manifest,
+node. The two catalogs share no entries: `builder-skill-from-process` is a specification manifest,
 `interpreter-escalate` exists only in the durable store, and `skill-card-generator` is a shipped skill
-with no pack entry. Listing them is therefore orientation, not a loader.
+with no specification entry. Listing them is therefore orientation, not a loader.
 
 ## Where the sample blueprints live
 
@@ -130,6 +130,6 @@ states, workflows, exceptions). Feed one of these directories to Discover as a d
 
 **Tests:** `GenerateControllerTest`, `ProcessExtractorTest`, `StudioConfigurationGenerateFnTest`,
 `StudioConfigurationSimulateFnTest` (the simulate seam restores stored skill files, and runs on anyway
-with unbound storage), `PackSkillFilesTest` (the capture/restore round-trip),
+with unbound storage), `AgentSpecSkillFilesTest` (the capture/restore round-trip),
 plus the front-end Vitest suite. Related: [[studio-compose-editor]], [[studio-workspace-shell]],
 [[embabel-smith-studio-web]].

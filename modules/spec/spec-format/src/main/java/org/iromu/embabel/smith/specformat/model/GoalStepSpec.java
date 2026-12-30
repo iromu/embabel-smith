@@ -44,7 +44,7 @@ public record GoalStepSpec(@JsonProperty("stepType") String stepType, @JsonPrope
 	 * Ignored by the writer on purpose: without the annotation Jackson serializes this
 	 * derived accessor as an extra {@code exported} key beside the real {@code export}
 	 * one, and {@code exported} is a key neither this model nor upstream's
-	 * {@code GoalSpec} implements — so every pack this repo writes would carry a key the
+	 * {@code GoalSpec} implements — so every spec this repo writes would carry a key the
 	 * format's own unknown-key check exists to refuse.
 	 * @return true when the goal is exported and therefore callable
 	 */

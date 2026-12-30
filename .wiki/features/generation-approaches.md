@@ -60,7 +60,7 @@ lifting into the studio's repair loop.
 
 ## Measured result — single-shot wins, and the reason is structural
 
-12 committed runs, same model (`Qwen-instruct`) and temperature (0.2) throughout, so the difference
+12 committed runs, same model (`instruct`) and temperature (0.2) throughout, so the difference
 is the **mechanism**, not the model.
 
 - **Flat:** single-shot **3/3** valid + connected, with coherent 8–10 step agents. The NL compiler's
@@ -106,8 +106,8 @@ gated ([[model-endpoint]]). `OpenAiLlmCaller` uses `max_tokens` 12000, temperatu
 stage — the builder generates both shapes from one description, scores them on the same eval tasks,
 and recommends one ([[two-candidate-build]]).
 
-A third variant now ships in the builder rather than in this POC: `embabel-smith build --flow pack` issues the same
-one-call, whole-spec-JSON job from a prompt that lives in the builder's own pack, under
+A third variant now ships in the builder rather than in this POC: `embabel-smith build --flow specification` issues the same
+one-call, whole-spec-JSON job from a prompt that lives in the builder's own specification, under
 `modules/builder/builder-common/src/main/resources/specs/` rather than in the `prompts/` directory beside it,
 which puts a validator tool loop around the single
 call this table's `single-shot` row makes ([[embabel-smith-builder]]).

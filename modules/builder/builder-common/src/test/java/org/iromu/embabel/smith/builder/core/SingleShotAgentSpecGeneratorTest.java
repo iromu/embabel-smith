@@ -69,11 +69,11 @@ class SingleShotAgentSpecGeneratorTest {
 					+ " \"inputTypeNames\": [\"UserInput\"], \"outputTypeName\": \"BackgroundMessage\","
 					+ " \"prompt\": \"say {{ user_input }}\"}], \"types\": []}\n```";
 
-			AgentSpec pack = generator(answer).generate("say things").pack();
+			AgentSpec spec = generator(answer).generate("say things").spec();
 
-			assertThat(pack.manifest().name()).isEqualTo("tiny");
-			assertThat(pack.goal().isExported()).isTrue();
-			assertThat(pack.steps().get(0).prompt()).contains("{{userInput}}").doesNotContain("{{ user_input }}");
+			assertThat(spec.manifest().name()).isEqualTo("tiny");
+			assertThat(spec.goal().isExported()).isTrue();
+			assertThat(spec.steps().get(0).prompt()).contains("{{userInput}}").doesNotContain("{{ user_input }}");
 		}
 
 		@Test
@@ -88,13 +88,13 @@ class SingleShotAgentSpecGeneratorTest {
 	@Nested
 	class TheParsedDraft {
 
-		// The written pack's shape is pinned by the golden fixture; only the draft's own
+		// The written spec's shape is pinned by the golden fixture; only the draft's own
 		// claims stay here.
 		@Test
-		void theDraftNamesThePackAndReportsNoIssues() throws IOException {
+		void theDraftNamesTheSpecAndReportsNoIssues() throws IOException {
 			CompiledDraft draft = generator().generate("a business process");
 
-			assertThat(draft.agentName()).isEqualTo(draft.pack().name());
+			assertThat(draft.agentName()).isEqualTo(draft.spec().name());
 			assertThat(draft.issues()).isEmpty();
 		}
 
@@ -104,46 +104,46 @@ class SingleShotAgentSpecGeneratorTest {
 					+ " \"description\": \"the decision\", \"outputTypeName\": \"FinalDecision\"},"
 					+ " \"steps\": [], \"types\": []}";
 
-			AgentSpec pack = generator(answer).generate("decide").pack();
+			AgentSpec spec = generator(answer).generate("decide").spec();
 
-			assertThat(pack.manifest().name()).isEqualTo("final-decision");
-			assertThat(pack.manifest().version()).isEqualTo("1.0.0");
+			assertThat(spec.manifest().name()).isEqualTo("final-decision");
+			assertThat(spec.manifest().version()).isEqualTo("1.0.0");
 		}
 
 	}
 
 	@Nested
-	class TheWrittenPack {
+	class TheWrittenSpec {
 
 		@Test
 		void outputMatchesTheGoldenFixtureByteForByte() throws Exception {
-			AgentSpec pack = generator().generate("a business process").pack();
+			AgentSpec spec = generator().generate("a business process").spec();
 
 			Path root = tmp.resolve("simulate");
-			new AgentSpecWriter().write(pack, root.resolve(pack.name()));
+			new AgentSpecWriter().write(spec, root.resolve(spec.name()));
 			Path golden = Path.of(SingleShotAgentSpecGeneratorTest.class.getResource("/golden/single-shot").toURI());
 
-			assertThat(relativeFiles(root.resolve(pack.name())))
+			assertThat(relativeFiles(root.resolve(spec.name())))
 				.containsExactlyInAnyOrderElementsOf(relativeFiles(golden));
 			for (String rel : relativeFiles(golden)) {
-				assertThat(Files.readAllBytes(root.resolve(pack.name()).resolve(rel))).as(rel)
+				assertThat(Files.readAllBytes(root.resolve(spec.name()).resolve(rel))).as(rel)
 					.isEqualTo(Files.readAllBytes(golden.resolve(rel)));
 			}
 		}
 
 		@Test
 		void passesOnDiskValidationAndIsDiscoverable() throws IOException {
-			AgentSpec pack = generator().generate("a business process").pack();
+			AgentSpec spec = generator().generate("a business process").spec();
 
 			Path root = tmp.resolve("simulate");
-			new AgentSpecWriter().write(pack, root.resolve(pack.name()));
+			new AgentSpecWriter().write(spec, root.resolve(spec.name()));
 
 			ValidationResult onDisk = SingleShotAgentSpecGeneratorTest.this.validator
-				.validate(root.resolve(pack.name()));
+				.validate(root.resolve(spec.name()));
 			assertThat(onDisk.issues()).isEmpty();
 
 			var source = new FolderSpecSource("folder:" + root, root);
-			assertThat(source.resolve().packs()).hasSize(1);
+			assertThat(source.resolve().specs()).hasSize(1);
 		}
 
 	}

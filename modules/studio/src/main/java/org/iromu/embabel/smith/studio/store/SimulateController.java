@@ -26,16 +26,16 @@ public class SimulateController {
 
 	@PostMapping("/api/simulate")
 	public SimulateResponse simulate(@RequestBody SimulateRequest request) {
-		AgentSpec pack = request.pack();
-		if (pack == null || pack.goal() == null || pack.goal().name() == null) {
-			return SimulateResponse.failed("No pack or goal to simulate; generate a flow first.");
+		AgentSpec spec = request.spec();
+		if (spec == null || spec.goal() == null || spec.goal().name() == null) {
+			return SimulateResponse.failed("No spec or goal to simulate; generate a flow first.");
 		}
 		String configError = this.endpoint.configError();
 		if (configError != null) {
 			return SimulateResponse.noEndpoint(configError);
 		}
 		try {
-			return this.simulator.simulate(pack, (request.input() == null) ? "" : request.input(), request.model());
+			return this.simulator.simulate(spec, (request.input() == null) ? "" : request.input(), request.model());
 		}
 		catch (Exception ex) {
 			String message = (ex.getMessage() == null) ? ex.toString() : ex.getMessage();
@@ -44,13 +44,13 @@ public class SimulateController {
 	}
 
 	/**
-	 * The model-dependent dry-run: a pack, a sample input and a model to a run outcome
+	 * The model-dependent dry-run: a spec, a sample input and a model to a run outcome
 	 * with its steps.
 	 */
 	@FunctionalInterface
 	public interface SimulateFn {
 
-		SimulateResponse simulate(AgentSpec pack, String input, String model);
+		SimulateResponse simulate(AgentSpec spec, String input, String model);
 
 	}
 

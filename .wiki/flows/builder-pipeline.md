@@ -9,10 +9,10 @@ source_paths:
   - "poc/poc-3-builder-agent/src/main/java/org/iromu/embabel/smith/builder/BuilderApp.java"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/model/DraftQuality.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgent.java"
-  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/eval/BuilderPackTools.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/eval/BuilderAgentSpecTools.java"
   - "docs/architecture/builder.md"
   - "docs/evidence/backlog.md"
-  - "docs/guides/build-a-pack.md"
+  - "docs/guides/build-a-spec.md"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/BuilderService.java"
   - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/DraftToAgentSpec.java"
   - "modules/builder/builder-cli/src/main/java/org/iromu/embabel/smith/builder/cli/BuildCommand.java"
@@ -39,12 +39,12 @@ offline behaviour is testable. The emitted *prompts*, however, remain model-gene
 
 That is a claim about the *stage*, not about the call count. In the product builder the stage delegates to
 whichever `AgentSpecGenerator` the build wires (`modules/builder/builder-common/.../core/BuilderAgent.java:65-71`),
-and under `embabel-smith build --flow pack` that generator is a deployed pack whose own tool loop can spend several
+and under `embabel-smith build --flow specification` that generator is a deployed specification whose own tool loop can spend several
 calls. The measurement that used to sit here — one input spending 6 validator calls "because repeats on an
 unchanged draft are not deduped" (the parity record in `docs/architecture/builder.md` §Who issues the generation call: `--flow` issues the generation call)
 — is no longer true: every tool
 body now answers an identical repeat from the first call, the validator's included
-(`eval/BuilderPackTools.java:53`, through `ToolSurface.remembered` at `tools/ToolSurface.java:109-119`,
+(`eval/BuilderAgentSpecTools.java:53`, through `ToolSurface.remembered` at `tools/ToolSurface.java:109-119`,
 bounded at 128 entries and emptied by `startRun()` so a second build in one process cannot be answered from
 the first build's files). What makes that safe rather than stale is stated where the memo lives —
 `docs/architecture/builder.md` §Tool surface, which the class javadoc points at: the deterministic
@@ -55,14 +55,14 @@ services behind these tools are pure functions of their argument over one run. S
 
 1. **`compileFromDescription(UserInput)`** — *endpoint-gated.* The stage, not the call: in the
    product builder it hands the description to whichever `AgentSpecGenerator` the build wired for the
-   chosen technique and returns the builder's own `CompiledDraft` (pack name + `AgentSpec` + issues),
+   chosen technique and returns the builder's own `CompiledDraft` (specification name + `AgentSpec` + issues),
    so no Embabel-specific type crosses the seam and both techniques have one shape
    ([[embabel-smith-builder]] §The generation seam). Wrapping `DefaultNaturalLanguageCompiler.compileAgent(...)`
    and mapping its `AgentCompilationResult` (actions + goal + intermediate types + issues) through
    `DraftToAgentSpec` is what the `embabel` generator does — `core/EmbabelAgentSpecGenerator` with
    `DraftToAgentSpec`, whose `normalizeGoalOutput` repairs degenerate void/no-op/scalar goals — while
    the default `single-shot` generator asks for the whole spec in one call and never reaches the
-   compiler. That mapping is also why the `embabel` technique cannot publish a multi-step pack:
+   compiler. That mapping is also why the `embabel` technique cannot publish a multi-step specification:
    `DraftToAgentSpec` fills `types/` from `getIntermediateTypes()` alone (`core/DraftToAgentSpec.java:31`),
    and the compiler reports a type as intermediate only when no step outputs it, so a normal multi-step
    draft arrives with undeclared step outputs and the validator blocks with one `DANGLING_TYPE_REF` per
@@ -72,11 +72,11 @@ services behind these tools are pure functions of their argument over one run. S
    weakness observable (doc 02 caveat #2). Throws if no `Ai` bean is present (the offline tests don't
    reach here). See [[nl-compile]] for the standalone de-risking POC.
 2. **`validateDraft(CompiledDraft)`** — *pure.* Runs `AgentSpecValidator` on the draft and returns
-   a `ValidatedDraft(pack, valid, issues)`. An invalid draft is **reported, not silently
+   a `ValidatedDraft(specification, valid, issues)`. An invalid draft is **reported, not silently
    accepted**. See [[validation-codes]].
 3. **`writeAgentSpec(ValidatedDraft)`** — *pure.* **Refuses to write an invalid draft** (throws
    "Refusing to write an invalid draft"). For a valid draft it writes via `AgentSpecWriter`,
-   re-reads the pack from disk, and **re-validates** what was written; if the written pack fails
+   re-reads the specification from disk, and **re-validates** what was written; if the written specification fails
    re-validation it throws. Returns an `AgentSpecRef(path, name, version)`. This is the guardrail
    — see [[validate-before-write]].
 
@@ -96,11 +96,11 @@ second candidate and its recommendation, the score gate, the security scan, the 
 publish, with the skill `inspect` gate belonging to the skill target rather than to this path. Publish
 is also the one stage a caller can waive: a null target skips it
 (`BuilderService.java:141-143`), which is how the studio's `/author` page builds. The commands that run
-it are in `docs/guides/build-a-pack.md`.
+it are in `docs/guides/build-a-spec.md`.
 
 ## Where it writes
 
-In the POC, built packs go to `builder.output-dir` (default `./built-specs`) under the pack's name:
+In the POC, built specifications go to `builder.output-dir` (default `./built-specs`) under the specification's name:
 `./built-specs/<name>/`. `BuilderApp.run()` deploys the agent via `AgentScopeBuilder.fromInstance`
 and reports the produced `AgentSpecRef`, or "No agent spec produced" with the process status.
 
@@ -120,9 +120,9 @@ reads `builder.output-dir`.
   the guard that makes "generate with no code" safe. See [[validate-before-write]].
 
 The offline tests (`BuilderAgentTest`) exercise steps 2 and 3 directly against a hand-built agent
-instance (with `ai == null`), confirming a consistent pack validates, a dangling type reference is
+instance (with `ai == null`), confirming a consistent specification validates, a dangling type reference is
 rejected, a valid draft writes and re-validates, and an invalid draft is refused with nothing
 written. That test lives in the POC module; the product's equivalent is `core/BuildCoreTest`, whose
 cases are that a coherent description builds and publishes, an invalid draft writes nothing, an
-ambiguous description returns the generator's issues rather than a pack, and a build dispatches to the
+ambiguous description returns the generator's issues rather than a specification, and a build dispatches to the
 generator of its technique — the seam the first step above runs through.

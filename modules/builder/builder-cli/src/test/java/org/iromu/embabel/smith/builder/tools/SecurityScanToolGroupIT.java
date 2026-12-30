@@ -13,7 +13,7 @@ import com.embabel.agent.api.tool.Tool;
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.core.ToolGroup;
 import com.embabel.agent.core.ToolGroupDescription;
-import org.iromu.embabel.smith.builder.core.BuilderPackPaths;
+import org.iromu.embabel.smith.builder.core.BuilderAgentSpecPaths;
 import org.iromu.embabel.smith.builder.security.AgentSpecSecurityScanner;
 import org.iromu.embabel.smith.specformat.model.ActionStepSpec;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
@@ -67,15 +67,15 @@ class SecurityScanToolGroupIT {
 	 * really declares, matched as a {@code toolGroups} list entry rather than as the word
 	 * anywhere in the file — that step's prompt discusses scanning in prose, and prose
 	 * would make this pass without the declaration.
-	 * @throws IOException when the pack is not where the other pack tests read it
+	 * @throws IOException when the spec is not where the other spec tests read it
 	 */
 	@Test
-	void theRoleIsANameTheShippedPackDeclaresAsAToolGroup() throws IOException {
-		Path stepFile = BuilderPackPaths.directory("builder-agentic-blueprint")
+	void theRoleIsANameTheShippedSpecDeclaresAsAToolGroup() throws IOException {
+		Path stepFile = BuilderAgentSpecPaths.directory("builder-agentic-blueprint")
 			.resolve("steps")
 			.resolve("draftAgentSpecFromBlueprint.yml");
 
-		assertThat(PackStepFiles.declares(stepFile, SecurityScanToolGroup.ROLE))
+		assertThat(AgentSpecStepFiles.declares(stepFile, SecurityScanToolGroup.ROLE))
 			.as("step file %s declares '%s' as a tool group", stepFile, SecurityScanToolGroup.ROLE)
 			.isTrue();
 	}

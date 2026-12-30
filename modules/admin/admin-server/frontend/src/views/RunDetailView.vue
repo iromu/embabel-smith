@@ -21,7 +21,7 @@
       <div v-else class="runbar__loading" data-test="run-loading">Loading the run…</div>
     </div>
 
-    <nav v-if="flow" class="subtabs" data-test="run-subtabs">
+    <nav v-if="flow" class="subtabs" data-test="run-subtabs" aria-label="Run views">
       <button
         v-for="tab in SUBTABS"
         :key="tab.id"
@@ -29,6 +29,7 @@
         :class="{ 'subtab--on': subTab === tab.id }"
         data-test="run-subtab"
         :data-tab="tab.id"
+        :aria-current="subTab === tab.id ? 'page' : undefined"
         @click="subTab = tab.id"
       >
         {{ tab.label }}

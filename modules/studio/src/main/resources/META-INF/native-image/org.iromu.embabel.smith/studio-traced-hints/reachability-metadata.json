@@ -3072,7 +3072,7 @@
             "java.lang.String",
             "java.time.Instant",
             "org.iromu.embabel.smith.trace.TraceRecord$SourceRef",
-            "org.iromu.embabel.smith.trace.TraceRecord$PackRef",
+            "org.iromu.embabel.smith.trace.TraceRecord$SpecRef",
             "java.lang.String",
             "java.lang.String",
             "java.lang.String",
@@ -3100,7 +3100,7 @@
           "parameterTypes": []
         },
         {
-          "name": "pack",
+          "name": "spec",
           "parameterTypes": []
         },
         {
@@ -3152,7 +3152,7 @@
           "parameterTypes": []
         }
       ],
-      "type": "org.iromu.embabel.smith.trace.TraceRecord$PackRef"
+      "type": "org.iromu.embabel.smith.trace.TraceRecord$SpecRef"
     },
     {
       "methods": [
@@ -3807,7 +3807,7 @@
           ]
         },
         {
-          "name": "packs",
+          "name": "specs",
           "parameterTypes": [
             "java.lang.String"
           ]
@@ -3881,13 +3881,13 @@
           "parameterTypes": []
         },
         {
-          "name": "importPack",
+          "name": "importSpec",
           "parameterTypes": [
-            "org.iromu.embabel.smith.studio.rest.dto.ImportPackRequest"
+            "org.iromu.embabel.smith.studio.rest.dto.ImportAgentSpecRequest"
           ]
         },
         {
-          "name": "listPacks",
+          "name": "listSpecs",
           "parameterTypes": []
         }
       ],
@@ -4046,7 +4046,7 @@
           "parameterTypes": []
         },
         {
-          "name": "packName",
+          "name": "specName",
           "parameterTypes": []
         },
         {
@@ -4108,7 +4108,7 @@
           "parameterTypes": []
         },
         {
-          "name": "packName",
+          "name": "specName",
           "parameterTypes": []
         },
         {
@@ -4267,7 +4267,7 @@
           "parameterTypes": []
         },
         {
-          "name": "pack",
+          "name": "spec",
           "parameterTypes": []
         }
       ],
@@ -4282,7 +4282,7 @@
           ]
         }
       ],
-      "type": "org.iromu.embabel.smith.studio.rest.dto.ImportPackRequest"
+      "type": "org.iromu.embabel.smith.studio.rest.dto.ImportAgentSpecRequest"
     },
     {
       "methods": [
@@ -4299,7 +4299,7 @@
           "parameterTypes": []
         }
       ],
-      "type": "org.iromu.embabel.smith.studio.rest.dto.ImportPackResponse"
+      "type": "org.iromu.embabel.smith.studio.rest.dto.ImportAgentSpecResponse"
     },
     {
       "methods": [
@@ -4401,7 +4401,7 @@
           "parameterTypes": []
         }
       ],
-      "type": "org.iromu.embabel.smith.studio.rest.dto.PackInfo"
+      "type": "org.iromu.embabel.smith.studio.rest.dto.SpecInfo"
     },
     {
       "type": "org.iromu.embabel.smith.studio.rest.dto.PublishInfo"
@@ -4744,7 +4744,7 @@
       "type": "org.iromu.embabel.smith.studio.rest.dto.StorageSettingsResponse"
     },
     {
-      "type": "org.iromu.embabel.smith.studio.rest.dto.StoredPackInfo"
+      "type": "org.iromu.embabel.smith.studio.rest.dto.StoredAgentSpecInfo"
     },
     {
       "type": "org.iromu.embabel.smith.studio.rest.dto.TraceInfo"
@@ -4814,7 +4814,7 @@
           ]
         },
         {
-          "name": "packDb",
+          "name": "specDb",
           "parameterTypes": []
         },
         {
@@ -4956,13 +4956,13 @@
           "parameterTypes": []
         }
       ],
-      "type": "org.iromu.embabel.smith.studio.storage.entity.PackEntity"
+      "type": "org.iromu.embabel.smith.studio.storage.entity.AgentSpecEntity"
     },
     {
-      "type": "org.iromu.embabel.smith.studio.storage.entity.PackEntity$HibernateInstantiator"
+      "type": "org.iromu.embabel.smith.studio.storage.entity.AgentSpecEntity$HibernateInstantiator"
     },
     {
-      "type": "org.iromu.embabel.smith.studio.storage.entity.PackEntity$HibernateProxy"
+      "type": "org.iromu.embabel.smith.studio.storage.entity.AgentSpecEntity$HibernateProxy"
     },
     {
       "fields": [
@@ -4979,13 +4979,13 @@
           "parameterTypes": []
         }
       ],
-      "type": "org.iromu.embabel.smith.studio.storage.entity.PackEntityId"
+      "type": "org.iromu.embabel.smith.studio.storage.entity.AgentSpecEntityId"
     },
     {
-      "type": "org.iromu.embabel.smith.studio.storage.entity.PackEntityId_"
+      "type": "org.iromu.embabel.smith.studio.storage.entity.AgentSpecEntityId_"
     },
     {
-      "type": "org.iromu.embabel.smith.studio.storage.entity.PackEntity_"
+      "type": "org.iromu.embabel.smith.studio.storage.entity.AgentSpecEntity_"
     },
     {
       "fields": [
@@ -5014,7 +5014,7 @@
       "type": "org.iromu.embabel.smith.studio.storage.repository.DiscoveryRepository"
     },
     {
-      "type": "org.iromu.embabel.smith.studio.storage.repository.PackRepository"
+      "type": "org.iromu.embabel.smith.studio.storage.repository.AgentSpecRepository"
     },
     {
       "type": "org.iromu.embabel.smith.studio.storage.repository.TraceRepository"
@@ -15708,7 +15708,7 @@
     {
       "type": {
         "proxy": [
-          "org.iromu.embabel.smith.studio.storage.repository.PackRepository",
+          "org.iromu.embabel.smith.studio.storage.repository.AgentSpecRepository",
           "org.springframework.data.repository.Repository",
           "org.springframework.transaction.interceptor.TransactionalProxy",
           "org.springframework.aop.framework.Advised",
@@ -17423,7 +17423,7 @@
       "glob": "org/iromu/embabel/smith/studio/storage/entity/DiscoveryEntity.class"
     },
     {
-      "glob": "org/iromu/embabel/smith/studio/storage/entity/PackEntity.class"
+      "glob": "org/iromu/embabel/smith/studio/storage/entity/AgentSpecEntity.class"
     },
     {
       "glob": "org/iromu/embabel/smith/studio/storage/entity/TraceEntity.class"

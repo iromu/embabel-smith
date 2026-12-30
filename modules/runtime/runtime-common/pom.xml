@@ -14,7 +14,7 @@
     <artifactId>runtime-common</artifactId>
     <name>No-code execution engine</name>
     <description>
-        The runtime product's engine: it ingests agent specs from a source, runs multi-pack
+        The runtime product's engine: it ingests agent specs from a source, runs multi-spec
         plans through the trust gate and emits per-run JSONL traces. It is a library and not
         an application — every served surface (A2A and the platform's webmvc endpoints, the
         browser page, the shell) is a sibling module that runs this engine in-process. Its
@@ -38,7 +38,7 @@
         </dependency>
         <!-- The in-JVM script engines, shared with the builder so the two never drift apart.
              The runtime offers each as one of the embabel-smith.tools.scripts.engine choices;
-             they run a pack's scripts with no Node, no Python and no GraalVM on the host, and
+             they run a spec's scripts with no Node, no Python and no GraalVM on the host, and
              GraalJS's fetch reaches only the domains an operator allows. -->
         <dependency>
             <groupId>org.iromu.embabel.smith.skills</groupId>
@@ -77,11 +77,11 @@
             <groupId>com.embabel.agent</groupId>
             <artifactId>embabel-agent-spec</artifactId>
         </dependency>
-        <!-- The skill loader the runtime stands a pack's skills on: a step's references
+        <!-- The skill loader the runtime stands a spec's skills on: a step's references
              resolve against a Skills reference, and this module builds one per definition
-             from the skills/ folder the pack carries. Declared rather than inherited
+             from the skills/ folder the spec carries. Declared rather than inherited
              because it changes nothing by itself — the jar ships no auto-configuration,
-             so a Skills object exists only where PackSkills constructs one, and a script
+             so a Skills object exists only where AgentSpecSkills constructs one, and a script
              tool appears only when a script engine is switched on. -->
         <dependency>
             <groupId>com.embabel.agent</groupId>

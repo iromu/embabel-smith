@@ -31,9 +31,9 @@ public class AgentSpecValidationTool {
 
 	@LlmTool(description = "Validate an agent spec and report its findings (exported goal, "
 			+ "unresolved type references, prompt variables that no declared input binds). The argument is the "
-			+ "spec JSON you are about to return, not a path to a pack on disk. Returns nothing when the spec "
+			+ "spec JSON you are about to return, not a path to a spec on disk. Returns nothing when the spec "
 			+ "is well-formed.")
-	public ValidationReport validatePack(String specJson) {
+	public ValidationReport validateSpec(String specJson) {
 		AgentSpec draft;
 		try {
 			draft = JSON.readValue(AgentSpecNormalizer.extractJson(specJson), AgentSpec.class);

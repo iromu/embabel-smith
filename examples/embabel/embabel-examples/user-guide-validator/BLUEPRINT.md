@@ -4,7 +4,7 @@ An agent that answers a question about the Embabel User Guide by locating the se
 topic and then judging the most relevant one PASS or FAIL. `UserGuideValidatorAgent` is one `@Agent`
 (`UserGuideValidatorAgent.java:50`) declaring three `@Action`s (`:91`, `:194`, `:247`) and exactly one
 `@AchievesGoal` (`:245`) — the class doc's data-flow diagram names `ValidationReport` as the single
-goal (`:28-40`). There is no second agent and no `Subagent`, so one pack carries it.
+goal (`:28-40`). There is no second agent and no `Subagent`, so one spec carries it.
 
 Sources:
 `examples-java/src/main/java/com/embabel/example/userguide/UserGuideValidatorAgent.java`,
@@ -19,13 +19,13 @@ description of the run.
 `UserInput` on the blackboard "but the rest of the chain requires a typed `UserGuideQuery`" (`:76-78`).
 Over A2A, callers "supply a `UserGuideQuery` directly and the planner skips this action entirely"
 (`:84-85`). The doc's shell usage (`:43-47`, e.g. `x "validate the Blackboard section of the user
-guide"`) is the `UserInput` door, so the pack is written to start there, with `extractQuery` as the
+guide"`) is the `UserInput` door, so the spec is written to start there, with `extractQuery` as the
 first step.
 
 The goal is the one `@AchievesGoal` the class declares: on `validateSection` (`:245`), "Validate the
 most relevant Embabel User Guide section and return a structured report of findings.", exported as
 `@Export(remote = true, name = "userGuideValidator", startingInputTypes = {UserGuideQuery.class})`
-(`:246`). A pack exports exactly one goal, so `goal.yml` exports `validateSection` with
+(`:246`). A spec exports exactly one goal, so `goal.yml` exports `validateSection` with
 `outputTypeName: ValidationReport`; the other two methods are steps, not goals, so **Goals not
 carried** is empty.
 
@@ -64,7 +64,7 @@ is declared as its element shape.
   (`:246`) — `GoalSpec.emit` hardcodes `Export(local = true)` and
   `startingInputTypes = setOf(UserInput::class.java)`, so the published name `userGuideValidator` is
   gone, the goal is local-only rather than callable over MCP or A2A, and it cannot be started from
-  `UserGuideQuery`. Unlike the wikipedia example this leaves the pack runnable, because `extractQuery`
+  `UserGuideQuery`. Unlike the wikipedia example this leaves the spec runnable, because `extractQuery`
   produces `UserGuideQuery` from `UserInput`; what is lost is the second door the class documents at
   `:84-85`.
 - The Java that decides *whether* to call the model at all inside `validateSection`: the empty-list
@@ -81,10 +81,10 @@ is declared as its element shape.
   `@Value` at `:62-63`), plus `scannerLlm.withTemperature(0.3)` (`:197`) and
   `validatorLlm.withTemperature(0.2)` (`:292`) — two models, extended thinking switched off on both
   because thinking tokens break the JSON deserialization (`:66-67`), and a temperature per action. The
-  manifest's `defaultModel` is pack-wide and the step-level `llm` key is not preserved, so all of it is
-  lost; the pack names no model.
+  manifest's `defaultModel` is spec-wide and the step-level `llm` key is not preserved, so all of it is
+  lost; the spec names no model.
 - `user-guide-validator.max-sections` (`:61`) — the cap on ranked sections is a Spring property
-  interpolated into the prompt at `:215`; the pack carries its default, 10, and an override changes
+  interpolated into the prompt at `:215`; the spec carries its default, 10, and an override changes
   nothing.
 - The `userGuideValidator` A2A name and the shell `x` commands in the doc comment (`:43-47`) — a named
   remote entry point and canned requests have no keys.
@@ -93,7 +93,7 @@ is declared as its element shape.
 
 - The planner skipping `extractQuery` when a `UserGuideQuery` is already on the blackboard (`:84-85`)
   is planner behaviour. The upstream spec module carries no planner field at all, and the manifest's
-  `defaultPlanner` is the embabel-smith format's rather than upstream's, so the pack states nothing about
+  `defaultPlanner` is the embabel-smith format's rather than upstream's, so the spec states nothing about
   whether that step is skipped when its output already exists.
 - Nothing gates a step: `StepSpecAgentScopeBuilder` deploys `conditions = emptySet()` and the example
   declares no `@Condition`, so no `pre` or `post` is written — those keys take *names*, and nothing

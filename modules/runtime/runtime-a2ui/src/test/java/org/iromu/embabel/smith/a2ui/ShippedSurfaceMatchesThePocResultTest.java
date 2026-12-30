@@ -36,7 +36,7 @@ class ShippedSurfaceMatchesThePocResultTest {
 
 	private static final TraceRecord RECORD = new TraceRecord("run-parity", Instant.parse("2026-12-05T00:00:00Z"),
 			new TraceRecord.SourceRef("folder:agent-specs/topic-brief", null, null),
-			new TraceRecord.PackRef("topic-brief", "hash-topic-brief"), "topicBriefProduced", "quantum computing",
+			new TraceRecord.SpecRef("topic-brief", "hash-topic-brief"), "topicBriefProduced", "quantum computing",
 			"GOAP", "HIGH", List.of(new TraceRecord.StepRecord("writeBrief", "completed", 10L, "the brief")), true,
 			null, "the brief");
 

@@ -18,6 +18,8 @@ import org.iromu.embabel.smith.runtime.AgentSpecRunService;
 import org.iromu.embabel.smith.runtime.core.EmbabelSmithProperties;
 import org.iromu.embabel.smith.runtime.core.TrustTier;
 import org.iromu.embabel.smith.runtime.streaming.TokenDeltaRegistry;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
@@ -35,16 +37,24 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 // POSTs a RunAgentInput to the agent's run route and reads back an SSE stream of AG-UI
 // events. The runtime is self-hosted SSE mode: no Intelligence cloud, no server-side
 // threads, no suggestions — the chat's whole need is the run stream. A run answers through
-// the pack's presentation declaration: a pack that declares one answers with its widget —
+// the spec's presentation declaration: a spec that declares one answers with its widget —
 // the operations ride an ACTIVITY_SNAPSHOT under the a2ui-surface activity type — and a
-// pack that declares none answers with the engine's text reply.
+// spec that declares none answers with the engine's text reply.
 @RestController
 public class CopilotKitController {
 
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 
+	private static final Logger log = LoggerFactory.getLogger(CopilotKitController.class);
+
 	// Matches the installed @copilotkit packages; the client compares it against itself.
 	private static final String VERSION = "1.93.0";
+
+	/**
+	 * A GOAP run makes model calls and can take tens of seconds; the stream outlives
+	 * that.
+	 */
+	private static final long STREAM_TIMEOUT_MILLIS = 10 * 60 * 1000L;
 
 	private final A2uiEmitter emitter = new A2uiEmitter();
 
@@ -97,7 +107,7 @@ public class CopilotKitController {
 
 	@PostMapping(value = "/api/copilotkit/agent/{agentId}/run", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
 	public SseEmitter run(@RequestBody Map<String, Object> input) {
-		var sse = new SseEmitter(0L);
+		var sse = new SseEmitter(STREAM_TIMEOUT_MILLIS);
 		var threadId = text(input.get("threadId"));
 		var runId = text(input.get("runId"));
 		this.executor.submit(() -> {
@@ -172,10 +182,13 @@ public class CopilotKitController {
 		return event;
 	}
 
-	private static ObjectNode runError(Exception ex) {
+	// The wire carries the stable message; the failure's detail rides the log, not the
+	// unauthenticated client.
+	static ObjectNode runError(Exception ex) {
+		log.error("the run failed", ex);
 		var event = MAPPER.createObjectNode();
 		event.put("type", "RUN_ERROR");
-		event.put("message", (ex.getMessage() != null) ? ex.getMessage() : ex.getClass().getSimpleName());
+		event.put("message", "the run failed");
 		return event;
 	}
 

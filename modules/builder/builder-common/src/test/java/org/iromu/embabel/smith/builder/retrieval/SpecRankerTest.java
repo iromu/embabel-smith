@@ -47,9 +47,9 @@ class SpecRankerTest {
 	}
 
 	@Test
-	void aBlankQueryRanksToNoResultsRatherThanKZeroScoredPacks() {
+	void aBlankQueryRanksToNoResultsRatherThanKZeroScoredSpecs() {
 		// Every entry scores zero against a blank query, so without this the caller would
-		// be handed an arbitrary k packs presented as a ranking.
+		// be handed an arbitrary k specs presented as a ranking.
 		assertThat(this.ranker.rank("", entries("0.1", "0.9"), 2)).isEmpty();
 		assertThat(this.ranker.rank(null, entries("0.1", "0.9"), 2)).isEmpty();
 	}

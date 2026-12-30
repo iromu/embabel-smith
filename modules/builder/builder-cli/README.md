@@ -8,8 +8,8 @@ a portable Agent Skill (`SKILL.md`) — selected with `--target`; see
 [Output targets](#output-targets). The spec build is a deterministic pipeline — generate both
 candidates → validate → write, then score both → bounded refine, then recommend, then a static
 security gate, then lifecycle metadata — ending in a publish to a `folder:` or `git:` source (local
-commit, no push by default). One description is built twice, into a single-agent pack and into an
-agents-pack; both are scored on the same eval tasks and only the better one is published. See
+commit, no push by default). One description is built twice, into a single-agent spec and into an
+multi-agent-spec; both are scored on the same eval tasks and only the better one is published. See
 [The two candidates](#the-two-candidates). Generation is
 technique-selectable (single-shot by default, Embabel's NL compiler on request) and both techniques
 emit the same agent-spec format, so every later stage is identical whichever one is used. Exposes a
@@ -28,7 +28,7 @@ generation and its with/without-skill eval) and never depends on a `poc-*` artif
 embabel-smith build ("<description>" | --docs <path>) --out <source-uri>
                             [--extract] [--target <agent-spec|skill>]
                             [--technique <single-shot|embabel>]
-                            [--flow <java|pack|agentic|harness>]
+                            [--flow <java|spec|agentic|harness>]
                             [--max-refine <n>] [--min-lift <x>] [--max-inspect <n>] [--full-inspection]
                             [--overwrite] [--push]
 ```
@@ -48,17 +48,17 @@ embabel-smith build ("<description>" | --docs <path>) --out <source-uri>
   are already a business-process description — over those it re-summarises and loses detail. Nothing
   in `modules/` feeds it source yet: `--docs` reads `.md`, `.markdown` and `.txt` only.
 - `--out` (required) — source URI to publish to: `folder:<path>` or `git:<url>[#ref]`.
-- `--target` — the artifact to produce: `agent-spec` (default, an executable pack) or `skill`
+- `--target` — the artifact to produce: `agent-spec` (default, an executable spec) or `skill`
   (a `SKILL.md` validated by the with/without-skill lift; see
   [Output targets](#output-targets)). An unknown value is a usage error (exit **2**).
 - `--technique` — how the description is generated: `single-shot` (default) or `embabel`
   (see [Generation techniques](#generation-techniques)). An unknown value is a usage error
   (exit **2**). Applies to the `agent-spec` target.
-- `--flow` — who issues the generation call: `java` (default), `pack`, `agentic` or `harness`. The three
-  pack flows deploy one of the builder's own packs under `builder-common`'s `src/main/resources/specs/` instead of calling the Java
+- `--flow` — who issues the generation call: `java` (default), `spec`, `agentic` or `harness`. The three
+  spec flows deploy one of the builder's own specs under `builder-common`'s `src/main/resources/specs/` instead of calling the Java
   generator; `agentic` and `harness` also run the validator and the security scanner from the driver between
-  model calls. An unknown value is a usage error (exit **2**), and any pack flow combined with
-  `--technique embabel` is refused before anything is spent, because no pack exists for the NL compiler. The
+  model calls. An unknown value is a usage error (exit **2**), and any spec flow combined with
+  `--technique embabel` is refused before anything is spent, because no spec exists for the NL compiler. The
   build report prints the flow that ran. See [`docs/architecture/builder.md`](../../../docs/architecture/builder.md) §Who issues
   the generation call.
 - `--max-refine` — maximum refinement rounds (default **3**). Applies to the `agent-spec` target.
@@ -68,10 +68,11 @@ embabel-smith build ("<description>" | --docs <path>) --out <source-uri>
   Accepted on an `agent-spec` build and unused there.
 - `--full-inspection` — also run the skill checks that need an external scanner (skillspector,
   gitleaks, bandit, semgrep); only useful where those tools are installed.
-- `--overwrite` — replace an existing same-named pack or skill in the target instead of colliding.
-- `--push` — push the git commit to the remote (default: **local commit only**, no push).
+- `--overwrite` — replace an existing same-named spec or skill in the target instead of colliding.
+- `--push` — push the git commit to the remote. **Required for git targets**: a publish without it is
+  refused, because a no-push commit would die with the publisher's temporary clone. Folder targets ignore it.
 
-The build report goes to **stdout** and the exit code is **0** when the pack or skill is published. A
+The build report goes to **stdout** and the exit code is **0** when the spec or skill is published. A
 blocked build prints the stage and the reasons it stopped to stdout and exits **1**. Usage errors
 (missing `--out`, unknown option) exit **2** (picocli default).
 
@@ -100,11 +101,11 @@ without one it fails when it reaches the first model call.
 
 `--target` picks the artifact the build produces. The two targets share the publish, security and
 lifecycle stages — so a published skill carries the same collision and no-push-by-default semantics as
-a published pack — but differ in what they generate and in what gates them.
+a published spec — but differ in what they generate and in what gates them.
 
 | Target | Flag | Produces | Gate |
 |---|---|---|---|
-| `agent-spec` (**default**) | `--target agent-spec` | The better of two candidates — a single-agent pack or an agents-pack (see [The two candidates](#the-two-candidates)) — published as `<out>/<name>/`; both candidates stay in the build's output directory. | The **recommended** candidate's deterministic eval score must reach the score gate (default **1.0**, every task passing). |
+| `agent-spec` (**default**) | `--target agent-spec` | The better of two candidates — a single-agent spec or a multi-agent specification (see [The two candidates](#the-two-candidates)) — published as `<out>/<name>/`; both candidates stay in the build's output directory. | The **recommended** candidate's deterministic eval score must reach the score gate (default **1.0**, every task passing). |
 | `skill` | `--target skill` | An Agent Skill folder: `SKILL.md`, the `evals.json` it was validated against, and the `lifecycle.yml` sidecar. | The **skill lift** — with-skill pass rate minus the no-skill baseline — must strictly exceed `BuildOptions.minLift()` (default **0**, so any positive lift publishes). |
 
 ### The skill pipeline
@@ -178,7 +179,7 @@ shared agent spec, so every stage after generation is identical whichever one ra
 
 | Technique | Flag | How it generates |
 |---|---|---|
-| `single-shot` (**default**) | `--technique single-shot` | One model call with the bundled `process_to_flow` prompt returns the whole spec as JSON. The answer is fence-stripped, parsed, and normalized: manifest filled in when absent, goal exported, and prompt vars canonicalized to the names the runtime binds. POC 24 measured this as the stronger technique for the single-pack path, which is why it is the default. |
+| `single-shot` (**default**) | `--technique single-shot` | One model call with the bundled `process_to_flow` prompt returns the whole spec as JSON. The answer is fence-stripped, parsed, and normalized: manifest filled in when absent, goal exported, and prompt vars canonicalized to the names the runtime binds. POC 24 measured this as the stronger technique for the single-spec path, which is why it is the default. |
 | `embabel` | `--technique embabel` | Embabel's NL compiler compiles the description into a draft, which `DraftToAgentSpec` maps to the shared format — including the goal-output normalization that keeps the goal's output a returnable type. |
 
 Both call through the same `Ai` model layer, so switching technique never changes the endpoint
@@ -189,7 +190,7 @@ no endpoint configured.
 ### Known limitation of the `embabel` technique
 
 Embabel's NL compiler returns its actions with **no intermediate types** — it omits any type a step
-already outputs. `DraftToAgentSpec` maps only the compiler's intermediate types into the pack's
+already outputs. `DraftToAgentSpec` maps only the compiler's intermediate types into the spec's
 `types/`, so those step and goal output types reach the validator undeclared and the build blocks
 at `build` with `DANGLING_TYPE_REF` on every one of them. POC 24 measured this technique at **0/6
 valid** on the live matrix, which is why single-shot is the default.
@@ -207,34 +208,34 @@ For the `agent-spec` target, `BuilderService` drives the stages in order; a bloc
 the build and names the stage in the report. One description yields **two** candidates, and the build
 publishes the better of them.
 
-1. **Generate → validate → write the single-agent pack** (`BuilderAgent`). The description is
+1. **Generate → validate → write the single-agent spec** (`BuilderAgent`). The description is
    generated into a draft by the selected technique (see
    [Generation techniques](#generation-techniques)), validated for type bindings and prompt
    references, and — only if valid — written to a scratch directory and re-validated. An invalid
    draft is **never** written (design D5). A draft with generator issues (e.g. an ambiguous
    description) blocks at `build`.
-2. **Generate the agents-pack** — the multi-agent candidate (`AgentsPackGenerator` →
-   `AgentsPackValidator` → `AgentsPackRepair`). A second model call decomposes the same description into
-   an ordered set of packs that hand off to each other, validates its cross-agent hand-offs, and
+2. **Generate the multi-agent-spec** — the multi-agent candidate (`MultiAgentSpecGenerator` →
+   `MultiAgentSpecValidator` → `MultiAgentSpecRepair`). A second model call decomposes the same description into
+   an ordered set of specs that hand off to each other, validates its cross-agent hand-offs, and
    reorders a detected cycle within a bound. See [The two candidates](#the-two-candidates).
-3. **Score both candidates.** The pack runs the eval task set through the refinement loop
+3. **Score both candidates.** The spec runs the eval task set through the refinement loop
    (`RefinementLoop`): the score is the fraction of passing tasks, and below the gate the terminal
    action's prompt is rewritten and the loop repeats, up to `--max-refine` rounds (a rewrite that
-   fails validation is discarded). The agents-pack is scored the same way — every pack deployed into
-   one scope with its entry goal run against the same tasks (`AgentsPackInvokerFactory`). An
-   agents-pack that did not validate is not worth a model call and is left unscored.
-4. **Recommend** (`CandidateRecommender`). The agents-pack is recommended only when it is valid
-   *and* strictly out-scores the pack; a tie, an invalid agents-pack, or one the model failed to
-   produce recommends the pack.
+   fails validation is discarded). The multi-agent-spec is scored the same way — every spec deployed into
+   one scope with its entry goal run against the same tasks (`MultiAgentSpecInvokerFactory`). An
+   multi-agent-spec that did not validate is not worth a model call and is left unscored.
+4. **Recommend** (`CandidateRecommender`). The multi-agent-spec is recommended only when it is valid
+   *and* strictly out-scores the spec; a tie, an invalid multi-agent-spec, or one the model failed to
+   produce recommends the spec.
 5. **Score gate**, on the recommended candidate. What must not publish below the gate (default
-   **1.0**, i.e. every task passing) is what the build ships — so a strong agents-pack is never vetoed by
-   a weak pack, and nothing below the gate publishes either way. Both candidates below it → block at
+   **1.0**, i.e. every task passing) is what the build ships — so a strong multi-agent-spec is never vetoed by
+   a weak spec, and nothing below the gate publishes either way. Both candidates below it → block at
    `eval`.
-6. **Store both candidates.** The pack was written at stage 1; the agents-pack is written beside it —
-   but only if it is valid, because a stored agents-pack is one someone could ingest. The rejected candidate
+6. **Store both candidates.** The spec was written at stage 1; the multi-agent-spec is written beside it —
+   but only if it is valid, because a stored multi-agent-spec is one someone could ingest. The rejected candidate
    stays on disk to be inspected; only one is ever published.
-7. **Security gate** (`AgentSpecSecurityScanner`). A static scan over the packs the build is about to
-   publish — for an agents-pack, every one of its packs merged into a single report taking the highest
+7. **Security gate** (`AgentSpecSecurityScanner`). A static scan over the specs the build is about to
+   publish — for a multi-agent specification, every one of its specs merged into a single report taking the highest
    tier. A high-severity (critical) finding — e.g. a prompt-injection marker — blocks at `security`.
 8. **Lifecycle** (`LifecycleStamper`). The recommended candidate is stamped with a content hash, the
    baseline eval pass-rate, the initial state `incubating` (the `incubating → active` promotion is a
@@ -250,43 +251,43 @@ a flag — there is no `--multi-agent` option to remember.
 
 | Candidate | Generated by | Scored by | Published when |
 |---|---|---|---|
-| **Single-agent spec** | the selected generation technique | its pack deployed and run against the eval tasks | it is the only candidate, or it does not lose |
-| **Agents-pack** (multi-agent) | one `single-shot` call returning the agents-pack JSON (`process_to_flow_multi`) | every pack deployed into one scope, its entry goal run against the same eval tasks | it validates **and** strictly out-scores the pack |
+| **Single-agent spec** | the selected generation technique | its spec deployed and run against the eval tasks | it is the only candidate, or it does not lose |
+| **Agents-spec** (multi-agent) | one `single-shot` call returning the multi-agent-spec JSON (`process_to_flow_multi`) | every spec deployed into one scope, its entry goal run against the same eval tasks | it validates **and** strictly out-scores the spec |
 
-The agents-pack is the candidate that has to earn its keep, because it is the one that can fail in ways a
-lone pack cannot. `AgentsPackValidator` checks that each agent's exported goal is produced by that
+The multi-agent-spec is the candidate that has to earn its keep, because it is the one that can fail in ways a
+lone spec cannot. `MultiAgentSpecValidator` checks that each agent's exported goal is produced by that
 agent's own steps, that every agent is reachable from `UserInput`, that each agent's inputs are fed by
-another agent's output (the shared types), that goal names are unique across the agents-pack — and that the
+another agent's output (the shared types), that goal names are unique across the multi-agent-spec — and that the
 resulting dependency graph has no cycle. Cycles are read over the union of the data edges and the
 declared agent order, which keeps the two failure shapes distinct:
 
 - **An ordering mistake** — a producer listed after the agent it feeds — is a cycle the reorder
-  settles: `AgentsPackRepair` topologically reorders the packs and re-validates, bounded at
-  `AgentsPackRepair.MAX_ATTEMPTS`.
+  settles: `MultiAgentSpecRepair` topologically reorders the specs and re-validates, bounded at
+  `MultiAgentSpecRepair.MAX_ATTEMPTS`.
 - **A genuine mutual dependency** — two agents each needing the other's output — is a cycle in the
-  data graph itself. No order settles it, so the agents-pack is blocked and the single-agent spec stands
+  data graph itself. No order settles it, so the multi-agent-spec is blocked and the single-agent spec stands
   on its own.
 
-An agents-pack that cannot be made sound is named in the report rather than hidden, while the pack goes on
-publishing — and its packs are held to the same structural validation a lone pack is, so an agents-pack
-whose pack consumes an undeclared type loses too. An answer naming fewer than two agents never becomes
-an agents-pack at all: one pack is the other candidate, so it is refused at generation and reported as a
+A multi-agent specification that cannot be made sound is named in the report rather than hidden, while the spec goes on
+publishing — and its specs are held to the same structural validation a lone spec is, so a multi-agent specification
+whose spec consumes an undeclared type loses too. An answer naming fewer than two agents never becomes
+a multi-agent specification at all: one spec is the other candidate, so it is refused at generation and reported as a
 failed candidate.
 
 ```
 BUILD OK: receive-chilled-goods
-  candidate:   single-agent spec chosen; the agents-pack 'cold-store' did not validate
+  candidate:   single-agent spec chosen; the multi-agent-spec 'cold-store' did not validate
                (Circular dependency between agents: market -> risk -> market)
-  candidates:  single 1.000, agents-pack not scored
+  candidates:  single 1.000, multi-agent-spec not scored
   eval score:  1.000
   security:    SAFE (0 critical, 0 warning) at T1_COMMUNITY
   lifecycle:   INCUBATING (hash 9f2c1a…, baseline 1.000)
   published:   /path/to/agent-specs/receive-chilled-goods
 ```
 
-A published agents-pack is a directory holding `process.yml` (the named, ordered pack list) and one pack
-directory per agent — which is also a source the runtime ingests directly, since each pack keeps the
-layout a standalone pack has.
+A published multi-agent-spec is a directory holding `agents.yml` (the named, ordered spec list) and one spec
+directory per agent — which is also a source the runtime ingests directly, since each spec keeps the
+layout a standalone spec has.
 
 ### Build report
 
@@ -294,8 +295,8 @@ On success:
 
 ```
 BUILD OK: trading-desk-briefing
-  candidate:   agents-pack out-scored the single-agent spec (1.000 vs 0.500)
-  candidates:  single 0.500, agents-pack 1.000
+  candidate:   multi-agent-spec out-scored the single-agent spec (1.000 vs 0.500)
+  candidates:  single 0.500, multi-agent-spec 1.000
   eval score:  1.000
   security:    SAFE (0 critical, 0 warning) at T1_COMMUNITY
   lifecycle:   INCUBATING (hash 9f2c1a…, baseline 1.000)
@@ -313,14 +314,14 @@ BUILD BLOCKED at security (malicious-spec)
 
 Both targets publish through the same `Publishable` seam — a name, a baseline pass rate and a
 `writeTo(Path)` — so the collision gate and the no-push default are shared code rather than a second
-copy: `AgentSpecPublishable` writes the pack directory, `AgentsPackPublishable` the agents-pack directory,
+copy: `AgentSpecPublishable` writes the spec directory, `MultiAgentSpecPublishable` the multi-agent-spec directory,
 `SkillPublishable` the skill directory.
 
 The target is a `folder:` or `git:` source URI (same grammar as the runtime's sources, see
 `spec-sources`):
 
-- **`folder:<path>`** — the artifact is written to `<path>/<name>/`. A pack carries manifest, goal,
-  steps and types; an agents-pack carries `process.yml` and one pack directory per agent; a skill carries
+- **`folder:<path>`** — the artifact is written to `<path>/<name>/`. A spec carries manifest, goal,
+  steps and types; a multi-agent specification carries `agents.yml` and one spec directory per agent; a skill carries
   `SKILL.md` and the `evals.json` it was validated against; all carry the `lifecycle.yml` sidecar. A
   same-named artifact already in the folder is a collision unless `--overwrite` replaces it.
 - **`git:<url>[#ref]`** — the source is cloned into a scratch work tree, the artifact is written as

@@ -51,7 +51,7 @@ the route a person takes.
 `run --source … --goal … --input … --planner … --trustTier …` executes an exported goal over a
 source and prints the goal's output — the ingest's notes printed apart from it, the error
 printed on failure. The goal defaults to the source's single exported goal and the planner to
-the pack's manifest or the platform's; the source and the tier are defaults of the deployment,
+the spec's manifest or the platform's; the source and the tier are defaults of the deployment,
 not of the command, and either can be overridden per invocation.
 
 ```text
@@ -61,8 +61,8 @@ embabel> run --goal arithmeticAnswered --input "17 plus 25"
 ## goals
 
 `goals --source …` lists the goal names a source exports that **this deployment would
-accept**, filtered by the same per-pack checks a run applies: the lifecycle exclusion
-`RuntimeCore.ingest` makes before a pack is ever read, and the trust-tier predicate on
+accept**, filtered by the same per-spec checks a run applies: the lifecycle exclusion
+`RuntimeCore.ingest` makes before a spec is ever read, and the trust-tier predicate on
 declared tool groups. The shell therefore cannot offer a goal whose run it would refuse. The
 source is read per call, not cached — a shell session outlives the moment a source arrives.
 
@@ -78,8 +78,8 @@ The source and the tier are environment-driven, beside the model endpoint:
 
 | Variable | Property | Purpose |
 | --- | --- | --- |
-| `EMBABEL_SMITH_SOURCE` | `embabel-smith.source` | spec source URI, `folder:<path>` or `git:<url>[#ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — launch from the repository root, or point it at the folder whose immediate subdirectories are the packs |
-| `EMBABEL_SMITH_TRUST_TIER` | `embabel-smith.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `HIGH`, because the gate is source-wide — sibling packs in the same folder (arithmetic's `math`, shell-runner's `shell`) block the whole run under `STANDARD`, even when the pack the shell runs declares no tool groups |
+| `EMBABEL_SMITH_SOURCE` | `embabel-smith.source` | spec source URI, `folder:<path>` or `git:<url>[#ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — launch from the repository root, or point it at the folder whose immediate subdirectories are the specs |
+| `EMBABEL_SMITH_TRUST_TIER` | `embabel-smith.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `HIGH`, because the gate is source-wide — sibling specs in the same folder (arithmetic's `math`, shell-runner's `shell`) block the whole run under `STANDARD`, even when the spec the shell runs declares no tool groups |
 | `OPENAI_CUSTOM_BASE_URL`, `OPENAI_CUSTOM_API_KEY`, `OPENAI_CUSTOM_MODELS` | the platform's model providers | the OpenAI-compatible endpoint, its key and the model list |
 | `EMBABEL_MODELS_DEFAULT_LLM` | `embabel.models.default-llm` | the model the action bodies use |
 
@@ -99,7 +99,7 @@ logging post-processor yields — so the REPL keeps the terminal for what the co
 
 ## What the surface deliberately is not
 
-It renders no presentation: a pack's `a2ui.yml` declaration is the browser surface's concern,
+It renders no presentation: a spec's `a2ui.yml` declaration is the browser surface's concern,
 and the shell prints the goal's output as text. It resumes no finished run and carries no
 streaming surface — a run is one command that returns when the goal's output is in hand. The
 module declares no `native` opt-in and no container image; the REPL is the `-exec` jar above,

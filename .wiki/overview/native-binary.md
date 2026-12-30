@@ -10,7 +10,7 @@ source_paths:
   - "scripts/native.sh"
   - "scripts/native-hints.sh"
   - "modules/spec/spec-format/src/main/java/org/iromu/embabel/smith/specformat/io/SpecFolders.java"
-  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/BuilderPackPaths.java"
+  - "modules/builder/builder-common/src/main/java/org/iromu/embabel/smith/builder/core/BuilderAgentSpecPaths.java"
   - ".github/workflows/binary.yml"
   - "modules/builder/builder-cli/src/main/resources/META-INF/native-image/org.iromu.embabel.smith/builder-native-hints/reachability-metadata.json"
   - "modules/builder/builder-cli/src/main/resources/META-INF/native-image/org.iromu.embabel.smith/builder-traced-hints/reachability-metadata.json"
@@ -67,7 +67,7 @@ are: `spring-boot:process-aot`, then a
 `target/spring-aot/main/{classes,resources}` into `target/classes` — the one directory `native-image`
 already has on its classpath. The pom comment records why the fold exists rather than a direct output
 path: pointing `process-aot` at `target/classes` **deletes the module's compiled classes**. A second
-`prepare-package` execution, `pack-specs-beside-binary`, is described below. Then
+`prepare-package` execution, `specification-specs-beside-binary`, is described below. Then
 `native-image` runs `compile-no-fork` at `package` with `imageName` `embabel-smith`.
 
 `make native` is `package -Pnative -DskipTests -pl :builder-cli -am` (`Makefile:127-128`);
@@ -84,7 +84,7 @@ tests is deliberate — `process-aot` rewrites the module's classes and the suit
 Static analysis cannot see everything the CLI reaches, so the builder's
 `src/main/resources/META-INF/native-image/` carries two directories. `builder-native-hints/` is hand-written and 76 lines: the Kotlin-reflected
 `LlmDataBindingProperties`, globs for the provider model catalogs (`models/**/*.yml`), the bundled
-prompts (`prompts/*.jinja`) and the builder's own packs (`specs/*/*.yml`, `specs/**/*.yml`) that Embabel
+prompts (`prompts/*.jinja`) and the builder's own specifications (`specs/*/*.yml`, `specs/**/*.yml`) that Embabel
 opens by name, and several entries the file's own comment keeps for
 gaps the tracing agent cannot rediscover — `ToolGroupMetadata$Companion`, whose factory `ValidationToolGroup`
 locates by scanning `getMethods()` for a signature whose JVM name contains a hyphen, so a trace comes back
@@ -142,9 +142,9 @@ never carried.
 
 The fifth is not a pair but one entry: `runtime-a2ui-hints/reachability-metadata.json`, a single
 reflection registration for the `Presentation` record. Its own comment names the gap the module's
-binary boot proved — the catalog's declaring pack (`agent-specs/topic-brief`) is the only pack
+binary boot proved — the catalog's declaring specification (`agent-specs/topic-brief`) is the only specification
 carrying an `a2ui.yml`, and without the record's constructor registered the image fails to parse
-exactly that pack: the validator answers `PARSE_ERROR`, the folder source drops the pack with a
+exactly that specification: the validator answers `PARSE_ERROR`, the folder source drops the specification with a
 warning no surface endpoint shows, and the binary serves the catalog minus one goal. It is the one
 gap because the runtime jar's hints register every other spec-format model record and travel with
 this module's binary — the engine module ships no binary of its own; the served A2A surface is
@@ -156,25 +156,25 @@ and its probe boots the studio binary with `SPRING_PROFILES_ACTIVE=container`, r
 to answer and the served `index.html` to name an asset the image can serve. What no check does is
 regenerate the traced half or verify it against a live model.
 
-One path is untraced by construction: none of the four invocations passes `--flow pack`
-(`scripts/native-hints.sh:33-37`), and the one test that really deploys a pack is `@Tag("live")`, so the
-offline Surefire run skips it too ([[embabel-smith-builder]]). That is why the pack's *resource* half is written
+One path is untraced by construction: none of the four invocations passes `--flow specification`
+(`scripts/native-hints.sh:33-37`), and the one test that really deploys a specification is `@Tag("live")`, so the
+offline Surefire run skips it too ([[embabel-smith-builder]]). That is why the specification's *resource* half is written
 by hand rather than waited for: `builder-native-hints` registers `specs/*/*.yml` and `specs/**/*.yml`, and
-the `native` profile's `pack-specs-beside-binary` execution copies
+the `native` profile's `specification-specs-beside-binary` execution copies
 `modules/builder/builder-common/src/main/resources/specs` to `target/specs`, next to the binary. Both halves
-are needed and neither alone is enough. Registering the globs puts the 48 pack files *in* the image, which
-makes an individual file resolve by name; it does not make a pack's directory listable, because an image
+are needed and neither alone is enough. Registering the globs puts the 48 specification files *in* the image, which
+makes an individual file resolve by name; it does not make a specification's directory listable, because an image
 carries resources as a flat named set with no directory entries. `spec-format`'s `io/SpecFolders.java`
 closes that half: the classpath route answers first — so an override left set in someone's shell cannot
-shadow the pack that compiled in — and only when it cannot list does the call fall through, in order, to
+shadow the specification that compiled in — and only when it cannot list does the call fall through, in order, to
 `embabel-smith.specs.dir` / `EMBABEL_SMITH_SPECS_DIR` and then to a `specs/` folder beside the running program's own
 executable, which is what the beside-binary copy exists for. That third route is inert on a JVM, where the
-running program is `java`. The location is named by `builder/core/BuilderPackPaths.java#ROOT` (`specs`).
+running program is `java`. The location is named by `builder/core/BuilderAgentSpecPaths.java#ROOT` (`specs`).
 What the fallback refuses is a silent swap: a fallback answering after the class loader *located* the
 resource logs a warning naming both copies, and a total miss names every route it tried rather than
-guessing file names. None of it is proven on an image — nothing on record drives a pack flow from
+guessing file names. None of it is proven on an image — nothing on record drives a specification flow from
 `./target/embabel-smith`, so whether a GraalVM image reports its own executable path (the third route needs it,
-the second does not) and whether the two globs carry all 48 files both stay open. The pack flow's
+the second does not) and whether the two globs carry all 48 files both stay open. The specification flow's
 *reflection* needs therefore still enter the file only when a binary first trips over them.
 
 ## CI builds it, on demand
@@ -187,7 +187,7 @@ nothing builds the binary automatically today. It downloads **GraalVM 25.6.5.1**
 `-J-Xmx14g`; then runs `make native` under a 75-minute timeout. Before invoking anything it asserts a
 `specs/` folder sits beside the binary, failing with a note about the missing `target/specs` when there is
 none — the no-argument smoke cannot notice that absence, and a binary without the folder refuses on its
-first pack flow. The smoke runs the binary with no
+first specification flow. The smoke runs the binary with no
 arguments and requires a `Usage: embabel-smith` banner and exit code ≤ 2 (picocli exits 2 by design; 1/137/139
 would mean a crash). The artifact is two paths — `modules/builder/builder-cli/target/embabel-smith` and
 `modules/builder/builder-cli/target/specs` — uploaded with their common ancestor stripped so an unpacked

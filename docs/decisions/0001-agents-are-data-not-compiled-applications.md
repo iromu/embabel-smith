@@ -24,14 +24,14 @@ publishing is writing the folder to a source, never shipping generated code.
 
 ## Consequences
 
-- A pack is portable and independently versionable: copy the folder, or pin a git ref, and another
-  deployment runs it unchanged — including the native runtime binary, which runs packs it was never
+- A spec is portable and independently versionable: copy the folder, or pin a git ref, and another
+  deployment runs it unchanged — including the native runtime binary, which runs specs it was never
   compiled against.
 - The format stays framework-free (`spec-format`), so the spec model never embeds runtime
   implementation objects; the mapping to Embabel types is a one-way seam.
 - Well-formedness is checkable statically, which is what makes validate-before-write
   ([ADR 0006](0006-security-evaluation-before-publication.md)) possible at all.
-- The format gives up what a program could express: a valid pack can have no plan, per-step options
+- The format gives up what a program could express: a valid spec can have no plan, per-step options
   become literals, and constructs without a key are refused (`UNKNOWN_STEP_KEY`) rather than
   papered over ([`spec-format.md`](../reference/spec-format.md) §What the format cannot express).
   The loss list is recorded per converted example, not hidden.

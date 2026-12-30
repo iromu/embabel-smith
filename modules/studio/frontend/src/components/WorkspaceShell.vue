@@ -16,7 +16,7 @@
 </template>
 
 <script setup lang="ts">
-export type RailId = 'pack' | 'runs' | 'settings'
+export type RailId = 'spec' | 'runs' | 'settings'
 
 defineProps<{ rail?: RailId; open?: boolean }>()
 defineEmits<{ (e: 'update:rail', rail: RailId): void; (e: 'update:open', open: boolean): void }>()

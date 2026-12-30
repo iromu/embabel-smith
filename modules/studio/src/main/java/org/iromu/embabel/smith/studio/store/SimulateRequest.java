@@ -7,5 +7,5 @@ package org.iromu.embabel.smith.studio.store;
 
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
 
-public record SimulateRequest(AgentSpec pack, String input, String model) {
+public record SimulateRequest(AgentSpec spec, String input, String model) {
 }

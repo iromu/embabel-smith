@@ -9,19 +9,28 @@ Commands and the pipeline's run steps:
 ```mermaid
 flowchart LR
     subgraph BUILD["one Maven build (docker/Dockerfile, stage build)\nGraalVM native-image, -Pnative"]
-        R["reactor: modules\nstudio, runtime-a2a, runtime-a2ui\nthree native binaries"]
+        R("reactor: modules\nstudio, runtime-a2a, runtime-a2ui\nthree native binaries")
     end
-    S["target studio\nwolfi-base\nbin/studio\nuid 10001, :8080"]
-    X["target runtime-a2a\nwolfi-base\nbin/runtime-a2a\nuid 10001, :8080"]
-    A["target runtime-a2ui\nwolfi-base\nbin/runtime-a2ui\nuid 10001, :8080"]
+    S("target studio\nwolfi-base\nbin/studio\nuid 10001, :8080")
+    X("target runtime-a2a\nwolfi-base\nbin/runtime-a2a\nuid 10001, :8080")
+    A("target runtime-a2ui\nwolfi-base\nbin/runtime-a2ui\nuid 10001, :8080")
     R --> S
     R --> X
     R --> A
-    UI["browser"] --> S
-    UIA["browser"] --> A
-    S --> SRC["spec source\nfolder: / git:"]
+    UI("browser") --> S
+    UIA("browser") --> A
+    S --> SRC("spec source\nfolder: / git:")
     A --> SRC
     X --> SRC
+
+    classDef buildN fill:#2b233d,stroke:#b493ff,color:#e8edf6
+    classDef served fill:#153236,stroke:#58cfe0,color:#e8edf6
+    classDef viewer fill:#3d1e2a,stroke:#ff7fb0,color:#e8edf6
+    classDef srcS fill:#3b2809,stroke:#f5a524,color:#e8edf6
+    class R buildN
+    class S,X,A served
+    class UI,UIA viewer
+    class SRC srcS
 ```
 
 ## The three images
@@ -53,13 +62,13 @@ The matrix is exactly the modules that ship as images: `modules/studio`,
   over it is the normal way to give it something to serve.
 
 **runtime-a2ui** runs `org.iromu.embabel.smith.a2ui.A2uiSurfaceApplication` and serves the one browser surface that renders
-a run of any installed pack, over the engine it runs in-process.
+a run of any installed spec, over the engine it runs in-process.
 
 - It needs nothing to boot either: its `application.yml` carries the same inert placeholders, and its own
   `/api/status` answers 200 with or without a model endpoint, naming whether the configured spec source
   reads. A run needs the endpoint the runtime's needs.
 - `EMBABEL_SMITH_SOURCE` names the spec source and `EMBABEL_SMITH_TRUST_TIER` the tier every run executes under;
-  the tier defaults to HIGH because the gate is source-wide — a source holding the `shell-runner` pack
+  the tier defaults to HIGH because the gate is source-wide — a source holding the `shell-runner` spec
   blocks every run in it at standard.
 
 All three run as uid 10001 and write under `/home/smith/.embabel-smith` — traces, storage settings, the git source cache —
@@ -175,22 +184,22 @@ Sources are named by the same `folder:` / `git:` grammar the studio's own parser
 [`spec-sources.md`](../reference/spec-sources.md). `EMBABEL_SMITH_SOURCE` takes a comma-separated list
 of them: the studio offers every source it names, and a runtime surface runs the first.
 
-- `folder:` names a directory that *contains* pack directories, not a pack: pointing it at
-  `agent-specs/explainer` itself answers `contains no agent specs`, and the pack belongs one level down.
+- `folder:` names a directory that *contains* spec directories, not a spec: pointing it at
+  `agent-specs/explainer` itself answers `contains no agent specs`, and the spec belongs one level down.
 - No image bakes a sample: each carries an empty `/opt/smith/specs` and names it as the default source.
-  Mounting the repository's packs over that path is the normal way to give a surface something to serve.
+  Mounting the repository's specs over that path is the normal way to give a surface something to serve.
 - Mounting the repository's whole `agent-specs/` raises one difference. `agent-specs/shell-runner`
-  declares the `shell` tool group, and the trust gate checks every pack in a source rather than only the steps
+  declares the `shell` tool group, and the trust gate checks every spec in a source rather than only the steps
   a plan selects, so a source containing it refuses at the `standard` tier:
 
   ```text
-  Run blocked by trust tier: pack 'shell-runner' declares tool group(s) [shell]
+  Run blocked by trust tier: agent specification 'shell-runner' declares tool group(s) [shell]
   that require a higher trust tier (granted: standard). Re-run with the higher tier to allow
   these steps.
   ```
 
   The refusal happens before any model call, which makes it the cheapest available proof that the gate is
-  live. The images' default tier is `high`, which admits the pack; `EMBABEL_SMITH_TRUST_TIER=standard`
+  live. The images' default tier is `high`, which admits the spec; `EMBABEL_SMITH_TRUST_TIER=standard`
   is the setting that produces the refusal — [`trust-and-lifecycle.md`](trust-and-lifecycle.md) §Trust tiers.
 
 ## The container leg
@@ -206,7 +215,7 @@ thing as a local one. It asserts:
 
 - the studio answers `/api/status`, serves the SPA bundle at `/`, answers `/api/sources` with JSON, and
   returns 404 rather than the SPA fallback for an unknown `/api` route;
-- the runtime binary, booted as its own container with the repository's packs mounted, answers
+- the runtime binary, booted as its own container with the repository's specs mounted, answers
   `/api/v1/platform-info` and each of its sub-paths and serves an agent card that lists skills — with a control
   request to a path nothing registers answering 404, so a pass cannot come from a catch-all. That group is the
   check that proves the native build decided to serve: a JVM test evaluates the same conditions at startup and can
@@ -237,8 +246,8 @@ half of a pushed image is a function of the commit, and the SPA bundle a functio
   is checked to its card and its introspection, and the a2ui surface to its status and its page. That is a
   property of the checks, not of the image's placeholders. Generation, eval, running a goal and answering with
   a skill stay with the `@Tag("live")` tests and `examples/`.
-- **No publish from a pull request**, matching the rule that publishing commits and never pushes —
-  [`modules.md`](modules.md) §Cross-cutting invariants.
+- **No publish from a pull request**, matching the rule that a `git:` publish always pushes — a
+  shared-state action — [`modules.md`](modules.md) §Cross-cutting invariants.
 - **The scan reports and does not gate.** What ships is a slim Wolfi userland around a compiled binary, and
   the advisories that remain are in layers this repository does not control; failing pull requests on them
   trains people to ignore the report.

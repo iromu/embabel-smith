@@ -26,7 +26,7 @@ vi.mock('../api/client', async (importOriginal) => {
     ...actual,
     listSources: vi.fn(),
     listModels: vi.fn(),
-    listStoredPacks: vi.fn(),
+    listStoredAgentSpecs: vi.fn(),
     listDiscoveries: vi.fn(),
     listSkills: vi.fn(),
     discover: vi.fn(),
@@ -37,7 +37,7 @@ vi.mock('../api/client', async (importOriginal) => {
 
 const listSources = api.listSources as Mock
 const listModels = api.listModels as Mock
-const listStoredPacks = api.listStoredPacks as Mock
+const listStoredAgentSpecs = api.listStoredAgentSpecs as Mock
 const listDiscoveries = api.listDiscoveries as Mock
 const listSkills = api.listSkills as Mock
 const discover = api.discover as Mock
@@ -87,7 +87,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   listSources.mockResolvedValue([{ uri: 'folder:/s', kind: 'folder' }])
   listModels.mockResolvedValue({ models: ['gpt-4.1'], defaultModel: 'gpt-4.1' })
-  listStoredPacks.mockResolvedValue([])
+  listStoredAgentSpecs.mockResolvedValue([])
   listDiscoveries.mockResolvedValue([])
   listSkills.mockResolvedValue([])
   discover.mockResolvedValue({
@@ -96,7 +96,7 @@ beforeEach(() => {
     docs: { 'overview.md': 'The intake process.' },
     error: null,
   })
-  generate.mockResolvedValue({ error: null, errorCode: null, pack: null })
+  generate.mockResolvedValue({ error: null, errorCode: null, spec: null })
   uploadDocs.mockResolvedValue({ ok: true, path: UPLOADED, docs: [], rejected: [], error: null })
 })
 

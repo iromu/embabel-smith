@@ -23,7 +23,7 @@ class SpecSourceSkillsTest {
 	private static final String SHELL_GOAL = "cliDone";
 
 	@Test
-	void theStandardTierAdvertisesTheAllowedPackAndOmitsThePackThatDeclaresShell(@TempDir Path tmp) {
+	void theStandardTierAdvertisesTheAllowedSpecAndOmitsTheSpecThatDeclaresShell(@TempDir Path tmp) {
 		List<AgentSkill> skills = skills(tmp, TrustTier.STANDARD);
 
 		assertThat(names(skills)).containsExactly(EXPLAIN_GOAL);
@@ -32,14 +32,14 @@ class SpecSourceSkillsTest {
 	@Test
 	void theHighTierAdvertisesBothGoalsFromTheSameSource(@TempDir Path tmp) {
 		// The control on the test above: the omission is the tier's and not a name this
-		// class knows about, so with the higher tier both packs are advertised.
+		// class knows about, so with the higher tier both specs are advertised.
 		List<AgentSkill> skills = skills(tmp, TrustTier.HIGH);
 
 		assertThat(names(skills)).containsExactlyInAnyOrder(EXPLAIN_GOAL, SHELL_GOAL);
 	}
 
 	@Test
-	void aSkillIsThePackGoalItselfWithTheModesTheLibraryPasses(@TempDir Path tmp) {
+	void aSkillIsTheSpecGoalItselfWithTheModesTheLibraryPasses(@TempDir Path tmp) {
 		AgentSkill skill = skills(tmp, TrustTier.STANDARD).get(0);
 
 		assertThat(skill.id()).isEqualTo(EXPLAIN_GOAL);
@@ -59,7 +59,7 @@ class SpecSourceSkillsTest {
 		assertThatThrownBy(skills::skills).isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("folder:" + missing);
 
-		A2aTestPacks.library(missing, A2aTestPacks.EXPLAIN);
+		A2aTestSpecs.library(missing, A2aTestSpecs.EXPLAIN);
 
 		assertThat(names(skills.skills())).containsExactly(EXPLAIN_GOAL);
 	}
@@ -73,20 +73,20 @@ class SpecSourceSkillsTest {
 
 	@Test
 	void theSourceIsReadOnceAndCached(@TempDir Path tmp) {
-		Path library = A2aTestPacks.library(tmp, A2aTestPacks.EXPLAIN);
+		Path library = A2aTestSpecs.library(tmp, A2aTestSpecs.EXPLAIN);
 		SpecSourceSkills skills = new SpecSourceSkills("folder:" + library, TrustTier.STANDARD);
 
 		assertThat(names(skills.skills())).containsExactly(EXPLAIN_GOAL);
 
 		// A re-read of the source would now find a second goal; the card must not change.
-		A2aTestPacks.library(library, A2aTestPacks.EXTRACT);
+		A2aTestSpecs.library(library, A2aTestSpecs.EXTRACT);
 
 		assertThat(names(skills.skills())).as("the cached list stands; the source is not re-read")
 			.containsExactly(EXPLAIN_GOAL);
 	}
 
 	private static List<AgentSkill> skills(Path tmp, TrustTier tier) {
-		Path library = A2aTestPacks.library(tmp, A2aTestPacks.EXPLAIN, A2aTestPacks.SHELL);
+		Path library = A2aTestSpecs.library(tmp, A2aTestSpecs.EXPLAIN, A2aTestSpecs.SHELL);
 		return new SpecSourceSkills("folder:" + library, tier).skills();
 	}
 

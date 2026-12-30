@@ -30,19 +30,19 @@ public class SourceController {
 	}
 
 	/**
-	 * The packs of a source, each with its lifecycle state, baseline, and drift status.
-	 * @param source the source URI to list packs from.
-	 * @return the packs of the source.
+	 * The specs of a source, each with its lifecycle state, baseline, and drift status.
+	 * @param source the source URI to list specs from.
+	 * @return the specs of the source.
 	 */
-	@GetMapping("/api/packs")
-	public List<PackInfo> packs(@RequestParam("source") String source) {
-		return this.sourceService.listPacks(source);
+	@GetMapping("/api/specs")
+	public List<SpecInfo> specs(@RequestParam("source") String source) {
+		return this.sourceService.listSpecs(source);
 	}
 
 	/**
-	 * The goal names a source's packs export — the Run pane runs a goal, not a pack name.
+	 * The goal names a source's specs export — the Run pane runs a goal, not a spec name.
 	 * @param source the source URI to list goals from.
-	 * @return the exported goal names of the source's packs.
+	 * @return the exported goal names of the source's specs.
 	 */
 	@GetMapping("/api/goals")
 	public List<String> goals(@RequestParam("source") String source) {

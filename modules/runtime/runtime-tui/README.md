@@ -24,8 +24,8 @@ the surface comes up offline and offers its goals through `/`; a real run needs 
 ## The chat
 
 One chat view: a transcript of turns over a pinned composer. The source's runnable goals are
-offered through `/` — retired packs excluded, and the run's own tier gate mirrored source-wide:
-a single pack whose tool groups the tier forbids refuses every run of the source, so no goal is
+offered through `/` — retired specs excluded, and the run's own tier gate mirrored source-wide:
+a single spec whose tool groups the tier forbids refuses every run of the source, so no goal is
 offered. Each offered goal carries whether its steps consume user input, which is what the
 composer's gate enforces: a goal that needs input is refused until it is filled.
 
@@ -44,7 +44,7 @@ in place of its pending message and pins itself into view, and the process ends 
 
 ## The declared response
 
-When the pack's `a2ui.yml` declares a `response` mapping, a completed turn reads the result
+When the spec's `a2ui.yml` declares a `response` mapping, a completed turn reads the result
 through it instead of drawing the raw output: each declared field draws as its widget, in the
 declared order — `text` as a labelled line, `code` as a text area, `graph` as a chart inferred
 from the rows exactly as the browser surface infers it. The readings diverge only where the
@@ -73,8 +73,8 @@ The source and the tier are environment-driven, beside the model endpoint:
 
 | Variable | Property | Purpose |
 | --- | --- | --- |
-| `EMBABEL_SMITH_SOURCE` | `embabel-smith.source` | spec source URI, `folder:<path>` or `git:<url>[#ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — launch from the repository root, or point it at the folder whose immediate subdirectories are the packs |
-| `EMBABEL_SMITH_TRUST_TIER` | `embabel-smith.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `HIGH`, because the gate is source-wide — sibling packs in the same folder block the whole run under `STANDARD`, even when the pack the surface runs declares no tool groups |
+| `EMBABEL_SMITH_SOURCE` | `embabel-smith.source` | spec source URI, `folder:<path>` or `git:<url>[#ref]`. Defaults to `folder:./agent-specs`, resolved against the working directory — launch from the repository root, or point it at the folder whose immediate subdirectories are the specs |
+| `EMBABEL_SMITH_TRUST_TIER` | `embabel-smith.trust-tier` | `STANDARD` or `HIGH`, case-insensitive; defaults to `HIGH`, because the gate is source-wide — sibling specs in the same folder block the whole run under `STANDARD`, even when the spec the surface runs declares no tool groups |
 | `OPENAI_CUSTOM_BASE_URL`, `OPENAI_CUSTOM_API_KEY`, `OPENAI_CUSTOM_MODELS` | the platform's model providers | the OpenAI-compatible endpoint, its key and the model list |
 | `EMBABEL_MODELS_DEFAULT_LLM` | `embabel.models.default-llm` | the model the action bodies use |
 
@@ -94,7 +94,7 @@ terminal and a second writer on the console would corrupt the screen.
 
 ## What the surface deliberately is not
 
-It reads the response mapping and no flow: a pack's presentation flow and bindings are the
+It reads the response mapping and no flow: a spec's presentation flow and bindings are the
 browser surface's concern, and the TUI draws the declared response fields, falling back to the
 goal's output as text. It carries no streaming surface and no
 cancellation — a run is submitted as a pending turn, refuses the next submit, and lands in the

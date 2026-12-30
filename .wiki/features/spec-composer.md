@@ -24,7 +24,7 @@ workflow and export the result as a **new composite spec** — "an exported goal
 drag-and-drop pixels are a thin frontend over this graph model, and the substance (the canvas, the
 type-checked connections, the composed chain, and the composite export) is what is proven here.
 Complements [[spec-composition]] (POC 6), which *runs* a composition at runtime; POC 14 *authors*
-one as a durable pack.
+one as a durable specification.
 
 ## The canvas model
 
@@ -55,7 +55,7 @@ canvas, validates the edge, prints the composed chain, exports the composite to
 `COMPOSE_PACK_A` / `COMPOSE_PACK_B` / `COMPOSE_NAME` / `COMPOSE_OUTPUT_DIR`.
 
 The exported composite then runs **live** through the no-code runtime (POC 1): the GOAP planner
-chains `extractTopic → writeExplainer` from the single pack (goal achieved in ~12.5 s) and returns a
+chains `extractTopic → writeExplainer` from the single specification (goal achieved in ~12.5 s) and returns a
 coherent goal output. See [[runtime-run]] and `docs/research/04-poc-run-results.md` §5.
 
 ## The visual UI (POC 15)
@@ -94,7 +94,7 @@ config error before any model call).
   (each retrieval hit shows a colored lifecycle badge + a "re-eval + curate" affordance). A
   connection "snaps" (blue) only when `/api/canvas` reports it type-compatible, and renders red
   with the reason otherwise; the chain and validation recompute on every move, and an Export button
-  writes the composite pack.
+  writes the composite specification.
 
 Run: `SERVER_PORT=18080 mvn -pl poc/poc-15-composer-ui spring-boot:run`, then open
 `http://localhost:18080/` (the author / eval / curate panes also need the `OPENAI_CUSTOM_*`

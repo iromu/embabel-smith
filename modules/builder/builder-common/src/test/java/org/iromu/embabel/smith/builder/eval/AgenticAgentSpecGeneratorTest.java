@@ -13,7 +13,7 @@ import java.util.List;
 
 import com.embabel.agent.core.AgentPlatform;
 import com.embabel.agent.spi.support.RegistryToolGroupResolver;
-import org.iromu.embabel.smith.builder.core.BuilderPackPaths;
+import org.iromu.embabel.smith.builder.core.BuilderAgentSpecPaths;
 import org.iromu.embabel.smith.builder.core.CompiledDraft;
 import org.iromu.embabel.smith.builder.tools.ToolGroups;
 import org.iromu.embabel.smith.specformat.io.AgentSpecReader;
@@ -27,13 +27,13 @@ import static org.mockito.Mockito.when;
 
 class AgenticAgentSpecGeneratorTest {
 
-	private static final Path PACK_DIR = BuilderPackPaths.directory("builder-agentic-blueprint");
+	private static final Path SPEC_DIR = BuilderAgentSpecPaths.directory("builder-agentic-blueprint");
 
 	/** The goal {@code builder-agentic-blueprint/goal.yml} exports. */
 	private static final String GOAL = "agentSpecAuthoredFromBlueprint";
 
-	/** The groups the shipped pack's two steps declare between them. */
-	private static final List<String> PACK_GROUPS = List.of("blueprint", "library", "validate", "security");
+	/** The groups the shipped spec's two steps declare between them. */
+	private static final List<String> SPEC_GROUPS = List.of("blueprint", "library", "validate", "security");
 
 	/**
 	 * A draft the checks pass: goal reachable, every type produced, one prompt variable
@@ -41,7 +41,7 @@ class AgenticAgentSpecGeneratorTest {
 	 */
 	private static final String CLEAN_SPEC = """
 			{
-			  "manifest": { "name": "drafted-pack", "version": "1.0.0" },
+			  "manifest": { "name": "drafted-spec", "version": "1.0.0" },
 			  "goal": {
 			    "stepType": "goal", "name": "answered", "outputTypeName": "Answer",
 			    "description": "The answer was produced", "export": true
@@ -63,7 +63,7 @@ class AgenticAgentSpecGeneratorTest {
 	// draft clean.
 	private static final String DANGLING_TYPE_SPEC = """
 			{
-			  "manifest": { "name": "drafted-pack", "version": "1.0.0" },
+			  "manifest": { "name": "drafted-spec", "version": "1.0.0" },
 			  "goal": {
 			    "stepType": "goal", "name": "answered", "outputTypeName": "NeverDeclared",
 			    "description": "The answer was produced", "export": true
@@ -96,7 +96,7 @@ class AgenticAgentSpecGeneratorTest {
 	/** Deploys nothing and answers with the texts in order, repeating the last one. */
 	private static final class ScriptedInvokers implements InvokerFactory {
 
-		private final List<String> packs = new ArrayList<>();
+		private final List<String> specs = new ArrayList<>();
 
 		private final List<String> inputs = new ArrayList<>();
 
@@ -107,13 +107,13 @@ class AgenticAgentSpecGeneratorTest {
 		}
 
 		@Override
-		public AgentSpecInvoker invokerFor(AgentSpec pack) {
-			return invokerFor(pack, null);
+		public AgentSpecInvoker invokerFor(AgentSpec spec) {
+			return invokerFor(spec, null);
 		}
 
 		@Override
-		public AgentSpecInvoker invokerFor(AgentSpec pack, String model) {
-			this.packs.add(pack.name());
+		public AgentSpecInvoker invokerFor(AgentSpec spec, String model) {
+			this.specs.add(spec.name());
 			return (input) -> {
 				String answer = this.answers.get(Math.min(this.inputs.size(), this.answers.size() - 1));
 				this.inputs.add(input);
@@ -127,23 +127,23 @@ class AgenticAgentSpecGeneratorTest {
 	void aCleanDraftEndsTheFlowAfterOneCall() {
 		ScriptedInvokers invokers = new ScriptedInvokers(CLEAN_SPEC);
 
-		CompiledDraft draft = new AgenticAgentSpecGenerator(invokers, platformOffering(PACK_GROUPS), PACK_DIR)
+		CompiledDraft draft = new AgenticAgentSpecGenerator(invokers, platformOffering(SPEC_GROUPS), SPEC_DIR)
 			.generate("Ship orders end to end");
 
-		assertThat(invokers.packs).as("the pack it deployed").containsExactly("builder-agentic-blueprint");
+		assertThat(invokers.specs).as("the spec it deployed").containsExactly("builder-agentic-blueprint");
 		assertThat(invokers.inputs).as("no re-invocation was needed").containsExactly("Ship orders end to end");
-		assertThat(draft.pack().name()).isEqualTo("drafted-pack");
+		assertThat(draft.spec().name()).isEqualTo("drafted-spec");
 		assertThat(draft.issues()).isEmpty();
 	}
 
 	@Test
-	void aDraftWithFindingsIsSentBackToTheSamePackWithTheFindingsAppended() {
+	void aDraftWithFindingsIsSentBackToTheSameSpecWithTheFindingsAppended() {
 		ScriptedInvokers invokers = new ScriptedInvokers(DANGLING_TYPE_SPEC, CLEAN_SPEC);
 
-		CompiledDraft draft = new AgenticAgentSpecGenerator(invokers, platformOffering(PACK_GROUPS), PACK_DIR)
+		CompiledDraft draft = new AgenticAgentSpecGenerator(invokers, platformOffering(SPEC_GROUPS), SPEC_DIR)
 			.generate("Ship orders end to end");
 
-		assertThat(invokers.inputs).as("the pack asked twice, and never a Java generator").hasSize(2);
+		assertThat(invokers.inputs).as("the spec asked twice, and never a Java generator").hasSize(2);
 		assertThat(invokers.inputs.get(1)).startsWith("Ship orders end to end")
 			.contains("checked by the build, in Java")
 			.contains("NeverDeclared");
@@ -159,7 +159,7 @@ class AgenticAgentSpecGeneratorTest {
 	void theReaskingIsBoundedAndTheLastDraftCarriesWhatStillFailed() {
 		ScriptedInvokers invokers = new ScriptedInvokers(DANGLING_TYPE_SPEC);
 
-		CompiledDraft draft = new AgenticAgentSpecGenerator(invokers, platformOffering(PACK_GROUPS), PACK_DIR)
+		CompiledDraft draft = new AgenticAgentSpecGenerator(invokers, platformOffering(SPEC_GROUPS), SPEC_DIR)
 			.generate("Ship orders end to end");
 
 		assertThat(invokers.inputs).as("one call plus the allowed re-invocations")
@@ -175,13 +175,13 @@ class AgenticAgentSpecGeneratorTest {
 		ScriptedInvokers invokers = new ScriptedInvokers(CLEAN_SPEC);
 
 		assertThatThrownBy(
-				() -> new AgenticAgentSpecGenerator(invokers, platformOffering(List.of("validate")), PACK_DIR)
+				() -> new AgenticAgentSpecGenerator(invokers, platformOffering(List.of("validate")), SPEC_DIR)
 					.generate("a description"))
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("agentic flow")
 			.hasMessageContaining("blueprint");
 
-		assertThat(invokers.packs).as("nothing was deployed").isEmpty();
+		assertThat(invokers.specs).as("nothing was deployed").isEmpty();
 		assertThat(invokers.inputs).as("and nothing was spent").isEmpty();
 	}
 
@@ -189,7 +189,7 @@ class AgenticAgentSpecGeneratorTest {
 	void aGoalThatProducedNothingFailsNamingTheFlowAndTheGoal() {
 		ScriptedInvokers invokers = new ScriptedInvokers((String) null);
 
-		assertThatThrownBy(() -> new AgenticAgentSpecGenerator(invokers, platformOffering(PACK_GROUPS), PACK_DIR)
+		assertThatThrownBy(() -> new AgenticAgentSpecGenerator(invokers, platformOffering(SPEC_GROUPS), SPEC_DIR)
 			.generate("a description")).isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("agentic flow")
 			.hasMessageContaining(GOAL);
@@ -204,11 +204,11 @@ class AgenticAgentSpecGeneratorTest {
 	}
 
 	@Test
-	void thePackItDrivesIsTheOneOnDisk() throws IOException {
-		AgentSpec pack = new AgentSpecReader().read(PACK_DIR);
+	void theSpecItDrivesIsTheOneOnDisk() throws IOException {
+		AgentSpec spec = new AgentSpecReader().read(SPEC_DIR);
 
-		assertThat(pack.name()).isEqualTo("builder-agentic-blueprint");
-		assertThat(pack.goal().name()).isEqualTo(GOAL);
+		assertThat(spec.name()).isEqualTo("builder-agentic-blueprint");
+		assertThat(spec.goal().name()).isEqualTo(GOAL);
 	}
 
 }

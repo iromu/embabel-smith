@@ -35,10 +35,13 @@ public final class RuntimeSkills {
 
 	private final LlmReference reference;
 
+	private final Path folder;
+
 	private final List<String> notes;
 
-	private RuntimeSkills(LlmReference reference, List<String> notes) {
+	private RuntimeSkills(LlmReference reference, Path folder, List<String> notes) {
 		this.reference = reference;
+		this.folder = folder;
 		this.notes = List.copyOf(notes);
 	}
 
@@ -56,7 +59,7 @@ public final class RuntimeSkills {
 		List<String> notes = new ArrayList<>();
 		Path folder = folderOf(place, notes);
 		if (folder == null) {
-			return new RuntimeSkills(null, notes);
+			return new RuntimeSkills(null, folder, notes);
 		}
 		Skills skills;
 		try {
@@ -65,19 +68,19 @@ public final class RuntimeSkills {
 		}
 		catch (RuntimeException ex) {
 			notes.add("runtime skills: " + place + " was refused by the loader: " + ex.getMessage());
-			return new RuntimeSkills(null, notes);
+			return new RuntimeSkills(null, folder, notes);
 		}
 		if (scriptEngine != null) {
 			skills = skills.withScriptExecutionEngine(scriptEngine);
 		}
 		List<LoadedSkill> loaded = skills.getSkills();
 		if (loaded.isEmpty()) {
-			return new RuntimeSkills(null, notes);
+			return new RuntimeSkills(null, folder, notes);
 		}
 		List<String> names = loaded.stream().map(LoadedSkill::getName).toList();
 		notes.add("runtime skills: " + loaded.size() + " carried by " + place + " (" + String.join(", ", names)
 				+ "), offered to every step of every agent");
-		return new RuntimeSkills(skills, notes);
+		return new RuntimeSkills(skills, folder, notes);
 	}
 
 	/**
@@ -87,6 +90,15 @@ public final class RuntimeSkills {
 	 */
 	public LlmReference reference() {
 		return this.reference;
+	}
+
+	/**
+	 * The folder the loaded skills came from, or null where the runtime carries nothing
+	 * to offer: the ingest snapshots it so the runtime's own skills can be answered for.
+	 * @return the skills folder, or null
+	 */
+	public Path folder() {
+		return (this.reference != null) ? this.folder : null;
 	}
 
 	/**

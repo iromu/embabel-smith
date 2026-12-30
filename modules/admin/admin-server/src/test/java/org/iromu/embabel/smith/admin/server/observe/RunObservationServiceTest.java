@@ -109,7 +109,7 @@ class RunObservationServiceTest {
 		void aRefusalSeedsTheFlowAsARefusalNotAProgress() {
 			registry.registerSelf(new AdminPushPayload("rt-2", null, List.of(new RunEntry("run-9", "briefDone",
 					RunStatus.REFUSED, Instant.parse("2026-12-14T00:00:00Z"),
-					"Run blocked by trust tier: pack 'arithmetic' declares tool group(s) [math] that require "
+					"Run blocked by trust tier: agent specification 'arithmetic' declares tool group(s) [math] that require "
 							+ "a higher trust tier (granted: standard). Re-run with the higher tier to allow these steps."))));
 
 			RunFlowView view = observation.observe("rt-2", "run-9");

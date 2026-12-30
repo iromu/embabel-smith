@@ -65,7 +65,7 @@ public final class PublishedSkillHost {
 
 	/**
 	 * The reference to attach to a call.
-	 * @return the pack the loader read from disk, with the engine installed only when one
+	 * @return the spec the loader read from disk, with the engine installed only when one
 	 * was handed in
 	 */
 	public Skills skills() {
@@ -119,7 +119,7 @@ public final class PublishedSkillHost {
 	private String reason(Path folder) {
 		try {
 			new DefaultDirectorySkillDefinitionLoader().load(folder);
-			return "loaded on its own but absent from the pack";
+			return "loaded on its own but absent from the spec";
 		}
 		catch (RuntimeException refused) {
 			String message = refused.getMessage();

@@ -20,21 +20,21 @@ real code and showed each either has no form or would duplicate the planner
 
 The format has **no flow-control construct**. A step is one prompt turning its declared input types
 into one output type; ordering comes from the planner over the declared types, and the only ordering
-the format records itself is an agents-pack's `process.yml`, whose `agents` list names member packs
+the format records itself is a multi-agent specification's `agents.yml`, whose `agents` list names member specs
 in run order — chosen for the multi-agent case, where the sequence is a file a reviewer can read,
 not a planner preference ([`spec-format.md`](../reference/spec-format.md) §Process specs).
 
-- Unknown keys refuse the pack (`UNKNOWN_STEP_KEY`), so a construct outside the shape is recorded
-  outside the pack — in the example's blueprint — rather than papered over with a new key.
+- Unknown keys refuse the spec (`UNKNOWN_STEP_KEY`), so a construct outside the shape is recorded
+  outside the spec — in the example's blueprint — rather than papered over with a new key.
 - A step runs a second time only because the platform re-planned and the step's own `canRerun`
-  permits it; no pack declaration asks for repetition
+  permits it; no spec declaration asks for repetition
   ([`runtime.md`](../architecture/runtime.md) §Re-planning).
 
 ## Consequences
 
-- **Order is not enforced inside a pack.** A chain advances through named types; where the sequence
+- **Order is not enforced inside a spec.** A chain advances through named types; where the sequence
   itself is the requirement — a recorded sequence, a gate that must not be skipped, a hand-off a
-  reviewer reads off a file — the answer is an authored agents-pack, not a new key
+  reviewer reads off a file — the answer is an authored multi-agent specification, not a new key
   ([`choosing-flow-vs-skills.md`](../concepts/choosing-flow-vs-skills.md) §Where it stops).
 - Fan-out, iteration bounds and score thresholds have no form; convergence belongs to the prompt,
   and a run that fails to converge is a prompt failure, not a format gap.

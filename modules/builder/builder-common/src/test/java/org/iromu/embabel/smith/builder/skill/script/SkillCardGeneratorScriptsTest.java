@@ -61,20 +61,20 @@ class SkillCardGeneratorScriptsTest {
 	// directly, so the
 	// scripts would all be green and offer an agent nothing.
 	@Test
-	void offersOneToolPerScriptToAnAgent(@TempDir Path packRoot) {
-		copySkillFolder(packRoot);
+	void offersOneToolPerScriptToAnAgent(@TempDir Path specRoot) {
+		copySkillFolder(specRoot);
 
-		Skills skills = SkillScriptFixtures.load(packRoot, this.engine);
+		Skills skills = SkillScriptFixtures.load(specRoot, this.engine);
 
 		assertThat(SkillScriptFixtures.toolNames(skills)).contains(SKILL_NAME + "_discover_assets",
 				SKILL_NAME + "_render_card", SKILL_NAME + "_validate_submission");
 	}
 
 	@Test
-	void rendersTheCardThroughTheSandbox(@TempDir Path packRoot) {
-		copySkillFolder(packRoot);
+	void rendersTheCardThroughTheSandbox(@TempDir Path specRoot) {
+		copySkillFolder(specRoot);
 
-		ScriptExecutionResult.Success run = succeeded(run(packRoot, "render_card.js", contextOf()));
+		ScriptExecutionResult.Success run = succeeded(run(specRoot, "render_card.js", contextOf()));
 
 		assertThat(run.getExitCode()).as("a valid context renders").isZero();
 		assertThat(run.getStdout()).contains("## Description:").contains("## Skill Version(s):");
@@ -90,11 +90,11 @@ class SkillCardGeneratorScriptsTest {
 	}
 
 	@Test
-	void refusesAnIncompleteContext(@TempDir Path packRoot) {
-		copySkillFolder(packRoot);
+	void refusesAnIncompleteContext(@TempDir Path specRoot) {
+		copySkillFolder(specRoot);
 
 		ScriptExecutionResult.Success run = succeeded(
-				run(packRoot, "render_card.js", contextOf("description_sentence", "output")));
+				run(specRoot, "render_card.js", contextOf("description_sentence", "output")));
 
 		assertThat(run.getExitCode()).as("a validation failure is exit 3, not a crash").isEqualTo(3);
 		assertThat(run.getStderr()).contains("Context validation failed")
@@ -104,20 +104,20 @@ class SkillCardGeneratorScriptsTest {
 	}
 
 	@Test
-	void cleanCardPassesSubmissionGate(@TempDir Path packRoot) {
-		copySkillFolder(packRoot);
+	void cleanCardPassesSubmissionGate(@TempDir Path specRoot) {
+		copySkillFolder(specRoot);
 
-		ScriptExecutionResult.Success run = succeeded(run(packRoot, "validate_submission.js", CLEAN_CARD));
+		ScriptExecutionResult.Success run = succeeded(run(specRoot, "validate_submission.js", CLEAN_CARD));
 
 		assertThat(run.getExitCode()).as("no markers left").isZero();
 		assertThat(run.getStdout()).contains("OK: the card has no unresolved verify/select markers.");
 	}
 
 	@Test
-	void markedCardFailsSubmissionGate(@TempDir Path packRoot) {
-		copySkillFolder(packRoot);
+	void markedCardFailsSubmissionGate(@TempDir Path specRoot) {
+		copySkillFolder(specRoot);
 
-		ScriptExecutionResult.Success run = succeeded(run(packRoot, "validate_submission.js", MARKED_CARD));
+		ScriptExecutionResult.Success run = succeeded(run(specRoot, "validate_submission.js", MARKED_CARD));
 
 		assertThat(run.getExitCode()).as("a reviewer left work undone, which is exit 1").isEqualTo(1);
 		// Both marker classes the card carries, named by the class rather than by the
@@ -126,9 +126,9 @@ class SkillCardGeneratorScriptsTest {
 	}
 
 	@Test
-	void discoversSignalsFromStagedFiles(@TempDir Path packRoot) throws IOException {
-		copySkillFolder(packRoot);
-		Path stagedRoot = packRoot.resolve("target-repo");
+	void discoversSignalsFromStagedFiles(@TempDir Path specRoot) throws IOException {
+		copySkillFolder(specRoot);
+		Path stagedRoot = specRoot.resolve("target-repo");
 		Path skillDefinition = stagedRoot.resolve("SKILL.md");
 		Files.createDirectories(stagedRoot.resolve("docs"));
 		Files.writeString(skillDefinition, """
@@ -156,7 +156,7 @@ class SkillCardGeneratorScriptsTest {
 				""".formatted(stagedRoot);
 
 		ScriptExecutionResult.Success run = succeeded(
-				run(packRoot, "discover_assets.js", manifest, List.of(skillDefinition, docsIndex)));
+				run(specRoot, "discover_assets.js", manifest, List.of(skillDefinition, docsIndex)));
 
 		assertThat(run.getExitCode()).isZero();
 		assertThat(run.getStdout()).contains("=== STRUCTURED SIGNAL SUMMARY ===")
@@ -175,9 +175,9 @@ class SkillCardGeneratorScriptsTest {
 	// because "/" sorts
 	// below "-" and ".", and nothing else in the report reveals the difference.
 	@Test
-	void listsSiblingsInTheOrderTheOriginalSortsThem(@TempDir Path packRoot) throws IOException {
-		copySkillFolder(packRoot);
-		Path stagedRoot = packRoot.resolve("prefix-siblings");
+	void listsSiblingsInTheOrderTheOriginalSortsThem(@TempDir Path specRoot) throws IOException {
+		copySkillFolder(specRoot);
+		Path stagedRoot = specRoot.resolve("prefix-siblings");
 		Files.createDirectories(stagedRoot.resolve("a"));
 		Files.createDirectories(stagedRoot.resolve("a-b"));
 		Path definition = stagedRoot.resolve("SKILL.md");
@@ -201,7 +201,7 @@ class SkillCardGeneratorScriptsTest {
 				""".formatted(stagedRoot);
 
 		ScriptExecutionResult.Success run = succeeded(
-				run(packRoot, "discover_assets.js", manifest, List.of(definition, shallow, sibling)));
+				run(specRoot, "discover_assets.js", manifest, List.of(definition, shallow, sibling)));
 
 		assertThat(run.getExitCode()).isZero();
 		assertThat(run.getStdout()).contains("  - a/notes.md").contains("  - a-b/notes.md");
@@ -211,23 +211,23 @@ class SkillCardGeneratorScriptsTest {
 	}
 
 	@Test
-	void refusesAMissingManifest(@TempDir Path packRoot) {
-		copySkillFolder(packRoot);
+	void refusesAMissingManifest(@TempDir Path specRoot) {
+		copySkillFolder(specRoot);
 
-		ScriptExecutionResult.Success run = succeeded(run(packRoot, "discover_assets.js", ""));
+		ScriptExecutionResult.Success run = succeeded(run(specRoot, "discover_assets.js", ""));
 
 		assertThat(run.getExitCode()).as("no manifest is a usage error, not a crash").isEqualTo(2);
 		assertThat(run.getStderr()).contains("Usage:");
 	}
 
 	@Test
-	void theScriptsStayInsideTheSandbox(@TempDir Path packRoot) {
-		copySkillFolder(packRoot);
+	void theScriptsStayInsideTheSandbox(@TempDir Path specRoot) {
+		copySkillFolder(specRoot);
 
-		ScriptExecutionResult discovery = run(packRoot, "discover_assets.js",
+		ScriptExecutionResult discovery = run(specRoot, "discover_assets.js",
 				"{\"target\": \"/skills/invoice-reader\", \"files\": []}");
-		ScriptExecutionResult render = run(packRoot, "render_card.js", contextOf());
-		ScriptExecutionResult gate = run(packRoot, "validate_submission.js", CLEAN_CARD);
+		ScriptExecutionResult render = run(specRoot, "render_card.js", contextOf());
+		ScriptExecutionResult gate = run(specRoot, "validate_submission.js", CLEAN_CARD);
 
 		// A script that reached for require, fs or a host class would come back as a
 		// Failure, and a script that outgrew the statement or wall-clock budget as a
@@ -238,12 +238,12 @@ class SkillCardGeneratorScriptsTest {
 		assertThat(timedOut(discovery) || timedOut(render) || timedOut(gate)).isFalse();
 	}
 
-	private ScriptExecutionResult run(Path packRoot, String fileName, String stdin) {
-		return run(packRoot, fileName, stdin, List.of());
+	private ScriptExecutionResult run(Path specRoot, String fileName, String stdin) {
+		return run(specRoot, fileName, stdin, List.of());
 	}
 
-	private ScriptExecutionResult run(Path packRoot, String fileName, String stdin, List<Path> inputFiles) {
-		return this.engine.execute(SkillScriptFixtures.script(packRoot, SKILL_NAME, fileName), List.of(), stdin,
+	private ScriptExecutionResult run(Path specRoot, String fileName, String stdin, List<Path> inputFiles) {
+		return this.engine.execute(SkillScriptFixtures.script(specRoot, SKILL_NAME, fileName), List.of(), stdin,
 				inputFiles);
 	}
 
@@ -300,9 +300,9 @@ class SkillCardGeneratorScriptsTest {
 	// references/ included, the way an installed skill sits on disk — the discovery
 	// script reads them through
 	// the sandbox, so a partial copy changes what its report prints.
-	private static void copySkillFolder(Path packRoot) {
+	private static void copySkillFolder(Path specRoot) {
 		Path source = skillFolderOnClasspath();
-		Path target = packRoot.resolve(SKILL_NAME);
+		Path target = specRoot.resolve(SKILL_NAME);
 		try (Stream<Path> paths = Files.walk(source)) {
 			for (Path file : paths.filter(Files::isRegularFile).toList()) {
 				Path destination = target.resolve(source.relativize(file).toString());

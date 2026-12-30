@@ -8,16 +8,16 @@ package org.iromu.embabel.smith.builder.eval;
 import java.nio.file.Path;
 
 import com.embabel.agent.core.AgentPlatform;
-import org.iromu.embabel.smith.builder.core.BuilderPackPaths;
+import org.iromu.embabel.smith.builder.core.BuilderAgentSpecPaths;
 
 public class HarnessAgentSpecGenerator extends AgenticAgentSpecGenerator {
 
-	public static Path builderPack() {
-		return BuilderPackPaths.directory("builder-harness");
+	public static Path builderSpec() {
+		return BuilderAgentSpecPaths.directory("builder-harness");
 	}
 
 	public HarnessAgentSpecGenerator(InvokerFactory invokers, AgentPlatform platform) {
-		super(invokers, platform, builderPack(), "harness");
+		super(invokers, platform, builderSpec(), "harness");
 	}
 
 }

@@ -14,7 +14,26 @@ spring:
 
 embabel:
   models:
+    # Mirrors main: the placeholder default, and roles that follow the effective default LLM
+    # unless their own variable names a model.
     default-llm: ${EMBABEL_MODELS_DEFAULT_LLM:studio-no-endpoint}
+    llms:
+      fast: ${EMBABEL_MODELS_LLM_FAST:${embabel.models.default-llm:studio-no-endpoint}}
+      reasoning: ${EMBABEL_MODELS_LLM_REASONING:${embabel.models.default-llm:studio-no-endpoint}}
+      critic: ${EMBABEL_MODELS_LLM_CRITIC:${EMBABEL_MODELS_LLM_REASONING:${embabel.models.default-llm:studio-no-endpoint}}}
+      planner: ${EMBABEL_MODELS_LLM_PLANNER:${EMBABEL_MODELS_LLM_REASONING:${embabel.models.default-llm:studio-no-endpoint}}}
+      router: ${EMBABEL_MODELS_LLM_ROUTER:${EMBABEL_MODELS_LLM_FAST:${embabel.models.default-llm:studio-no-endpoint}}}
+      ranker: ${EMBABEL_MODELS_LLM_RANKER:${EMBABEL_MODELS_LLM_FAST:${embabel.models.default-llm:studio-no-endpoint}}}
+      extractor: ${EMBABEL_MODELS_LLM_EXTRACTOR:${embabel.models.default-llm:studio-no-endpoint}}
+      guard: ${EMBABEL_MODELS_LLM_GUARD:${embabel.models.default-llm:studio-no-endpoint}}
+    decision:
+      roles:
+        selector: ${EMBABEL_MODELS_DECISION_SELECTOR:${embabel.models.default-llm:studio-no-endpoint}}
+    classification:
+      roles:
+        triage: ${EMBABEL_MODELS_CLASSIFICATION_TRIAGE:${embabel.models.default-llm:studio-no-endpoint}}
+    embedding-services:
+      embedder: ${EMBABEL_MODELS_EMBEDDER:text-embedding-3-small}
   agent:
     platform:
       models:

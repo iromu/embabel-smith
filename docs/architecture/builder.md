@@ -12,21 +12,73 @@ time; the emitted prompts are model-generated.
 
 ## Pipeline
 
-![Build pipeline — document-ingestion pre-stages feeding the eight numbered stages; validate before write, inspect before eval, a CRITICAL security finding blocks publication](../assets/diagrams/build-pipeline.svg)
+```mermaid
+graph LR
+    desc("natural-language\ndescription")
+    tech("--technique\nsingle-shot | embabel")
+    flow("--flow\njava | spec | agentic | harness")
+
+    subgraph ingest["document ingestion — pre-stages"]
+        docs("documents\n.md / folder / clone")
+        load("load\nBusinessProcessDiscovery")
+        assemble("assemble\nBlueprintLoader")
+        extract("extract\nProcessExtractor")
+        docs --> load --> assemble --> extract
+    end
+
+    extract -.->|description| desc
+    desc --> s1
+    tech --> s1
+    flow --> s1
+
+    s1("1 generate\nBuilderAgent drafts the spec")
+    s2("2 validate\ndeterministic validator")
+    s3("3 write\nspec lands on disk")
+    s4("4 evaluate\ndeploy and run")
+    s5("5 inspect\nskill writing guidelines")
+    s6("6 security scan\nstatic scan")
+    s7("7 lifecycle stamp\nhash + baseline + state")
+    s8("8 publish\nrecommended candidate only")
+
+    s1 --> s2 --> s3 --> s4 --> s5 --> s6 --> s7 --> s8
+
+    b2("invalid draft — nothing written")
+    s2 -.-> b2
+    b4("unachieved goal — eval fails")
+    s4 -.-> b4
+    b5("blocking findings — redraft, max 2")
+    s5 -.-> b5
+    b6("CRITICAL blocks publication")
+    s6 -.-> b6
+
+    src("spec source\nfile:/git:")
+    s8 --> src
+
+    classDef input fill:#153236,stroke:#58cfe0,color:#e8edf6
+    classDef ingestS fill:#3d2a18,stroke:#ffb066,color:#e8edf6
+    classDef step fill:#19293d,stroke:#6aa9ff,color:#e8edf6
+    classDef failure fill:#3d161c,stroke:#ff5d73,color:#e8edf6
+    classDef source fill:#0b3221,stroke:#2fd08a,color:#e8edf6
+    class desc,tech,flow input
+    class docs,load,assemble,extract ingestS
+    class s1,s2,s3,s4,s5,s6,s7,s8 step
+    class b2,b4,b5,b6 failure
+    class src source
+```
 
 | # | Stage | Rule |
 | --- | --- | --- |
 | 1 | generate | `core/BuilderAgent` generates a draft from the description, or from the corpus a `--docs` build assembles. |
 | 2 | validate | Validate before write is mandatory: the deterministic `AgentSpecValidator` must pass the draft. An invalid draft returns a blocked result and nothing is written. |
 | 3 | write | The order is validate → write → evaluate, then publish. The throwaway-platform deploy comes later, as the eval. |
-| 4 | evaluate | The eval invoker runs the pack's own goal: it deploys the pack and `runAgentFrom`s the goal that pack declares. |
+| 4 | evaluate | The eval invoker runs the spec's own goal: it deploys the spec and `runAgentFrom`s the goal that spec declares. |
 | 5 | inspect | The skill `inspect` gate runs the skill writing guidelines before any eval call is paid for. |
 | 6 | security scan | `security/AgentSpecSecurityScanner` is the install-time static scan proven in POC 21. A `CRITICAL` finding blocks publication; `WARN` findings force review without blocking. |
 | 7 | lifecycle stamp | `lifecycle/LifecycleStamper` writes a `lifecycle.yml` sidecar carrying content hash, baseline pass-rate, state `incubating`. |
 | 8 | publish | A build stores both candidates and publishes only the recommended one, through the source grammar owned by [spec sources](../reference/spec-sources.md). |
 
 An unachieved goal yields no output and fails the eval task, so the refinement loop acts rather than
-the build aborting. The pass-rate that clears the gate becomes the pack's recorded **baseline**, which
+the build aborting. The pass-rate that clears the gate becomes the spec's recorded **baseline**, which
 [the improvement loop](self-improvement-loop.md) compares future behaviour against.
 
 ## Ingestion: documents as build input
@@ -67,18 +119,18 @@ Two techniques, selectable, both feeding the same downstream pipeline:
 | `single-shot` | **yes** | one model call; the prompt instructs it to declare every non-framework type in `types/` |
 | `embabel` | no | Embabel's natural-language compiler |
 
-- Single-shot is the default. POC 24's matrix scored the Embabel compiler at 0/6 valid packs against
+- Single-shot is the default. POC 24's matrix scored the Embabel compiler at 0/6 valid specs against
   4/6 for single-shot on the same live inputs; the stable finding is `embabel` at 0/N across every run,
   while single-shot's own count moved between re-runs of the same matrix. Numbers and caveats:
   [POC run results](../research/04-poc-run-results.md).
-- The technique seam returns the builder's own `CompiledDraft` (pack name + `AgentSpec` + issues), not
+- The technique seam returns the builder's own `CompiledDraft` (spec name + `AgentSpec` + issues), not
   an Embabel type. No `AgentCompilationResult` crosses the seam, so both techniques have one shape.
   The record preserves the issue channel, where an ambiguous description blocks at `build` with the
   draft retained.
 - An unrecognized technique is refused at the CLI with a usage error. The studio falls back to
   single-shot rather than failing the request.
 
-### Upstream limit: `embabel` cannot publish a multi-step pack
+### Upstream limit: `embabel` cannot publish a multi-step spec
 
 Embabel's NL compiler reports a type as *intermediate* only when **no step outputs it**, so for a
 normal multi-step agent `getIntermediateTypes()` comes back empty. Every step and goal
@@ -89,7 +141,7 @@ types`, followed by seven dangling references.
 - This is upstream compiler behaviour, not a builder bug, so retrying or prompt work on the embabel
   path cannot fix it.
 - Synthesizing a `DynamicTypeDef` per undeclared output would let the build publish, but `types/` would
-  carry bare names with no property definitions — a weaker pack, not a correct one. Deferred, not
+  carry bare names with no property definitions — a weaker spec, not a correct one. Deferred, not
   declined: the technique is verified at the generation seam only. Carried as open in the backlog.
 - Dangling types are the dominant cause of the POC 24 failures, not the only one; that README also
   attributes failures to cross-agent type-name mismatches, an invented entry type and void goals.
@@ -103,7 +155,7 @@ property, no field in `BuildOptions`.
 | Flow | Default | Generation call | Who runs the deterministic checks |
 | --- | --- | --- | --- |
 | `java` | **yes** | the Java stages call the generator | the numbered Java stages of `BuilderService` |
-| `pack` | no | `specs/builder-spec-one-shot`, one step, `validate` declared | the same Java stages; the step *may* also call the validator |
+| `spec` | no | `specs/builder-spec-one-shot`, one step, `validate` declared | the same Java stages; the step *may* also call the validator |
 | `agentic` | no | `specs/builder-agentic-blueprint`, two steps, reading through tools | the same Java stages, **plus** the driver itself, between model calls |
 | `harness` | no | `specs/builder-harness`, three steps, deciding what to read next | the same Java stages, **plus** the driver itself, between model calls |
 
@@ -112,16 +164,16 @@ property, no field in `BuildOptions`.
   (`withFlow`, one call site) and `report()` prints a `flow:` line, so a run is read from what it
   printed. A build driven outside the CLI — the studio's `/api/build` included — stamps nothing.
 - Nothing falls back: a flow that fails names the stage that stopped it.
-- Asking a pack flow for `--technique embabel` is refused before any model call, for all three pack
-  flows — each pack restates the single-shot prompt, and there is no pack for the NL compiler.
-- Pack flows address classpath resources under
-  `modules/builder/builder-common/src/main/resources/specs/` through `core/BuilderPackPaths` (`ROOT` =
+- Asking a spec flow for `--technique embabel` is refused before any model call, for all three spec
+  flows — each spec restates the single-shot prompt, and there is no spec for the NL compiler.
+- Spec flows address classpath resources under
+  `modules/builder/builder-common/src/main/resources/specs/` through `core/BuilderAgentSpecPaths` (`ROOT` =
   `specs`) over `spec-format`'s `SpecFolders.classpath`, which returns the class directory when
   classes are exploded and a temporary copy when they sit inside a jar, so the directory a build
-  starts in decides nothing about whether its pack loads. What the native binary does with them is
+  starts in decides nothing about whether its spec loads. What the native binary does with them is
   open in the backlog.
-- None of the pack flows is the default because it lost on measurement: against the same three inputs
-  `pack` built one of three where `java` built two of three.
+- None of the spec flows is the default because it lost on measurement: against the same three inputs
+  `spec` built one of three where `java` built two of three.
 
 ### Tool surface
 
@@ -131,16 +183,16 @@ here applies to both. The reachable set is a closed list:
 
 | Role | Tools | Reads | Never |
 | --- | --- | --- | --- |
-| `validate` | `validatePack` | the spec text a step is about to return | a verdict — findings only |
+| `validate` | `validateSpec` | the spec text a step is about to return | a verdict — findings only |
 | `blueprint` | `list_docs`, `read_doc`, `assemble_corpus` | the documents `--docs` opened, `.md`/`.markdown` only | any path outside those roots, or a directory of its own choosing |
-| `library` | `list_packs`, `rank_packs` | the `folder:` library the build publishes to | a `git:` source — resolving one spawns git and writes a cache |
+| `library` | `list_specs`, `rank_specs` | the `folder:` library the build publishes to | a `git:` source — resolving one spawns git and writes a cache |
 | `security` | `scan_spec` | the spec text, statically | `recommendedTier()`, which is suppressed in the tool |
 | `traces` | `trace_window`, `detect_regressions` | the trace store the driver wired, if any | a path to `~/.embabel-smith/traces` it invented — with no store it says so |
 | `process` | `validateProcess` | the process document a step is about to return | a directory to guess at |
 
 - **The driver, not the model, chooses what is read.** `tools/ToolSurface` holds the roots the command
   line was given, and a document name outside them is refused. The failure it replaces is a measured
-  one: a build spent 116 `validatePack` calls guessing directories, 92 of 93 results the same
+  one: a build spent 116 `validateSpec` calls guessing directories, 92 of 93 results the same
   `LAYOUT_MISSING_MANIFEST`.
 - **Every result is capped** with an explicit truncation marker (`tools/ToolOutput`, 20,000
   characters); a capped `read_doc` names the offset to ask for next rather than ending the document.
@@ -163,7 +215,7 @@ here applies to both. The reachable set is a closed list:
   hold for approval by default ([self-improvement loop](self-improvement-loop.md)).
 - `agent` is refused: the spec format has no delegation primitive, and POC 27's referee is a separate
   JVM precisely so a candidate cannot generate the code that grades it.
-- `memory` is refused: the product's memory already exists — packs, `lifecycle.yml` and traces, all
+- `memory` is refused: the product's memory already exists — specs, `lifecycle.yml` and traces, all
   written by deterministic Java — so a model-writable memory file would be a mutable surface with no
   validator and no gate.
 - `web_fetch`/`web_search` are refused: the bounded fetch (shallow clone, 180 s, non-interactive) stays
@@ -180,11 +232,11 @@ here applies to both. The reachable set is a closed list:
 ### Forcing
 
 `eval/AgenticAgentSpecGenerator` runs the validator and the scanner on each draft itself and, where
-they report findings, re-invokes the same pack with those findings appended to the same request —
+they report findings, re-invokes the same spec with those findings appended to the same request —
 bounded at two re-invocations, after which the draft goes on to the existing gates with what still
 failed recorded as its issues. The step's own tool call is kept because self-correcting inside one call
 is cheaper than a whole re-invocation. The forcing lives in Java because an invitation was not enough:
-a measured run offered the drafting step `validatePack` and the step declined it, and eval then found
+a measured run offered the drafting step `validateSpec` and the step declined it, and eval then found
 sixteen dangling type references.
 
 That deploy also refuses a declared role the platform cannot resolve, which closes the blind spot
@@ -200,7 +252,7 @@ context does not resolve refuses the build before anything deploys or spends.
 `--flow harness` differs from `agentic` in one respect: who decides what gets read.
 `specs/builder-harness` is three steps — `surveyDocumentRoots` (declares `blueprint`, `library`),
 `planWhatToReadNext` (`blueprint`) and `draftAgentSpecFromRoots` (`blueprint`, `validate`, `security`) —
-each with an output type the pack declares itself (`DocumentInventory`, `ReadingPlan`, `AgentSpecJson`).
+each with an output type the spec declares itself (`DocumentInventory`, `ReadingPlan`, `AgentSpecJson`).
 
 - On the agentic route the driver calls `assemble_corpus` once and every step sees the same blob. Here a
   step calls `list_docs` for what exists, `read_doc` for the one it wants (with the offset a capped
@@ -210,38 +262,38 @@ each with an output type the pack declares itself (`DocumentInventory`, `Reading
 - The four names its steps declare are the whole of its capability; `list_docs` and `read_doc` are the
   `blueprint` group's own tools rather than a separate file surface, and no builder registration hands a
   step a write, a shell or a network call. The flow buys a deciding act, not a wider one.
-- `eval/HarnessAgentSpecGenerator extends eval/AgenticAgentSpecGenerator`, differing only in which pack
+- `eval/HarnessAgentSpecGenerator extends eval/AgenticAgentSpecGenerator`, differing only in which spec
   it deploys and the label on its failure messages, so the forcing ceiling, the identical-call memo and
   the per-build window clearing are one implementation.
 - The corpus handover did not move: `BuildCommand.resolveDescription()` still assembles it for a
-  `--docs` build under this flow, because `newService` wires `SingleShotAgentsPackGenerator`
-  unconditionally and the multi-agent candidate consumes the assembled text. The pack's prompts tell the
+  `--docs` build under this flow, because `newService` wires `SingleShotMultiAgentSpecGenerator`
+  unconditionally and the multi-agent candidate consumes the assembled text. The spec's prompts tell the
   steps to work the roots through the tools and treat the inline text as a capped first reading. Cutting
   the handover is a dual-candidate change with its own cost, open in the backlog.
 - The flow is visible in a build's gate list: on a draft whose validation fails, the java flow logs
   `[generate, validate]` and the harness flow `[generate]`, because its validator ran inside generation
   and the defect arrived with the draft. Both stop at the same `build` stage and neither writes anything.
 
-### Pack steps
+### Spec steps
 
-Six packs ship under `modules/builder/builder-common/src/main/resources/specs/` and three are wired:
-`builder-spec-one-shot` (1 step, `--flow pack`), `builder-agentic-blueprint` (2 steps, `--flow agentic`)
+Six specs ship under `modules/builder/builder-common/src/main/resources/specs/` and three are wired:
+`builder-spec-one-shot` (1 step, `--flow spec`), `builder-agentic-blueprint` (2 steps, `--flow agentic`)
 and `builder-harness` (3 steps, `--flow harness`). `builder-single-spec` (5 steps),
 `builder-process-composition` (4) and `builder-skill-from-process` (3) are read by tests and by POC 27
 alone.
 
 - Four of the six name a role: `builder-spec-one-shot` and `builder-single-spec/steps/assembleAgentSpec.yml`
-  declare `toolGroups: [validate]`; the agentic pack's two steps and the harness pack's three declare
+  declare `toolGroups: [validate]`; the agentic spec's two steps and the harness spec's three declare
   `blueprint`, `library`, `validate` and `security` between them — all inside the seven roles a booted
   context resolves, which is what makes the deploy-time refusal reachable rather than theoretical. How
-  far a step can reach is therefore partly a pack declaration. The deterministic stages are unchanged by
+  far a step can reach is therefore partly a spec declaration. The deterministic stages are unchanged by
   it.
 - `src/main/resources/prompts` holds the scorer an improvement loop must not edit; `specs/` holds the
-  surface it may. `skill/ScorerPromptBoundaryTest` guards that boundary by content. What a pack
+  surface it may. `skill/ScorerPromptBoundaryTest` guards that boundary by content. What a spec
   candidate may touch is in [the improvement loop](self-improvement-loop.md).
-- A pack step holds a *cognitive* stage and nothing else, which is a format constraint: a step needs a
+- A spec step holds a *cognitive* stage and nothing else, which is a format constraint: a step needs a
   prompt, and a step with no prompt is invalid (`PROMPT_MISSING`), so a deterministic check can enter a
-  pack only as a tool the step is offered. That is why the deterministic half of the agentic route
+  spec only as a tool the step is offered. That is why the deterministic half of the agentic route
   stayed in Java.
 - A step that declares an input its prompt never interpolates is refused
   (`PROMPT_IGNORES_DECLARED_INPUT`) — a prompt is a literal template, and an input it never names is
@@ -251,7 +303,7 @@ alone.
 
 `eval/RefinementLoop` rewrites **the terminal action's prompt** — the one producing the goal output —
 from the failures, one prompt per round, up to a bound. A wrong prompt on a mid-pipeline step is never
-rewritten, so a pack can reach the bound without the failing step ever being touched.
+rewritten, so a spec can reach the bound without the failing step ever being touched.
 
 | Setting | Default |
 | --- | --- |
@@ -259,8 +311,8 @@ rewritten, so a pack can reach the bound without the failing step ever being tou
 | refinement rounds | `3` (`--max-refine`) |
 
 Below the gate after the bound, the build reports and stops; nothing is published. The invoker deploys
-the pack and `runAgentFrom`s the goal it declares — the runtime's path — rather than invoking
-`AgentInvocation.create(platform, BackgroundMessage.class)`, which matched only packs whose goal output
+the spec and `runAgentFrom`s the goal it declares — the runtime's path — rather than invoking
+`AgentInvocation.create(platform, BackgroundMessage.class)`, which matched only specs whose goal output
 `BackgroundMessage`, because the generation prompt asks the model for the *deliverable* type.
 
 ## Security scan and lifecycle
@@ -272,7 +324,7 @@ the pack and `runAgentFrom`s the goal it declares — the runtime's path — rat
 - `lifecycle.yml` is a sidecar rather than a manifest field because the manifest is format-owned by
   `spec-format` and shared with the frozen POCs; the sidecar carries the lifecycle contract without
   touching the format. Lifecycle state and trust tiers: [trust and lifecycle](trust-and-lifecycle.md).
-- The pack name is a deterministic slug of the **whole** description — lowercased, non-alphanumerics
+- The spec name is a deterministic slug of the **whole** description — lowercased, non-alphanumerics
   collapsed to hyphens, trimmed to 40 characters, falling back to `built-spec`. No noun-phrase
   extraction is involved, so builds are reproducible but the name tracks the description's opening.
 
@@ -282,11 +334,11 @@ the pack and `runAgentFrom`s the goal it declares — the runtime's path — rat
 `core/BuildTarget` declares nothing else, so `--target process` is a usage error. The gate differs per
 target, which is why they are parallel services rather than an overloaded `build`.
 
-Every `agent-spec` build also generates and scores an agents-pack candidate, whatever the caller asked
+Every `agent-spec` build also generates and scores a multi-agent specification candidate, whatever the caller asked
 for — a second set of model calls per build, not surfaced in `--help`.
 
 A built result carries the unit it stands behind: `BuildResult` holds `builtSpec` or
-`builtAgentsPack` — exactly one, the recommended candidate — so a caller can show or store what was
+`builtMultiAgentSpec` — exactly one, the recommended candidate — so a caller can show or store what was
 built without reading the scratch directory the spec was written to.
 
 ### `agent-spec` (default)
@@ -402,8 +454,8 @@ running.
   ordinary build. `skill/PublishedSkillHost` points Embabel's `withLocalSkills` at the directory
   `publish` wrote — the real folder, not a re-derived copy — installs the engine only when the
   launcher's bean provider offered one, and reports which folders loaded and which the loader refused.
-  The runtime assembles its own `Skills` over a pack's skill folders through `core/PackSkills` and
-  `core/PackReferences`, selecting the engine by `embabel-smith.tools.scripts.engine`
+  The runtime assembles its own `Skills` over a spec's skill folders through `core/AgentSpecSkills` and
+  `core/AgentSpecReferences`, selecting the engine by `embabel-smith.tools.scripts.engine`
   ([`skill-scripts.md`](../concepts/skill-scripts.md) §Where this is wired).
 - `cli/SkillRunCommand` (`embabel-smith skill-run --skill-dir <dir> <request>`) is the route that attaches a
   published script to a model call, so a published script does execute in `modules/`.
@@ -415,52 +467,52 @@ running.
 - `security/AgentSpecSecurityScanner.scanSkill` reports `T3_PARTNER` for a skill that ships JavaScript
   and `T1_COMMUNITY` for a scriptless one. A skill that publishes code asks its reader to run it, and the
   published tier is the builder's claim about that. It stays a report, not a gate: a tier admits a
-  source by the tool-group roles its packs declare, a script declares none, so no loader consults a tier
-  about a script, and the pack-side `minimumTier(AgentSpec)` table is untouched.
+  source by the tool-group roles its specs declare, a script declares none, so no loader consults a tier
+  about a script, and the spec-side `minimumTier(AgentSpec)` table is untouched.
 - This closes the reader's seam for that one route only. The A2A endpoint derives its skill list from a
   spec source — `a2a/SpecSourceSkills`, in the runtime, publishes `io.a2a.spec.AgentSkill` card entries,
   which describe a capability rather than load a folder — and a run served by that endpoint still runs a
-  pack without being offered a published skill's tools. On an ordinary build, with the switch off, a
+  spec without being offered a published skill's tools. On an ordinary build, with the switch off, a
   published script is a file nothing executes.
 
-### Agents-pack output — not a target
+### Multi-agent specification output — not a target
 
-`common/validation/AgentsPackValidator` checks hand-offs: input-producer coverage, goal uniqueness, and
-cycles. `core/AgentsPackRepair` attempts a bounded reorder repair; a cycle that survives it blocks *that
+`common/validation/MultiAgentSpecValidator` checks hand-offs: input-producer coverage, goal uniqueness, and
+cycles. `core/MultiAgentSpecRepair` attempts a bounded reorder repair; a cycle that survives it blocks *that
 candidate*, named in the report, while the build continues on the single-agent spec. Repair is
 reorder-only, never branch restructuring.
 
-- `core/CandidateRecommender` prefers the valid candidate with the higher score; a tie or an invalid pack
+- `core/CandidateRecommender` prefers the valid candidate with the higher score; a tie or an invalid spec
   recommends the single-agent spec.
-- An unsound agents-pack is never stored, because a stored one is something someone could ingest.
-- Agents-pack evaluation is reimplemented in the builder — the invoker generalized to an agents-pack —
+- An unsound multi-agent specification is never stored, because a stored one is something someone could ingest.
+- Multi-agent specification evaluation is reimplemented in the builder — the invoker generalized to a multi-agent specification —
   rather than depending on the runtime module.
-- An agents-pack reaches the skill pipeline through one method and nothing else:
-  `skill/SkillBuilderService.buildFromAgentsPack(AgentsPack, …)` walks the pack's member agents and calls
+- A multi-agent specification reaches the skill pipeline through one method and nothing else:
+  `skill/SkillBuilderService.buildFromMultiAgentSpec(MultiAgentSpec, …)` walks the specification's member agents and calls
   the ordinary `build(…)` once per stage, handing it a description assembled from that stage's own steps
   — its name, each step's description, the types it consumes and the type it produces — so two distinct
   stages get two distinct briefs. The gates are the existing ones and the seam adds none of its own, so a
-  stage of an agents-pack is gated as a hand-written description would be.
-- The first stage a gate refuses stops the run and *is* the reported result, because a pack with an
-  unpublished stage is not a built pack; a pack declaring no stages is blocked at a named `decompose`
+  stage of a multi-agent specification is gated as a hand-written description would be.
+- The first stage a gate refuses stops the run and *is* the reported result, because a spec with an
+  unpublished stage is not a built spec; a spec declaring no stages is blocked at a named `decompose`
   stage rather than publishing nothing silently.
 - The seam lives in the builder, so a caller needs the builder and nothing that binds a port or opens a
   database. Its only invocations are in its own offline test: no CLI flag, studio route or
-  `embabel-smith skill-run` asks for a pack-to-skill build today. Open in the backlog.
+  `embabel-smith skill-run` asks for a spec-to-skill build today. Open in the backlog.
 
 ## CLI
 
 ```
 embabel-smith build ("<description>" | --docs <path>) --out <file:…|git:…>
             [--extract] [--target agent-spec|skill]
-            [--technique single-shot|embabel] [--flow java|pack|agentic|harness] [--max-refine <n>]
+            [--technique single-shot|embabel] [--flow java|spec|agentic|harness] [--max-refine <n>]
             [--min-lift <n>] [--max-inspect <n>] [--full-inspection] [--overwrite] [--push]
 
 embabel-smith blueprint (--repo <git-url> | --zip <archive> | --path <dir>) --out <dir>
                 [--subdir <directory-in-the-repo>] [--overwrite]
 ```
 
-Runnable commands: [build a pack](../guides/build-a-pack.md).
+Runnable commands: [build a spec](../guides/build-a-spec.md).
 
 - Exactly one of `<description>` and `--docs` is required; naming neither, or naming both, is a usage
   error. `--docs` reads `.md`/`.markdown`/`.txt` only, so what belongs behind it is a repository's
@@ -479,7 +531,7 @@ Runnable commands: [build a pack](../guides/build-a-pack.md).
 - `cli/EmbabelSmithBuilderCommand` is the root (`embabel-smith`); `cli/BuildCommand` is `build`; `cli/BlueprintCommand`
   is `blueprint`. As in the runtime, the CLI wraps `BuilderService` and holds no build logic — what it
   holds is the choice of input and of driver, plus the refusals it makes before anything is spent.
-- `--flow pack` does not move the pipeline order either: the pack it runs has a single step, so there is
+- `--flow spec` does not move the pipeline order either: the spec it runs has a single step, so there is
   nothing there to plan.
 
 ## Native binary
@@ -514,7 +566,7 @@ Runnable commands: [build a pack](../guides/build-a-pack.md).
   `org.iromu.embabel.smith.builder.cli.BuildCommand.flow`. The entry is the field beside the converter the
   hand-written file already registers —
   `{"type": "org.iromu.embabel.smith.builder.cli.BuildCommand", "fields": [{"name": "flow"}]}`. Proven on a
-  rebuilt binary: `embabel-smith build --help` prints the banner with `--flow` listing java, pack and agentic,
+  rebuilt binary: `embabel-smith build --help` prints the banner with `--flow` listing java, spec and agentic,
   and `embabel-smith build --flow bogus` fails as a *usage* error out of `BuildCommand.FlowConverter` rather
   than a reflection error. `harness` needs
   no entry of its own — it is a value of the same enum, reached by `BuildFlow.parse` through that field
@@ -549,7 +601,7 @@ runner spends four calls per scenario.
 | `generate-spec.sh <blueprint>` | `embabel-smith build --docs … --target agent-spec` | `examples/out/<blueprint>/agent-spec-<technique>/` |
 | `generate-skill.sh <blueprint>` | `embabel-smith build --docs … --target skill` | `examples/out/<blueprint>/skill/` |
 | `embabel-smith-cli.sh` | the shared "how to start the CLI" bootstrap the three source | — |
-| `parity-agentic.sh [blueprint…]` | the same build on a pack flow — `EMBABEL_SMITH_PARITY_FLOW` picks `agentic` (default) or `harness` — over `parcel-claims`, `Sentinel`, `TradingAgents` | `examples/out/<blueprint>/<flow>/`, plus a `built N of 3` line against the java arm's 2-of-3 bar |
+| `parity-agentic.sh [blueprint…]` | the same build on a spec flow — `EMBABEL_SMITH_PARITY_FLOW` picks `agentic` (default) or `harness` — over `parcel-claims`, `Sentinel`, `TradingAgents` | `examples/out/<blueprint>/<flow>/`, plus a `built N of 3` line against the java arm's 2-of-3 bar |
 
 - A blueprint is a directory. `examples/blueprints/<Name>/` holds the documents, and that is the whole
   registry: a new example is a new directory, and a script takes its slug case- and hyphen-insensitively.
@@ -563,7 +615,7 @@ runner spends four calls per scenario.
   `Status.BUILT` (`BuildResult.java:89`) and the `published:` line follows only when the field is
   non-null (`BuildResult.java:114`). Nothing in `modules/` constructs a `BUILT` carrying no publish result:
   the only production caller of `BuildResult.built` is `BuilderService.java:172`, inside the publisher's
-  try-with-resources and *after* `publisher.publish(...)` returned; a same-named pack raises
+  try-with-resources and *after* `publisher.publish(...)` returned; a same-named spec raises
   `CollisionException` and the build reports `BUILD BLOCKED at publish`; an IO failure throws rather than
   returns; and `Publisher` has exactly two implementations (`publish/FolderPublisher`,
   `publish/GitPublisher`), each of which returns a location or throws. A recorded `built N of 3` is a
@@ -582,7 +634,7 @@ runner spends four calls per scenario.
 - Skill editing at runtime, a skill self-improvement loop, and a process-level improvement loop are out
   of scope for their respective targets.
 - The studio's process workspace delegates generation here rather than growing its own generator.
-- No CLI flag, studio route or `embabel-smith skill-run` asks for a pack-to-skill build.
+- No CLI flag, studio route or `embabel-smith skill-run` asks for a spec-to-skill build.
 - Nothing on the default path executes a skill's scripts, scans for secrets, or runs a third-party
   code-risk analyzer.
 - A rejected draft is not written anywhere. `BuilderService.build` validates the single-agent candidate
@@ -617,7 +669,7 @@ runner spends four calls per scenario.
   arms — POC 25.
 - A generator that drops a property its own prompts then reference — observed 2026-12-04 building
   `examples/embabel/embabel-examples/user-guide-validator` through `examples/generate-spec.sh`
-  (`single-shot`, `Qwen-instruct`): `BUILD BLOCKED at build` with
+  (`single-shot`, `instruct`): `BUILD BLOCKED at build` with
   `PROMPT_UNKNOWN_PROPERTY — prompt references property 'topic' which is not declared on type
   'UserGuideQuery'` twice, no `published/`, and no draft retained on disk. The generator's own issue
   list was empty — `compiled.hasIssues()` did not fire — so this is the deterministic validator
@@ -627,7 +679,7 @@ runner spends four calls per scenario.
   the draft's type declaration is where the fact was lost. Generation runs at `temperature=0.2`, so a
   re-run is expected to reproduce the slip rather than clear it. Check:
   `grep -n 'checkOnly' examples/embabel/embabel-examples/user-guide-validator/BLUEPRINT.md`.
-- Live-only: the agentic parity arm against `http://spark.local:4000/v1` / `Qwen-instruct`, 2026-11-23.
+- Live-only: the agentic parity arm against `http://spark.local:4000/v1` / `instruct`, 2026-11-23.
   Six attempts printed no verdict line. The clean arm (`run started 2026-11-23T13:03:42Z` at HEAD
   `a45c549`, 2700 s per build)
   returned `exit 124` on all three inputs — `answered=1 spent=94 offered=43` for `parcel-claims`,
@@ -675,6 +727,6 @@ runner spends four calls per scenario.
   inside a native binary, whose image holds no engine.
 - Advisory: `pii` inspection findings, `line_count` MEDIUM, the per-scenario lift report, and the
   `T3_PARTNER` skill tier are reported and never gate.
-- Open in the backlog: the `embabel` multi-step limit, the pack-flow corpus handover, the spec folders'
-  handling in the native binary, the readers that remain without a skill seam, the pack-to-skill caller,
+- Open in the backlog: the `embabel` multi-step limit, the spec-flow corpus handover, the spec folders'
+  handling in the native binary, the readers that remain without a skill seam, the spec-to-skill caller,
   and the write- and web-capable tools the surface refuses.

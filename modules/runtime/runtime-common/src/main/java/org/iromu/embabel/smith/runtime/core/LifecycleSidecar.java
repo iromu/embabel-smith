@@ -18,7 +18,7 @@ import tools.jackson.core.type.TypeReference;
 // Only `state` is read as a string: a missing or unreadable sidecar means no declared state, never a default.
 public final class LifecycleSidecar {
 
-	/** The sidecar file name the builder writes inside a pack directory. */
+	/** The sidecar file name the builder writes inside a spec directory. */
 	public static final String FILE_NAME = "lifecycle.yml";
 
 	private static final String RETIRED = "RETIRED";
@@ -26,8 +26,8 @@ public final class LifecycleSidecar {
 	private LifecycleSidecar() {
 	}
 
-	public static Optional<String> declaredState(Path packRoot) {
-		Path sidecar = packRoot.resolve(FILE_NAME);
+	public static Optional<String> declaredState(Path specRoot) {
+		Path sidecar = specRoot.resolve(FILE_NAME);
 		if (!Files.isRegularFile(sidecar)) {
 			return Optional.empty();
 		}
@@ -46,8 +46,8 @@ public final class LifecycleSidecar {
 
 	// Matched case-insensitively: the state is written as an enum name but authored as a
 	// word.
-	public static boolean retired(Path packRoot) {
-		return declaredState(packRoot).filter(RETIRED::equalsIgnoreCase).isPresent();
+	public static boolean retired(Path specRoot) {
+		return declaredState(specRoot).filter(RETIRED::equalsIgnoreCase).isPresent();
 	}
 
 }

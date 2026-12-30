@@ -37,7 +37,7 @@ class TraceToolGroupIT {
 
 	private static TraceRecord run(String spec, boolean success, String error) {
 		return new TraceRecord("run-" + spec + '-' + System.nanoTime(), Instant.now(),
-				new TraceRecord.SourceRef("folder:/lib", null, null), new TraceRecord.PackRef(spec, "hash"), spec, "in",
+				new TraceRecord.SourceRef("folder:/lib", null, null), new TraceRecord.SpecRef(spec, "hash"), spec, "in",
 				"GOAP", "trusted", List.of(), success, error, success ? "ok" : null);
 	}
 

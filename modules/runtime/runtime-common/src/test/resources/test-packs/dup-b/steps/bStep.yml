@@ -1,8 +1,0 @@
-stepType: action
-name: bStep
-description: "Pack B's step"
-inputTypeNames:
-  - UserInput
-outputTypeName: com.embabel.agent.spec.model.BackgroundMessage
-prompt: |
-  Respond to the request. User request: {{userInput.content}}

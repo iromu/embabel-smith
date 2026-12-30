@@ -18,7 +18,7 @@ public class ProcessStoreCandidateStore implements CandidateStore {
 
 	@Override
 	public void save(AgentSpec candidate) {
-		this.store.savePackWhenConfigured(candidate);
+		this.store.saveAgentSpecWhenConfigured(candidate);
 	}
 
 }

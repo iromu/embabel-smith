@@ -5,11 +5,11 @@
 
 package org.iromu.embabel.smith.builder.core;
 
-public record Recommendation(Candidate chosen, Candidate single, Candidate agentsPack, String agentsPackNote) {
+public record Recommendation(Candidate chosen, Candidate single, Candidate multiAgentSpec, String multiAgentSpecNote) {
 
-	public static Recommendation choose(Candidate single, Candidate agentsPack, String agentsPackNote) {
-		return new Recommendation(CandidateRecommender.recommend(single, agentsPack), single, agentsPack,
-				agentsPackNote);
+	public static Recommendation choose(Candidate single, Candidate multiAgentSpec, String multiAgentSpecNote) {
+		return new Recommendation(CandidateRecommender.recommend(single, multiAgentSpec), single, multiAgentSpec,
+				multiAgentSpecNote);
 	}
 
 	/** The shape of the candidate the build publishes. */
@@ -24,9 +24,9 @@ public record Recommendation(Candidate chosen, Candidate single, Candidate agent
 
 	/** Why this candidate and not the other, for the build report. */
 	public String reason() {
-		String reason = CandidateRecommender.reason(this.single, this.agentsPack, this.chosen);
-		if (this.agentsPackNote != null && !this.agentsPackNote.isBlank()) {
-			return reason + " (" + this.agentsPackNote + ")";
+		String reason = CandidateRecommender.reason(this.single, this.multiAgentSpec, this.chosen);
+		if (this.multiAgentSpecNote != null && !this.multiAgentSpecNote.isBlank()) {
+			return reason + " (" + this.multiAgentSpecNote + ")";
 		}
 		return reason;
 	}
@@ -36,9 +36,9 @@ public record Recommendation(Candidate chosen, Candidate single, Candidate agent
 	 * @return the runner-up, or {@code null} when there was only one candidate
 	 */
 	public Candidate runnerUp() {
-		if (this.agentsPack == null) {
+		if (this.multiAgentSpec == null) {
 			return null;
 		}
-		return (this.chosen == this.agentsPack) ? this.single : this.agentsPack;
+		return (this.chosen == this.multiAgentSpec) ? this.single : this.multiAgentSpec;
 	}
 }

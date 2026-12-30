@@ -6,6 +6,7 @@
 package org.iromu.embabel.smith.builder.publish;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,6 +18,7 @@ import org.iromu.embabel.smith.builder.lifecycle.LifecycleStamper;
 import org.iromu.embabel.smith.builder.skill.EvalSuite;
 import org.iromu.embabel.smith.builder.skill.Skill;
 import org.iromu.embabel.smith.specformat.model.AgentSpec;
+import org.iromu.embabel.smith.specformat.model.AgentSpecManifest;
 import org.iromu.embabel.smith.specformat.samples.SampleAgentSpecs;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -28,19 +30,19 @@ class PublisherTest {
 
 	private static final String SKILL_NAME = "cold-store-goods-receipt";
 
-	private final AgentSpec pack = SampleAgentSpecs.explainer();
+	private final AgentSpec spec = SampleAgentSpecs.explainer();
 
-	private final LifecycleMetadata lifecycle = new LifecycleStamper().stamp(pack, 1.0);
+	private final LifecycleMetadata lifecycle = new LifecycleStamper().stamp(spec, 1.0);
 
 	private final SkillPublishable skill = skillPublishable(
 			"Handle chilled goods receipts and reject a temperature" + " breach.",
 			"Read the carrier temperature record.");
 
 	@Test
-	void folderPublishWritesThePackAndSidecar(@TempDir Path library) throws Exception {
+	void folderPublishWritesTheSpecAndSidecar(@TempDir Path library) throws Exception {
 		FolderPublisher publisher = new FolderPublisher(PublishTarget.parse("folder:" + library));
 
-		PublishResult result = publisher.publish(pack, lifecycle, false, false);
+		PublishResult result = publisher.publish(spec, lifecycle, false, false);
 
 		assertThat(result.location()).isEqualTo(library.resolve("explainer").toString());
 		assertThat(Path.of(result.location()).resolve("manifest.yml")).isRegularFile();
@@ -51,14 +53,29 @@ class PublisherTest {
 	@Test
 	void aFolderCollisionBlocksUnlessOverwrite(@TempDir Path library) throws Exception {
 		FolderPublisher publisher = new FolderPublisher(PublishTarget.parse("folder:" + library));
-		publisher.publish(pack, lifecycle, false, false);
+		publisher.publish(spec, lifecycle, false, false);
 
-		assertThatThrownBy(() -> publisher.publish(pack, lifecycle, false, false))
+		assertThatThrownBy(() -> publisher.publish(spec, lifecycle, false, false))
 			.isInstanceOf(CollisionException.class)
 			.hasMessageContaining("explainer");
 
-		PublishResult replaced = publisher.publish(pack, lifecycle, true, false);
+		PublishResult replaced = publisher.publish(spec, lifecycle, true, false);
 		assertThat(Path.of(replaced.location()).resolve("manifest.yml")).isRegularFile();
+	}
+
+	@Test
+	void folderPublishRefusesAUnitNameThatWouldEscapeTheDestination(@TempDir Path library) throws Exception {
+		FolderPublisher publisher = new FolderPublisher(PublishTarget.parse("folder:" + library));
+		AgentSpec escaping = new AgentSpec(new AgentSpecManifest("../../evil", "1.0.0"), this.spec.goal(),
+				this.spec.steps(), this.spec.types());
+
+		assertThatThrownBy(() -> publisher.publish(escaping, this.lifecycle, false, false))
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessageContaining("../../evil");
+
+		try (var entries = Files.list(library)) {
+			assertThat(entries.toList()).isEmpty();
+		}
 	}
 
 	@Test
@@ -68,17 +85,18 @@ class PublisherTest {
 
 		GitPublisher publisher = new GitPublisher(PublishTarget.parse("git:" + bare));
 		try {
-			// Local commit only (no push): the commit exists, the remote does not.
-			PublishResult local = publisher.publish(pack, lifecycle, false, false);
-			assertThat(local.pushed()).isFalse();
+			// Pushing is the publish: a commit left in the working tree dies with the
+			// publisher's clone, so the first publish goes to the remote.
+			PublishResult local = publisher.publish(spec, lifecycle, false, true);
+			assertThat(local.pushed()).isTrue();
 
-			// A same-named pack now exists in the working tree → collision without
+			// A same-named spec now exists in the working tree → collision without
 			// overwrite.
-			assertThatThrownBy(() -> publisher.publish(pack, lifecycle, false, false))
+			assertThatThrownBy(() -> publisher.publish(spec, lifecycle, false, true))
 				.isInstanceOf(CollisionException.class);
 
-			// Overwrite + push: the commit lands in the bare repository.
-			PublishResult pushed = publisher.publish(pack, lifecycle, true, true);
+			// Overwrite + push: the new commit lands in the bare repository.
+			PublishResult pushed = publisher.publish(spec, lifecycle, true, true);
 			assertThat(pushed.pushed()).isTrue();
 
 			Path verify = tmp.resolve("verify");
@@ -86,17 +104,18 @@ class PublisherTest {
 			assertThat(verify.resolve("explainer").resolve("manifest.yml")).isRegularFile();
 			assertThat(verify.resolve("explainer").resolve("lifecycle.yml")).isRegularFile();
 
-			// The commit message names the pack and its baseline score (design D3).
+			// The commit message names the spec and its baseline score (design D3).
 			assertThat(runGit("-C", verify.toString(), "log", "-1", "--pretty=%s"))
-				.isEqualTo("embabel-smith: publish " + pack.name() + " (baseline 1.000)");
+				.isEqualTo("embabel-smith: publish " + spec.name() + " (baseline 1.000)");
 
-			// The reported location names the source, not the deleted working tree.
-			assertThat(pushed.location()).isEqualTo("git:" + bare + "#explainer");
+			// The reported location names the source and the ref it pushed to, never the
+			// spec name, which a source parser would read as a ref that does not exist.
+			assertThat(pushed.location()).isEqualTo("git:" + bare);
 
 			// And that is what a reader is shown: the build report prints the location it
 			// was given, so a git build's `published:` line names the git source.
-			assertThat(BuildResult.built(pack.name(), 1.0, null, this.lifecycle, pushed).report())
-				.contains("published:   git:" + bare + "#explainer (pushed)");
+			assertThat(BuildResult.built(spec.name(), 1.0, null, this.lifecycle, pushed).report())
+				.contains("published:   git:" + bare + " (pushed)");
 		}
 		finally {
 			publisher.close();
@@ -133,7 +152,7 @@ class PublisherTest {
 		// is gone. The local bare repository is itself under a temp dir, so the check is
 		// that the location names the source rather than the working tree, and that the
 		// string resolves to nothing on disk.
-		assertThat(result.location()).isEqualTo("git:" + bare + "#" + SKILL_NAME);
+		assertThat(result.location()).isEqualTo("git:" + bare);
 		assertThat(result.location()).doesNotContain("embabel-smith-git-publish-");
 		assertThat(Path.of(result.location())).doesNotExist();
 	}
@@ -145,9 +164,9 @@ class PublisherTest {
 
 		GitPublisher publisher = new GitPublisher(PublishTarget.parse("git:" + bare));
 		try {
-			publisher.publish(this.skill, false, false);
+			publisher.publish(this.skill, false, true);
 
-			assertThatThrownBy(() -> publisher.publish(this.skill, false, false)).isInstanceOf(CollisionException.class)
+			assertThatThrownBy(() -> publisher.publish(this.skill, false, true)).isInstanceOf(CollisionException.class)
 				.hasMessageContaining(SKILL_NAME)
 				.hasMessageContaining("--overwrite");
 
@@ -193,6 +212,47 @@ class PublisherTest {
 			.contains("Handle chilled goods receipts")
 			.contains("Read the carrier temperature record")
 			.doesNotContain("A revised description of the same skill.");
+	}
+
+	@Test
+	void gitPublishRefusesAUnitNameThatWouldEscapeTheClone(@TempDir Path tmp) throws Exception {
+		Path bare = tmp.resolve("repo.git");
+		runGit("init", "--bare", bare.toString());
+
+		GitPublisher publisher = new GitPublisher(PublishTarget.parse("git:" + bare));
+		try {
+			AgentSpec escaping = new AgentSpec(new AgentSpecManifest("../evil", "1.0.0"), this.spec.goal(),
+					this.spec.steps(), this.spec.types());
+
+			assertThatThrownBy(() -> publisher.publish(escaping, this.lifecycle, false, false))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("../evil");
+		}
+		finally {
+			publisher.close();
+		}
+	}
+
+	@Test
+	void aFailedCloneLeavesNoWorkDirBehind() {
+		long workDirsBefore = countGitPublishWorkDirs();
+
+		// A path that cannot resolve: the clone fails at once, without a prompt.
+		assertThatThrownBy(() -> new GitPublisher(PublishTarget.parse("git:/nonexistent-smith-repo")))
+			.isInstanceOf(UncheckedIOException.class);
+
+		assertThat(countGitPublishWorkDirs()).isEqualTo(workDirsBefore);
+	}
+
+	private static long countGitPublishWorkDirs() {
+		try (var workDirs = Files.list(Path.of(System.getProperty("java.io.tmpdir")))) {
+			return workDirs.map((path) -> path.getFileName().toString())
+				.filter((name) -> name.startsWith("embabel-smith-git-publish-"))
+				.count();
+		}
+		catch (IOException ex) {
+			throw new IllegalStateException("cannot list the temp dir", ex);
+		}
 	}
 
 	/**
