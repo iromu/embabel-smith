@@ -160,7 +160,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   publish:
-    # The tags-only trigger is the gate — every run of this workflow publishes.
+    # A pre-release tag — a `-` in the name, e.g. a smoke tag — validates the build without
+    # publishing, keeping `latest` and the registries clean; a real release publishes.
+    if: ${{ !contains(github.ref_name, '-') }}
     needs: build
     runs-on: ubuntu-latest
     # A fresh tag ref opens a fresh gha cache namespace; if the same-run cache misses, the
