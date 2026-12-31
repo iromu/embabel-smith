@@ -252,7 +252,9 @@ Two consequences worth knowing:
 `docker/smoke.sh`, scans the images, and only then publishes them:
 `ghcr.io/<owner>/embabel-smith-{studio,runtime-a2a,runtime-a2ui,admin-server,runtime-copilotkit,runtime-msteams}` and Docker Hub's
 `docker.io/<username>/embabel-smith-{studio,runtime-a2a,runtime-a2ui,admin-server,runtime-copilotkit,runtime-msteams}`, tagged `<version>`,
-`<major>.<minor>` and `latest`. The Docker Hub leg needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`
+`<major>.<minor>` and `latest`. A tag carrying a `-` — a pre-release, like a smoke tag — builds and
+smokes the six but skips the publish leg, keeping `latest` and both registries clean while a change is
+being proven; only a tag without a `-` publishes. The Docker Hub leg needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`
 repository secrets — a Docker Hub account access token — and the run fails before the build without
 them. There are no branch or pull-request triggers, so the container leg runs only at release time.
 The smoke test makes no model call, so the model-backed legs are not covered there — those stay with
@@ -300,6 +302,7 @@ the `libatomic1` package the downloaded Node binary is linked against.
 
 ```bash
 docker/smoke.sh                       # STUDIO_IMAGE / RUNTIME_IMAGE / A2UI_IMAGE / ADMIN_IMAGE / COPILOTKIT_IMAGE / MSTEAMS_IMAGE override the :local defaults
+SMOKE_ONLY=studio docker/smoke.sh     # smoke one surface only — what each CI matrix entry does; empty runs all six
 STUDIO_PORT=18080 docker/smoke.sh     # when 8080 is taken
 ADMIN_PORT=18096 docker/smoke.sh      # the host port the admin surface is published on
 ```
