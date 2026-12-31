@@ -23,7 +23,30 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '25'
-          cache: 'maven'
+
+      # A pom-hash key alone misses on every dependency bump and re-downloads the whole
+      # reactor's dependencies, which is what drew Maven Central's 429s; the prefix
+      # fallback restores the newest cache and downloads only the delta. All of ~/.m2,
+      # not just the repository — the wrapper distribution is a per-run download too.
+      - name: Cache the Maven repository
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
+
+      # frontend-maven-plugin downloads node and npm-installs both frontends on every run;
+      # the cache turns that into a version check.
+      - name: Cache the frontend toolchains
+        uses: actions/cache@v4
+        with:
+          path: |
+            modules/studio/frontend/node
+            modules/studio/frontend/node_modules
+            modules/admin/admin-server/frontend/node
+            modules/admin/admin-server/frontend/node_modules
+          key: frontend-${{ runner.os }}-${{ hashFiles('modules/studio/frontend/package-lock.json', 'modules/admin/admin-server/frontend/package-lock.json') }}
+          restore-keys: frontend-${{ runner.os }}-
 
       - name: Build with Maven
         run: |
@@ -64,7 +87,8 @@ jobs:
 
       - name: Publish SNAPSHOT version to the Maven Central Repository
         # id scope: Maven 3.10 origin-matching would skip the 'central' credentials for central.sonatype.com
-        run: ./mvnw -B --no-transfer-progress deploy -Ppublish -DskipTests -Dmaven.repository.credentialScope=id
+        # -DskipITs: failsafe's skipTests has no user property, so -DskipTests alone leaves the *ITs running
+        run: ./mvnw -B --no-transfer-progress deploy -Ppublish -DskipTests -DskipITs -Dmaven.repository.credentialScope=id
         env:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
