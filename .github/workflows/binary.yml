@@ -29,7 +29,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Add swap
         # Analysis peaks past the runner's 16 GB; a cgroup OOM kill reads as a compiler crash. Best-effort.
@@ -96,7 +96,7 @@ jobs:
           echo "graalvm=$GRAALVM_HOME" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Cache the Maven repository
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
@@ -224,7 +224,7 @@ jobs:
             >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the binary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: embabel-smith-linux-${{ env.GRAAL_ARCH }}
           # Two paths: upload-artifact strips their common ancestor, so the root holds specs/ beside embabel-smith.
