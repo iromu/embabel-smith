@@ -285,11 +285,12 @@ or AOT hints that go missing fail the build rather than the smoke. The gap it ca
 failure that needs a model call to surface.
 
 Two settings make the compile survivable on a hosted runner, and they travel together: the workflow adds a
-6 GB swapfile before building, and the Dockerfile carries `ARG NATIVE_IMAGE_OPTIONS=-J-Xmx14g` — the native
-compiles in one build stage peak past a runner's 16 GB, and a cgroup kill arrives looking like a compiler
-crash rather than an out-of-memory error. `binary.yml` uses the same pairing for the host build: it
-compiles the builder and then the a2a surface's binary, each at the same 14 GB cap the Dockerfile
-carries — the number the studio's analysis, which died at 10g inside the image, set.
+6 GB swapfile before building, and the native profile caps the compiler's heap at 14 GB — `-J-Xmx` from
+the `native.image.heap` property, which the Dockerfile overrides through its `NATIVE_IMAGE_HEAP` arg.
+The native compiles in one build stage peak past a runner's 16 GB, and a cgroup kill arrives looking
+like a compiler crash rather than an out-of-memory error. `binary.yml` uses the same pairing for the
+host build: it compiles the builder and then the a2a surface's binary, each at the same 14 GB cap the
+pom sets — the number the studio's analysis, which died at 10g inside the image, set.
 
 Publishing rebuilds rather than re-tagging, and the studio's frontend stage runs `npm install` against
 `package-lock.json` (`modules/studio/pom.xml`) with no `npm update` step — the lockfile is the

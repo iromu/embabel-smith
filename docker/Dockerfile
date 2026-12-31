@@ -44,13 +44,12 @@ RUN apt-get update \
 ENV JAVA_HOME=/opt/graalvm \
     PATH=/opt/graalvm/bin:$PATH
 
-# An ARG because a workflow's step env never reaches the RUN inside an image build. The launcher
-# sizes a heap at a quarter of the machine's memory; uncapped, the compiler is killed at the
-# cgroup limit — a crash, not an OOM error. 14g is the studio's number: it is the heaviest module
-# (Tomcat, JPA, Hibernate) and died at 10g with `Error: Java heap space`. Override downward where
-# the machine cannot hold it.
-ARG NATIVE_IMAGE_OPTIONS=-J-Xmx14g
-ENV NATIVE_IMAGE_OPTIONS=$NATIVE_IMAGE_OPTIONS
+# The native-image compiler's heap: Maven takes it as -Dnative.image.heap and the pom's buildArgs
+# hand it to the compiler's JVM as -J-Xmx. An ARG because a workflow's step env never reaches the
+# RUN inside an image build. 14g is the studio's number: it is the heaviest module (Tomcat, JPA,
+# Hibernate) and died at 10g with `Error: Java heap space`. Override downward where the machine
+# cannot hold it.
+ARG NATIVE_IMAGE_HEAP=14g
 
 WORKDIR /src
 
@@ -62,7 +61,7 @@ COPY . .
 # resources as a flat set with no listing — an unregistered SPA asset 404s silently — and AOT
 # settles @ConditionalOnProperty at compile time, so only booting sees either.
 RUN --mount=type=cache,target=/root/.m2 \
-    ./mvnw -B -ntp -Pnative -DskipTests package \
+    ./mvnw -B -ntp -Pnative -DskipTests -Dnative.image.heap=$NATIVE_IMAGE_HEAP package \
         -pl modules/studio,modules/runtime/runtime-a2a,modules/runtime/runtime-a2ui,modules/admin/admin-server,modules/runtime/runtime-copilotkit,modules/runtime/runtime-msteams -am \
     && mkdir -p /staging/studio/bin /staging/runtime-a2a/bin /staging/runtime-a2ui/bin /staging/admin-server/bin /staging/runtime-copilotkit/bin /staging/runtime-msteams/bin \
     && cp modules/studio/target/embabel-smith-studio /staging/studio/bin/studio \

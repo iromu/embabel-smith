@@ -44,8 +44,8 @@ surface boots and the *run* fails at the first model call; that asymmetry is del
 unconfigured endpoint surfaces as a failed run, not a startup error.
 
 Track B adds a hardware ask: the image build compiles three native binaries in one build stage and
-peaks past a 16 GB runner — the Dockerfile carries `ARG NATIVE_IMAGE_OPTIONS=-J-Xmx14g`, and the CI
-job adds a 6 GB swapfile.
+peaks past a 16 GB runner — the pom caps the compiler's heap at 14 GB via `-J-Xmx` (the Dockerfile
+overrides it through `ARG NATIVE_IMAGE_HEAP`), and the CI job adds a 6 GB swapfile.
 
 ## Track A — from the checkout
 

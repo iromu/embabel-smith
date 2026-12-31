@@ -58,6 +58,9 @@
              cannot read (no lib/svm/schemas in that distribution); 0.11.x hands the
              community hints to native-image in the form this JDK understands. -->
         <native-maven-plugin.version>0.11.5</native-maven-plugin.version>
+        <!-- Heap for the native-image compiler. Uncapped it sizes at a quarter of RAM, which a
+             16 GB CI runner cannot hold for studio; overridable via -D. -->
+        <native.image.heap>14g</native.image.heap>
         <checkstyle.version>12.3.1</checkstyle.version>
         <io.spring.javaformat.version>0.0.48</io.spring.javaformat.version>
         <jacoco.version>0.8.16</jacoco.version>
@@ -199,6 +202,8 @@
                                     <enabled>true</enabled>
                                 </metadataRepository>
                                 <buildArgs>
+                                    <!-- -J hands the flag to the native-image compiler's own JVM. -->
+                                    <buildArg>-J-Xmx${native.image.heap}</buildArg>
                                     <buildArg>--no-fallback</buildArg>
                                     <buildArg>-H:+ReportExceptionStackTraces</buildArg>
                                     <!-- kotlin-compiler 2.4.21 ships a stub config: every
