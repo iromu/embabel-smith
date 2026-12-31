@@ -4,8 +4,12 @@ name: Offline verification
 # The poc profile is not built here -- poc/ is frozen evidence, not a gate.
 # Push only: a same-repo branch's push already runs the check for its pull request, and a
 # pull_request trigger on top would run the whole suite twice per push.
+# main is excluded: the main-push Build Main already runs the full suite with coverage,
+# so the gate there would only duplicate it.
 on:
   push:
+    branches-ignore:
+      - main
   workflow_dispatch:
 
 permissions:
