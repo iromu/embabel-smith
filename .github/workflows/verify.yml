@@ -1,17 +1,14 @@
 name: Verify
 
+# Quick verification on pushes to non-main branches: the offline suite without coverage.
+# Pull requests against main run pull_request.yml, which measures coverage and carries
+# the Coveralls step -- the pull_request event is the only one on which Coveralls comments.
+# main is excluded: main-push Build Main owns main and publishes from it.
 # Model-free because the root pom excludes the live group by default (test.excludedGroups), not via env.
 # The poc profile is not built here -- poc/ is frozen evidence, not a gate.
-# Runs on pull requests against main and on pushes to non-main branches; the pull_request
-# trigger also gives Coveralls its PR context, the only event on which it comments.
-# main is excluded: main-push Build Main owns main and publishes from it, so the gate
-# there would only duplicate it.
 on:
   push:
     branches-ignore:
-      - main
-  pull_request:
-    branches:
       - main
   workflow_dispatch:
 
@@ -28,6 +25,7 @@ env:
 
 jobs:
   verify:
+    if: "!contains(github.event.head_commit.message, '[skip-ci]')"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -71,16 +69,9 @@ jobs:
           restore-keys: frontend-${{ runner.os }}-
 
       # No separate compile step: verify compiles the reactor as it tests it, and a second
-      # full compile before the tests only doubles the wall time. The coverage profile adds
-      # Jacoco measurement to the same verify run (no threshold; it measures only) and
-      # leaves the reports Coveralls reads.
-      - name: Run the offline test suite with coverage
-        run: make coverage
-
-      - name: Coveralls
-        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+      # full compile before the tests only doubles the wall time.
+      - name: Run the offline test suite
+        run: make test
 
       - name: Run the frontend unit tests
         run: make test-frontend
