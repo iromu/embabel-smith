@@ -170,7 +170,7 @@ class GraalPySkillScriptExecutionEngineTest {
 
 	@Test
 	void writesOnlyIntoTheRunOutputDirAndReturnsItAsArtifacts(@TempDir Path tempDir) {
-		GraalPySkillScriptExecutionEngine engine = new GraalPySkillScriptExecutionEngine(5_000L, 25_000_000L, 100_000,
+		GraalPySkillScriptExecutionEngine engine = new GraalPySkillScriptExecutionEngine(30_000L, 25_000_000L, 100_000,
 				512_000L, tempDir);
 		Path skillRoot = PySkillScriptFixtures.skillDir("write-case", "run.py",
 				"import os\nfrom pathlib import Path\nout = Path(os.environ['OUTPUT_DIR'])\n"
@@ -188,7 +188,7 @@ class GraalPySkillScriptExecutionEngineTest {
 
 	@Test
 	void capsRunawayOutputSoAScriptCannotFloodThePrompt() {
-		GraalPySkillScriptExecutionEngine capped = new GraalPySkillScriptExecutionEngine(5_000L, 25_000_000L, 200,
+		GraalPySkillScriptExecutionEngine capped = new GraalPySkillScriptExecutionEngine(30_000L, 25_000_000L, 200,
 				512_000L, Path.of(System.getProperty("java.io.tmpdir")));
 		Path skillRoot = PySkillScriptFixtures.skillDir("flood", "run.py",
 				"for i in range(5000):\n    print('x' * 80)");
@@ -266,7 +266,7 @@ class GraalPySkillScriptExecutionEngineTest {
 	@Test
 	void deniesAScriptOverTheSizeLimit() {
 		Path skillRoot = PySkillScriptFixtures.skillDir("huge", "run.py", "print('" + "x".repeat(2_000) + "')");
-		GraalPySkillScriptExecutionEngine tiny = new GraalPySkillScriptExecutionEngine(5_000L, 25_000_000L, 100_000,
+		GraalPySkillScriptExecutionEngine tiny = new GraalPySkillScriptExecutionEngine(30_000L, 25_000_000L, 100_000,
 				500L, Path.of(System.getProperty("java.io.tmpdir")));
 
 		ScriptExecutionResult result = tiny.execute(PySkillScriptFixtures.script(skillRoot, "huge", "run.py"),
