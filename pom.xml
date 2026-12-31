@@ -18,6 +18,30 @@
         frozen evidence behind the poc profile. Built on Embabel 1.5.6 / Java 25.
     </description>
 
+    <url>https://github.com/iromu/embabel-smith</url>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <scm>
+        <connection>scm:git:https://github.com/iromu/embabel-smith.git</connection>
+        <developerConnection>scm:git:https://github.com/iromu/embabel-smith.git</developerConnection>
+        <url>https://github.com/iromu/embabel-smith</url>
+    </scm>
+
+    <developers>
+        <developer>
+            <id>iromu</id>
+            <name>Iromu</name>
+            <url>https://github.com/iromu</url>
+        </developer>
+    </developers>
+
     <properties>
         <embabel-agent.version>1.5.6</embabel-agent.version>
         <!-- Experimental modules (spec/eval/remote) live in embabel-agent-experimental, which has
