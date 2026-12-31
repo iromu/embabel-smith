@@ -1,5 +1,9 @@
 # Embabel Smith
 
+![Build Status](https://github.com/iromu/embabel-smith/actions/workflows/main.yml/badge.svg?branch=main)![Build Status](https://github.com/iromu/embabel-smith/actions/workflows/release.yml/badge.svg?branch=main)
+
+[![Maven Snapshot](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fcentral.sonatype.com%2Frepository%2Fmaven-snapshots%2Forg%2Firomu%2Fembabel%2Fsmith%2Fembabel-smith-parent%2Fmaven-metadata.xml&label=Snapshot)](https://central.sonatype.com/service/rest/repository/browse/maven-snapshots/org/iromu/embabel/smith/)
+
 <p align="center">
   <img src="docs/assets/readme-pipeline.svg" width="100%" alt="A natural-language description goes into the builder, which generates, validates and writes an agent spec; the no-code runtime ingests that spec and runs a GOAP plan to its goal." />
 </p>

@@ -3,7 +3,7 @@ title: "Embabel Smith Wiki"
 type: "index"
 status: "active"
 language: "default"
-last_commit: "fc620effc590359e7aed76f9afd889d35f5e1b96"
+last_commit: "0150bde1c2902cff2d6d2d08179e67faa8f2a55f"
 updated_at: "2026-12-30"
 ---
 # Embabel Smith
@@ -190,7 +190,8 @@ Three entry points matter:
   multi-agent specification, both scored and one recommended, behind an `AgentSpecGenerator` technique
   seam and a `--flow` seam with four routes (`java|specification|agentic|harness`) that can hand the generation
   call to the builder's own specification — two of which let that specification decide what to read next — or a
-  `SKILL.md` with `--target skill`; [[embabel-smith-builder]], [[two-candidate-build]],
+  `SKILL.md` with `--target skill` — and the same CLI's `diagram` subcommand draws a specification's
+  README graph ([[spec-diagram-skill]]); [[embabel-smith-builder]], [[two-candidate-build]],
   [[skill-output-target]]), and the `studio` (the driver of the self-improvement loop that rewrites
   failing steps from traces and republishes on proven improvement — the engine itself,
   `builder/improve/`, has lived in the builder since 2026-11-21 — exposed as a web product: REST
@@ -319,6 +320,7 @@ Three entry points matter:
 | How does the build choose between a single agent and a multi-agent specification? | [[two-candidate-build]] · `builder/core/CandidateRecommender.java` |
 | How do I build a `SKILL.md` instead of a specification? | [[skill-output-target]] · `builder/skill/` |
 | How is a drafted skill vetted before the eval is paid for? | [[skill-output-target]] · `builder/skill/SkillInspector.java` |
+| How do I draw a specification the way the studio canvas draws it? | [[spec-diagram-skill]] · `builder-cli/.../cli/SpecDiagramCommand.java` |
 | How does a spec self-improve from its traces? | [[embabel-smith-builder]] · `builder/improve/` · control surface in [[embabel-smith-studio-web]] (`studio/improve/`) |
 | How is the studio exposed as a web product (REST + UI + loop control)? | [[embabel-smith-studio-web]] |
 | How does the studio store specifications/traces in Postgres (hot-swap + pluggable traces)? | [[embabel-smith-studio-storage]] |
@@ -332,7 +334,7 @@ Three entry points matter:
 | How does the builder pick a generation technique? | [[embabel-smith-builder]] · `builder/core/GenerationTechnique.java` |
 | Can a specification's own agent call the format validators? | [[embabel-smith-builder]] · `builder/tools/` |
 | Who issues the generation call — the Java stages or the builder's own specification? | [[embabel-smith-builder]] · `builder/cli/BuildFlow.java` |
-| What does CI actually verify, and what does a green run not cover? | [[build-tooling]] · `.github/workflows/offline-verification.yml` · `.github/workflows/binary.yml` |
+| What does CI actually verify, and what does a green run not cover? | [[build-tooling]] · `.github/workflows/offline-verification.yml` · `.github/workflows/binary.yml` · `.github/workflows/main.yml` |
 | How do I get a `embabel-smith` binary with no JVM, and what does its CI prove? | [[native-binary]] · `make native` |
 | Can the portable unit be a `SKILL.md` instead of a YAML spec? | [[skill-generation]] (POC 25) |
 | How does a skill's JavaScript run inside the agent? | [[skill-scripts-graaljs]] (POC 26) |
@@ -362,7 +364,7 @@ Three entry points matter:
 [[skill-script-javascript]] · [[two-candidate-build]] · [[skill-output-target]] ·
 [[spec-references]] · [[run-bounds-and-posture]] · [[coding-tool-addon]] · [[containers]] ·
 [[msteams-surface]] · [[scada-control-room]] · [[hitl-form-step]] ·
-[[output-guardrails]] · [[skill-knowledge-alignment]]
+[[output-guardrails]] · [[skill-knowledge-alignment]] · [[spec-diagram-skill]]
 **Bug fixes** — [[adversarial-bug-hunt-2026-12]]
 **Risks** — [[validate-before-write]] · [[model-calls-go-through-ai]]
 **Reference** — [[validation-codes]] · [[sample-explainer]] · [[upstream-example-corpus]] ·
@@ -389,6 +391,7 @@ the rest was found clean, and a held checkpoint is why a full ingest is owed.
 
 | Date | Pass | Scope | `last_commit` |
 | --- | --- | --- | --- |
+| 2026-12-30 | Full | 66 files changed since `fc620eff` — the iteration-13 wave's landing tail: the `agents.yml` wire and its `AgentSpecEntry` provenance form (the scoped pass above had already described them — verified current against HEAD, including the studio's backend strings and `compose/model.ts`'s entry interface), the spec-diagram skill's multi-agent merge + the CLI's `diagram` dispatch + `SpecDiagramRefresh`'s per-agent READMEs ([[spec-diagram-skill]] added; every flat specification's README carries its graph section), the docs-site rebuild (`docs/site/` owns the builder's `package.json` + lockfile, the guide moved to `docs/site/guide.html`, `wiki-pages.yml` installs with `npm ci` there), and the release wave's three workflows (`main.yml`'s coverage build + SNAPSHOT publish on main, `tags.yml`'s Central deploy on `v*`, manual `release.yml`) over the pom's `publish` profile — [[build-tooling]]'s workflow coverage rewritten, its wiki-pages paragraph having described the retired `.wiki` deploy. The corpus's ten new per-agent READMEs and five skill cards are noted, not given prose (the card shape is [[skill-script-javascript]]'s). One studio citation re-anchored (`AgentSpecUploadController.java:256`). The owed list closed: the CI coverage landed here, the Pages re-publish ran green on the wave's merge. All source_paths resolve at HEAD | advanced to `0150bde1` |
 | 2026-12-30 | Scoped | the multi-agent specification's manifest renamed `process.yml` → `agents.yml` (`34aa62cf`), with its `agents` list gaining a provenance entry form — an entry is the member's bare spec name or an object carrying `computedHash`, `version`, `createdAt`, `updatedAt` beside it (`AgentSpecEntry`). Five pages describing the wire corrected: [[agent-spec-model]] (writer/reader filename, the entry form, the round-trip clause), [[studio-workspace-shell]] (the import preview's routing), [[two-candidate-build]] and [[embabel-smith-builder]] (the publishable layouts), [[product-phase]] (the November paragraph's "the file is still `process.yml`" claim rewritten). The frozen `poc/` pair keeps its own `process.yml` behind the poc profile; the historical ingest-log entry naming `process.yml` "not moved" is left as that pass's record. `last_commit` held — the checkpoint predates this rename and `a07ab093`'s flat-spec graph sections, full ingest still owed | held |
 | 2026-12-30 | Full | the pack-retirement nomenclature wave (`c9a07e52`, ruled `ea37f2da`, followed by `00071ffd`'s test-constant renames and `95897fef`'s audit corrections) propagated across the wiki: every `pack`/`packs`/`agents-pack` token in page prose, camelCase identifiers and hyphenated compounds renamed to the specification vocabulary — agent specification, multi-agent specification, `spec` — while the frozen poc-27 on-disk names (`BuilderPacks`, `PACK_ROOT`, `packsRoot`, `withStepPrompt`), the frozen POC runner parameters, `BUILDER_PACK_DIR` and the package-sense tokens were preserved. [[spec-references]] renamed from `pack-references` with its title and every inbound link; [[adversarial-bug-hunt-2026-12]] marked stale (its two source reports moved to the gitignored `.qwen/handoff/` agent state, the ten open leads folded into `docs/evidence/backlog.md`); [[architecture]]'s module-map reference re-pointed from the retired graphviz SVG to the mermaid block. The spec-diagram skill (`18ade3b2`) landed after the checkpoint and is noted, not given dedicated prose. All source_paths resolve at HEAD | advanced to `fc620eff` |
 | 2026-12-30 | Full | 345 files changed since `2f5b13f9` — the iteration-13 wave (122 commits): output guardrails as a format feature (POC 32 settled against the pinned 1.5.6 jars by interface inspection and decompile — eleven probes; agent- and step-level scopes composing as a union; three run-level seams; `secrets` the only concern with built-in detection today) with `agent-specs/guardrails` as the ninth flat specification; skill-knowledge alignment wired into `RuntimeCore` (POC 33 settled — seven detectors, four CRITICAL fail-before-delivery, prescriptions snapshotted at ingest because `skills/` is outside the specification hash); the eight-role LLM ontology scaffolded into every `application.yml`; the adversarial bug hunt (21 findings fixed 2026-12-29, each pinned by a regression test — path containment via `SpecPaths`/`UNSAFE_NAME`, write refusals, publisher git-push requirement, process-tree cancellation, script-engine budgets, strict trust-tier parsing, SSE timeouts, staged-directory cleanup); the resume lifecycle gate; git runners redirected to temp files so the bounded waits are live; A2A `message/stream` on a virtual-thread executor; the REST transport folded into `migrate-a2a-to-official-sdk` per the 2026-12-29 ruling; offline verification reshaped push-only with a `~/.m2` cache; the model-name catalog rename (`instruct`/`thinking`). Four new pages ([[output-guardrails]], [[skill-knowledge-alignment]], [[llm-role-ontology]], [[adversarial-bug-hunt-2026-12]]); ten existing pages updated, `validation-codes` with every line citation re-anchored; `what-the-pocs-prove` extended to POC 33. All source_paths resolve at HEAD | advanced to `400fb2fa` |
@@ -433,11 +436,10 @@ the rest was found clean, and a held checkpoint is why a full ingest is owed.
 | 2026-11-20 | Scoped edit | `specifications` table key is `(name, version)` | held |
 | 2026-11-19 | Scoped | A2A surface pages | held |
 
-Owed after this pass: the CI wave that landed after this pass's verification sweep — `7e17c4ab`'s
-build/release/tags workflows and `9d2638e7`'s pom publish profile — owes [[build-tooling]] a
-coverage pass. Then the GitHub Pages re-publish, which needs this branch on `main` — the deploy path
-itself works, since `docs/evidence/blockers.md` §1 now says the Pages environment rule that used to
-refuse it was a mis-set `source.branch`, corrected on 2026-11-26. Two smaller debts are open by choice. Several pages
+Owed after this pass: nothing structural. The CI wave's coverage landed in this pass
+([[build-tooling]]), and the Pages re-publish cleared itself — the wave's merge to `main` pushed
+`docs/**`, and `wiki-pages.yml` ran green on it (2026-12-30, run `52807741271`; the deploy path's
+history is in `docs/evidence/blockers.md` §1). Two smaller debts are open by choice. Several pages
 run well past the length guideline (`embabel-smith-runtime` at ~430 lines, `admin-surface` at ~1240 body
 words after the tabbed-workspace rewrite, the two skill-script pages) and would split into
 pages of their own rather than stay long. And inside `poc/` there are 40 references to the

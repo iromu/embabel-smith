@@ -171,7 +171,7 @@ controller's `@ExceptionHandler(MultipartException.class)` (`:107`) never sees a
 client side is `api/client.ts`'s `uploadSpecFiles` (`:256`), and the form it posts comes from
 `workspace/upload.ts:23` (`buildUploadForm`). Both **import** routes also capture the specification's `skills/`
 text files with `store/AgentSpecSkillFiles.capture` as they store them (`StoreController.java:205`,
-`AgentSpecUploadController.java:255`), best-effort: a capture failure is logged, never fails the import.
+`AgentSpecUploadController.java:256`), best-effort: a capture failure is logged, never fails the import.
 
 Nothing reaches the upload route from a pick in the browser until the user confirms: the toolbar's
 folder pick opens an import preview first, and only its Import button posts the parts
