@@ -32,6 +32,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
+      - name: Check if branch has open PR
+        id: check-pr
+        run: |
+          PR_COUNT=$(gh pr list --head "${{ github.ref_name }}" --json number --jq 'length' 2>/dev/null || echo "0")
+          if [ "$PR_COUNT" -gt 0 ]; then
+            echo "has_pr=true" >> "$GITHUB_OUTPUT"
+            echo "Branch ${{ github.ref_name }} has an open PR, skipping verify (pull_request.yml covers this)"
+          else
+            echo "has_pr=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        continue-on-error: true
+
       - name: The JDK pin matches the pom
         run: |
           pom_version=$(sed -n 's:.*<java\.version>\(.*\)</java\.version>.*:\1:p' pom.xml | head -1)
@@ -72,6 +86,7 @@ jobs:
       # No separate compile step: verify compiles the reactor as it tests it, and a second
       # full compile before the tests only doubles the wall time.
       - name: Run the offline test suite
+        if: steps.check-pr.outputs.has_pr != 'true'
         run: make test
 
       - name: Run the frontend unit tests
