@@ -1,6 +1,6 @@
 # Containers
 
-Three images — one per image-bearing module, each named after its artifact ID — built from one Maven
+Six images — one per image-bearing module, each named after its artifact ID — built from one Maven
 build. The files are in `docker/`, and `docker/README.md` is the run guide.
 Commands and the pipeline's run steps:
 [`quickstart-runtime.md`](../guides/quickstart-runtime.md) §Track B; ports:
@@ -9,35 +9,48 @@ Commands and the pipeline's run steps:
 ```mermaid
 flowchart LR
     subgraph BUILD["one Maven build (docker/Dockerfile, stage build)\nGraalVM native-image, -Pnative"]
-        R("reactor: modules\nstudio, runtime-a2a, runtime-a2ui\nthree native binaries")
+        R("reactor: modules\nstudio, runtime-a2a, runtime-a2ui, admin-server,\nruntime-copilotkit, runtime-msteams — six native binaries")
     end
     S("target studio\nwolfi-base\nbin/studio\nuid 10001, :8080")
     X("target runtime-a2a\nwolfi-base\nbin/runtime-a2a\nuid 10001, :8080")
     A("target runtime-a2ui\nwolfi-base\nbin/runtime-a2ui\nuid 10001, :8080")
+    ADM("target admin-server\nwolfi-base\nbin/admin-server\nuid 10001, :8080")
+    CK("target runtime-copilotkit\nwolfi-base\nbin/runtime-copilotkit\nuid 10001, :8080")
+    MT("target runtime-msteams\nwolfi-base\nbin/runtime-msteams\nuid 10001, :8080")
     R --> S
     R --> X
     R --> A
+    R --> ADM
+    R --> CK
+    R --> MT
     UI("browser") --> S
     UIA("browser") --> A
+    UIC("browser") --> CK
+    UIADM("browser") --> ADM
+    TB("Teams / Bot Framework") --> MT
     S --> SRC("spec source\nfolder: / git:")
     A --> SRC
     X --> SRC
+    CK --> SRC
+    MT --> SRC
 
     classDef buildN fill:#2b233d,stroke:#b493ff,color:#e8edf6
     classDef served fill:#153236,stroke:#58cfe0,color:#e8edf6
     classDef viewer fill:#3d1e2a,stroke:#ff7fb0,color:#e8edf6
     classDef srcS fill:#3b2809,stroke:#f5a524,color:#e8edf6
     class R buildN
-    class S,X,A served
-    class UI,UIA viewer
+    class S,X,A,ADM,CK,MT served
+    class UI,UIA,UIC,UIADM,TB viewer
     class SRC srcS
 ```
 
-## The three images
+## The six images
 
 The matrix is exactly the modules that ship as images: `modules/studio`,
-`modules/runtime/runtime-a2a` and `modules/runtime/runtime-a2ui`. The builder has no image —
-`binary.yml` compiles its binary on the host.
+`modules/runtime/runtime-a2a`, `modules/runtime/runtime-a2ui`, `modules/admin/admin-server`,
+`modules/runtime/runtime-copilotkit` and `modules/runtime/runtime-msteams`. The builder has no image —
+`binary.yml` compiles its binary on the host. `modules/runtime/runtime-tui` is a terminal app with no
+HTTP surface, so it has no healthcheck to boot and asks for no image.
 
 **studio** runs `org.iromu.embabel.smith.studio.EmbabelSmithStudioApplication` and serves the UI plus its REST routes on
 `SERVER_PORT` (8080).
@@ -71,20 +84,50 @@ a run of any installed spec, over the engine it runs in-process.
   the tier defaults to HIGH because the gate is source-wide — a source holding the `shell-runner` spec
   blocks every run in it at standard.
 
-All three run as uid 10001 and write under `/home/smith/.embabel-smith` — traces, storage settings, the git source cache —
-so a read-only root filesystem needs that path mounted writable.
+**admin-server** runs `org.iromu.embabel.smith.admin.server.EmbabelSmithAdminApplication` and serves the fleet's
+admin surface — the runtime registry, the run board and the dashboard — as a web app at `/`.
 
-## How one build makes all three
+- It runs no engine: no spec source, no model endpoint, no key. It boots with nothing configured and
+  `GET /api/admin/runtimes` answers an empty list until a runtime registers with it.
+- The fleet it shows is whatever runtimes push to it through their `admin-client`; the surface itself
+  takes no run arguments.
+
+**runtime-copilotkit** runs `org.iromu.embabel.smith.copilotkit.CopilotKitSurfaceApplication` and serves the
+CopilotKit chat surface over the engine it runs in-process.
+
+- It needs nothing to boot: its `application.yml` carries the same inert placeholders, and
+  `GET /api/copilotkit/info` answers the handshake with no model endpoint. A run needs the endpoint the
+  runtime's needs.
+- `EMBABEL_SMITH_SOURCE` and `EMBABEL_SMITH_TRUST_TIER` mean what they mean on the runtime surfaces.
+
+**runtime-msteams** runs `org.iromu.embabel.smith.msteams.MsTeamsSurfaceApplication` and serves the Bot
+Framework messaging surface: one `POST /api/messages` endpoint that answers a Teams activity with the
+engine's reply, as text or as an Adaptive Card.
+
+- It has no GET route and no page. The healthcheck POSTs the `conversationUpdate` activity that earns the
+  disclosure greeting, which answers 200 with no model call.
+- The echo delivery is the local loop; a real Teams channel needs `EMBABEL_SMITH_MSTEAMS_DELIVERY=connector`
+  and the bot's app id and secret.
+
+All six run as uid 10001. The five engine-bearing ones write under `/home/smith/.embabel-smith` — traces,
+storage settings, the git source cache — so a read-only root filesystem needs that path mounted writable;
+the admin surface runs no engine and writes no traces.
+
+## How one build makes all six
 
 Every process an image runs is a GraalVM native image, compiled by the same `-Pnative` profile `make native`
-uses. One reactor invocation produces three binaries — `embabel-smith-studio` from `modules/studio`,
-`embabel-smith-runtime-a2a` from `modules/runtime/runtime-a2a` and `embabel-smith-runtime-a2ui` from
-`modules/runtime/runtime-a2ui` — and the
-three final stages divide them: the
+uses. One reactor invocation produces six binaries — `embabel-smith-studio` from `modules/studio`,
+`embabel-smith-runtime-a2a` from `modules/runtime/runtime-a2a`, `embabel-smith-runtime-a2ui` from
+`modules/runtime/runtime-a2ui`, `embabel-smith-admin-server` from `modules/admin/admin-server`,
+`embabel-smith-runtime-copilotkit` from `modules/runtime/runtime-copilotkit` and
+`embabel-smith-runtime-msteams` from `modules/runtime/runtime-msteams` — and the
+six final stages divide them: the
 studio image carries `/opt/smith/bin/studio`; the runtime-a2a image carries `/opt/smith/bin/runtime-a2a`;
-the runtime-a2ui image carries `/opt/smith/bin/runtime-a2ui`.
+the runtime-a2ui image carries `/opt/smith/bin/runtime-a2ui`; the admin-server image carries
+`/opt/smith/bin/admin-server`; the runtime-copilotkit image carries `/opt/smith/bin/runtime-copilotkit`;
+the runtime-msteams image carries `/opt/smith/bin/runtime-msteams`.
 
-- All three final stages are `cgr.dev/chainguard/wolfi-base` — a glibc base of around 18 MB, in which the
+- All six final stages are `cgr.dev/chainguard/wolfi-base` — a glibc base of around 18 MB, in which the
   native binaries need only `libc.so.6` and `libz.so.1`, both present. The only package any of them installs
   is `curl`, for the healthcheck; Wolfi ships no `useradd`, so the `smith` uid is a hand-written
   `/etc/passwd` entry.
@@ -96,7 +139,7 @@ the runtime-a2ui image carries `/opt/smith/bin/runtime-a2ui`.
   `native-maven-plugin:compile-no-fork` at `package`. The builder has carried the opt-in since `make native`
   existed; the mechanics, including the two hint directories under `META-INF/native-image/` and how they grow
   by failure rather than by guesswork, are in [`builder.md`](builder.md) §Native binary.
-- The root profile supplies what is common to all three — the GraalVM reachability-metadata repository and
+- The root profile supplies what is common to all six — the GraalVM reachability-metadata repository and
   `--no-fallback` — so an application that static analysis cannot close fails the build instead of shipping a
   fallback.
 - The compiler is downloaded because there is nothing to inherit from: `ghcr.io/graalvm/jdk-community:25`
@@ -125,9 +168,10 @@ the runtime-a2ui image carries `/opt/smith/bin/runtime-a2ui`.
 Three consequences of compiling rather than packaging:
 
 - **The frontend bundle must be generated before the resources copy, not merely generated.** Vite writes into
-  `modules/studio/src/main/resources/static`, and `maven-resources-plugin` at `process-resources`
-  is what puts that directory into `target/classes`. The module's three npm executions used to be bound to
-  `compile` — after that copy — so a clean single-pass build produced a studio whose classes had no `static/`:
+  each frontend module's `src/main/resources/static` — `modules/studio`, `modules/admin/admin-server` and
+  `modules/runtime/runtime-copilotkit` — and `maven-resources-plugin` at `process-resources`
+  is what puts that directory into `target/classes`. The modules' npm executions used to be bound to
+  `compile` — after that copy — so a clean single-pass build produced a surface whose classes had no `static/`:
   it booted perfectly and 404'd at `/`, and only a *second* build on the same tree looked right, because the
   second copies what the first generated. That was a packaging bug applying to every artifact built from a
   clean checkout, not a container quirk. The executions now run at `generate-resources`, the plugin's own
@@ -136,7 +180,7 @@ Three consequences of compiling rather than packaging:
   resources as a flat registered set with no directory entries, so an SPA that reached `target/classes` and
   was not registered into the binary is silently absent from the thing that ships. A jar can be inspected with
   `jar tf`; a native image's resource set has no listing a script could grep. The check is behavioural
-  instead — the build boots the studio binary and waits for it to answer `/api/status`, and `docker/smoke.sh`
+  instead — the build boots each frontend binary and waits for it to answer, and `docker/smoke.sh`
   asserts the bundle at `/`. `.dockerignore` drops the host's stale bundle, so inside the image nothing but
   the npm stage can have produced that directory.
 - **The frontend toolchain needs `libatomic1`.** `frontend-maven-plugin` downloads a Node 26 binary linked
@@ -166,17 +210,22 @@ Three consequences of compiling rather than packaging:
   a development surface, widened to a port anyone on the network can open — [`runtime.md`](runtime.md) §A2A
   surface keeps that posture and the deviations.
 
-## The profile all three images set
+## The profile the images set
 
-All three set `SPRING_PROFILES_ACTIVE=container` — a profile name with no config file anywhere in the repository.
+Five of the six set `SPRING_PROFILES_ACTIVE=container` — a profile name with no config file anywhere in the repository.
 
-- The studio's *default* profile is `local`, and `application-local.sample.yaml` turns on
-  `spring.docker.compose` against the repo-relative path `./docker/docker-compose-infra.yml`. That path is not
-  inside an image, and a container starting a container is not what anyone wants.
+- The studio's, admin-server's and CopilotKit surface's *default* profile is `local`. The studio's
+  `application-local.sample.yaml` turns on `spring.docker.compose` against the repo-relative path
+  `./docker/docker-compose-infra.yml` — a path not inside an image, and a container starting a container is not
+  what anyone wants; admin-server's and CopilotKit's `local` profiles pick up a gitignored
+  `application-local.yaml` that exists only on a developer's machine. The image names a profile with no config
+  file anywhere so none of these apply.
 - Setting it to `local` inside a container asks the studio to run Compose; the base config keeps
   `required: false`, so the attempt is survivable rather than fatal.
 - The runtime-a2a and runtime-a2ui images carry the same setting although neither module's own configuration names a
   Compose file — for those processes the value is symmetry rather than a fix.
+- runtime-msteams sets no profile: its module names no default `local` profile, so there is nothing for the
+  image to step off.
 
 ## Spec sources from a container
 
@@ -186,7 +235,8 @@ of them: the studio offers every source it names, and a runtime surface runs the
 
 - `folder:` names a directory that *contains* spec directories, not a spec: pointing it at
   `agent-specs/explainer` itself answers `contains no agent specs`, and the spec belongs one level down.
-- No image bakes a sample: each carries an empty `/opt/smith/specs` and names it as the default source.
+- No image bakes a sample: each engine-bearing image carries an empty `/opt/smith/specs` and names it as the
+  default source — the admin surface runs no engine, so it names no source and carries no specs directory.
   Mounting the repository's specs over that path is the normal way to give a surface something to serve.
 - Mounting the repository's whole `agent-specs/` raises one difference. `agent-specs/shell-runner`
   declares the `shell` tool group, and the trust gate checks every spec in a source rather than only the steps
@@ -204,11 +254,11 @@ of them: the studio offers every source it names, and a runtime surface runs the
 
 ## The container leg
 
-`.github/workflows/docker.yml` runs on a `v*` tag alone: it builds the three targets with BuildKit cache scopes that each
-build reads all of — a `type=gha` cache is addressed by scope and the targets share one build stage, so a
+`.github/workflows/docker.yml` runs on a `v*` tag alone: it builds the six targets with BuildKit cache scopes that each
+build reads all six of — a `type=gha` cache is addressed by scope and the targets share one build stage, so a
 build restricted to its own scope would rebuild the reactor — then runs `docker/smoke.sh`, scans the images
-with Trivy, and only then publishes `ghcr.io/<owner>/embabel-smith-{studio,runtime-a2a,runtime-a2ui}`
-and Docker Hub's `docker.io/<username>/embabel-smith-{studio,runtime-a2a,runtime-a2ui}`, tagged
+with Trivy, and only then publishes `ghcr.io/<owner>/embabel-smith-{studio,runtime-a2a,runtime-a2ui,admin-server,runtime-copilotkit,runtime-msteams}`
+and Docker Hub's `docker.io/<username>/embabel-smith-{studio,runtime-a2a,runtime-a2ui,admin-server,runtime-copilotkit,runtime-msteams}`, tagged
 `<version>`, `<major>.<minor>` and `latest`, under the `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` secrets.
 
 `docker/smoke.sh` is the gate, and it is the same script a developer runs, so a green CI run means the same
@@ -223,6 +273,12 @@ thing as a local one. It asserts:
   be green while the compiled artifact answers 405.
 - the a2ui surface answers `/api/status` reporting the mounted source readable, and serves an index.html
   naming its renderer bundle — the same two assertions the build stage makes against the binary.
+- admin-server answers `/api/admin/runtimes` with JSON and serves its SPA at `/`;
+- the CopilotKit surface answers `/api/copilotkit/info` with a mode and `/api/greeting` with text, and serves
+  its page at `/`;
+- the messaging surface answers the `conversationUpdate` POST that earns its greeting, returns 405 to a GET on
+  the POST-only path — the discriminator against a build that served but never registered the surface — and 404
+  to an unknown route.
 
 The leg compiles the binaries itself, so it is also the container's native gate: reachability metadata
 or AOT hints that go missing fail the build rather than the smoke. The gap it cannot close is a native-only
@@ -244,7 +300,8 @@ half of a pushed image is a function of the commit, and the SPA bundle a functio
 
 - **No model call from the checks.** There is no endpoint and no key on a runner, and none of the paths these
   checks take consults a model: the studio is checked to the point where it serves without one, the runtime
-  is checked to its card and its introspection, and the a2ui surface to its status and its page. That is a
+  is checked to its card and its introspection, the a2ui surface to its status and its page, and admin-server,
+  the CopilotKit surface and the messaging surface to their routes, handshakes and pages. That is a
   property of the checks, not of the image's placeholders. Generation, eval, running a goal and answering with
   a skill stay with the `@Tag("live")` tests and `examples/`.
 - **No publish from a pull request**, matching the rule that a `git:` publish always pushes — a
@@ -257,7 +314,7 @@ half of a pushed image is a function of the commit, and the SPA bundle a functio
 - The reactor is gated by `offline-verification.yml`, and `binary.yml` compiles the builder's binary as
   a command and the a2a surface's as a service — booting the latter and asking it both halves of its
   surface, the host-side twin of the container's assertion. This leg does not re-run either, though it
-  compiles the same three binaries from the same commit.
+  compiles the same six binaries from the same commit.
 
 ## Evidence
 

@@ -1,12 +1,15 @@
 # syntax=docker/dockerfile:1
 # Author: Ivan Rodriguez
 #
-# One Maven build stage, three product targets — one per image-bearing module — each running a
+# One Maven build stage, six product targets — one per image-bearing module — each running a
 # GraalVM native image: there is no JVM, no CLASSPATH and no JAVA_OPTS in any final image:
 #
 #   docker build -f docker/Dockerfile --target studio -t embabel-smith-studio .
 #   docker build -f docker/Dockerfile --target runtime-a2a -t embabel-smith-runtime-a2a .
 #   docker build -f docker/Dockerfile --target runtime-a2ui -t embabel-smith-runtime-a2ui .
+#   docker build -f docker/Dockerfile --target admin-server -t embabel-smith-admin-server .
+#   docker build -f docker/Dockerfile --target runtime-copilotkit -t embabel-smith-runtime-copilotkit .
+#   docker build -f docker/Dockerfile --target runtime-msteams -t embabel-smith-runtime-msteams .
 #
 # The images and their variables: docker/README.md. The packaging traps: docs/architecture/containers.md.
 
@@ -60,15 +63,18 @@ COPY . .
 # settles @ConditionalOnProperty at compile time, so only booting sees either.
 RUN --mount=type=cache,target=/root/.m2 \
     ./mvnw -B -ntp -Pnative -DskipTests package \
-        -pl modules/studio,modules/runtime/runtime-a2a,modules/runtime/runtime-a2ui -am \
-    && mkdir -p /staging/studio/bin /staging/runtime-a2a/bin /staging/runtime-a2ui/bin \
+        -pl modules/studio,modules/runtime/runtime-a2a,modules/runtime/runtime-a2ui,modules/admin/admin-server,modules/runtime/runtime-copilotkit,modules/runtime/runtime-msteams -am \
+    && mkdir -p /staging/studio/bin /staging/runtime-a2a/bin /staging/runtime-a2ui/bin /staging/admin-server/bin /staging/runtime-copilotkit/bin /staging/runtime-msteams/bin \
     && cp modules/studio/target/embabel-smith-studio /staging/studio/bin/studio \
     && cp modules/runtime/runtime-a2a/target/embabel-smith-runtime-a2a /staging/runtime-a2a/bin/runtime-a2a \
     && cp modules/runtime/runtime-a2ui/target/embabel-smith-runtime-a2ui /staging/runtime-a2ui/bin/runtime-a2ui \
-    && for b in /staging/studio/bin/studio /staging/runtime-a2a/bin/runtime-a2a /staging/runtime-a2ui/bin/runtime-a2ui; do \
+    && cp modules/admin/admin-server/target/embabel-smith-admin-server /staging/admin-server/bin/admin-server \
+    && cp modules/runtime/runtime-copilotkit/target/embabel-smith-runtime-copilotkit /staging/runtime-copilotkit/bin/runtime-copilotkit \
+    && cp modules/runtime/runtime-msteams/target/embabel-smith-runtime-msteams /staging/runtime-msteams/bin/runtime-msteams \
+    && for b in /staging/studio/bin/studio /staging/runtime-a2a/bin/runtime-a2a /staging/runtime-a2ui/bin/runtime-a2ui /staging/admin-server/bin/admin-server /staging/runtime-copilotkit/bin/runtime-copilotkit /staging/runtime-msteams/bin/runtime-msteams; do \
            head -c 4 "$b" | grep -q ELF || { echo "$b is not a native executable"; exit 1; }; \
        done \
-    && echo "binaries: studio $(du -h /staging/studio/bin/studio | cut -f1), runtime-a2a $(du -h /staging/runtime-a2a/bin/runtime-a2a | cut -f1), runtime-a2ui $(du -h /staging/runtime-a2ui/bin/runtime-a2ui | cut -f1)" \
+    && echo "binaries: studio $(du -h /staging/studio/bin/studio | cut -f1), runtime-a2a $(du -h /staging/runtime-a2a/bin/runtime-a2a | cut -f1), runtime-a2ui $(du -h /staging/runtime-a2ui/bin/runtime-a2ui | cut -f1), admin-server $(du -h /staging/admin-server/bin/admin-server | cut -f1), runtime-copilotkit $(du -h /staging/runtime-copilotkit/bin/runtime-copilotkit | cut -f1), runtime-msteams $(du -h /staging/runtime-msteams/bin/runtime-msteams | cut -f1)" \
     && ( mkdir -p /tmp/probe-source \
         && cp -r agent-specs/explainer /tmp/probe-source/explainer \
         && EMBABEL_SMITH_SOURCE=folder:/tmp/probe-source SERVER_PORT=18098 \
@@ -137,7 +143,84 @@ RUN --mount=type=cache,target=/root/.m2 \
                || { echo "the a2ui binary serves no index.html naming its renderer bundle — the page assets were not registered into the image"; \
                     kill "$a2ui_pid" 2>/dev/null; exit 1; }; \
            kill "$a2ui_pid"; \
-           echo "a2ui binary answered /api/status with a readable source and serves its page" )
+           echo "a2ui binary answered /api/status with a readable source and serves its page" ) \
+    && ( SPRING_PROFILES_ACTIVE=container SERVER_PORT=18100 \
+           modules/admin/admin-server/target/embabel-smith-admin-server \
+           > /tmp/admin-probe.log 2>&1 & \
+           admin_pid=$!; \
+           ready=1; \
+           for _ in $(seq 1 90); do \
+               curl -fsS -o /dev/null http://127.0.0.1:18100/api/admin/runtimes 2>/dev/null && { ready=0; break; }; \
+               sleep 1; \
+           done; \
+           if [ "$ready" -ne 0 ]; then \
+               echo "the native admin-server did not become ready"; tail -30 /tmp/admin-probe.log; \
+               kill "$admin_pid" 2>/dev/null; exit 1; \
+           fi; \
+           asset=$(curl -fsS http://127.0.0.1:18100/ 2>/dev/null \
+                   | grep -oE '/assets/[A-Za-z0-9._-]+\.js' | head -1); \
+           if [ -z "$asset" ]; then \
+               echo "the admin-server binary served no index.html naming a bundle — its SPA assets were not registered into the image"; \
+               kill "$admin_pid" 2>/dev/null; exit 1; \
+           fi; \
+           curl -fsS -o /dev/null "http://127.0.0.1:18100$asset" \
+               || { echo "the admin-server binary serves an index.html whose $asset it cannot serve"; \
+                    kill "$admin_pid" 2>/dev/null; exit 1; }; \
+           kill "$admin_pid"; \
+           echo "admin-server binary answered /api/admin/runtimes and serves $asset" ) \
+    && ( mkdir -p /tmp/probe-copilotkit \
+        && cp -r agent-specs/explainer /tmp/probe-copilotkit/explainer \
+        && SPRING_PROFILES_ACTIVE=container EMBABEL_SMITH_SOURCE=folder:/tmp/probe-copilotkit SERVER_PORT=18101 \
+           modules/runtime/runtime-copilotkit/target/embabel-smith-runtime-copilotkit \
+           > /tmp/copilotkit-probe.log 2>&1 & \
+           copilotkit_pid=$!; \
+           ready=1; \
+           for _ in $(seq 1 90); do \
+               curl -fsS -o /dev/null http://127.0.0.1:18101/api/copilotkit/info 2>/dev/null && { ready=0; break; }; \
+               sleep 1; \
+           done; \
+           if [ "$ready" -ne 0 ]; then \
+               echo "the native copilotkit surface did not become ready"; tail -30 /tmp/copilotkit-probe.log; \
+               kill "$copilotkit_pid" 2>/dev/null; exit 1; \
+           fi; \
+           curl -fsS http://127.0.0.1:18101/api/copilotkit/info 2>/dev/null | grep -q '"mode"' \
+               || { echo "the copilotkit binary answers /api/copilotkit/info but its handshake carries no mode"; \
+                    kill "$copilotkit_pid" 2>/dev/null; exit 1; }; \
+           asset=$(curl -fsS http://127.0.0.1:18101/ 2>/dev/null \
+                   | grep -oE '/assets/[A-Za-z0-9._-]+\.js' | head -1); \
+           if [ -z "$asset" ]; then \
+               echo "the copilotkit binary served no index.html naming a bundle — its chat assets were not registered into the image"; \
+               kill "$copilotkit_pid" 2>/dev/null; exit 1; \
+           fi; \
+           curl -fsS -o /dev/null "http://127.0.0.1:18101$asset" \
+               || { echo "the copilotkit binary serves an index.html whose $asset it cannot serve"; \
+                    kill "$copilotkit_pid" 2>/dev/null; exit 1; }; \
+           kill "$copilotkit_pid"; \
+           echo "copilotkit binary answered /api/copilotkit/info and serves $asset" ) \
+    && ( mkdir -p /tmp/probe-msteams \
+        && cp -r agent-specs/explainer /tmp/probe-msteams/explainer \
+        && EMBABEL_SMITH_SOURCE=folder:/tmp/probe-msteams SERVER_PORT=18102 \
+           modules/runtime/runtime-msteams/target/embabel-smith-runtime-msteams \
+           > /tmp/msteams-probe.log 2>&1 & \
+           msteams_pid=$!; \
+           ready=1; \
+           for _ in $(seq 1 90); do \
+               curl -fsS -o /dev/null -X POST -H 'Content-Type: application/json' \
+                   -d '{"type":"conversationUpdate","recipient":{"id":"smith","name":"Smith"},"membersAdded":[{"id":"smith","name":"Smith"}]}' \
+                   http://127.0.0.1:18102/api/messages 2>/dev/null && { ready=0; break; }; \
+               sleep 1; \
+           done; \
+           if [ "$ready" -ne 0 ]; then \
+               echo "the native msteams surface did not become ready"; tail -30 /tmp/msteams-probe.log; \
+               kill "$msteams_pid" 2>/dev/null; exit 1; \
+           fi; \
+           curl -fsS -X POST -H 'Content-Type: application/json' \
+               -d '{"type":"conversationUpdate","recipient":{"id":"smith","name":"Smith"},"membersAdded":[{"id":"smith","name":"Smith"}]}' \
+               http://127.0.0.1:18102/api/messages 2>/dev/null | grep -q '"activities"' \
+               || { echo "the msteams binary answers /api/messages but its reply carries no activities — the greeting never rendered"; \
+                    kill "$msteams_pid" 2>/dev/null; exit 1; }; \
+           kill "$msteams_pid"; \
+           echo "msteams binary answered /api/messages with a greeting to a conversationUpdate" )
 
 # ---------------------------------------------------------------------------
 # studio: the UI
@@ -279,3 +362,136 @@ HEALTHCHECK --interval=15s --timeout=3s --start-period=90s --retries=5 \
 
 # Exec form, with the program re-execed so it becomes PID 1 and receives SIGTERM.
 ENTRYPOINT ["sh", "-c", "exec /opt/smith/bin/runtime-a2ui \"$@\""]
+
+# ---------------------------------------------------------------------------
+# admin-server: the fleet admin surface
+# ---------------------------------------------------------------------------
+FROM cgr.dev/chainguard/wolfi-base AS admin-server
+
+ARG OCI_TITLE=embabel-smith-admin-server
+ARG OCI_SOURCE=
+ARG OCI_REVISION=
+ARG OCI_VERSION=
+LABEL org.opencontainers.image.title="$OCI_TITLE" \
+      org.opencontainers.image.source="$OCI_SOURCE" \
+      org.opencontainers.image.revision="$OCI_REVISION" \
+      org.opencontainers.image.version="$OCI_VERSION" \
+      org.opencontainers.image.description="Embabel Smith admin-server: the fleet admin surface — the runtime registry, run board and dashboard over the runtimes that push to it" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
+RUN apk add --no-cache curl \
+    && printf 'smith:x:10001:10001::/home/smith:/sbin/nologin\n' >> /etc/passwd \
+    && printf 'smith:x:10001:\n' >> /etc/group \
+    && mkdir -p /opt/smith /home/smith/.embabel-smith \
+    && chown -R smith:smith /opt/smith /home/smith
+
+COPY --from=build --chown=smith:smith /staging/admin-server/bin/admin-server /opt/smith/bin/admin-server
+COPY --chown=smith:smith NOTICE LICENSE /opt/smith/
+
+WORKDIR /opt/smith
+USER smith
+
+# No EMBABEL_SMITH_SOURCE: the admin surface runs no engine, so it names no spec source.
+# SPRING_PROFILES_ACTIVE names a profile with no config file anywhere: the surface's default `local`
+# turns on spring.docker.compose against a repo path that does not exist in the image.
+ENV SERVER_PORT=8080 \
+    SPRING_PROFILES_ACTIVE=container
+
+EXPOSE 8080
+
+# /api/admin/runtimes answers 200 with an empty fleet, so the probe never depends on a secret or
+# on a runtime that has registered.
+HEALTHCHECK --interval=15s --timeout=3s --start-period=90s --retries=5 \
+    CMD curl -fsS "http://127.0.0.1:${SERVER_PORT}/api/admin/runtimes" || exit 1
+
+# Exec form, with the program re-execed so it becomes PID 1 and receives SIGTERM.
+ENTRYPOINT ["sh", "-c", "exec /opt/smith/bin/admin-server \"$@\""]
+
+# ---------------------------------------------------------------------------
+# runtime-copilotkit: the CopilotKit chat surface over the runtime engine
+# ---------------------------------------------------------------------------
+FROM cgr.dev/chainguard/wolfi-base AS runtime-copilotkit
+
+ARG OCI_TITLE=embabel-smith-runtime-copilotkit
+ARG OCI_SOURCE=
+ARG OCI_REVISION=
+ARG OCI_VERSION=
+LABEL org.opencontainers.image.title="$OCI_TITLE" \
+      org.opencontainers.image.source="$OCI_SOURCE" \
+      org.opencontainers.image.revision="$OCI_REVISION" \
+      org.opencontainers.image.version="$OCI_VERSION" \
+      org.opencontainers.image.description="Embabel Smith runtime-copilotkit surface: the CopilotKit chat surface over the runtime engine, streaming a run of any installed agent specification" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
+RUN apk add --no-cache curl \
+    && printf 'smith:x:10001:10001::/home/smith:/sbin/nologin\n' >> /etc/passwd \
+    && printf 'smith:x:10001:\n' >> /etc/group \
+    && mkdir -p /opt/smith /opt/smith/specs /home/smith/.embabel-smith \
+    && chown -R smith:smith /opt/smith /home/smith
+
+COPY --from=build --chown=smith:smith /staging/runtime-copilotkit/bin/runtime-copilotkit /opt/smith/bin/runtime-copilotkit
+COPY --chown=smith:smith NOTICE LICENSE /opt/smith/
+
+WORKDIR /opt/smith
+USER smith
+
+# The trust tier defaults to high because the gate is source-wide: a mounted source containing the
+# shell-runner spec blocks every run at standard.
+ENV SERVER_PORT=8080 \
+    SPRING_PROFILES_ACTIVE=container \
+    EMBABEL_SMITH_SOURCE="folder:/opt/smith/specs"
+
+EXPOSE 8080
+
+# /api/copilotkit/info answers 200 with the surface's handshake, no model endpoint and no key.
+HEALTHCHECK --interval=15s --timeout=3s --start-period=90s --retries=5 \
+    CMD curl -fsS "http://127.0.0.1:${SERVER_PORT}/api/copilotkit/info" || exit 1
+
+# Exec form, with the program re-execed so it becomes PID 1 and receives SIGTERM.
+ENTRYPOINT ["sh", "-c", "exec /opt/smith/bin/runtime-copilotkit \"$@\""]
+
+# ---------------------------------------------------------------------------
+# runtime-msteams: the Bot Framework messaging surface over the runtime engine
+# ---------------------------------------------------------------------------
+FROM cgr.dev/chainguard/wolfi-base AS runtime-msteams
+
+ARG OCI_TITLE=embabel-smith-runtime-msteams
+ARG OCI_SOURCE=
+ARG OCI_REVISION=
+ARG OCI_VERSION=
+LABEL org.opencontainers.image.title="$OCI_TITLE" \
+      org.opencontainers.image.source="$OCI_SOURCE" \
+      org.opencontainers.image.revision="$OCI_REVISION" \
+      org.opencontainers.image.version="$OCI_VERSION" \
+      org.opencontainers.image.description="Embabel Smith runtime-msteams surface: the Bot Framework messaging endpoint — POST /api/messages answers a Teams activity with the engine's reply" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
+RUN apk add --no-cache curl \
+    && printf 'smith:x:10001:10001::/home/smith:/sbin/nologin\n' >> /etc/passwd \
+    && printf 'smith:x:10001:\n' >> /etc/group \
+    && mkdir -p /opt/smith /opt/smith/specs /home/smith/.embabel-smith \
+    && chown -R smith:smith /opt/smith /home/smith
+
+COPY --from=build --chown=smith:smith /staging/runtime-msteams/bin/runtime-msteams /opt/smith/bin/runtime-msteams
+COPY --chown=smith:smith NOTICE LICENSE /opt/smith/
+
+WORKDIR /opt/smith
+USER smith
+
+# The trust tier defaults to high because the gate is source-wide: a mounted source containing the
+# shell-runner spec blocks every run at standard. No SPRING_PROFILES_ACTIVE: the surface names no
+# default `local` profile, so there is no dev profile for the image to step off.
+ENV SERVER_PORT=8080 \
+    EMBABEL_SMITH_SOURCE="folder:/opt/smith/specs"
+
+EXPOSE 8080
+
+# The surface has no GET route, so the healthcheck POSTs the activity that earns the disclosure
+# greeting — a conversationUpdate that added the bot — which answers 200 with no model call and
+# no connector, so the probe never depends on a secret.
+HEALTHCHECK --interval=15s --timeout=3s --start-period=90s --retries=5 \
+    CMD curl -fsS -X POST -H "Content-Type: application/json" -d '{"type":"conversationUpdate","recipient":{"id":"smith","name":"Smith"},"membersAdded":[{"id":"smith","name":"Smith"}]}' "http://127.0.0.1:${SERVER_PORT}/api/messages" || exit 1
+
+# Exec form, with the program re-execed so it becomes PID 1 and receives SIGTERM. Connector-mode
+# runs travel off the request thread, so a stop drains them first.
+ENTRYPOINT ["sh", "-c", "exec /opt/smith/bin/runtime-msteams \"$@\""]

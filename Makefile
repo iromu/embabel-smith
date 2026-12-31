@@ -140,30 +140,41 @@ run-msteams: ## Serve the MS Teams surface from the runtime-msteams module (SERV
 native: ## Build the builder's native `embabel-smith` binary (GraalVM JDK + native-image required)
 	$(MVN) package -Pnative -DskipTests -pl :builder-cli -am
 
-# All three images come from one Dockerfile and one Maven build, so `docker build` for the
+# All six images come from one Dockerfile and one Maven build, so `docker build` for the
 # later targets is mostly cache hits on the first. The build is a container build, not `$(MVN)`:
 # the reactor compiles inside the image, which is the point — it proves a clean checkout with no
 # host ~/.m2 and no host Node produces a working artifact.
-docker-build: ## Build the studio, runtime-a2a and runtime-a2ui images (docker/Dockerfile, all three targets)
+docker-build: ## Build the six images (docker/Dockerfile, all six targets)
 	docker build -f docker/Dockerfile --target studio -t embabel-smith-studio:local .
 	docker build -f docker/Dockerfile --target runtime-a2a -t embabel-smith-runtime-a2a:local .
 	docker build -f docker/Dockerfile --target runtime-a2ui -t embabel-smith-runtime-a2ui:local .
+	docker build -f docker/Dockerfile --target admin-server -t embabel-smith-admin-server:local .
+	docker build -f docker/Dockerfile --target runtime-copilotkit -t embabel-smith-runtime-copilotkit:local .
+	docker build -f docker/Dockerfile --target runtime-msteams -t embabel-smith-runtime-msteams:local .
 
 # The same script .github/workflows/docker.yml runs, so a local pass and a CI pass mean one
 # thing. It makes no model call: the studio is checked to the point where it serves with no
-# endpoint, the runtime binary is booted as a service and asked both halves of its surface, and
-# the a2ui surface is booted and asked for its status and its page. STUDIO_PORT, RUNTIME_PORT
-# and A2UI_PORT move the three off busy ports.
-docker-smoke: ## Boot the three images and check they serve (no model endpoint needed)
+# endpoint, the runtime binary is booted as a service and asked both halves of its surface, the
+# a2ui surface is booted and asked for its status and its page, the admin surface for its
+# registry and its page, the chat surface for its handshake and its page, and the messaging
+# surface for the greeting its messaging endpoint earns. STUDIO_PORT, RUNTIME_PORT, A2UI_PORT,
+# ADMIN_PORT, COPILOTKIT_PORT and MSTEAMS_PORT move the six off busy ports.
+docker-smoke: ## Boot the six images and check they serve (no model endpoint needed)
 	STUDIO_IMAGE=embabel-smith-studio:local \
 		RUNTIME_IMAGE=embabel-smith-runtime-a2a:local \
 		A2UI_IMAGE=embabel-smith-runtime-a2ui:local \
+		ADMIN_IMAGE=embabel-smith-admin-server:local \
+		COPILOTKIT_IMAGE=embabel-smith-runtime-copilotkit:local \
+		MSTEAMS_IMAGE=embabel-smith-runtime-msteams:local \
 		STUDIO_PORT=$(if $(STUDIO_PORT),$(STUDIO_PORT),18080) \
 		RUNTIME_PORT=$(if $(RUNTIME_PORT),$(RUNTIME_PORT),18091) \
-		A2UI_PORT=$(if $(A2UI_PORT),$(A2UI_PORT),18092) docker/smoke.sh
+		A2UI_PORT=$(if $(A2UI_PORT),$(A2UI_PORT),18092) \
+		ADMIN_PORT=$(if $(ADMIN_PORT),$(ADMIN_PORT),18093) \
+		COPILOTKIT_PORT=$(if $(COPILOTKIT_PORT),$(COPILOTKIT_PORT),18094) \
+		MSTEAMS_PORT=$(if $(MSTEAMS_PORT),$(MSTEAMS_PORT),18095) docker/smoke.sh
 
 docker-clean: ## Remove the local images
-	docker rmi embabel-smith-studio:local embabel-smith-runtime-a2a:local embabel-smith-runtime-a2ui:local 2>/dev/null || true
+	docker rmi embabel-smith-studio:local embabel-smith-runtime-a2a:local embabel-smith-runtime-a2ui:local embabel-smith-admin-server:local embabel-smith-runtime-copilotkit:local embabel-smith-runtime-msteams:local 2>/dev/null || true
 
 # The layout contract is a headless-Chrome check over five studio routes; Chrome is
 # not provisioned in CI, so this is a make target, not a workflow. The script prints

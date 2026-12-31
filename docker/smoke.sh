@@ -6,14 +6,22 @@ set -uo pipefail
 STUDIO_IMAGE="${STUDIO_IMAGE:-embabel-smith-studio:local}"
 RUNTIME_IMAGE="${RUNTIME_IMAGE:-embabel-smith-runtime-a2a:local}"
 A2UI_IMAGE="${A2UI_IMAGE:-embabel-smith-runtime-a2ui:local}"
+ADMIN_IMAGE="${ADMIN_IMAGE:-embabel-smith-admin-server:local}"
+COPILOTKIT_IMAGE="${COPILOTKIT_IMAGE:-embabel-smith-runtime-copilotkit:local}"
+MSTEAMS_IMAGE="${MSTEAMS_IMAGE:-embabel-smith-runtime-msteams:local}"
 STUDIO_PORT="${STUDIO_PORT:-18080}"
 RUNTIME_PORT="${RUNTIME_PORT:-18091}"
 A2UI_PORT="${A2UI_PORT:-18092}"
+ADMIN_PORT="${ADMIN_PORT:-18093}"
+COPILOTKIT_PORT="${COPILOTKIT_PORT:-18094}"
+MSTEAMS_PORT="${MSTEAMS_PORT:-18095}"
 # Generous for a cold container on a shared runner; a warm boot is about 5s.
 WAIT_SECONDS="${WAIT_SECONDS:-180}"
 
-# The runtime and a2ui legs mount the repository's specs as the spec source: the images carry an
-# empty source directory, and `folder:` names a directory that CONTAINS spec directories.
+# The runtime, a2ui, copilotkit and msteams legs mount the repository's specs as the spec source:
+# the images carry an empty source directory, and `folder:` names a directory that CONTAINS spec
+# directories. The studio and admin-server legs mount nothing: the studio browses an empty source
+# inertly, and the admin surface runs no engine at all.
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SPECS_DIR="$ROOT/agent-specs"
 
@@ -21,6 +29,9 @@ failures=0
 studio_cid=""
 runtime_cid=""
 a2ui_cid=""
+admin_cid=""
+copilotkit_cid=""
+msteams_cid=""
 
 check() {
 	local label="$1" ok="$2"
@@ -36,15 +47,21 @@ check() {
 STUDIO_LOG_FILE="${TMPDIR:-/tmp}/embabel-smith-studio-smoke-$$.log"
 RUNTIME_LOG_FILE="${TMPDIR:-/tmp}/embabel-smith-runtime-smoke-$$.log"
 A2UI_LOG_FILE="${TMPDIR:-/tmp}/embabel-smith-a2ui-smoke-$$.log"
+ADMIN_LOG_FILE="${TMPDIR:-/tmp}/embabel-smith-admin-smoke-$$.log"
+COPILOTKIT_LOG_FILE="${TMPDIR:-/tmp}/embabel-smith-copilotkit-smoke-$$.log"
+MSTEAMS_LOG_FILE="${TMPDIR:-/tmp}/embabel-smith-msteams-smoke-$$.log"
 
 capture_log() {
 	[ -n "$studio_cid" ] && docker logs "$studio_cid" > "$STUDIO_LOG_FILE" 2>&1 || true
 	[ -n "$runtime_cid" ] && docker logs "$runtime_cid" > "$RUNTIME_LOG_FILE" 2>&1 || true
 	[ -n "$a2ui_cid" ] && docker logs "$a2ui_cid" > "$A2UI_LOG_FILE" 2>&1 || true
+	[ -n "$admin_cid" ] && docker logs "$admin_cid" > "$ADMIN_LOG_FILE" 2>&1 || true
+	[ -n "$copilotkit_cid" ] && docker logs "$copilotkit_cid" > "$COPILOTKIT_LOG_FILE" 2>&1 || true
+	[ -n "$msteams_cid" ] && docker logs "$msteams_cid" > "$MSTEAMS_LOG_FILE" 2>&1 || true
 }
 
 cleanup() {
-	for cid in "$studio_cid" "$runtime_cid" "$a2ui_cid"; do
+	for cid in "$studio_cid" "$runtime_cid" "$a2ui_cid" "$admin_cid" "$copilotkit_cid" "$msteams_cid"; do
 		if [ -n "$cid" ]; then
 			capture_log
 			docker rm -f "$cid" >/dev/null 2>&1 || true
@@ -53,7 +70,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "images: studio=$STUDIO_IMAGE runtime=$RUNTIME_IMAGE a2ui=$A2UI_IMAGE"
+echo "images: studio=$STUDIO_IMAGE runtime=$RUNTIME_IMAGE a2ui=$A2UI_IMAGE admin=$ADMIN_IMAGE copilotkit=$COPILOTKIT_IMAGE msteams=$MSTEAMS_IMAGE"
 
 # --- studio ------------------------------------------------------------------
 echo "== studio: boot and serve"
@@ -238,6 +255,145 @@ else
 	failures=$((failures + 2))
 fi
 
+# --- admin-server --------------------------------------------------------------
+# The admin surface runs no engine: it boots with nothing configured and answers its registry,
+# which is empty until a runtime registers. The SPA must name a bundle or the assets never
+# reached the binary.
+echo "== admin-server: boot and serve"
+admin_cid=$(docker run -d -p "$ADMIN_PORT:8080" "$ADMIN_IMAGE")
+
+admin_ready=1
+for _ in $(seq 1 "$WAIT_SECONDS"); do
+	if curl -fsS -o /dev/null "http://127.0.0.1:$ADMIN_PORT/api/admin/runtimes" 2>/dev/null; then
+		admin_ready=0
+		break
+	fi
+	sleep 1
+done
+check "boots and answers /api/admin/runtimes within ${WAIT_SECONDS}s" "$admin_ready"
+
+if [ "$admin_ready" = "0" ]; then
+	runtimes=$(curl -fsS "http://127.0.0.1:$ADMIN_PORT/api/admin/runtimes")
+	case "$runtimes" in
+	\[* | '{'*) check "answers /api/admin/runtimes with JSON" 0 ;;
+	*)
+		check "answers /api/admin/runtimes with JSON" 1
+		printf '        got: %s\n' "${runtimes:0:120}"
+		;;
+	esac
+	root_body=$(curl -fsS "http://127.0.0.1:$ADMIN_PORT/" 2>/dev/null | tr -d '[:space:]')
+	case "$root_body" in
+	*"<html"* | *"<!doctypehtml"*) check "serves the SPA bundle at /" 0 ;;
+	*)
+		check "serves the SPA bundle at /" 1
+		printf '        got: %s\n' "${root_body:0:120}"
+		;;
+	esac
+else
+	echo "        admin-server did not become ready; its log follows"
+	docker logs "$admin_cid" 2>&1 | tail -40
+	failures=$((failures + 2))
+fi
+
+# --- runtime-copilotkit ---------------------------------------------------------
+# The chat surface boots and serves its page offline; the handshake answers with no model
+# endpoint, and the greeting is the surface's own endpoint.
+echo "== runtime-copilotkit: boot and serve the chat surface"
+copilotkit_cid=$(docker run -d \
+	-v "$SPECS_DIR:/opt/smith/specs:ro" \
+	-p "$COPILOTKIT_PORT:8080" "$COPILOTKIT_IMAGE")
+
+copilotkit_ready=1
+for _ in $(seq 1 "$WAIT_SECONDS"); do
+	if curl -fsS -o /dev/null "http://127.0.0.1:$COPILOTKIT_PORT/api/copilotkit/info" 2>/dev/null; then
+		copilotkit_ready=0
+		break
+	fi
+	sleep 1
+done
+check "boots and answers /api/copilotkit/info within ${WAIT_SECONDS}s" "$copilotkit_ready"
+
+if [ "$copilotkit_ready" = "0" ]; then
+	info=$(curl -fsS "http://127.0.0.1:$COPILOTKIT_PORT/api/copilotkit/info")
+	case "$info" in
+	*'"mode"'*) check "the handshake answers with a mode" 0 ;;
+	*)
+		check "the handshake answers with a mode" 1
+		printf '        got: %s\n' "${info:0:120}"
+		;;
+	esac
+	greeting=$(curl -fsS "http://127.0.0.1:$COPILOTKIT_PORT/api/greeting" 2>/dev/null)
+	[ -n "$greeting" ] && check "answers /api/greeting with text" 0 ||
+		check "answers /api/greeting with text" 1
+	page=$(curl -fsS "http://127.0.0.1:$COPILOTKIT_PORT/" 2>/dev/null)
+	case "$page" in
+	*"<html"* | *"<!doctypehtml"*) check "serves the SPA bundle at /" 0 ;;
+	*)
+		check "serves the SPA bundle at /" 1
+		printf '        got: %s\n' "$(printf '%s' "$page" | head -c 160)"
+		;;
+	esac
+else
+	echo "        copilotkit did not become ready; its log follows"
+	docker logs "$copilotkit_cid" 2>&1 | tail -40
+	failures=$((failures + 3))
+fi
+
+# --- runtime-msteams ------------------------------------------------------------
+# The messaging surface has no GET route, so readiness is the POST itself: a conversationUpdate
+# that added the bot earns the disclosure greeting, answered 200 with no model call. A GET on the
+# path must 405 — the signature of a registered route, and the discriminator against a build that
+# served but never registered the surface — and an unknown path must 404.
+echo "== runtime-msteams: boot and answer the messaging endpoint"
+msteams_cid=$(docker run -d \
+	-v "$SPECS_DIR:/opt/smith/specs:ro" \
+	-p "$MSTEAMS_PORT:8080" "$MSTEAMS_IMAGE")
+
+ACTIVITY='{"type":"conversationUpdate","recipient":{"id":"smith","name":"Smith"},"membersAdded":[{"id":"smith","name":"Smith"}]}'
+msteams_ready=1
+msteams_stalled=""
+for _ in $(seq 1 "$WAIT_SECONDS"); do
+	if curl -fsS -o /dev/null -X POST -H 'Content-Type: application/json' -d "$ACTIVITY" \
+		"http://127.0.0.1:$MSTEAMS_PORT/api/messages" 2>/dev/null; then
+		msteams_ready=0
+		break
+	fi
+	# A container that has already exited cannot become ready, so do not spend the remaining
+	# seconds waiting for one.
+	if [ "$(docker inspect -f '{{.State.Running}}' "$msteams_cid" 2>/dev/null)" != "true" ]; then
+		msteams_stalled="it exited (state: $(docker inspect -f '{{.State.Status}}' "$msteams_cid" 2>/dev/null))"
+		break
+	fi
+	sleep 1
+done
+check "boots and answers POST /api/messages within ${WAIT_SECONDS}s" "$msteams_ready"
+
+if [ "$msteams_ready" = "0" ]; then
+	reply=$(curl -fsS -X POST -H 'Content-Type: application/json' -d "$ACTIVITY" \
+		"http://127.0.0.1:$MSTEAMS_PORT/api/messages")
+	case "$reply" in
+	*'"activities"'*) check "the conversationUpdate earns a greeting" 0 ;;
+	*)
+		check "the conversationUpdate earns a greeting" 1
+		printf '        got: %s\n' "${reply:0:120}"
+		;;
+	esac
+	get_code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$MSTEAMS_PORT/api/messages")
+	[ "$get_code" = "405" ] && check "GET on the POST-only path is a 405, not a 404" 0 ||
+		check "GET on the POST-only path is a 405, not a 404" 1
+	m404=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$MSTEAMS_PORT/not-a-route")
+	[ "$m404" = "404" ] && check "unknown route is a 404, not a catch-all" 0 ||
+		check "unknown route is a 404, not a catch-all" 1
+else
+	if [ -n "$msteams_stalled" ]; then
+		echo "        msteams did not boot: $msteams_stalled; its log follows"
+	else
+		echo "        msteams is running but nothing answered http://127.0.0.1:$MSTEAMS_PORT in ${WAIT_SECONDS}s."
+	fi
+	docker logs "$msteams_cid" 2>&1 | tail -40
+	failures=$((failures + 3))
+fi
+
 echo
 if [ "$failures" -eq 0 ]; then
 	echo "smoke: all checks passed"
@@ -258,5 +414,17 @@ capture_log
 [ -s "$A2UI_LOG_FILE" ] && {
 	echo "--- a2ui log (tail) ---"
 	tail -40 "$A2UI_LOG_FILE"
+}
+[ -s "$ADMIN_LOG_FILE" ] && {
+	echo "--- admin-server log (tail) ---"
+	tail -40 "$ADMIN_LOG_FILE"
+}
+[ -s "$COPILOTKIT_LOG_FILE" ] && {
+	echo "--- copilotkit log (tail) ---"
+	tail -40 "$COPILOTKIT_LOG_FILE"
+}
+[ -s "$MSTEAMS_LOG_FILE" ] && {
+	echo "--- msteams log (tail) ---"
+	tail -40 "$MSTEAMS_LOG_FILE"
 }
 exit 1

@@ -108,6 +108,97 @@ services:
       retries: 10
       start_period: 90s
 
+  # The fleet admin surface: runtime registry, run board and dashboard. It runs no engine, so it
+  # names no spec source and mounts nothing; the fleet it shows is whatever runtimes push to it.
+  admin:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: admin-server
+    image: embabel-smith-admin-server:local
+    restart: unless-stopped
+    ports:
+      # 18091 is the surface's own default port and may be taken.
+      - "${EMBABEL_SMITH_ADMIN_PORT:-18091}:8080"
+    healthcheck:
+      # /api/admin/runtimes answers 200 with an empty fleet; $$ defers the port to the container's own env.
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$$SERVER_PORT/api/admin/runtimes"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  # The CopilotKit chat surface over the same engine the runtime service runs, in-process. It
+  # boots and serves its page offline — the handshake and the greeting answer with no endpoint —
+  # and only a run needs the model keys, which pass through as they do on the runtime.
+  copilotkit:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: runtime-copilotkit
+    image: embabel-smith-runtime-copilotkit:local
+    restart: unless-stopped
+    ports:
+      # 18030 is the surface's own default port and may be taken.
+      - "${EMBABEL_SMITH_COPILOTKIT_PORT:-18030}:8080"
+    environment:
+      SERVER_PORT: "8080"
+      EMBABEL_SMITH_SOURCE: "folder:/opt/smith/specs"
+      EMBABEL_SMITH_TRUST_TIER: "${EMBABEL_SMITH_TRUST_TIER:-high}"
+      # Valueless on purpose — Compose's pass-through form; see the note on the runtime service.
+      OPENAI_CUSTOM_BASE_URL:
+      OPENAI_CUSTOM_API_KEY:
+      OPENAI_CUSTOM_MODELS:
+      EMBABEL_MODELS_DEFAULT_LLM:
+    volumes:
+      - ../agent-specs:/opt/smith/specs:ro
+      - smith-home:/home/smith/.embabel-smith
+    healthcheck:
+      # /api/copilotkit/info answers 200 with the handshake, no endpoint and no key.
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$$SERVER_PORT/api/copilotkit/info"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  # The Bot Framework messaging surface over the same engine. It has no GET route: the healthcheck
+  # POSTs the activity that earns the disclosure greeting, which answers 200 with no model call.
+  # The echo delivery is the local loop; a real Teams channel needs EMBABEL_SMITH_MSTEAMS_DELIVERY=
+  # connector and the bot's app id and secret, set at deployment, not here.
+  msteams:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: runtime-msteams
+    image: embabel-smith-runtime-msteams:local
+    restart: unless-stopped
+    # Connector-mode runs travel off the request thread, so a stop drains them first — the grace
+    # outlasts the surface's own 30s shutdown-phase timeout.
+    stop_grace_period: 35s
+    ports:
+      # 18031 is the surface's own default port and may be taken.
+      - "${EMBABEL_SMITH_MSTEAMS_PORT:-18031}:8080"
+    environment:
+      SERVER_PORT: "8080"
+      EMBABEL_SMITH_SOURCE: "folder:/opt/smith/specs"
+      EMBABEL_SMITH_TRUST_TIER: "${EMBABEL_SMITH_TRUST_TIER:-high}"
+      # Valueless on purpose — Compose's pass-through form; see the note on the runtime service.
+      OPENAI_CUSTOM_BASE_URL:
+      OPENAI_CUSTOM_API_KEY:
+      OPENAI_CUSTOM_MODELS:
+      EMBABEL_MODELS_DEFAULT_LLM:
+    volumes:
+      - ../agent-specs:/opt/smith/specs:ro
+      - smith-home:/home/smith/.embabel-smith
+    healthcheck:
+      # POSTs the conversationUpdate that earns the greeting — 200 with no model call and no
+      # connector; $$ defers the port to the container's own env.
+      test: ["CMD-SHELL", "curl -fsS -X POST -H 'Content-Type: application/json' -d '{\"type\":\"conversationUpdate\",\"recipient\":{\"id\":\"smith\",\"name\":\"Smith\"},\"membersAdded\":[{\"id\":\"smith\",\"name\":\"Smith\"}]}' http://127.0.0.1:$$SERVER_PORT/api/messages"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
   # Optional: the studio runs storage-unbound. Bringing this up does not point the studio at it — that needs
   # embabel-smith.studio.storage.url set on the studio service by hand.
   postgres:

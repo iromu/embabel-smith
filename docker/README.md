@@ -1,13 +1,13 @@
 # Containers
 
-Three images from one Maven build — one per image-bearing module, named after its artifact ID — and the pipeline that builds, proves and publishes them.
+Six images from one Maven build — one per image-bearing module, named after its artifact ID — and the pipeline that builds, proves and publishes them.
 
 | file | what it is |
 | --- | --- |
-| `Dockerfile` | one build stage, three product targets: `studio`, `runtime-a2a` and `runtime-a2ui` |
-| `docker-compose.yml` | the studio, the runtime and the A2UI surface as services, Postgres optional |
+| `Dockerfile` | one build stage, six product targets: `studio`, `runtime-a2a`, `runtime-a2ui`, `admin-server`, `runtime-copilotkit` and `runtime-msteams` |
+| `docker-compose.yml` | the six surfaces as services, Postgres optional |
 | `docker-compose-infra.yml` | the developer Postgres the studio's `local` profile auto-starts (predates this directory's other files) |
-| `smoke.sh` | the check CI runs, runnable by hand: boots all three images and asks each for its surface |
+| `smoke.sh` | the check CI runs, runnable by hand: boots all six images and asks each for its surface |
 
 The build-context filter is `.dockerignore` at the repository root, not in this directory.
 
@@ -93,52 +93,116 @@ docker run -d -p 18029:8080 \
 every run executes under; the tier defaults to HIGH because the gate is source-wide — a source
 holding the `shell-runner` spec blocks every run in it at standard.
 
+## The admin-server surface
+
+The admin-server image is the fleet's admin surface — the runtime registry, the run board and the
+dashboard, served as a web app at `/`. It runs no engine: no spec source, no model endpoint, no
+keys — so it boots with nothing configured and answers `GET /api/admin/runtimes`, an empty list
+until a runtime registers with it.
+
+```bash
+docker build -f docker/Dockerfile --target admin-server -t embabel-smith-admin-server .
+docker run -d -p 18091:8080 embabel-smith-admin-server   # http://localhost:18091
+```
+
+The fleet it shows is whatever runtimes push to it: point each runtime's `admin-client` at this
+surface's address and its runs appear on the board.
+
+## The runtime-copilotkit surface
+
+The runtime-copilotkit image is the CopilotKit chat surface over the same engine, running it
+in-process: the binary serves a chat page and the CopilotKit protocol endpoints. Like the studio
+and the a2ui surface it needs nothing to boot — `GET /api/copilotkit/info` answers the handshake
+with no model endpoint, and `GET /api/greeting` the surface's greeting — and only a run needs the
+endpoint the runtime's needs.
+
+```bash
+docker build -f docker/Dockerfile --target runtime-copilotkit -t embabel-smith-runtime-copilotkit .
+docker run -d -p 18030:8080 \
+  -v "$PWD/agent-specs:/opt/smith/specs:ro" \
+  embabel-smith-runtime-copilotkit                  # http://localhost:18030
+```
+
+`EMBABEL_SMITH_SOURCE` and `EMBABEL_SMITH_TRUST_TIER` mean what they mean on the runtime surfaces.
+
+## The runtime-msteams surface
+
+The runtime-msteams image is the Bot Framework messaging surface over the same engine: one
+`POST /api/messages` endpoint that answers a Teams activity with the engine's reply, as text or as
+an Adaptive Card. It has no GET route and no page — the healthcheck, like the smoke test's, POSTs
+the `conversationUpdate` activity that earns the disclosure greeting, which answers 200 with no
+model call.
+
+```bash
+docker build -f docker/Dockerfile --target runtime-msteams -t embabel-smith-runtime-msteams .
+docker run -d -p 18031:8080 \
+  -v "$PWD/agent-specs:/opt/smith/specs:ro" \
+  embabel-smith-runtime-msteams
+curl -X POST -H 'Content-Type: application/json' \
+  -d '{"type":"conversationUpdate","recipient":{"id":"smith","name":"Smith"},"membersAdded":[{"id":"smith","name":"Smith"}]}' \
+  http://127.0.0.1:18031/api/messages
+```
+
+The echo delivery is the local loop — what the Agents Playground and the emulator read. A real
+Teams channel needs `EMBABEL_SMITH_MSTEAMS_DELIVERY=connector` and the bot's app id and secret,
+and `EMBABEL_SMITH_MSTEAMS_AUTH_ENABLED=true` to verify the signed activity tokens.
+
 ## Compose
 
 ```bash
-docker compose -f docker/docker-compose.yml up -d                # studio on :8080, runtime on :18090, surface on :18029
+docker compose -f docker/docker-compose.yml up -d                # all six surfaces
 docker compose -f docker/docker-compose.yml up -d studio         # just the UI
 docker compose -f docker/docker-compose.yml --profile storage up -d     # + Postgres
 ```
 
-The long-lived services are the studio, the runtime — the runtime-a2a image run as a service, with
-its own published host port and a healthcheck on `GET /api/v1/platform-info` — and the A2UI
-surface, the runtime-a2ui image with a healthcheck on its own `GET /api/status`. The studio works
-with storage unbound, so Postgres is a profile and not a requirement.
-`EMBABEL_SMITH_STUDIO_PORT`, `EMBABEL_SMITH_RUNTIME_PORT` and `EMBABEL_SMITH_A2UI_PORT` move the
-published ports when any is taken.
+The long-lived services are the six surfaces: the studio; the runtime — the runtime-a2a image run
+as a service, with its own published host port and a healthcheck on `GET /api/v1/platform-info`;
+the A2UI surface, healthchecked on its own `GET /api/status`; the admin-server, healthchecked on
+`GET /api/admin/runtimes`; the CopilotKit chat surface, healthchecked on `GET
+/api/copilotkit/info`; and the MS Teams messaging surface, healthchecked on the POST that earns its
+greeting. The studio works with storage unbound, so Postgres is a profile and not a requirement.
+`EMBABEL_SMITH_STUDIO_PORT`, `EMBABEL_SMITH_RUNTIME_PORT`, `EMBABEL_SMITH_A2UI_PORT`,
+`EMBABEL_SMITH_ADMIN_PORT`, `EMBABEL_SMITH_COPILOTKIT_PORT` and `EMBABEL_SMITH_MSTEAMS_PORT` move
+the published ports when any is taken.
 
 ## Variables
 
 | variable | image | meaning |
 | --- | --- | --- |
-| `SERVER_PORT` | studio, runtime-a2a, runtime-a2ui | the port each binds inside its own container; the published host side is `EMBABEL_SMITH_STUDIO_PORT` (8080), `EMBABEL_SMITH_RUNTIME_PORT` (18090) and `EMBABEL_SMITH_A2UI_PORT` (18029) |
-| `EMBABEL_SMITH_SOURCE` | runtime-a2ui | the spec source the surface runs — a directory that *contains* spec directories |
-| `EMBABEL_SMITH_TRUST_TIER` | runtime-a2ui | `high` (the surface's own default), because the gate is source-wide: a source holding a `shell` spec blocks every run in it at standard |
+| `SERVER_PORT` | all images | the port each binds inside its own container; the published host side is `EMBABEL_SMITH_STUDIO_PORT` (8080), `EMBABEL_SMITH_RUNTIME_PORT` (18090), `EMBABEL_SMITH_A2UI_PORT` (18029), `EMBABEL_SMITH_ADMIN_PORT` (18091), `EMBABEL_SMITH_COPILOTKIT_PORT` (18030) and `EMBABEL_SMITH_MSTEAMS_PORT` (18031) |
+| `EMBABEL_SMITH_SOURCE` | runtime-a2ui, runtime-copilotkit, runtime-msteams | the spec source the surface runs — a directory that *contains* spec directories |
+| `EMBABEL_SMITH_TRUST_TIER` | runtime-a2ui, runtime-copilotkit, runtime-msteams | `high` (the surfaces' own default), because the gate is source-wide: a source holding a `shell` spec blocks every run in it at standard |
 | `EMBABEL_SMITH_SOURCE` | studio | comma-separated `folder:<path>` / `git:<url>[#ref]` sources the panes offer |
 | `EMBABEL_SMITH_STUDIO_IMPROVE_SOURCE` | studio | the source the improvement loop watches (defaults to the first of `EMBABEL_SMITH_SOURCE`) |
-| `EMBABEL_SMITH_TRACE_DIR` | studio, runtime-a2a | where the JSONL trace store lives; the runtime service's served runs write there too |
+| `EMBABEL_SMITH_TRACE_DIR` | studio, runtime-a2a, runtime-copilotkit, runtime-msteams | where the JSONL trace store lives; the served runs of every engine-bearing surface write there too |
 | `OPENAI_CUSTOM_BASE_URL` `_API_KEY` `_MODELS` | all images | an OpenAI-compatible endpoint |
 | `EMBABEL_MODELS_DEFAULT_LLM` | all images | which of those models is the default |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | all images | direct providers; nothing is baked into any image |
-| `EMBABEL_SMITH_STUDIO_PORT` `EMBABEL_SMITH_RUNTIME_PORT` `EMBABEL_SMITH_A2UI_PORT` | compose | the host ports the studio, the runtime and the surface publish (8080, 18090 and 18029) |
+| `EMBABEL_SMITH_STUDIO_PORT` `EMBABEL_SMITH_RUNTIME_PORT` `EMBABEL_SMITH_A2UI_PORT` `EMBABEL_SMITH_ADMIN_PORT` `EMBABEL_SMITH_COPILOTKIT_PORT` `EMBABEL_SMITH_MSTEAMS_PORT` | compose | the host ports the six surfaces publish (8080, 18090, 18029, 18091, 18030 and 18031) |
 | `EMBABEL_SMITH_SOURCE` | runtime-a2a | the spec source a run reads — a directory that *contains* spec directories. Under Compose it belongs to the runtime service's environment, since that is the process that ingests the source |
 | `EMBABEL_SMITH_TRUST_TIER` | runtime-a2a | `high` (default) or `standard`. On the runtime service it is the deployment's answer rather than a field of the request; `standard` is the setting that refuses a source containing a `shell` spec |
-| `SPRING_PROFILES_ACTIVE` | all images | defaults to `container`, a profile with no config file — see below |
+| `EMBABEL_SMITH_MSTEAMS_DELIVERY` | runtime-msteams | `echo` (the local loop, the reply rides the HTTP response) or `connector` (a real Teams channel, the reply travels through the Bot Framework connector) |
+| `EMBABEL_SMITH_MSTEAMS_APP_ID` `_APP_SECRET` | runtime-msteams | the bot's Microsoft App ID and secret, for the connector's service token; empty for the echo loop |
+| `EMBABEL_SMITH_MSTEAMS_AUTH_ENABLED` | runtime-msteams | `false` by default — the Playground's mock activities carry no token; `true` verifies the signed activity tokens |
+| `SPRING_PROFILES_ACTIVE` | studio, runtime-a2a, runtime-a2ui, admin-server, runtime-copilotkit | defaults to `container`, a profile with no config file — see below. runtime-msteams names no default `local` profile, so it sets none |
 
 All images run as uid 10001 and write under `/home/smith/.embabel-smith` (traces, storage settings, git
 source cache). A read-only root filesystem needs that path mounted writable.
 
-`SPRING_PROFILES_ACTIVE` deserves a note. The studio's *default* profile is `local`, and
-`application-local.sample.yaml` turns on `spring.docker.compose` against the repo-relative path
-`./docker/docker-compose-infra.yml`. That path does not exist in an image, and a container
-starting a container is not what anyone wants, so all three images default to a profile name that has
-no config file anywhere in the repository. Override it and you own the consequences.
+`SPRING_PROFILES_ACTIVE` deserves a note. The studio's, admin-server's and CopilotKit surface's
+*default* profile is `local`, and the studio's `application-local.sample.yaml` turns on
+`spring.docker.compose` against the repo-relative path `./docker/docker-compose-infra.yml`. That
+path does not exist in an image, and a container starting a container is not what anyone wants, so
+those images default to a profile name that has no config file anywhere in the repository.
+runtime-msteams names no default `local` profile, so it sets none. Override it and you own the
+consequences.
 
 ## How these images run
 
 Every program an image starts is a GraalVM native image: `/opt/smith/bin/studio`,
-`/opt/smith/bin/runtime-a2a` and `/opt/smith/bin/runtime-a2ui`. There is no JVM in any image — no
+`/opt/smith/bin/runtime-a2a`, `/opt/smith/bin/runtime-a2ui`, `/opt/smith/bin/admin-server`,
+`/opt/smith/bin/runtime-copilotkit` and `/opt/smith/bin/runtime-msteams`. There is no JVM in any
+image — no
 `java`, no `CLASSPATH`, no `JAVA_OPTS` — so an entrypoint execs a binary rather than assembling a
 command line around one, and each binary becomes PID 1 so `docker stop` reaches it with SIGTERM.
 The memory knob is the container's own limit: a native program sizes its heap from the cgroup, and a
@@ -167,25 +231,27 @@ cannot see them.
 
 Two consequences worth knowing:
 
-- The studio's frontend is built *inside* the image. `frontend-maven-plugin` downloads Node 26 and
-  runs `npm install`, `npm update` and `npm run build`; Vite writes the bundle into
+- The studio's, admin-server's and CopilotKit surface's frontends are built *inside* the image.
+  `frontend-maven-plugin` downloads Node 26 and
+  runs `npm install` and `npm run build` (no `npm update` — package-lock.json is the source of
+  truth); Vite writes the bundle into
   `src/main/resources/static`, which is gitignored. That stage needs network, and the build stage needs
   `libatomic1` or the downloaded Node binary fails with exit 127. The npm stage is bound to
   `generate-resources` so the bundle is in `target/classes` before the image is compiled, and it then
   has to be registered into the binary: a native image carries resources as a flat registered set with
-  no directory entries, so an asset the build did not register is missing from a studio that otherwise
+  no directory entries, so an asset the build did not register is missing from a surface that otherwise
   boots and answers its API. See the 404 entry below.
 - A property flipped at run time selects between beans the image was compiled with and cannot add one
   it was built without, because Spring's AOT pass decides `@ConditionalOnProperty` during the compile.
-  `docs/architecture/containers.md` has the packaging detail, including the traps that come with compiling three
+  `docs/architecture/containers.md` has the packaging detail, including the traps that come with compiling six
   binaries in one build stage.
 
 ## CI
 
-`.github/workflows/docker.yml` runs on a `v*` tag alone. It builds the three targets, runs
+`.github/workflows/docker.yml` runs on a `v*` tag alone. It builds the six targets, runs
 `docker/smoke.sh`, scans the images, and only then publishes them:
-`ghcr.io/<owner>/embabel-smith-{studio,runtime-a2a,runtime-a2ui}` and Docker Hub's
-`docker.io/<username>/embabel-smith-{studio,runtime-a2a,runtime-a2ui}`, tagged `<version>`,
+`ghcr.io/<owner>/embabel-smith-{studio,runtime-a2a,runtime-a2ui,admin-server,runtime-copilotkit,runtime-msteams}` and Docker Hub's
+`docker.io/<username>/embabel-smith-{studio,runtime-a2a,runtime-a2ui,admin-server,runtime-copilotkit,runtime-msteams}`, tagged `<version>`,
 `<major>.<minor>` and `latest`. The Docker Hub leg needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`
 repository secrets — a Docker Hub account access token — and the run fails before the build without
 them. There are no branch or pull-request triggers, so the container leg runs only at release time.
@@ -233,18 +299,21 @@ the `libatomic1` package the downloaded Node binary is linked against.
 ## Checking a build
 
 ```bash
-docker/smoke.sh                       # STUDIO_IMAGE / RUNTIME_IMAGE / A2UI_IMAGE override the :local defaults
+docker/smoke.sh                       # STUDIO_IMAGE / RUNTIME_IMAGE / A2UI_IMAGE / ADMIN_IMAGE / COPILOTKIT_IMAGE / MSTEAMS_IMAGE override the :local defaults
 STUDIO_PORT=18080 docker/smoke.sh     # when 8080 is taken
-RUNTIME_PORT=18092 docker/smoke.sh    # the host port the runtime is published on
-A2UI_PORT=18093 docker/smoke.sh       # the host port the surface is published on
+ADMIN_PORT=18096 docker/smoke.sh      # the host port the admin surface is published on
 ```
 
 It asserts that the studio answers `/api/status`, serves the SPA bundle at `/`, answers
 `/api/sources` with JSON, and returns 404 rather than the SPA fallback for an unknown `/api` route;
 that the runtime binary, booted as its own container with the repository's specs mounted, answers
 `/api/v1/platform-info` and serves an agent card that lists skills, with a control request to a path
-nothing registers answering 404; and that the a2ui surface answers `/api/status` reporting a readable
-source and serves an index.html naming its renderer bundle. The runtime group is the one that can
+nothing registers answering 404; that the a2ui surface answers `/api/status` reporting a readable
+source and serves an index.html naming its renderer bundle; that admin-server answers
+`/api/admin/runtimes` with JSON and serves its SPA; that the CopilotKit surface answers
+`/api/copilotkit/info` with a mode and `/api/greeting` with text and serves its page; and that the
+messaging surface answers the POST that earns its greeting, returns 405 to a GET on the POST-only
+path and 404 to an unknown route. The runtime group is the one that can
 only be made against an image: a JVM test evaluates the same conditions at startup and can be green
 while the compiled binary answers 405. Logs print on failure, because a Spring boot failure sits in
 the middle of them, not at the end.

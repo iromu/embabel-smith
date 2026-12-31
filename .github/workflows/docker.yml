@@ -1,8 +1,9 @@
 name: Containers
 
 # Images only: the reactor is gated by offline-verification.yml, the builder binary by binary.yml.
-# The image matrix is the three image-bearing modules — studio, runtime-a2a and runtime-a2ui —
-# one image per module, named after its artifact ID.
+# The image matrix is the six image-bearing modules — studio, runtime-a2a, runtime-a2ui,
+# admin-server, runtime-copilotkit and runtime-msteams — one image per module, named after its
+# artifact ID.
 # Release-triggered: a v* tag is the only trigger, and the publish leg the only push — to GHCR and
 # Docker Hub. The Docker Hub leg needs the DOCKERHUB_USERNAME and DOCKERHUB_TOKEN secrets.
 on:
@@ -23,13 +24,17 @@ env:
   IMAGE_STUDIO: ${{ github.repository }}-studio
   IMAGE_RUNTIME_A2A: ${{ github.repository }}-runtime-a2a
   IMAGE_RUNTIME_A2UI: ${{ github.repository }}-runtime-a2ui
+  IMAGE_ADMIN_SERVER: ${{ github.repository }}-admin-server
+  IMAGE_RUNTIME_COPILOTKIT: ${{ github.repository }}-runtime-copilotkit
+  IMAGE_RUNTIME_MSTEAMS: ${{ github.repository }}-runtime-msteams
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    # The build stage alone measures ~57 min cold (three native binaries plus the frontend);
-    # the builds, smoke, scans and the mode=max cache export add the rest.
-    timeout-minutes: 120
+    # The build stage alone measures ~57 min cold for three native binaries plus the frontend;
+    # the six-image matrix adds three more compiles, and the builds, smoke, scans and the
+    # mode=max cache export add the rest.
+    timeout-minutes: 150
 
     steps:
       - name: Checkout
@@ -106,7 +111,37 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=sha
 
-      # Each build reads ALL THREE scopes: a gha cache is partitioned by scope and the targets
+      - name: Docker metadata for the admin-server image
+        id: meta-admin-server
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_ADMIN_SERVER }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+
+      - name: Docker metadata for the runtime-copilotkit image
+        id: meta-runtime-copilotkit
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_COPILOTKIT }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+
+      - name: Docker metadata for the runtime-msteams image
+        id: meta-runtime-msteams
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_MSTEAMS }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+
+      # Each build reads ALL SIX scopes: a gha cache is partitioned by scope and the targets
       # share one build stage, so a build restricted to its own scope would rebuild the reactor.
       - name: Build the studio image
         uses: docker/build-push-action@v6
@@ -125,6 +160,9 @@ jobs:
             type=gha,scope=studio
             type=gha,scope=runtime-a2a
             type=gha,scope=runtime-a2ui
+            type=gha,scope=admin-server
+            type=gha,scope=runtime-copilotkit
+            type=gha,scope=runtime-msteams
           cache-to: type=gha,scope=studio,mode=max
 
       - name: Build the runtime-a2a image
@@ -144,6 +182,9 @@ jobs:
             type=gha,scope=runtime-a2a
             type=gha,scope=studio
             type=gha,scope=runtime-a2ui
+            type=gha,scope=admin-server
+            type=gha,scope=runtime-copilotkit
+            type=gha,scope=runtime-msteams
           cache-to: type=gha,scope=runtime-a2a,mode=max
 
       - name: Build the runtime-a2ui image
@@ -163,14 +204,86 @@ jobs:
             type=gha,scope=runtime-a2ui
             type=gha,scope=studio
             type=gha,scope=runtime-a2a
+            type=gha,scope=admin-server
+            type=gha,scope=runtime-copilotkit
+            type=gha,scope=runtime-msteams
           cache-to: type=gha,scope=runtime-a2ui,mode=max
 
+      - name: Build the admin-server image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: admin-server
+          load: true
+          tags: embabel-smith-admin-server:ci,${{ steps.meta-admin-server.outputs.tags }}
+          labels: ${{ steps.meta-admin-server.outputs.labels }}
+          build-args: |
+            OCI_SOURCE=https://github.com/${{ github.repository }}
+            OCI_REVISION=${{ github.sha }}
+            OCI_VERSION=${{ steps.meta-admin-server.outputs.version }}
+          cache-from: |
+            type=gha,scope=admin-server
+            type=gha,scope=studio
+            type=gha,scope=runtime-a2a
+            type=gha,scope=runtime-a2ui
+            type=gha,scope=runtime-copilotkit
+            type=gha,scope=runtime-msteams
+          cache-to: type=gha,scope=admin-server,mode=max
+
+      - name: Build the runtime-copilotkit image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: runtime-copilotkit
+          load: true
+          tags: embabel-smith-runtime-copilotkit:ci,${{ steps.meta-runtime-copilotkit.outputs.tags }}
+          labels: ${{ steps.meta-runtime-copilotkit.outputs.labels }}
+          build-args: |
+            OCI_SOURCE=https://github.com/${{ github.repository }}
+            OCI_REVISION=${{ github.sha }}
+            OCI_VERSION=${{ steps.meta-runtime-copilotkit.outputs.version }}
+          cache-from: |
+            type=gha,scope=runtime-copilotkit
+            type=gha,scope=studio
+            type=gha,scope=runtime-a2a
+            type=gha,scope=runtime-a2ui
+            type=gha,scope=admin-server
+            type=gha,scope=runtime-msteams
+          cache-to: type=gha,scope=runtime-copilotkit,mode=max
+
+      - name: Build the runtime-msteams image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: runtime-msteams
+          load: true
+          tags: embabel-smith-runtime-msteams:ci,${{ steps.meta-runtime-msteams.outputs.tags }}
+          labels: ${{ steps.meta-runtime-msteams.outputs.labels }}
+          build-args: |
+            OCI_SOURCE=https://github.com/${{ github.repository }}
+            OCI_REVISION=${{ github.sha }}
+            OCI_VERSION=${{ steps.meta-runtime-msteams.outputs.version }}
+          cache-from: |
+            type=gha,scope=runtime-msteams
+            type=gha,scope=studio
+            type=gha,scope=runtime-a2a
+            type=gha,scope=runtime-a2ui
+            type=gha,scope=admin-server
+            type=gha,scope=runtime-copilotkit
+          cache-to: type=gha,scope=runtime-msteams,mode=max
+
       # Run via bash, not ./, so the leg does not depend on the exec bit surviving the checkout.
-      - name: Smoke-test the three images
+      - name: Smoke-test the six images
         env:
           STUDIO_IMAGE: embabel-smith-studio:ci
           RUNTIME_IMAGE: embabel-smith-runtime-a2a:ci
           A2UI_IMAGE: embabel-smith-runtime-a2ui:ci
+          ADMIN_IMAGE: embabel-smith-admin-server:ci
+          COPILOTKIT_IMAGE: embabel-smith-runtime-copilotkit:ci
+          MSTEAMS_IMAGE: embabel-smith-runtime-msteams:ci
         run: bash docker/smoke.sh
 
       - name: Scan the studio image
@@ -200,6 +313,33 @@ jobs:
           ignore-unfixed: true
           exit-code: 0
 
+      - name: Scan the admin-server image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: embabel-smith-admin-server:ci
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: 0
+
+      - name: Scan the runtime-copilotkit image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: embabel-smith-runtime-copilotkit:ci
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: 0
+
+      - name: Scan the runtime-msteams image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: embabel-smith-runtime-msteams:ci
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: 0
+
       - name: Record what was built
         run: |
           {
@@ -207,7 +347,7 @@ jobs:
             echo
             echo "| image | size |"
             echo "| --- | --- |"
-            for ref in embabel-smith-studio:ci embabel-smith-runtime-a2a:ci embabel-smith-runtime-a2ui:ci; do
+            for ref in embabel-smith-studio:ci embabel-smith-runtime-a2a:ci embabel-smith-runtime-a2ui:ci embabel-smith-admin-server:ci embabel-smith-runtime-copilotkit:ci embabel-smith-runtime-msteams:ci; do
               printf '| `%s` | %s |\n' "$ref" "$(docker image inspect -f '{{.Size}}' "$ref" | awk '{printf "%.0f MB", $1/1024/1024}')"
             done
             echo
@@ -220,11 +360,14 @@ jobs:
     runs-on: ubuntu-latest
     # A fresh tag ref opens a fresh gha cache namespace; if the same-run cache misses, the
     # rebuild below runs cold and must still fit the bound.
-    timeout-minutes: 120
+    timeout-minutes: 150
     env:
       IMAGE_STUDIO_DOCKERHUB: ${{ secrets.DOCKERHUB_USERNAME }}/embabel-smith-studio
       IMAGE_RUNTIME_A2A_DOCKERHUB: ${{ secrets.DOCKERHUB_USERNAME }}/embabel-smith-runtime-a2a
       IMAGE_RUNTIME_A2UI_DOCKERHUB: ${{ secrets.DOCKERHUB_USERNAME }}/embabel-smith-runtime-a2ui
+      IMAGE_ADMIN_SERVER_DOCKERHUB: ${{ secrets.DOCKERHUB_USERNAME }}/embabel-smith-admin-server
+      IMAGE_RUNTIME_COPILOTKIT_DOCKERHUB: ${{ secrets.DOCKERHUB_USERNAME }}/embabel-smith-runtime-copilotkit
+      IMAGE_RUNTIME_MSTEAMS_DOCKERHUB: ${{ secrets.DOCKERHUB_USERNAME }}/embabel-smith-runtime-msteams
 
     steps:
       - name: Checkout
@@ -283,6 +426,42 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest
 
+      - name: Docker metadata for the admin-server image
+        id: meta-admin-server
+        uses: docker/metadata-action@v5
+        with:
+          images: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_ADMIN_SERVER }}
+            ${{ env.IMAGE_ADMIN_SERVER_DOCKERHUB }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+
+      - name: Docker metadata for the runtime-copilotkit image
+        id: meta-runtime-copilotkit
+        uses: docker/metadata-action@v5
+        with:
+          images: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_COPILOTKIT }}
+            ${{ env.IMAGE_RUNTIME_COPILOTKIT_DOCKERHUB }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+
+      - name: Docker metadata for the runtime-msteams image
+        id: meta-runtime-msteams
+        uses: docker/metadata-action@v5
+        with:
+          images: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_MSTEAMS }}
+            ${{ env.IMAGE_RUNTIME_MSTEAMS_DOCKERHUB }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+
       # Rebuild, not re-tag: not byte-identical to the smoke-tested image; the gha cache makes it
       # cheap. Reproducible because both halves are pinned — the reactor, and
       # frontend/package-lock.json for the SPA.
@@ -303,6 +482,9 @@ jobs:
             type=gha,scope=studio
             type=gha,scope=runtime-a2a
             type=gha,scope=runtime-a2ui
+            type=gha,scope=admin-server
+            type=gha,scope=runtime-copilotkit
+            type=gha,scope=runtime-msteams
 
       - name: Publish the runtime-a2a image
         uses: docker/build-push-action@v6
@@ -321,6 +503,9 @@ jobs:
             type=gha,scope=runtime-a2a
             type=gha,scope=studio
             type=gha,scope=runtime-a2ui
+            type=gha,scope=admin-server
+            type=gha,scope=runtime-copilotkit
+            type=gha,scope=runtime-msteams
 
       - name: Publish the runtime-a2ui image
         uses: docker/build-push-action@v6
@@ -339,3 +524,69 @@ jobs:
             type=gha,scope=runtime-a2ui
             type=gha,scope=studio
             type=gha,scope=runtime-a2a
+            type=gha,scope=admin-server
+            type=gha,scope=runtime-copilotkit
+            type=gha,scope=runtime-msteams
+
+      - name: Publish the admin-server image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: admin-server
+          push: true
+          tags: ${{ steps.meta-admin-server.outputs.tags }}
+          labels: ${{ steps.meta-admin-server.outputs.labels }}
+          build-args: |
+            OCI_SOURCE=https://github.com/${{ github.repository }}
+            OCI_REVISION=${{ github.sha }}
+            OCI_VERSION=${{ steps.meta-admin-server.outputs.version }}
+          cache-from: |
+            type=gha,scope=admin-server
+            type=gha,scope=studio
+            type=gha,scope=runtime-a2a
+            type=gha,scope=runtime-a2ui
+            type=gha,scope=runtime-copilotkit
+            type=gha,scope=runtime-msteams
+
+      - name: Publish the runtime-copilotkit image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: runtime-copilotkit
+          push: true
+          tags: ${{ steps.meta-runtime-copilotkit.outputs.tags }}
+          labels: ${{ steps.meta-runtime-copilotkit.outputs.labels }}
+          build-args: |
+            OCI_SOURCE=https://github.com/${{ github.repository }}
+            OCI_REVISION=${{ github.sha }}
+            OCI_VERSION=${{ steps.meta-runtime-copilotkit.outputs.version }}
+          cache-from: |
+            type=gha,scope=runtime-copilotkit
+            type=gha,scope=studio
+            type=gha,scope=runtime-a2a
+            type=gha,scope=runtime-a2ui
+            type=gha,scope=admin-server
+            type=gha,scope=runtime-msteams
+
+      - name: Publish the runtime-msteams image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: runtime-msteams
+          push: true
+          tags: ${{ steps.meta-runtime-msteams.outputs.tags }}
+          labels: ${{ steps.meta-runtime-msteams.outputs.labels }}
+          build-args: |
+            OCI_SOURCE=https://github.com/${{ github.repository }}
+            OCI_REVISION=${{ github.sha }}
+            OCI_VERSION=${{ steps.meta-runtime-msteams.outputs.version }}
+          cache-from: |
+            type=gha,scope=runtime-msteams
+            type=gha,scope=studio
+            type=gha,scope=runtime-a2a
+            type=gha,scope=runtime-a2ui
+            type=gha,scope=admin-server
+            type=gha,scope=runtime-copilotkit
