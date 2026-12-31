@@ -1,28 +1,29 @@
 # Containers
 
-Six images — one per image-bearing module, each named after its artifact ID — built from one Maven
-build. The files are in `docker/`, and `docker/README.md` is the run guide.
+Six images — one per image-bearing module, each named after its artifact ID — each compiled from its
+own thin Dockerfile against a shared GraalVM toolchain base. The files are in `docker/`, and
+`docker/README.md` is the run guide.
 Commands and the pipeline's run steps:
 [`quickstart-runtime.md`](../guides/quickstart-runtime.md) §Track B; ports:
 [`modules.md`](modules.md) §Ports.
 
 ```mermaid
 flowchart LR
-    subgraph BUILD["one Maven build (docker/Dockerfile, stage build)\nGraalVM native-image, -Pnative"]
-        R("reactor: modules\nstudio, runtime-a2a, runtime-a2ui, admin-server,\nruntime-copilotkit, runtime-msteams — six native binaries")
+    BASE("shared toolchain base\n(docker/build-base.Dockerfile)\nGraalVM native-image + build tools,\nno project code")
+    subgraph BUILD["six thin per-module Dockerfiles — each compiles one module (-pl <module> -am) on the base, then packages the binary"]
+        S("studio\nwolfi-base · bin/studio\nuid 10001, :8080")
+        X("runtime-a2a\nwolfi-base · bin/runtime-a2a\nuid 10001, :8080")
+        A("runtime-a2ui\nwolfi-base · bin/runtime-a2ui\nuid 10001, :8080")
+        ADM("admin-server\nwolfi-base · bin/admin-server\nuid 10001, :8080")
+        CK("runtime-copilotkit\nwolfi-base · bin/runtime-copilotkit\nuid 10001, :8080")
+        MT("runtime-msteams\nwolfi-base · bin/runtime-msteams\nuid 10001, :8080")
     end
-    S("target studio\nwolfi-base\nbin/studio\nuid 10001, :8080")
-    X("target runtime-a2a\nwolfi-base\nbin/runtime-a2a\nuid 10001, :8080")
-    A("target runtime-a2ui\nwolfi-base\nbin/runtime-a2ui\nuid 10001, :8080")
-    ADM("target admin-server\nwolfi-base\nbin/admin-server\nuid 10001, :8080")
-    CK("target runtime-copilotkit\nwolfi-base\nbin/runtime-copilotkit\nuid 10001, :8080")
-    MT("target runtime-msteams\nwolfi-base\nbin/runtime-msteams\nuid 10001, :8080")
-    R --> S
-    R --> X
-    R --> A
-    R --> ADM
-    R --> CK
-    R --> MT
+    BASE --> S
+    BASE --> X
+    BASE --> A
+    BASE --> ADM
+    BASE --> CK
+    BASE --> MT
     UI("browser") --> S
     UIA("browser") --> A
     UIC("browser") --> CK
@@ -38,7 +39,7 @@ flowchart LR
     classDef served fill:#153236,stroke:#58cfe0,color:#e8edf6
     classDef viewer fill:#3d1e2a,stroke:#ff7fb0,color:#e8edf6
     classDef srcS fill:#3b2809,stroke:#f5a524,color:#e8edf6
-    class R buildN
+    class BASE buildN
     class S,X,A,ADM,CK,MT served
     class UI,UIA,UIC,UIADM,TB viewer
     class SRC srcS
@@ -203,7 +204,7 @@ Three consequences of compiling rather than packaging:
   as a system property before the context reads its config, which is what makes the compiled binary and a
   JVM boot agree about a surface that is the product's rather than an opt-in.
   What the freeze demands is a check only an image can make, and the build makes it twice:
-  `docker/Dockerfile` boots the runtime binary and requires an HTTP answer from it plus a card naming skills —
+  `docker/runtime-a2a.Dockerfile` boots the runtime binary and requires an HTTP answer from it plus a card naming skills —
   the assertion that replaced the `embabel-smith-runtime run --help` grep the retired command left behind — and
   `docker/smoke.sh` asks the running image for both halves of the surface. A green `@SpringBootTest` and a
   binary that answers 405 are compatible outcomes, which is why neither check is optional. The surface stays
@@ -321,7 +322,7 @@ half of a pushed image is a function of the commit, and the SPA bundle a functio
 
 - Image contents, healthcheck behaviour, the SPA at `/`, and the runtime service's two halves with a
   404 control — `docker/smoke.sh`, run identically in CI and by a developer.
-- The native build deciding to serve — the `docker/Dockerfile` boot assertion of an HTTP answer plus a card
+- The native build deciding to serve — the `docker/runtime-a2a.Dockerfile` boot assertion of an HTTP answer plus a card
   naming skills, and the same pair in `binary.yml` on the host.
 - The `/a2a` freeze — the studio image's `GET /a2a/.well-known/agent.json` returning `index.html` and
   `POST /a2a` answering 405. Measured with `EMBABEL_SMITH_A2A_ENABLED=true` set, when the studio image

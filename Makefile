@@ -140,17 +140,22 @@ run-msteams: ## Serve the MS Teams surface from the runtime-msteams module (SERV
 native: ## Build the builder's native `embabel-smith` binary (GraalVM JDK + native-image required)
 	$(MVN) package -Pnative -DskipTests -pl :builder-cli -am
 
-# All six images come from one Dockerfile and one Maven build, so `docker build` for the
-# later targets is mostly cache hits on the first. The build is a container build, not `$(MVN)`:
-# the reactor compiles inside the image, which is the point — it proves a clean checkout with no
-# host ~/.m2 and no host Node produces a working artifact.
-docker-build: ## Build the six images (docker/Dockerfile, all six targets)
-	docker build -f docker/Dockerfile --target studio -t embabel-smith-studio:local .
-	docker build -f docker/Dockerfile --target runtime-a2a -t embabel-smith-runtime-a2a:local .
-	docker build -f docker/Dockerfile --target runtime-a2ui -t embabel-smith-runtime-a2ui:local .
-	docker build -f docker/Dockerfile --target admin-server -t embabel-smith-admin-server:local .
-	docker build -f docker/Dockerfile --target runtime-copilotkit -t embabel-smith-runtime-copilotkit:local .
-	docker build -f docker/Dockerfile --target runtime-msteams -t embabel-smith-runtime-msteams:local .
+# The six images each come from their own thin Dockerfile, which starts FROM the shared toolchain
+# base — build the base once (docker-base), then each module image compiles only its own module:
+# the reactor's -am pulls that module's dependencies and nothing else, never the other five
+# images' modules. The build is a container build, not `$(MVN)`: the module compiles inside the
+# image, which is the point — it proves a clean checkout with no host ~/.m2 and no host Node
+# produces a working artifact.
+docker-base: ## Build the shared GraalVM toolchain base the six module images start FROM
+	docker build -f docker/build-base.Dockerfile -t ghcr.io/iromu/embabel-smith-build-base:latest .
+
+docker-build: docker-base ## Build the six images (one thin Dockerfile per module)
+	docker build -f docker/studio.Dockerfile -t embabel-smith-studio:local .
+	docker build -f docker/runtime-a2a.Dockerfile -t embabel-smith-runtime-a2a:local .
+	docker build -f docker/runtime-a2ui.Dockerfile -t embabel-smith-runtime-a2ui:local .
+	docker build -f docker/admin-server.Dockerfile -t embabel-smith-admin-server:local .
+	docker build -f docker/runtime-copilotkit.Dockerfile -t embabel-smith-runtime-copilotkit:local .
+	docker build -f docker/runtime-msteams.Dockerfile -t embabel-smith-runtime-msteams:local .
 
 # The same script .github/workflows/docker.yml runs, so a local pass and a CI pass mean one
 # thing. It makes no model call: the studio is checked to the point where it serves with no

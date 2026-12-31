@@ -1,10 +1,11 @@
 # Containers
 
-Six images from one Maven build — one per image-bearing module, named after its artifact ID — and the pipeline that builds, proves and publishes them.
+Six images — one per image-bearing module, named after its artifact ID — each compiled from its own thin Dockerfile against a shared GraalVM toolchain base, and the pipeline that builds, proves and publishes them.
 
 | file | what it is |
 | --- | --- |
-| `Dockerfile` | one build stage, six product targets: `studio`, `runtime-a2a`, `runtime-a2ui`, `admin-server`, `runtime-copilotkit` and `runtime-msteams` |
+| `build-base.Dockerfile` | the shared toolchain base: the GraalVM native-image compiler and the build tools the analysis shells out to, and no project code |
+| `studio.Dockerfile`, `runtime-a2a.Dockerfile`, `runtime-a2ui.Dockerfile`, `admin-server.Dockerfile`, `runtime-copilotkit.Dockerfile`, `runtime-msteams.Dockerfile` | one thin Dockerfile per image: compiles that one module to a native image on the base — the reactor's `-am` pulls its dependencies and nothing else — then packages the binary into a minimal wolfi image |
 | `docker-compose.yml` | the six surfaces as services, Postgres optional |
 | `docker-compose-infra.yml` | the developer Postgres the studio's `local` profile auto-starts (predates this directory's other files) |
 | `smoke.sh` | the check CI runs, runnable by hand: boots all six images and asks each for its surface |
@@ -14,9 +15,15 @@ The build-context filter is `.dockerignore` at the repository root, not in this 
 ## Quick start
 
 ```bash
-docker build -f docker/Dockerfile --target studio -t embabel-smith-studio .
+make docker-base                                    # the shared GraalVM toolchain base, built once
+docker build -f docker/studio.Dockerfile -t embabel-smith-studio .
 docker run -p 8080:8080 embabel-smith-studio        # http://localhost:8080
 ```
+
+`make docker-base` tags the base `ghcr.io/iromu/embabel-smith-build-base:latest`, which is what every
+module Dockerfile starts `FROM`; the raw equivalent is
+`docker build -f docker/build-base.Dockerfile -t ghcr.io/iromu/embabel-smith-build-base:latest .`. If
+the base is already in GHCR (CI pushes it) you can skip the local build and the module builds pull it.
 
 The studio needs nothing to serve. It boots with no model endpoint and no keys — its
 `application.yml` feeds inert placeholders — and reports which models it can reach at
@@ -44,7 +51,7 @@ to its `/a2a`, over the engine of `modules/runtime/runtime-common`, which the mo
 in-process.
 
 ```bash
-docker build -f docker/Dockerfile --target runtime-a2a -t embabel-smith-runtime-a2a .
+docker build -f docker/runtime-a2a.Dockerfile -t embabel-smith-runtime-a2a .
 docker run -d -p 18090:8080 \
   -v "$PWD/agent-specs:/opt/smith/specs:ro" \
   embabel-smith-runtime-a2a
@@ -83,7 +90,7 @@ needs nothing to boot — `/api/status` answers 200 with or without a model endp
 whether the configured spec source reads — and only a run needs the endpoint the runtime's needs.
 
 ```bash
-docker build -f docker/Dockerfile --target runtime-a2ui -t embabel-smith-runtime-a2ui .
+docker build -f docker/runtime-a2ui.Dockerfile -t embabel-smith-runtime-a2ui .
 docker run -d -p 18029:8080 \
   -v "$PWD/agent-specs:/opt/smith/specs:ro" \
   embabel-smith-runtime-a2ui                      # http://localhost:18029
@@ -101,7 +108,7 @@ keys — so it boots with nothing configured and answers `GET /api/admin/runtime
 until a runtime registers with it.
 
 ```bash
-docker build -f docker/Dockerfile --target admin-server -t embabel-smith-admin-server .
+docker build -f docker/admin-server.Dockerfile -t embabel-smith-admin-server .
 docker run -d -p 18091:8080 embabel-smith-admin-server   # http://localhost:18091
 ```
 
@@ -117,7 +124,7 @@ with no model endpoint, and `GET /api/greeting` the surface's greeting — and o
 endpoint the runtime's needs.
 
 ```bash
-docker build -f docker/Dockerfile --target runtime-copilotkit -t embabel-smith-runtime-copilotkit .
+docker build -f docker/runtime-copilotkit.Dockerfile -t embabel-smith-runtime-copilotkit .
 docker run -d -p 18030:8080 \
   -v "$PWD/agent-specs:/opt/smith/specs:ro" \
   embabel-smith-runtime-copilotkit                  # http://localhost:18030
@@ -134,7 +141,7 @@ the `conversationUpdate` activity that earns the disclosure greeting, which answ
 model call.
 
 ```bash
-docker build -f docker/Dockerfile --target runtime-msteams -t embabel-smith-runtime-msteams .
+docker build -f docker/runtime-msteams.Dockerfile -t embabel-smith-runtime-msteams .
 docker run -d -p 18031:8080 \
   -v "$PWD/agent-specs:/opt/smith/specs:ro" \
   embabel-smith-runtime-msteams
@@ -248,8 +255,10 @@ Two consequences worth knowing:
 
 ## CI
 
-`.github/workflows/docker.yml` runs on a `v*` tag alone. It builds the six targets, runs
-`docker/smoke.sh`, scans the images, and only then publishes them:
+`.github/workflows/docker.yml` runs on a `v*` tag alone. A `build-base` job first builds and pushes
+the shared GraalVM toolchain base, then six concurrent matrix entries each build one image with its
+own thin Dockerfile — compiling only that module against the base — run `docker/smoke.sh` narrowed to
+their own surface with `SMOKE_ONLY`, and scan it. Only then does the publish job push all six:
 `ghcr.io/<owner>/embabel-smith-{studio,runtime-a2a,runtime-a2ui,admin-server,runtime-copilotkit,runtime-msteams}` and Docker Hub's
 `docker.io/<username>/embabel-smith-{studio,runtime-a2a,runtime-a2ui,admin-server,runtime-copilotkit,runtime-msteams}`, tagged `<version>`,
 `<major>.<minor>` and `latest`. A tag carrying a `-` — a pre-release, like a smoke tag — builds and
@@ -292,8 +301,8 @@ git, and the binary has to be compiled with the bundle registered into it: a nat
 resources as a flat named set rather than as directories, so an asset that reached `target/classes` and
 was not registered is simply absent. Two checks stand between that state and a shipped image — the
 build boots the studio binary and waits for it to answer `/api/status`, and `docker/smoke.sh` asks the
-running container for `/`. If the state ships anyway, the Vite step in `docker/Dockerfile` stopped
-doing its job.
+running container for `/`. If the state ships anyway, the Vite step in the studio image build
+(`docker/studio.Dockerfile`) stopped doing its job.
 
 **`npm install` fails with exit 127** and `libatomic.so.1` in the message — the build stage installs
 the `libatomic1` package the downloaded Node binary is linked against.

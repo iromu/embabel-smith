@@ -8,8 +8,7 @@ services:
   studio:
     build:
       context: ..
-      dockerfile: docker/Dockerfile
-      target: studio
+      dockerfile: docker/studio.Dockerfile
     image: embabel-smith-studio:local
     restart: unless-stopped
     ports:
@@ -36,8 +35,7 @@ services:
   runtime:
     build:
       context: ..
-      dockerfile: docker/Dockerfile
-      target: runtime-a2a
+      dockerfile: docker/runtime-a2a.Dockerfile
     image: embabel-smith-runtime-a2a:local
     restart: unless-stopped
     # The image's entrypoint execs the binary as PID 1, so `docker stop` reaches it with SIGTERM. The
@@ -80,8 +78,7 @@ services:
   a2ui:
     build:
       context: ..
-      dockerfile: docker/Dockerfile
-      target: runtime-a2ui
+      dockerfile: docker/runtime-a2ui.Dockerfile
     image: embabel-smith-runtime-a2ui:local
     restart: unless-stopped
     ports:
@@ -113,8 +110,7 @@ services:
   admin:
     build:
       context: ..
-      dockerfile: docker/Dockerfile
-      target: admin-server
+      dockerfile: docker/admin-server.Dockerfile
     image: embabel-smith-admin-server:local
     restart: unless-stopped
     ports:
@@ -134,8 +130,7 @@ services:
   copilotkit:
     build:
       context: ..
-      dockerfile: docker/Dockerfile
-      target: runtime-copilotkit
+      dockerfile: docker/runtime-copilotkit.Dockerfile
     image: embabel-smith-runtime-copilotkit:local
     restart: unless-stopped
     ports:
@@ -168,8 +163,7 @@ services:
   msteams:
     build:
       context: ..
-      dockerfile: docker/Dockerfile
-      target: runtime-msteams
+      dockerfile: docker/runtime-msteams.Dockerfile
     image: embabel-smith-runtime-msteams:local
     restart: unless-stopped
     # Connector-mode runs travel off the request thread, so a stop drains them first — the grace

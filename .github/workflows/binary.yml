@@ -16,7 +16,7 @@ concurrency:
 env:
   # graalvm/graalvm-ce-builds release tag at the root pom's graalvm.version -- classpath Truffle
   # and the distribution's SVM Truffle feature must agree. The 25 Innovation line tags as
-  # graal-<version>; bump with scripts/native.sh and docker/Dockerfile.
+  # graal-<version>; bump with scripts/native.sh and docker/build-base.Dockerfile.
   GRAAL_VERSION: '25.6.5.1'
   # Asset stem: the graal-* archives name the JDK version and innovation number, not the GraalVM
   # version -- 25.6.5.1 ships as jdk 25.0.5.1, innovation 6. Read both off the release's assets.
