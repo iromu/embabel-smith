@@ -37,17 +37,26 @@ jobs:
           git config --local user.name "github-actions[bot]"
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
 
-      # No revision property and no flatten plugin in this repo: every pom carries the
-      # version literally (project version + parent version), so a release rewrites
-      # all tracked poms in place, including the poc modules.
+      # No revision property: every pom carries the version literally. versions:set updates
+      # project + parent versions only; -Ppoc keeps the frozen poc modules' parent refs current.
       - name: Close version
         run: |
           set -euo pipefail
           CURRENT_VERSION=$(awk '/<\/parent>/{p=1} !p && /<version>/{sub(/.*<version>/,""); sub(/<\/version>.*/,""); print; exit}' pom.xml)
           BASE_VERSION=${CURRENT_VERSION%-SNAPSHOT}
-          git ls-files -z | grep -z 'pom\.xml$' | xargs -0 sed -i \
-            "s|<version>${CURRENT_VERSION}</version>|<version>${BASE_VERSION}</version>|"
-          # Fail loudly if any pom still pins the old version.
+          ./mvnw -B --no-transfer-progress org.codehaus.mojo:versions-maven-plugin:2.18.0:set \
+            -DnewVersion="${BASE_VERSION}" \
+            -DprocessAllModules=true \
+            -DgenerateBackupPoms=false \
+            -DprocessDependencies=false \
+            -DprocessPlugins=false \
+            -Ppoc
+          for f in modules/admin/admin-server/frontend/package.json \
+                   modules/runtime/runtime-a2ui/frontend/package.json \
+                   modules/runtime/runtime-copilotkit/frontend/package.json \
+                   modules/studio/frontend/package.json; do
+            jq ".version = \"${BASE_VERSION}\"" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+          done
           if git ls-files | grep -z 'pom\.xml$' | xargs -0 grep -l "${CURRENT_VERSION}"; then
             echo "Rewrote versions incompletely"; exit 1
           fi
@@ -56,7 +65,7 @@ jobs:
       - name: Commit changed and create Git tag
         run: |
           set -euo pipefail
-          git add $(git ls-files | grep 'pom\.xml$')
+          git add $(git ls-files | grep 'pom\.xml$') $(git ls-files | grep 'package\.json$' | grep -v '^poc/')
           git commit -m "Tagged version v${VERSION} [skip-ci]"
           git push
           git tag v"${VERSION}"
@@ -77,12 +86,23 @@ jobs:
         run: |
           set -euo pipefail
           NEXT_SNAPSHOT=$(echo "${VERSION}" | awk -F. -v OFS=. '{$NF += 1 ; print}')-SNAPSHOT
-          git ls-files -z | grep -z 'pom\.xml$' | xargs -0 sed -i \
-            "s|<version>${VERSION}</version>|<version>${NEXT_SNAPSHOT}</version>|"
+          ./mvnw -B --no-transfer-progress org.codehaus.mojo:versions-maven-plugin:2.18.0:set \
+            -DnewVersion="${NEXT_SNAPSHOT}" \
+            -DprocessAllModules=true \
+            -DgenerateBackupPoms=false \
+            -DprocessDependencies=false \
+            -DprocessPlugins=false \
+            -Ppoc
+          for f in modules/admin/admin-server/frontend/package.json \
+                   modules/runtime/runtime-a2ui/frontend/package.json \
+                   modules/runtime/runtime-copilotkit/frontend/package.json \
+                   modules/studio/frontend/package.json; do
+            jq ".version = \"${NEXT_SNAPSHOT}\"" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+          done
           if git ls-files -z | grep -z 'pom\.xml$' | xargs -0 grep -l ">${VERSION}<"; then
             echo "Bumped versions incompletely"; exit 1
           fi
-          git add $(git ls-files | grep 'pom\.xml$')
+          git add $(git ls-files | grep 'pom\.xml$') $(git ls-files | grep 'package\.json$' | grep -v '^poc/')
           git commit -m "Increment version to ${NEXT_SNAPSHOT} [skip-ci]"
           git push origin
         env:

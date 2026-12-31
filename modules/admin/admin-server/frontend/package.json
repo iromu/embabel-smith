@@ -1,6 +1,6 @@
 {
   "name": "embabel-smith-admin-frontend",
-  "version": "0.1.0",
+  "version": "0.1.0-SNAPSHOT",
   "private": true,
   "type": "module",
   "description": "The Embabel Smith admin SPA: Vue 3 + Quasar + TypeScript, Vite build, Vitest tests.",
