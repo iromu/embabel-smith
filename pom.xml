@@ -411,6 +411,14 @@
                 <artifactId>embabel-agent-eval</artifactId>
                 <version>${embabel-agent-experimental.version}</version>
             </dependency>
+
+            <!-- Vendored experimental modules for Maven Central compatibility. -->
+            <dependency>
+                <groupId>org.iromu.embabel.smith.experimental</groupId>
+                <artifactId>embabel-agent-spec</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
             <dependency>
                 <groupId>com.embabel.agent</groupId>
                 <artifactId>embabel-agent-test</artifactId>
