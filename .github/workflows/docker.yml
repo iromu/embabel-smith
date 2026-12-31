@@ -3,9 +3,12 @@ name: Containers
 # Images only: the reactor is gated by offline-verification.yml, the builder binary by binary.yml.
 # The image matrix is the three image-bearing modules — studio, runtime-a2a and runtime-a2ui —
 # one image per module, named after its artifact ID.
+# Release-triggered: a v* tag is the only trigger, and the publish leg the only push — to GHCR and
+# Docker Hub. The Docker Hub leg needs the DOCKERHUB_USERNAME and DOCKERHUB_TOKEN secrets.
 on:
-  # Manual-only while the fixes are debugged; the PR/push triggers and their path filters return when the iteration is ready.
-  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
 
 permissions:
   contents: read
@@ -31,6 +34,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
+      - name: Check the Docker Hub secrets
+        env:
+          DH_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DH_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          [ -n "$DH_USERNAME" ] || { echo "::error::DOCKERHUB_USERNAME secret is not set"; exit 1; }
+          [ -n "$DH_TOKEN" ] || { echo "::error::DOCKERHUB_TOKEN secret is not set"; exit 1; }
 
       - name: Add swap
         # Native analysis peaks past a hosted runner's 16 GB; a cgroup OOM kill reads as a
@@ -71,8 +82,6 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_STUDIO }}
           tags: |
-            type=ref,event=branch
-            type=ref,event=pr
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=sha
@@ -83,8 +92,6 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2A }}
           tags: |
-            type=ref,event=branch
-            type=ref,event=pr
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=sha
@@ -95,8 +102,6 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2UI }}
           tags: |
-            type=ref,event=branch
-            type=ref,event=pr
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=sha
@@ -210,11 +215,16 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   publish:
-    # Publishes on push to main or a v* tag only, never from a pull request.
-    if: github.event_name == 'push'
+    # The tags-only trigger is the gate — every run of this workflow publishes.
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # A fresh tag ref opens a fresh gha cache namespace; if the same-run cache misses, the
+    # rebuild below runs cold and must still fit the bound.
+    timeout-minutes: 120
+    env:
+      IMAGE_STUDIO_DOCKERHUB: ${{ secrets.DOCKERHUB_USERNAME }}/embabel-smith-studio
+      IMAGE_RUNTIME_A2A_DOCKERHUB: ${{ secrets.DOCKERHUB_USERNAME }}/embabel-smith-runtime-a2a
+      IMAGE_RUNTIME_A2UI_DOCKERHUB: ${{ secrets.DOCKERHUB_USERNAME }}/embabel-smith-runtime-a2ui
 
     steps:
       - name: Checkout
@@ -223,45 +233,55 @@ jobs:
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Log in to the registry
+      - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # latest follows every release: with a tags-only trigger no branch event ever refreshes it.
       - name: Docker metadata for the studio image
         id: meta-studio
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_STUDIO }}
+          images: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_STUDIO }}
+            ${{ env.IMAGE_STUDIO_DOCKERHUB }}
           tags: |
-            type=ref,event=branch
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=sha
+            type=raw,value=latest
 
       - name: Docker metadata for the runtime-a2a image
         id: meta-runtime-a2a
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2A }}
+          images: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2A }}
+            ${{ env.IMAGE_RUNTIME_A2A_DOCKERHUB }}
           tags: |
-            type=ref,event=branch
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=sha
+            type=raw,value=latest
 
       - name: Docker metadata for the runtime-a2ui image
         id: meta-runtime-a2ui
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2UI }}
+          images: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2UI }}
+            ${{ env.IMAGE_RUNTIME_A2UI_DOCKERHUB }}
           tags: |
-            type=ref,event=branch
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=sha
+            type=raw,value=latest
 
       # Rebuild, not re-tag: not byte-identical to the smoke-tested image; the gha cache makes it
       # cheap. Reproducible because both halves are pinned — the reactor, and

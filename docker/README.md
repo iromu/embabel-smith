@@ -182,12 +182,16 @@ Two consequences worth knowing:
 
 ## CI
 
-`.github/workflows/docker.yml` builds the three targets, runs `docker/smoke.sh`, scans the images and
-publishes `ghcr.io/<owner>/embabel-smith-{studio,runtime-a2a,runtime-a2ui}` on a push to the default
-branch or a `v*` tag. Pull requests build and smoke-test but never publish. The smoke test makes no
-model call, so the model-backed legs are not covered there — those stay with the `@Tag("live")`
-tests and `examples/`. The builder binary is not in the image matrix; `binary.yml` compiles it on the
-host.
+`.github/workflows/docker.yml` runs on a `v*` tag alone. It builds the three targets, runs
+`docker/smoke.sh`, scans the images, and only then publishes them:
+`ghcr.io/<owner>/embabel-smith-{studio,runtime-a2a,runtime-a2ui}` and Docker Hub's
+`docker.io/<username>/embabel-smith-{studio,runtime-a2a,runtime-a2ui}`, tagged `<version>`,
+`<major>.<minor>` and `latest`. The Docker Hub leg needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`
+repository secrets — a Docker Hub account access token — and the run fails before the build without
+them. There are no branch or pull-request triggers, so the container leg runs only at release time.
+The smoke test makes no model call, so the model-backed legs are not covered there — those stay with
+the `@Tag("live")` tests and `examples/`. The builder binary is not in the image matrix; `binary.yml`
+compiles it on the host.
 
 ## Troubleshooting
 

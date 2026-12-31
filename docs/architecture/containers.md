@@ -204,11 +204,12 @@ of them: the studio offers every source it names, and a runtime surface runs the
 
 ## The container leg
 
-`.github/workflows/docker.yml` builds the three targets with BuildKit cache scopes that each
+`.github/workflows/docker.yml` runs on a `v*` tag alone: it builds the three targets with BuildKit cache scopes that each
 build reads all of — a `type=gha` cache is addressed by scope and the targets share one build stage, so a
 build restricted to its own scope would rebuild the reactor — then runs `docker/smoke.sh`, scans the images
-with Trivy, and publishes `ghcr.io/<owner>/embabel-smith-{studio,runtime-a2a,runtime-a2ui}` on a push to `main`, the
-repository's default branch, or a `v*` tag. Pull requests build and smoke-test and do not publish.
+with Trivy, and only then publishes `ghcr.io/<owner>/embabel-smith-{studio,runtime-a2a,runtime-a2ui}`
+and Docker Hub's `docker.io/<username>/embabel-smith-{studio,runtime-a2a,runtime-a2ui}`, tagged
+`<version>`, `<major>.<minor>` and `latest`, under the `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` secrets.
 
 `docker/smoke.sh` is the gate, and it is the same script a developer runs, so a green CI run means the same
 thing as a local one. It asserts:
