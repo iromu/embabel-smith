@@ -5,12 +5,17 @@ on:
   push:
     branches:
       - main
+  # PR events run the build so the Coveralls action sees the PR and comments on it.
+  pull_request:
+    branches:
+      - main
 
 permissions: read-all
 
 jobs:
   build:
-    if: "!contains(github.event.head_commit.message, '[skip-ci]')"
+    # head_commit is null on pull_request events, so skip-ci is a push-only concept
+    if: "github.event_name == 'pull_request' || !contains(github.event.head_commit.message, '[skip-ci]')"
     runs-on: ubuntu-latest
     steps:
 
@@ -67,6 +72,8 @@ jobs:
 
   publish:
     needs: build
+    # a PR run must never deploy snapshots
+    if: github.event_name != 'pull_request'
     concurrency:
       group: snapshots-publish
       cancel-in-progress: false
