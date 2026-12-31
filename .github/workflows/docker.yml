@@ -1,6 +1,6 @@
 name: Containers
 
-# Images only: the reactor is gated by offline-verification.yml, the builder binary by binary.yml.
+# Images only: the reactor is gated by verify.yml, the builder binary by binary.yml.
 # The image matrix is the three image-bearing modules — studio, runtime-a2a and runtime-a2ui —
 # one image per module, named after its artifact ID.
 on:
