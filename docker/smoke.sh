@@ -17,6 +17,8 @@ COPILOTKIT_PORT="${COPILOTKIT_PORT:-18094}"
 MSTEAMS_PORT="${MSTEAMS_PORT:-18095}"
 # Generous for a cold container on a shared runner; a warm boot is about 5s.
 WAIT_SECONDS="${WAIT_SECONDS:-180}"
+# The parallel CI build matrix sets this to smoke only the image its job built; empty runs all six.
+SMOKE_ONLY="${SMOKE_ONLY:-}"
 
 # The runtime, a2ui, copilotkit and msteams legs mount the repository's specs as the spec source:
 # the images carry an empty source directory, and `folder:` names a directory that CONTAINS spec
@@ -42,6 +44,9 @@ check() {
 		failures=$((failures + 1))
 	fi
 }
+
+# True when a surface's leg runs: no SMOKE_ONLY means all six, otherwise just the named one.
+should_smoke() { [ -z "$SMOKE_ONLY" ] || [ "$SMOKE_ONLY" = "$1" ]; }
 
 # Suffixed with the pid so two smoke runs on one machine cannot read each other's log.
 STUDIO_LOG_FILE="${TMPDIR:-/tmp}/embabel-smith-studio-smoke-$$.log"
@@ -73,6 +78,7 @@ trap cleanup EXIT
 echo "images: studio=$STUDIO_IMAGE runtime=$RUNTIME_IMAGE a2ui=$A2UI_IMAGE admin=$ADMIN_IMAGE copilotkit=$COPILOTKIT_IMAGE msteams=$MSTEAMS_IMAGE"
 
 # --- studio ------------------------------------------------------------------
+if should_smoke studio; then
 echo "== studio: boot and serve"
 # No --rm: a container that exits takes its log with it, and the failure message that matters is
 # in that log. cleanup() removes it after capturing.
@@ -129,11 +135,13 @@ else
 	docker logs "$studio_cid" 2>&1 | tail -40
 	failures=$((failures + 3))
 fi
+fi
 
 # --- runtime-a2a ---------------------------------------------------------------
 # Both halves are asked because they are gated differently: /api/v1/platform-info comes with any
 # servlet host, while /a2a is behind a condition the AOT pass settled at build time. One answering
 # and the other 404ing is the signature of a build that served but did not register the surface.
+if should_smoke runtime-a2a; then
 echo "== runtime-a2a: boot as a service and serve both halves"
 # The image's own ENV sets SERVER_PORT=8080 and the source default, so the container is the one
 # docker-compose.yml runs: the mount replaces the empty source directory, and the mapping's
@@ -212,10 +220,12 @@ else
 	docker logs "$runtime_cid" 2>&1 | tail -40
 	failures=$((failures + 5))
 fi
+fi
 
 # --- runtime-a2ui --------------------------------------------------------------
 # The browser surface boots and serves its page offline; /api/status names whether the mounted
 # source reads, and the page must name its renderer bundle or the assets never reached the binary.
+if should_smoke runtime-a2ui; then
 echo "== runtime-a2ui: boot and serve the browser surface"
 a2ui_cid=$(docker run -d \
 	-v "$SPECS_DIR:/opt/smith/specs:ro" \
@@ -254,11 +264,13 @@ else
 	docker logs "$a2ui_cid" 2>&1 | tail -40
 	failures=$((failures + 2))
 fi
+fi
 
 # --- admin-server --------------------------------------------------------------
 # The admin surface runs no engine: it boots with nothing configured and answers its registry,
 # which is empty until a runtime registers. The SPA must name a bundle or the assets never
 # reached the binary.
+if should_smoke admin-server; then
 echo "== admin-server: boot and serve"
 admin_cid=$(docker run -d -p "$ADMIN_PORT:8080" "$ADMIN_IMAGE")
 
@@ -294,10 +306,12 @@ else
 	docker logs "$admin_cid" 2>&1 | tail -40
 	failures=$((failures + 2))
 fi
+fi
 
 # --- runtime-copilotkit ---------------------------------------------------------
 # The chat surface boots and serves its page offline; the handshake answers with no model
 # endpoint, and the greeting is the surface's own endpoint.
+if should_smoke runtime-copilotkit; then
 echo "== runtime-copilotkit: boot and serve the chat surface"
 copilotkit_cid=$(docker run -d \
 	-v "$SPECS_DIR:/opt/smith/specs:ro" \
@@ -338,12 +352,14 @@ else
 	docker logs "$copilotkit_cid" 2>&1 | tail -40
 	failures=$((failures + 3))
 fi
+fi
 
 # --- runtime-msteams ------------------------------------------------------------
 # The messaging surface has no GET route, so readiness is the POST itself: a conversationUpdate
 # that added the bot earns the disclosure greeting, answered 200 with no model call. A GET on the
 # path must 405 — the signature of a registered route, and the discriminator against a build that
 # served but never registered the surface — and an unknown path must 404.
+if should_smoke runtime-msteams; then
 echo "== runtime-msteams: boot and answer the messaging endpoint"
 msteams_cid=$(docker run -d \
 	-v "$SPECS_DIR:/opt/smith/specs:ro" \
@@ -392,6 +408,7 @@ else
 	fi
 	docker logs "$msteams_cid" 2>&1 | tail -40
 	failures=$((failures + 3))
+fi
 fi
 
 echo

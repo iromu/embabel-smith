@@ -31,10 +31,29 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # The build stage alone measures ~57 min cold for three native binaries plus the frontend;
-    # the six-image matrix adds three more compiles, and the builds, smoke, scans and the
-    # mode=max cache export add the rest.
+    # One job per image, six concurrent: the wall time tracks the slowest single build, not six in
+    # series. Each entry still runs the whole reactor — the Dockerfile's build stage compiles all
+    # six modules — so a cold entry measures ~90 min; the bound is per job, so no entry crowds the
+    # others' budget the way the old sequential job did.
     timeout-minutes: 150
+    strategy:
+      # The six images are independent deliverables of one release: a failure in one must not
+      # cancel the other five, or the run reports half the state and hides the rest.
+      fail-fast: false
+      matrix:
+        include:
+          - name: studio
+            smoke_env: STUDIO_IMAGE
+          - name: runtime-a2a
+            smoke_env: RUNTIME_IMAGE
+          - name: runtime-a2ui
+            smoke_env: A2UI_IMAGE
+          - name: admin-server
+            smoke_env: ADMIN_IMAGE
+          - name: runtime-copilotkit
+            smoke_env: COPILOTKIT_IMAGE
+          - name: runtime-msteams
+            smoke_env: MSTEAMS_IMAGE
 
     steps:
       - name: Checkout
@@ -81,260 +100,47 @@ jobs:
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Docker metadata for the studio image
-        id: meta-studio
+      - name: Docker metadata for the ${{ matrix.name }} image
+        id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_STUDIO }}
+          images: ${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.name }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=sha
 
-      - name: Docker metadata for the runtime-a2a image
-        id: meta-runtime-a2a
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2A }}
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
-
-      - name: Docker metadata for the runtime-a2ui image
-        id: meta-runtime-a2ui
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2UI }}
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
-
-      - name: Docker metadata for the admin-server image
-        id: meta-admin-server
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_ADMIN_SERVER }}
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
-
-      - name: Docker metadata for the runtime-copilotkit image
-        id: meta-runtime-copilotkit
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_COPILOTKIT }}
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
-
-      - name: Docker metadata for the runtime-msteams image
-        id: meta-runtime-msteams
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_MSTEAMS }}
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
-
-      # Each build reads ALL SIX scopes: a gha cache is partitioned by scope and the targets
-      # share one build stage, so a build restricted to its own scope would rebuild the reactor.
-      - name: Build the studio image
+      # One scope per image: the entries run concurrently and each writes only its own, so the
+      # scopes never collide. A warm entry reads back its own scope, which carries the shared
+      # build stage plus its target; a cold one rebuilds the reactor.
+      - name: Build the ${{ matrix.name }} image
         uses: docker/build-push-action@v6
         with:
           context: .
           file: docker/Dockerfile
-          target: studio
+          target: ${{ matrix.name }}
           load: true
-          tags: embabel-smith-studio:ci,${{ steps.meta-studio.outputs.tags }}
-          labels: ${{ steps.meta-studio.outputs.labels }}
+          tags: embabel-smith-${{ matrix.name }}:ci,${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             OCI_SOURCE=https://github.com/${{ github.repository }}
             OCI_REVISION=${{ github.sha }}
-            OCI_VERSION=${{ steps.meta-studio.outputs.version }}
-          cache-from: |
-            type=gha,scope=studio
-            type=gha,scope=runtime-a2a
-            type=gha,scope=runtime-a2ui
-            type=gha,scope=admin-server
-            type=gha,scope=runtime-copilotkit
-            type=gha,scope=runtime-msteams
-          cache-to: type=gha,scope=studio,mode=max
-
-      - name: Build the runtime-a2a image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: docker/Dockerfile
-          target: runtime-a2a
-          load: true
-          tags: embabel-smith-runtime-a2a:ci,${{ steps.meta-runtime-a2a.outputs.tags }}
-          labels: ${{ steps.meta-runtime-a2a.outputs.labels }}
-          build-args: |
-            OCI_SOURCE=https://github.com/${{ github.repository }}
-            OCI_REVISION=${{ github.sha }}
-            OCI_VERSION=${{ steps.meta-runtime-a2a.outputs.version }}
-          cache-from: |
-            type=gha,scope=runtime-a2a
-            type=gha,scope=studio
-            type=gha,scope=runtime-a2ui
-            type=gha,scope=admin-server
-            type=gha,scope=runtime-copilotkit
-            type=gha,scope=runtime-msteams
-          cache-to: type=gha,scope=runtime-a2a,mode=max
-
-      - name: Build the runtime-a2ui image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: docker/Dockerfile
-          target: runtime-a2ui
-          load: true
-          tags: embabel-smith-runtime-a2ui:ci,${{ steps.meta-runtime-a2ui.outputs.tags }}
-          labels: ${{ steps.meta-runtime-a2ui.outputs.labels }}
-          build-args: |
-            OCI_SOURCE=https://github.com/${{ github.repository }}
-            OCI_REVISION=${{ github.sha }}
-            OCI_VERSION=${{ steps.meta-runtime-a2ui.outputs.version }}
-          cache-from: |
-            type=gha,scope=runtime-a2ui
-            type=gha,scope=studio
-            type=gha,scope=runtime-a2a
-            type=gha,scope=admin-server
-            type=gha,scope=runtime-copilotkit
-            type=gha,scope=runtime-msteams
-          cache-to: type=gha,scope=runtime-a2ui,mode=max
-
-      - name: Build the admin-server image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: docker/Dockerfile
-          target: admin-server
-          load: true
-          tags: embabel-smith-admin-server:ci,${{ steps.meta-admin-server.outputs.tags }}
-          labels: ${{ steps.meta-admin-server.outputs.labels }}
-          build-args: |
-            OCI_SOURCE=https://github.com/${{ github.repository }}
-            OCI_REVISION=${{ github.sha }}
-            OCI_VERSION=${{ steps.meta-admin-server.outputs.version }}
-          cache-from: |
-            type=gha,scope=admin-server
-            type=gha,scope=studio
-            type=gha,scope=runtime-a2a
-            type=gha,scope=runtime-a2ui
-            type=gha,scope=runtime-copilotkit
-            type=gha,scope=runtime-msteams
-          cache-to: type=gha,scope=admin-server,mode=max
-
-      - name: Build the runtime-copilotkit image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: docker/Dockerfile
-          target: runtime-copilotkit
-          load: true
-          tags: embabel-smith-runtime-copilotkit:ci,${{ steps.meta-runtime-copilotkit.outputs.tags }}
-          labels: ${{ steps.meta-runtime-copilotkit.outputs.labels }}
-          build-args: |
-            OCI_SOURCE=https://github.com/${{ github.repository }}
-            OCI_REVISION=${{ github.sha }}
-            OCI_VERSION=${{ steps.meta-runtime-copilotkit.outputs.version }}
-          cache-from: |
-            type=gha,scope=runtime-copilotkit
-            type=gha,scope=studio
-            type=gha,scope=runtime-a2a
-            type=gha,scope=runtime-a2ui
-            type=gha,scope=admin-server
-            type=gha,scope=runtime-msteams
-          cache-to: type=gha,scope=runtime-copilotkit,mode=max
-
-      - name: Build the runtime-msteams image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: docker/Dockerfile
-          target: runtime-msteams
-          load: true
-          tags: embabel-smith-runtime-msteams:ci,${{ steps.meta-runtime-msteams.outputs.tags }}
-          labels: ${{ steps.meta-runtime-msteams.outputs.labels }}
-          build-args: |
-            OCI_SOURCE=https://github.com/${{ github.repository }}
-            OCI_REVISION=${{ github.sha }}
-            OCI_VERSION=${{ steps.meta-runtime-msteams.outputs.version }}
-          cache-from: |
-            type=gha,scope=runtime-msteams
-            type=gha,scope=studio
-            type=gha,scope=runtime-a2a
-            type=gha,scope=runtime-a2ui
-            type=gha,scope=admin-server
-            type=gha,scope=runtime-copilotkit
-          cache-to: type=gha,scope=runtime-msteams,mode=max
+            OCI_VERSION=${{ steps.meta.outputs.version }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,scope=${{ matrix.name }},mode=max
 
       # Run via bash, not ./, so the leg does not depend on the exec bit surviving the checkout.
-      - name: Smoke-test the six images
-        env:
-          STUDIO_IMAGE: embabel-smith-studio:ci
-          RUNTIME_IMAGE: embabel-smith-runtime-a2a:ci
-          A2UI_IMAGE: embabel-smith-runtime-a2ui:ci
-          ADMIN_IMAGE: embabel-smith-admin-server:ci
-          COPILOTKIT_IMAGE: embabel-smith-runtime-copilotkit:ci
-          MSTEAMS_IMAGE: embabel-smith-runtime-msteams:ci
-        run: bash docker/smoke.sh
+      # SMOKE_ONLY narrows smoke.sh to this entry's image; the other five legs skip.
+      - name: Smoke-test the ${{ matrix.name }} image
+        run: |
+          export "${{ matrix.smoke_env }}=embabel-smith-${{ matrix.name }}:ci"
+          export SMOKE_ONLY="${{ matrix.name }}"
+          bash docker/smoke.sh
 
-      - name: Scan the studio image
+      - name: Scan the ${{ matrix.name }} image
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: embabel-smith-studio:ci
-          format: table
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: 0
-
-      - name: Scan the runtime-a2a image
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: embabel-smith-runtime-a2a:ci
-          format: table
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: 0
-
-      - name: Scan the runtime-a2ui image
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: embabel-smith-runtime-a2ui:ci
-          format: table
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: 0
-
-      - name: Scan the admin-server image
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: embabel-smith-admin-server:ci
-          format: table
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: 0
-
-      - name: Scan the runtime-copilotkit image
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: embabel-smith-runtime-copilotkit:ci
-          format: table
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: 0
-
-      - name: Scan the runtime-msteams image
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: embabel-smith-runtime-msteams:ci
+          image-ref: embabel-smith-${{ matrix.name }}:ci
           format: table
           severity: CRITICAL,HIGH
           ignore-unfixed: true
@@ -347,9 +153,8 @@ jobs:
             echo
             echo "| image | size |"
             echo "| --- | --- |"
-            for ref in embabel-smith-studio:ci embabel-smith-runtime-a2a:ci embabel-smith-runtime-a2ui:ci embabel-smith-admin-server:ci embabel-smith-runtime-copilotkit:ci embabel-smith-runtime-msteams:ci; do
-              printf '| `%s` | %s |\n' "$ref" "$(docker image inspect -f '{{.Size}}' "$ref" | awk '{printf "%.0f MB", $1/1024/1024}')"
-            done
+            ref="embabel-smith-${{ matrix.name }}:ci"
+            printf '| `%s` | %s |\n' "$ref" "$(docker image inspect -f '{{.Size}}' "$ref" | awk '{printf "%.0f MB", $1/1024/1024}')"
             echo
             echo "Smoke: no model endpoint, so the model-backed legs are not exercised here."
           } >> "$GITHUB_STEP_SUMMARY"
