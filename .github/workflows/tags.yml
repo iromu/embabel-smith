@@ -6,12 +6,14 @@ on:
     tags:
       - 'v*'
 
-permissions: read-all
+permissions:
+  contents: write
 
 jobs:
 
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up JDK 25
@@ -28,7 +30,8 @@ jobs:
 
       - name: Publish version to the Maven Central Repository
         # id scope: Maven 3.10 origin-matching would skip the 'central' credentials for central.sonatype.com
-        run: ./mvnw -B --no-transfer-progress deploy -Ppublish -DskipTests -Dmaven.repository.credentialScope=id
+        # -DskipITs: failsafe's skipTests has no user property, so -DskipTests alone leaves the *ITs running
+        run: ./mvnw -B --no-transfer-progress deploy -Ppublish -DskipTests -DskipITs -Dmaven.repository.credentialScope=id
         env:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}

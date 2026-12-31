@@ -84,7 +84,10 @@ class GraalJsSkillScriptExecutionEngineOutputCapTest {
 	@Test
 	void stdoutAndstderrTogetherStayWithinTheDocumentedCombinedCap() throws IOException {
 		int cap = 200;
-		GraalJsSkillScriptExecutionEngine capped = new GraalJsSkillScriptExecutionEngine(5_000L,
+		// The subject is the output cap, not the timeout: GraalJS cold start under the
+		// gate's
+		// -T 1C load can push a script past the 5s production default on a 4-core runner.
+		GraalJsSkillScriptExecutionEngine capped = new GraalJsSkillScriptExecutionEngine(30_000L,
 				GraalJsSkillScriptExecutionEngine.DEFAULT_STATEMENT_LIMIT, cap,
 				GraalJsSkillScriptExecutionEngine.DEFAULT_MAX_SCRIPT_BYTES, this.tmp);
 		Path skill = this.tmp.resolve("skills").resolve("combined-flood");

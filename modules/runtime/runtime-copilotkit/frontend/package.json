@@ -1,6 +1,6 @@
 {
   "name": "embabel-smith-copilotkit-frontend",
-  "version": "0.1.0",
+  "version": "0.1.0-SNAPSHOT",
   "private": true,
   "type": "module",
   "description": "The CopilotKit chat surface's Vue frontend: a CopilotKitProvider wrapping CopilotChat, served by the module's Java runtime and speaking its /api/copilotkit endpoint; a run whose spec declares a presentation answers with an A2UI surface the page draws beside the chat bubbles.",
