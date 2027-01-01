@@ -1,6 +1,6 @@
 {
   "name": "embabel-smith-runtime-a2ui-frontend",
-  "version": "0.1.0",
+  "version": "0.1.1-SNAPSHOT",
   "private": true,
   "type": "module",
   "description": "The A2UI surface's frontend leg: a Vue app that drives the module's A2A endpoint (JSON-RPC 2.0 over SSE) with a hand-rolled client and renders the A2UI it carries with the official Lit renderer, built by Vite into the static resources the module serves.",

@@ -1,6 +1,6 @@
 {
   "name": "embabel-smith-studio-frontend",
-  "version": "0.1.0",
+  "version": "0.1.1-SNAPSHOT",
   "private": true,
   "type": "module",
   "description": "The Embabel Smith studio SPA: Vue 3 + Quasar + TypeScript, Vite build, Vitest tests.",
