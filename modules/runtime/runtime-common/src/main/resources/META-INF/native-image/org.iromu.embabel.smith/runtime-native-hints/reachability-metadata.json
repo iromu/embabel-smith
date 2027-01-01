@@ -182,6 +182,78 @@
       "allDeclaredFields": true
     },
     {
+      "type": "org.iromu.embabel.smith.specformat.model.Presentation",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.iromu.embabel.smith.specformat.model.FormStepSpec",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.iromu.embabel.smith.specformat.model.GuardrailSpec",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.iromu.embabel.smith.specformat.model.LlmSpec",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.iromu.embabel.smith.specformat.model.ReferenceSpec",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.iromu.embabel.smith.specformat.model.McpServerDeclaration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.iromu.embabel.smith.specformat.model.ToolGroupDeclaration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.iromu.embabel.smith.specformat.model.SubagentSpec",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.iromu.embabel.smith.specformat.model.ResponseWidget",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.iromu.embabel.smith.specformat.model.AgentSpecMcpServers",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.iromu.embabel.smith.specformat.model.AgentSpecToolGroups",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "org.iromu.embabel.smith.specformat.model.AgentSpecEntry",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
       "type": {
         "proxy": [
           "kotlin.ParameterName"
