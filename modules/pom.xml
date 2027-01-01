@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.iromu.embabel.smith</groupId>
         <artifactId>embabel-smith-parent</artifactId>
-        <version>0.1.0-SNAPSHOT</version>
+        <version>0.1.1-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -49,6 +49,8 @@
              install, and the server that registers and watches them. -->
         <module>admin</module>
         <module>studio</module>
+        <!-- Vendored copies of Embabel experimental modules for Maven Central compatibility. -->
+        <module>experimental</module>
     </modules>
 
     <build>

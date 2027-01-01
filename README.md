@@ -1,7 +1,9 @@
 # Embabel Smith
 
-![Build Status](https://github.com/iromu/embabel-smith/actions/workflows/main.yml/badge.svg?branch=main)![Build Status](https://github.com/iromu/embabel-smith/actions/workflows/release.yml/badge.svg?branch=main)
+![Build Status](https://github.com/iromu/embabel-smith/actions/workflows/release.yml/badge.svg?branch=main)![Build Status](https://github.com/iromu/embabel-smith/actions/workflows/main.yml/badge.svg?branch=main)
+[![Coveralls](https://img.shields.io/coverallsCoverage/github/iromu/embabel-smith)](https://coveralls.io/github/iromu/embabel-smith?branch=main)
 
+[![Maven Central](https://img.shields.io/maven-central/v/org.iromu.embabel.smith/embabel-smith-parent?label=Release)](https://repo1.maven.org/maven2/org/iromu/embabel/smith/)
 [![Maven Snapshot](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fcentral.sonatype.com%2Frepository%2Fmaven-snapshots%2Forg%2Firomu%2Fembabel%2Fsmith%2Fembabel-smith-parent%2Fmaven-metadata.xml&label=Snapshot)](https://central.sonatype.com/service/rest/repository/browse/maven-snapshots/org/iromu/embabel/smith/)
 
 <p align="center">

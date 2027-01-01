@@ -6,7 +6,7 @@
 
     <groupId>org.iromu.embabel.smith</groupId>
     <artifactId>embabel-smith-parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.1-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <name>Embabel Smith Project</name>
@@ -18,11 +18,38 @@
         frozen evidence behind the poc profile. Built on Embabel 1.5.6 / Java 25.
     </description>
 
+    <url>https://github.com/iromu/embabel-smith</url>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <scm>
+        <connection>scm:git:https://github.com/iromu/embabel-smith.git</connection>
+        <developerConnection>scm:git:https://github.com/iromu/embabel-smith.git</developerConnection>
+        <url>https://github.com/iromu/embabel-smith</url>
+    </scm>
+
+    <developers>
+        <developer>
+            <id>iromu</id>
+            <name>Iván Rodríguez Murillo</name>
+            <email>wantez@gmail.com</email>
+            <url>https://github.com/iromu</url>
+        </developer>
+    </developers>
+
     <properties>
         <embabel-agent.version>1.5.6</embabel-agent.version>
-        <!-- Experimental modules (spec/eval/remote) live in embabel-agent-experimental, which has
-             not cut a 1.5.4 release yet — track them on the 1.5.4-SNAPSHOT line (libs-snapshot). -->
-        <embabel-agent-experimental.version>1.5.4-SNAPSHOT</embabel-agent-experimental.version>
+        <!-- The experimental line (spec/eval/remote) never cut a platform-matching release;
+             Central's newest is 0.3.2. Production consumes the vendored copies in
+             modules/experimental — this pin serves only the frozen poc poms' versionless
+             declarations, and must carry no SNAPSHOT or Central's validation rejects the bundle. -->
+        <embabel-agent-experimental.version>0.3.2</embabel-agent-experimental.version>
         <java.version>25</java.version>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -169,6 +196,40 @@
                         </executions>
                     </plugin>
                     <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>3.4.0</version>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <version>3.12.0</version>
+                        <configuration>
+                            <source>${java.version}</source>
+                            <quiet>true</quiet>
+                            <!-- doclint's malformed-HTML check rejects raw '<' in existing
+                                 comments (Detector.java:93); comment hygiene is checkstyle's
+                                 gate, not this jar's. -->
+                            <doclint>none</doclint>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
                         <groupId>org.sonatype.central</groupId>
                         <artifactId>central-publishing-maven-plugin</artifactId>
                         <version>0.12.0</version>
@@ -222,21 +283,6 @@
             </build>
         </profile>
     </profiles>
-
-    <repositories>
-        <!-- Embabel experimental modules (spec/eval/remote) — 1.5.4-SNAPSHOT. Release binaries resolve from Central: libs-release answers 401 to every artifact. -->
-        <repository>
-            <id>embabel-snapshots</id>
-            <name>Embabel Snapshots</name>
-            <url>https://repo.embabel.com/artifactory/libs-snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-            <snapshots>
-                <enabled>true</enabled>
-            </snapshots>
-        </repository>
-    </repositories>
 
     <dependencyManagement>
         <dependencies>
@@ -358,6 +404,14 @@
                 <artifactId>embabel-agent-eval</artifactId>
                 <version>${embabel-agent-experimental.version}</version>
             </dependency>
+
+            <!-- Vendored experimental modules for Maven Central compatibility. -->
+            <dependency>
+                <groupId>org.iromu.embabel.smith.experimental</groupId>
+                <artifactId>embabel-agent-spec</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
             <dependency>
                 <groupId>com.embabel.agent</groupId>
                 <artifactId>embabel-agent-test</artifactId>

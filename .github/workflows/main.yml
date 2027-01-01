@@ -12,6 +12,10 @@ jobs:
   build:
     if: "!contains(github.event.head_commit.message, '[skip-ci]')"
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: build-main-${{ github.ref }}
+      cancel-in-progress: true
     steps:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -23,7 +27,30 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '25'
-          cache: 'maven'
+
+      # A pom-hash key alone misses on every dependency bump and re-downloads the whole
+      # reactor's dependencies, which is what drew Maven Central's 429s; the prefix
+      # fallback restores the newest cache and downloads only the delta. All of ~/.m2,
+      # not just the repository — the wrapper distribution is a per-run download too.
+      - name: Cache the Maven repository
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.m2
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-${{ runner.os }}-
+
+      # frontend-maven-plugin downloads node and npm-installs both frontends on every run;
+      # the cache turns that into a version check.
+      - name: Cache the frontend toolchains
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            modules/studio/frontend/node
+            modules/studio/frontend/node_modules
+            modules/admin/admin-server/frontend/node
+            modules/admin/admin-server/frontend/node_modules
+          key: frontend-${{ runner.os }}-${{ hashFiles('modules/studio/frontend/package-lock.json', 'modules/admin/admin-server/frontend/package-lock.json') }}
+          restore-keys: frontend-${{ runner.os }}-
 
       - name: Build with Maven
         run: |
@@ -37,15 +64,34 @@ jobs:
           name: jacoco
           path: ./**/target/site/jacoco/jacoco.xml
 
+      - name: Coveralls
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
   publish:
     needs: build
     concurrency:
       group: snapshots-publish
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check if version is SNAPSHOT
+        id: check-version
+        run: |
+          VERSION=$(./mvnw help:evaluate -Dexpression=project.version -q -DforceStdout)
+          if [[ "$VERSION" == *"-SNAPSHOT" ]]; then
+            echo "is-snapshot=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is-snapshot=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Version $VERSION is not a SNAPSHOT; skipping publish (release versions go through release.yml)"
+          fi
+
       - name: Set up JDK 25
+        if: steps.check-version.outputs.is-snapshot == 'true'
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           java-version: '25'
@@ -58,8 +104,10 @@ jobs:
           gpg-passphrase: MAVEN_GPG_PASSPHRASE
 
       - name: Publish SNAPSHOT version to the Maven Central Repository
+        if: steps.check-version.outputs.is-snapshot == 'true'
         # id scope: Maven 3.10 origin-matching would skip the 'central' credentials for central.sonatype.com
-        run: ./mvnw -B --no-transfer-progress deploy -Ppublish -DskipTests -Dmaven.repository.credentialScope=id
+        # -DskipITs: failsafe's skipTests has no user property, so -DskipTests alone leaves the *ITs running
+        run: ./mvnw -B --no-transfer-progress deploy -Ppublish -DskipTests -DskipITs -Dmaven.repository.credentialScope=id
         env:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}

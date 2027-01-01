@@ -67,10 +67,10 @@ jobs:
             smoke_env: MSTEAMS_IMAGE
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Set up Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '25'
@@ -83,6 +83,19 @@ jobs:
         run: |
           [ -n "$DH_USERNAME" ] || { echo "::error::DOCKERHUB_USERNAME secret is not set"; exit 1; }
           [ -n "$DH_TOKEN" ] || { echo "::error::DOCKERHUB_TOKEN secret is not set"; exit 1; }
+
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Build the ${{ matrix.name }} exec jar
         run: ./mvnw -B -ntp package -DskipTests -pl ${{ matrix.dir }} -am
@@ -99,7 +112,7 @@ jobs:
 
       - name: Docker metadata for the ${{ matrix.name }} image
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: |
             ${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.name }}
@@ -110,7 +123,7 @@ jobs:
             type=raw,value=jre-wolfi
 
       - name: Build the ${{ matrix.name }} wolfi image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           file: docker/jre-wolfi.Dockerfile
@@ -133,7 +146,7 @@ jobs:
           bash docker/smoke.sh
 
       - name: Scan the ${{ matrix.name }} image
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: embabel-smith-${{ matrix.name }}:jre-wolfi
           format: table
@@ -181,10 +194,10 @@ jobs:
             dir: modules/runtime/runtime-msteams
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Set up Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '25'
@@ -198,11 +211,24 @@ jobs:
           [ -n "$DH_USERNAME" ] || { echo "::error::DOCKERHUB_USERNAME secret is not set"; exit 1; }
           [ -n "$DH_TOKEN" ] || { echo "::error::DOCKERHUB_TOKEN secret is not set"; exit 1; }
 
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
       - name: Build the ${{ matrix.name }} exec jar
         run: ./mvnw -B -ntp package -DskipTests -pl ${{ matrix.dir }} -am
 
       - name: Set up Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Install pack
         run: |
@@ -212,7 +238,7 @@ jobs:
 
       - name: Docker metadata for the ${{ matrix.name }} image
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: |
             ${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.name }}
@@ -253,7 +279,7 @@ jobs:
           [ "$ready" = 0 ] || { echo "::error::the ${{ matrix.name }} buildpacks image did not bind its port"; exit 1; }
 
       - name: Scan the ${{ matrix.name }} image
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: embabel-smith-${{ matrix.name }}:jre-bp
           format: table

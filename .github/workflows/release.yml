@@ -6,9 +6,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-version
+  cancel-in-progress: false
+
 jobs:
   autoincrement:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     permissions:
       contents: write
@@ -32,17 +37,34 @@ jobs:
           git config --local user.name "github-actions[bot]"
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
 
-      # No revision property and no flatten plugin in this repo: every pom carries the
-      # version literally (project version + parent version), so a release rewrites
-      # all tracked poms in place, including the poc modules.
+      # No revision property: every pom carries the version literally. versions:set updates
+      # project + parent versions only; -Ppoc keeps the frozen poc modules' parent refs current.
       - name: Close version
         run: |
           set -euo pipefail
           CURRENT_VERSION=$(awk '/<\/parent>/{p=1} !p && /<version>/{sub(/.*<version>/,""); sub(/<\/version>.*/,""); print; exit}' pom.xml)
           BASE_VERSION=${CURRENT_VERSION%-SNAPSHOT}
-          git ls-files -z | grep -z 'pom\.xml$' | xargs -0 sed -i \
-            "s|<version>${CURRENT_VERSION}</version>|<version>${BASE_VERSION}</version>|"
-          # Fail loudly if any pom still pins the old version.
+
+          # If version is already closed (no -SNAPSHOT), skip the version update
+          if [ "${CURRENT_VERSION}" = "${BASE_VERSION}" ]; then
+            echo "Version ${CURRENT_VERSION} is already a release version, skipping close"
+            echo "VERSION=${BASE_VERSION}" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          ./mvnw -B --no-transfer-progress org.codehaus.mojo:versions-maven-plugin:2.18.0:set \
+            -DnewVersion="${BASE_VERSION}" \
+            -DprocessAllModules=true \
+            -DgenerateBackupPoms=false \
+            -DprocessDependencies=false \
+            -DprocessPlugins=false \
+            -Ppoc
+          for f in modules/admin/admin-server/frontend/package.json \
+                   modules/runtime/runtime-a2ui/frontend/package.json \
+                   modules/runtime/runtime-copilotkit/frontend/package.json \
+                   modules/studio/frontend/package.json; do
+            jq ".version = \"${BASE_VERSION}\"" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+          done
           if git ls-files | grep -z 'pom\.xml$' | xargs -0 grep -l "${CURRENT_VERSION}"; then
             echo "Rewrote versions incompletely"; exit 1
           fi
@@ -51,9 +73,21 @@ jobs:
       - name: Commit changed and create Git tag
         run: |
           set -euo pipefail
-          git add $(git ls-files | grep 'pom\.xml$')
-          git commit -m "Tagged version v${VERSION} [skip-ci]"
-          git push
+
+          # Check if tag already exists
+          if git rev-parse "v${VERSION}" >/dev/null 2>&1; then
+            echo "::error::Tag v${VERSION} already exists."
+            echo "::error::Delete it first: git tag -d v${VERSION} && git push origin :refs/tags/v${VERSION}"
+            exit 1
+          fi
+
+          git add $(git ls-files | grep 'pom\.xml$') $(git ls-files | grep 'package\.json$' | grep -v '^poc/')
+          # An already-closed version stages nothing here: an empty git commit exits 1
+          # under pipefail, killing the run before the tag is ever created.
+          if ! git diff --cached --quiet; then
+            git commit -m "Tagged version v${VERSION} [skip-ci]"
+            git push
+          fi
           git tag v"${VERSION}"
           git push origin "v${VERSION}"
         env:
@@ -61,22 +95,42 @@ jobs:
 
       - name: Publish version to the Maven Central Repository
         # id scope: Maven 3.10 origin-matching would skip the 'central' credentials for central.sonatype.com
-        run: ./mvnw -B --no-transfer-progress deploy -Ppublish -DskipTests -Dmaven.repository.credentialScope=id
+        # -DskipITs: failsafe's skipTests has no user property, so -DskipTests alone leaves the *ITs running
+        run: ./mvnw -B --no-transfer-progress deploy -Ppublish -DskipTests -DskipITs -Dmaven.repository.credentialScope=id
         env:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
 
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v${VERSION}" \
+            --title "v${VERSION}" \
+            --notes "Release v${VERSION}"
+
       - name: Increment version and append -SNAPSHOT
         run: |
           set -euo pipefail
           NEXT_SNAPSHOT=$(echo "${VERSION}" | awk -F. -v OFS=. '{$NF += 1 ; print}')-SNAPSHOT
-          git ls-files -z | grep -z 'pom\.xml$' | xargs -0 sed -i \
-            "s|<version>${VERSION}</version>|<version>${NEXT_SNAPSHOT}</version>|"
+          ./mvnw -B --no-transfer-progress org.codehaus.mojo:versions-maven-plugin:2.18.0:set \
+            -DnewVersion="${NEXT_SNAPSHOT}" \
+            -DprocessAllModules=true \
+            -DgenerateBackupPoms=false \
+            -DprocessDependencies=false \
+            -DprocessPlugins=false \
+            -Ppoc
+          for f in modules/admin/admin-server/frontend/package.json \
+                   modules/runtime/runtime-a2ui/frontend/package.json \
+                   modules/runtime/runtime-copilotkit/frontend/package.json \
+                   modules/studio/frontend/package.json; do
+            jq ".version = \"${NEXT_SNAPSHOT}\"" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+          done
           if git ls-files -z | grep -z 'pom\.xml$' | xargs -0 grep -l ">${VERSION}<"; then
             echo "Bumped versions incompletely"; exit 1
           fi
-          git add $(git ls-files | grep 'pom\.xml$')
+          git add $(git ls-files | grep 'pom\.xml$') $(git ls-files | grep 'package\.json$' | grep -v '^poc/')
           git commit -m "Increment version to ${NEXT_SNAPSHOT} [skip-ci]"
           git push origin
         env:
