@@ -82,8 +82,12 @@ jobs:
           fi
 
           git add $(git ls-files | grep 'pom\.xml$') $(git ls-files | grep 'package\.json$' | grep -v '^poc/')
-          git commit -m "Tagged version v${VERSION} [skip-ci]"
-          git push
+          # An already-closed version stages nothing here: an empty git commit exits 1
+          # under pipefail, killing the run before the tag is ever created.
+          if ! git diff --cached --quiet; then
+            git commit -m "Tagged version v${VERSION} [skip-ci]"
+            git push
+          fi
           git tag v"${VERSION}"
           git push origin "v${VERSION}"
         env:
