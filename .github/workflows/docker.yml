@@ -67,7 +67,7 @@ jobs:
 
       - name: Docker metadata for the studio image
         id: meta-studio
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_STUDIO }}
           tags: |
@@ -79,7 +79,7 @@ jobs:
 
       - name: Docker metadata for the runtime-a2a image
         id: meta-runtime-a2a
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2A }}
           tags: |
@@ -91,7 +91,7 @@ jobs:
 
       - name: Docker metadata for the runtime-a2ui image
         id: meta-runtime-a2ui
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2UI }}
           tags: |
@@ -232,7 +232,7 @@ jobs:
 
       - name: Docker metadata for the studio image
         id: meta-studio
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_STUDIO }}
           tags: |
@@ -243,7 +243,7 @@ jobs:
 
       - name: Docker metadata for the runtime-a2a image
         id: meta-runtime-a2a
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2A }}
           tags: |
@@ -254,7 +254,7 @@ jobs:
 
       - name: Docker metadata for the runtime-a2ui image
         id: meta-runtime-a2ui
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2UI }}
           tags: |
