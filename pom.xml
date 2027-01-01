@@ -45,9 +45,11 @@
 
     <properties>
         <embabel-agent.version>1.5.6</embabel-agent.version>
-        <!-- Experimental modules (spec/eval/remote) live in embabel-agent-experimental, which has
-             not cut a 1.5.4 release yet — track them on the 1.5.4-SNAPSHOT line (libs-snapshot). -->
-        <embabel-agent-experimental.version>1.5.4-SNAPSHOT</embabel-agent-experimental.version>
+        <!-- The experimental line (spec/eval/remote) never cut a platform-matching release;
+             Central's newest is 0.3.2. Production consumes the vendored copies in
+             modules/experimental — this pin serves only the frozen poc poms' versionless
+             declarations, and must carry no SNAPSHOT or Central's validation rejects the bundle. -->
+        <embabel-agent-experimental.version>0.3.2</embabel-agent-experimental.version>
         <java.version>25</java.version>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
