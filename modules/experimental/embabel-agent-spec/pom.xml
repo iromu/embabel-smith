@@ -18,6 +18,12 @@
     <name>Embabel Agent Spec (Vendored)</name>
     <description>Vendored copy of embabel-agent-spec for Maven Central compatibility</description>
 
+    <properties>
+        <!-- The standard javadoc tool documents no Java class here (pure Kotlin), so the
+             inherited publish-profile execution fails; Dokka supplies the javadoc jar. -->
+        <maven.javadoc.skip>true</maven.javadoc.skip>
+    </properties>
+
     <dependencies>
         <!-- Embabel API -->
         <dependency>
@@ -58,6 +64,44 @@
                                 <sourceDir>${project.basedir}/src/main/kotlin</sourceDir>
                             </sourceDirs>
                         </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- source-plugin jars the project's compile source roots, and the Kotlin tree
+                 is not one of them: without this, no sources jar attaches and Central
+                 rejects the bundle. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.9.0</version>
+                <executions>
+                    <execution>
+                        <id>add-kotlin-source-root</id>
+                        <phase>generate-sources</phase>
+                        <goals>
+                            <goal>add-source</goal>
+                        </goals>
+                        <configuration>
+                            <sources>
+                                <source>${project.basedir}/src/main/kotlin</source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- Maven Central requires a javadoc jar per released component; the KDoc this
+                 module documents with renders through Dokka, the standard javadoc not. -->
+            <plugin>
+                <groupId>org.jetbrains.dokka</groupId>
+                <artifactId>dokka-maven-plugin</artifactId>
+                <version>2.3.1</version>
+                <executions>
+                    <execution>
+                        <id>attach-javadoc-jar</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>javadocJar</goal>
+                        </goals>
                     </execution>
                 </executions>
             </plugin>
