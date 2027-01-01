@@ -73,8 +73,9 @@
             <groupId>com.embabel.agent</groupId>
             <artifactId>embabel-agent-starter-anthropic</artifactId>
         </dependency>
+        <!-- Vendored experimental spec module for Maven Central compatibility. -->
         <dependency>
-            <groupId>com.embabel.agent</groupId>
+            <groupId>org.iromu.embabel.smith.experimental</groupId>
             <artifactId>embabel-agent-spec</artifactId>
         </dependency>
         <!-- The skill loader the runtime stands a spec's skills on: a step's references

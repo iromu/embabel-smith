@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: verify-${{ github.ref }}
@@ -47,6 +48,7 @@ jobs:
         continue-on-error: true
 
       - name: The JDK pin matches the pom
+        if: steps.check-pr.outputs.has_pr != 'true'
         run: |
           pom_version=$(sed -n 's:.*<java\.version>\(.*\)</java\.version>.*:\1:p' pom.xml | head -1)
           echo "pom.xml java.version=$pom_version workflow pin=$JAVA_VERSION"
@@ -54,6 +56,7 @@ jobs:
           test "$pom_version" = "$JAVA_VERSION"
 
       - name: Set up JDK ${{ env.JAVA_VERSION }}
+        if: steps.check-pr.outputs.has_pr != 'true'
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
@@ -64,6 +67,7 @@ jobs:
       # fallback restores the newest cache and downloads only the delta. All of ~/.m2,
       # not just the repository — the wrapper distribution is a per-run download too.
       - name: Cache the Maven repository
+        if: steps.check-pr.outputs.has_pr != 'true'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.m2
@@ -73,6 +77,7 @@ jobs:
       # frontend-maven-plugin downloads node and npm-installs both frontends on every run;
       # the cache turns that into a version check.
       - name: Cache the frontend toolchains
+        if: steps.check-pr.outputs.has_pr != 'true'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
@@ -90,7 +95,9 @@ jobs:
         run: make test
 
       - name: Run the frontend unit tests
+        if: steps.check-pr.outputs.has_pr != 'true'
         run: make test-frontend
 
       - name: Run the style checks
+        if: steps.check-pr.outputs.has_pr != 'true'
         run: make lint

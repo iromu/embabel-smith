@@ -78,7 +78,20 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check if version is SNAPSHOT
+        id: check-version
+        run: |
+          VERSION=$(./mvnw help:evaluate -Dexpression=project.version -q -DforceStdout)
+          if [[ "$VERSION" == *"-SNAPSHOT" ]]; then
+            echo "is-snapshot=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is-snapshot=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Version $VERSION is not a SNAPSHOT; skipping publish (release versions go through release.yml)"
+          fi
+
       - name: Set up JDK 25
+        if: steps.check-version.outputs.is-snapshot == 'true'
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           java-version: '25'
@@ -91,6 +104,7 @@ jobs:
           gpg-passphrase: MAVEN_GPG_PASSPHRASE
 
       - name: Publish SNAPSHOT version to the Maven Central Repository
+        if: steps.check-version.outputs.is-snapshot == 'true'
         # id scope: Maven 3.10 origin-matching would skip the 'central' credentials for central.sonatype.com
         # -DskipITs: failsafe's skipTests has no user property, so -DskipTests alone leaves the *ITs running
         run: ./mvnw -B --no-transfer-progress deploy -Ppublish -DskipTests -DskipITs -Dmaven.repository.credentialScope=id

@@ -18,6 +18,31 @@
         frozen evidence behind the poc profile. Built on Embabel 1.5.6 / Java 25.
     </description>
 
+    <url>https://github.com/iromu/embabel-smith</url>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <scm>
+        <connection>scm:git:https://github.com/iromu/embabel-smith.git</connection>
+        <developerConnection>scm:git:https://github.com/iromu/embabel-smith.git</developerConnection>
+        <url>https://github.com/iromu/embabel-smith</url>
+    </scm>
+
+    <developers>
+        <developer>
+            <id>iromu</id>
+            <name>Iván Rodríguez Murillo</name>
+            <email>wantez@gmail.com</email>
+            <url>https://github.com/iromu</url>
+        </developer>
+    </developers>
+
     <properties>
         <embabel-agent.version>1.5.6</embabel-agent.version>
         <!-- Experimental modules (spec/eval/remote) live in embabel-agent-experimental, which has
@@ -252,21 +277,6 @@
         </profile>
     </profiles>
 
-    <repositories>
-        <!-- Embabel experimental modules (spec/eval/remote) — 1.5.4-SNAPSHOT. Release binaries resolve from Central: libs-release answers 401 to every artifact. -->
-        <repository>
-            <id>embabel-snapshots</id>
-            <name>Embabel Snapshots</name>
-            <url>https://repo.embabel.com/artifactory/libs-snapshot</url>
-            <releases>
-                <enabled>false</enabled>
-            </releases>
-            <snapshots>
-                <enabled>true</enabled>
-            </snapshots>
-        </repository>
-    </repositories>
-
     <dependencyManagement>
         <dependencies>
             <!-- Embabel platform starters (pull in the matching Spring Boot). -->
@@ -387,6 +397,14 @@
                 <artifactId>embabel-agent-eval</artifactId>
                 <version>${embabel-agent-experimental.version}</version>
             </dependency>
+
+            <!-- Vendored experimental modules for Maven Central compatibility. -->
+            <dependency>
+                <groupId>org.iromu.embabel.smith.experimental</groupId>
+                <artifactId>embabel-agent-spec</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
             <dependency>
                 <groupId>com.embabel.agent</groupId>
                 <artifactId>embabel-agent-test</artifactId>

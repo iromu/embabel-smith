@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.embabel.agent.skills.script.ScriptExecutionResult;
 import com.embabel.agent.skills.script.ScriptLanguage;
@@ -37,7 +38,13 @@ public class SpecDiagramRenderer {
 
 	private static final String SCRIPT_RESOURCE = "/skills/spec-diagram/scripts/render-spec-diagram.js";
 
-	private final GraalJsSkillScriptExecutionEngine engine = new GraalJsSkillScriptExecutionEngine();
+	private static final long DIAGRAM_TIMEOUT_MILLIS = 10_000L;
+
+	private final GraalJsSkillScriptExecutionEngine engine = new GraalJsSkillScriptExecutionEngine(
+			DIAGRAM_TIMEOUT_MILLIS, GraalJsSkillScriptExecutionEngine.DEFAULT_STATEMENT_LIMIT,
+			GraalJsSkillScriptExecutionEngine.DEFAULT_MAX_OUTPUT_CHARS,
+			GraalJsSkillScriptExecutionEngine.DEFAULT_MAX_SCRIPT_BYTES, Path.of(System.getProperty("java.io.tmpdir")),
+			Set.of());
 
 	private Path skillFolder;
 

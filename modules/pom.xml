@@ -49,6 +49,8 @@
              install, and the server that registers and watches them. -->
         <module>admin</module>
         <module>studio</module>
+        <!-- Vendored copies of Embabel experimental modules for Maven Central compatibility. -->
+        <module>experimental</module>
     </modules>
 
     <build>
