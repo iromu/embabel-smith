@@ -1,11 +1,19 @@
 {
-	"comment": "One entry beyond what the runtime jar's own hints carry, for the gap this module's binary boot proved: the catalog's declaring spec is the only one carrying an `a2ui.yml`, and without the record's constructor registered the image fails to parse exactly that spec — the validator answers PARSE_ERROR, the folder source drops the spec with a warning no surface endpoint shows, and the binary serves the catalog minus one goal. The runtime jar's hints register every other embabel-smith-common model record; this is the one its own binary never had to parse.",
+	"comment": "One entry beyond what the runtime jar's own hints carry, for the gap this module's binary boot proved: the catalog's declaring spec is the only one carrying an `a2ui.yml`, and without the record's constructor registered the image fails to parse exactly that spec — the validator answers PARSE_ERROR, the folder source drops the spec with a warning no surface endpoint shows, and the binary serves the catalog minus one goal. The runtime jar's hints register every other embabel-smith-common model record; this is the one its own binary never had to parse. The resources section registers the surface's page assets — without them the native image serves the catalog but 404s the page.",
 	"reflection": [
 		{
 			"type": "org.iromu.embabel.smith.specformat.model.Presentation",
 			"allDeclaredConstructors": true,
 			"allDeclaredMethods": true,
 			"allDeclaredFields": true
+		}
+	],
+	"resources": [
+		{
+			"glob": "static/*"
+		},
+		{
+			"glob": "static/**"
 		}
 	]
 }

@@ -224,7 +224,7 @@ fi
 
 # --- runtime-a2ui --------------------------------------------------------------
 # The browser surface boots and serves its page offline; /api/status names whether the mounted
-# source reads, and the page must name its renderer bundle or the assets never reached the binary.
+# source reads, and a 404 at / means the page assets never reached the binary.
 if should_smoke runtime-a2ui; then
 echo "== runtime-a2ui: boot and serve the browser surface"
 a2ui_cid=$(docker run -d \
@@ -251,12 +251,12 @@ if [ "$a2ui_ready" = "0" ]; then
 		printf '        got: %s\n' "${status:0:160}"
 		;;
 	esac
-	page=$(curl -fsS "http://127.0.0.1:$A2UI_PORT/" 2>/dev/null)
-	case "$page" in
-	*'renderer-bundle.js'*) check "serves an index.html naming its renderer bundle" 0 ;;
+	root_body=$(curl -fsS "http://127.0.0.1:$A2UI_PORT/" 2>/dev/null | tr -d '[:space:]')
+	case "$root_body" in
+	*"<html"* | *"<!doctypehtml"*) check "serves the page at /" 0 ;;
 	*)
-		check "serves an index.html naming its renderer bundle" 1
-		printf '        got: %s\n' "$(printf '%s' "$page" | head -c 160)"
+		check "serves the page at /" 1
+		printf '        got: %s\n' "${root_body:0:120}"
 		;;
 	esac
 else

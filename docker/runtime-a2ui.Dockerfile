@@ -51,8 +51,14 @@ RUN --mount=type=cache,target=/root/.m2 \
            curl -fsS http://127.0.0.1:18097/api/status 2>/dev/null | grep -q '"sourceReadable":true' \
                || { echo "the a2ui binary cannot read the spec source it was pointed at"; \
                     kill "$a2ui_pid" 2>/dev/null; exit 1; }; \
-           curl -fsS http://127.0.0.1:18097/ 2>/dev/null | grep -q 'renderer-bundle.js' \
-               || { echo "the a2ui binary serves no index.html naming its renderer bundle — the page assets were not registered into the image"; \
+           asset=$(curl -fsS http://127.0.0.1:18097/ 2>/dev/null \
+                   | grep -oE '/assets/[A-Za-z0-9._-]+\.js' | head -1); \
+           if [ -z "$asset" ]; then \
+               echo "the a2ui binary served no index.html naming a bundle — its page assets were not registered into the image"; \
+               kill "$a2ui_pid" 2>/dev/null; exit 1; \
+           fi; \
+           curl -fsS -o /dev/null "http://127.0.0.1:18097$asset" \
+               || { echo "the a2ui binary serves an index.html whose $asset it cannot serve"; \
                     kill "$a2ui_pid" 2>/dev/null; exit 1; }; \
            kill "$a2ui_pid" 2>/dev/null; \
            echo "a2ui binary answered /api/status with a readable source and serves its page" )
