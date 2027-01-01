@@ -18,7 +18,7 @@ GOAL ?= compile
 # Set POC=1 to include it (`make test POC=1`); a poc/ MODULE implies it.
 POC_FLAG := $(if $(filter poc/%,$(MODULE)),-Ppoc,$(if $(POC),-Ppoc,))
 
-.PHONY: help build test test-live test-module test-frontend coverage mutation bugs dead exports checkstyle checkstyle-module module run-a2a run-tui run-cli run-msteams native docker-build docker-smoke docker-clean clean install setup layout-check e2e
+.PHONY: help build test test-live test-module test-frontend coverage mutation bugs dead exports checkstyle checkstyle-module module run-a2a run-tui run-cli run-msteams native docker-build docker-smoke docker-clean docker-native docker-wolfi docker-buildpacks docker-all clean install setup layout-check e2e
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -180,6 +180,25 @@ docker-smoke: ## Boot the six images and check they serve (no model endpoint nee
 
 docker-clean: ## Remove the local images
 	docker rmi embabel-smith-studio:local embabel-smith-runtime-a2a:local embabel-smith-runtime-a2ui:local embabel-smith-admin-server:local embabel-smith-runtime-copilotkit:local embabel-smith-runtime-msteams:local 2>/dev/null || true
+
+# The three image groups, built by docker/build-images.sh — the one script a workstation runs and
+# .github/workflows/docker.yml mirrors. native builds the GraalVM images here, because the heaviest
+# module peaks near 28 GiB of compiler RAM and no hosted runner carries that, which is why native is
+# not a CI job; wolfi and buildpacks build the two JVM groups. docker-build above stays the plain
+# native `:local` build docker-compose.yml reads. Pass through: PUSH=1 to tag and push to GHCR and
+# Docker Hub (needs DOCKERHUB_USERNAME), SMOKE=1 to smoke the built images, VERSION=, NATIVE_HEAP=,
+# BUILDER=.
+docker-native: ## Build the six native images on this machine (PUSH=1 SMOKE=1 pass through)
+	docker/build-images.sh native $(if $(PUSH),--push) $(if $(SMOKE),--smoke)
+
+docker-wolfi: ## Build the six wolfi JVM images (PUSH=1 SMOKE=1 pass through)
+	docker/build-images.sh wolfi $(if $(PUSH),--push) $(if $(SMOKE),--smoke)
+
+docker-buildpacks: ## Build the six buildpacks JVM images (PUSH=1 passes through)
+	docker/build-images.sh buildpacks $(if $(PUSH),--push)
+
+docker-all: ## Build all three groups (PUSH=1 SMOKE=1 pass through)
+	docker/build-images.sh all $(if $(PUSH),--push) $(if $(SMOKE),--smoke)
 
 # The layout contract is a headless-Chrome check over five studio routes; Chrome is
 # not provisioned in CI, so this is a make target, not a workflow. The script prints

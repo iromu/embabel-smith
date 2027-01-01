@@ -60,3 +60,7 @@ graphify-out
 .playwright-cli/
 tmp
 dist
+
+# The wolfi image build stages each exec jar here (docker/.staging/app) for the COPY, because
+# .dockerignore keeps *.jar out of the build context; docker/build-images.sh removes it when done.
+docker/.staging/

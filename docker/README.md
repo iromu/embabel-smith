@@ -1,29 +1,55 @@
 # Containers
 
-Six images — one per image-bearing module, named after its artifact ID — each compiled from its own thin Dockerfile against a shared GraalVM toolchain base, and the pipeline that builds, proves and publishes them.
+The six image-bearing modules — studio, runtime-a2a, runtime-a2ui, admin-server, runtime-copilotkit and runtime-msteams, named after their artifact IDs — ship as **three groups**, told apart by a tag suffix and built by different tools. The pipeline builds and publishes them; a workstation builds and pushes any of them.
+
+| group | tag suffix | what it is | built by |
+| --- | --- | --- | --- |
+| **native** | `-native` | a GraalVM native image: the module compiled to a binary, no JVM in it | the per-module Dockerfiles on the shared toolchain base — **workstation only**, because the heaviest module peaks near 28 GiB of compiler RAM and no hosted runner carries it |
+| **jre-wolfi** | `-jre-wolfi` | a JVM on a wolfi base, shipped as the module's `-exec.jar` | `docker/jre-wolfi.Dockerfile`, one generic Dockerfile for all six |
+| **jre-bp** | `-jre-bp` | a JVM built by Paketo/Spring Boot buildpacks | `pack build` against the `-exec.jar` |
+
+Every group produces the same six surfaces; the group is how the image is packaged and where it is built, not what it serves.
 
 | file | what it is |
 | --- | --- |
-| `build-base.Dockerfile` | the shared toolchain base: the GraalVM native-image compiler and the build tools the analysis shells out to, and no project code |
-| `studio.Dockerfile`, `runtime-a2a.Dockerfile`, `runtime-a2ui.Dockerfile`, `admin-server.Dockerfile`, `runtime-copilotkit.Dockerfile`, `runtime-msteams.Dockerfile` | one thin Dockerfile per image: compiles that one module to a native image on the base — the reactor's `-am` pulls its dependencies and nothing else — then packages the binary into a minimal wolfi image |
+| `build-images.sh` | the workstation script: builds one or all three groups and optionally pushes them to GHCR and Docker Hub. `make docker-native`, `make docker-wolfi`, `make docker-buildpacks` and `make docker-all` wrap it |
+| `build-base.Dockerfile` | the native group's shared toolchain base: the GraalVM native-image compiler and the build tools the analysis shells out to, and no project code |
+| `studio.Dockerfile`, `runtime-a2a.Dockerfile`, `runtime-a2ui.Dockerfile`, `admin-server.Dockerfile`, `runtime-copilotkit.Dockerfile`, `runtime-msteams.Dockerfile` | the native group: one thin Dockerfile per image, compiling that one module on the base — the reactor's `-am` pulls its dependencies and nothing else — then packaging the binary into a minimal wolfi image |
+| `jre-wolfi.Dockerfile` | the jre-wolfi group: one generic Dockerfile that packages a staged `-exec.jar` onto a wolfi base with the headless JRE |
 | `docker-compose.yml` | the six surfaces as services, Postgres optional |
 | `docker-compose-infra.yml` | the developer Postgres the studio's `local` profile auto-starts (predates this directory's other files) |
-| `smoke.sh` | the check CI runs, runnable by hand: boots all six images and asks each for its surface |
+| `smoke.sh` | the check the native and jre-wolfi groups follow, runnable by hand: boots all six images and asks each for its surface |
 
 The build-context filter is `.dockerignore` at the repository root, not in this directory.
 
 ## Quick start
 
+One script builds any group on this machine — `make docker-native`, `make docker-wolfi`,
+`make docker-buildpacks` and `make docker-all` wrap it:
+
 ```bash
-make docker-base                                    # the shared GraalVM toolchain base, built once
-docker build -f docker/studio.Dockerfile -t embabel-smith-studio .
-docker run -p 8080:8080 embabel-smith-studio        # http://localhost:8080
+docker/build-images.sh wolfi --smoke     # the six jre-wolfi images, then the surface check over them
+docker/build-images.sh buildpacks        # the six jre-bp images via pack
+docker/build-images.sh native            # the six native images — hours; GraalVM compiles each module
+docker/build-images.sh all --push        # all three groups, then tag and push to GHCR and Docker Hub
 ```
 
-`make docker-base` tags the base `ghcr.io/iromu/embabel-smith-build-base:latest`, which is what every
-module Dockerfile starts `FROM`; the raw equivalent is
-`docker build -f docker/build-base.Dockerfile -t ghcr.io/iromu/embabel-smith-build-base:latest .`. If
-the base is already in GHCR (CI pushes it) you can skip the local build and the module builds pull it.
+Nothing reaches a registry unless `--push` says so. A push needs `DOCKERHUB_USERNAME` set and both
+registries logged in — `docker login ghcr.io` and `docker login`. `VERSION=`, `NATIVE_HEAP=`,
+`BUILDER=` and `SMOKE=1` pass through the make wrappers.
+
+One image by hand — the script's steps, made visible (wolfi shown; native and buildpacks are the
+same shape against their own Dockerfiles):
+
+```bash
+./mvnw package -DskipTests -pl modules/studio -am
+mkdir -p docker/.staging && cp modules/studio/target/studio-*-exec.jar docker/.staging/app
+docker build -f docker/jre-wolfi.Dockerfile -t embabel-smith-studio:jre-wolfi .
+docker run -p 8080:8080 embabel-smith-studio:jre-wolfi          # http://localhost:8080
+```
+
+The native group starts `FROM` a shared GraalVM toolchain base — `make docker-base` builds it once,
+and `build-images.sh native` builds it itself if it is absent.
 
 The studio needs nothing to serve. It boots with no model endpoint and no keys — its
 `application.yml` feeds inert placeholders — and reports which models it can reach at
@@ -36,11 +62,14 @@ docker run -p 8080:8080 \
   -e OPENAI_CUSTOM_MODELS=my-model \
   -e EMBABEL_MODELS_DEFAULT_LLM=my-model \
   -v "$PWD/agent-specs:/opt/smith/specs:ro" \
-  -e EMBABEL_SMITH_SOURCE=folder:/opt/smith/specs \
-  embabel-smith-studio
+  embabel-smith-studio:jre-wolfi
 ```
 
-Same variables as the host run, same meaning. `make help` lists the non-container entry points.
+Same variables as the host run, same meaning — on any group. The native and wolfi images bake
+`SERVER_PORT=8080` and `EMBABEL_SMITH_SOURCE=folder:/opt/smith/specs`, so the mount above is the
+only wiring a run needs. A jre-bp image bakes nothing: it takes the port and the spec source from
+the environment at run time, so a bp run also passes `-e SERVER_PORT=8080` and
+`-e EMBABEL_SMITH_SOURCE=folder:/specs` with its specs mounted there.
 
 ## The runtime-a2a surface
 
@@ -51,10 +80,10 @@ to its `/a2a`, over the engine of `modules/runtime/runtime-common`, which the mo
 in-process.
 
 ```bash
-docker build -f docker/runtime-a2a.Dockerfile -t embabel-smith-runtime-a2a .
+docker build -f docker/runtime-a2a.Dockerfile -t embabel-smith-runtime-a2a:native .
 docker run -d -p 18090:8080 \
   -v "$PWD/agent-specs:/opt/smith/specs:ro" \
-  embabel-smith-runtime-a2a
+  embabel-smith-runtime-a2a:native
 curl http://127.0.0.1:18090/a2a/.well-known/agent.json
 ```
 
@@ -90,10 +119,10 @@ needs nothing to boot — `/api/status` answers 200 with or without a model endp
 whether the configured spec source reads — and only a run needs the endpoint the runtime's needs.
 
 ```bash
-docker build -f docker/runtime-a2ui.Dockerfile -t embabel-smith-runtime-a2ui .
+docker build -f docker/runtime-a2ui.Dockerfile -t embabel-smith-runtime-a2ui:native .
 docker run -d -p 18029:8080 \
   -v "$PWD/agent-specs:/opt/smith/specs:ro" \
-  embabel-smith-runtime-a2ui                      # http://localhost:18029
+  embabel-smith-runtime-a2ui:native               # http://localhost:18029
 ```
 
 `EMBABEL_SMITH_SOURCE` names the spec source and `EMBABEL_SMITH_TRUST_TIER` the tier
@@ -108,8 +137,8 @@ keys — so it boots with nothing configured and answers `GET /api/admin/runtime
 until a runtime registers with it.
 
 ```bash
-docker build -f docker/admin-server.Dockerfile -t embabel-smith-admin-server .
-docker run -d -p 18091:8080 embabel-smith-admin-server   # http://localhost:18091
+docker build -f docker/admin-server.Dockerfile -t embabel-smith-admin-server:native .
+docker run -d -p 18091:8080 embabel-smith-admin-server:native   # http://localhost:18091
 ```
 
 The fleet it shows is whatever runtimes push to it: point each runtime's `admin-client` at this
@@ -124,10 +153,10 @@ with no model endpoint, and `GET /api/greeting` the surface's greeting — and o
 endpoint the runtime's needs.
 
 ```bash
-docker build -f docker/runtime-copilotkit.Dockerfile -t embabel-smith-runtime-copilotkit .
+docker build -f docker/runtime-copilotkit.Dockerfile -t embabel-smith-runtime-copilotkit:native .
 docker run -d -p 18030:8080 \
   -v "$PWD/agent-specs:/opt/smith/specs:ro" \
-  embabel-smith-runtime-copilotkit                  # http://localhost:18030
+  embabel-smith-runtime-copilotkit:native           # http://localhost:18030
 ```
 
 `EMBABEL_SMITH_SOURCE` and `EMBABEL_SMITH_TRUST_TIER` mean what they mean on the runtime surfaces.
@@ -141,10 +170,10 @@ the `conversationUpdate` activity that earns the disclosure greeting, which answ
 model call.
 
 ```bash
-docker build -f docker/runtime-msteams.Dockerfile -t embabel-smith-runtime-msteams .
+docker build -f docker/runtime-msteams.Dockerfile -t embabel-smith-runtime-msteams:native .
 docker run -d -p 18031:8080 \
   -v "$PWD/agent-specs:/opt/smith/specs:ro" \
-  embabel-smith-runtime-msteams
+  embabel-smith-runtime-msteams:native
 curl -X POST -H 'Content-Type: application/json' \
   -d '{"type":"conversationUpdate","recipient":{"id":"smith","name":"Smith"},"membersAdded":[{"id":"smith","name":"Smith"}]}' \
   http://127.0.0.1:18031/api/messages
@@ -155,6 +184,10 @@ Teams channel needs `EMBABEL_SMITH_MSTEAMS_DELIVERY=connector` and the bot's app
 and `EMBABEL_SMITH_MSTEAMS_AUTH_ENABLED=true` to verify the signed activity tokens.
 
 ## Compose
+
+Compose builds the **native** group from the per-module Dockerfiles and tags each `:local` — a
+developer convenience for running the six surfaces on one machine, not the release path. The release
+groups are what `build-images.sh` builds and pushes.
 
 ```bash
 docker compose -f docker/docker-compose.yml up -d                # all six surfaces
@@ -206,69 +239,96 @@ consequences.
 
 ## How these images run
 
-Every program an image starts is a GraalVM native image: `/opt/smith/bin/studio`,
+The three groups are two run models: the **native** group runs a compiled binary with no JVM in the
+image, and the **jre-wolfi** and **jre-bp** groups run the module's `-exec.jar` on a JVM. Same six
+surfaces, same environment contract, two ways to start them.
+
+### native — a GraalVM binary, no JVM
+
+Every program a native image starts is a GraalVM native image: `/opt/smith/bin/studio`,
 `/opt/smith/bin/runtime-a2a`, `/opt/smith/bin/runtime-a2ui`, `/opt/smith/bin/admin-server`,
-`/opt/smith/bin/runtime-copilotkit` and `/opt/smith/bin/runtime-msteams`. There is no JVM in any
-image — no
-`java`, no `CLASSPATH`, no `JAVA_OPTS` — so an entrypoint execs a binary rather than assembling a
-command line around one, and each binary becomes PID 1 so `docker stop` reaches it with SIGTERM.
+`/opt/smith/bin/runtime-copilotkit` and `/opt/smith/bin/runtime-msteams`. There is no JVM in the
+image — no `java`, no `CLASSPATH`, no `JAVA_OPTS` — so the entrypoint execs the binary rather than
+assembling a command line around one, and it becomes PID 1 so `docker stop` reaches it with SIGTERM.
 The memory knob is the container's own limit: a native program sizes its heap from the cgroup, and a
 `-XX:` flag handed to it as a program argument is an argument it does not understand. Startup costs
 milliseconds rather than a JVM boot; the healthchecks still wait, because the Embabel platform scans
 packages and builds its decision registry before the context is ready.
 
-The modules still build jars, and two of them are how you would run one on a host.
-`modules/studio` and `modules/runtime/runtime-cli` are packaged with `repackage` under
-`<classifier>exec</classifier>`, so `mvn package` leaves each module with both the plain jar and a
-`-exec.jar` that boots on its own:
+### jre-wolfi and jre-bp — the `-exec.jar` on a JVM
+
+Every image-bearing module is packaged with `repackage` under `<classifier>exec</classifier>`, so
+`mvn package` leaves each module with both the plain library jar and a `-exec.jar` that boots on its
+own. That one jar is what the two JVM groups ship:
 
 ```bash
 mvn -DskipTests package -pl modules/studio
 java -jar modules/studio/target/studio-0.1.0-SNAPSHOT-exec.jar
 ```
 
-That is a host command, and it is the whole of it: the program reads no run arguments, so `java -jar`
-starts a web application that serves until something stops it. The served surfaces have no jar to
-run: `runtime-a2a` is a library and a native image, so on a host it boots from source with
-`make run-a2a`, and the image runs the module's native `embabel-smith-runtime-a2a` binary, staged as
-`/opt/smith/bin/runtime-a2a`. A run comes afterwards — a `message/send` posted to its `/a2a`, or, in a
-process that embeds the module, a call into `AgentSpecRunService`. Nothing in any image reads an
-`-exec.jar`, and a repackaged jar's classes sit under `BOOT-INF/classes` where a normal classpath
-cannot see them.
+The program reads no run arguments, so `java -jar` starts a web application that serves until
+something stops it. The two groups package that jar differently:
 
-Two consequences worth knowing:
+- **jre-wolfi** copies it to `/opt/smith/app.jar` on a wolfi base carrying the headless JRE, and the
+  entrypoint assembles `exec java $JAVA_OPTS -jar /opt/smith/app.jar`. The image bakes the same
+  environment the native images set — `SERVER_PORT=8080`, `SPRING_PROFILES_ACTIVE=container`,
+  `EMBABEL_SMITH_SOURCE=folder:/opt/smith/specs` — so a run needs only the model endpoint and a specs
+  mount. `JAVA_OPTS` is the memory knob here: `-e JAVA_OPTS=-Xmx512m` reaches the JVM, and unset it is
+  empty, so the JVM sizes its heap from the container's cgroup limit.
+- **jre-bp** is built by `pack` from the same jar, and the result is a standard buildpacks image:
+  nothing is baked, so it takes its port and spec source from the environment at run time. A run
+  passes `-e SERVER_PORT=8080` and `-e EMBABEL_SMITH_SOURCE=folder:/specs` with the specs mounted
+  there; without `SERVER_PORT` the module binds the port its `application.yml` names — msteams, for
+  one, binds 18031.
 
-- The studio's, admin-server's and CopilotKit surface's frontends are built *inside* the image.
-  `frontend-maven-plugin` downloads Node 26 and
-  runs `npm install` and `npm run build` (no `npm update` — package-lock.json is the source of
-  truth); Vite writes the bundle into
-  `src/main/resources/static`, which is gitignored. That stage needs network, and the build stage needs
-  `libatomic1` or the downloaded Node binary fails with exit 127. The npm stage is bound to
-  `generate-resources` so the bundle is in `target/classes` before the image is compiled, and it then
-  has to be registered into the binary: a native image carries resources as a flat registered set with
-  no directory entries, so an asset the build did not register is missing from a surface that otherwise
-  boots and answers its API. See the 404 entry below.
+A repackaged jar's classes sit under `BOOT-INF/classes` where a normal classpath cannot see them, so
+these images run the jar as an application, not as a library. A run comes afterwards — a `message/send`
+posted to the runtime's `/a2a`, a chat message, a Teams activity — or, in a process that embeds the
+module, a call into `AgentSpecRunService`.
+
+Two consequences worth knowing, both native-group specifics:
+
+- The studio's, admin-server's and CopilotKit surface's frontends are built *inside* the native
+  image. `frontend-maven-plugin` downloads Node and runs `npm install` and `npm run build` (no
+  `npm update` — package-lock.json is the source of truth); Vite writes the bundle into
+  `src/main/resources/static`, which is gitignored. The JVM groups have no Node stage: the `-exec.jar`
+  they ship was built by a host Maven pass that already ran the frontend, bundle included. The native
+  stage needs network, and the build stage needs `libatomic1` or the downloaded Node binary fails with
+  exit 127. The npm stage is bound to `generate-resources` so the bundle is in `target/classes` before
+  the image is compiled, and it then has to be registered into the binary: a native image carries
+  resources as a flat registered set with no directory entries, so an asset the build did not register
+  is missing from a surface that otherwise boots and answers its API. See the 404 entry below.
 - A property flipped at run time selects between beans the image was compiled with and cannot add one
   it was built without, because Spring's AOT pass decides `@ConditionalOnProperty` during the compile.
-  `docs/architecture/containers.md` has the packaging detail, including the traps that come with compiling six
-  binaries in one build stage.
+  `docs/architecture/containers.md` has the packaging detail, including the traps that come with
+  compiling six binaries in one build stage.
 
 ## CI
 
-`.github/workflows/docker.yml` runs on a `v*` tag alone. A `build-base` job first builds and pushes
-the shared GraalVM toolchain base, then six concurrent matrix entries each build one image with its
-own thin Dockerfile — compiling only that module against the base — run `docker/smoke.sh` narrowed to
-their own surface with `SMOKE_ONLY`, and scan it. Only then does the publish job push all six:
-`ghcr.io/<owner>/embabel-smith-{studio,runtime-a2a,runtime-a2ui,admin-server,runtime-copilotkit,runtime-msteams}` and Docker Hub's
-`docker.io/<username>/embabel-smith-{studio,runtime-a2a,runtime-a2ui,admin-server,runtime-copilotkit,runtime-msteams}`, tagged `<version>`,
-`<major>.<minor>` and `latest`. A tag carrying a `-` — a pre-release, like a smoke tag — builds and
-smokes the six but skips the publish leg, keeping `latest` and both registries clean while a change is
-being proven; only a tag without a `-` publishes. The Docker Hub leg needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`
-repository secrets — a Docker Hub account access token — and the run fails before the build without
-them. There are no branch or pull-request triggers, so the container leg runs only at release time.
-The smoke test makes no model call, so the model-backed legs are not covered there — those stay with
-the `@Tag("live")` tests and `examples/`. The builder binary is not in the image matrix; `binary.yml`
-compiles it on the host.
+`.github/workflows/docker.yml` runs on a `v*` tag alone (plus `workflow_dispatch`), and builds the two
+JVM groups. **native is not a CI job**: the heaviest module peaks near 28 GiB of compiler RAM and no
+hosted runner carries it, so a workstation builds it with `docker/build-images.sh native`.
+
+Two jobs, each a six-module matrix (`max-parallel: 2`, `fail-fast: false`):
+
+- **wolfi** — builds the module's `-exec.jar` with one Maven pass (`-am` resolves the dependencies in
+  the reactor), stages it at `docker/.staging/app`, builds it with `docker/jre-wolfi.Dockerfile`,
+  smoke-tests it with `docker/smoke.sh` narrowed by `SMOKE_ONLY`, scans it with Trivy, and pushes.
+- **buildpacks** — builds the same `-exec.jar`, stages it alone in a scratch directory, runs
+  `pack build` against the pinned builder, boot-checks that the image binds its port, scans it, and
+  pushes. A buildpacks image takes its config from the environment, so the boot-check passes
+  `SERVER_PORT` and a specs mount rather than relying on anything baked.
+
+Each entry publishes to `ghcr.io/<owner>/embabel-smith-<module>` and Docker Hub's
+`docker.io/<username>/embabel-smith-<module>`, tagged `<version>-<suffix>`,
+`<major>.<minor>-<suffix>` and the moving `<suffix>` (`-jre-wolfi` or `-jre-bp`). A tag carrying a
+`-` — a pre-release, like a smoke tag — builds and verifies both groups but skips the push, keeping
+both registries clean while a change is being proven; only a tag without a `-` publishes. The Docker
+Hub leg needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets — a Docker Hub account
+access token — and the run fails before the build without them. There are no branch or pull-request
+triggers, so the container leg runs only at release time. The smoke test makes no model call, so the
+model-backed legs are not covered there — those stay with the `@Tag("live")` tests and `examples/`.
+The builder binary is not in the image matrix; `binary.yml` compiles it on the host.
 
 ## Troubleshooting
 
