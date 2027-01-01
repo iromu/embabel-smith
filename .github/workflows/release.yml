@@ -44,6 +44,14 @@ jobs:
           set -euo pipefail
           CURRENT_VERSION=$(awk '/<\/parent>/{p=1} !p && /<version>/{sub(/.*<version>/,""); sub(/<\/version>.*/,""); print; exit}' pom.xml)
           BASE_VERSION=${CURRENT_VERSION%-SNAPSHOT}
+
+          # If version is already closed (no -SNAPSHOT), skip the version update
+          if [ "${CURRENT_VERSION}" = "${BASE_VERSION}" ]; then
+            echo "Version ${CURRENT_VERSION} is already a release version, skipping close"
+            echo "VERSION=${BASE_VERSION}" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
           ./mvnw -B --no-transfer-progress org.codehaus.mojo:versions-maven-plugin:2.18.0:set \
             -DnewVersion="${BASE_VERSION}" \
             -DprocessAllModules=true \
