@@ -75,10 +75,6 @@
             <groupId>org.iromu.embabel.smith.experimental</groupId>
             <artifactId>embabel-agent-spec</artifactId>
         </dependency>
-        <dependency>
-            <groupId>com.embabel.agent</groupId>
-            <artifactId>embabel-agent-eval</artifactId>
-        </dependency>
         <!-- Agent Skills, for the SkillScriptExecutionEngine SPI the in-JVM script engine
              implements (skill/script/). The SPI is the whole reason for the dependency:
              Embabel loads a skill's scripts/ folder itself and asks an installed engine to
