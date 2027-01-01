@@ -43,16 +43,17 @@ native | wolfi | buildpacks | all) ;;
 *) echo "unknown group: $GROUP (want native, wolfi, buildpacks or all)" >&2; exit 2 ;;
 esac
 
-VERSION="${VERSION:-0.1.0-SNAPSHOT}"
+# The repository root, so the script runs from anywhere.
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+# The version rides the root pom, so a version bump never leaves this script stale.
+VERSION="${VERSION:-$(awk -F'[<>]' '/<version>/{print $3; exit}' pom.xml)}"
 NATIVE_HEAP="${NATIVE_HEAP:-48g}"
 BUILDER="${BUILDER:-paketobuildpacks/builder-noble-java-tiny}"
 GHCR_OWNER="${GHCR_OWNER:-iromu}"
 GHCR_REGISTRY="ghcr.io"
 DOCKERHUB_REGISTRY="docker.io"
-
-# The repository root, so the script runs from anywhere.
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$ROOT"
 
 BUILD_BASE_IMAGE="$GHCR_REGISTRY/$GHCR_OWNER/embabel-smith-build-base:latest"
 STAGING_DIR="docker/.staging"
