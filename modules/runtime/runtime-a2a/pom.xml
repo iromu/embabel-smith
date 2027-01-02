@@ -89,6 +89,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+        <!-- The standard Spring Boot health surface: /actuator/health, exposed by default, is
+             the uniform liveness probe for the served surfaces. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
         <!-- Named rather than left to arrive through another starter: the platform's own
              introspection, process-status and SSE endpoints are what this product's callers
              probe. `docker/docker-compose.yml` health-checks the service on GET

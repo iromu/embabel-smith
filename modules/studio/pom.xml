@@ -51,6 +51,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+        <!-- The standard Spring Boot health surface: /actuator/health, exposed by default, is
+             the uniform liveness probe for the served surfaces. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
         <!-- JPA storage (change: smith-studio-postgres-storage). The datasource and
              EntityManagerFactory are bound programmatically by the storage context (hot-swap),
              so the starter's auto-configurations are excluded in EmbabelSmithStudioApplication; only the

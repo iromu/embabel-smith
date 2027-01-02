@@ -68,6 +68,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+        <!-- The standard Spring Boot health surface: /actuator/health, exposed by default, is
+             the uniform liveness probe for the served surfaces. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
         <!-- The platform's own introspection, process-status and SSE endpoints: the admin
              observer pulls the listing and follows a run's steps over them, the reach the
              a2a surface states for its callers. The jar ships no servlet engine, which is
