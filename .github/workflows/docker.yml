@@ -27,7 +27,8 @@ concurrency:
 env:
   REGISTRY: ghcr.io
   # The buildpacks builder both the workflow and docker/build-images.sh use, so a pipeline pass and
-  # a workstation pass mean one thing. Pinned to a tag so the two never drift.
+  # a workstation pass mean one thing. The tag tracks Paketo's current noble-java-tiny release;
+  # bump it deliberately when the builder moves.
   BUILDER: paketobuildpacks/builder-noble-java-tiny:latest
   PACK_VERSION: v0.40.0
 
@@ -77,6 +78,7 @@ jobs:
           cache: maven
 
       - name: Check the Docker Hub secrets
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
         env:
           DH_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DH_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -92,6 +94,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Log in to Docker Hub
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -155,7 +158,7 @@ jobs:
           exit-code: 0
 
       - name: Push the ${{ matrix.name }} wolfi image
-        if: ${{ !contains(github.ref_name, '-') }}
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
         run: |
           while IFS= read -r tag; do
             [ -n "$tag" ] && docker push "$tag"
@@ -204,6 +207,7 @@ jobs:
           cache: maven
 
       - name: Check the Docker Hub secrets
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
         env:
           DH_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DH_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -219,6 +223,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Log in to Docker Hub
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -259,9 +264,10 @@ jobs:
           rm -rf "$stage"
 
       # A buildpacks image is a standard image: it takes its port and spec source from the
-      # environment at run time, not from anything baked in. The check states the contract the
-      # native and wolfi images bake and proves the JVM boots and binds the port; the surface
-      # checks themselves are docker/smoke.sh's, which this group does not follow.
+      # environment at run time, not from anything baked in. The check proves the JVM boots, binds
+      # the port and reports itself healthy on /actuator/health — the standard Spring Boot health
+      # surface every served module carries; the surface checks themselves are docker/smoke.sh's,
+      # which this group does not follow.
       - name: Boot-check the ${{ matrix.name }} image
         run: |
           docker run -d --name bp-check -p 18080:8080 \
@@ -272,11 +278,11 @@ jobs:
             "embabel-smith-${{ matrix.name }}:jre-noble"
           ready=1
           for _ in $(seq 1 90); do
-            curl -s -o /dev/null "http://127.0.0.1:18080/" && { ready=0; break; }
+            curl -fsS -o /dev/null "http://127.0.0.1:18080/actuator/health" 2>/dev/null && { ready=0; break; }
             sleep 1
           done
           docker rm -f bp-check >/dev/null 2>&1 || true
-          [ "$ready" = 0 ] || { echo "::error::the ${{ matrix.name }} buildpacks image did not bind its port"; exit 1; }
+          [ "$ready" = 0 ] || { echo "::error::the ${{ matrix.name }} buildpacks image did not answer /actuator/health"; exit 1; }
 
       - name: Scan the ${{ matrix.name }} image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -290,7 +296,7 @@ jobs:
       # pack names the image it built locally; the metadata tags name the registries. Tag the built
       # image for each registry tag and push, so what is pushed is the image that was boot-checked.
       - name: Push the ${{ matrix.name }} buildpacks image
-        if: ${{ !contains(github.ref_name, '-') }}
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
         run: |
           while IFS= read -r tag; do
             [ -n "$tag" ] && docker tag "embabel-smith-${{ matrix.name }}:jre-noble" "$tag" && docker push "$tag"
