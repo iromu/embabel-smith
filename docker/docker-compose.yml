@@ -8,8 +8,7 @@ services:
   studio:
     build:
       context: ..
-      dockerfile: docker/Dockerfile
-      target: studio
+      dockerfile: docker/studio.Dockerfile
     image: embabel-smith-studio:local
     restart: unless-stopped
     ports:
@@ -36,8 +35,7 @@ services:
   runtime:
     build:
       context: ..
-      dockerfile: docker/Dockerfile
-      target: runtime-a2a
+      dockerfile: docker/runtime-a2a.Dockerfile
     image: embabel-smith-runtime-a2a:local
     restart: unless-stopped
     # The image's entrypoint execs the binary as PID 1, so `docker stop` reaches it with SIGTERM. The
@@ -80,8 +78,7 @@ services:
   a2ui:
     build:
       context: ..
-      dockerfile: docker/Dockerfile
-      target: runtime-a2ui
+      dockerfile: docker/runtime-a2ui.Dockerfile
     image: embabel-smith-runtime-a2ui:local
     restart: unless-stopped
     ports:
@@ -103,6 +100,94 @@ services:
       # /api/status answers 200 with no endpoint and no key and reports whether the source reads;
       # $$ defers the port to the container's own env.
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$$SERVER_PORT/api/status"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  # The fleet admin surface: runtime registry, run board and dashboard. It runs no engine, so it
+  # names no spec source and mounts nothing; the fleet it shows is whatever runtimes push to it.
+  admin:
+    build:
+      context: ..
+      dockerfile: docker/admin-server.Dockerfile
+    image: embabel-smith-admin-server:local
+    restart: unless-stopped
+    ports:
+      # 18091 is the surface's own default port and may be taken.
+      - "${EMBABEL_SMITH_ADMIN_PORT:-18091}:8080"
+    healthcheck:
+      # /api/admin/runtimes answers 200 with an empty fleet; $$ defers the port to the container's own env.
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$$SERVER_PORT/api/admin/runtimes"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  # The CopilotKit chat surface over the same engine the runtime service runs, in-process. It
+  # boots and serves its page offline — the handshake and the greeting answer with no endpoint —
+  # and only a run needs the model keys, which pass through as they do on the runtime.
+  copilotkit:
+    build:
+      context: ..
+      dockerfile: docker/runtime-copilotkit.Dockerfile
+    image: embabel-smith-runtime-copilotkit:local
+    restart: unless-stopped
+    ports:
+      # 18030 is the surface's own default port and may be taken.
+      - "${EMBABEL_SMITH_COPILOTKIT_PORT:-18030}:8080"
+    environment:
+      SERVER_PORT: "8080"
+      EMBABEL_SMITH_SOURCE: "folder:/opt/smith/specs"
+      EMBABEL_SMITH_TRUST_TIER: "${EMBABEL_SMITH_TRUST_TIER:-high}"
+      # Valueless on purpose — Compose's pass-through form; see the note on the runtime service.
+      OPENAI_CUSTOM_BASE_URL:
+      OPENAI_CUSTOM_API_KEY:
+      OPENAI_CUSTOM_MODELS:
+      EMBABEL_MODELS_DEFAULT_LLM:
+    volumes:
+      - ../agent-specs:/opt/smith/specs:ro
+      - smith-home:/home/smith/.embabel-smith
+    healthcheck:
+      # /api/copilotkit/info answers 200 with the handshake, no endpoint and no key.
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$$SERVER_PORT/api/copilotkit/info"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+
+  # The Bot Framework messaging surface over the same engine. It has no GET route: the healthcheck
+  # POSTs the activity that earns the disclosure greeting, which answers 200 with no model call.
+  # The echo delivery is the local loop; a real Teams channel needs EMBABEL_SMITH_MSTEAMS_DELIVERY=
+  # connector and the bot's app id and secret, set at deployment, not here.
+  msteams:
+    build:
+      context: ..
+      dockerfile: docker/runtime-msteams.Dockerfile
+    image: embabel-smith-runtime-msteams:local
+    restart: unless-stopped
+    # Connector-mode runs travel off the request thread, so a stop drains them first — the grace
+    # outlasts the surface's own 30s shutdown-phase timeout.
+    stop_grace_period: 35s
+    ports:
+      # 18031 is the surface's own default port and may be taken.
+      - "${EMBABEL_SMITH_MSTEAMS_PORT:-18031}:8080"
+    environment:
+      SERVER_PORT: "8080"
+      EMBABEL_SMITH_SOURCE: "folder:/opt/smith/specs"
+      EMBABEL_SMITH_TRUST_TIER: "${EMBABEL_SMITH_TRUST_TIER:-high}"
+      # Valueless on purpose — Compose's pass-through form; see the note on the runtime service.
+      OPENAI_CUSTOM_BASE_URL:
+      OPENAI_CUSTOM_API_KEY:
+      OPENAI_CUSTOM_MODELS:
+      EMBABEL_MODELS_DEFAULT_LLM:
+    volumes:
+      - ../agent-specs:/opt/smith/specs:ro
+      - smith-home:/home/smith/.embabel-smith
+    healthcheck:
+      # POSTs the conversationUpdate that earns the greeting — 200 with no model call and no
+      # connector; $$ defers the port to the container's own env.
+      test: ["CMD-SHELL", "curl -fsS -X POST -H 'Content-Type: application/json' -d '{\"type\":\"conversationUpdate\",\"recipient\":{\"id\":\"smith\",\"name\":\"Smith\"},\"membersAdded\":[{\"id\":\"smith\",\"name\":\"Smith\"}]}' http://127.0.0.1:$$SERVER_PORT/api/messages"]
       interval: 15s
       timeout: 5s
       retries: 10

@@ -64,7 +64,7 @@ public class StorageContext {
 		if (settings == null) {
 			settings = fromProperty();
 		}
-		if (settings != null && settings.specDb().isConfigured()) {
+		if (settings != null && settings.specDb() != null && settings.specDb().isConfigured()) {
 			try {
 				bind(settings);
 			}

@@ -1,10 +1,19 @@
 name: Containers
 
-# Images only: the reactor is gated by verify.yml, the builder binary by binary.yml.
-# The image matrix is the three image-bearing modules — studio, runtime-a2a and runtime-a2ui —
-# one image per module, named after its artifact ID.
+# The two JVM image groups. The six image-bearing modules ship as three groups told apart by a tag
+# suffix; docker/README.md documents all three. This workflow builds and publishes the two JVM
+# groups — jre-wolfi (a JVM on a wolfi base, from each module's -exec.jar) and jre-noble (a JVM built
+# by Paketo/Spring Boot buildpacks). native is NOT built here: the heaviest module peaks near
+# 28 GiB of compiler RAM, which no hosted runner carries, so a workstation builds it with
+# docker/build-images.sh native.
+#
+# Release-triggered: a v* tag is the only trigger that publishes to GHCR and Docker Hub. A tag
+# carrying a `-` builds and verifies both groups but skips the push, keeping the registries clean.
+# The Docker Hub leg needs the DOCKERHUB_USERNAME and DOCKERHUB_TOKEN secrets.
 on:
-  # Manual-only while the fixes are debugged; the PR/push triggers and their path filters return when the iteration is ready.
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -17,305 +26,291 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_STUDIO: ${{ github.repository }}-studio
-  IMAGE_RUNTIME_A2A: ${{ github.repository }}-runtime-a2a
-  IMAGE_RUNTIME_A2UI: ${{ github.repository }}-runtime-a2ui
+  # The buildpacks builder both the workflow and docker/build-images.sh use, so a pipeline pass and
+  # a workstation pass mean one thing. The tag tracks Paketo's current noble-java-tiny release;
+  # bump it deliberately when the builder moves.
+  BUILDER: paketobuildpacks/builder-noble-java-tiny:latest
+  PACK_VERSION: v0.40.0
 
 jobs:
-  build:
+  # The six modules, one entry each. The wolfi and buildpacks jobs share this shape: build the
+  # module's -exec.jar with one Maven pass (-am resolves the dependencies in the reactor), then
+  # package it into the group's image. max-parallel keeps two entries in flight — a Maven plus
+  # frontend build is several GiB, and six at once would crowd a hosted runner the way the old
+  # native matrix did.
+  wolfi:
     runs-on: ubuntu-latest
-    # The build stage alone measures ~57 min cold (three native binaries plus the frontend);
-    # the builds, smoke, scans and the mode=max cache export add the rest.
-    timeout-minutes: 120
-
+    timeout-minutes: 45
+    strategy:
+      # The six images are independent deliverables of one release: a failure in one must not
+      # cancel the other five.
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - name: studio
+            dir: modules/studio
+            smoke_env: STUDIO_IMAGE
+          - name: runtime-a2a
+            dir: modules/runtime/runtime-a2a
+            smoke_env: RUNTIME_IMAGE
+          - name: runtime-a2ui
+            dir: modules/runtime/runtime-a2ui
+            smoke_env: A2UI_IMAGE
+          - name: admin-server
+            dir: modules/admin/admin-server
+            smoke_env: ADMIN_IMAGE
+          - name: runtime-copilotkit
+            dir: modules/runtime/runtime-copilotkit
+            smoke_env: COPILOTKIT_IMAGE
+          - name: runtime-msteams
+            dir: modules/runtime/runtime-msteams
+            smoke_env: MSTEAMS_IMAGE
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
-      - name: Add swap
-        # Native analysis peaks past a hosted runner's 16 GB; a cgroup OOM kill reads as a
-        # compiler crash. Best-effort: a runner that forbids swapon should still get to try the
-        # build. The runner already swaps on /swapfile — writing there dies with ETXTBSY — so the
-        # extra 6G goes to /swapfile2; /proc/swaps records what the runner brought itself.
-        # fallocate fails on filesystems that do not support it, so dd is the fallback; the failure
-        # reason goes to the log so a run can be diagnosed instead of guessed at.
-        run: |
-          cat /proc/swaps
-          why=""
-          if ! out=$(sudo fallocate -l 6G /swapfile2 2>&1); then
-            ferr=$out
-            if ! out=$(sudo dd if=/dev/zero of=/swapfile2 bs=1M count=6144 status=none 2>&1); then
-              why="create: fallocate [$ferr] then dd [$out]"
-            fi
-          fi
-          if [ -z "$why" ]; then
-            if ! out=$( { sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2; } 2>&1 ); then
-              why="activate: ${out:-no output}"
-            fi
-          fi
-          if [ -z "$why" ]; then
-            echo "swap: added 6G" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "::warning::could not add swap ($why) -- the native compiles run on RAM alone"
-            echo "swap: unavailable" >> "$GITHUB_STEP_SUMMARY"
-          fi
-          df -h / | tail -1
-          free -h
-
-      - name: Set up Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Docker metadata for the studio image
-        id: meta-studio
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_STUDIO }}
-          tags: |
-            type=ref,event=branch
-            type=ref,event=pr
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
+          distribution: temurin
+          java-version: '25'
+          cache: maven
 
-      - name: Docker metadata for the runtime-a2a image
-        id: meta-runtime-a2a
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2A }}
-          tags: |
-            type=ref,event=branch
-            type=ref,event=pr
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
-
-      - name: Docker metadata for the runtime-a2ui image
-        id: meta-runtime-a2ui
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2UI }}
-          tags: |
-            type=ref,event=branch
-            type=ref,event=pr
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
-
-      # Each build reads ALL THREE scopes: a gha cache is partitioned by scope and the targets
-      # share one build stage, so a build restricted to its own scope would rebuild the reactor.
-      - name: Build the studio image
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: .
-          file: docker/Dockerfile
-          target: studio
-          load: true
-          tags: embabel-smith-studio:ci,${{ steps.meta-studio.outputs.tags }}
-          labels: ${{ steps.meta-studio.outputs.labels }}
-          build-args: |
-            OCI_SOURCE=https://github.com/${{ github.repository }}
-            OCI_REVISION=${{ github.sha }}
-            OCI_VERSION=${{ steps.meta-studio.outputs.version }}
-          cache-from: |
-            type=gha,scope=studio
-            type=gha,scope=runtime-a2a
-            type=gha,scope=runtime-a2ui
-          cache-to: type=gha,scope=studio,mode=max
-
-      - name: Build the runtime-a2a image
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: .
-          file: docker/Dockerfile
-          target: runtime-a2a
-          load: true
-          tags: embabel-smith-runtime-a2a:ci,${{ steps.meta-runtime-a2a.outputs.tags }}
-          labels: ${{ steps.meta-runtime-a2a.outputs.labels }}
-          build-args: |
-            OCI_SOURCE=https://github.com/${{ github.repository }}
-            OCI_REVISION=${{ github.sha }}
-            OCI_VERSION=${{ steps.meta-runtime-a2a.outputs.version }}
-          cache-from: |
-            type=gha,scope=runtime-a2a
-            type=gha,scope=studio
-            type=gha,scope=runtime-a2ui
-          cache-to: type=gha,scope=runtime-a2a,mode=max
-
-      - name: Build the runtime-a2ui image
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: .
-          file: docker/Dockerfile
-          target: runtime-a2ui
-          load: true
-          tags: embabel-smith-runtime-a2ui:ci,${{ steps.meta-runtime-a2ui.outputs.tags }}
-          labels: ${{ steps.meta-runtime-a2ui.outputs.labels }}
-          build-args: |
-            OCI_SOURCE=https://github.com/${{ github.repository }}
-            OCI_REVISION=${{ github.sha }}
-            OCI_VERSION=${{ steps.meta-runtime-a2ui.outputs.version }}
-          cache-from: |
-            type=gha,scope=runtime-a2ui
-            type=gha,scope=studio
-            type=gha,scope=runtime-a2a
-          cache-to: type=gha,scope=runtime-a2ui,mode=max
-
-      # Run via bash, not ./, so the leg does not depend on the exec bit surviving the checkout.
-      - name: Smoke-test the three images
+      - name: Check the Docker Hub secrets
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
         env:
-          STUDIO_IMAGE: embabel-smith-studio:ci
-          RUNTIME_IMAGE: embabel-smith-runtime-a2a:ci
-          A2UI_IMAGE: embabel-smith-runtime-a2ui:ci
-        run: bash docker/smoke.sh
-
-      - name: Scan the studio image
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: embabel-smith-studio:ci
-          format: table
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: 0
-
-      - name: Scan the runtime-a2a image
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: embabel-smith-runtime-a2a:ci
-          format: table
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: 0
-
-      - name: Scan the runtime-a2ui image
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          image-ref: embabel-smith-runtime-a2ui:ci
-          format: table
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: 0
-
-      - name: Record what was built
+          DH_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DH_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
-          {
-            echo "## Images"
-            echo
-            echo "| image | size |"
-            echo "| --- | --- |"
-            for ref in embabel-smith-studio:ci embabel-smith-runtime-a2a:ci embabel-smith-runtime-a2ui:ci; do
-              printf '| `%s` | %s |\n' "$ref" "$(docker image inspect -f '{{.Size}}' "$ref" | awk '{printf "%.0f MB", $1/1024/1024}')"
-            done
-            echo
-            echo "Smoke: no model endpoint, so the model-backed legs are not exercised here."
-          } >> "$GITHUB_STEP_SUMMARY"
+          [ -n "$DH_USERNAME" ] || { echo "::error::DOCKERHUB_USERNAME secret is not set"; exit 1; }
+          [ -n "$DH_TOKEN" ] || { echo "::error::DOCKERHUB_TOKEN secret is not set"; exit 1; }
 
-  publish:
-    # Publishes on push to main or a v* tag only, never from a pull request.
-    if: github.event_name == 'push'
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      - name: Set up Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Log in to the registry
+      - name: Log in to GHCR
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Docker metadata for the studio image
-        id: meta-studio
+      - name: Log in to Docker Hub
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build the ${{ matrix.name }} exec jar
+        run: ./mvnw -B -ntp package -DskipTests -pl ${{ matrix.dir }} -am
+
+      # The jar the image ships is staged under a name with no .jar suffix, because .dockerignore
+      # keeps *.jar out of the build context; docker/jre-wolfi.Dockerfile copies it from there.
+      # Staged before the build, which reads it.
+      - name: Stage the exec jar
+        run: |
+          mkdir -p docker/.staging
+          jar=$(ls ${{ matrix.dir }}/target/${{ matrix.name }}-*-exec.jar)
+          cp "$jar" docker/.staging/app
+          echo "staged $jar"
+
+      - name: Docker metadata for the ${{ matrix.name }} image
+        id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_STUDIO }}
+          images: |
+            ${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.name }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/embabel-smith-${{ matrix.name }}
           tags: |
-            type=ref,event=branch
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
+            type=semver,pattern={{version}},suffix=-jre-wolfi
+            type=semver,pattern={{major}}.{{minor}},suffix=-jre-wolfi
+            type=raw,value=jre-wolfi
 
-      - name: Docker metadata for the runtime-a2a image
-        id: meta-runtime-a2a
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2A }}
-          tags: |
-            type=ref,event=branch
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
-
-      - name: Docker metadata for the runtime-a2ui image
-        id: meta-runtime-a2ui
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_RUNTIME_A2UI }}
-          tags: |
-            type=ref,event=branch
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
-
-      # Rebuild, not re-tag: not byte-identical to the smoke-tested image; the gha cache makes it
-      # cheap. Reproducible because both halves are pinned — the reactor, and
-      # frontend/package-lock.json for the SPA.
-      - name: Publish the studio image
+      - name: Build the ${{ matrix.name }} wolfi image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
-          file: docker/Dockerfile
-          target: studio
-          push: true
-          tags: ${{ steps.meta-studio.outputs.tags }}
-          labels: ${{ steps.meta-studio.outputs.labels }}
+          file: docker/jre-wolfi.Dockerfile
+          load: true
+          tags: |
+            embabel-smith-${{ matrix.name }}:jre-wolfi
+            ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
           build-args: |
+            OCI_TITLE=embabel-smith-${{ matrix.name }}
             OCI_SOURCE=https://github.com/${{ github.repository }}
             OCI_REVISION=${{ github.sha }}
-            OCI_VERSION=${{ steps.meta-studio.outputs.version }}
-          cache-from: |
-            type=gha,scope=studio
-            type=gha,scope=runtime-a2a
-            type=gha,scope=runtime-a2ui
+            OCI_VERSION=${{ steps.meta.outputs.version }}
+            OCI_DESCRIPTION=Embabel Smith ${{ matrix.name }}: a JVM runtime on a wolfi base
 
-      - name: Publish the runtime-a2a image
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: .
-          file: docker/Dockerfile
-          target: runtime-a2a
-          push: true
-          tags: ${{ steps.meta-runtime-a2a.outputs.tags }}
-          labels: ${{ steps.meta-runtime-a2a.outputs.labels }}
-          build-args: |
-            OCI_SOURCE=https://github.com/${{ github.repository }}
-            OCI_REVISION=${{ github.sha }}
-            OCI_VERSION=${{ steps.meta-runtime-a2a.outputs.version }}
-          cache-from: |
-            type=gha,scope=runtime-a2a
-            type=gha,scope=studio
-            type=gha,scope=runtime-a2ui
+      - name: Smoke-test the ${{ matrix.name }} image
+        run: |
+          export "${{ matrix.smoke_env }}=embabel-smith-${{ matrix.name }}:jre-wolfi"
+          export SMOKE_ONLY="${{ matrix.name }}"
+          bash docker/smoke.sh
 
-      - name: Publish the runtime-a2ui image
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+      - name: Scan the ${{ matrix.name }} image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          context: .
-          file: docker/Dockerfile
-          target: runtime-a2ui
-          push: true
-          tags: ${{ steps.meta-runtime-a2ui.outputs.tags }}
-          labels: ${{ steps.meta-runtime-a2ui.outputs.labels }}
-          build-args: |
-            OCI_SOURCE=https://github.com/${{ github.repository }}
-            OCI_REVISION=${{ github.sha }}
-            OCI_VERSION=${{ steps.meta-runtime-a2ui.outputs.version }}
-          cache-from: |
-            type=gha,scope=runtime-a2ui
-            type=gha,scope=studio
-            type=gha,scope=runtime-a2a
+          image-ref: embabel-smith-${{ matrix.name }}:jre-wolfi
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: 0
+
+      - name: Push the ${{ matrix.name }} wolfi image
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
+        run: |
+          while IFS= read -r tag; do
+            [ -n "$tag" ] && docker push "$tag"
+          done <<< "${{ steps.meta.outputs.tags }}"
+
+      - name: Record what was built
+        run: |
+          {
+            echo "## ${{ matrix.name }} (jre-wolfi)"
+            echo
+            echo "| image | size |"
+            echo "| --- | --- |"
+            ref="embabel-smith-${{ matrix.name }}:jre-wolfi"
+            printf '| `%s` | %s |\n' "$ref" "$(docker image inspect -f '{{.Size}}' "$ref" | awk '{printf "%.0f MB", $1/1024/1024}')"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  buildpacks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - name: studio
+            dir: modules/studio
+          - name: runtime-a2a
+            dir: modules/runtime/runtime-a2a
+          - name: runtime-a2ui
+            dir: modules/runtime/runtime-a2ui
+          - name: admin-server
+            dir: modules/admin/admin-server
+          - name: runtime-copilotkit
+            dir: modules/runtime/runtime-copilotkit
+          - name: runtime-msteams
+            dir: modules/runtime/runtime-msteams
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Check the Docker Hub secrets
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
+        env:
+          DH_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DH_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          [ -n "$DH_USERNAME" ] || { echo "::error::DOCKERHUB_USERNAME secret is not set"; exit 1; }
+          [ -n "$DH_TOKEN" ] || { echo "::error::DOCKERHUB_TOKEN secret is not set"; exit 1; }
+
+      - name: Log in to GHCR
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build the ${{ matrix.name }} exec jar
+        run: ./mvnw -B -ntp package -DskipTests -pl ${{ matrix.dir }} -am
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Install pack
+        run: |
+          curl -sSL "https://github.com/buildpacks/pack/releases/download/${PACK_VERSION}/pack-${PACK_VERSION}-linux.tgz" \
+            | sudo tar -xz -C /usr/local/bin pack
+          pack version
+
+      - name: Docker metadata for the ${{ matrix.name }} image
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: |
+            ${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.name }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/embabel-smith-${{ matrix.name }}
+          tags: |
+            type=semver,pattern={{version}},suffix=-jre-noble
+            type=semver,pattern={{major}}.{{minor}},suffix=-jre-noble
+            type=raw,value=jre-noble
+
+      # The exec jar is staged alone, with its .jar extension, in a scratch directory: pack reads
+      # the directory directly (the .dockerignore that keeps *.jar from the docker context does not
+      # apply here) and one unambiguous jar is what the buildpacks detect.
+      - name: Build the ${{ matrix.name }} buildpacks image
+        run: |
+          stage=$(mktemp -d)
+          cp ${{ matrix.dir }}/target/${{ matrix.name }}-*-exec.jar "$stage/app.jar"
+          pack build "embabel-smith-${{ matrix.name }}:jre-noble" --path "$stage" --builder "$BUILDER"
+          rm -rf "$stage"
+
+      # A buildpacks image is a standard image: it takes its port and spec source from the
+      # environment at run time, not from anything baked in. The check proves the JVM boots, binds
+      # the port and reports itself healthy on /actuator/health — the standard Spring Boot health
+      # surface every served module carries; the surface checks themselves are docker/smoke.sh's,
+      # which this group does not follow.
+      - name: Boot-check the ${{ matrix.name }} image
+        run: |
+          docker run -d --name bp-check -p 18080:8080 \
+            -e SERVER_PORT=8080 \
+            -e SPRING_PROFILES_ACTIVE=container \
+            -e EMBABEL_SMITH_SOURCE=folder:/specs \
+            -v "$PWD/agent-specs:/specs:ro" \
+            "embabel-smith-${{ matrix.name }}:jre-noble"
+          ready=1
+          for _ in $(seq 1 90); do
+            curl -fsS -o /dev/null "http://127.0.0.1:18080/actuator/health" 2>/dev/null && { ready=0; break; }
+            sleep 1
+          done
+          docker rm -f bp-check >/dev/null 2>&1 || true
+          [ "$ready" = 0 ] || { echo "::error::the ${{ matrix.name }} buildpacks image did not answer /actuator/health"; exit 1; }
+
+      - name: Scan the ${{ matrix.name }} image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: embabel-smith-${{ matrix.name }}:jre-noble
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: 0
+
+      # pack names the image it built locally; the metadata tags name the registries. Tag the built
+      # image for each registry tag and push, so what is pushed is the image that was boot-checked.
+      - name: Push the ${{ matrix.name }} buildpacks image
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
+        run: |
+          while IFS= read -r tag; do
+            [ -n "$tag" ] && docker tag "embabel-smith-${{ matrix.name }}:jre-noble" "$tag" && docker push "$tag"
+          done <<< "${{ steps.meta.outputs.tags }}"
+
+      - name: Record what was built
+        run: |
+          {
+            echo "## ${{ matrix.name }} (jre-noble)"
+            echo
+            echo "| image | size |"
+            echo "| --- | --- |"
+            ref="embabel-smith-${{ matrix.name }}:jre-noble"
+            printf '| `%s` | %s |\n' "$ref" "$(docker image inspect -f '{{.Size}}' "$ref" | awk '{printf "%.0f MB", $1/1024/1024}')"
+          } >> "$GITHUB_STEP_SUMMARY"

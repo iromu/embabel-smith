@@ -20,7 +20,7 @@ checkout's specs — the default source resolves against the forked JVM's workin
 under `spring-boot:run` is the module's own. The boot binds `SERVER_PORT` — 18029 by default — and
 reads the source and the trust tier from the environment, nothing baked. The same launcher builds
 as a native image (`embabel-smith-runtime-a2ui`, the `native` profile) and runs as the
-`docker/docker-compose.yml` `a2ui` service (`docker/Dockerfile` target `a2ui`, host port 18029 by
+`docker/docker-compose.yml` `a2ui` service (`docker/runtime-a2ui.Dockerfile`, host port 18029 by
 default, health-checked against `/api/status`).
 
 **Read this before starting it.** It is a local development surface: no authentication, no TLS.

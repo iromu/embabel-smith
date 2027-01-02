@@ -16,7 +16,7 @@ concurrency:
 env:
   # graalvm/graalvm-ce-builds release tag at the root pom's graalvm.version -- classpath Truffle
   # and the distribution's SVM Truffle feature must agree. The 25 Innovation line tags as
-  # graal-<version>; bump with scripts/native.sh and docker/Dockerfile.
+  # graal-<version>; bump with scripts/native.sh and docker/build-base.Dockerfile.
   GRAAL_VERSION: '25.6.5.1'
   # Asset stem: the graal-* archives name the JDK version and innovation number, not the GraalVM
   # version -- 25.6.5.1 ships as jdk 25.0.5.1, innovation 6. Read both off the release's assets.
@@ -103,10 +103,6 @@ jobs:
           restore-keys: ${{ runner.os }}-maven-
 
       - name: Build the native binary
-        env:
-          # The launcher's default heap is a quarter of RAM; cap it so the JVM grows into the swap above.
-          # 14g is the ceiling docker/Dockerfile carries for the same modules -- the studio's analysis died at 10g there.
-          NATIVE_IMAGE_OPTIONS: -J-Xmx14g
         run: make native
 
       - name: Smoke-test the binary
@@ -142,7 +138,6 @@ jobs:
         # AOT fixes the web type and @ConditionalOnProperty at build time: a booting binary can still 404 /a2a.
         # No env var set afterwards reopens it -- that made EMBABEL_SMITH_A2A_ENABLED inert in the studio image.
         env:
-          NATIVE_IMAGE_OPTIONS: -J-Xmx14g
           RUNTIME_BIN: modules/runtime/runtime-a2a/target/embabel-smith-runtime-a2a
         run: |
           ./mvnw -B -ntp -Pnative -DskipTests package -pl :runtime-a2a -am

@@ -18,7 +18,7 @@ GOAL ?= compile
 # Set POC=1 to include it (`make test POC=1`); a poc/ MODULE implies it.
 POC_FLAG := $(if $(filter poc/%,$(MODULE)),-Ppoc,$(if $(POC),-Ppoc,))
 
-.PHONY: help build test test-live test-module test-frontend test-frontend-coverage coverage mutation bugs dead exports checkstyle checkstyle-module module run-a2a run-tui run-cli run-msteams native docker-build docker-smoke docker-clean clean install setup layout-check e2e
+.PHONY: help build test test-live test-module test-frontend test-frontend-coverage coverage mutation bugs dead exports checkstyle checkstyle-module module run-a2a run-tui run-cli run-msteams native docker-build docker-smoke docker-clean docker-native docker-wolfi docker-buildpacks docker-all clean install setup layout-check e2e
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -149,30 +149,65 @@ run-msteams: ## Serve the MS Teams surface from the runtime-msteams module (SERV
 native: ## Build the builder's native `embabel-smith` binary (GraalVM JDK + native-image required)
 	$(MVN) package -Pnative -DskipTests -pl :builder-cli -am
 
-# All three images come from one Dockerfile and one Maven build, so `docker build` for the
-# later targets is mostly cache hits on the first. The build is a container build, not `$(MVN)`:
-# the reactor compiles inside the image, which is the point — it proves a clean checkout with no
-# host ~/.m2 and no host Node produces a working artifact.
-docker-build: ## Build the studio, runtime-a2a and runtime-a2ui images (docker/Dockerfile, all three targets)
-	docker build -f docker/Dockerfile --target studio -t embabel-smith-studio:local .
-	docker build -f docker/Dockerfile --target runtime-a2a -t embabel-smith-runtime-a2a:local .
-	docker build -f docker/Dockerfile --target runtime-a2ui -t embabel-smith-runtime-a2ui:local .
+# The six images each come from their own thin Dockerfile, which starts FROM the shared toolchain
+# base — build the base once (docker-base), then each module image compiles only its own module:
+# the reactor's -am pulls that module's dependencies and nothing else, never the other five
+# images' modules. The build is a container build, not `$(MVN)`: the module compiles inside the
+# image, which is the point — it proves a clean checkout with no host ~/.m2 and no host Node
+# produces a working artifact.
+docker-base: ## Build the shared GraalVM toolchain base the six module images start FROM
+	docker build -f docker/build-base.Dockerfile -t ghcr.io/iromu/embabel-smith-build-base:latest .
+
+docker-build: docker-base ## Build the six images (one thin Dockerfile per module)
+	docker build -f docker/studio.Dockerfile -t embabel-smith-studio:local .
+	docker build -f docker/runtime-a2a.Dockerfile -t embabel-smith-runtime-a2a:local .
+	docker build -f docker/runtime-a2ui.Dockerfile -t embabel-smith-runtime-a2ui:local .
+	docker build -f docker/admin-server.Dockerfile -t embabel-smith-admin-server:local .
+	docker build -f docker/runtime-copilotkit.Dockerfile -t embabel-smith-runtime-copilotkit:local .
+	docker build -f docker/runtime-msteams.Dockerfile -t embabel-smith-runtime-msteams:local .
 
 # The same script .github/workflows/docker.yml runs, so a local pass and a CI pass mean one
 # thing. It makes no model call: the studio is checked to the point where it serves with no
-# endpoint, the runtime binary is booted as a service and asked both halves of its surface, and
-# the a2ui surface is booted and asked for its status and its page. STUDIO_PORT, RUNTIME_PORT
-# and A2UI_PORT move the three off busy ports.
-docker-smoke: ## Boot the three images and check they serve (no model endpoint needed)
+# endpoint, the runtime binary is booted as a service and asked both halves of its surface, the
+# a2ui surface is booted and asked for its status and its page, the admin surface for its
+# registry and its page, the chat surface for its handshake and its page, and the messaging
+# surface for the greeting its messaging endpoint earns. STUDIO_PORT, RUNTIME_PORT, A2UI_PORT,
+# ADMIN_PORT, COPILOTKIT_PORT and MSTEAMS_PORT move the six off busy ports.
+docker-smoke: ## Boot the six images and check they serve (no model endpoint needed)
 	STUDIO_IMAGE=embabel-smith-studio:local \
 		RUNTIME_IMAGE=embabel-smith-runtime-a2a:local \
 		A2UI_IMAGE=embabel-smith-runtime-a2ui:local \
+		ADMIN_IMAGE=embabel-smith-admin-server:local \
+		COPILOTKIT_IMAGE=embabel-smith-runtime-copilotkit:local \
+		MSTEAMS_IMAGE=embabel-smith-runtime-msteams:local \
 		STUDIO_PORT=$(if $(STUDIO_PORT),$(STUDIO_PORT),18080) \
 		RUNTIME_PORT=$(if $(RUNTIME_PORT),$(RUNTIME_PORT),18091) \
-		A2UI_PORT=$(if $(A2UI_PORT),$(A2UI_PORT),18092) docker/smoke.sh
+		A2UI_PORT=$(if $(A2UI_PORT),$(A2UI_PORT),18092) \
+		ADMIN_PORT=$(if $(ADMIN_PORT),$(ADMIN_PORT),18093) \
+		COPILOTKIT_PORT=$(if $(COPILOTKIT_PORT),$(COPILOTKIT_PORT),18094) \
+		MSTEAMS_PORT=$(if $(MSTEAMS_PORT),$(MSTEAMS_PORT),18095) docker/smoke.sh
 
 docker-clean: ## Remove the local images
-	docker rmi embabel-smith-studio:local embabel-smith-runtime-a2a:local embabel-smith-runtime-a2ui:local 2>/dev/null || true
+	docker rmi embabel-smith-studio:local embabel-smith-runtime-a2a:local embabel-smith-runtime-a2ui:local embabel-smith-admin-server:local embabel-smith-runtime-copilotkit:local embabel-smith-runtime-msteams:local 2>/dev/null || true
+
+# The three image groups, built by docker/build-images.sh — the one script a workstation runs and
+# .github/workflows/docker.yml mirrors. native builds the GraalVM images here, because the heaviest
+# module peaks near 28 GiB of compiler RAM and no hosted runner carries that, which is why native is
+# not a CI job; wolfi and buildpacks build the two JVM groups. docker-build above stays the plain
+# native `:local` build docker-compose.yml reads. Pass through: PUSH=1 to tag and push to GHCR and
+# Docker Hub (needs DOCKERHUB_USERNAME), SMOKE=1 to smoke the built images, VERSION=, NATIVE_HEAP=,
+# BUILDER=.
+docker-native: ## Build the six native images on this machine (PUSH=1 SMOKE=1 pass through)
+	docker/build-images.sh native $(if $(PUSH),--push) $(if $(SMOKE),--smoke)
+
+docker-wolfi: ## Build the six wolfi JVM images (PUSH=1 SMOKE=1 pass through)
+	docker/build-images.sh wolfi $(if $(PUSH),--push) $(if $(SMOKE),--smoke)
+
+docker-buildpacks: ## Build the six buildpacks JVM images (PUSH=1 passes through)
+	docker/build-images.sh buildpacks $(if $(PUSH),--push)
+
+docker-all: ## Build all three groups (PUSH=1 SMOKE=1 pass through)
+	docker/build-images.sh all $(if $(PUSH),--push) $(if $(SMOKE),--smoke)
 
 # The layout contract is a headless-Chrome check over five studio routes; Chrome is
 # not provisioned in CI, so this is a make target, not a workflow. The script prints
