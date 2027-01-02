@@ -75,13 +75,15 @@ jobs:
       - name: Run the offline test suite with coverage
         run: make coverage
 
+      # The lcov lands at <frontend>/coverage/lcov.info, where the Coveralls reporter's
+      # auto-detection picks it up alongside the JaCoCo XML — no file inputs needed.
+      - name: Run the frontend unit tests with coverage
+        run: make test-frontend-coverage
+
       - name: Coveralls
         uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Run the frontend unit tests
-        run: make test-frontend
 
       - name: Run the style checks
         run: make lint

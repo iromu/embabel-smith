@@ -50,5 +50,10 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    coverage: {
+      reporter: ['text', 'lcov'],
+      // scripts/ holds the CDP verification harnesses, not shipped app code
+      exclude: ['scripts/**', 'src/__tests__/**'],
+    },
   },
 })
