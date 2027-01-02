@@ -37,5 +37,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    coverage: {
+      reporter: ['text', 'lcov'],
+    },
   },
 })

@@ -18,7 +18,7 @@ GOAL ?= compile
 # Set POC=1 to include it (`make test POC=1`); a poc/ MODULE implies it.
 POC_FLAG := $(if $(filter poc/%,$(MODULE)),-Ppoc,$(if $(POC),-Ppoc,))
 
-.PHONY: help build test test-live test-module test-frontend coverage mutation bugs dead exports checkstyle checkstyle-module module run-a2a run-tui run-cli run-msteams native docker-build docker-smoke docker-clean clean install setup layout-check e2e
+.PHONY: help build test test-live test-module test-frontend test-frontend-coverage coverage mutation bugs dead exports checkstyle checkstyle-module module run-a2a run-tui run-cli run-msteams native docker-build docker-smoke docker-clean clean install setup layout-check e2e
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -54,6 +54,15 @@ test-frontend: ## Run the studio and admin-server frontends' Vitest suites offli
 		( cd $$frontend && \
 		node_bin=$$( [ -x node/node ] && echo node/node || echo node ) && \
 		"$$node_bin" node_modules/vitest/vitest.mjs run ) || exit 1; \
+	done
+
+# Same invocation with --coverage; the lcov lands at <frontend>/coverage/lcov.info, which is
+# where the Coveralls reporter's auto-detection looks for it (**/*/lcov.info).
+test-frontend-coverage: ## Run the frontends' Vitest suites with lcov coverage for Coveralls
+	@for frontend in modules/studio/frontend modules/admin/admin-server/frontend; do \
+		( cd $$frontend && \
+		node_bin=$$( [ -x node/node ] && echo node/node || echo node ) && \
+		"$$node_bin" node_modules/vitest/vitest.mjs run --coverage ) || exit 1; \
 	done
 
 coverage: ## Measure per-module coverage (POCs: POC=1; reports under target/site/jacoco)
