@@ -204,6 +204,10 @@ wolfi)
 	[ "$SMOKE" = 1 ] && smoke_images jre-wolfi
 	;;
 buildpacks)
+	if [ "$SMOKE" = 1 ]; then
+		echo "buildpacks: --smoke does not apply — docker/smoke.sh does not cover this group; CI verifies it with a /actuator/health boot check" >&2
+		exit 2
+	fi
 	build_buildpacks
 	[ "$PUSH" = 1 ] && push_images jre-noble
 	;;
