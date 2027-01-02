@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Author: Ivan Rodriguez
 #
-# Build the three image groups (native, jre-wolfi, jre-bp) on this machine and optionally push
+# Build the three image groups (native, jre-wolfi, jre-noble) on this machine and optionally push
 # them to GHCR and Docker Hub. docker/README.md documents the groups, their tag suffixes and each
 # group's run-time contract; this is the workstation entry point that CI's docker.yml mirrors.
 #
@@ -132,7 +132,7 @@ build_wolfi() {
 	rm -rf "$STAGING_DIR"
 }
 
-# --- jre-bp ------------------------------------------------------------------
+# --- jre-noble ---------------------------------------------------------------
 # pack drives Docker's BuildKit and the Paketo builder — the same tool CI runs, so a local pass and
 # a pipeline pass mean one thing. The exec jar is staged alone (with its .jar extension, which pack
 # reads directly — .dockerignore does not apply here) so the buildpacks see one unambiguous jar.
@@ -147,8 +147,8 @@ build_buildpacks() {
 		fi
 		stage_dir="$(mktemp -d)"
 		cp "$jar" "$stage_dir/app.jar"
-		echo "buildpacks: building embabel-smith-$module:jre-bp via pack ($BUILDER)"
-		pack build "embabel-smith-$module:jre-bp" --path "$stage_dir" --builder "$BUILDER" >/dev/null
+		echo "buildpacks: building embabel-smith-$module:jre-noble via pack ($BUILDER)"
+		pack build "embabel-smith-$module:jre-noble" --path "$stage_dir" --builder "$BUILDER" >/dev/null
 		rm -rf "$stage_dir"
 	done
 }
@@ -205,13 +205,13 @@ wolfi)
 	;;
 buildpacks)
 	build_buildpacks
-	[ "$PUSH" = 1 ] && push_images jre-bp
+	[ "$PUSH" = 1 ] && push_images jre-noble
 	;;
 all)
 	build_native
 	build_wolfi
 	build_buildpacks
-	[ "$PUSH" = 1 ] && { push_images native; push_images jre-wolfi; push_images jre-bp; }
+	[ "$PUSH" = 1 ] && { push_images native; push_images jre-wolfi; push_images jre-noble; }
 	[ "$SMOKE" = 1 ] && { smoke_images native; smoke_images jre-wolfi; }
 	;;
 esac

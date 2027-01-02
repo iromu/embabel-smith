@@ -2,7 +2,7 @@ name: Containers
 
 # The two JVM image groups. The six image-bearing modules ship as three groups told apart by a tag
 # suffix; docker/README.md documents all three. This workflow builds and publishes the two JVM
-# groups — jre-wolfi (a JVM on a wolfi base, from each module's -exec.jar) and jre-bp (a JVM built
+# groups — jre-wolfi (a JVM on a wolfi base, from each module's -exec.jar) and jre-noble (a JVM built
 # by Paketo/Spring Boot buildpacks). native is NOT built here: the heaviest module peaks near
 # 28 GiB of compiler RAM, which no hosted runner carries, so a workstation builds it with
 # docker/build-images.sh native.
@@ -244,9 +244,9 @@ jobs:
             ${{ env.REGISTRY }}/${{ github.repository }}-${{ matrix.name }}
             ${{ secrets.DOCKERHUB_USERNAME }}/embabel-smith-${{ matrix.name }}
           tags: |
-            type=semver,pattern={{version}},suffix=-jre-bp
-            type=semver,pattern={{major}}.{{minor}},suffix=-jre-bp
-            type=raw,value=jre-bp
+            type=semver,pattern={{version}},suffix=-jre-noble
+            type=semver,pattern={{major}}.{{minor}},suffix=-jre-noble
+            type=raw,value=jre-noble
 
       # The exec jar is staged alone, with its .jar extension, in a scratch directory: pack reads
       # the directory directly (the .dockerignore that keeps *.jar from the docker context does not
@@ -255,7 +255,7 @@ jobs:
         run: |
           stage=$(mktemp -d)
           cp ${{ matrix.dir }}/target/${{ matrix.name }}-*-exec.jar "$stage/app.jar"
-          pack build "embabel-smith-${{ matrix.name }}:jre-bp" --path "$stage" --builder "$BUILDER"
+          pack build "embabel-smith-${{ matrix.name }}:jre-noble" --path "$stage" --builder "$BUILDER"
           rm -rf "$stage"
 
       # A buildpacks image is a standard image: it takes its port and spec source from the
@@ -269,7 +269,7 @@ jobs:
             -e SPRING_PROFILES_ACTIVE=container \
             -e EMBABEL_SMITH_SOURCE=folder:/specs \
             -v "$PWD/agent-specs:/specs:ro" \
-            "embabel-smith-${{ matrix.name }}:jre-bp"
+            "embabel-smith-${{ matrix.name }}:jre-noble"
           ready=1
           for _ in $(seq 1 90); do
             curl -s -o /dev/null "http://127.0.0.1:18080/" && { ready=0; break; }
@@ -281,7 +281,7 @@ jobs:
       - name: Scan the ${{ matrix.name }} image
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: embabel-smith-${{ matrix.name }}:jre-bp
+          image-ref: embabel-smith-${{ matrix.name }}:jre-noble
           format: table
           severity: CRITICAL,HIGH
           ignore-unfixed: true
@@ -293,16 +293,16 @@ jobs:
         if: ${{ !contains(github.ref_name, '-') }}
         run: |
           while IFS= read -r tag; do
-            [ -n "$tag" ] && docker tag "embabel-smith-${{ matrix.name }}:jre-bp" "$tag" && docker push "$tag"
+            [ -n "$tag" ] && docker tag "embabel-smith-${{ matrix.name }}:jre-noble" "$tag" && docker push "$tag"
           done <<< "${{ steps.meta.outputs.tags }}"
 
       - name: Record what was built
         run: |
           {
-            echo "## ${{ matrix.name }} (jre-bp)"
+            echo "## ${{ matrix.name }} (jre-noble)"
             echo
             echo "| image | size |"
             echo "| --- | --- |"
-            ref="embabel-smith-${{ matrix.name }}:jre-bp"
+            ref="embabel-smith-${{ matrix.name }}:jre-noble"
             printf '| `%s` | %s |\n' "$ref" "$(docker image inspect -f '{{.Size}}' "$ref" | awk '{printf "%.0f MB", $1/1024/1024}')"
           } >> "$GITHUB_STEP_SUMMARY"

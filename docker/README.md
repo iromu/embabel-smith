@@ -6,7 +6,7 @@ The six image-bearing modules — studio, runtime-a2a, runtime-a2ui, admin-serve
 | --- | --- | --- | --- |
 | **native** | `-native` | a GraalVM native image: the module compiled to a binary, no JVM in it | the per-module Dockerfiles on the shared toolchain base — **workstation only**, because the heaviest module peaks near 28 GiB of compiler RAM and no hosted runner carries it |
 | **jre-wolfi** | `-jre-wolfi` | a JVM on a wolfi base, shipped as the module's `-exec.jar` | `docker/jre-wolfi.Dockerfile`, one generic Dockerfile for all six |
-| **jre-bp** | `-jre-bp` | a JVM built by Paketo/Spring Boot buildpacks | `pack build` against the `-exec.jar` |
+| **jre-noble** | `-jre-noble` | a JVM built by Paketo/Spring Boot buildpacks | `pack build` against the `-exec.jar` |
 
 Every group produces the same six surfaces; the group is how the image is packaged and where it is built, not what it serves.
 
@@ -29,7 +29,7 @@ One script builds any group on this machine — `make docker-native`, `make dock
 
 ```bash
 docker/build-images.sh wolfi --smoke     # the six jre-wolfi images, then the surface check over them
-docker/build-images.sh buildpacks        # the six jre-bp images via pack
+docker/build-images.sh buildpacks        # the six jre-noble images via pack
 docker/build-images.sh native            # the six native images — hours; GraalVM compiles each module
 docker/build-images.sh all --push        # all three groups, then tag and push to GHCR and Docker Hub
 ```
@@ -67,7 +67,7 @@ docker run -p 8080:8080 \
 
 Same variables as the host run, same meaning — on any group. The native and wolfi images bake
 `SERVER_PORT=8080` and `EMBABEL_SMITH_SOURCE=folder:/opt/smith/specs`, so the mount above is the
-only wiring a run needs. A jre-bp image bakes nothing: it takes the port and the spec source from
+only wiring a run needs. A jre-noble image bakes nothing: it takes the port and the spec source from
 the environment at run time, so a bp run also passes `-e SERVER_PORT=8080` and
 `-e EMBABEL_SMITH_SOURCE=folder:/specs` with its specs mounted there.
 
@@ -240,7 +240,7 @@ consequences.
 ## How these images run
 
 The three groups are two run models: the **native** group runs a compiled binary with no JVM in the
-image, and the **jre-wolfi** and **jre-bp** groups run the module's `-exec.jar` on a JVM. Same six
+image, and the **jre-wolfi** and **jre-noble** groups run the module's `-exec.jar` on a JVM. Same six
 surfaces, same environment contract, two ways to start them.
 
 ### native — a GraalVM binary, no JVM
@@ -255,7 +255,7 @@ The memory knob is the container's own limit: a native program sizes its heap fr
 milliseconds rather than a JVM boot; the healthchecks still wait, because the Embabel platform scans
 packages and builds its decision registry before the context is ready.
 
-### jre-wolfi and jre-bp — the `-exec.jar` on a JVM
+### jre-wolfi and jre-noble — the `-exec.jar` on a JVM
 
 Every image-bearing module is packaged with `repackage` under `<classifier>exec</classifier>`, so
 `mvn package` leaves each module with both the plain library jar and a `-exec.jar` that boots on its
@@ -275,7 +275,7 @@ something stops it. The two groups package that jar differently:
   `EMBABEL_SMITH_SOURCE=folder:/opt/smith/specs` — so a run needs only the model endpoint and a specs
   mount. `JAVA_OPTS` is the memory knob here: `-e JAVA_OPTS=-Xmx512m` reaches the JVM, and unset it is
   empty, so the JVM sizes its heap from the container's cgroup limit.
-- **jre-bp** is built by `pack` from the same jar, and the result is a standard buildpacks image:
+- **jre-noble** is built by `pack` from the same jar, and the result is a standard buildpacks image:
   nothing is baked, so it takes its port and spec source from the environment at run time. A run
   passes `-e SERVER_PORT=8080` and `-e EMBABEL_SMITH_SOURCE=folder:/specs` with the specs mounted
   there; without `SERVER_PORT` the module binds the port its `application.yml` names — msteams, for
@@ -321,7 +321,7 @@ Two jobs, each a six-module matrix (`max-parallel: 2`, `fail-fast: false`):
 
 Each entry publishes to `ghcr.io/<owner>/embabel-smith-<module>` and Docker Hub's
 `docker.io/<username>/embabel-smith-<module>`, tagged `<version>-<suffix>`,
-`<major>.<minor>-<suffix>` and the moving `<suffix>` (`-jre-wolfi` or `-jre-bp`). A tag carrying a
+`<major>.<minor>-<suffix>` and the moving `<suffix>` (`-jre-wolfi` or `-jre-noble`). A tag carrying a
 `-` — a pre-release, like a smoke tag — builds and verifies both groups but skips the push, keeping
 both registries clean while a change is being proven; only a tag without a `-` publishes. The Docker
 Hub leg needs the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets — a Docker Hub account
