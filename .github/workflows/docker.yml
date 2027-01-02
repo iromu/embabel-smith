@@ -87,6 +87,7 @@ jobs:
           [ -n "$DH_TOKEN" ] || { echo "::error::DOCKERHUB_TOKEN secret is not set"; exit 1; }
 
       - name: Log in to GHCR
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ${{ env.REGISTRY }}
@@ -216,6 +217,7 @@ jobs:
           [ -n "$DH_TOKEN" ] || { echo "::error::DOCKERHUB_TOKEN secret is not set"; exit 1; }
 
       - name: Log in to GHCR
+        if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ${{ env.REGISTRY }}
