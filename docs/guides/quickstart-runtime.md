@@ -43,9 +43,10 @@ surface boots and the *run* fails at the first model call; that asymmetry is del
 `application.yml` fills each variable with an inert placeholder (`http://127.0.0.1:9/v1`), so an
 unconfigured endpoint surfaces as a failed run, not a startup error.
 
-Track B adds a hardware ask: the image build compiles three native binaries in one build stage and
-peaks past a 16 GB runner — the pom caps the compiler's heap at 14 GB via `-J-Xmx` (the Dockerfile
-overrides it through `ARG NATIVE_IMAGE_HEAP`), and the CI job adds a 6 GB swapfile.
+Track B adds a hardware ask: the native group compiles six GraalVM images on the workstation — the
+heaviest peaks near 28 GiB of compiler RAM, past what a hosted runner carries — so CI builds only the
+two JVM groups. The pom caps the compiler's heap at 14 GB via `-J-Xmx` (the Dockerfile overrides it
+through `ARG NATIVE_IMAGE_HEAP`), and `docker/build-images.sh native` raises the cap to fit the machine.
 
 ## Track A — from the checkout
 

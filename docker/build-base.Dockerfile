@@ -3,8 +3,8 @@
 #
 # The shared toolchain base: the GraalVM native-image compiler plus the build tools the analysis
 # shells out to, and nothing else — no project code. The six per-module Dockerfiles start FROM this
-# image and compile one module each, so the ~300 MB GraalVM download happens once (the build-base
-# job pushes it) instead of once per module build.
+# image and compile one module each, so the ~300 MB GraalVM download happens once — `make docker-base`
+# builds it locally — instead of once per module build.
 #
 #   docker build -f docker/build-base.Dockerfile -t ghcr.io/iromu/embabel-smith-build-base:latest .
 #

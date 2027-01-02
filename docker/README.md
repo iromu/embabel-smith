@@ -186,8 +186,9 @@ and `EMBABEL_SMITH_MSTEAMS_AUTH_ENABLED=true` to verify the signed activity toke
 ## Compose
 
 Compose builds the **native** group from the per-module Dockerfiles and tags each `:local` — a
-developer convenience for running the six surfaces on one machine, not the release path. The release
-groups are what `build-images.sh` builds and pushes.
+developer convenience for running the six surfaces on one machine, not the release path. Each
+Dockerfile compiles on the shared GraalVM toolchain base, which `make docker-base` builds locally or
+the build pulls from GHCR. The release groups are what `build-images.sh` builds and pushes.
 
 ```bash
 docker compose -f docker/docker-compose.yml up -d                # all six surfaces
@@ -381,7 +382,7 @@ It asserts that the studio answers `/api/status`, serves the SPA bundle at `/`, 
 that the runtime binary, booted as its own container with the repository's specs mounted, answers
 `/api/v1/platform-info` and serves an agent card that lists skills, with a control request to a path
 nothing registers answering 404; that the a2ui surface answers `/api/status` reporting a readable
-source and serves an index.html naming its renderer bundle; that admin-server answers
+source and serves its page at `/`; that admin-server answers
 `/api/admin/runtimes` with JSON and serves its SPA; that the CopilotKit surface answers
 `/api/copilotkit/info` with a mode and `/api/greeting` with text and serves its page; and that the
 messaging surface answers the POST that earns its greeting, returns 405 to a GET on the POST-only

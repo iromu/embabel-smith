@@ -255,12 +255,15 @@ of them: the studio offers every source it names, and a runtime surface runs the
 
 ## The container leg
 
-`.github/workflows/docker.yml` runs on a `v*` tag alone: it builds the six targets with BuildKit cache scopes that each
-build reads all six of — a `type=gha` cache is addressed by scope and the targets share one build stage, so a
-build restricted to its own scope would rebuild the reactor — then runs `docker/smoke.sh`, scans the images
-with Trivy, and only then publishes `ghcr.io/<owner>/embabel-smith-{studio,runtime-a2a,runtime-a2ui,admin-server,runtime-copilotkit,runtime-msteams}`
-and Docker Hub's `docker.io/<username>/embabel-smith-{studio,runtime-a2a,runtime-a2ui,admin-server,runtime-copilotkit,runtime-msteams}`, tagged
-`<version>`, `<major>.<minor>` and `latest`, under the `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` secrets.
+`.github/workflows/docker.yml` builds and publishes the two JVM image groups; the native group is built on a
+workstation, not here, because its heaviest module peaks near 28 GiB of compiler RAM. It runs on a `v*` tag
+alone — a tag carrying a `-` builds and verifies both groups but skips the push — and drives a six-module
+matrix: each entry builds its module's `-exec.jar` once with Maven and packages it into the group's image,
+`jre-wolfi` (a JVM on a wolfi base) or `jre-noble` (a JVM built by Paketo/Spring Boot buildpacks). It then
+runs `docker/smoke.sh` against the wolfi group, boot-checks the buildpacks group on `/actuator/health`,
+scans both with Trivy, and only then publishes `ghcr.io/<owner>/embabel-smith-{module}` and Docker Hub's
+`docker.io/<username>/embabel-smith-{module}`, tagged `<version>-<suffix>`, `<major>.<minor>-<suffix>` and
+the moving `<suffix>`, under the `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` secrets.
 
 `docker/smoke.sh` is the gate, and it is the same script a developer runs, so a green CI run means the same
 thing as a local one. It asserts:
@@ -272,8 +275,7 @@ thing as a local one. It asserts:
   request to a path nothing registers answering 404, so a pass cannot come from a catch-all. That group is the
   check that proves the native build decided to serve: a JVM test evaluates the same conditions at startup and can
   be green while the compiled artifact answers 405.
-- the a2ui surface answers `/api/status` reporting the mounted source readable, and serves an index.html
-  naming its renderer bundle — the same two assertions the build stage makes against the binary.
+- the a2ui surface answers `/api/status` reporting the mounted source readable, and serves its page at `/`;
 - admin-server answers `/api/admin/runtimes` with JSON and serves its SPA at `/`;
 - the CopilotKit surface answers `/api/copilotkit/info` with a mode and `/api/greeting` with text, and serves
   its page at `/`;
@@ -281,22 +283,17 @@ thing as a local one. It asserts:
   the POST-only path — the discriminator against a build that served but never registered the surface — and 404
   to an unknown route.
 
-The leg compiles the binaries itself, so it is also the container's native gate: reachability metadata
-or AOT hints that go missing fail the build rather than the smoke. The gap it cannot close is a native-only
-failure that needs a model call to surface.
+The leg builds JVM images from each module's `-exec.jar`; it does not compile a native image, so the
+native gate is not here. The native group is a workstation build: `docker/build-images.sh native` compiles
+each module on a shared GraalVM toolchain base, with the compiler's heap capped via `-J-Xmx` from the
+`native.image.heap` property — the number the studio's analysis, the heaviest module, set after dying at
+10g. A native-only failure that needs a model call to surface is the gap no container run closes.
 
-Two settings make the compile survivable on a hosted runner, and they travel together: the workflow adds a
-6 GB swapfile before building, and the native profile caps the compiler's heap at 14 GB — `-J-Xmx` from
-the `native.image.heap` property, which the Dockerfile overrides through its `NATIVE_IMAGE_HEAP` arg.
-The native compiles in one build stage peak past a runner's 16 GB, and a cgroup kill arrives looking
-like a compiler crash rather than an out-of-memory error. `binary.yml` uses the same pairing for the
-host build: it compiles the builder and then the a2a surface's binary, each at the same 14 GB cap the
-pom sets — the number the studio's analysis, which died at 10g inside the image, set.
-
-Publishing rebuilds rather than re-tagging, and the studio's frontend stage runs `npm install` against
-`package-lock.json` (`modules/studio/pom.xml`) with no `npm update` step — the lockfile is the
-source of truth, and dependencies are refreshed deliberately and committed with the lock change. The Java
-half of a pushed image is a function of the commit, and the SPA bundle a function of the committed lockfile.
+Publishing re-tags the image the matrix built and smoke-tested rather than rebuilding it, and the studio's
+frontend stage runs `npm install` against `package-lock.json` (`modules/studio/pom.xml`) with no `npm
+update` step — the lockfile is the source of truth, and dependencies are refreshed deliberately and
+committed with the lock change. The Java half of a pushed image is a function of the commit, and the SPA
+bundle a function of the committed lockfile.
 
 **What a green container run does not cover:**
 
@@ -315,8 +312,8 @@ half of a pushed image is a function of the commit, and the SPA bundle a functio
 - **Not the studio's Postgres path** — storage-unbound is the state tested.
 - The reactor is gated by `offline-verification.yml`, and `binary.yml` compiles the builder's binary as
   a command and the a2a surface's as a service — booting the latter and asking it both halves of its
-  surface, the host-side twin of the container's assertion. This leg does not re-run either, though it
-  compiles the same six binaries from the same commit.
+  surface, the host-side twin of the container's assertion. This leg does not re-run either; it builds the
+  six modules' JVM images, not their native binaries.
 
 ## Evidence
 
